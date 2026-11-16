@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.js'
+import { todaySessions } from '../lib/today-sessions.js'
 import { todayISO } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
@@ -46,9 +46,11 @@ export default function TabBar({ onStart }) {
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
   const startWorkout = () => {
     if (!S.active) {
-      // A weekday can hold several routines; start the combined session if any of them has
-      // exercises, otherwise fall through to the picker.
-      if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
+      // Today's next session still to do (lib/today-sessions.js): a combined weekday starts as
+      // one, separate sessions one at a time. A session already finished today is not started
+      // again; with nothing left, this opens the picker.
+      const ids = todaySessions(S, todayISO()).todo[0] || []
+      if (ids.some(id => S.routines.find(r => r.id === id)?.ex?.length)) { onStart(ids); return }
     }
     nav('/workout')
   }

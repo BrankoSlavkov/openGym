@@ -6,7 +6,7 @@ import { streakInfo } from '../lib/streak.js'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.js'
 import { t, tn, dateLocale } from '../lib/i18n.js'
-import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet, bwDeltaColor, weighInsSheet, workoutDetailSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import CardHead from '../components/CardHead.jsx'
@@ -14,6 +14,8 @@ import QueueRow from '../components/QueueRow.jsx'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'
 import { queueOf, queueView, weekTally, pinState } from '../lib/queue.js'
 import { workoutsLeft } from '../lib/week-left.js'
+import { todaySessions } from '../lib/today-sessions.js'
+import { editCompletedSession } from '../lib/session-edit.js'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.jsx'
 import { RecapHomeCard } from '../components/Recap.jsx'
 import { scheduleModeOf } from '../lib/rotation.js'
@@ -41,11 +43,8 @@ export default function Home() {
   const [weekOffset, setWeekOffset] = useState(0)
 
   const today = new Date()
-  // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
-  // first, kept for the one-routine glyph. The derived session name joins them (§9).
+  // Everything planned for today; the rows below split it into sessions (lib/today-sessions.js).
   const todayRoutines = effectiveRoutines(S, todayISO())
-  const routine = todayRoutines[0] || null
-  const todayName = todayRoutines.map(r => r.name).join(' + ')
   // A fulfilled pin (a coach session pinned to today and since done) reads as no override.
   const todayOvr = S.dayPlan[todayISO()] !== undefined && pinState(S, S.dayPlan[todayISO()]) !== 'done'
   // An open editor on a saved workout (lib/session-edit.js) holds S.active too, but it is not a
@@ -61,16 +60,12 @@ export default function Home() {
   const wkStart = new Date(today)
   wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
   const doneDays = new Set(S.workouts.map(w => w.d))
-  // The last session logged for today, if any — what the row below reports instead of asking
-  // you to start the one you already did. Last wins, so a second session names itself. Only once
-  // today's plan is covered, though: a freestyle session on a planned day, or the rotation's
-  // first session done when its next one is today's too, leaves the row offering what is still
-  // to do, as Start and the progress row already do. A queue session is never "covered" by an
-  // earlier workout: the queue only names one it does not count as done yet.
-  const loggedToday = S.workouts.filter(w => w.d === todayISO())
-  const queueIds = queueOf(S)?.ids || []
-  const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
-  const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
+  // Today's sessions, one row each (lib/today-sessions.js): what is still to start, then what is
+  // already logged. A session finished today is not offered again: its row opens the logged
+  // workout to edit instead of starting a second copy of it.
+  const sessions = todaySessions(S, todayISO())
+  const todo = sessions.todo.filter(ids => !S.active || !ids.some(id => (S.active.routineIds || []).includes(id)))
+  const loggedRows = sessions.done.filter(w => !(editingSaved && w.id === S.active.editingWorkoutId))
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
@@ -117,7 +112,16 @@ export default function Home() {
   const bwPoints = S.bodyweight.slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
 
   // today's session shown right under the week strip
-  const onToday = () => { if (S.active) nav('/workout'); else if (todayRoutines.length) startFlow(effectiveRoutineIds(S, todayISO())); else dayOverrideSheet(todayISO()) }
+  const onToday = () => { if (S.active) nav('/workout'); else dayOverrideSheet(todayISO()) }
+  const onTodo = ids => { if (S.active) nav('/workout'); else startFlow(ids) }
+  // A session logged today opens in the editor, so you update it rather than run it again. With
+  // another session open, the editor cannot start; the workout's sheet opens instead.
+  const onLogged = w => {
+    if (useStore.getState().S.active) { workoutDetailSheet(w); return }
+    try { useStore.getState().update(s => { editCompletedSession(s, w) }); nav('/workout') } catch { workoutDetailSheet(w) }
+  }
+  const routinesOf = ids => ids.map(id => S.routines.find(r => r.id === id)).filter(Boolean)
+  const doneTag = <span className="tag" style={{ color: 'var(--green)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }}>{t('Done')}</span>
   // A chip on the coach week's progress row starts that one routine, in any order. A session
   // already in progress wins, as on the today row — starting another would overwrite it.
   const progChip = programmeChip(S)
@@ -151,32 +155,54 @@ export default function Home() {
       {left && <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
         {left.left > 0 ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of) : t('All done this week. Nice.')}
       </div>}
-      {/* Once today's session is logged the row stops asking for it. The week strip already
-          knew (its dot goes 'done'); this row did not, so a finished day kept showing the
-          routine name behind a green Start tag and read as still outstanding (issue #4).
-          An in-progress session still wins — that one is happening right now. Tapping the
-          row keeps working, so a second session in one day is a tap away, just not urged. */}
-      <div className="today-row" data-tour="today" {...tappable(onToday)}>
+      {/* Today's sessions, one row each: a session in progress, what is still to start, and
+          what is already logged (issue #4). A logged session never starts again from here; its
+          row opens it in the editor, so the day keeps one record per session. Another, new
+          session is still the "Choose a different workout" door below. */}
+      {S.active && <div className="today-row" data-tour="today" {...tappable(onToday)}>
         <div className="row" style={{ gap: 9, minWidth: 0 }}>
-          <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : routine ? 'var(--acc)' : 'var(--surface-3)',
-            // the rest day's moon on the grey square: white on #e3e3e8 vanished in the light theme
-            ...(!S.active && !doneToday && !routine ? { color: 'var(--label-2)' } : {}) }}>
-            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : 'moon'}
-              style={doneToday && !S.active ? { color: 'var(--green)' } : undefined} />
-          </span>
+          <span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name={editingSaved ? 'pencil' : 'play'} /></span>
           <div style={{ minWidth: 0 }}>
             <div className="lbl2">{t('Today')}</div>
-            <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
-              : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : t('Rest day')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
-            {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
+            <div className="ttl">{editingSaved ? S.active.name : t('{0} (in progress)', S.active.name)}</div>
           </div>
         </div>
-        {S.active ? <span className="tag" style={{ color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{editingSaved ? t('Edit') : t('Resume')}</span>
-          : doneToday ? <span className="tag" style={{ color: 'var(--green)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }}>{t('Done')}</span>
-          : routine ? <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={todayRoutines} body={S.body} /><span className="tag acc">{t('Start')}</span></span>
-          : <Icon name="plus" className="chev" />}
-      </div>
+        <span className="tag" style={{ color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{editingSaved ? t('Edit') : t('Resume')}</span>
+      </div>}
+      {todo.map((ids, i) => {
+        const rs = routinesOf(ids)
+        return <div key={ids.join('+')} className="today-row" data-tour={!S.active && i === 0 ? 'today' : undefined} {...tappable(() => onTodo(ids))}>
+          <div className="row" style={{ gap: 9, minWidth: 0 }}>
+            <span className="lrow-i" style={{ background: 'var(--acc)' }}><Icon name={glyphOf(rs[0]?.emoji)} /></span>
+            <div style={{ minWidth: 0 }}>
+              <div className="lbl2">{t('Today')}</div>
+              <div className="ttl">{rs.map(r => r.name).join(' + ')}{todayOvr ? ' · ' + t('rescheduled') : ''}</div>
+            </div>
+          </div>
+          <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={rs} body={S.body} /><span className="tag acc">{t('Start')}</span></span>
+        </div>
+      })}
+      {loggedRows.map((w, i) => <div key={w.id || w.start} className="today-row" data-tour={!S.active && !todo.length && i === 0 ? 'today' : undefined} {...tappable(() => onLogged(w))}>
+        <div className="row" style={{ gap: 9, minWidth: 0 }}>
+          <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--green)' }} /></span>
+          <div style={{ minWidth: 0 }}>
+            <div className="lbl2">{t('Today')}</div>
+            <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
+          </div>
+        </div>
+        <span className="row" style={{ gap: 8 }}>{doneTag}<Icon name="pencil" className="chev" /></span>
+      </div>)}
+      {!S.active && !todo.length && !loggedRows.length && <div className="today-row" data-tour="today" {...tappable(onToday)}>
+        <div className="row" style={{ gap: 9, minWidth: 0 }}>
+          <span className="lrow-i" style={{ background: 'var(--surface-3)', color: 'var(--label-2)' }}><Icon name="moon" /></span>
+          <div style={{ minWidth: 0 }}>
+            <div className="lbl2">{t('Today')}</div>
+            <div className="ttl">{t('Rest day')}</div>
+            {next && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
+          </div>
+        </div>
+        <Icon name="plus" className="chev" />
+      </div>}
       {/* The row above starts today's plan in one tap, and so does the Start button in the tab
           bar — which is the whole problem when you want something else. Both jump straight into
           the planned session whenever there is one, so the Start screen (a freestyle session,
