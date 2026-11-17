@@ -12,7 +12,7 @@ import { MUSCLE_NAME, levelsOf } from './muscles.js'
 import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.js'
-import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.js'
+import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.ts'
 import { wrapText, fitSize, mapColors, drawView, drawCardBase, drawText, drawIcon, TROPHY, CARD_FONT } from './workout-card.js'
 
 const nf = (n, max = 0, min = 0) => {

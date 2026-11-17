@@ -10,7 +10,7 @@ import { modeForEntry, hasCompletedWork } from './workout-model.js'
 import { isoOf } from './format.js'
 import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.js'
-import { activeKcal, bodyKgFor } from './active-energy.js'
+import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.js'
 
 const LB_PER_KG = 2.2046226218

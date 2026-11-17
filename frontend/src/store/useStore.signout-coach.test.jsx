@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const coach = vi.hoisted(() => ({ saved: [] }))
 vi.mock('../lib/mobile.js', async importOriginal => ({ ...(await importOriginal()), MOBILE: true }))
-vi.mock('../lib/coach-device.js', async importOriginal => ({
+vi.mock('../lib/coach-device.ts', async importOriginal => ({
   ...(await importOriginal()),
   saveCoachDevice: vi.fn(async patch => { coach.saved.push(patch); return { mode: 'byok', ...patch } }),
 }))

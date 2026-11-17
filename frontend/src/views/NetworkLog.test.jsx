@@ -6,7 +6,7 @@ import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import { logRequest, _resetNetLog } from '../lib/net-log.js'
-import { setOfflineBuild } from '../lib/build-caps.js'
+import { setOfflineBuild } from '../lib/build-caps.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

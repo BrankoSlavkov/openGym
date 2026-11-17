@@ -9,7 +9,7 @@ import { dropGrid } from '../lib/plates.js'
 import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoRungs, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { isAssisted } from '../lib/exercises.js'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 const LB_KG = 0.45359237
 

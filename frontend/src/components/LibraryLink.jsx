@@ -6,7 +6,7 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { nativeFetch } from '../lib/capacitor-fetch.js'
+import { nativeFetch } from '../lib/capacitor-fetch.ts'
 import { fetchLibraryRoutine, authorFromEntries } from '../lib/library-link.js'
 import { confirmSheet, planImportSheet } from '../sheets.jsx'
 

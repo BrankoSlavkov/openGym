@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '../lib/exercises.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.ts'

@@ -21,7 +21,7 @@ import { fetchToStore } from '../lib/media-sync.js'
 import { makeCanvas, toPng, currentAccent, isRtl, shareImage, saveImage } from '../lib/share-image.js'
 import { MOBILE } from '../lib/mobile.js'
 import { viewAspect, CARD_FONT } from '../lib/workout-card.js'
-import { BRAND } from '../lib/card-draw.js'
+import { BRAND } from '../lib/card-draw.ts'
 import {
   shareCardModel, layoutShareCard, drawShareCard, sharePalette, customPalette, pickedColor, shownElements, panBy, zoomTo, shadeFor,
   SHARE_TEMPLATES, SHARE_LOOKS, SHARE_FORMATS, SHARE_FORMAT_IDS, SHARE_BG_PRESETS, SHARE_INK_PRESETS, SHARE_HI_PRESETS, ZOOM_MAX,

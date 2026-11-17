@@ -29,9 +29,9 @@ import {
   coachAvailable, hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines,
   markStale, applicable, applyChangeSet, applyCreatedPlan, recordDismissal, recordDebrief, logEntry,
   changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast
-} from '../lib/coach.js'
+} from '../lib/coach.ts'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
-import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
+import { insightsFor, sessionInsights } from '../lib/coach-insights.ts'
 import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, ensureAiConsent, isDeclined } from '../lib/coach-api.ts'
 import { AiConsentSection } from '../components/CoachConsentSheet.jsx'
 import { ActionCards, Sources } from '../components/CoachActions.jsx'
@@ -48,7 +48,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
 import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.tsx'
 import '../coach.css'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 export default function CoachChat() {
   const nav = useNavigate()

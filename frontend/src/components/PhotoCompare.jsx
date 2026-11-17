@@ -106,7 +106,7 @@ export default function PhotoCompare({ photos, close, toast }) {
     if (sharing) return
     setSharing(true)
     try {
-      const [{ renderCompare }, { shareImage, saveImage }] = await Promise.all([import('../lib/compare-image.js'), import('../lib/share-image.js')])
+      const [{ renderCompare }, { shareImage, saveImage }] = await Promise.all([import('../lib/compare-image.ts'), import('../lib/share-image.js')])
       const items = photos.map(p => ({ url: urls.current[p.key], label: fmtDate(p.d, true, true), pos: pos[p.key] }))
       if (items.some(it => !it.url)) { toast?.(t('Still loading the photos. Try again in a second.')); return }
       const blob = await renderCompare({ items, rows: slider ? [1] : rows, aspect, mode: slider ? 'slider' : 'side', pct, caption: span })

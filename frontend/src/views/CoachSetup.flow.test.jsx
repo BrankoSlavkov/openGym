@@ -14,9 +14,9 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachSetup from './CoachSetup.jsx'
-import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.js'
-import { localModels, localForget } from '../lib/coach-local.js'
-import { CATEGORY_TEXT } from '../lib/coach.js'
+import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.ts'
+import { localModels, localForget } from '../lib/coach-local.ts'
+import { CATEGORY_TEXT } from '../lib/coach.ts'
 import { HTTP_PROVIDERS } from '../../../api/coach/core/providers.ts'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.ts'
 
@@ -48,12 +48,12 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
 // A getter, so one test can be the web build and the rest the phone.
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.mobile } }))
-vi.mock('../lib/coach-secrets.js', () => ({
+vi.mock('../lib/coach-secrets.ts', () => ({
   getApiKey: vi.fn(() => Promise.resolve(null)),
   setApiKey: vi.fn(() => Promise.resolve()),
   clearApiKey: vi.fn(() => Promise.resolve()),
 }))
-vi.mock('../lib/coach-local.js', () => ({
+vi.mock('../lib/coach-local.ts', () => ({
   localModels: vi.fn(() => Promise.resolve({ ok: true, models: [] })),
   localForget: vi.fn(() => Promise.resolve({ ok: true })),
 }))

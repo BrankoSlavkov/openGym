@@ -4,17 +4,17 @@ import { syncSupersetMeta } from './superset-meta.js'
 import { isOn } from './modules.js'
 import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
-import { cardioStartSpeed } from './cardio-kind.js'
+import { cardioStartSpeed } from './cardio-kind.ts'
 import { fmtDist, fmtPace } from './distance.js'
-import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
+import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.ts'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
-import { barWeightFor } from './bar.js'
+import { barWeightFor } from './bar.ts'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
-import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
+import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
 import { isRungRow, rungWeight } from './warmup-snap.ts'
-import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
+import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
 const workRowsForMode = (entry = {}, mode = 'reps') => {
@@ -29,7 +29,7 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 // for the hook — and it re-exports this very `t` from core, so nothing changes here except what
 // gets dragged along behind it.
 import { t } from './i18n-core.js'
-import { isoRun, ltrRun } from './bidi.js'
+import { isoRun, ltrRun } from './bidi.ts'
 import { gymSplitView } from './gym-split.js'
 import { queueNext, pinState, queueLiveOn } from './queue.js'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.js'

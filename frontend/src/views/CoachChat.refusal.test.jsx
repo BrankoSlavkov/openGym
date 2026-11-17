@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
 import { requestReview, askCoach } from '../lib/coach-api.ts'
-import { CONSENT_VERSION } from '../lib/coach.js'
+import { CONSENT_VERSION } from '../lib/coach.ts'
 
 // When the server refuses a Coach request at enqueue it answers in English, with the refusal's
 // class beside the words: { error: 'the Coach is already thinking about your training',

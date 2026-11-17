@@ -18,8 +18,8 @@ import { sanitizeHr } from './heart-rate.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { fmtDur, fmtNum, fmtVol, capWords } from './format.js'
 import { t, tn, exerciseNameClass } from './i18n-core.js'
-import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.js'
-import { isoRun } from './bidi.js'
+import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.ts'
+import { isoRun } from './bidi.ts'
 import { workoutCardModel, wrapText, fitSize, mapColors, drawView, drawIcon, TROPHY, FLAME, FLAME_COLOR, CARD_FONT } from './workout-card.js'
 
 export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker']

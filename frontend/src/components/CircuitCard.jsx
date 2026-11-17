@@ -5,9 +5,9 @@
 import { useStore } from '../store/useStore.js'
 import { useCircuit } from '../store/useCircuit.js'
 import { t } from '../lib/i18n.js'
-import { circuitOf, previousResult, compareResult } from '../lib/circuit.js'
-import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.js'
-import { runStep } from '../lib/circuit.js'
+import { circuitOf, previousResult, compareResult } from '../lib/circuit.ts'
+import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } from '../lib/circuit-copy.ts'
+import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

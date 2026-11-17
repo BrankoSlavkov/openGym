@@ -170,13 +170,13 @@ function RestoreList({ list, close }) {
     setBusy(b.name)
     try {
       const text = await fetchBackup(b.name)
-      const { readBackupFile } = await import('../lib/backup-media.js')
+      const { readBackupFile } = await import('../lib/backup-media.ts')
       const read = await readBackupFile(new File([text], b.name, { type: 'application/json' }))
       close()
       await confirmBackupImport(read)
     } catch (e) {
       if (e instanceof DavError) toast(t(errorText(e)))
-      else { const { backupImportError } = await import('../lib/backup-media.js'); toast(backupImportError(e)) }
+      else { const { backupImportError } = await import('../lib/backup-media.ts'); toast(backupImportError(e)) }
     } finally { setBusy(null) }
   }
   return <>

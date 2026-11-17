@@ -13,8 +13,8 @@ import { printedName } from './plan-share.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
 import { viewEntry, exUnitTag } from './ex-unit.js'
-import { SPORT_LABEL } from './activities.js'
-import { isoRun } from './bidi.js'
+import { SPORT_LABEL } from './activities.ts'
+import { isoRun } from './bidi.ts'
 
 /* ----------------------------------- pieces ----------------------------------- */
 

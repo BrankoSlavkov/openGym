@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '../lib/exercises.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
@@ -15,11 +15,11 @@ import { currentDbLoad } from '../lib/dumbbells.js'
 import { sexOf } from '../lib/strength-level.js'
 import { lengthUnitOf } from '../lib/measurements.js'
 import { distUnitOf, distLabel } from '../lib/distance.js'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 import {
   LB_PER_KG, CM_PER_IN, percentTable, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat,
   pace, timeAt, RACES, fmtClock, parseClock,
-} from '../lib/calculators.js'
+} from '../lib/calculators.ts'
 
 // Tools (gm-tools, 1.4.5): the calculators people open another app for, filled in from what is
 // already logged (lib/calculators.js holds the formulas and their sources). Nothing typed here is

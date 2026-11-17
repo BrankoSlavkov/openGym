@@ -18,7 +18,7 @@ type SplitRules = Record<string, Record<string, number[]>>
 //     delt fly only from the back
 //
 // Imported dynamically, like body-paths.js, so its ~90 KB land only where a map is drawn.
-import PATHS from './body-paths.js'
+import PATHS from './body-paths.ts'
 
 // Indices into body-paths.js, checked by body-geometry.test.js against the paths' own heights.
 const SPLIT: Record<string, Partial<Record<'front' | 'back', SplitRules>>> = {

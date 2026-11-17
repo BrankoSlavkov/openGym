@@ -7,7 +7,7 @@
 // integration the admin did not switch on is hidden from everyone but an admin, who is told how.
 //
 // Names of services are names, not translated. Everything else is an English key for t().
-import { OFFLINE_OFF_CARDS } from './build-caps.js'
+import { OFFLINE_OFF_CARDS } from './build-caps.ts'
 
 export const CATEGORIES = [
   { id: 'health', title: 'Health & devices' },

@@ -16,8 +16,8 @@ import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.js'
 import { regionLevel } from './body-geometry-level.ts'
 import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.js'
 import { t, exerciseNameClass } from './i18n-core.js'
-import { parseColor, mixColor, FORMATS, drawBrand, roundRect } from './card-draw.js'
-import { isoRun } from './bidi.js'
+import { parseColor, mixColor, FORMATS, drawBrand, roundRect } from './card-draw.ts'
+import { isoRun } from './bidi.ts'
 
 export const CARD_WIDTH = 1080
 const PAD = 96
@@ -326,7 +326,7 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
 
 /* ---------- colours ---------- */
 
-export { parseColor, mixColor } from './card-draw.js'
+export { parseColor, mixColor } from './card-draw.ts'
 /**
  * The muscle map's fills for the card, worked out the way index.css works them out for .bodymap:
  * the silhouette and an untouched muscle as a little label over the surface, levels 1–4 as more

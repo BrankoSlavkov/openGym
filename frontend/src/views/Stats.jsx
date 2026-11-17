@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.js'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.js'
-import { countedS } from '../lib/counted-log.js'
+import { countedS } from '../lib/counted-log.ts'
 import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
 import BodyWeightNow, { bwAvgOverlay } from '../components/BodyWeightNow.tsx'
@@ -41,7 +41,7 @@ import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtReco
 import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.ts'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.js'
 import { maxRepsSeries } from '../lib/pyramid.js'
-import { weighInAt } from '../lib/bodyweight.js'
+import { weighInAt } from '../lib/bodyweight.ts'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
@@ -54,8 +54,8 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.js'
-import { activityStimuli } from '../lib/activities.js'
-import { isoRun } from '../lib/bidi.js'
+import { activityStimuli } from '../lib/activities.ts'
+import { isoRun } from '../lib/bidi.ts'
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.
 const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)', 'var(--pink)']

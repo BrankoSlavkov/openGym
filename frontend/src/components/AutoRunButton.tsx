@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 // at its right: on, the holds of this workout start by themselves, with a 15 s pause between them.
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor } from '../lib/auto-holds.js'
+import { autoHoldsFor } from '../lib/auto-holds.ts'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.tsx'
 import './AutoRunButton.css'

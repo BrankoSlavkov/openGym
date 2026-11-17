@@ -16,7 +16,7 @@ import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.js'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, fmtPlate } from '../lib/format.js'
 import { inventoryFor, ownsPlates } from '../lib/plates.js'
-import { BAR_TYPES, ownBarDefault } from '../lib/bar.js'
+import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.js'
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
 import { effortOf } from '../lib/history.js'
@@ -41,7 +41,7 @@ import { speak, speechSupported, voiceOpts } from '../lib/speech.js'
 import { STYLE_COPY, cueStyleOf } from '../lib/voice-styles.js'
 import VoiceSettings from '../components/VoiceSettings.jsx'
 import { bandsSheet } from '../components/Bands.jsx'
-import { bandsOf } from '../lib/bands.js'
+import { bandsOf } from '../lib/bands.ts'
 import { sampleCue } from '../lib/spoken-cues.js'
 import { muscleTargetsSheet } from '../components/WeeklySets.tsx'
 import { aboutYouSheet } from '../components/StrengthLevel.jsx'
@@ -60,13 +60,13 @@ import { syncMedia, fetchToStore } from '../lib/media-sync.js'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
-import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
+import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.ts'
 import { checkForUpdate, downloadAndInstall, fetchChecksum, forgetDownloadedUpdate, RELEASES_PAGE } from '../lib/update.js'
-import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
-import { BUILTIN_PX } from '../lib/anim-quality.js'
-import { getChannel, gymReminderBuilt } from '../lib/channel.js'
+import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.ts'
+import { BUILTIN_PX } from '../lib/anim-quality.ts'
+import { getChannel, gymReminderBuilt } from '../lib/channel.ts'
 import { forgetCoach } from '../lib/coach-api.ts'
-import { coachAvailable } from '../lib/coach.js'
+import { coachAvailable } from '../lib/coach.ts'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.tsx'
@@ -106,7 +106,7 @@ import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import GymReminderPage, { GymEditPage, GymFindPage } from './GymReminder.jsx'
 import { readGymConfig } from '../lib/gym-reminder.js'
 import { THEMES, shownThemes, inSeason, seasonChoice, activeSeason } from '../lib/seasonal.js'
-import { adventOf, adventOpenable } from '../lib/advent.js'
+import { adventOf, adventOpenable } from '../lib/advent.ts'
 import { openSeasonal } from '../components/Seasonal.jsx'
 import { useNfcSupported, nfcStickerSheet } from '../components/Nfc.jsx'
 import { dailyModeOf, settleAll } from '../lib/weigh-ins.js'
@@ -114,7 +114,7 @@ import { voiceShortcutsSheet, voiceRowTitle } from '../components/VoiceShortcuts
 import { readOrientation, setOrientation } from '../lib/orientation.js'
 import { AvatarFace, AvatarSection } from '../components/Avatar.jsx'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { offlineBuild } from '../lib/build-caps.js'
+import { offlineBuild } from '../lib/build-caps.ts'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.tsx'
@@ -383,7 +383,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // (lib/backup-media.js). Signed in, a file this device never downloaded is fetched for it; one
   // nobody has is left out and counted. The sign-out sheet offers it while media are waiting.
   const doExportZip = async () => {
-    const { exportBackupZip } = await import('../lib/backup-media.js')
+    const { exportBackupZip } = await import('../lib/backup-media.ts')
     const st = useStore.getState()
     const signedIn = !!(st.user && st.config?.media)
     let out
@@ -407,10 +407,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     ev.target.value = ''
     let read
     try {
-      const { readBackupFile } = await import('../lib/backup-media.js')
+      const { readBackupFile } = await import('../lib/backup-media.ts')
       read = await readBackupFile(f)
     } catch (e) {
-      const { backupImportError } = await import('../lib/backup-media.js')
+      const { backupImportError } = await import('../lib/backup-media.ts')
       toast(backupImportError(e)); return
     }
     await confirmBackupImport(read)

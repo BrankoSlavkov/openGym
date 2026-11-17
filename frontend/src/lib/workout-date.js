@@ -7,7 +7,7 @@
 //
 // Kept pure and separate from backfill.js (which is about logging a session that never
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
-import { insertChronological, backfillStart } from './backfill.js'
+import { insertChronological, backfillStart } from './backfill.ts'
 import { bestWeightForEntry } from './history.js'
 import { beatsWeight } from './exercises.js'
 import { stampWorkout } from './sync-merge.js'

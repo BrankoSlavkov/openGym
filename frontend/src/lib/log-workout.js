@@ -17,7 +17,7 @@ import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './hist
 import { buildCompletedWorkout } from './finish-workout.js'
 import { withMeaning, entryDbLoad } from './dumbbells.js'
 import { isWarmupRow } from './workout-model.js'
-import { insertChronological, backfillStart } from './backfill.js'
+import { insertChronological, backfillStart } from './backfill.ts'
 import { rebuildPrHistory } from './workout-date.js'
 import { stampWorkout } from './sync-merge.js'
 import { exerciseMuscleSnapshot } from './muscles.js'

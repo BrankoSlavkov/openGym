@@ -19,7 +19,7 @@ import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { LB_KG } from './units.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.js'
-import { activityTotals } from './activities.js'
+import { activityTotals } from './activities.ts'
 import { nutritionSummary } from './sister-nutrition.js'
 
 const YM = /^\d{4}-\d{2}$/

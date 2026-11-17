@@ -15,9 +15,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
-import { CATEGORY_TEXT } from '../lib/coach.js'
-import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.js'
-import { coachLimits, clampCoachLimit, COACH_LIMITS } from '../lib/coach-device.js'
+import { CATEGORY_TEXT } from '../lib/coach.ts'
+import { getApiKey, setApiKey, clearApiKey } from '../lib/coach-secrets.ts'
+import { coachLimits, clampCoachLimit, COACH_LIMITS } from '../lib/coach-device.ts'
 import { HTTP_PROVIDERS, HTTP_PROVIDER_IDS, baseUrlFor, validateBaseUrl, phoneMayCall, providerOfKey, priceTier } from '../../../api/coach/core/providers.ts'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.ts'
 import { ConnectSheet } from './MobileOnboarding.jsx'
@@ -120,7 +120,7 @@ export default function CoachSetup() {
     if (!meta.keyOptional && !fresh.trim() && !hasKey) return toast(t('Enter your API key'))
     setBusy(true); setStep(0)
     try {
-      const local = await import('../lib/coach-local.js')
+      const local = await import('../lib/coach-local.ts')
       setStep(1)
       const k = fresh.trim() || await getApiKey()
       const r = await local.localModels({ provider, baseUrl: v.value }, k)
@@ -219,7 +219,7 @@ export default function CoachSetup() {
       const { loadRemote } = await import('../lib/remote.js')
       const remote = await loadRemote().catch(() => null)
       const hosts = [hostOf(remote?.url || '').replace(/:\d+$/, ''), 'localhost', 'ollama.local', 'lmstudio.local'].filter(Boolean)
-      const local = await import('../lib/coach-local.js')
+      const local = await import('../lib/coach-local.ts')
       setFound(await discoverLocal(candidatesFor(hosts), { fetch: local.guardedFetch }))
     } catch { setFound([]) }
     finally { setBusy(false) }
@@ -229,7 +229,7 @@ export default function CoachSetup() {
   const turnOff = async () => {
     await clearApiKey(); setHasKey(false)
     await setCoachLocal({ mode: 'off' })
-    const local = await import('../lib/coach-local.js').catch(() => null)
+    const local = await import('../lib/coach-local.ts').catch(() => null)
     if (local) await local.localForget()
     setChoice(null)
     toast(t('The Coach is off'))

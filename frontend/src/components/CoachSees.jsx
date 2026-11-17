@@ -3,7 +3,7 @@
 // OPTIONAL_CATEGORIES, stored in S.coach.share), and whether the Coach may search the web.
 import { t } from '../lib/i18n.js'
 import { useStore } from '../store/useStore.js'
-import { CATEGORY_TEXT, OPTIONAL_TEXT, emptyCoach } from '../lib/coach.js'
+import { CATEGORY_TEXT, OPTIONAL_TEXT, emptyCoach } from '../lib/coach.ts'
 import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../../../api/coach/core/categories.ts'
 import { HTTP_PROVIDERS } from '../../../api/coach/core/providers.ts'
 import { MOBILE } from '../lib/mobile.js'

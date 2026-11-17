@@ -4,7 +4,7 @@
 // when it cannot be read. A question to the Coach carries the few entries that match it.
 import { builtinIndex, normalizeIndex, searchRoutines, compactEntry, entryToBundle, DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.js'
 import { validatePlan } from '../../../api/coach/core/validate.js'
-import { nativeFetch } from './capacitor-fetch.js'
+import { nativeFetch } from './capacitor-fetch.ts'
 import { useStore } from '../store/useStore.js'
 
 const CACHE = 'og_routines_index_v1'

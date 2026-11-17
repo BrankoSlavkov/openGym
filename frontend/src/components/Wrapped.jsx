@@ -17,7 +17,7 @@ import { monthStats, monthCards, monthLabel, monthExtras, monthRange } from '../
 import { useNutritionLink } from './SisterApps.jsx'
 import { daysIn } from '../lib/sister-nutrition.js'
 import { todayISO } from '../lib/format.js'
-import { cardPalette } from '../lib/card-draw.js'
+import { cardPalette } from '../lib/card-draw.ts'
 import { makeCanvas, toPng, currentAccent, isRtl } from '../lib/share-image.js'
 import { viewAspect, CARD_FONT } from '../lib/workout-card.js'
 import { reducedMotion } from '../lib/seasonal.js'

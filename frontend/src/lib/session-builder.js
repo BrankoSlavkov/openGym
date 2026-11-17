@@ -28,7 +28,7 @@ import { fatigueOf, LB_TO_KG } from './recovery.js'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.js'
 import { favIds } from './favourites.js'
 import { defaultConfig, lastBW } from './history.js'
-import { activityStimuli } from './activities.js'
+import { activityStimuli } from './activities.ts'
 
 export const DURATIONS = [20, 40, 60]
 export const MAX_PICKS = 9

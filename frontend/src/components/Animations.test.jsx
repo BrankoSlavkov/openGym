@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   S: { gifSize: 'full', exFigure: 'female', workouts: [{ id: 'w1', entries: [{ id: '0001' }] }] },
 }))
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
-vi.mock('../lib/channel.js', () => ({ getChannel: async () => mocks.channel }))
+vi.mock('../lib/channel.ts', () => ({ getChannel: async () => mocks.channel }))
 vi.mock('../store/useStore.js', () => {
   const snapshot = () => ({ S: mocks.S, update: () => { mocks.writes++ } })
   const useStore = selector => (selector ? selector(snapshot()) : snapshot())
@@ -45,7 +45,7 @@ vi.mock('@capacitor/core', () => {
 
 import Media from './Media.jsx'
 import { AnimationQualityRow, AnimationQualitySheet, AnimOfferSheet } from './Animations.jsx'
-import * as packs from '../lib/anim-packs.js'
+import * as packs from '../lib/anim-packs.ts'
 import { EXIDX } from '../lib/exercises.js'
 
 let host, root

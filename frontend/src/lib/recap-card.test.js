@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { drawRecapCard } from './recap-card.js'
-import { cardPalette } from './card-draw.js'
+import { cardPalette } from './card-draw.ts'
 
 // A canvas context that only records what was written.
 function fakeCtx() {

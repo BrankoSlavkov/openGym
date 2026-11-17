@@ -6,7 +6,7 @@ type BodyweightPoint = { d: string; t: number }
 import { t } from '../lib/i18n.js'
 import { fmtNum, fmtDate } from '../lib/format.js'
 import { lastBW } from '../lib/history.js'
-import { recentAverage, rollingAverage } from '../lib/bodyweight.js'
+import { recentAverage, rollingAverage } from '../lib/bodyweight.ts'
 import { bwDeltaColor } from '../sheets.jsx'
 import Icon from './Icon.tsx'
 

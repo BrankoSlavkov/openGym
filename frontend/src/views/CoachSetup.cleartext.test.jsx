@@ -25,8 +25,8 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: true }))
-vi.mock('../lib/coach-secrets.js', () => ({ getApiKey: async () => null, setApiKey: vi.fn(async () => {}), clearApiKey: vi.fn(async () => {}) }))
-vi.mock('../lib/coach-local.js', () => ({ localModels: (...a) => mocks.localModels(...a), localForget: vi.fn() }))
+vi.mock('../lib/coach-secrets.ts', () => ({ getApiKey: async () => null, setApiKey: vi.fn(async () => {}), clearApiKey: vi.fn(async () => {}) }))
+vi.mock('../lib/coach-local.ts', () => ({ localModels: (...a) => mocks.localModels(...a), localForget: vi.fn() }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 
 const { default: CoachSetup } = await import('./CoachSetup.jsx')

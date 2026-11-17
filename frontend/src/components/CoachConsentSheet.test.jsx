@@ -35,7 +35,7 @@ vi.mock('../coach.css', () => ({}))
 
 const { useUI } = await import('../store/useUI.js')
 const { askAiConsent, AiConsentSection } = await import('./CoachConsentSheet.jsx')
-const { consentTarget, allowAi, hasAiConsent, _resetAiConsent } = await import('../lib/coach-consent.js')
+const { consentTarget, allowAi, hasAiConsent, _resetAiConsent } = await import('../lib/coach-consent.ts')
 
 function Sheets() {
   const sheets = useUI(s => s.sheets)

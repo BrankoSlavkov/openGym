@@ -16,7 +16,7 @@ import { freestyleConfig, pickedExerciseConfig, supersetUnits } from '../lib/his
 import { insertionIndexAfterCurrentUnit } from '../lib/supersetFlow.js'
 import { buildSessionEntry, builtOutOfProgression } from '../lib/session-start.js'
 import { joinSessionNoProg } from '../lib/session-noprog.js'
-import { sessionHistory } from '../lib/backfill.js'
+import { sessionHistory } from '../lib/backfill.ts'
 import { startFlow, confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
 import { Button, Section, Row } from './ui.tsx'
 import Icon from './Icon.tsx'

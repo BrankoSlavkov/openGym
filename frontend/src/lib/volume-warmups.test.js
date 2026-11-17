@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { workoutVolume, sessionVolume, lifetimeVolume, countsWarmups } from './history.js'
 import { totalsOf, reportData } from './report.js'
 import { exerciseHistory } from './exercise-history.js'
-import { insightsFor, sessionInsights } from './coach-insights.js'
+import { insightsFor, sessionInsights } from './coach-insights.ts'
 import { workoutCardModel } from './workout-card.js'
 import { workoutText } from './workout-text.js'
 

@@ -6,7 +6,7 @@
 // Pure, from the profile; nothing is stored.
 import { doneUnits, workoutDuration } from './history.js'
 import { isWarmupRow } from './workout-model.js'
-import { cardioWeekTotals } from './cardio-goals.js'
+import { cardioWeekTotals } from './cardio-goals.ts'
 import { todayISO, fmtNum } from './format.js'
 import { t } from './i18n-core.js'
 

@@ -11,7 +11,7 @@
 
 import { logRequest } from './net-log.js'
 import { MOBILE } from './mobile.js'
-import { APK_VARIANTS, APK_VARIANT } from './apk-variant.js'
+import { APK_VARIANTS, APK_VARIANT } from './apk-variant.ts'
 
 const REPO = 'DuarteSantos8/openGym'
 const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`

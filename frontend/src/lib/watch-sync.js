@@ -29,20 +29,20 @@
 //
 // The phone apps only. Without a paired watch with the app on it, nothing is sent and nothing
 // arrives: the phone behaves exactly as before.
-import { stripBidi } from './bidi.js'
-import { setBandsOf, bandText } from './bands.js'
+import { stripBidi } from './bidi.ts'
+import { setBandsOf, bandText } from './bands.ts'
 import { isOn } from './modules.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.js'
-import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
-import { getState as animPacks } from './anim-packs.js'
+import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.ts'
+import { getState as animPacks } from './anim-packs.ts'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
 import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.js'
-import { sessionHistory } from './backfill.js'
+import { sessionHistory } from './backfill.ts'
 import { buildCombinedEntries, deriveSessionName } from './session-merge.js'
 import { todayISO, exerciseNameText } from './format.js'
 import { sanitizeHr } from './heart-rate.js'
@@ -52,8 +52,8 @@ import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
 import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.js'
-import { accentValue, accentPair, customAccentVars } from './accent.js'
-import { circuitClock } from './circuit.js'
+import { accentValue, accentPair, customAccentVars } from './accent.ts'
+import { circuitClock } from './circuit.ts'
 
 // A circuit's clock (lib/circuit.js, store/useCircuit.js), when one runs: its rests and its get
 // ready go to the watch as the rest it already counts down; the station on now is the current

@@ -7,7 +7,7 @@
 // them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
-import { stripBidi } from './bidi.js'
+import { stripBidi } from './bidi.ts'
 import { EXIDX } from './exercises.js'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum, fmtVol } from './format.js'
@@ -19,13 +19,13 @@ import { distUnitOf, fmtDist } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
 import { activeGym, gymLabel, gymsOf } from './gym-inventory.js'
 import { sanitizeHr } from './heart-rate.js'
-import { bodyKgFor, MET } from './active-energy.js'
+import { bodyKgFor, MET } from './active-energy.ts'
 import { TILES } from './live-layout.js'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.js'
-import { sessionHistory } from './backfill.js'
+import { sessionHistory } from './backfill.ts'
 import { entryDbLoad } from './dumbbells.js'
 import { formulaOf } from './onerm.ts'
-import { setBandsOf, bandText, bandsOf } from './bands.js'
+import { setBandsOf, bandText, bandsOf } from './bands.ts'
 
 export const TEXT_MAX = 40
 export const NOTE_MAX = 60

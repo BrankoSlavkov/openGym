@@ -33,7 +33,7 @@
 // (runLiveAction), so every surface ends up in one applier, once per event id.
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
-import { stripBidi } from './bidi.js'
+import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, imgSrc, figureOf } from './exercises.js'
 import { t } from './i18n.js'
@@ -45,10 +45,10 @@ import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
-import { accentPair, accentValue } from './accent.js'
-import { circuitClock } from './circuit.js'
+import { accentPair, accentValue } from './accent.ts'
+import { circuitClock } from './circuit.ts'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.js'
-import { setBandsOf, bandText, bandsOf } from './bands.js'
+import { setBandsOf, bandText, bandsOf } from './bands.ts'
 import { glanceOf, kindOf, plainLift, detailsFor, workButtons, restButtons, sessionDetails, detailRoom, bodyweightOf, KINDS } from './live-glance.js'
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.js'
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'

@@ -15,7 +15,7 @@ export async function confirmBackupImport(read, { onDone } = {}) {
   const { importConflict, importBackup } = useStore.getState()
   const apply = async mergeWith => {
     if (read.files.length) {
-      const { storeBackupMedia } = await import('../lib/backup-media.js')
+      const { storeBackupMedia } = await import('../lib/backup-media.ts')
       await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
     }
     importBackup(read.state, { mergeWith })

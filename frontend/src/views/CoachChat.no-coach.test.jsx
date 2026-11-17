@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
-import { CONSENT_VERSION } from '../lib/coach.js'
+import { CONSENT_VERSION } from '../lib/coach.ts'
 import { api } from '../lib/api.ts'
 
 // Console noise on a server without a Coach (round 1.4.5, P5). The chat is routed whenever the

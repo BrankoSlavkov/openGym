@@ -9,7 +9,7 @@ import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.tsx'
 import { readWatchPrefs, writeWatchPrefs, readWatchStatus, onWatchPrefs, lastHeardAt } from '../lib/watch-settings.js'
 import { wearStatus } from '../lib/watch-sync.js'
-import { getChannel } from '../lib/channel.js'
+import { getChannel } from '../lib/channel.ts'
 import { wearView, wearWatchLine, WEAR_DOCS } from '../lib/wear-view.js'
 import { fmtAgo } from '../lib/format.js'
 

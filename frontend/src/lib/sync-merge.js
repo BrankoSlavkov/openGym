@@ -78,10 +78,10 @@
 import { beatsWeight } from './exercises.js'
 import { bestWeightForEntry } from './history.js'
 import { convertStateUnit, convertBodyWeight } from './units.js'
-import { sanitizeAccent } from './accent.js'
+import { sanitizeAccent } from './accent.ts'
 import { readDayNote as readNote } from './day-notes.js'
-import { mergeAdvent } from './advent.js'
-import { mergeChallenges } from './challenges.js'
+import { mergeAdvent } from './advent.ts'
+import { mergeChallenges } from './challenges.ts'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 

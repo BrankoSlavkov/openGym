@@ -11,7 +11,7 @@ import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '..
 import { Segmented, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
 

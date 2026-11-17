@@ -1,10 +1,10 @@
 // The recap as a picture (lib/recap.js): "Your week" or "Your month", its dates, four tiles
 // (workouts, volume, records, streak), the muscle it hit most, and the brand. Drawn on the device
 // with the share cards' palette and footer (lib/card-draw.js); shared through components/ShareCard.jsx.
-import { FORMATS, cardPalette, drawBrand, roundRect } from './card-draw.js'
+import { FORMATS, cardPalette, drawBrand, roundRect } from './card-draw.ts'
 import { makeCanvas, toPng, currentAccent, isRtl } from './share-image.js'
 import { CARD_FONT, fitSize } from './workout-card.js'
-import { isoRun } from './bidi.js'
+import { isoRun } from './bidi.ts'
 
 /**
  * The words the card shows, already translated by the caller: { title, dates, tiles: [{ label,

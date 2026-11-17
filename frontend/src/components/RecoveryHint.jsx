@@ -10,7 +10,7 @@ import { recoveryHint, hintText } from '../lib/recovery-hint.js'
 import { useUI } from '../store/useUI.js'
 import { lastBW } from '../lib/history.js'
 import { dayOverrideSheet } from '../sheets.jsx'
-import { activityStimuli } from '../lib/activities.js'
+import { activityStimuli } from '../lib/activities.ts'
 
 // The recovery hint on Home (lib/recovery-hint.js): one short, kind line about what has rested
 // and what is still recovering. Put away for the day with the ×, off in Settings → Look & Home.

@@ -20,7 +20,7 @@
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
 import { mergeVitals } from './vitals.js'
-import { mergeHealthActivities } from './activities.js'
+import { mergeHealthActivities } from './activities.ts'
 import { isoOf } from './format.js'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'

@@ -4,7 +4,7 @@
    both directions, the way a 409 does on either device. */
 import { describe, expect, it } from 'vitest'
 import { COACH_CAPS, mergeCoach, mergeStates, stampChange } from './sync-merge.js'
-import { appendChat, appendLog, pushSnapshot, revertLast, CHAT_MAX, LOG_MAX, SNAPSHOT_MAX, CONSENT_VERSION } from './coach.js'
+import { appendChat, appendLog, pushSnapshot, revertLast, CHAT_MAX, LOG_MAX, SNAPSHOT_MAX, CONSENT_VERSION } from './coach.ts'
 import * as server from '../../../api/sync-stamps.ts'
 
 const T = 1_800_000_000_000

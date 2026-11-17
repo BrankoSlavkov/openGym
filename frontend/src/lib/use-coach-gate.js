@@ -5,7 +5,7 @@
 // wait for an answer made for this session, asking for one if it is missing, and decide after.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { coachAvailable } from './coach.js'
+import { coachAvailable } from './coach.ts'
 import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { isOn } from './modules.js'

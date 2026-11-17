@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { ChallengesCard, ChallengesStatsCard } from './Challenges.jsx'
-import { monthKeyOf, shiftMonth } from '../lib/challenges.js'
+import { monthKeyOf, shiftMonth } from '../lib/challenges.ts'
 import { searchSettings } from '../views/settings-pages.js'
 import { buildWidgetSnapshot } from '../lib/widgets.js'
 

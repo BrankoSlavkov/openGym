@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF, restoredStateFor } from '../store/useStore.js'
 import { mergeStates } from './sync-merge.js'
-import { exportBackupZip, readBackupFile } from './backup-media.js'
+import { exportBackupZip, readBackupFile } from './backup-media.ts'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'
 import { png } from './media-samples.test-util.js'

@@ -22,7 +22,7 @@
 // re-ramped) or one open work set fewer per exercise. The session is then kept out of progression
 // (lib/session-noprog.js), so an easy day neither moves the next targets up nor counts as a miss.
 // The header's "Don't count for progression" shows it and can turn it back on.
-import { applyAdapt } from './coach-adapt.js'
+import { applyAdapt } from './coach-adapt.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.js'
 import { setSessionNoProg } from './session-noprog.js'
 import { isOn } from './modules.js'

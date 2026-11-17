@@ -21,7 +21,7 @@ import { loadOfWorkouts, loadOfRoutine } from './muscles.js'
 import { workoutAt, effectiveRoutines } from './history.js'
 import { t } from './i18n.js'
 import { DAYN, fmtDate, todayISO } from './format.js'
-import { activityStimuli } from './activities.js'
+import { activityStimuli } from './activities.ts'
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7

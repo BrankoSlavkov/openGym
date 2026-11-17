@@ -7,10 +7,10 @@ import { Medal, PartyBanner, PARTY_MS, TIERS } from './Streak.jsx'
 import {
   monthKeyOf, shiftMonth, monthChallenges, progressOf, newlyDone, savePicks, markDone, isGold,
   cleanChallenges, storedMonth, shelfOf, challengesOn, hiddenFor, factsFor,
-} from '../lib/challenges.js'
+} from '../lib/challenges.ts'
 import { EXIDX } from '../lib/exercises.js'
 import { fmtDate, exerciseNameText } from '../lib/format.js'
-import { challengeTitle, challengeCount, monthLabel, doneLine } from '../lib/challenge-copy.js'
+import { challengeTitle, challengeCount, monthLabel, doneLine } from '../lib/challenge-copy.ts'
 
 /* The monthly challenges (lib/challenges.js): Home's card with the month's three and their
    progress, a small party when one is done, and Stats' card with the trophy shelf. */

@@ -13,8 +13,8 @@ import { useUI } from './useUI.js'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
   logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
-} from '../lib/circuit.js'
-import { cueWords } from '../lib/circuit-copy.js'
+} from '../lib/circuit.ts'
+import { cueWords } from '../lib/circuit-copy.ts'
 import { supersetMeta } from '../lib/superset-meta.js'
 import { modeOf, supersetUnits } from '../lib/history.js'
 import { EXIDX } from '../lib/exercises.js'
@@ -23,7 +23,7 @@ import { beep, chime, vibrate, unlock } from '../lib/sound.js'
 import { speak, voiceOpts } from '../lib/speech.js'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
-import { accentValue } from '../lib/accent.js'
+import { accentValue } from '../lib/accent.ts'
 import { t } from '../lib/i18n.js'
 import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.js'
 

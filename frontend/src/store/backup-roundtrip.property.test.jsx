@@ -16,7 +16,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(async () => { throw new Error('offl
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { DEF, useStore } from './useStore.js'
-import { exportBackupZip, readBackupFile } from '../lib/backup-media.js'
+import { exportBackupZip, readBackupFile } from '../lib/backup-media.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const RUNS = { numRuns: Number(process.env.PROPERTY_RUNS) || 40 }

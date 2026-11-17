@@ -11,7 +11,7 @@ import {
 import { normalizeMediaRef, referencedHashes, keptHashes, referencedFiles, uploadableFiles, stateMediaRefs } from './media-refs.js'
 import { copyRowAt, removeRowAt } from './history.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { sanitizeCustomMedia } from './backup-media.js'
+import { sanitizeCustomMedia } from './backup-media.ts'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend, _setMediaStore } from './media-store.js'
 import { _resetMediaOwed, pendingRefCount, localOnlyRefCount } from './media-owed.js'

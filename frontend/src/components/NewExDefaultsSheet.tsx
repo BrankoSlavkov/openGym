@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.js'
 import { Stepper, Button } from './ui.tsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 /** "3 × 10 · 3 × 0:45", as the settings row shows it. */
 export const newExLine = (S: AppState) => {

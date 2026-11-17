@@ -21,9 +21,9 @@
 //
 // Network only: openGym Offline (lib/build-caps.js) leaves the card out (OFFLINE_OFF_CARDS), and
 // link() / refresh() / loadLink() do nothing there, so no screen ever shows or asks for it.
-import { nativeFetch } from './capacitor-fetch.js'
-import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
-import { offlineBuild } from './build-caps.js'
+import { nativeFetch } from './capacitor-fetch.ts'
+import { secureGet, secureSet, secureRemove } from './coach-secrets.ts'
+import { offlineBuild } from './build-caps.ts'
 
 export const NUTRITION_KEY = 'gym_sister_nutrition_v1'
 // The token itself: the phone's secure storage (Keychain / Keystore), this browser's storage on the web.

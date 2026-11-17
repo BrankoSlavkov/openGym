@@ -10,7 +10,7 @@ import { dayNoteOf } from '../lib/day-notes.js'
 import { reportSheet } from '../components/ReportSheet.tsx'
 import { recoverySessionsOf } from '../lib/recovery-sessions.js'
 import { recoverySheet, RecoveryRow } from '../components/RecoverySheet.jsx'
-import { activitiesOf } from '../lib/activities.js'
+import { activitiesOf } from '../lib/activities.ts'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
 
 // Newest first: every workout, and in between them the days off you left a note on (#261) and the

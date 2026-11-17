@@ -8,9 +8,9 @@ import { seasonNow } from '../lib/season-clock.js'
 import {
   DOORS, LAYOUT, OPEN_DEG, inAdvent, adventOpenable, adventOf, doorState, openDoor, markDone, nextDoor,
   countReps, repsDone, adventLit, treeOf, dragAngle, releaseOpens, springStep, springSettled,
-} from '../lib/advent.js'
+} from '../lib/advent.ts'
 import { MOBILE } from '../lib/mobile.js'
-import { appIconState, setAppIcon } from '../lib/app-icon.js'
+import { appIconState, setAppIcon } from '../lib/app-icon.ts'
 import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
 import { openWrapped } from '../lib/wrapped-ui.js'
 import { bestWeightForEntry, defaultConfig } from '../lib/history.js'

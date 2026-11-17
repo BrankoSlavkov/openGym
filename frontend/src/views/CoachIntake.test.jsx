@@ -15,9 +15,9 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachIntake from './CoachIntake.jsx'
 import { requestPlan, disclosure } from '../lib/coach-api.ts'
-import { CONSENT_VERSION, CATEGORY_TEXT } from '../lib/coach.js'
+import { CONSENT_VERSION, CATEGORY_TEXT } from '../lib/coach.ts'
 import { setLang } from '../lib/i18n.js'
-import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.js'
+import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

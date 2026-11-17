@@ -31,7 +31,7 @@ vi.mock('../sheets.jsx', () => ({
 }))
 vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false }))
-vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
+vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.jsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'

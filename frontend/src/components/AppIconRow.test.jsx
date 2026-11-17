@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { APP_ICON_VARIANTS } from '../lib/app-icon-variants.js'
+import { APP_ICON_VARIANTS } from '../lib/app-icon-variants.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -30,7 +30,7 @@ vi.mock('@capacitor/core', () => ({
 }))
 
 const { default: AppIconRow } = await import('./AppIconRow.tsx')
-const { _resetAppIconForTests } = await import('../lib/app-icon.js')
+const { _resetAppIconForTests } = await import('../lib/app-icon.ts')
 const { searchSettings } = await import('../views/settings-pages.js')
 
 let host, root

@@ -14,9 +14,9 @@ import { registerDailyFormSource } from './lib/daily-form.js'
 import './admin.css'
 import './coach.css'
 import './index.css'
-import { hideBoot, handOverFromLaunchScreen } from './lib/boot.js'
+import { hideBoot, handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
-import { initBuildCaps } from './lib/channel.js'
+import { initBuildCaps } from './lib/channel.ts'
 import { startNetLog } from './lib/net-log.js'
 import { applyDisplay } from './lib/display-prefs.js'
 
@@ -64,5 +64,5 @@ if (!MOBILE && 'serviceWorker' in navigator && location.protocol === 'https:') {
   // It only fetches ahead while the page runs as the installed app; a tab keeps what it has shown.
   import('./lib/media-prefetch.js').then(m => m.startMediaPrefetch(useStore)).catch(() => {})
   // A deploy reaches an app left open too, not just the next fresh start (lib/app-refresh.js).
-  import('./lib/app-refresh.js').then(m => m.startAppRefresh()).catch(() => {})
+  import('./lib/app-refresh.ts').then(m => m.startAppRefresh()).catch(() => {})
 }

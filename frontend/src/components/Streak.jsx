@@ -11,7 +11,7 @@ import { SeasonDeco } from './Seasonal.jsx'
 import { iconChoice } from '../lib/streak-icons.js'
 import { freezeLine } from '../lib/streak-explain.js'
 import { levelOf, earnedBadges, pinnedBadges, pinnedIds, togglePin, PIN_MAX } from '../lib/levels.js'
-import { monthLabel } from '../lib/challenge-copy.js'
+import { monthLabel } from '../lib/challenge-copy.ts'
 import { useUI } from '../store/useUI.js'
 
 /* The week streak's extras (lib/streak.js): the best run and the freezes under the streak, the

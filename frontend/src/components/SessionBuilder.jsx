@@ -12,7 +12,7 @@ import { nav } from '../lib/nav.js'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.tsx'
 import { Button, Segmented } from './ui.tsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 /* Tap muscles, get a session (lib/session-builder.js). Opened from Exercises → By muscle once a
    muscle or a group is picked: how long you have, the session it makes with a line on why each

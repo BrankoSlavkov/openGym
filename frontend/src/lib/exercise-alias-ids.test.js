@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
 import { EXIDX, canonicalExId } from './exercises.js'
 import { mergePlan, parsePlan } from './plan-share.js'
-import { applyChangeSet, CONSENT_VERSION } from './coach.js'
+import { applyChangeSet, CONSENT_VERSION } from './coach.ts'
 import { HEVY_ID_MAP, parseHevyWorkouts } from './import-hevy.js'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))

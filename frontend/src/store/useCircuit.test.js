@@ -6,7 +6,7 @@ import { useUI } from './useUI.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { buildLiveActivity } from '../lib/live-activity.js'
 import { watchRestTimer } from '../lib/watch-sync.js'
-import { PREP_SEC } from '../lib/circuit.js'
+import { PREP_SEC } from '../lib/circuit.ts'
 
 const original = useStore.getState()
 const entry = (id, sg, cfg, sets, target = {}) => ({ id, sg, target: { mode: 'reps', reps: 10, sg, sgCircuit: cfg, ...target }, sets })

@@ -2,7 +2,7 @@
 import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.ts'
-import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
+import { nativeFetch, inAndroidApp } from './capacitor-fetch.ts'
 import { queryClient } from './query-client.ts'
 
 /** JSON from compatibility endpoints until callers adopt generated operation types. */

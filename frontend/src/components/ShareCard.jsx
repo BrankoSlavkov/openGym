@@ -7,7 +7,7 @@ import { t } from '../lib/i18n.js'
 import { Button, Segmented } from './ui.tsx'
 import { shareImage, saveImage } from '../lib/share-image.js'
 import { MOBILE } from '../lib/mobile.js'
-import { FORMAT_IDS, STYLE_IDS } from '../lib/card-draw.js'
+import { FORMAT_IDS, STYLE_IDS } from '../lib/card-draw.ts'
 
 // The last format and look picked, per device: a person who posts Stories keeps posting Stories.
 const PREF = 'og_share_card'

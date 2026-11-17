@@ -17,7 +17,7 @@ import {
 import { TYPE, browseTypes, ownItems, applyImport, importedRefs, cardLine, bylineOf, hasCopy, newerThanCopy, typeWords } from '../lib/shared-items.js'
 import { exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
-import { initialOf } from '../lib/avatar.js'
+import { initialOf } from '../lib/avatar.ts'
 import { Button, SearchField, Segmented, Check, TextField, TextArea } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
 import { confirmSheet } from '../sheets.jsx'

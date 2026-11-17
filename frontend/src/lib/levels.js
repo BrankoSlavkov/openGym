@@ -15,7 +15,7 @@
 // longer earned (the workouts behind it deleted) is simply not shown.
 import { weekKey, weekStartOf } from './format.js'
 import { STREAK_BADGES } from './streak.js'
-import { cleanChallenges, isGold } from './challenges.js'
+import { cleanChallenges, isGold } from './challenges.ts'
 import { isOn } from './modules.js'
 
 export const POINTS = { week: 10, badge: 25, challenge: 15, gold: 15 }

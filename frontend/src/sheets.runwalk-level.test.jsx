@@ -10,7 +10,7 @@ import { useUI } from './store/useUI.js'
 import { useCircuit } from './store/useCircuit.js'
 import { finishWorkoutNow } from './sheets.jsx'
 import CircuitPlayer from './components/CircuitPlayer.jsx'
-import { cleanCircuit, PREP_SEC } from './lib/circuit.js'
+import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S

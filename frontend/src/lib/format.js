@@ -1,6 +1,6 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
 import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
-import { isoRun } from './bidi.js'
+import { isoRun } from './bidi.ts'
 export const todayISO = () => {
   const d = new Date()
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')

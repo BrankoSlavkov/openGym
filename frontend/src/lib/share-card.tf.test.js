@@ -2,7 +2,7 @@
 // pick, and "On the card" being honest about what fits together.
 import { describe, expect, it, vi } from 'vitest'
 import { shareCardModel, layoutShareCard, shownElements, sharePalette, customPalette, drawShareCard, SHARE_FORMAT_IDS } from './share-card.js'
-import { brandBadgeBox, BRAND } from './card-draw.js'
+import { brandBadgeBox, BRAND } from './card-draw.ts'
 
 const measure = (text, weight, size) => String(text).length * size * 0.5
 const S = (w, r) => ({ w, r, done: true })

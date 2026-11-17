@@ -3,10 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
-import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
+import { CONSENT_VERSION } from '../lib/coach.ts'   // the consent a fixture grants is the current one, whatever its number
 // Loaded up front: coach-api.ts imports it on first use, and a cold load (transform, file reads)
 // outlasted `flush` below on a fast runner (Node 22 on CI), so the first ask was not in yet.
-import '../lib/coach-demo.js'
+import '../lib/coach-demo.ts'
 
 // The demo Coach's failure state, end to end. Every other CoachChat test mocks lib/coach-api.ts;
 // this one runs the real thing with DEMO forced on, so the chain under test is exactly what the
@@ -103,7 +103,7 @@ describe('the demo Coach failing inside its timer', () => {
     await settle()
     // coach-api imports the demo on first use; a cold load is file I/O, which twenty microtasks
     // do not wait for, so the request would still be in flight when the first line is read.
-    await import('../lib/coach-demo.js')
+    await import('../lib/coach-demo.ts')
 
     await click(chip(/Last workout/))
     expect(mocks.toast).not.toHaveBeenCalled()                       // the request was accepted

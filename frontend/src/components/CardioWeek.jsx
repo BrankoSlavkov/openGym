@@ -11,7 +11,7 @@ import { fmtNum, fmtDate } from '../lib/format.js'
 import {
   CARDIO_KINDS, KIND_LABEL, KIND_ICON, GOALS_MAX, GOAL_MAX, STEP, unitsOf, cardioGoalsOf, withCardioGoals,
   cardioWeekTotals, goalValue, shownUnit, toShown, fromShown, suggestedShown,
-} from '../lib/cardio-goals.js'
+} from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
 

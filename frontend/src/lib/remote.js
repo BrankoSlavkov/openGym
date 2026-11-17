@@ -9,7 +9,7 @@
 import { pairRedeem, setRemoteAuth } from './api.ts'
 import { phoneSignIn } from './oidc-app.js'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
-import { clearCfAccess } from './cf-access.js'
+import { clearCfAccess } from './cf-access.ts'
 
 // Accepts what someone actually types: bare host, no scheme, trailing slash, stray whitespace.
 // Defaults to https:// (self-hosting docs already push for HTTPS; the one exception, localhost,

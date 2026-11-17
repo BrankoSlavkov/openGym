@@ -10,7 +10,7 @@ vi.mock('../lib/sound.js', () => ({ beep, chime, vibrate, alertBuzz: vi.fn() }))
 
 import { useUI, bindAuto } from './useUI.js'
 import { useStore } from './useStore.js'
-import { nextAutoHold } from '../lib/auto-holds.js'
+import { nextAutoHold } from '../lib/auto-holds.ts'
 
 const REST = 60
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })

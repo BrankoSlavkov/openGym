@@ -23,7 +23,7 @@ import { modeOf, isBw, isPerSide } from './history.js'
 import { isWarmupRow, makeSideSet } from './workout-model.js'
 import { exerciseOf, isAssisted } from './exercises.js'
 import { rungWeight } from './warmup-snap.ts'
-import { isoRun } from './bidi.js'
+import { isoRun } from './bidi.ts'
 
 export const WARMUP_AUTO = ['off', 'compounds', 'all']
 export const WARMUP_MODES = ['auto', 'own', 'none']

@@ -8,7 +8,7 @@
 import { t } from '../lib/i18n.js'
 import { ACCENT_NAMES } from '../lib/format.js'
 import { MODULES } from '../lib/modules.js'
-import { OFFLINE_OFF_MODULES } from '../lib/build-caps.js'
+import { OFFLINE_OFF_MODULES } from '../lib/build-caps.ts'
 import { available, shownThemes } from '../lib/seasonal.js'
 
 // `mod`: the module (lib/modules.js) a page belongs to; with it off the page and its rows are gone,

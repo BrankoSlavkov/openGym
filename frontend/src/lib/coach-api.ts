@@ -47,7 +47,7 @@ import { DEMO } from './demo.js'
 import { MOBILE } from './mobile.js'
 import { t, tn, getLang } from './i18n.js'
 import { useStore } from '../store/useStore.js'
-import { todayForCoach } from './coach-context.js'
+import { todayForCoach } from './coach-context.ts'
 import { shareOf } from '../../../api/coach/core/categories.ts'
 import type { CoachSharingState } from '../../../api/coach/core/categories.ts'
 import { useUI } from '../store/useUI.js'
@@ -59,8 +59,8 @@ const IDLE_MS = 60000 // a Coach screen is open but nothing is running
 // from its own seeded profile (lib/coach-demo.js). Everything downstream — validation,
 // staleness, apply, revert, the log — runs unchanged; only the provider is faked. The module
 // is imported dynamically so none of it lands in a self-hosted bundle.
-let demoMod: typeof import('./coach-demo.js') | null = null
-const demo = async () => (demoMod = demoMod || (await import('./coach-demo.js')))
+let demoMod: typeof import('./coach-demo.ts') | null = null
+const demo = async () => (demoMod = demoMod || (await import('./coach-demo.ts')))
 const S = () => useStore.getState().S
 // Each request says which language the app is in: a profile that never picked one has no stored
 // `lang` worth trusting — it is worked out per device (#303, lib/default-lang.js) — and the
@@ -70,11 +70,11 @@ const S = () => useStore.getState().S
 // (lib/coach-local.js — the same core the server runs, imported lazily so the catalogue and the
 // validator only ever load on a phone that chose this). A paired phone takes the api() branch
 // like the web app does; nothing on the web or demo builds reaches this.
-let localMod: typeof import('./coach-local.js') | null = null
+let localMod: typeof import('./coach-local.ts') | null = null
 const LOCAL = () => MOBILE && useStore.getState().coachLocal?.mode === 'byok'
 const local = async () => {
   if (!localMod) {
-    localMod = await import('./coach-local.js')
+    localMod = await import('./coach-local.ts')
     // There is no admin card on a phone: the user is the operator, so failures go to them.
     localMod.setNotifier((ev: LocalEvent) => {
       const toast = useUI.getState().toast
@@ -117,7 +117,7 @@ export const coachVia = () => (DEMO ? 'demo' : LOCAL() ? 'device' : 'server')
 export const isDeclined = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'declined'
 export async function ensureAiConsent() {
   if (DEMO) return true
-  const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.js')
+  const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.ts')
   const target = consentTarget(await disclosure(), coachVia())
   if (!target || target.local || (await hasAiConsent(target))) return true
   const { askAiConsent } = await import('../components/CoachConsentSheet.jsx')
@@ -227,7 +227,7 @@ export const requestAdapt = (...a: Parameters<typeof _requestAdapt>) => asked(_r
 // withdrawn since (Coach menu, AI data sharing) means no run, not a dialog out of nowhere.
 export async function scheduledReview() {
   if (DEMO || !LOCAL()) return null
-  const { consentTarget, hasAiConsent } = await import('./coach-consent.js')
+  const { consentTarget, hasAiConsent } = await import('./coach-consent.ts')
   const target = consentTarget(await disclosure(), 'device')
   if (target && !target.local && !(await hasAiConsent(target))) return null
   return (await local()).localScheduled(S())

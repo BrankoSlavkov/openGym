@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { yearStats } from './wrapped.js'
 import { wrappedCards, layoutWrappedCard, volumeParts, hoursOf, fmtCount, tileRows, comparisonLine } from './wrapped-cards.js'
-import { FORMATS } from './card-draw.js'
+import { FORMATS } from './card-draw.ts'
 
 const BENCH = '0025'
 const SQUAT = '0043'

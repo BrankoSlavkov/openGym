@@ -16,9 +16,9 @@ import { isWarmupRow } from './workout-model.js'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
 import { isAssisted } from './exercises.js'
-import { weighInAt } from './bodyweight.js'
+import { weighInAt } from './bodyweight.ts'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
-import { activityTotals } from './activities.js'
+import { activityTotals } from './activities.ts'
 import { nutritionSummary } from './sister-nutrition.js'
 
 const DAY = 86400000

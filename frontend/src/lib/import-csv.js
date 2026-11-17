@@ -22,11 +22,11 @@
 // building a DOM.
 
 import { normalizeTempo } from './tempo.js'
-import { cleanBands, bandsFromCell } from './bands.js'
+import { cleanBands, bandsFromCell } from './bands.ts'
 import { EXDB, EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
 import { uid } from './format.js'
 import { addWeighIn, readingsOf, hashId } from './weigh-ins.js'
-import { activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities } from './activities.js'
+import { activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities } from './activities.ts'
 import {
   MEASUREMENT_FIELDS, builtinCsvColumn, parseCustomCsvColumn, fromCsvUnit, sameMeasurementKind,
   emptyMeasurement, measurementEntryHasValues, normalizeMeasurementEntry, normalizeMeasurementsState,

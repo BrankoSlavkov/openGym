@@ -4,7 +4,7 @@ import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.js'
-import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.js'
+import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.js'
 import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DAY_MS, ENERGY_SPAN_MS, EPOCH_MS, MAX_KG, MAX_SESSION_MS, TEXT_MAX, healthRecords, healthTime, sessionRecord, weightRecord } from './health-connect.js'
-import { activeKcal, bodyKgFor, FALLBACK_KG } from './active-energy.js'
+import { activeKcal, bodyKgFor, FALLBACK_KG } from './active-energy.ts'
 import { MAX_REPS, workoutSegments } from './health-segments.js'
 import { isoOf } from './format.js'
 

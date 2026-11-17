@@ -9,7 +9,7 @@ import { useUI } from '../store/useUI.js'
 import { _setLangState } from '../lib/i18n-core.js'
 
 const cf = vi.hoisted(() => ({ stored: null, save: null }))
-vi.mock('../lib/cf-access.js', () => ({
+vi.mock('../lib/cf-access.ts', () => ({
   loadCfAccess: async () => cf.stored,
   saveCfAccess: (...a) => cf.save(...a)
 }))

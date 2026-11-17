@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildPacks, drawingsFor, packManifest } from '../../../scripts/media/make-pack-manifests.mjs'
 import { EXDB } from './exercises-data.js'
-import { PACK_QUALITIES, packId, packDrawingId, clipSources } from './anim-quality.js'
+import { PACK_QUALITIES, packId, packDrawingId, clipSources } from './anim-quality.ts'
 import { gifSrc } from './exercises.js'
 
 /* The asset packs scripts/media/make-pack-manifests.mjs writes, from the catalogue's names alone:
