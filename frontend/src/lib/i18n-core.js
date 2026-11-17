@@ -8,7 +8,7 @@
 export const LANGS = { en: 'English' }
 // Languages with exercise instructions / names, generated from catalogue/i18n by
 // scripts/catalogue/build.mjs. A pack can be partial; what it lacks shows in English.
-import { INSTR_LANGS, EXERCISE_NAME_LANGS } from './catalogue-langs.ts'
+import { INSTR_LANGS, EXERCISE_NAME_LANGS } from './catalogue-langs.js'
 // Other names an exercise may be shown by (#903).
 import { shownNameOf } from './exercise-aliases.js'
 export { INSTR_LANGS, EXERCISE_NAME_LANGS }

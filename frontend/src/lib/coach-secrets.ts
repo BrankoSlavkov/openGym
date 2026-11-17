@@ -8,7 +8,7 @@
 // cases the fallback is a process-local map that forgets on reload, which is the honest
 // behaviour for a place that cannot keep a secret.
 const KEY = 'coach.apiKey'
-const memory = new Map()
+const memory = new Map<string, string>()
 
 // The loaded plugin travels inside a plain object, never as a promise's own value (no `await`
 // or `.then` may ever hand the proxy back bare — the wrapper below is the whole point). Capacitor's
@@ -17,7 +17,8 @@ const memory = new Map()
 // thenable, calls SecureStorage.then() on the native side ("not implemented on android"), and
 // never settles. That one await hung the whole feature on the phone: "Save and use the Coach"
 // greyed out forever, the key "not saved", the Coach "thinking" without end (issues #42, #58).
-let pluginPromise = null
+type SecureStore = NonNullable<(typeof import('@aparajita/capacitor-secure-storage'))['SecureStorage']>
+let pluginPromise: Promise<{ store: SecureStore | null }> | null = null
 function plugin() {
   if (!pluginPromise) {
     pluginPromise = import('@aparajita/capacitor-secure-storage')
@@ -31,21 +32,21 @@ function plugin() {
 // (issue #42: "Save and use the Coach" stayed disabled forever on one Android 16 phone). After
 // this long the platform store is treated as unavailable and the process-local map takes over.
 const NATIVE_TIMEOUT_MS = 4000
-export const withTimeout = (promise, ms = NATIVE_TIMEOUT_MS) => new Promise((resolve, reject) => {
+export const withTimeout = <T>(promise: Promise<T>, ms = NATIVE_TIMEOUT_MS) => new Promise<T>((resolve, reject) => {
   const tm = setTimeout(() => reject(new Error('secure storage timed out')), ms)
   promise.then(v => { clearTimeout(tm); resolve(v) }, e => { clearTimeout(tm); reject(e) })
 })
 
 // Any small secret under a key of its own, with the same fallbacks: lib/cf-access.js keeps the
 // Cloudflare Access service token here, beside the Coach's API key.
-export async function secureGet(key) {
+export async function secureGet(key: string): Promise<string | null> {
   const { store: p } = await plugin()
   if (p) {
     try { const v = await withTimeout(p.get(key)); return typeof v === 'string' && v ? v : null } catch { /* fall through */ }
   }
   return memory.get(key) || null
 }
-export async function secureSet(key, value) {
+export async function secureSet(key: string, value: unknown): Promise<void> {
   const v = String(value || '').trim()
   if (!v) return secureRemove(key)
   const { store: p } = await plugin()
@@ -54,12 +55,12 @@ export async function secureSet(key, value) {
   }
   memory.set(key, v)
 }
-export async function secureRemove(key) {
+export async function secureRemove(key: string): Promise<void> {
   const { store: p } = await plugin()
   if (p) { try { await withTimeout(p.remove(key)) } catch { /* nothing to clear */ } }
   memory.delete(key)
 }
 
 export const getApiKey = () => secureGet(KEY)
-export const setApiKey = value => secureSet(KEY, value)
+export const setApiKey = (value: unknown) => secureSet(KEY, value)
 export const clearApiKey = () => secureRemove(KEY)

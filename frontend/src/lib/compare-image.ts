@@ -8,16 +8,20 @@ import { makeCanvas, toPng } from './share-image.js'
 const W = 1080, PAD = 36, GAP = 12, FOOT = 84
 const FAMILY = '-apple-system, system-ui, "Segoe UI", Roboto, sans-serif'
 
+type Cell = { x: number; y: number; w: number; h: number }
+type CropPos = { x?: number; y?: number }
+type CompareItem = { url: string; label: string; pos?: CropPos }
+
 /**
  * Where everything goes on the picture: { width, height, cells: [{ x, y, w, h }], foot } for
  * rows of photos (compareRows) in cells of shape `aspect`. The slider is one cell.
  */
-export function compareCanvasLayout(rows, aspect, mode = 'side') {
+export function compareCanvasLayout(rows: number[] | null | undefined, aspect: number, mode = 'side') {
   const list = mode === 'slider' ? [1] : (rows || []).filter(n => n > 0)
   const cols = Math.max(1, ...list)
   const cw = (W - PAD * 2 - GAP * (cols - 1)) / cols
   const ch = cw / (aspect > 0 ? aspect : 0.75)
-  const cells = []
+  const cells: Cell[] = []
   list.forEach((n, r) => {
     const rowW = n * cw + (n - 1) * GAP
     const x0 = (W - rowW) / 2
@@ -27,14 +31,14 @@ export function compareCanvasLayout(rows, aspect, mode = 'side') {
   return { width: W, height: Math.round(bottom + FOOT), cells, foot: bottom + FOOT / 2 + 6 }
 }
 
-const loadImage = url => new Promise((resolve, reject) => {
+const loadImage = (url: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const img = new Image()
   img.onload = () => resolve(img)
   img.onerror = () => reject(new Error('image'))
   img.src = url
 })
 
-function roundRect(ctx, x, y, w, h, r) {
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -44,7 +48,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath()
 }
 
-function pill(ctx, text, x, y, alignEnd = false) {
+function pill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, alignEnd = false) {
   ctx.font = `600 26px ${FAMILY}`
   const tw = ctx.measureText(text).width
   const w = tw + 28, h = 42
@@ -58,7 +62,7 @@ function pill(ctx, text, x, y, alignEnd = false) {
   ctx.fillText(text, left + 14, y - h / 2 + 1)
 }
 
-function drawCover(ctx, img, cell, aspect, pos) {
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, cell: Cell, aspect: number, pos?: CropPos) {
   const c = coverCrop(img.naturalWidth || img.width, img.naturalHeight || img.height, aspect, pos)
   ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, cell.x, cell.y, cell.w, cell.h)
 }
@@ -68,27 +72,42 @@ function drawCover(ctx, img, cell, aspect, pos) {
  * `mode` 'side' or 'slider' (two photos, `pct` 0 to 100 of the earlier one showing), `caption`
  * the line under it. null where the device cannot draw it.
  */
-export async function renderCompare({ items, rows, aspect, mode = 'side', pct = 50, caption = '' }) {
+export async function renderCompare({
+  items,
+  rows,
+  aspect,
+  mode = 'side',
+  pct = 50,
+  caption = '',
+}: {
+  items: CompareItem[]
+  rows?: number[] | null
+  aspect: number
+  mode?: string
+  pct?: number
+  caption?: string
+}): Promise<Blob | null> {
   const L = compareCanvasLayout(rows, aspect, mode)
   const made = makeCanvas(L.width, L.height, FAMILY)
   if (!made) return null
-  const { canvas, ctx } = made
+  const { canvas, ctx } = made as { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }
   const imgs = await Promise.all(items.map(it => loadImage(it.url).catch(() => null)))
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, L.width, L.height)
   if (mode === 'slider' && items.length === 2) {
-    const cell = L.cells[0]
+    const cell = L.cells[0] as Cell
+    const [first, second] = items as [CompareItem, CompareItem]
     ctx.save(); roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 18); ctx.clip()
-    if (imgs[1]) drawCover(ctx, imgs[1], cell, aspect, items[1].pos)
+    if (imgs[1]) drawCover(ctx, imgs[1], cell, aspect, second.pos)
     const cut = cell.w * Math.max(0, Math.min(100, pct)) / 100
     ctx.save(); ctx.beginPath(); ctx.rect(cell.x, cell.y, cut, cell.h); ctx.clip()
-    if (imgs[0]) drawCover(ctx, imgs[0], cell, aspect, items[0].pos)
+    if (imgs[0]) drawCover(ctx, imgs[0], cell, aspect, first.pos)
     ctx.restore()
     ctx.fillStyle = '#fff'
     ctx.fillRect(cell.x + cut - 2, cell.y, 4, cell.h)
     ctx.restore()
-    pill(ctx, items[0].label, cell.x + 20, cell.y + cell.h - 20)
-    pill(ctx, items[1].label, cell.x + cell.w - 20, cell.y + cell.h - 20, true)
+    pill(ctx, first.label, cell.x + 20, cell.y + cell.h - 20)
+    pill(ctx, second.label, cell.x + cell.w - 20, cell.y + cell.h - 20, true)
   } else {
     items.forEach((it, i) => {
       const cell = L.cells[i]
@@ -111,7 +130,7 @@ export async function renderCompare({ items, rows, aspect, mode = 'side', pct = 
     ctx.textAlign = 'right'
     ctx.fillText(caption, L.width - PAD, L.foot)
   }
-  const blob = await toPng(canvas)
+  const blob: Blob | null = await toPng(canvas)
   canvas.width = 0; canvas.height = 0
   return blob
 }

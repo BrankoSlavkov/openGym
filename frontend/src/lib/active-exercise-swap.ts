@@ -1,6 +1,7 @@
 import { supersetUnits, unitOf } from './history.js'
+import type { WorkoutEntry } from './domain-types.ts'
 
-function hasLoggedSet(entry) {
+function hasLoggedSet(entry: WorkoutEntry | null | undefined) {
   return Array.isArray(entry?.sets) && entry.sets.some(set => set?.done === true)
 }
 
@@ -11,13 +12,18 @@ function hasLoggedSet(entry) {
  * confirmation, the replacement is inserted beside the original. A logged group member also
  * requires an explicit choice to keep the replacement in the group or detach it after the group.
  */
-export function swapActiveExercise(active, index, replacement, {
-  loggedConfirmed = false,
-  groupDisposition
-} = {}) {
+export function swapActiveExercise(
+  active: { entries?: WorkoutEntry[]; cur?: number; [key: string]: unknown } | null | undefined,
+  index: number,
+  replacement: WorkoutEntry | null | undefined,
+  {
+    loggedConfirmed = false,
+    groupDisposition
+  }: { loggedConfirmed?: boolean; groupDisposition?: string } = {},
+) {
   if (!active || !Array.isArray(active.entries) || !replacement || index < 0 || index >= active.entries.length) return null
 
-  const current = active.entries[index]
+  const current = active.entries[index] as WorkoutEntry
   if (!hasLoggedSet(current)) {
     const metadata = Object.fromEntries(Object.entries(current).filter(([key]) => (
       !['id', 'target', 'plan', 'planned', 'carried', 'sets', 'sg'].includes(key)
@@ -28,13 +34,13 @@ export function swapActiveExercise(active, index, replacement, {
   }
 
   if (!loggedConfirmed) return { needsConfirmation: true, grouped: !!current.sg, index }
-  if (current.sg && !['keep', 'detach'].includes(groupDisposition)) {
+  if (current.sg && !['keep', 'detach'].includes(groupDisposition as string)) {
     return { needsConfirmation: true, grouped: true, index }
   }
 
-  const unit = unitOf(supersetUnits(active.entries), index)
+  const unit: number[] = unitOf(supersetUnits(active.entries), index)
   const keepGroup = current.sg && groupDisposition === 'keep'
-  const insertAt = keepGroup ? index + 1 : (unit.length > 1 ? unit.at(-1) + 1 : index + 1)
+  const insertAt = keepGroup ? index + 1 : (unit.length > 1 ? (unit.at(-1) as number) + 1 : index + 1)
   active.entries.splice(insertAt, 0, {
     ...replacement,
     // A swap does not change which routine the slot belongs to — carry its `rid` the same

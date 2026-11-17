@@ -11,13 +11,24 @@
 // Imports nothing from history.js or progression.js — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
 import { defaultIncrement, isAssisted } from './exercises.js'
+import type { SetRow } from './domain-types.ts'
 
-const round1 = v => Math.round(v * 10) / 10
+type BackoffCfg = {
+  id?: string
+  backoff?: unknown
+  mode?: string
+  pyramid?: unknown
+  intensifier?: { type?: string } | null
+  inc?: number
+  [key: string]: unknown
+}
+
+const round1 = (v: number) => Math.round(v * 10) / 10
 
 /** Whether a plan asks for back-off sets. Off unless switched on, so every plan saved before
  *  this field existed builds exactly as it did. A pyramid owns each set already, and a
  *  rest-pause trains one work set, so neither has anything to step down. */
-export function isBackoff(cfg) {
+export function isBackoff(cfg: BackoffCfg | null | undefined): cfg is BackoffCfg {
   return !!cfg && cfg.backoff === true && (cfg.mode || 'reps') === 'reps'
     && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
     && cfg.intensifier?.type !== 'restpause'
@@ -29,7 +40,7 @@ export function isBackoff(cfg) {
  * the grid steps down from where it is. Never below one step — an empty bar is not a set — and
  * never above the top set itself.
  */
-export function backoffAt(top, k, step) {
+export function backoffAt(top: unknown, k: number, step: unknown) {
   const t = Number(top) || 0
   const s = Number(step) || 0
   if (!(t > 0) || !(s > 0) || !(k > 0)) return t
@@ -42,13 +53,13 @@ export function backoffAt(top, k, step) {
 /** The step back-off sets use: the exercise's own (cfg.inc), else its default — the same
  *  number progression.js's weightIncrement gives, and 0 where back-off sets do not apply. An
  *  assistance machine is left out: less load is harder there, so "lighter" is the wrong way. */
-export function backoffStepOf(cfg, unit) {
+export function backoffStepOf(cfg: BackoffCfg | null | undefined, unit?: string): number {
   if (!isBackoff(cfg) || isAssisted(cfg)) return 0
-  return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
+  return (cfg.inc as number) > 0 ? (cfg.inc as number) : defaultIncrement(cfg.id, unit)
 }
 
 /** The planned weights for `n` work sets: "26 → 24 → 22". */
-export function backoffWeights(top, n, step) {
+export function backoffWeights(top: unknown, n: number, step: unknown) {
   return Array.from({ length: Math.max(0, n) }, (_, k) => backoffAt(top, k, step))
 }
 
@@ -57,7 +68,7 @@ export function backoffWeights(top, n, step) {
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
  * row steps both limbs.
  */
-export function applyBackoff(rows, step) {
+export function applyBackoff(rows: SetRow[], step: number) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -69,8 +80,9 @@ export function applyBackoff(rows, step) {
     if (k === 0) return row
     const w = backoffAt(top, k, step)
     if (isSideSet(row)) {
-      const side = s => (s.done ? s : { ...s, w })
-      return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
+      const sides = row.sides as { L: SetRow; R: SetRow }
+      const side = (s: SetRow) => (s.done ? s : { ...s, w })
+      return syncSideAggregate({ ...row, sides: { L: side(sides.L), R: side(sides.R) } })
     }
     return row.done ? row : { ...row, w }
   })

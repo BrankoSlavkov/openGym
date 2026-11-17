@@ -11,9 +11,9 @@
 import { dateLocale } from './i18n-core.js'
 
 // The first segment of an event name is also the filter chip it belongs to.
-export const auditCat = ev => String(ev || '').split('.')[0]
+export const auditCat = (ev: unknown) => String(ev || '').split('.')[0]
 
-const LABELS = {
+const LABELS: Record<string, string> = {
   'auth.login.ok': 'Signed in',
   'auth.login.fail': 'Sign-in failed',
   'auth.register.ok': 'Created a profile',
@@ -107,9 +107,9 @@ const LABELS = {
 }
 // An unknown event is shown raw rather than dropped or rendered as "undefined": a dashboard
 // that is one version behind the server should still say *something* truthful.
-export const auditLabel = ev => LABELS[ev] || String(ev || 'Unknown event')
+export const auditLabel = (ev: unknown) => LABELS[ev as string] || String(ev || 'Unknown event')
 
-const REASONS = {
+const REASONS: Record<string, string> = {
   'challenge-expired': 'the sign-in took too long and expired',
   // A scoped token or a calendar feed's address that is unknown, revoked or ended (api tokenAuth).
   'token-invalid': 'an unknown, revoked or ended token',
@@ -166,10 +166,10 @@ const REASONS = {
   'upload': 'photo and video uploads',
   'sweep': 'clearing unused photos and videos'
 }
-export const auditReason = msg => REASONS[msg] || (msg ? String(msg) : '')
+export const auditReason = (msg: unknown) => REASONS[msg as string] || (msg ? String(msg) : '')
 
 // What an `auth.proof.fail` was confirming (the server's `act`).
-const ACTS = {
+const ACTS: Record<string, string> = {
   'email': 'changing the sign-in e-mail',
   'email-remove': 'removing the sign-in e-mail',
   'password': 'setting or changing the password',
@@ -180,12 +180,14 @@ const ACTS = {
   'pair': 'making a code to pair the phone app',
   'account-delete': 'deleting their account'
 }
-export const auditAct = act => ACTS[act] || (act ? String(act) : '')
+export const auditAct = (act: unknown) => ACTS[act as string] || (act ? String(act) : '')
 
 // → { title, sub }. `sub` is the house "a · b · c" metadata line used by every list row.
-export function auditLine(e) {
+type AuditEvent = { ev?: string; ok?: boolean; name?: string; uid?: string; tname?: string; act?: string; msg?: string; ip?: string }
+
+export function auditLine(e: AuditEvent | null | undefined) {
   if (!e) return { title: '', sub: '' }
-  const parts = []
+  const parts: string[] = []
   if (e.name) parts.push(e.name)
   else if (e.uid) parts.push(e.uid)
   else if (!e.ok) parts.push('unknown caller')
@@ -199,7 +201,7 @@ export function auditLine(e) {
 
 // The activity log is the one place in the app that needs a clock, and fmtDate() renders none —
 // it is used by every other view and is not worth changing for this.
-export function fmtWhen(ts, now = Date.now()) {
+export function fmtWhen(ts: number | null | undefined, now = Date.now()) {
   if (!ts) return ''
   const d = new Date(ts)
   const time = d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })

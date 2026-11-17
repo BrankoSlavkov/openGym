@@ -18,17 +18,45 @@ import { tourBack } from './tour.js'
 export const EXIT_WINDOW = 2000
 
 // What a back press means, given what is on screen. Pure, so the table below is testable.
-export function decideBack({ top, pathname, canGoBack, exitArmed }) {
+type BackSheet = { id?: unknown; locked?: boolean }
+
+export function decideBack({
+  top,
+  pathname,
+  canGoBack,
+  exitArmed,
+}: {
+  top?: BackSheet | null
+  pathname?: string
+  canGoBack?: boolean
+  exitArmed?: boolean
+}) {
   if (top) return top.locked ? 'ignore' : 'sheet'   // a locked sheet swallows back on purpose
   // A root tab must not replay older tabs or abandoned detail pages before it can exit.
-  const atRoot = pathname === '/' || /^\/(home|plan|stats|library)\/?$/i.test(pathname)
+  const atRoot = pathname === '/' || /^\/(home|plan|stats|library)\/?$/i.test(pathname as string)
   if (canGoBack && !atRoot) return 'history'
   return exitArmed ? 'exit' : 'arm-exit'
 }
 
-export function makeBackHandler({ getSheets, getLocation = () => ({}), closeSheet, toast, goBack, exit, now = Date.now }) {
-  let armedAt = -Infinity, armedKey
-  return (ev = {}) => {
+export function makeBackHandler({
+  getSheets,
+  getLocation = () => ({}),
+  closeSheet,
+  toast,
+  goBack,
+  exit,
+  now = Date.now,
+}: {
+  getSheets: () => BackSheet[]
+  getLocation?: () => { pathname?: string; key?: unknown }
+  closeSheet: (id: unknown) => void
+  toast: (msg: string) => void
+  goBack: () => void
+  exit: () => void
+  now?: () => number
+}) {
+  let armedAt = -Infinity, armedKey: unknown
+  return (ev: { canGoBack?: boolean } = {}) => {
     const sheets = getSheets()
     const { pathname, key } = getLocation()
     const action = decideBack({
@@ -39,7 +67,7 @@ export function makeBackHandler({ getSheets, getLocation = () => ({}), closeShee
       exitArmed: key === armedKey && now() - armedAt < EXIT_WINDOW,
     })
     if (action !== 'arm-exit') armedAt = -Infinity
-    if (action === 'sheet') closeSheet(sheets[sheets.length - 1].id)
+    if (action === 'sheet') closeSheet((sheets[sheets.length - 1] as BackSheet).id)
     else if (action === 'history') goBack()
     else if (action === 'arm-exit') { armedAt = now(); armedKey = key; toast(t('Press back again to exit')) }
     else if (action === 'exit') exit()
@@ -49,8 +77,8 @@ export function makeBackHandler({ getSheets, getLocation = () => ({}), closeShee
 
 // A full-screen layer that is not a sheet (the circuit player, components/CircuitPlayer.jsx) takes a
 // back press while it is up and no sheet sits on it: `fn` closes it and answers true.
-let overlayBack = null
-export function setOverlayBack(fn) { overlayBack = typeof fn === 'function' ? fn : null }
+let overlayBack: (() => unknown) | null = null
+export function setOverlayBack(fn: unknown) { overlayBack = typeof fn === 'function' ? (fn as () => unknown) : null }
 export function overlayTakesBack() {
   if (!overlayBack || useUI.getState().sheets.length) return false
   try { return overlayBack() === true } catch { return false }
@@ -68,8 +96,8 @@ export async function initBackButton() {
         pathname: window.location.hash.slice(1).split('?')[0] || '/',
         key: window.history.state?.__TSR_key ?? window.history.state?.key ?? window.location.hash,
       }),
-      closeSheet: id => useUI.getState().closeSheet(id),
-      toast: msg => useUI.getState().toast(msg),
+      closeSheet: (id: unknown) => useUI.getState().closeSheet(id),
+      toast: (msg: string) => useUI.getState().toast(msg),
       goBack: () => window.history.back(),
       exit: () => App.exitApp(),
     })

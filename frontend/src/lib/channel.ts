@@ -18,8 +18,9 @@ const NATIVE = new Set(['play', 'fdroid', 'offline'])
 // The Android answer also says whether this build may ask for background location: a Play build
 // made with -PplayWithoutBackgroundLocation (app/build.gradle, Google Play's plan B) can't, so it
 // has no gym reminder. Every other build (and an older APK that doesn't say) has one.
-let infoP = null
-function channelInfo() {
+type ChannelInfo = { channel: string; gymReminder: boolean }
+let infoP: Promise<ChannelInfo> | null = null
+function channelInfo(): Promise<ChannelInfo> {
   return infoP || (infoP = (async () => {
     if (!MOBILE) return { channel: 'web', gymReminder: false }
     const { Capacitor, registerPlugin } = await import('@capacitor/core')
@@ -27,8 +28,8 @@ function channelInfo() {
     if (platform === 'ios') return { channel: 'appstore', gymReminder: true }
     if (platform !== 'android') return { channel: 'web', gymReminder: false }
     try {
-      const r = await registerPlugin('Channel').get()
-      const channel = NATIVE.has(r?.channel) ? r.channel : 'sideload'
+      const r = await registerPlugin<{ get(): Promise<{ channel?: string; backgroundLocation?: boolean } | null> }>('Channel').get()
+      const channel = r?.channel && NATIVE.has(r.channel) ? r.channel : 'sideload'
       return { channel, gymReminder: r?.backgroundLocation !== false }
     } catch {
       return { channel: 'sideload', gymReminder: true }

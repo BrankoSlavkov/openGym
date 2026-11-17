@@ -5,8 +5,11 @@
 // an old pull-up stays comparable with today's.
 import { exerciseOf, isAssisted } from './exercises.js'
 import { weighInAt } from './bodyweight.ts'
+import type { AppState, WeighIn, Workout } from './domain-types.ts'
 
-export const countsBodyweight = S => S?.volumeBodyweight === true
+type WeighInPoint = { t: number; w: number }
+
+export const countsBodyweight = (S: AppState | null | undefined) => S?.volumeBodyweight === true
 
 // How much of your body weight a rep moves, by movement pattern. The catalogue has no field for
 // it, so this is a short table matched on the name, and anything it does not know counts
@@ -20,7 +23,7 @@ export const countsBodyweight = S => S?.volumeBodyweight === true
 // handstand and pike push-ups, scapular pulls, stretches, form checks, holds, and every band or partner "assisted" variant,
 // where nobody knows how much the band took.
 const SKIP = /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
-const PATTERNS = [
+const PATTERNS: [RegExp, number][] = [
   [/\b(pull[- ]?ups?|chin[- ]?ups?|muscle[- ]?ups?)\b/i, 1],
   [/\bdips?\b/i, 1],
   [/push[- ]?ups?.*\bknees?\b|\bknees?\b.*push[- ]?ups?/i, 0.49],
@@ -37,7 +40,7 @@ const BODY_EQ = new Set(['body weight', 'weighted', 'suspension trainer', 'rope'
  * with it: `assisted` (an assistance machine, #232) takes the logged weight off, every other
  * exercise adds it (a dip belt). `null` for exercises that get nothing added.
  */
-export function bodyLoadOf(idOrEx) {
+export function bodyLoadOf(idOrEx: unknown): { share: number; assisted: boolean } | null {
   const ex = exerciseOf(idOrEx)
   if (!ex || ex.bp === 'cardio') return null
   const name = String(ex.n || '')
@@ -52,11 +55,11 @@ export function bodyLoadOf(idOrEx) {
 
 // The weigh-ins sorted on their time axis, cached per list so a lifetime total over years of
 // sessions does one sort, not one per session.
-const sortedCache = new WeakMap()
-function sortedWeighIns(list) {
+const sortedCache = new WeakMap<WeighIn[], { n: number; pts: WeighInPoint[] }>()
+function sortedWeighIns(list: WeighIn[]): WeighInPoint[] {
   const hit = sortedCache.get(list)
   if (hit && hit.n === list.length) return hit.pts
-  const pts = list.filter(b => Number(b?.w) > 0 && b?.d).map(b => ({ t: weighInAt(b), w: Number(b.w) })).sort((a, b) => a.t - b.t)
+  const pts = list.filter(b => Number(b?.w) > 0 && b?.d).map(b => ({ t: weighInAt(b), w: Number(b.w) }) as WeighInPoint).sort((a, b) => a.t - b.t)
   sortedCache.set(list, { n: list.length, pts })
   return pts
 }
@@ -65,17 +68,18 @@ function sortedWeighIns(list) {
  * The body weight a session was done at: the one checked in for it (`w.bw`), else the weigh-in
  * nearest its start, before or after (a weigh-in synced late still lands on it). 0 with none.
  */
-export function bodyweightFor(w, S) {
+export function bodyweightFor(w: Workout | null | undefined, S: AppState | null | undefined) {
   const own = Number(w?.bw)
   if (own > 0) return own
-  const pts = Array.isArray(S?.bodyweight) ? sortedWeighIns(S.bodyweight) : []
+  const pts = Array.isArray(S?.bodyweight) ? sortedWeighIns(S.bodyweight as WeighIn[]) : []
   if (!pts.length) return 0
   // When it started; a session with no start time sits at noon of its day, as workoutAt has it
   // (lib/history.js, which imports this file).
-  const at = Number.isFinite(w?.start) ? w.start : new Date(w?.d + 'T12:00:00').getTime()
-  if (!Number.isFinite(at)) return pts[pts.length - 1].w
+  const at = Number.isFinite(w?.start) ? (w?.start as number) : new Date(w?.d + 'T12:00:00').getTime()
+  if (!Number.isFinite(at)) return (pts[pts.length - 1] as WeighInPoint).w
   let lo = 0, hi = pts.length - 1
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (pts[mid].t < at) lo = mid + 1; else hi = mid }
+  while (lo < hi) { const mid = (lo + hi) >> 1; if ((pts[mid] as WeighInPoint).t < at) lo = mid + 1; else hi = mid }
   const prev = pts[lo - 1]
-  return prev && at - prev.t <= pts[lo].t - at ? prev.w : pts[lo].w
+  const atLo = pts[lo] as WeighInPoint
+  return prev && at - prev.t <= atLo.t - at ? prev.w : atLo.w
 }

@@ -7,10 +7,11 @@ import { BUILTIN_PX } from './anim-quality.ts'
 
 const ENV = import.meta.env || {}
 export const APK_VARIANTS = ['standard', 'plus', 'hd']
+export type ApkVariant = 'standard' | 'plus' | 'hd'
 /** A build without VITE_APK_VARIANT goes by what it has built in. */
-export const variantFor = (env, px = BUILTIN_PX) => APK_VARIANTS.includes(env)
-  ? env
+export const variantFor = (env: unknown, px: number = BUILTIN_PX): ApkVariant => typeof env === 'string' && APK_VARIANTS.includes(env)
+  ? env as ApkVariant
   : (px >= 360 ? 'hd' : px > 180 ? 'plus' : 'standard')
 export const APK_VARIANT = variantFor(ENV.VITE_APK_VARIANT)
 /** The kind's name as the download page and the file names call it. */
-export const VARIANT_NAMES = { standard: 'Standard', plus: 'Plus', hd: 'HD' }
+export const VARIANT_NAMES: Record<ApkVariant, string> = { standard: 'Standard', plus: 'Plus', hd: 'HD' }

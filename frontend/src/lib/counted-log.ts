@@ -11,36 +11,40 @@
 // it starts (session-start.js), but its switch promises they still show in the statistics, and
 // a deload week is training done. An entry whose routine is still a deload routine is counted.
 import { entryExcluded, entryRoutineId, workoutVolume } from './history.js'
+import type { AppState, Workout, WorkoutEntry } from './domain-types.ts'
 
-const byS = new WeakMap()
+const byS = new WeakMap<object, unknown>()
 
 /**
  * `workouts` without the entries kept out of progression (the same array when none is).
  * `routines` tells a deload routine's entries apart, which are counted.
  */
-export function countedWorkouts(workouts, routines = []) {
+export function countedWorkouts(
+  workouts: Workout[] | null | undefined,
+  routines: ({ id?: string; excludeFromProgression?: unknown } | null | undefined)[] | null | undefined = [],
+): Workout[] {
   if (!Array.isArray(workouts)) return []
-  const deloads = new Set((routines || []).filter(r => r?.excludeFromProgression === true).map(r => r.id))
-  const kept = (w, e) => !entryExcluded(w, e) || deloads.has(entryRoutineId(w, e))
+  const deloads = new Set((routines || []).filter(r => r?.excludeFromProgression === true).map(r => r?.id))
+  const kept = (w: Workout, e: WorkoutEntry) => !entryExcluded(w, e) || deloads.has(entryRoutineId(w, e))
   let changed = false
-  const out = []
+  const out: Workout[] = []
   for (const w of workouts) {
     const entries = Array.isArray(w?.entries) ? w.entries : []
     const left = entries.filter(e => kept(w, e))
     if (left.length === entries.length) { out.push(w); continue }
     changed = true
     if (!left.length) continue
-    out.push({ ...w, entries: left, ...(Number.isFinite(w.vol) ? { vol: workoutVolume({ entries: left }) } : {}) })
+    out.push({ ...w, entries: left, ...(Number.isFinite(w.vol as number) ? { vol: workoutVolume({ entries: left }) } : {}) })
   }
   return changed ? out : workouts
 }
 
 /** `S` with its workouts counted, the same object while nothing is kept out. Kept per copy of S. */
-export function countedS(S) {
+export function countedS<T extends AppState | null | undefined>(S: T): T {
   if (!S || typeof S !== 'object') return S
-  if (byS.has(S)) return byS.get(S)
-  const ws = countedWorkouts(S.workouts, S.routines)
-  const res = ws === S.workouts ? S : { ...S, workouts: ws }
+  if (byS.has(S)) return byS.get(S) as T
+  const ws = countedWorkouts(S.workouts, S.routines as { id?: string; excludeFromProgression?: unknown }[] | undefined)
+  const res = ws === S.workouts ? S : ({ ...S, workouts: ws } as T)
   byS.set(S, res)
   return res
 }

@@ -26,21 +26,24 @@ export const BUILTIN_PX = Number(ENV.VITE_BUILTIN_CLIP_PX) > 0 ? Number(ENV.VITE
 
 // The choices: 'auto', 'still' (no animation), 'builtin', or a pack quality in px.
 export const DEFAULT_CHOICE = 'auto'
+export type AnimChoice = 'auto' | 'still' | 'builtin' | number
+type AnimDevice = { shortSide?: number }
+type AnimExercise = { id?: unknown; fv?: string; mv?: string; gif?: unknown; [key: string]: unknown }
 /** The qualities offered as packs: only those sharper than what is built in. */
 export const packQualities = (builtin = BUILTIN_PX) => PACK_QUALITIES.filter(px => px > builtin)
 
-export const packId = (px, figure) => `anim-${px}-${figure === 'female' ? 'female' : 'male'}`
+export const packId = (px: number, figure: unknown) => `anim-${px}-${figure === 'female' ? 'female' : 'male'}`
 /** { px, figure } of a pack id, or null for anything else. */
-export function parsePackId(id) {
+export function parsePackId(id: unknown) {
   const m = /^anim-(\d+)-(male|female)$/.exec(String(id || ''))
-  return m && PACK_QUALITIES.includes(+m[1]) ? { px: +m[1], figure: m[2] } : null
+  return m && PACK_QUALITIES.includes(+(m[1] as string)) ? { px: +(m[1] as string), figure: m[2] as string } : null
 }
 
 /** Auto: 360 on a phone, 720 on a tablet (a short side of 600 CSS px or more). */
-export const autoPx = ({ shortSide = 0 } = {}) => (shortSide >= 600 ? 720 : 360)
+export const autoPx = ({ shortSide = 0 }: AnimDevice = {}) => (shortSide >= 600 ? 720 : 360)
 
 /** A stored choice read back: anything unknown is Auto. */
-export function readChoice(v) {
+export function readChoice(v: unknown): AnimChoice {
   if (v === 'auto' || v === 'still' || v === 'builtin') return v
   const n = Number(v)
   return PACK_QUALITIES.includes(n) ? n : DEFAULT_CHOICE
@@ -50,7 +53,7 @@ export function readChoice(v) {
  * The quality a choice stands for: a px, 'still' or 'builtin'. A pack quality no sharper than the
  * built-in files is the built-in files.
  */
-export function wantedQuality(choice, device = {}, builtin = BUILTIN_PX) {
+export function wantedQuality(choice: unknown, device: AnimDevice = {}, builtin = BUILTIN_PX): number | 'still' | 'builtin' {
   const c = readChoice(choice)
   if (c === 'still' || c === 'builtin') return c
   const px = c === 'auto' ? autoPx(device) : c
@@ -61,7 +64,7 @@ export function wantedQuality(choice, device = {}, builtin = BUILTIN_PX) {
  * The drawing an exercise shows for a figure, the same rule as lib/exercises.js gifSrc: its twin
  * drawn on that figure when it has one, else its own. The file name, without its extension.
  */
-export function packDrawingId(ex, figure) {
+export function packDrawingId(ex: AnimExercise | null | undefined, figure: unknown) {
   const twin = figure === 'female' ? ex?.fv : figure === 'male' ? ex?.mv : null
   if (twin) return twin
   const own = typeof ex?.gif === 'string' && ex.gif ? ex.gif.replace(/\.[a-z0-9]+$/i, '') : ex?.id
@@ -77,10 +80,26 @@ export function packDrawingId(ex, figure) {
  * native path); a pack not in it, or without a base, is not there. 'still' gives no animation at
  * all: `{ still: true, sources: [] }`, and the caller shows the still.
  */
-export function clipSources({ ex, figure, choice, device, installed = {}, builtin, builtinPx = BUILTIN_PX }) {
+export function clipSources({
+  ex,
+  figure,
+  choice,
+  device,
+  installed = {},
+  builtin,
+  builtinPx = BUILTIN_PX,
+}: {
+  ex?: AnimExercise | null
+  figure?: unknown
+  choice?: unknown
+  device?: AnimDevice
+  installed?: Record<string, unknown>
+  builtin?: string | null
+  builtinPx?: number
+}) {
   const want = wantedQuality(choice, device, builtinPx)
   if (want === 'still') return { still: true, sources: [] }
-  const sources = []
+  const sources: string[] = []
   const id = packDrawingId(ex, figure)
   if (id && want !== 'builtin') {
     for (const px of [...PACK_QUALITIES].reverse()) {
@@ -94,7 +113,7 @@ export function clipSources({ ex, figure, choice, device, installed = {}, builti
 }
 
 /** The pack a choice wants downloaded for a figure, or null (still, built in). */
-export function wantedPack(choice, figure, device, builtin = BUILTIN_PX) {
+export function wantedPack(choice: unknown, figure: unknown, device?: AnimDevice, builtin = BUILTIN_PX) {
   const want = wantedQuality(choice, device, builtin)
   return typeof want === 'number' ? packId(want, figure) : null
 }

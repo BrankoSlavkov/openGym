@@ -8,12 +8,24 @@
 // otherwise be answered without the workout it is about. Only the numbers go: exercise ids,
 // planned or extra, targets and logged sets — no notes, media or device bookkeeping.
 import { isWarmupRow } from './workout-model.js'
+import type { AppState, WorkoutEntry } from './domain-types.ts'
+
+type ActiveSession = {
+  editingWorkoutId?: unknown
+  entries?: WorkoutEntry[]
+  d?: string
+  name?: string
+  start?: number
+  cur?: number
+}
 
 const SET_KEYS = ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe']
 
+type CoachSet = { done: boolean; warmup?: boolean; failure?: boolean; [key: string]: unknown }
+
 /** The running session as the Coach reads it, or null when there is none (or it is a history edit). */
-export function todayForCoach(S, now = Date.now()) {
-  const a = S?.active
+export function todayForCoach(S: AppState | null | undefined, now = Date.now()) {
+  const a = S?.active as ActiveSession | null | undefined
   if (!a || a.editingWorkoutId != null || !Array.isArray(a.entries) || !a.entries.length) return null
   return {
     d: a.d || null,
@@ -25,10 +37,10 @@ export function todayForCoach(S, now = Date.now()) {
       ...(e.extra === true ? { extra: true } : {}),
       ...(e.target && typeof e.target === 'object' ? { target: { sets: e.target.sets, reps: e.target.reps, sec: e.target.sec, weight: e.target.weight } } : {}),
       sets: (Array.isArray(e.sets) ? e.sets : []).filter(Boolean).map(s => {
-        const o = { done: s.done === true }
+        const o: CoachSet = { done: s.done === true }
         if (isWarmupRow(s)) o.warmup = true
         else if (s.failure === true) o.failure = true
-        for (const k of SET_KEYS) if (Number.isFinite(s[k])) o[k] = s[k]
+        for (const k of SET_KEYS) if (Number.isFinite(s[k] as number)) o[k] = s[k]
         return o
       }),
     })),

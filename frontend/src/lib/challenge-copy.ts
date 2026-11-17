@@ -6,13 +6,15 @@ import { LB_KG } from './units.js'
 
 // A volume target shown in the profile's unit: tonnes for kg, pounds for lb. A target picked in
 // the other unit (the profile switched since) is converted for the screen.
-const volIn = (n, from, unit) => (from === unit ? n : unit === 'lb' ? n / LB_KG : n * LB_KG)
-const tonnes = kg => fmtNum(Math.round(kg / 100) / 10) + ' t'
-const pounds = lb => (lb >= 10000 ? fmtNum(Math.round(lb / 100) / 10) + 'k' : fmtNum(Math.round(lb))) + ' lb'
-const volText = (n, from, unit) => (unit === 'lb' ? pounds(volIn(n, from || 'kg', 'lb')) : tonnes(volIn(n, from || 'kg', 'kg')))
+type ChallengeProgress = { id?: string; n: number; have: number; u?: string; [key: string]: unknown }
+
+const volIn = (n: number, from: string, unit: string) => (from === unit ? n : unit === 'lb' ? n / LB_KG : n * LB_KG)
+const tonnes = (kg: number) => fmtNum(Math.round(kg / 100) / 10) + ' t'
+const pounds = (lb: number) => (lb >= 10000 ? fmtNum(Math.round(lb / 100) / 10) + 'k' : fmtNum(Math.round(lb))) + ' lb'
+const volText = (n: number, from: string | undefined, unit: string) => (unit === 'lb' ? pounds(volIn(n, from || 'kg', 'lb')) : tonnes(volIn(n, from || 'kg', 'kg')))
 
 /** The challenge as a goal: "14 workouts this month". `unit` is the profile's. */
-export function challengeTitle(p, unit = 'kg') {
+export function challengeTitle(p: ChallengeProgress, unit = 'kg') {
   const n = p.n
   switch (p.id) {
     case 'workouts': return tn('{0} workout this month', '{0} workouts this month', n)
@@ -30,7 +32,7 @@ export function challengeTitle(p, unit = 'kg') {
 }
 
 /** How far: "7 / 14", or "32.4 / 50 t" for volume. */
-export function challengeCount(p, unit = 'kg') {
+export function challengeCount(p: ChallengeProgress, unit = 'kg') {
   if (p.id === 'volume') {
     const have = unit === 'lb' ? (p.u === 'lb' ? p.have : p.have / LB_KG) : (p.u === 'lb' ? p.have * LB_KG : p.have)
     const goal = volIn(p.n, p.u || 'kg', unit)
@@ -43,10 +45,10 @@ export function challengeCount(p, unit = 'kg') {
 }
 
 /** "November 2026" in the app's language. */
-export function monthLabel(key, { short = false } = {}) {
+export function monthLabel(key: string, { short = false } = {}) {
   const [y, m] = key.split('-').map(Number)
-  try { return new Date(y, m - 1, 15).toLocaleDateString(dateLocale(), short ? { month: 'short', year: 'numeric' } : { month: 'long', year: 'numeric' }) } catch { return key }
+  try { return new Date(y as number, (m as number) - 1, 15).toLocaleDateString(dateLocale(), short ? { month: 'short', year: 'numeric' } : { month: 'long', year: 'numeric' }) } catch { return key }
 }
 
 /** "2 of 3 done". */
-export const doneLine = (done, total) => t('{0} of {1} done', done, total)
+export const doneLine = (done: number, total: number) => t('{0} of {1} done', done, total)

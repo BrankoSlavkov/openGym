@@ -5,7 +5,18 @@
 // `name` is the English key the row passes to t(). `ios` is the AppIcon set in the asset catalog
 // (null: the primary icon) and `android` the activity-alias in AndroidManifest.xml. `art` is a
 // hand-made SVG the script renders instead of the glyph; `bg`/`fg` are then just its main colours.
-export const APP_ICON_VARIANTS = [
+export interface AppIconVariant {
+  id: string
+  name: string
+  bg: string
+  fg: string
+  ios: string | null
+  android: string
+  art?: string
+  months?: number[]
+}
+
+export const APP_ICON_VARIANTS: AppIconVariant[] = [
   { id: 'default', name: 'Original', bg: '#0c0e12', fg: '#a3e635', ios: null, android: 'IconDefault' },
   { id: 'light', name: 'Light', bg: '#ffffff', fg: '#65a30d', ios: 'AppIcon-Light', android: 'IconLight' },
   { id: 'mono', name: 'Mono', bg: '#0c0e12', fg: '#f2f2f7', ios: 'AppIcon-Mono', android: 'IconMono' },
@@ -25,5 +36,5 @@ export const APP_ICON_VARIANTS = [
 export const APP_ICON_IDS = APP_ICON_VARIANTS.map(v => v.id)
 
 /** The icons the picker offers on `now`: all but a seasonal one out of its months (unless worn). */
-export const offeredIcons = (now, current) => APP_ICON_VARIANTS.filter(v =>
+export const offeredIcons = (now: Date, current?: string | null) => APP_ICON_VARIANTS.filter(v =>
   !v.months || v.id === current || v.months.includes(now.getMonth() + 1))

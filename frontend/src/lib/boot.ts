@@ -6,13 +6,13 @@ import { registerPlugin } from '@capacitor/core'
 // and down it leaves when the bar is back on the floor, not halfway through a rep.
 const BUILT_MS = 700, REP_DELAY_MS = 750, REP_MS = 1250
 
-export function bootWait(t, reduced) {
+export function bootWait(t: number, reduced?: boolean) {
   if (reduced || !Number.isFinite(t)) return 0
   if (t < REP_DELAY_MS) return Math.max(0, BUILT_MS - t)
   return (REP_MS - ((t - REP_DELAY_MS) % REP_MS)) % REP_MS
 }
 
-export function hideBoot(e) {
+export function hideBoot(e?: unknown) {
   const b = document.getElementById('boot')
   if (!b || b.dataset.leaving) return
   b.dataset.leaving = '1'
@@ -35,6 +35,6 @@ export function hideBoot(e) {
 export function handOverFromLaunchScreen() {
   try {
     if (!window.Capacitor?.isNativePlatform?.()) return
-    registerPlugin('SplashScreen').hide({ fadeOutDuration: 180 }).catch(() => {})
+    registerPlugin<{ hide(o: { fadeOutDuration: number }): Promise<void> }>('SplashScreen').hide({ fadeOutDuration: 180 }).catch(() => {})
   } catch { /* no plugin in this build: the launch screen goes on its own */ }
 }

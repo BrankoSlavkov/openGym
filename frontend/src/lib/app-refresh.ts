@@ -12,21 +12,25 @@
 // Not in the phone apps: their screens are packaged in the app and change with an app update.
 
 // The entry script a built index.html loads ("./assets/index-<hash>.js"), or null.
-export function entryOf(html) {
+export function entryOf(html: unknown) {
   const m = /<script[^>]*type="module"[^>]*src="([^"]+)"/.exec(String(html || ''))
     || /<script[^>]*src="([^"]+)"[^>]*type="module"/.exec(String(html || ''))
   if (!m) return null
-  return m[1].replace(/^\.?\//, '')
+  return (m[1] as string).replace(/^\.?\//, '')
 }
 
 // True when the server's index.html loads a different entry script than this page does.
-export function isNewBuild(running, served) {
+export function isNewBuild(running: string | null | undefined, served: string | null | undefined) {
   return !!running && !!served && running !== served
 }
 
 const CHECK_EVERY_MS = 60 * 1000
 
-export function startAppRefresh({ fetchImpl = globalThis.fetch, reload = () => location.reload(), entry } = {}) {
+export function startAppRefresh({
+  fetchImpl = globalThis.fetch,
+  reload = () => location.reload(),
+  entry,
+}: { fetchImpl?: typeof fetch; reload?: () => void; entry?: string | null } = {}) {
   if (typeof document === 'undefined') return () => {}
   const own = entry ?? document.querySelector('script[type="module"][src]')?.getAttribute('src')
   const running = own ? own.replace(/^\.?\//, '') : null

@@ -19,7 +19,7 @@ const FILE = 'opengym-coach-consent.json'
 
 // The name a person knows the company by. A compatible endpoint is whatever it was pointed at,
 // so it is named by its host; the runtime providers on a server talk to the same companies.
-export const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google Gemini', minimax: 'MiniMax', openrouter: 'OpenRouter', claude: 'Anthropic', codex: 'OpenAI' }
+export const PROVIDER_NAMES: Record<string, string> = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Google Gemini', minimax: 'MiniMax', openrouter: 'OpenRouter', claude: 'Anthropic', codex: 'OpenAI' }
 // Server providers that send nothing anywhere: the test fixture answers from a file.
 const NOWHERE = new Set(['fixture', 'demo'])
 
@@ -29,11 +29,11 @@ const NOWHERE = new Set(['fixture', 'demo'])
  * resolver answers (a bare `ollama`, `*.local`, `*.lan`, `*.home.arpa`, `*.internal`, `*.ts.net`).
  * A public name that happens to point at a home server cannot be told apart, and is asked about.
  */
-export function isLocalHost(host) {
+export function isLocalHost(host: unknown) {
   let h = String(host || '').trim().toLowerCase()
   if (!h) return false
   if (h.startsWith('[')) h = h.slice(1, h.indexOf(']'))        // [::1]:11434
-  else if ((h.match(/:/g) || []).length === 1) h = h.split(':')[0] // name:port, v4:port
+  else if ((h.match(/:/g) || []).length === 1) h = h.split(':')[0] as string // name:port, v4:port
   if (h === 'localhost' || h.endsWith('.localhost') || h === '0.0.0.0' || h === '::1') return true
   const v4 = h.match(/^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/)
   if (v4) {
@@ -51,8 +51,15 @@ export function isLocalHost(host) {
  * `via` is 'server' (the paired or signed-in server runs it with its admin's provider) or
  * 'device' (this phone, with its own key). Null when there is nothing to ask about.
  */
-export function consentTarget(info, via) {
-  if (!info || !info.provider || NOWHERE.has(info.provider)) return null
+export type ConsentTarget = { key: string; via: string; provider: string; host: string | null; name: string; local: boolean }
+type ConsentEntry = { via?: string; provider?: string; host?: string | null; name?: string; at?: string }
+type ConsentFile = { list: Record<string, ConsentEntry> }
+
+export function consentTarget(
+  info: { provider?: unknown; host?: unknown; providerLabel?: string } | null | undefined,
+  via: string,
+): ConsentTarget | null {
+  if (!info || !info.provider || NOWHERE.has(info.provider as string)) return null
   const provider = String(info.provider)
   const host = info.host ? String(info.host).toLowerCase() : null
   const name = (provider !== 'compatible' && PROVIDER_NAMES[provider]) || host || info.providerLabel || provider
@@ -61,33 +68,34 @@ export function consentTarget(info, via) {
 
 /* ---------- the remembered answers ---------- */
 
-let cache = null
-const listeners = new Set()
-const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
+let cache: ConsentFile | null = null
+const listeners = new Set<() => void>()
+const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) as string) } catch { return null } }
 
-async function load() {
+async function load(): Promise<ConsentFile> {
   if (cache) return cache
   const saved = (MOBILE && await readJsonFile(FILE)) || readLocal()
-  cache = saved && typeof saved === 'object' && saved.list && typeof saved.list === 'object' ? saved : { list: {} }
-  return cache
+  const loaded: ConsentFile = saved && typeof saved === 'object' && saved.list && typeof saved.list === 'object' ? saved : { list: {} }
+  cache = loaded
+  return loaded
 }
-async function save(next) {
+async function save(next: ConsentFile) {
   cache = next
   try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* the file, or memory, still has it */ }
   if (MOBILE) await writeJsonFile(FILE, next)
   listeners.forEach(fn => { try { fn() } catch { /* a listener's problem */ } })
 }
 
-export async function hasAiConsent(target) {
+export async function hasAiConsent(target: ConsentTarget | null | undefined) {
   if (!target) return false
   return !!(await load()).list[target.key]
 }
-export async function allowAi(target) {
+export async function allowAi(target: ConsentTarget) {
   const c = await load()
   const { key, via, provider, host, name } = target
   await save({ list: { ...c.list, [key]: { via, provider, host, name, at: new Date().toISOString() } } })
 }
-export async function withdrawAi(key) {
+export async function withdrawAi(key: string) {
   const c = await load()
   const list = { ...c.list }
   delete list[key]
@@ -97,7 +105,7 @@ export async function withdrawAi(key) {
 export async function aiConsents() {
   return Object.entries((await load()).list).map(([key, v]) => ({ key, ...v })).sort((a, b) => String(b.at).localeCompare(String(a.at)))
 }
-export function onAiConsentChange(fn) {
+export function onAiConsentChange(fn: () => void) {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }

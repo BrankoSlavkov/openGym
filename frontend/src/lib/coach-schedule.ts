@@ -18,22 +18,29 @@ import { isOn } from './modules.js'
 
 const TICK_MS = 60000
 
+type ScheduleStore = {
+  S?: { coach?: { cadence?: string } | null; [key: string]: unknown } | null
+  coachLocal?: { mode?: string } | null
+  config?: { coach?: { enabled?: boolean } | null } | null
+  user?: unknown
+} | null | undefined
+
 /** Whether this state could have a review due here at all, before anything is loaded. */
-export function mayBeDue(store) {
+export function mayBeDue(store: ScheduleStore) {
   const cadence = store?.S?.coach?.cadence
-  return store?.coachLocal?.mode === 'byok' && !!cadence && cadence !== 'off' && isOn(store.S, 'coach')
+  return store?.coachLocal?.mode === 'byok' && !!cadence && cadence !== 'off' && isOn(store?.S, 'coach')
 }
 /** Whether the paired server could have run one this phone has not heard of. */
-export function mayHaveNews(store) {
+export function mayHaveNews(store: ScheduleStore) {
   const cadence = store?.S?.coach?.cadence
   // A paired phone without a key of its own uses its server's Coach (coachAvailable, lib/coach.js).
-  return store?.coachLocal?.mode !== 'byok' && !!store?.config?.coach?.enabled && !!store?.user && !!cadence && cadence !== 'off' && isOn(store.S, 'coach')
+  return store?.coachLocal?.mode !== 'byok' && !!store?.config?.coach?.enabled && !!store?.user && !!cadence && cadence !== 'off' && isOn(store?.S, 'coach')
 }
 
 let running = false
 /** One look: runs the review when it is due (own key), or, on the way back to the foreground,
  *  asks the paired server whether one is waiting. Resolves to what it found, or null. */
-export async function checkScheduledReview(getStore, foreground = false) {
+export async function checkScheduledReview(getStore: () => ScheduleStore, foreground = false) {
   const store = getStore()
   const own = mayBeDue(store), paired = foreground && mayHaveNews(store)
   if (running || (!own && !paired)) return null
@@ -45,7 +52,7 @@ export async function checkScheduledReview(getStore, foreground = false) {
 }
 
 let started = false
-export function initCoachSchedule(getStore) {
+export function initCoachSchedule(getStore: () => ScheduleStore) {
   if (!MOBILE || started) return
   started = true
   const look = (foreground = false) => {
@@ -57,6 +64,6 @@ export function initCoachSchedule(getStore) {
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => look(true))
   // The same promise rule as initReminderSync (lib/mobile.js): returned into the catch.
   import('@capacitor/app').then(({ App }) =>
-    App.addListener('appStateChange', ({ isActive }) => { if (isActive) look(true) })
+    App.addListener('appStateChange', ({ isActive }: { isActive: boolean }) => { if (isActive) look(true) })
   ).catch(() => {})
 }

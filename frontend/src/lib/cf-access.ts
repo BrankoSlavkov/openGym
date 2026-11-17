@@ -13,9 +13,11 @@ import { setAccessHeaders } from './api.ts'
 
 const KEY = 'cfAccess'
 
-const clean = v => String(v || '').trim()
+type CfCreds = { clientId: string; clientSecret: string; origin: string }
+
+const clean = (v: unknown) => String(v || '').trim()
 // Scheme, host and port only, or '' for anything that is not an http(s) URL.
-export function originOf(base) {
+export function originOf(base: unknown) {
   try {
     const u = new URL(clean(base))
     return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : ''
@@ -24,7 +26,7 @@ export function originOf(base) {
 
 // The headers for a pair of values, or {} when either is missing: Access refuses a token with
 // only half of it, and an empty header would be sent as one.
-export function accessHeaders(creds) {
+export function accessHeaders(creds: { clientId?: unknown; clientSecret?: unknown } | null | undefined): Record<string, string> {
   const id = clean(creds && creds.clientId)
   const secret = clean(creds && creds.clientSecret)
   if (!id || !secret) return {}
@@ -34,8 +36,8 @@ export function accessHeaders(creds) {
 // `pairedBase`: the server this phone is paired with. A token saved before tokens knew their
 // server has no origin; it is bound to that server on the first start that has one. Without a
 // pairing it is kept but sent nowhere until it is entered again with its address.
-export async function loadCfAccess({ pairedBase = '' } = {}) {
-  let creds = null
+export async function loadCfAccess({ pairedBase = '' }: { pairedBase?: string | null } = {}) {
+  let creds: CfCreds | null = null
   try {
     const raw = await secureGet(KEY)
     const v = raw ? JSON.parse(raw) : null
@@ -52,8 +54,8 @@ export async function loadCfAccess({ pairedBase = '' } = {}) {
 
 // Empty values clear the token; anything half-filled, or without the server it is for, is
 // refused by the caller (CfAccessSheet), and here as well.
-export async function saveCfAccess({ clientId, clientSecret, server } = {}) {
-  const creds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
+export async function saveCfAccess({ clientId, clientSecret, server }: { clientId?: unknown; clientSecret?: unknown; server?: unknown } = {}) {
+  const creds: CfCreds = { clientId: clean(clientId), clientSecret: clean(clientSecret), origin: originOf(server) }
   if (!creds.clientId || !creds.clientSecret) {
     await secureRemove(KEY)
     setAccessHeaders({}, '')

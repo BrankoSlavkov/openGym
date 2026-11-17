@@ -6,22 +6,23 @@
 //
 // Only the shape is checked here, never the numbers: a set of 1,000,000 reps is the person's own.
 
-const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const rows = (list, ok = isObj) => (Array.isArray(list) ? list.filter(ok) : [])
+type Row = Record<string, any>
+const isObj = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v)
+const rows = (list: unknown, ok: (v: Row) => boolean = isObj): Row[] => (Array.isArray(list) ? list.filter(ok) : [])
 
 /**
  * `state` with the rows no reader can use taken out. Returns { state, dropped }: the same object
  * when nothing had to go (dropped 0), a shallow copy with cleaned lists otherwise.
  */
-export function dropBrokenRows(state) {
+export function dropBrokenRows<T>(state: T): { state: T; dropped: number } {
   if (!isObj(state)) return { state, dropped: 0 }
   let dropped = 0
-  const out = { ...state }
-  const clean = (key, fix) => {
+  const out: Row = { ...state }
+  const clean = (key: string, fix: (list: unknown[]) => Row[]) => {
     if (!(key in state)) return
     const before = Array.isArray(state[key]) ? state[key] : []
     const after = fix(before)
-    const changed = !Array.isArray(state[key]) || after.length !== before.length || after.some((r, i) => r !== before[i])
+    const changed = !Array.isArray(state[key]) || after.length !== before.length || after.some((r: Row, i: number) => r !== before[i])
     if (changed) { out[key] = after; dropped += Math.max(1, before.length - after.length) }
   }
   // A workout is an object with its entries; an entry is an object with an exercise id and sets.
@@ -39,5 +40,5 @@ export function dropBrokenRows(state) {
   clean('bodyweight', list => rows(list, b => isObj(b) && typeof b.d === 'string' && typeof b.w === 'number' && Number.isFinite(b.w)))
   clean('measurements', list => rows(list, m => isObj(m) && typeof m.d === 'string'))
   clean('customEx', list => rows(list, c => isObj(c) && c.id != null))
-  return dropped ? { state: out, dropped } : { state, dropped: 0 }
+  return dropped ? { state: out as T, dropped } : { state, dropped: 0 }
 }

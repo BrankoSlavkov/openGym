@@ -1,32 +1,37 @@
 import { supersetUnits } from './history.js'
+import type { WorkoutEntry } from './domain-types.ts'
 
-function moveTarget(active, index, direction) {
+type ActiveOrder = { entries?: WorkoutEntry[]; cur?: number; [key: string]: unknown } | null | undefined
+type OrderedActive = { entries: WorkoutEntry[]; cur?: number; [key: string]: unknown }
+
+function moveTarget(active: ActiveOrder, index: number, direction: number) {
   if (!active || !Array.isArray(active.entries) || (direction !== -1 && direction !== 1)) return null
-  const units = supersetUnits(active.entries)
+  const units: number[][] = supersetUnits(active.entries)
   const source = units.findIndex(unit => unit.includes(index))
   const target = source + direction
   if (source < 0 || target < 0 || target >= units.length) return null
   return { units, source, target }
 }
 
-export function canMoveActiveWorkoutUnit(active, index, direction) {
+export function canMoveActiveWorkoutUnit(active: ActiveOrder, index: number, direction: number) {
   return moveTarget(active, index, direction) !== null
 }
 
-export function moveActiveWorkoutUnit(active, index, direction) {
+export function moveActiveWorkoutUnit(active: ActiveOrder, index: number, direction: number) {
   const move = moveTarget(active, index, direction)
   if (!move) return null
+  const a = active as OrderedActive
 
-  const selected = active.entries[index]
+  const selected = a.entries[index]
   const reorderedUnits = [...move.units]
   const sourceUnit = reorderedUnits[move.source]
-  reorderedUnits[move.source] = reorderedUnits[move.target]
-  reorderedUnits[move.target] = sourceUnit
+  reorderedUnits[move.source] = reorderedUnits[move.target] as number[]
+  reorderedUnits[move.target] = sourceUnit as number[]
   const indices = reorderedUnits.flat()
-  const reorderedEntries = indices.map(entryIndex => active.entries[entryIndex])
+  const reorderedEntries = indices.map(entryIndex => a.entries[entryIndex] as WorkoutEntry)
 
-  active.entries.splice(0, active.entries.length, ...reorderedEntries)
-  active.cur = active.entries.indexOf(selected)
+  a.entries.splice(0, a.entries.length, ...reorderedEntries)
+  a.cur = a.entries.indexOf(selected as WorkoutEntry)
   return { indices }
 }
 
@@ -46,21 +51,21 @@ export function moveActiveWorkoutUnit(active, index, direction) {
 // A swap may not carry a member across it, because the one moved behind the marker would be
 // skipped this round and the one moved in front of it would run twice. A swap with both members
 // on one side of the marker is safe, and so is any swap while the marker is outside the superset.
-function memberSwapTarget(active, index, direction) {
+function memberSwapTarget(active: ActiveOrder, index: number, direction: number) {
   if (!active || !Array.isArray(active.entries) || (direction !== -1 && direction !== 1)) return null
-  const unit = supersetUnits(active.entries).find(members => members.includes(index))
+  const unit = (supersetUnits(active.entries) as number[][]).find(members => members.includes(index))
   if (!unit || unit.length < 2) return null
   const target = index + direction
   return unit.includes(target) ? { unit, target } : null
 }
 
-function crossesMarker(active, unit, index, target) {
-  const cur = active.cur
-  if (!unit.includes(cur)) return false
+function crossesMarker(active: ActiveOrder, unit: number[], index: number, target: number) {
+  const cur = active?.cur
+  if (cur === undefined || !unit.includes(cur)) return false
   return Math.min(index, target) < cur && Math.max(index, target) >= cur
 }
 
-export function canMoveActiveWorkoutEntry(active, index, direction) {
+export function canMoveActiveWorkoutEntry(active: ActiveOrder, index: number, direction: number) {
   const swap = memberSwapTarget(active, index, direction)
   if (swap) return !crossesMarker(active, swap.unit, index, swap.target)
   return canMoveActiveWorkoutUnit(active, index, direction)
@@ -68,14 +73,15 @@ export function canMoveActiveWorkoutEntry(active, index, direction) {
 
 // Returns the same { indices } permutation as moveActiveWorkoutUnit (new position -> old index),
 // so the caller remaps per-entry state the same way; null when the move is refused.
-export function moveActiveWorkoutEntry(active, index, direction) {
+export function moveActiveWorkoutEntry(active: ActiveOrder, index: number, direction: number) {
   const swap = memberSwapTarget(active, index, direction)
   if (!swap) return moveActiveWorkoutUnit(active, index, direction)
   if (crossesMarker(active, swap.unit, index, swap.target)) return null
-  const indices = active.entries.map((_, i) => i)
+  const entries = (active as OrderedActive).entries
+  const indices = entries.map((_, i) => i)
   indices[index] = swap.target
   indices[swap.target] = index
-  const reorderedEntries = indices.map(entryIndex => active.entries[entryIndex])
-  active.entries.splice(0, active.entries.length, ...reorderedEntries)
+  const reorderedEntries = indices.map(entryIndex => entries[entryIndex] as WorkoutEntry)
+  entries.splice(0, entries.length, ...reorderedEntries)
   return { indices }
 }

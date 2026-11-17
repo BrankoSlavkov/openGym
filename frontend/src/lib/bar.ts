@@ -12,21 +12,27 @@
 // gym actually racks — not a 44.1 lb conversion no bar is stamped with.
 
 import { exerciseOf as exOf } from './exercises.js'
+import type { AppState } from './domain-types.ts'
+
+type BarUnitMap = Record<string, number>
+/** S.barDefaults: your own bar weights per unit and bar type. */
+type BarDefaults = { kg?: BarUnitMap; lb?: BarUnitMap; [unit: string]: BarUnitMap | undefined }
+type BarState = { unit?: string; barDefaults?: BarDefaults | null; barWeights?: Record<string, number> | null } | AppState | null | undefined
 
 /** Equipment values (e.eq) that put a bar in your hands. */
 export const BAR_EQ = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
 
 /** Typical bar weights per equipment type, for a kg profile. */
-export const DEFAULT_BAR_KG = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
+export const DEFAULT_BAR_KG: Record<string, number> = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
 /** The same bars as a lb profile knows them — real markings, not converted kg. */
-export const DEFAULT_BAR_LB = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 25, 'smith machine': 20, 'trap bar': 55 }
+export const DEFAULT_BAR_LB: Record<string, number> = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 25, 'smith machine': 20, 'trap bar': 55 }
 
 
 /** Whether this exercise (object or id) is done with a bar. */
-export const usesBar = exOrId => BAR_EQ.has(exOf(exOrId)?.eq)
+export const usesBar = (exOrId: unknown) => BAR_EQ.has(exOf(exOrId)?.eq)
 
 /** The default bar weight for an equipment type, in the given unit. null off the list. */
-export const defaultBarWeight = (eq, unit) =>
+export const defaultBarWeight = (eq: string, unit: unknown): number | null =>
   (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq] ?? null
 
 /** The bar types Settings > Equipment > Your bars lists, most used first. */
@@ -34,7 +40,7 @@ export const BAR_TYPES = ['barbell', 'olympic barbell', 'ez barbell', 'trap bar'
 
 /** Quick picks for a bar's weight, per unit: the bars gyms actually rack (15 kg / 35 lb is the short one). */
 export const BAR_PICKS = { kg: [20, 15, 10, 7.5], lb: [45, 35, 25, 15] }
-export const barPicks = unit => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
+export const barPicks = (unit: unknown) => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
 
 /**
  * Your own weight for a bar type, set once for the whole profile (Discord: the 15 kg short
@@ -43,23 +49,23 @@ export const barPicks = unit => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
  * A plain setting, synced and stamped as a whole (lib/sync-merge.js stampEdits). null when you
  * kept the built-in weight.
  */
-export function ownBarDefault(S, eq) {
+export function ownBarDefault(S: BarState, eq: string) {
   if (!BAR_EQ.has(eq)) return null
-  const v = S?.barDefaults?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq]
+  const v = (S?.barDefaults as BarDefaults | null | undefined)?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq]
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null
 }
 
 /** The bar an exercise of this type starts from: yours for the type, else the built-in. */
-export const barTypeWeight = (S, eq) => ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
+export const barTypeWeight = (S: BarState, eq: string) => ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
 
 /**
  * A new S.barDefaults with the profile unit's `eq` set to `w`, or back on the built-in for
  * anything not above 0 (or the built-in weight itself). Empty unit maps are dropped.
  */
-export function withBarDefault(S, eq, w) {
+export function withBarDefault(S: BarState, eq: string, w: unknown): BarDefaults {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
-  const all = { ...(S?.barDefaults && typeof S.barDefaults === 'object' ? S.barDefaults : {}) }
-  const mine = { ...(all[unit] || {}) }
+  const all: BarDefaults = { ...(S?.barDefaults && typeof S.barDefaults === 'object' ? (S.barDefaults as BarDefaults) : {}) }
+  const mine: BarUnitMap = { ...(all[unit] || {}) }
   const n = Math.round((Number(w) || 0) * 100) / 100
   if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n; else delete mine[eq]
   if (Object.keys(mine).length) all[unit] = mine; else delete all[unit]
@@ -67,7 +73,7 @@ export function withBarDefault(S, eq, w) {
 }
 
 /** S.barDefaults with the profile unit back on the built-in bars; the other unit's are kept. */
-export const withStandardBars = S => BAR_TYPES.reduce((all, eq) => withBarDefault({ unit: S?.unit, barDefaults: all }, eq, 0), S?.barDefaults)
+export const withStandardBars = (S: BarState) => BAR_TYPES.reduce<BarDefaults | null | undefined>((all, eq) => withBarDefault({ unit: S?.unit as string | undefined, barDefaults: all }, eq, 0), S?.barDefaults as BarDefaults | null | undefined)
 
 /**
  * A stored 0 is "no bar", not "unset" (issue #138). Smith machines that counterbalance their
@@ -76,12 +82,12 @@ export const withStandardBars = S => BAR_TYPES.reduce((all, eq) => withBarDefaul
  * what means "use the default for this bar type" — which is why the editor clears the key
  * rather than writing a 0 when you ask for the default back.
  */
-export const isNoBar = (S, exId) => (S?.barWeights || {})[exId] === 0
+export const isNoBar = (S: BarState, exId: string) => ((S?.barWeights || {}) as Record<string, number>)[exId] === 0
 
 /** True when the user has set their own bar weight for this exercise — including "no bar". */
-export const hasBarOverride = (S, exId) => {
-  const own = (S?.barWeights || {})[exId]
-  return own === 0 || own > 0
+export const hasBarOverride = (S: BarState, exId: string) => {
+  const own = ((S?.barWeights || {}) as Record<string, number>)[exId]
+  return own === 0 || (own as number) > 0
 }
 
 /**
@@ -90,12 +96,12 @@ export const hasBarOverride = (S, exId) => {
  * counterbalanced, issue #138) and stays 0 — else your bar for the type (ownBarDefault), else
  * the built-in default. null for anything that is not a bar exercise.
  */
-export function barWeightFor(S, exOrId) {
+export function barWeightFor(S: BarState, exOrId: unknown): number | null {
   const ex = exOf(exOrId)
   if (!BAR_EQ.has(ex?.eq)) return null
-  const own = (S?.barWeights || {})[ex.id]
+  const own = ((S?.barWeights || {}) as Record<string, number>)[ex.id]
   if (own === 0) return 0
-  if (own > 0) return own
+  if ((own as number) > 0) return own as number
   return barTypeWeight(S, ex.eq)
 }
 
@@ -104,9 +110,9 @@ export function barWeightFor(S, exOrId) {
  * sensible to show — a missing number, or a total at or below the bar itself. A bar of 0
  * ("no bar") splits the whole total.
  */
-export function plateSplit(total, bar) {
+export function plateSplit(total: number | null | undefined, bar: number | null | undefined) {
   // `bar` of 0 is a real answer, not a missing one: with no bar every kilo you logged is on the
   // ends, so the split is simply half of it (issue #138).
-  if (!(total > 0) || !(bar >= 0) || bar === null || bar === undefined || total <= bar) return null
-  return Math.round(((total - bar) / 2) * 100) / 100
+  if (!((total as number) > 0) || !((bar as number) >= 0) || bar === null || bar === undefined || (total as number) <= bar) return null
+  return Math.round((((total as number) - bar) / 2) * 100) / 100
 }

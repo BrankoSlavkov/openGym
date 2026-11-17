@@ -20,7 +20,7 @@ export const OFFLINE_OFF_MODULES = ['coach', 'integrations', 'community']
 export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webhook', 'coach', 'mcp', 'opennutrition']
 
 let offline = false
-const subs = new Set()
+const subs = new Set<() => void>()
 
 /** Whether this is openGym Offline, the build without the INTERNET permission. */
 export const offlineBuild = () => offline
@@ -28,7 +28,7 @@ export const offlineBuild = () => offline
 /** Whether something that needs the network may be offered in this build. */
 export const networkBuilt = () => !offline
 
-export function setOfflineBuild(v) {
+export function setOfflineBuild(v: boolean | null | undefined) {
   v = !!v
   if (v === offline) return
   offline = v
@@ -36,7 +36,7 @@ export function setOfflineBuild(v) {
   subs.forEach(fn => { try { fn() } catch { /* a listener's own trouble */ } })
 }
 
-export function subscribeBuildCaps(fn) {
+export function subscribeBuildCaps(fn: () => void) {
   subs.add(fn)
   return () => subs.delete(fn)
 }

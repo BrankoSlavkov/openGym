@@ -31,6 +31,16 @@ import { sanitizeAvatar } from './avatar.ts'
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).
 const AUDIO_MB = 2
 
+type MediaRecord = { blob: Blob; mime: string; [key: string]: unknown }
+type MediaStoreLike = {
+  get(hash: string): Promise<MediaRecord | null | undefined>
+  put(hash: string, blob: Blob, meta: { mime: string; pending: boolean }): Promise<unknown>
+}
+type ZipEntry = { name: string; blob: Blob; size?: number }
+type BackupFile = { hash: string; entry: ZipEntry }
+type MediaMime = { kind: string; ext: string }
+const MIMES = MEDIA_MIMES as Record<string, MediaMime | undefined>
+
 export const BACKUP_JSON = 'opengym-backup.json'
 // .wav: a sound of one's own (lib/user-sounds.js), exported since v1.4.5 but read back only now.
 const MEDIA_ENTRY = /^media\/([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|mov|webm|wav)$/
@@ -51,13 +61,14 @@ Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
  *  logged workout's photos and videos, each set's form video — kept only where they pass the same checks as anywhere
  *  else (a workout's list also deduplicated, but not capped: workoutMediaOf caps what shows);
  *  the rest of the state is left as it is. Mutates and returns it. */
-export function sanitizeCustomMedia(state) {
-  for (const c of Array.isArray(state?.customEx) ? state.customEx : []) {
+export function sanitizeCustomMedia<T>(state: T): T {
+  const st = state as { customEx?: unknown; workouts?: unknown } | null | undefined
+  for (const c of Array.isArray(st?.customEx) ? st.customEx : []) {
     if (!c || typeof c !== 'object') continue
     if ('media' in c) { const m = normalizeMediaRef(c.media); if (m) c.media = m; else delete c.media }
     if ('url' in c) { const u = cleanUrl(c.url); if (u) c.url = u; else delete c.url }
   }
-  for (const w of Array.isArray(state?.workouts) ? state.workouts : []) {
+  for (const w of Array.isArray(st?.workouts) ? st.workouts : []) {
     if (!w || typeof w !== 'object') continue
     // A set's form video (lib/set-videos.js): the same checks, one video per set.
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
@@ -83,23 +94,31 @@ export function sanitizeCustomMedia(state) {
  * local store, or — signed in — is fetched into it first (`fetchOne`, lib/media-sync.js
  * fetchToStore). `missing` counts those that could not be had; the export goes ahead without them.
  */
-export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, now } = {}) {
-  const entries = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
+export async function exportBackupZip(
+  S: unknown,
+  {
+    media = mediaStore as MediaStoreLike,
+    fetchOne = null,
+    now,
+  }: { media?: MediaStoreLike; fetchOne?: ((hash: string, f: unknown) => Promise<unknown>) | null; now?: Date } = {},
+) {
+  const entries: ZipEntry[] = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
   let missing = 0
-  for (const f of referencedFiles(S)) {
+  for (const f of referencedFiles(S) as { hash: string }[]) {
     let rec = await media.get(f.hash)
     if (!rec && fetchOne) {
       try { await fetchOne(f.hash, f); rec = await media.get(f.hash) } catch { /* counted below */ }
     }
-    if (!rec || !MEDIA_MIMES[rec.mime]) { missing++; continue }
-    entries.push({ name: `media/${f.hash}.${MEDIA_MIMES[rec.mime].ext}`, blob: rec.blob })
+    const mime = rec && MIMES[rec.mime]
+    if (!rec || !mime) { missing++; continue }
+    entries.push({ name: `media/${f.hash}.${mime.ext}`, blob: rec.blob })
   }
   entries.push({ name: 'README.txt', blob: new Blob([README], { type: 'text/plain' }) })
   const blob = await zipStore(entries, now ? { now } : undefined)
   return { blob, included: entries.length - 2, missing }
 }
 
-const isBackup = d => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.workouts) && Array.isArray(d.routines)
+const isBackup = (d: unknown): d is { workouts: unknown[]; routines: unknown[] } => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray((d as Record<string, unknown>).workouts) && Array.isArray((d as Record<string, unknown>).routines)
 
 const notBackup = () => Object.assign(new Error('not an openGym backup'), { code: 'not-backup' })
 
@@ -107,9 +126,10 @@ const notBackup = () => Object.assign(new Error('not an openGym backup'), { code
  * What to tell someone whose pick did not import, in their language. The thrown messages are for
  * a developer ('not-zip', a JSON.parse complaint) and used to be toasted as they were.
  */
-export function backupImportError(e) {
-  if (e?.code === 'compressed') return t('That zip was repacked. Import the original backup file.')
-  if (e?.code === 'not-backup' || e?.code === 'not-zip' || e?.code === 'encrypted' || e instanceof SyntaxError) return t('That file isn’t an openGym backup.')
+export function backupImportError(e: unknown) {
+  const err = e as { code?: string } | null | undefined
+  if (err?.code === 'compressed') return t('That zip was repacked. Import the original backup file.')
+  if (err?.code === 'not-backup' || err?.code === 'not-zip' || err?.code === 'encrypted' || e instanceof SyntaxError) return t('That file isn’t an openGym backup.')
   return t('Couldn’t read that file.')
 }
 
@@ -119,22 +139,24 @@ export function backupImportError(e) {
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
  * Throws on anything that is not an openGym backup.
  */
-export async function readBackupFile(file) {
-  let state, files = []
+export async function readBackupFile(file: Blob) {
+  let state: unknown
+  const files: BackupFile[] = []
   const zip = await looksLikeZip(file)
   if (zip) {
-    const entries = await readZip(file)
+    const entries: ZipEntry[] = await readZip(file)
     const json = entries.find(e => e.name === BACKUP_JSON)
     if (!json) throw notBackup()
     state = JSON.parse(await json.blob.text())
     if (!isBackup(state)) throw notBackup()
-    const wanted = new Set(referencedFiles(state).map(f => f.hash))
-    const seen = new Set()
+    const wanted = new Set((referencedFiles(state) as { hash: string }[]).map(f => f.hash))
+    const seen = new Set<string>()
     for (const e of entries) {
       const m = MEDIA_ENTRY.exec(e.name)
-      if (!m || !wanted.has(m[1]) || seen.has(m[1])) continue
-      seen.add(m[1])
-      files.push({ hash: m[1], entry: e })
+      const hash = m?.[1]
+      if (!hash || !wanted.has(hash) || seen.has(hash)) continue
+      seen.add(hash)
+      files.push({ hash, entry: e })
     }
   } else {
     state = JSON.parse(await file.text())
@@ -149,14 +171,20 @@ export async function readBackupFile(file) {
  * kind's cap, and hash to its name. Kept as pending — the server has not seen them from this
  * device. Resolves { stored, skipped }.
  */
-export async function storeBackupMedia(files, { media = mediaStore, limits = DEFAULT_LIMITS } = {}) {
+export async function storeBackupMedia(
+  files: BackupFile[],
+  {
+    media = mediaStore as MediaStoreLike,
+    limits = DEFAULT_LIMITS,
+  }: { media?: MediaStoreLike; limits?: { imageMB: number; gifMB: number; videoMB: number; audioMB?: number } } = {},
+) {
   let stored = 0, skipped = 0
-  const cap = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
+  const cap: Record<string, number> = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
   for (const { hash, entry } of files) {
     try {
       const head = new Uint8Array(await entry.blob.slice(0, 64).arrayBuffer())
       const s = sniffKind(head)
-      if (!s || !MEDIA_MIMES[s.mime] || entry.size > (cap[s.kind] || 0) * MB) throw new Error('refused')
+      if (!s || !MIMES[s.mime] || (entry.size as number) > (cap[s.kind] || 0) * MB) throw new Error('refused')
       const bytes = new Uint8Array(await entry.blob.arrayBuffer())
       if ((await sha256Hex(bytes)) !== hash) throw new Error('tampered')
       await media.put(hash, new Blob([bytes], { type: s.mime }), { mime: s.mime, pending: true })

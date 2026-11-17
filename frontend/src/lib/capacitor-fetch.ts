@@ -13,10 +13,14 @@
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.js'
 
-export async function nativeFetch(url, init = {}) {
-  let cap = null
+type NativeInit = { method?: string; headers?: Record<string, string>; body?: unknown; signal?: AbortSignal | null }
+type CapacitorCore = typeof import('@capacitor/core')
+type NativeResponse = { ok: boolean; status: number; text: () => Promise<string>; json: () => Promise<unknown> }
+
+export async function nativeFetch(url: string, init: NativeInit = {}): Promise<Response | NativeResponse> {
+  let cap: CapacitorCore | null = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
-  if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
+  if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init as RequestInit)
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 
@@ -46,8 +50,8 @@ export async function nativeFetch(url, init = {}) {
   }
 }
 
-function abortOf(signal) {
-  return new Promise((_, reject) => {
+function abortOf(signal: AbortSignal) {
+  return new Promise<never>((_, reject) => {
     const err = () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
     if (signal.aborted) return err()
     signal.addEventListener('abort', err, { once: true })

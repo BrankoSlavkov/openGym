@@ -13,13 +13,24 @@
 export const AUTO_RUN_REST_SEC = 15
 
 /** Whether the Auto button is on for the running workout. */
-export function autoRunOn (S) {
+type AutoRunTarget = { restSec?: unknown; restOff?: unknown; nextRestSec?: unknown; nextRestOff?: unknown }
+type AutoRunState = {
+  active?: {
+    autoRun?: unknown
+    autoHoldsOff?: unknown
+    editingWorkoutId?: unknown
+    backfill?: unknown
+    entries?: ({ target?: AutoRunTarget | null } | null | undefined)[]
+  } | null
+} | null | undefined
+
+export function autoRunOn (S: AutoRunState) {
   const A = S && S.active
   return !!A && A.autoRun === true && A.autoHoldsOff !== true && !A.editingWorkoutId && !A.backfill
 }
 
 /** Whether any exercise of the unit set a rest of its own (between sets, or into the next exercise). */
-export function unitOwnRest (entries, unit) {
+export function unitOwnRest (entries: ({ target?: AutoRunTarget | null } | null | undefined)[] | null | undefined, unit: unknown) {
   return (Array.isArray(unit) ? unit : []).some(idx => {
     const tg = entries?.[idx]?.target
     if (!tg) return false
@@ -33,8 +44,11 @@ export function unitOwnRest (entries, unit) {
  * own rest (supersetFlow ownSetRest), null when it has none; `next`: the hold the chain starts
  * next (lib/auto-holds.js nextAutoHold), null when what follows is not one.
  */
-export function autoRunRestSec (S, { unit, ownSetRest = null, next = null } = {}) {
+export function autoRunRestSec (
+  S: AutoRunState,
+  { unit, ownSetRest = null, next = null }: { unit?: unknown; ownSetRest?: number | null; next?: unknown } = {},
+) {
   if (!autoRunOn(S) || !next || ownSetRest != null) return null
-  if (unitOwnRest(S.active.entries, unit)) return null
+  if (unitOwnRest(S?.active?.entries, unit)) return null
   return AUTO_RUN_REST_SEC
 }

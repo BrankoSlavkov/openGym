@@ -7,19 +7,25 @@ import { suggestedSubstitutes, relatedSubstitutes } from './exercise-substitutes
 
 export const SUGGEST_BACKUPS = 3
 
+type BackupExercise = { id?: string; eq?: string; custom?: unknown; [key: string]: unknown }
+
 /**
  * Up to `n` catalogue exercises to offer as backups for `ex`. `list` is the library to pick from
  * (allExercises), `available` says whether the gym has what one needs (lib/equipment.js
  * exAvailable), `taken` the ids already on the list.
  */
-export function backupSuggestions(list, ex, { taken = [], available = () => true, n = SUGGEST_BACKUPS } = {}) {
+export function backupSuggestions<E extends BackupExercise>(
+  list: E[] | null | undefined,
+  ex: BackupExercise | null | undefined,
+  { taken = [], available = () => true, n = SUGGEST_BACKUPS }: { taken?: string[]; available?: (e: E) => boolean; n?: number } = {},
+): E[] {
   if (!ex || !Array.isArray(list)) return []
   const skip = new Set([ex.id, ...taken])
   const pool = list.filter(e => e && !e.custom && !skip.has(e.id) && available(e))
   // Other kit first, the list's own order kept within each half (Array#sort is stable).
   const eq = ex.eq || ''
   const ordered = eq ? [...pool].sort((a, b) => Number(a.eq === eq) - Number(b.eq === eq)) : pool
-  const out = []
+  const out: E[] = []
   for (const e of [...suggestedSubstitutes(ordered, ex), ...relatedSubstitutes(ordered, ex)]) {
     if (!out.includes(e)) out.push(e)
     if (out.length >= n) break

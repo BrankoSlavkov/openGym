@@ -8,12 +8,13 @@
 import { exerciseType, sessionType } from './health-connect.js'
 import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.js'
 import { bodyweightAt } from './relative-strength.js'
+import type { AppState, SetRow, Workout, WorkoutEntry } from './domain-types.ts'
 
 const LB_PER_KG = 2.2046226218
 
 // Compendium of Physical Activities, rounded. Strength sits between "general" (3.5) and
 // "vigorous" (6.0): a session with its rests in it, not one long set.
-export const MET = {
+export const MET: Record<string, number> = {
   strength_training: 5, walking: 3.5, running: 9, biking_stationary: 7, biking: 7.5, elliptical: 5,
   stair_climbing_machine: 9, rowing: 7, jump_rope: 11, hiit: 8, mixed_cardio: 6, yoga: 2.5,
   flexibility: 2.3, other_workout: 4.5,
@@ -27,11 +28,11 @@ export const MAX_BODY_KG = 400
 // A workout left running overnight burns no more than a long one.
 export const MAX_HOURS = 3
 
-const metOf = type => MET[type] ?? MET.other_workout
+const metOf = (type: string): number => MET[type] ?? (MET.other_workout as number)
 
 // How hard it felt (1 to 10, "How hard it felt" on cardio) nudges the MET: 5 is as listed, 10 a
 // good 40% more, 1 about a third less.
-const effortFactor = rpe => {
+const effortFactor = (rpe: unknown) => {
   const r = Number(rpe)
   return r >= 1 && r <= 10 ? 0.6 + 0.08 * r : 1
 }
@@ -40,10 +41,10 @@ const effortFactor = rpe => {
  * The body weight (kg) a workout is worked out with: the one the workout logged, else the weigh-in
  * nearest its day (any distance, an old one beats a guess), else FALLBACK_KG.
  */
-export function bodyKgFor(S, w) {
-  const toKg = v => (S?.unit === 'lb' ? v / LB_PER_KG : v)
+export function bodyKgFor(S: AppState | null | undefined, w: Workout | null | undefined) {
+  const toKg = (v: number) => (S?.unit === 'lb' ? v / LB_PER_KG : v)
   // A typo (800 instead of 80, a weight in grams) is no body weight: the next best is taken.
-  const sane = v => Number.isFinite(v) && v >= MIN_BODY_KG && v <= MAX_BODY_KG
+  const sane = (v: number) => Number.isFinite(v) && v >= MIN_BODY_KG && v <= MAX_BODY_KG
   const own = toKg(Number(w?.bw))
   if (sane(own)) return own
   const near = toKg(bodyweightAt(S?.bodyweight, Number(w?.start), Infinity))
@@ -55,11 +56,11 @@ export function bodyKgFor(S, w) {
  * with its minutes logged counts those minutes at its own MET (and effort); the rest of the
  * session counts at strength training's MET, or the session's own type when nothing was lifted.
  */
-export function activeKcal(w, kg) {
+export function activeKcal(w: Workout | null | undefined, kg: number) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!(start > 0) || !(end > start) || !(kg > 0)) return null
   const hours = Math.min(MAX_HOURS, (end - start) / 3600e3)
-  const done = (w.entries || []).filter(e => (e.sets || []).some(hasCompletedWork))
+  const done: WorkoutEntry[] = (w?.entries || []).filter(e => (e.sets || []).some(hasCompletedWork))
   let cardioHours = 0, kcal = 0
   for (const e of done) {
     if (modeForEntry(e) !== 'cardio') continue
