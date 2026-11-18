@@ -1,19 +1,19 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A session described rather than tapped through ("dumbbell curls, 12 kg, 12/12/10") turned into
-// the workout the app would have saved had it been logged on the phone. Written for the MCP
+// the workout the app would have saved had it been logged in the app. Written for the MCP
 // server's log_workout tool, which hands it a structured description an LLM read out of what the
 // user said, and kept here, pure and beside its test, because it decides what lands in the history.
 //
-// It follows the finish sheet (sheets.tsx finishWorkout) step for step, not the CSV importer: one
+// It follows the finish sheet (sheets.tsx finishWorkout) step for step: one
 // session someone just did is the app's own kind of workout, so a session logged for today gets
 // its PR badges and moves the confirmed weights the way Finish does, and one logged into the past
 // is a backfill — badges held against the history around it (rebuildPrHistory), confirmed weights
-// left alone. A common name resolves the way an import resolves it, to the catalogue's default
-// variant ("shoulder press" is the barbell one), and the reply says which; what it does not do is
+// left alone. A common name resolves to the catalogue's default
+// variant (lib/exercise-match.ts) ("shoulder press" is the barbell one), and the reply says which; what it does not do is
 // pick between names the catalogue spells alike or invent an exercise: those come back as a
 // problem to put to the user instead of a workout filed under the wrong lift.
 import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio } from './exercises.ts'
-import { exerciseCandidates, importId, bpFromName } from './import-csv.ts'
+import { exerciseCandidates, stableId, bpFromName } from './exercise-match.ts'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
@@ -26,7 +26,7 @@ import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
 
 const LB_TO_KG = 0.45359237
-// The importer's bounds (import-csv.ts MAX_KG / MAX_REPS): nobody lifts 2 t or does 1,000 reps.
+// Nobody lifts 2 t or does 1,000 reps.
 export const LOG_LIMITS = {
   maxKg: 2000,
   maxReps: 1000,
@@ -270,8 +270,8 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
         })
         return
       }
-      // From the name, like an import's: the same name logged twice before a sync is one exercise.
-      const c = { id: importId('mc', nameKey(name)), n: name, custom: true, eq: 'custom', tg: '', desc: '', bp }
+      // From the name: the same name logged twice before a sync is one exercise.
+      const c = { id: stableId('mc', nameKey(name)), n: name, custom: true, eq: 'custom', tg: '', desc: '', bp }
       customEx.push(c)
       hit = { id: c.id, name: c.n, custom: true, created: true }
     }
@@ -440,7 +440,7 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
   // The id is the description's, not the clock's: the same call made again — its answer lost to a
   // timeout, a client retrying — names the same workout, and appendLoggedWorkout keeps one.
   // Only what the caller sent goes in, never the start filled in from `now` or a converted weight.
-  const id = importId(
+  const id = stableId(
     'mw',
     JSON.stringify([
       date,

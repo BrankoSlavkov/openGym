@@ -15,7 +15,7 @@ import { boundPort } from './helpers.ts';
 // ---- the real server -------------------------------------------------------------------------
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -30,7 +30,7 @@ test('PUT /api/data: write ids, their ancestry, and a stale write id refused at 
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
   const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const put = async (body: unknown): Promise<{ status: number; body: any }> => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const file = path.join(dataDir, 'state-u1.json');
 
   const a: any = await put({ state: { _ts: 1, workouts: [], routines: [] }, baseRev: 0 });
@@ -48,7 +48,7 @@ test('PUT /api/data: write ids, their ancestry, and a stale write id refused at 
   // the first device, at "rev 2" of the lost document, is refused with the current one
   const stale: any = await put({ state: { _ts: 4, workouts: [], routines: [] }, baseRev: 2, baseWid: b.body.wid });
   assert.equal(stale.status, 409);
-  assert.deepEqual(stale.body.state.workouts.map(w => w.id), ['B']);
+  assert.deepEqual(stale.body.state.workouts.map((w: { id: string }) => w.id), ['B']);
   // its rev check sees the other write id
   const rev = await (await fetch(`${base}/api/data/rev`, { headers })).json();
   assert.deepEqual(rev, { rev: 2, wid: other.body.wid });

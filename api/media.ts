@@ -27,6 +27,16 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { syncDir, syncFile } from './durable.ts';
+import { errCode, errMessage, isRecord } from './narrow.ts';
+import type { Req, Headers, Log } from './http-types.ts';
+
+type MediaType = { kind: 'image' | 'gif' | 'video' | 'audio'; category: 'still' | 'video' | 'audio'; ext: string };
+export type MediaLimits = ReturnType<typeof mediaLimits>;
+/** A stored file of one profile, as the cache knows it. */
+type Stored = { ext: string; size: number };
+type UserEntry = { id: string; dir: string; bytes: number; count: number; reserved: number; inflight: number; hashes: Map<string, Stored> };
+type Marks = Record<string, number>;
+type Readable = Pick<Req, 'headers' | 'on' | 'off' | 'once' | 'resume' | 'pause' | 'destroy' | 'readableEnded' | 'destroyed'>;
 
 export const HASH_RE = /^[0-9a-f]{64}$/;
 const MB = 1024 * 1024;          // every *_MB setting means MiB; the client uses the same unit
@@ -40,7 +50,7 @@ export const MAX_INFLIGHT = 2;    // concurrent uploads per profile
 /* The eight types that are ever stored. `category` is what the client may not lie about: a
    JPEG declared as a GIF is still a still image and is stored as the JPEG it is, but a video
    declared as an image would slip past the image cap, so that mismatch is refused. */
-export const MEDIA_TYPES = {
+export const MEDIA_TYPES: Record<string, MediaType> = {
   'image/jpeg': { kind: 'image', category: 'still', ext: 'jpg' },
   'image/png': { kind: 'image', category: 'still', ext: 'png' },
   'image/webp': { kind: 'image', category: 'still', ext: 'webp' },
@@ -61,8 +71,8 @@ const OFF = /^(0|false|no|off)$/i;
 /** The instance's media settings, read from the environment (docs/SELF_HOSTING.md). Every MB
  *  value is MiB and may be fractional. A value that does not parse falls back to its default
  *  rather than to 0: a typo must not turn the quota off or refuse every upload. */
-export function mediaLimits(env = process.env) {
-  const num = (key, def, min) => {
+export function mediaLimits(env: Record<string, string | undefined> = process.env) {
+  const num = (key: string, def: number, min: number) => {
     const raw = env[key];
     if (raw == null || String(raw).trim() === '') return def;
     const n = Number(raw);
@@ -99,11 +109,11 @@ export function mediaLimits(env = process.env) {
 // `avatar: true`: it keeps the profile picture (state.avatar.m, v1.4.5). Served like every other
 // file, from the caller's own folder only, so nobody else (an admin included) can fetch it. An
 // older server would sweep it, so there the picture stays on the device that set it.
-export const mediaConfig = l => ({ imageMB: l.imageMB, gifMB: l.gifMB, videoMB: l.videoMB, videoSec: l.videoSec, audioMB: l.audioMB, quotaMB: l.quotaMB, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true });
+export const mediaConfig = (l: MediaLimits) => ({ imageMB: l.imageMB, gifMB: l.gifMB, videoMB: l.videoMB, videoSec: l.videoSec, audioMB: l.audioMB, quotaMB: l.quotaMB, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true });
 
 /* ---------------------------------------------------------------- errors */
 
-const MESSAGES = {
+const MESSAGES: Record<string, string> = {
   'bad-request': 'bad request',
   'media-type': 'that file type is not accepted',
   'media-too-large': 'that file is too large',
@@ -121,11 +131,11 @@ const MESSAGES = {
  *  `{error, code, ...extra}` with its status and headers, and does not log it: a refused file
  *  is not a server error, and a stack trace per refusal would bury the real ones. */
 export class MediaError extends Error {
-  declare headers: any;
-  declare extra: any;
-  declare code: any;
-  declare status: any;
-  constructor(status, code, extra = {}, headers = undefined) {
+  declare headers: Headers | undefined;
+  declare extra: Record<string, unknown>;
+  declare code: string;
+  declare status: number;
+  constructor(status: number, code: string, extra: Record<string, unknown> = {}, headers: Headers | undefined = undefined) {
     super(MESSAGES[code] || code);
     this.status = status;
     this.code = code;
@@ -142,7 +152,7 @@ const MP4_BRANDS = new Set([
 ]);
 
 // An EBML variable-length integer at b[i]. IDs keep their length marker, sizes drop it.
-function vint(b, i, keepMarker) {
+function vint(b: Uint8Array, i: number, keepMarker: boolean) {
   if (i >= b.length || b[i] === 0) return null;
   const first = b[i];
   let len = 1;
@@ -153,7 +163,7 @@ function vint(b, i, keepMarker) {
   return { value: v, len };
 }
 // The DocType of an EBML header ('webm', 'matroska'), read off the header's children.
-function ebmlDocType(b) {
+function ebmlDocType(b: Buffer) {
   const hs = vint(b, 4, false);
   if (!hs) return null;
   let i = 4 + hs.len;
@@ -177,11 +187,11 @@ function ebmlDocType(b) {
  * Returns { mime, kind, category, ext } or null. The client's sniffKind() follows the same rules
  * and additionally reads HEIC/AVIF, which it only ever re-encodes; the server refuses them.
  */
-export function sniffMedia(head) {
-  const b = Buffer.isBuffer(head) ? head : Buffer.from(head || []);
-  const as = mime => ({ mime, ...MEDIA_TYPES[mime] });
-  const at = (off, ...bytes) => bytes.every((x, i) => b[off + i] === x);
-  const ascii = (off, len) => b.length >= off + len ? b.toString('latin1', off, off + len) : '';
+export function sniffMedia(head: Buffer | ArrayLike<number> | null | undefined) {
+  const b = Buffer.isBuffer(head) ? head : Buffer.from(Array.from(head || []));
+  const as = (mime: string) => ({ mime, ...MEDIA_TYPES[mime] });
+  const at = (off: number, ...bytes: number[]) => bytes.every((x, i) => b[off + i] === x);
+  const ascii = (off: number, len: number) => b.length >= off + len ? b.toString('latin1', off, off + len) : '';
   if (at(0, 0xff, 0xd8, 0xff)) return as('image/jpeg');
   if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return as('image/png');
   if (ascii(0, 6) === 'GIF87a' || ascii(0, 6) === 'GIF89a') return as('image/gif');
@@ -200,13 +210,13 @@ export function sniffMedia(head) {
 
 /* ---------------------------------------------------------------- MP4 / MOV */
 
-function readAt(fd, pos, len) {
+function readAt(fd: number, pos: number, len: number) {
   const buf = Buffer.alloc(len);
   return fs.readSync(fd, buf, 0, len, pos) === len ? buf : null;
 }
 // The box whose header starts at `pos`, which must end by `end`. size 1 = a 64-bit size follows,
 // size 0 = the box runs to `end`. Anything that would reach outside its parent is a broken file.
-function boxAt(fd, pos, end) {
+function boxAt(fd: number, pos: number, end: number) {
   if (end - pos < 8) return null;
   const h = readAt(fd, pos, Math.min(16, end - pos));
   if (!h) return null;
@@ -223,9 +233,9 @@ function boxAt(fd, pos, end) {
 }
 // A 64-bit field as a Number, clamped: nothing in a real file comes near 2^53, and all ones (the
 // "unknown" marker) has to stay recognisable after the conversion.
-const u64 = (buf, off) => { const v = buf.readBigUInt64BE(off); return v > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(v); };
+const u64 = (buf: Buffer, off: number) => { const v = buf.readBigUInt64BE(off); return v > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(v); };
 // A duration field that says "unknown": zero (fragmented files) or all ones.
-const unknownDur = (d, version) => d === 0 || d === (version === 1 ? Number.MAX_SAFE_INTEGER : 0xffffffff);
+const unknownDur = (d: number, version: number) => d === 0 || d === (version === 1 ? Number.MAX_SAFE_INTEGER : 0xffffffff);
 
 /**
  * The brand and length of an MP4/MOV, read from box headers with positioned reads — the moov
@@ -234,22 +244,24 @@ const unknownDur = (d, version) => d === 0 || d === (version === 1 ? Number.MAX_
  * anything that is not a well-formed file: no ftyp first, no moov, no mvhd, a zero timescale, a
  * box that overruns its parent, more than 10k boxes, or a moov over 8 MB.
  */
-export function mp4Info(fd, size) {
+export function mp4Info(fd: number, size: number) {
   try {
-    let pos = 0, count = 0, brand = null, moov = null;
+    let pos = 0, count = 0, brand: string | null = null, moov: ReturnType<typeof boxAt> = null;
     while (pos < size) {
       if (++count > MAX_BOXES) return null;
       const b = boxAt(fd, pos, size);
       if (!b) return null;
       if (count === 1) {
         if (b.type !== 'ftyp' || b.bodyLen < 4) return null;
-        brand = readAt(fd, b.body, 4).toString('latin1');
+        const br = readAt(fd, b.body, 4);
+        if (!br) return null;
+        brand = br.toString('latin1');
       }
       if (b.type === 'moov') { moov = b; break; }
       pos = b.end;
     }
     if (!moov || moov.bodyLen + 8 > MOOV_MAX) return null;
-    let timescale = 0, dur = null, fragDur = null, sawMvhd = false;
+    let timescale = 0, dur: number | null = null, fragDur: number | null = null, sawMvhd = false;
     pos = moov.body;
     while (pos < moov.end) {
       if (++count > MAX_BOXES) return null;
@@ -311,12 +323,14 @@ export function mp4Info(fd, size) {
  * frontend/src/lib/media-refs.ts has to agree with it; api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
-export function referencedHashes(state) {
-  const out = new Set();
-  if (!state || typeof state !== 'object') return out;
-  const isObj = (v: any): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
-  const add = r => { if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash); };
-  const ref = m => { add(m); add(m.poster); };
+export function referencedHashes(input: unknown) {
+  const out = new Set<string>();
+  if (!input || typeof input !== 'object') return out;
+  // Fork: an array state reads every list as missing, as it did untyped.
+  const state: Record<string, unknown> = isRecord(input) ? input : {};
+  const isObj = isRecord;
+  const add = (r: unknown) => { if (isRecord(r) && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash); };
+  const ref = (m: Record<string, unknown>) => { add(m); add(m.poster); };
   for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
     if (isObj(c) && isObj(c.media)) ref(c.media);
   }
@@ -347,9 +361,9 @@ export function referencedHashes(state) {
 
 /* ---------------------------------------------------------------- the store */
 
-const round1 = n => Math.round(n * 10) / 10;
-const contentType = req => String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
-function contentLength(req) {
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const contentType = (req: Pick<Req, 'headers'>) => String(req.headers?.['content-type'] || '').split(';')[0].trim().toLowerCase();
+function contentLength(req: Pick<Req, 'headers'>) {
   const raw = req.headers?.['content-length'];
   if (raw == null || raw === '') return null;
   const n = Number(raw);
@@ -359,10 +373,10 @@ function contentLength(req) {
 // of a connection reset (closing a socket with unread bytes makes the kernel send RST, and a
 // client that sees it before parsing the answer reports a dropped connection — see readBody in
 // server.js). A client that keeps sending past `limit` is not a mistaken one and is cut off.
-function drain(req, limit) {
+function drain(req: Readable, limit: number) {
   if (req.readableEnded || req.destroyed) return;
   let seen = 0;
-  req.on('data', d => { seen += d.length; if (seen > limit) req.destroy(); });
+  req.on('data', (d: Buffer) => { seen += d.length; if (seen > limit) req.destroy(); });
   req.on('error', () => {});
   req.resume();
 }
@@ -375,11 +389,11 @@ function drain(req, limit) {
  * On every rejection the write stream has closed before the promise settles, so the caller can
  * unlink the file without racing a late open().
  */
-function streamToFile(req, file, { max, maxMB, idleMs }: { max?: any; maxMB?: any; idleMs?: any; [key: string]: any }) {
-  return new Promise<any>((resolve, reject) => {
+function streamToFile(req: Readable, file: string, { max, maxMB, idleMs }: { max: number; maxMB: number; idleMs: number }) {
+  return new Promise<{ size: number; sha: string; head: Buffer }>((resolve, reject) => {
     const hash = crypto.createHash('sha256');
-    const head = [];
-    let headLen = 0, size = 0, ended = false, settled = false, timer = null;
+    const head: Buffer[] = [];
+    let headLen = 0, size = 0, ended = false, settled = false, timer: ReturnType<typeof setTimeout> | undefined;
     const out = fs.createWriteStream(file, { flags: 'wx', mode: 0o600, highWaterMark: 256 * 1024 });
     const arm = () => {
       clearTimeout(timer);
@@ -392,17 +406,17 @@ function streamToFile(req, file, { max, maxMB, idleMs }: { max?: any; maxMB?: an
       // A socket that errors again after this must not become an unhandled 'error' event.
       req.on('error', () => {});
     };
-    function settle(err, val?) {
+    // Only ever a failure: the success path (onEnd) resolves on its own.
+    function settle(err: Error) {
       if (settled) return;
       settled = true;
       detach();
-      if (!err) return resolve(val);
-      if (err.code === 'ENOSPC') err = new MediaError(507, 'storage-full');
+      if (errCode(err) === 'ENOSPC') err = new MediaError(507, 'storage-full');
       if (out.closed) return reject(err);
       out.once('close', () => reject(err));
       out.destroy();
     }
-    function onData(chunk) {
+    function onData(chunk: Buffer) {
       arm();
       size += chunk.length;
       if (size > max) return settle(new MediaError(413, 'media-too-large', { maxMB }));
@@ -427,7 +441,7 @@ function streamToFile(req, file, { max, maxMB, idleMs }: { max?: any; maxMB?: an
         resolve({ size, sha: hash.digest('hex'), head: Buffer.concat(head) });
       });
     }
-    function onReqError(e) { settle(Object.assign(e || new Error('aborted'), { clientGone: true })); }
+    function onReqError(e: Error | undefined) { settle(Object.assign(e || new Error('aborted'), { clientGone: true })); }
     // 'close' before 'end' is a client that went away without an error event (an aborted
     // request on some Node versions); after 'end' it is the ordinary end of the request.
     function onClose() { if (!ended) settle(Object.assign(new Error('client went away mid-upload'), { clientGone: true })); }
@@ -447,23 +461,23 @@ function streamToFile(req, file, { max, maxMB, idleMs }: { max?: any; maxMB?: an
  * profile's stored state, or null when there is none or it does not parse — the store sweeps
  * nobody it gets null for. `now` is injectable so the tests can walk the clock.
  */
-export function createMediaStore({ dir, limits, now = Date.now, readState = () => null, idleMs = 60000, log = console }: { dir?: any; limits?: any; now?: any; readState?: any; idleMs?: number; log?: any; [key: string]: any } = {}) {
+export function createMediaStore({ dir, limits, now = Date.now, readState = () => null, idleMs = 60000, log = console }: { dir: string; limits?: Partial<MediaLimits>; now?: () => number; readState?: (uid: string) => unknown; idleMs?: number; log?: Log }) {
   const L = { ...mediaLimits({}), ...(limits || {}) };
   const quotaBytes = L.quotaMB > 0 ? Math.round(L.quotaMB * MB) : 0;
-  const capMB = kind => (kind === 'video' ? L.videoMB : kind === 'gif' ? L.gifMB : kind === 'audio' ? L.audioMB : L.imageMB);
-  const capOf = kind => Math.round(capMB(kind) * MB);
+  const capMB = (kind: string) => (kind === 'video' ? L.videoMB : kind === 'gif' ? L.gifMB : kind === 'audio' ? L.audioMB : L.imageMB);
+  const capOf = (kind: string) => Math.round(capMB(kind) * MB);
   const maxCap = Math.max(capOf('image'), capOf('gif'), capOf('video'), capOf('audio'));
-  const users = new Map();          // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
-  const orphansLogged = new Set();
+  const users = new Map<string, UserEntry>();          // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
+  const orphansLogged = new Set<string>();
 
   // The same sanitising as server.js stateFile(). An id that sanitises to nothing would name
   // uploads/ itself, and removeUser() would then delete everybody's files.
-  function safe(uid) {
+  function safe(uid: unknown) {
     const s = String(uid ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
     if (!s) throw new Error('media: a profile id is required');
     return s;
   }
-  function ensureDir(p) {
+  function ensureDir(p: string) {
     fs.mkdirSync(p, { recursive: true, mode: 0o700 });
     // mkdir's mode is filtered by the umask and does nothing for a directory that already
     // existed; the Coach runtime's uid must not be able to list anyone's files.
@@ -472,12 +486,12 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
 
   // Built once per profile from one readdir, then kept current by every write and delete, so
   // a state push never lists a directory.
-  function entry(uid) {
+  function entry(uid: string): UserEntry {
     const id = safe(uid);
-    let e = users.get(id);
-    if (e) return e;
-    e = { id, dir: path.join(dir, id), bytes: 0, count: 0, reserved: 0, inflight: 0, hashes: new Map() };
-    let names = [];
+    const known = users.get(id);
+    if (known) return known;
+    const e: UserEntry = { id, dir: path.join(dir, id), bytes: 0, count: 0, reserved: 0, inflight: 0, hashes: new Map() };
+    let names: fs.Dirent[] = [];
     try { names = fs.readdirSync(e.dir, { withFileTypes: true }); } catch { /* nothing uploaded yet */ }
     for (const d of names) {
       const m = FILE_RE.exec(d.name);
@@ -497,7 +511,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   }
   // The cache entry of `hash` when its file is whole: on disk, not empty, the size the cache
   // knows and, given one, the size an upload of the same bytes has. null otherwise.
-  function intact(e, hash, size?) {
+  function intact(e: UserEntry, hash: string, size?: number | null) {
     const f = e.hashes.get(hash);
     if (!f) return null;
     let st;
@@ -505,29 +519,29 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     if (!st.size || st.size !== f.size || (size != null && size !== f.size)) return null;
     return f;
   }
-  function forget(e, hash) {
+  function forget(e: UserEntry, hash: string) {
     const f = e.hashes.get(hash);
     if (!f) return;
     e.hashes.delete(hash);
     e.bytes -= f.size;
     e.count--;
   }
-  const usageOf = e => ({ bytes: e.bytes, count: e.count, quotaBytes });
+  const usageOf = (e: UserEntry) => ({ bytes: e.bytes, count: e.count, quotaBytes });
 
   /* .gc.json: when each stored hash was last seen leaving the state. Read fresh every time (it
      is a few hundred bytes), so what is on disk is the only truth. Unreadable = no marks: the
      grace starts over, which can only ever keep a file longer. */
-  const gcFile = e => path.join(e.dir, '.gc.json');
-  function readMarks(e) {
+  const gcFile = (e: UserEntry) => path.join(e.dir, '.gc.json');
+  function readMarks(e: UserEntry): Marks {
     try {
-      const raw = JSON.parse(fs.readFileSync(gcFile(e), 'utf8'));
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-      const out = {};
-      for (const [h, t] of Object.entries(raw)) if (HASH_RE.test(h) && Number.isFinite(t)) out[h] = t;
+      const raw: unknown = JSON.parse(fs.readFileSync(gcFile(e), 'utf8'));
+      if (!isRecord(raw)) return {};
+      const out: Marks = {};
+      for (const [h, t] of Object.entries(raw)) if (HASH_RE.test(h) && typeof t === 'number' && Number.isFinite(t)) out[h] = t;
       return out;
     } catch { return {}; }
   }
-  function writeMarks(e, marks) {
+  function writeMarks(e: UserEntry, marks: Marks) {
     const f = gcFile(e), tmp = f + '.tmp';
     try {
       const fd = fs.openSync(tmp, 'w', 0o600);
@@ -542,7 +556,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   // Brings the marks in line with `refs`: a referenced hash loses its mark, an unreferenced one
   // without a mark gets `t`, marks for files that are gone are dropped. Returns whether anything
   // changed.
-  function reconcile(e, refs, marks, t) {
+  function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number) {
     let changed = false;
     for (const h of e.hashes.keys()) {
       if (refs.has(h)) { if (h in marks) { delete marks[h]; changed = true; } }
@@ -551,13 +565,13 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     for (const h of Object.keys(marks)) if (!e.hashes.has(h)) { delete marks[h]; changed = true; }
     return changed;
   }
-  function stateOf(uid) {
-    let S = null;
+  function stateOf(uid: string) {
+    let S: unknown = null;
     try { S = readState(uid); } catch { S = null; }
     return S && typeof S === 'object' && !Array.isArray(S) ? S : null;
   }
 
-  function noteState(uid, state) {
+  function noteState(uid: string, state: unknown) {
     const id = safe(uid);
     // Nothing to do for a profile that never uploaded — and that is the common case, so it
     // costs one stat per profile per process, not a readdir per push.
@@ -570,7 +584,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     return changed;
   }
 
-  function sweep(uid, { graceMs = L.gcGraceDays * DAY }: { graceMs?: number; [key: string]: any } = {}) {
+  function sweep(uid: string, { graceMs = L.gcGraceDays * DAY }: { graceMs?: number } = {}) {
     const e = entry(uid);
     const res = { removed: 0, freedBytes: 0, skipped: false };
     if (!e.hashes.size) return res;
@@ -584,7 +598,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       if (refs.has(h)) continue;
       if (graceMs > 0 && !(t - marks[h] >= graceMs)) continue;
       try { fs.unlinkSync(path.join(e.dir, `${h}.${f.ext}`)); }
-      catch (err) { if (err.code !== 'ENOENT') { log.error('media: could not delete', e.id, h, err.message); continue; } }
+      catch (err) { if (errCode(err) !== 'ENOENT') { log.error('media: could not delete', e.id, h, errMessage(err)); continue; } }
       forget(e, h);
       delete marks[h];
       changed = true;
@@ -592,17 +606,17 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       res.freedBytes += f.size;
     }
     if (changed) {
-      try { writeMarks(e, marks); } catch (err) { log.error('media: could not write .gc.json for', e.id, err.message); }
+      try { writeMarks(e, marks); } catch (err) { log.error('media: could not write .gc.json for', e.id, errMessage(err)); }
     }
     return res;
   }
 
   // Temp files of uploads that died with the process, or that a crash between write and rename
   // left behind. `olderThan` 0 = all of them (boot, when nothing can be in flight).
-  function cleanTmpOf(userDir, olderThan) {
+  function cleanTmpOf(userDir: string, olderThan: number) {
     const t = now();
     const tmpDir = path.join(userDir, '.tmp');
-    let names = [];
+    let names: string[] = [];
     try { names = fs.readdirSync(tmpDir); } catch { /* none */ }
     let n = 0;
     for (const name of names) {
@@ -624,7 +638,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     catch { return []; }
   };
 
-  function markIfUnreferenced(uid, e, hash) {
+  function markIfUnreferenced(uid: string, e: UserEntry, hash: string) {
     const S = stateOf(uid);
     if (S && referencedHashes(S).has(hash)) return;
     const marks = readMarks(e);
@@ -633,21 +647,21 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   }
   // A device just vouched for a file the server already has. If it was on its way out, the
   // grace starts over: the state push that references it is usually a second behind.
-  function touch(e, hash) {
+  function touch(e: UserEntry, hash: string) {
     try {
       const marks = readMarks(e);
       if (!(hash in marks)) return;
       marks[hash] = now();
       writeMarks(e, marks);
-    } catch (err) { log.error('media: could not write .gc.json for', e.id, err.message); }
+    } catch (err) { log.error('media: could not write .gc.json for', e.id, errMessage(err)); }
   }
-  function freeBytes(p) {
+  function freeBytes(p: string) {
     try { const s = fs.statfsSync(p); return Number(s.bavail) * Number(s.bsize); }
     catch { return null; }    // a filesystem that cannot say: no floor rather than no uploads
   }
-  const existed = (hash, f) => ({ status: 200, body: { ok: true, hash, mime: EXT_MIME[f.ext], size: f.size, existed: true } });
+  const existed = (hash: string, f: Stored) => ({ status: 200, body: { ok: true, hash, mime: EXT_MIME[f.ext], size: f.size, existed: true } });
 
-  async function receive(uid, hash, req) {
+  async function receive(uid: string, hash: string, req: Readable) {
     if (!HASH_RE.test(String(hash))) { drain(req, maxCap); throw new MediaError(400, 'bad-request'); }
     const e = entry(uid);
     if (e.inflight >= MAX_INFLIGHT) {
@@ -655,7 +669,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       throw new MediaError(429, 'busy', { retryAfter: 5 }, { 'Retry-After': '5' });
     }
     e.inflight++;
-    let reserved = 0, tmp = null, cap = maxCap;
+    let reserved = 0, tmp: string | null = null, cap = maxCap;
     try {
       const declared = MEDIA_TYPES[contentType(req)];
       if (!declared) throw new MediaError(415, 'media-type');
@@ -681,7 +695,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       if (quotaBytes && e.bytes + e.reserved + need > quotaBytes) {
         // Space the person already let go of may still be sitting out its grace period; under
         // pressure it gets an hour instead of two weeks.
-        try { sweep(uid, { graceMs: HOUR }); } catch (err) { log.error('media: quota sweep failed for', e.id, err.message); }
+        try { sweep(uid, { graceMs: HOUR }); } catch (err) { log.error('media: quota sweep failed for', e.id, errMessage(err)); }
         if (e.bytes + e.reserved + need > quotaBytes) {
           throw new MediaError(413, 'media-quota', { usedMB: round1(e.bytes / MB), quotaMB: L.quotaMB });
         }
@@ -706,7 +720,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       if (got.size > capOf(sn.kind)) throw new MediaError(413, 'media-too-large', { maxMB: capMB(sn.kind) });
       if (sn.ext === 'mp4' || sn.ext === 'mov') {
         const fd = fs.openSync(tmp, 'r');
-        let info;
+        let info: ReturnType<typeof mp4Info>;
         try { info = mp4Info(fd, got.size); } finally { fs.closeSync(fd); }
         if (!info) throw new MediaError(415, 'media-invalid');
         // One second of slack: the client measures with the platform's player, which rounds.
@@ -732,13 +746,13 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       e.count++;
       // Unreferenced until the state push that names it arrives; the mark is what lets the
       // grace protect it until then, and what lets it go if that push never comes.
-      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, err.message); }
+      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, errMessage(err)); }
       return { status: 201, body: { ok: true, hash, mime: sn.mime, size: got.size, existed: false } };
     } catch (err) {
       // Whatever went wrong on this side — a refusal, or the disk — the rest of the body is
       // still on its way, and a request left paused would hold the connection until the
       // request timeout. A client that hung up has nothing left to drain.
-      if (!err?.clientGone) drain(req, 2 * cap);
+      if (!(err && typeof err === 'object' && 'clientGone' in err && err.clientGone)) drain(req, 2 * cap);
       throw err;
     } finally {
       if (tmp) { try { fs.unlinkSync(tmp); } catch { /* never created, or already gone */ } }
@@ -752,12 +766,12 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     /** For a refusal decided before receive() (no session, the hourly budget): takes at most
      *  twice the largest cap off the wire so the answer arrives, then closes the socket, instead
      *  of leaving node to read an unbounded body to its end. */
-    discard: req => drain(req, 2 * maxCap),
-    usage: uid => usageOf(entry(uid)),
-    has: (uid, hash) => entry(uid).hashes.has(hash),
+    discard: (req: Readable) => drain(req, 2 * maxCap),
+    usage: (uid: string) => usageOf(entry(uid)),
+    has: (uid: string, hash: string) => entry(uid).hashes.has(hash),
     /** { path, ext, mime, size } of a stored file, or null. Checks the disk, so a file that
      *  vanished from under the cache is forgotten rather than answered with a 500. */
-    file(uid, hash) {
+    file(uid: string, hash: string) {
       const e = entry(uid);
       const f = e.hashes.get(hash);
       if (!f) return null;
@@ -770,7 +784,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       return { path: p, ext: f.ext, mime: EXT_MIME[f.ext], size: st.size };
     },
     receive,
-    missing(uid, hashes) {
+    missing(uid: string, hashes: Iterable<string>) {
       const e = entry(uid);
       // A file that is not whole (intact) counts as missing: the device that has it sends it again.
       return { missing: [...new Set(hashes)].filter(h => !intact(e, h)), usage: usageOf(e) };
@@ -780,8 +794,8 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     /** The hourly pass. Only profiles in `uids` are swept, and only when their state reads;
      *  a folder that belongs to nobody in db.json is left alone and said so, once per process —
      *  only an admin deleting the profile removes a folder. */
-    sweepAll({ uids = [], graceMs }: { uids?: any; graceMs?: any; [key: string]: any } = {}) {
-      const known = new Map();
+    sweepAll({ uids = [], graceMs }: { uids?: Iterable<string>; graceMs?: number } = {}) {
+      const known = new Map<string, string>();
       for (const u of uids) { try { known.set(safe(u), u); } catch { /* unusable id */ } }
       const out = { swept: 0, removed: 0, freedBytes: 0, skipped: 0, orphans: 0, tmp: 0 };
       for (const name of userDirs()) {
@@ -800,14 +814,14 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
           if (r.skipped) out.skipped++; else out.swept++;
           out.removed += r.removed;
           out.freedBytes += r.freedBytes;
-        } catch (err) { log.error('media: sweep failed for', name, err.message); }
+        } catch (err) { log.error('media: sweep failed for', name, errMessage(err)); }
       }
       return out;
     },
     /** A file copied in from the shared library (an import): into the profile's own folder, against
      *  its quota, marked like a fresh upload until the state that names it arrives. A hash the
      *  profile already has is left as it is. */
-    adopt(uid, hash, src, ext) {
+    adopt(uid: string, hash: string, src: string, ext: string) {
       if (!HASH_RE.test(hash) || !EXT_MIME[ext]) throw new MediaError(400, 'bad-request');
       const e = entry(uid);
       if (intact(e, hash)) { touch(e, hash); return { existed: true }; }
@@ -824,21 +838,21 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       e.hashes.set(hash, { ext, size });
       e.bytes += size;
       e.count++;
-      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, err.message); }
+      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, errMessage(err)); }
       return { existed: false, size };
     },
     /** One file out of a profile's folder: only the library's admin removal asks, and only for a
      *  file its import copied there. */
-    dropFile(uid, hash) {
+    dropFile(uid: string, hash: string) {
       const e = entry(uid);
       const f = e.hashes.get(hash);
       if (!f) return false;
-      try { fs.unlinkSync(path.join(e.dir, `${hash}.${f.ext}`)); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+      try { fs.unlinkSync(path.join(e.dir, `${hash}.${f.ext}`)); } catch (err) { if (errCode(err) !== 'ENOENT') throw err; }
       forget(e, hash);
       return true;
     },
     /** Admin delete: the profile's whole folder. */
-    removeUser(uid) {
+    removeUser(uid: string) {
       const id = safe(uid);
       users.delete(id);
       fs.rmSync(path.join(dir, id), { recursive: true, force: true });

@@ -26,12 +26,12 @@ export const PAGES = {
   units: { title: 'Units', icon: 'ruler', tint: 'var(--teal)' },
   equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
   look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
-  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.jsx).
-  integrations: {
-    title: 'Integrations',
+  // Settings → Connections (fork, views/Connections.tsx): the calendar feed, API tokens and MCP.
+  connections: {
+    title: 'Connections',
     icon: 'plug',
     tint: 'var(--indigo)',
-    kw: 'integrations connect apps services webhook webhooks home assistant n8n ntfy node-red zapier automation garmin fitbit strava opennutrition nutrition calories sync api mcp',
+    kw: 'connections calendar feed ics api token tokens mcp claude assistant',
   },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
@@ -46,13 +46,12 @@ export const PAGES = {
     kw: 'voice voices speak speech tts spoken cues style hype drill sergeant calm deadpan lines clip record recording microphone pitch speed speaker person accent male female',
   },
   // Trainers and gyms (TRAINERS=on on the server, docs/TRAINERS.md): who sees what of your training.
-  // Settings → Integrations → API tokens (docs/API_TOKENS.md): scoped tokens for MCP and scripts.
+  // Settings → Connections → API tokens (docs/API_TOKENS.md): scoped tokens for MCP and scripts.
   'api-tokens': {
     title: 'API tokens',
     icon: 'key',
     tint: 'var(--purple)',
-    parent: 'integrations',
-    mod: 'integrations',
+    parent: 'connections',
     kw: 'api token tokens key mcp claude chatgpt cursor assistant planner script access revoke',
   },
   trainer: {
@@ -70,7 +69,7 @@ export const PAGE_IDS = Object.keys(PAGES)
 export const ROOT_GROUPS = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
   { title: 'Set once', ids: ['units', 'equipment', 'look', 'modules'] },
-  { title: 'Connections', ids: ['integrations'] },
+  { title: 'Connections', ids: ['connections'] },
   { ids: ['data', 'about'] },
 ]
 
@@ -110,10 +109,9 @@ const MODULE_KW = {
   strength: 'strength level standards beginner intermediate advanced elite',
   videos: 'form video film record camera technique set',
   body: 'body weight weigh-in weigh in scale measurements photos progress goal',
-  health: 'health check-in checkin heart rate recovery',
+  health: 'health check-in checkin recovery',
   motivation: 'motivation streak challenges badges trophies recap wrapped year share gamification',
   coach: 'ai coach llm assistant review suggestions',
-  integrations: 'integrations webhook webhooks home assistant n8n mcp automation',
 }
 export const SEARCH = [
   // Modules
@@ -919,7 +917,7 @@ export const SEARCH = [
     tint: 'var(--green)',
     kw: 'csv spreadsheet excel sheets export workouts sets body weight measurements',
   },
-  // The daily WebDAV backup (1.4.5, components/WebDavBackup.jsx): a row on the page, not in demo or Offline.
+  // The daily WebDAV backup (1.4.5, components/WebDavBackup.tsx): a row on the page, not in the demo.
   {
     page: 'data',
     title: 'Back up to WebDAV',
@@ -929,14 +927,6 @@ export const SEARCH = [
     when: (c) => !c.demo,
   },
   { page: 'data', title: 'Import backup', icon: 'download', tint: 'var(--teal)', kw: 'import restore backup json zip' },
-  {
-    page: 'data',
-    title: 'Import from another app',
-    icon: 'download',
-    tint: 'var(--teal)',
-    kw: 'strong hevy fitnotes gymmane apple health csv import',
-  },
-  { page: 'data', title: 'Import from Hevy', icon: 'key', tint: 'var(--teal)', kw: 'hevy api import' },
   {
     page: 'data',
     title: 'Photos & videos',
@@ -953,62 +943,21 @@ export const SEARCH = [
     kw: 'delete workouts history log clear fresh start keep routines',
   },
   { page: 'data', title: 'Reset everything', icon: 'trash', tint: 'var(--red)', kw: 'delete wipe reset erase' },
-  // Integrations: the cards (lib/integrations.js cardState says where each shows)
+  // Connections (views/Connections.tsx): what the server hands out to other programs.
   {
-    page: 'integrations',
-    title: 'Webhooks',
-    icon: 'webhook',
-    tint: 'var(--indigo)',
-    mod: 'integrations',
-    kw: 'webhook webhooks home assistant n8n ntfy node-red zapier ifttt automation notify',
-    when: (c) => c.demo || !c.user || (c.integrations || []).includes('webhook') || !!c.user?.admin,
-  },
-  {
-    page: 'integrations',
-    title: 'Hevy',
-    icon: 'key',
-    tint: 'var(--teal)',
-    kw: 'hevy api key import',
-    when: (c) => !c.demo,
-  },
-  {
-    page: 'integrations',
-    title: 'Import a file',
-    icon: 'download',
-    tint: 'var(--teal)',
-    kw: 'import strong fitnotes hevy csv gymmane apple health export file',
-  },
-  {
-    page: 'integrations',
-    title: 'Spreadsheet (CSV)',
-    icon: 'share',
-    tint: 'var(--green)',
-    kw: 'csv spreadsheet excel export',
-  },
-  {
-    page: 'integrations',
+    page: 'connections',
     title: 'MCP server',
     icon: 'plug',
     tint: 'var(--purple)',
-    mod: 'integrations',
     kw: 'mcp claude desktop cursor llm agent ai model context protocol api',
   },
   {
-    page: 'integrations',
-    title: 'WebDAV backup',
-    icon: 'cloud',
-    tint: 'var(--blue)',
-    kw: 'webdav nextcloud owncloud cloud backup daily automatic',
-    when: (c) => !c.demo,
-  },
-  {
-    page: 'integrations',
+    page: 'connections',
     title: 'Calendar feed',
     icon: 'calendar',
     tint: 'var(--red)',
-    mod: 'integrations',
     kw: 'calendar ics ical google outlook apple planned sessions feed subscribe',
-    when: (c) => c.demo || !c.user || c.apiTokens,
+    when: (c) => !!c.user && !c.demo && c.apiTokens,
   },
   {
     page: 'about',
@@ -1043,7 +992,7 @@ export const SEARCH = [
     title: 'Export & import',
     icon: 'folder',
     tint: 'var(--yellow)',
-    kw: 'tutorial guide export import backup restore csv strong hevy sync help how to',
+    kw: 'tutorial guide export import backup restore csv sync help how to',
   },
   {
     page: 'about',
@@ -1237,7 +1186,7 @@ export function searchSettings(query, ctx) {
     hits.push({ ...entry, label: title, trail: isPage ? 'Settings' : pageTrail(entry.page), isPage, rank })
   }
   for (const id of PAGE_IDS) {
-    // The page itself too: Gym reminder hangs under Reminders, which the web has, but is the phone's.
+    // The page itself too, under its parent when it has one.
     const top = PAGES[id].parent ? PAGES[id].parent : id
     if (!pageVisible(top, ctx) || !pageVisible(id, ctx) || id === 'advanced') continue
     consider({ page: id, title: PAGES[id].title, icon: PAGES[id].icon, tint: PAGES[id].tint, kw: PAGES[id].kw }, true)

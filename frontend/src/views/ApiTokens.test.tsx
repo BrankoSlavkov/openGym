@@ -1,6 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
-// Settings → Integrations → API tokens: the list, making a token (shown once), revoking, and the
+// Settings → Connections → API tokens: the list, making a token (shown once), revoking, and the
 // MCP address, against a mocked API.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

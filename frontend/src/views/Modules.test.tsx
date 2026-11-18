@@ -92,7 +92,7 @@ describe('the Modules page', () => {
     void mount()
     expect(sw('Motivation').getAttribute('aria-checked')).toBe('false')
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Custom')
-    expect(host.textContent).toContain('8 of 9 modules on.')
+    expect(host.textContent).toContain('7 of 8 modules on.')
     void act(() => sw('Motivation').click())
     expect(isOn(mocks.S, 'motivation')).toBe(true)
   })
@@ -131,13 +131,10 @@ describe('the Modules page', () => {
   })
 
   it('names what pauses for each connected module, and nothing for the rest', () => {
-    const notes = connectionNotes(['health', 'integrations', 'coach', 'body'], {
-      webhooks: 2,
-      coach: true,
-    })
-    expect(notes).toHaveLength(2)
-    expect(notes[0]).toBe('Your webhooks stop sending while Integrations is off. They stay set up.')
-    expect(connectionNotes(['health', 'integrations'], {})).toEqual([])
+    const notes = connectionNotes(['health', 'coach', 'body'], { coach: true })
+    expect(notes).toHaveLength(1)
+    expect(notes[0]).toBe('Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.')
+    expect(connectionNotes(['health', 'coach'], {})).toEqual([])
     for (const n of notes) expect(n).not.toMatch(/—/)
   })
 })

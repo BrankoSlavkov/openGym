@@ -1,5 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// "What the Coach sees" (Coach menu, and the phone's Coach setup): the categories every answer is
+// "What the Coach sees" (Coach menu): the categories every answer is
 // built from, the ones each person switches on or off (api/coach/core/categories.js
 // OPTIONAL_CATEGORIES, stored in S.coach.share), and whether the Coach may search the web.
 import { useStore } from '../store/useStore.ts'

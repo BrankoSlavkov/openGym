@@ -1,6 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
-// Settings → Integrations → Calendar feed: off it offers the link, on it shows and copies it,
+// Settings → Connections → Calendar feed: off it offers the link, on it shows and copies it,
 // changes what it shows without a new address, and a new link or Turn off asks first.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -75,7 +75,7 @@ afterEach(() => {
 })
 
 describe('Focus workout view', () => {
-  // TestFlight 11-08: the band chips were on the set list only.
+  // beta 11-08: the band chips were on the set list only.
   it('picks the bands of the set on screen, as the list does', () => {
     mount(
       { id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] },

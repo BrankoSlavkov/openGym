@@ -442,7 +442,7 @@ export const openPasswordRegister = () => ui().openSheet((close) => <PasswordReg
 export function ProveOwner({ passkey, password, onProof, explain = passwordError, danger = false, submitText }) {
   const name = useStore((s) => s.user?.name) || ''
   // A profile linked to the server's identity provider can answer with a fresh sign-in there
-  // (api/oidc/routes.js providerProof). In a browser only: the phone's token is its own proof.
+  // (api/oidc/routes.ts providerProof).
   const config = useStore((s) => s.config)
   const linked = useStore((s) => !!s.user?.oidc)
   const withProvider = linked && oidcOn(config)

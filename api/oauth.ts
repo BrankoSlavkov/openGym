@@ -31,6 +31,24 @@
 import crypto from 'node:crypto';
 import https from 'node:https';
 import { TOKEN_CATEGORIES, TOKEN_LEVELS, TOKEN_DAYS, cleanTokenScopes, rotateToken, sameHash } from './tokens.ts';
+import type { TokenRow, TokenScopes } from './tokens.ts';
+import type { LookupFunction } from 'node:net';
+import { errMessage, isRecord } from './narrow.ts';
+
+/** A registered client (db.oauthClients), or one a CIMD document describes. */
+export type OAuthClient = { id: string; name: string; redirects: string[]; grants: string[]; created?: number; used?: number | null; cimd?: boolean };
+export type StoredClient = OAuthClient & { created: number };
+export type OAuthDb = { oauthClients?: StoredClient[]; apiTokens?: TokenRow[] };
+/** A parked authorize request. */
+export type OAuthRequest = {
+  id: string; clientId: string; clientName: string; redirect: string; challenge: string; state: string | null;
+  scopes: TokenScopes; resource: string | null; refresh: boolean; issuer: string | null; assistant: string; at: number;
+};
+export type OAuthCode = {
+  token: string; refresh: string | null; scope: string; expiresIn: number | undefined; clientId: string; redirect: string; challenge: string; at: number;
+};
+type Params = { get(key: string): string | null };
+type CimdResult = { ok: boolean; client?: OAuthClient; error?: string };
 
 export const CLIENTS_MAX = 300;
 export const REQUEST_TTL_MS = 10 * 60000;
@@ -41,17 +59,17 @@ export const ACCESS_TTL_MS = 24 * 3600000;
 export const REFRESH_GRACE_MS = 60000;
 const CLIENT_IDLE_MS = 90 * 86400000;
 const REFRESH_PREFIX = 'ogr_';
-const rnd = n => crypto.randomBytes(n).toString('base64url');
-const b64sha = v => crypto.createHash('sha256').update(v).digest('base64url');
-const rsha = v => crypto.createHash('sha256').update('opengym-refresh:' + v).digest('hex');
+const rnd = (n: number) => crypto.randomBytes(n).toString('base64url');
+const b64sha = (v: string) => crypto.createHash('sha256').update(v).digest('base64url');
+const rsha = (v: string) => crypto.createHash('sha256').update('opengym-refresh:' + v).digest('hex');
 
 /** Scope words for the connector, one per category and level: "workouts:view", "plans:apply". */
 export const SCOPES = TOKEN_CATEGORIES.flatMap(c => (c.max === 'apply' ? [`${c.id}:view`, `${c.id}:apply`] : [`${c.id}:view`]));
 /** What the 401 asks for when the assistant asks for nothing: enough to read the training and plan it. */
 export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view';
 /** A scope string as a token scope map (unknown words ignored, the highest level per category). */
-export function scopesFrom(str) {
-  const out = {};
+export function scopesFrom(str: unknown) {
+  const out: Record<string, string> = {};
   for (const w of String(str || '').split(/\s+/)) {
     const [cat, lv] = w.split(':');
     if (!TOKEN_CATEGORIES.some(c => c.id === cat) || !TOKEN_LEVELS.includes(lv)) continue;
@@ -59,9 +77,9 @@ export function scopesFrom(str) {
   }
   return cleanTokenScopes(out);
 }
-export const scopeString = scopes => Object.entries(scopes || {}).filter(([, v]) => v && v !== 'off').map(([k, v]) => `${k}:${v}`).join(' ');
+export const scopeString = (scopes: Record<string, unknown> | null | undefined) => Object.entries(scopes || {}).filter(([, v]) => v && v !== 'off').map(([k, v]) => `${k}:${v}`).join(' ');
 
-export function authServerMetadata(issuer) {
+export function authServerMetadata(issuer: string) {
   return {
     issuer,
     authorization_endpoint: `${issuer}/api/oauth/authorize`,
@@ -81,14 +99,14 @@ export function authServerMetadata(issuer) {
   };
 }
 /** `issuer` is ORIGIN plus BASE_PATH; the resource is the address the person pastes. */
-export function protectedResourceMetadata(issuer, mcpPath = '/mcp') {
+export function protectedResourceMetadata(issuer: string, mcpPath = '/mcp') {
   return { resource: issuer + mcpPath, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'openGym', resource_documentation: 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md' };
 }
 
 /* A redirect URI a client may register: https anywhere, or http on the loopback (Claude Code,
    RFC 8252), never with a fragment or credentials. */
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
-export function redirectOk(raw) {
+export function redirectOk(raw: unknown) {
   let u;
   try { u = new URL(String(raw)); } catch { return false; }
   if (u.hash || u.username || u.password || String(raw).length > 500) return false;
@@ -97,7 +115,7 @@ export function redirectOk(raw) {
 }
 // A loopback redirect matches whatever port it comes back on (RFC 8252 7.3), localhost too since
 // Claude Code declares both; everything else exactly.
-function sameRedirect(registered, asked) {
+function sameRedirect(registered: string, asked: string) {
   if (registered === asked) return true;
   try {
     const a = new URL(registered), b = new URL(asked);
@@ -108,10 +126,10 @@ function sameRedirect(registered, asked) {
 
 /** Which assistant a client is, from where it sends people back (or its CIMD address): the
  *  Settings screen says "Connected via Claude". */
-export function assistantOf(redirect, name = '') {
+export function assistantOf(redirect: string, name = '') {
   let host = '';
   try { host = new URL(redirect).hostname.toLowerCase(); } catch { /* none */ }
-  const under = d => host === d || host.endsWith('.' + d);
+  const under = (d: string) => host === d || host.endsWith('.' + d);
   if (under('claude.ai') || under('claude.com') || under('anthropic.com')) return 'claude';
   if (under('chatgpt.com') || under('openai.com')) return 'chatgpt';
   if (under('gemini.google.com') || under('google.com') || under('googleusercontent.com')) return 'gemini';
@@ -125,18 +143,20 @@ export function assistantOf(redirect, name = '') {
 }
 
 const GRANTS = ['authorization_code', 'refresh_token'];
-const cleanName = (v, fallback) => String(v || '').replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, 60) || fallback;
+const cleanName = (v: unknown, fallback: string) => String(v || '').replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, 60) || fallback;
 
 /** RFC 7591 registration. { status, body } */
-export function registerClient(db, body, now = Date.now()) {
-  const uris = Array.isArray(body?.redirect_uris) ? body.redirect_uris.filter(u => typeof u === 'string') : [];
+export function registerClient(db: OAuthDb, body: Record<string, unknown> | null | undefined, now = Date.now()) {
+  const raw = body?.redirect_uris;
+  const uris: string[] = Array.isArray(raw) ? raw.filter((u): u is string => typeof u === 'string') : [];
   if (!uris.length || uris.length > 5 || !uris.every(redirectOk)) return { status: 400, body: { error: 'invalid_redirect_uri', error_description: 'redirect_uris: 1-5 https addresses (or http on localhost)' } };
   const name = cleanName(body?.client_name, 'MCP client');
-  const grants = Array.isArray(body?.grant_types) ? GRANTS.filter(g => body.grant_types.includes(g)) : ['authorization_code'];
+  const asked = body?.grant_types;
+  const grants = Array.isArray(asked) ? GRANTS.filter(g => asked.includes(g)) : ['authorization_code'];
   if (!grants.includes('authorization_code')) grants.unshift('authorization_code');
   db.oauthClients = (db.oauthClients || []).filter(c => c && now - (c.used || c.created) < CLIENT_IDLE_MS);
   if (db.oauthClients.length >= CLIENTS_MAX) db.oauthClients.sort((a, b) => (a.used || a.created) - (b.used || b.created)).shift();
-  const client = { id: 'ogc_' + rnd(18), name, redirects: uris, grants, created: now, used: null };
+  const client: StoredClient = { id: 'ogc_' + rnd(18), name, redirects: uris, grants, created: now, used: null };
   db.oauthClients.push(client);
   // A client that asked for a secret gets told it is public (RFC 7591 3.2.1: the server's answer
   // is what counts). Claude and ChatGPT register as public clients anyway.
@@ -145,12 +165,12 @@ export function registerClient(db, body, now = Date.now()) {
     body: { client_id: client.id, client_id_issued_at: Math.floor(now / 1000), client_name: name, redirect_uris: uris, token_endpoint_auth_method: 'none', grant_types: grants, response_types: ['code'] }
   };
 }
-export const clientOf = (db, id) => (db.oauthClients || []).find(c => c && c.id === id) || null;
+export const clientOf = (db: OAuthDb, id: unknown) => (db.oauthClients || []).find(c => c && c.id === id) || null;
 
 /* ---------- Client ID Metadata Documents ---------- */
 
 /** Whether a client_id is a metadata document address: https, a path, a host name (no literal address). */
-export function isCimdId(id) {
+export function isCimdId(id: unknown): id is string {
   if (typeof id !== 'string' || id.length > 500 || !id.startsWith('https://')) return false;
   try {
     const u = new URL(id);
@@ -159,45 +179,48 @@ export function isCimdId(id) {
   } catch { return false; }
 }
 /** A fetched document, checked: { ok, client } or { ok:false, error }. */
-export function cimdClient(id, doc) {
-  if (!doc || typeof doc !== 'object' || doc.client_id !== id) return { ok: false, error: 'the client metadata document does not name itself as its client_id' };
-  const uris = Array.isArray(doc.redirect_uris) ? doc.redirect_uris.filter(u => typeof u === 'string') : [];
+export function cimdClient(id: string, doc: unknown): CimdResult {
+  if (!isRecord(doc) || doc.client_id !== id) return { ok: false, error: 'the client metadata document does not name itself as its client_id' };
+  const raw = doc.redirect_uris;
+  const uris: string[] = Array.isArray(raw) ? raw.filter((u): u is string => typeof u === 'string') : [];
   if (!uris.length || uris.length > 10 || !uris.every(redirectOk)) return { ok: false, error: 'the client metadata document lists no usable redirect_uris' };
   const method = doc.token_endpoint_auth_method || 'none';
   if (method !== 'none') return { ok: false, error: 'only public clients (token_endpoint_auth_method none) are supported' };
-  const grants = Array.isArray(doc.grant_types) ? GRANTS.filter(g => doc.grant_types.includes(g)) : ['authorization_code'];
+  const asked = doc.grant_types;
+  const grants = Array.isArray(asked) ? GRANTS.filter(g => asked.includes(g)) : ['authorization_code'];
   let name = cleanName(doc.client_name, '');
   if (!name) { try { name = new URL(id).hostname; } catch { name = 'MCP client'; } }
   return { ok: true, client: { id, name, redirects: uris, grants, cimd: true } };
 }
 
-const cimdCache = new Map();
+const cimdCache = new Map<string, { r: CimdResult; at: number }>();
 const CIMD_TTL_MS = 3600000;
 /**
  * The client a CIMD client_id stands for. `fetchDoc(url)` resolves to the parsed JSON (tests pass
  * their own); the default goes out over https with `lookup` (server.js passes the outbound guard,
  * so a document address on a private network is never fetched), five seconds, 5 KB, no redirects.
  */
-export async function resolveCimd(id, { fetchDoc, lookup, now = Date.now() }: { fetchDoc?: any; lookup?: any; now?: number; [key: string]: any } = {}) {
+export async function resolveCimd(id: unknown, { fetchDoc, lookup, now = Date.now() }: { fetchDoc?: (url: string) => unknown; lookup?: LookupFunction; now?: number } = {}): Promise<CimdResult> {
   if (!isCimdId(id)) return { ok: false, error: 'not a client metadata document address' };
   const hit = cimdCache.get(id);
   if (hit && now - hit.at < CIMD_TTL_MS) return hit.r;
-  let doc;
-  try { doc = await (fetchDoc || (u => getJson(u, lookup)))(id); }
-  catch (e) { return { ok: false, error: 'the client metadata document could not be fetched: ' + (e?.message || e) }; }
+  let doc: unknown;
+  try { doc = await (fetchDoc || ((u: string) => getJson(u, lookup)))(id); }
+  catch (e) { return { ok: false, error: 'the client metadata document could not be fetched: ' + (errMessage(e) || e) }; }
   const r = cimdClient(id, doc);
-  if (cimdCache.size > 200) cimdCache.delete(cimdCache.keys().next().value);
+  const oldest = cimdCache.keys().next().value;
+  if (cimdCache.size > 200 && oldest !== undefined) cimdCache.delete(oldest);
   cimdCache.set(id, { r, at: now });
   return r;
 }
 export const _clearCimdCache = () => cimdCache.clear();
 
-function getJson(url, lookup) {
-  return new Promise((resolve, reject) => {
+function getJson(url: string, lookup?: LookupFunction) {
+  return new Promise<unknown>((resolve, reject) => {
     const req = https.get(url, { headers: { Accept: 'application/json', 'User-Agent': 'openGym' }, timeout: 5000, ...(lookup ? { lookup } : {}) }, res => {
       if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
-      let size = 0; const chunks = [];
-      res.on('data', d => { size += d.length; if (size > 5120) { req.destroy(new Error('larger than 5 KB')); return; } chunks.push(d); });
+      let size = 0; const chunks: Buffer[] = [];
+      res.on('data', (d: Buffer) => { size += d.length; if (size > 5120) { req.destroy(new Error('larger than 5 KB')); return; } chunks.push(d); });
       res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(new Error('not JSON')); } });
       res.on('error', reject);
     });
@@ -209,9 +232,9 @@ function getJson(url, lookup) {
 /* ---------- authorize, consent ---------- */
 
 /** Whether a `resource` names this server's MCP endpoint (RFC 8707). Absent is fine. */
-export function resourceOk(asked, expected) {
+export function resourceOk(asked: unknown, expected: unknown) {
   if (!asked || !expected) return true;
-  const norm = s => String(s).replace(/\/+$/, '').toLowerCase();
+  const norm = (s: unknown) => String(s).replace(/\/+$/, '').toLowerCase();
   return norm(asked) === norm(expected);
 }
 
@@ -220,23 +243,24 @@ export function resourceOk(asked, expected) {
  * `opts.client` is a CIMD client already resolved; `opts.issuer` goes back as `iss`; `opts.resource`
  * is the MCP address a `resource` parameter has to name.
  */
-export function startAuthorize(db, q, pending, now = Date.now(), opts: Record<string, any> = {}): { ok: boolean; error?: string; redirect?: string; request?: Record<string, any> } {
+export function startAuthorize(db: OAuthDb, q: Params, pending: Map<string, OAuthRequest>, now = Date.now(), opts: { client?: OAuthClient | null; issuer?: string; resource?: string } = {}): { ok: boolean; error?: string; redirect?: string; request?: OAuthRequest } {
   const client = opts.client || clientOf(db, q.get('client_id'));
   const redirect = q.get('redirect_uri') || (client && client.redirects.length === 1 ? client.redirects[0] : '');
   // Without a known client and a matching redirect nothing may be sent anywhere: the error is shown here.
   if (!client) return { ok: false, error: 'unknown client_id: register the client first' };
   if (!client.redirects.some(r => sameRedirect(r, redirect))) return { ok: false, error: 'redirect_uri is not one this client registered' };
-  const back = (error, description) => ({ ok: false, error: description, redirect: withQuery(redirect, { error, error_description: description, state: q.get('state') || undefined, iss: opts.issuer || undefined }) });
+  const back = (error: string, description: string) => ({ ok: false, error: description, redirect: withQuery(redirect, { error, error_description: description, state: q.get('state') || undefined, iss: opts.issuer || undefined }) });
   if (q.get('response_type') !== 'code') return back('unsupported_response_type', 'response_type must be code');
   const challenge = q.get('code_challenge') || '';
   if (q.get('code_challenge_method') !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(challenge)) return back('invalid_request', 'PKCE with code_challenge_method S256 is required');
   if (!resourceOk(q.get('resource'), opts.resource)) return back('invalid_target', 'resource is not this openGym\'s MCP address');
   for (const [k, v] of pending) if (now - v.at > REQUEST_TTL_MS) pending.delete(k);
-  if (pending.size > 1000) pending.delete(pending.keys().next().value);
+  const first = pending.keys().next().value;
+  if (pending.size > 1000 && first !== undefined) pending.delete(first);
   const id = rnd(18);
   const words = String(q.get('scope') || '').split(/\s+/);
   const refresh = words.includes('offline_access') || (client.grants || []).includes('refresh_token');
-  const request = {
+  const request: OAuthRequest = {
     id, clientId: client.id, clientName: client.name, redirect, challenge, state: q.get('state') || null,
     scopes: scopesFrom(q.get('scope')), resource: q.get('resource') || null, refresh, issuer: opts.issuer || null,
     assistant: assistantOf(client.cimd ? client.id : redirect, client.name), at: now
@@ -246,8 +270,8 @@ export function startAuthorize(db, q, pending, now = Date.now(), opts: Record<st
 }
 
 /** What the consent page shows for a parked request, or null. */
-export function describeRequest(pending, id, now = Date.now()) {
-  const r = pending.get(id);
+export function describeRequest(pending: Map<string, OAuthRequest>, id: unknown, now = Date.now()) {
+  const r = typeof id === 'string' ? pending.get(id) : undefined;
   if (!r || now - r.at > REQUEST_TTL_MS) return null;
   let host = '', loopback = false;
   try { const u = new URL(r.redirect); host = u.host; loopback = LOOPBACK.includes(u.hostname); } catch { /* checked at authorize */ }
@@ -258,17 +282,19 @@ export function describeRequest(pending, id, now = Date.now()) {
  * The person said yes: the code goes back on the redirect. `makeToken(name, scopes, days, connector)`
  * makes the ogt_ token and returns { value, scopes, expiresIn, row }.
  */
-export function approve(pending, codes, id, { scopes, days }: { scopes?: any; days?: any; [key: string]: any }, makeToken, now = Date.now()) {
-  const r = pending.get(id);
-  if (!r || now - r.at > REQUEST_TTL_MS) return { ok: false, status: 400, error: 'this sign-in has expired; start it again from the assistant' };
+type MadeToken = { value: string; scopes: Record<string, unknown>; expiresIn?: number; row?: TokenRow | null };
+export function approve(pending: Map<string, OAuthRequest>, codes: Map<string, OAuthCode>, id: unknown, { scopes, days }: { scopes?: unknown; days?: unknown }, makeToken: (name: string, scopes: unknown, days: unknown, connector: { assistant: string; client: string; name: string }) => MadeToken, now = Date.now()) {
+  const r = typeof id === 'string' ? pending.get(id) : undefined;
+  if (typeof id !== 'string' || !r || now - r.at > REQUEST_TTL_MS) return { ok: false, status: 400, error: 'this sign-in has expired; start it again from the assistant' };
   pending.delete(id);
   const connector = { assistant: r.assistant, client: r.clientId, name: r.clientName };
   const token = makeToken(`${r.clientName} (connector)`, scopes, days, connector);
-  let refreshToken = null, expiresIn = token.expiresIn;
-  if (token.row) token.row.connector = { ...(token.row.connector || {}), ...connector };
+  let refreshToken: string | null = null, expiresIn = token.expiresIn;
+  const conn = { ...(token.row?.connector || {}), ...connector };
+  if (token.row) token.row.connector = conn;
   if (r.refresh && token.row) {
     refreshToken = REFRESH_PREFIX + rnd(32);
-    token.row.connector.rh = rsha(refreshToken);
+    conn.rh = rsha(refreshToken);
     token.row.aexp = Math.min(now + ACCESS_TTL_MS, token.row.exp || Infinity);
     expiresIn = Math.round((token.row.aexp - now) / 1000);
   }
@@ -278,9 +304,9 @@ export function approve(pending, codes, id, { scopes, days }: { scopes?: any; da
   return { ok: true, redirect: withQuery(r.redirect, { code, state: r.state || undefined, iss: r.issuer || undefined }) };
 }
 /** The person said no. */
-export function deny(pending, id) {
-  const r = pending.get(id);
-  if (!r) return { ok: false, status: 400, error: 'this sign-in has expired' };
+export function deny(pending: Map<string, OAuthRequest>, id: unknown) {
+  const r = typeof id === 'string' ? pending.get(id) : undefined;
+  if (typeof id !== 'string' || !r) return { ok: false, status: 400, error: 'this sign-in has expired' };
   pending.delete(id);
   return { ok: true, redirect: withQuery(r.redirect, { error: 'access_denied', state: r.state || undefined, iss: r.issuer || undefined }) };
 }
@@ -289,15 +315,15 @@ export function deny(pending, id) {
 
 /** client_id from `Authorization: Basic` when the form has none (a client that registered as
  *  public but authenticates the way its library does by default). */
-export function basicClientId(header) {
+export function basicClientId(header: unknown) {
   const m = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(String(header || '').trim());
   if (!m) return null;
   try { const s = Buffer.from(m[1], 'base64').toString('utf8'); const i = s.indexOf(':'); return decodeURIComponent(i < 0 ? s : s.slice(0, i)) || null; } catch { return null; }
 }
 
 /** The token endpoint for `grant_type=authorization_code` (form fields as a Map-like `get`). { status, body } */
-export function exchange(codes, form, db, now = Date.now()): { status: number; body: Record<string, any> } {
-  const bad = (error, desc) => ({ status: 400, body: { error, error_description: desc } });
+export function exchange(codes: Map<string, OAuthCode>, form: Params, db: OAuthDb, now = Date.now()): { status: number; body: Record<string, unknown> } {
+  const bad = (error: string, desc: string) => ({ status: 400, body: { error, error_description: desc } });
   if (form.get('grant_type') !== 'authorization_code') return bad('unsupported_grant_type', 'only authorization_code and refresh_token');
   const code = form.get('code') || '';
   const c = codes.get(code);
@@ -305,7 +331,8 @@ export function exchange(codes, form, db, now = Date.now()): { status: number; b
   codes.delete(code);
   if (!c || now - c.at > CODE_TTL_MS) return bad('invalid_grant', 'the code is unknown, used or expired');
   if (form.get('client_id') && form.get('client_id') !== c.clientId) return bad('invalid_grant', 'the code was issued to another client');
-  if (form.get('redirect_uri') && !sameRedirect(c.redirect, form.get('redirect_uri'))) return bad('invalid_grant', 'redirect_uri does not match');
+  const askedRedirect = form.get('redirect_uri');
+  if (askedRedirect && !sameRedirect(c.redirect, askedRedirect)) return bad('invalid_grant', 'redirect_uri does not match');
   const verifier = form.get('code_verifier') || '';
   if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || b64sha(verifier) !== c.challenge) return bad('invalid_grant', 'code_verifier does not match the challenge');
   const client = clientOf(db, c.clientId);
@@ -318,39 +345,41 @@ export function exchange(codes, form, db, now = Date.now()): { status: number; b
  * the old pair dead. `ownerOf(userId)` is the account, or null when it may not sign in.
  * { status, body, changed } — `changed` says db needs saving.
  */
-export function refresh(db, form, ownerOf, now = Date.now()): { status: number; changed?: boolean; body: Record<string, any> } {
-  const bad = (desc, changed = false) => ({ status: 400, body: { error: 'invalid_grant', error_description: desc }, changed });
+export function refresh(db: OAuthDb, form: Params, ownerOf: (userId: string) => { disabled?: boolean; sv?: number } | null | undefined, now = Date.now()): { status: number; changed?: boolean; body: Record<string, unknown> } {
+  const bad = (desc: string, changed = false) => ({ status: 400, body: { error: 'invalid_grant', error_description: desc }, changed });
   const value = form.get('refresh_token') || '';
   if (!value.startsWith(REFRESH_PREFIX) || value.length !== REFRESH_PREFIX.length + 43) return bad('the refresh token is unknown');
   const h = rsha(value);
-  let row = null, stale = false;
+  let row: TokenRow | null = null, stale = false;
   for (const r of db.apiTokens || []) {
     if (!r?.connector) continue;
     if (sameHash(r.connector.rh, h)) { row = r; stale = false; }
     else if (sameHash(r.connector.prh, h)) { row = r; stale = true; }
   }
-  if (!row) return bad('the refresh token is unknown, used or revoked');
-  if (form.get('client_id') && form.get('client_id') !== row.connector.client) return bad('the refresh token was issued to another client');
+  const conn = row?.connector;
+  if (!row || !conn) return bad('the refresh token is unknown, used or revoked');
+  if (form.get('client_id') && form.get('client_id') !== conn.client) return bad('the refresh token was issued to another client');
   const owner = ownerOf(row.userId);
   if ((row.exp && row.exp <= now) || !owner || owner.disabled || (owner.sv || 0) !== row.sv) return bad('the connection has ended; connect the assistant again');
   // A refresh token used again after its replacement went out: either the answer got lost (a
   // retry within the grace minute, answered with a fresh pair), or somebody else holds a copy,
   // and then the connection ends for both.
-  if (stale && now - (row.connector.rotated || 0) > REFRESH_GRACE_MS) {
-    db.apiTokens = db.apiTokens.filter(r => r !== row);
+  if (stale && now - (conn.rotated || 0) > REFRESH_GRACE_MS) {
+    db.apiTokens = (db.apiTokens || []).filter(r => r !== row);
     return bad('this refresh token was already used, so the connection was ended for safety; connect the assistant again', true);
   }
   const access = rotateToken(row);
   const next = REFRESH_PREFIX + rnd(32);
-  row.connector = { ...row.connector, prh: stale ? row.connector.prh : row.connector.rh, rh: rsha(next), rotated: now };
-  row.aexp = Math.min(now + ACCESS_TTL_MS, row.exp || Infinity);
-  const client = clientOf(db, row.connector.client);
+  row.connector = { ...conn, prh: stale ? conn.prh : conn.rh, rh: rsha(next), rotated: now };
+  const aexp = Math.min(now + ACCESS_TTL_MS, row.exp || Infinity);
+  row.aexp = aexp;
+  const client = clientOf(db, conn.client);
   if (client) client.used = now;
-  return { status: 200, changed: true, body: { access_token: access, token_type: 'Bearer', scope: scopeString(row.scopes), expires_in: Math.round((row.aexp - now) / 1000), refresh_token: next } };
+  return { status: 200, changed: true, body: { access_token: access, token_type: 'Bearer', scope: scopeString(row.scopes), expires_in: Math.round((aexp - now) / 1000), refresh_token: next } };
 }
 
 /** RFC 7009: the connector's token row a refresh token (or, via `findAccess`, an access token) belongs to. */
-export function revocable(db, value, findAccess) {
+export function revocable(db: OAuthDb, value: unknown, findAccess: (value: string) => TokenRow | null | undefined) {
   if (typeof value !== 'string') return null;
   if (value.startsWith(REFRESH_PREFIX)) {
     const h = rsha(value);
@@ -360,7 +389,7 @@ export function revocable(db, value, findAccess) {
   return row && row.connector ? row : null;
 }
 
-function withQuery(base, params) {
+function withQuery(base: string, params: Record<string, unknown>) {
   const u = new URL(base);
   for (const [k, v] of Object.entries(params)) if (v != null) u.searchParams.set(k, String(v));
   return u.toString();

@@ -534,9 +534,8 @@ const initializeUI = (set, get) => ({
     if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
     timerTick?.()
   },
-  // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
-  // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
+  // The rest moved to end at `endsAt` (another device's +15 / −15, or a rest started for a set
+  // ticked there). Running or paused, it runs to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
   // One that would end now is over.
   alignRest(this: void, endsAt) {
     const now = Date.now()
@@ -565,8 +564,8 @@ const initializeUI = (set, get) => ({
     bookRestEnd(endsAt, total, tm.kind)
     runRest(set, get)
   },
-  // A rest put back as it was (lib/watch-sync.js: a late tick from a watch started one over a rest
-  // changed here since): its own end, its own alarm.
+  // A rest put back as it was (a late tick started one over a rest changed here since): its own
+  // end, its own alarm.
   putRest(this: void, tm) {
     if (!tm || tm.ready) {
       get().stopRest()
@@ -642,7 +641,7 @@ const initializeUI = (set, get) => ({
     workDone = make(wk)
   },
   // Ended the hold early — log what was actually held.
-  // `at`: when Done was tapped, for a tap the page hears of late (the Lock Screen's Log set).
+  // `at`: when Done was tapped, for a tap the page hears of late (a notification's action).
   finishWorkEarly(this: void, at = Date.now()) {
     const wk = get().work
     if (!wk) return
@@ -777,7 +776,7 @@ const initializeUI = (set, get) => ({
     if (tm && !tm.ready) return false
     return get().autoAfterRest(at)
   },
-  // The rest's Skip (the bar, the phone's notification, the Lock Screen): the rest ends, and the
+  // The rest's Skip (the bar or the notification): the rest ends, and the
   // next hold counts in when it starts by itself.
   skipRest(this: void, at = Date.now()) {
     const tm = get().timer

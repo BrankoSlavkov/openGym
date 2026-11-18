@@ -30,10 +30,6 @@ export const styles = stylex.create({
     '--icon-stroke': '2.2',
     transform: { default: null, ':active': 'scale(var(--press-scale-sm))' },
   },
-  bwSrc: {
-    fontSize: 'var(--fs-caption2)',
-    color: 'var(--pink)',
-  },
   stepsList: {
     paddingInlineStart: '18px',
     color: { default: 'var(--label-2)', '::marker': 'var(--label-3)' },

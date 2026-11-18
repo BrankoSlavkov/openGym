@@ -1,6 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
-// The edge swipe back shows the page it returns to underneath while the finger moves (TestFlight
+// The edge swipe back shows the page it returns to underneath while the finger moves (beta
 // 1.4.2 (27): only a dark backdrop, then the app "teleported"). App renders that page from the
 // route table, inert and hidden from assistive tech, at the scroll position it was left at; when
 // the swipe lands it IS the page (the same element, not a second mount), and the window is back

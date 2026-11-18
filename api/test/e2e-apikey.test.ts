@@ -65,15 +65,19 @@ test.after(() => server.close());
 
 /* ---------- the routes, driven like server.js drives them ---------- */
 const admin = { id: 'admin', name: 'Admin' };
-const fakeReq = (body, user = admin) => ({ headers: {}, _body: body, _user: user });
-const fakeRes = () => { const r = { status: 0, body: null }; return r; };
-const routes = coachRoutes({
-  json: (res, code, obj) => { res.status = code; res.body = obj; },
-  readBody: async req => req._body || {},
-  readSession: req => req._user,
-  requireAdmin: (req, res) => { if (req._user?.id === 'admin') return req._user; res.status = 403; return null; }
-});
-const call = async (route, body) => { const res = fakeRes(); await routes[route](fakeReq(body), res); return res; };
+type FakeReq = { headers: Record<string, string>; _body?: Record<string, unknown>; _user?: { id: string; name: string } | null };
+type FakeRes = { status: number; body: any };
+const fakeReq = (body?: Record<string, unknown>, user: FakeReq['_user'] = admin): FakeReq => ({ headers: {}, _body: body, _user: user });
+const fakeRes = (): FakeRes => ({ status: 0, body: null });
+// The fakes stand in for node's req and res: the routes only touch what these carry.
+const asFake = <T>(v: unknown) => v as T;
+const routes: Record<string, (req: unknown, res: unknown) => unknown> = coachRoutes({
+  json: (res, code, obj) => { const r = asFake<FakeRes>(res); r.status = code; r.body = obj; },
+  readBody: async req => asFake<FakeReq>(req)._body || {},
+  readSession: req => asFake<FakeReq>(req)._user ?? null,
+  requireAdmin: (req, res) => { const q = asFake<FakeReq>(req); if (q._user?.id === 'admin') return q._user; asFake<FakeRes>(res).status = 403; return null; }
+}) as Record<string, (req: unknown, res: unknown) => unknown>;
+const call = async (route: string, body?: Record<string, unknown>) => { const res = fakeRes(); await routes[route](fakeReq(body), res); return res; };
 
 async function settle(uid, ms = 20000) {
   const until = Date.now() + ms;
@@ -119,7 +123,7 @@ test('Anthropic: the pasted key travels as x-api-key, the rules are the cached s
   assert.ok(!seen.some(s => s.url.includes('sk-ant')), 'the key is never in a URL');
   assert.equal(rec.history.at(-1).outcome, 'ready', JSON.stringify(rec.history.at(-1)));
   assert.equal(rec.pending.changes.length, 1);
-  assert.equal(rec.pending.changes[0].type, 'sets');
+  assert.equal((rec.pending.changes[0] as { type?: string }).type, 'sets');
   // Every profile may use an API key: a second profile is not refused.
   writeState(DIR, 'u-anthropic-2', sampleState());
   assert.doesNotThrow(() => jobs.enqueue('u-anthropic-2', { kind: 'review' }));

@@ -2072,7 +2072,7 @@ function ExerciseBlock({
               )}
               {loadLine(String(i))}
               {/* The bands this set is done with (lib/bands.js, Reddit): "15 × Red + Yellow". */}
-              {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
+              {/* Per-side sets too (beta 11-08): one band choice for the pair, both sides use it. */}
               {!pairTail && bandsHere && (
                 <BandChips
                   value={setBandsOf(s)}
@@ -2404,11 +2404,10 @@ const rowOnScreen = (el) => {
   }
   return r.bottom <= bottom && r.top >= coveredTop()
 }
-// How much of the top of the screen the fixed bars cover. The installed app draws the page under
-// the translucent status bar (viewport-fit=cover), and the connection bar (SyncBanner) sits below
-// it while there is no server to reach. index.css keeps the two as --sat and --conn, but --sat is
-// a max() of env() and --native-sat, and a custom property's computed value is the expression as
-// text ("max(0px,47px)"), not a length. So it is measured off an element that is that tall.
+// How much of the top of the screen the fixed bars cover. The installed web app draws the page
+// under the translucent status bar (viewport-fit=cover), and the connection bar (SyncBanner) sits
+// below it while there is no server to reach. index.css keeps the two as --sat and --conn, but a
+// custom property's computed value is the expression as text ("env(...)"), not a length. So it is measured off an element that is that tall.
 const coveredTop = () => {
   const probe = document.createElement('div')
   probe.style.cssText =
@@ -2780,7 +2779,7 @@ function ActiveWorkout() {
     })
 
   // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
-  // a weight from its row, a cascade, an added set or warm-up, the watch's numbers.
+  // a weight from its row, a cascade, an added set or warm-up.
   const mutEntry = (idx, fn) =>
     update((s) => {
       inEntryUnit(s, idx, fn)
@@ -3196,8 +3195,6 @@ function ActiveWorkout() {
   // Ending the session without saving it, from the Finish sheet only. It used to end the header ⋯
   // as a red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session
   // the two got mixed up (#751).
-  // Named for the watch first: gone from its snapshot it would look finished, and be saved to Apple Health (#776).
-  // The watch's own Discard (confirmed there) runs this too.
   const discardNow = () => {
     update((s) => {
       s.active = null
@@ -3865,7 +3862,7 @@ function ActiveWorkout() {
   // A tap that ticks a set whose weight or reps look mistyped (300 for 30, 8 for 80; see
   // lib/typo-check.js) asks first: what you tick becomes last time, the next target and maybe a
   // PR. Fix it leaves the set unticked to correct; Log as typed ticks it. Only a tick by hand in
-  // a live session: never an untick, a hold's timer, the watch, or a saved workout being edited.
+  // a live session: never an untick, a hold's timer, or a saved workout being edited.
   const checkedToggle = (idx, i, side, opts) => {
     // Held against the exercise's own numbers, in its own unit (#657).
     const live = useStore.getState().S
@@ -4072,7 +4069,7 @@ function ActiveWorkout() {
     // `hidden` on visibilitychange, because iOS kills a hidden home-screen app without a pagehide.
     // The server keeps a `hidden` athlete listed for 45 s and a heartbeat cancels it, so a hidden
     // page that keeps running (a phone locked between sets) goes on heartbeating and never blinks
-    // off the list; an iOS app swiped away sends nothing after `hidden` and is gone in 45 s. Each
+    // off the list; a home-screen app swiped away sends nothing after `hidden` and is gone in 45 s. Each
     // is sent once per hide, re-armed by a heartbeat; the pagehide of a close that went hidden
     // first still sends `closed`, and nothing follows `closed`. A page shown again heartbeats at once.
     let sent = null

@@ -264,23 +264,13 @@ export function measurementEntryHasValues(entry) {
   )
 }
 
-// ---- CSV columns (lib/export-csv.js bodyCSV, read back by lib/import-csv.js parseBodyweight) ----
+// ---- CSV columns (lib/export-csv.ts bodyCSV) ----
 // A built-in field is a fixed snake_case column in cm (body fat in percent). A custom field's
 // column is its name with its unit in brackets, "Muscle ratio (%)", its values in that unit; a
 // legacy field without a unit stores cm, so its column says cm. A unitless field is its bare name.
 export const builtinCsvColumn = (f) =>
   f.csv || (f.kind === 'percent' ? 'body_fat_percent' : f.key.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()) + '_cm')
 export const customCsvColumn = (name, unit) => (unit === 'none' ? name : `${name} (${unitOf({ unit }) || 'cm'})`)
-export function parseCustomCsvColumn(header) {
-  const h = String(header ?? '').trim()
-  const m = /^(.*\S)\s*\((cm|in|%|kg|lb)\)$/.exec(h)
-  return m ? { name: m[1], unit: m[2] } : { name: h, unit: 'none' }
-}
-// A value in a column's unit, into canonical storage (cm, kg, percent or the plain number).
-export const fromCsvUnit = (v, unit) => (unit === 'in' ? v * 2.54 : unit === 'lb' ? v / LB_PER_KG : v)
-// Whether readings in `a` can be shown in `b` (cm and in, kg and lb), with a legacy field's
-// missing unit counting as a length.
-export const sameMeasurementKind = (a, b) => unitKind(unitOf({ unit: a })) === unitKind(unitOf({ unit: b }))
 // A custom reading as the field shows it: in the field's unit, or cm for a legacy field.
 export const customDisplayValue = (value, unit) =>
   unitOf({ unit }) ? toMeasurementDisplay(value, 'kg', { unit }) : value

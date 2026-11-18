@@ -10,22 +10,26 @@
  *     at        when it was copied (ms)
  *     server    the instance's ORIGIN, so a copy keeps saying where it came from after a move */
 
-const KINDS = new Set(['trainer', 'library']);
-const str = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').slice(0, n) : '');
+import { isRecord } from './narrow.ts';
 
-export function cleanOrigin(o) {
-  if (!o || typeof o !== 'object' || !KINDS.has(o.kind)) return null;
+const KINDS = new Set(['trainer', 'library']);
+const str = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').slice(0, n) : '');
+
+export type Origin = { kind: string; id: string; by: string; at: number; sourceId?: string; version?: number; server?: string };
+export function cleanOrigin(input: unknown): Origin | null {
+  if (!isRecord(input) || typeof input.kind !== 'string' || !KINDS.has(input.kind)) return null;
+  const o = input, kind = input.kind;
   const id = str(o.id, 64);
   if (!id) return null;
-  const out: Record<string, any> = { kind: o.kind, id, by: str(o.by, 60), at: Number.isFinite(o.at) && o.at > 0 ? Math.floor(o.at) : 0 };
+  const out: Origin = { kind, id, by: str(o.by, 60), at: typeof o.at === 'number' && Number.isFinite(o.at) && o.at > 0 ? Math.floor(o.at) : 0 };
   const sourceId = str(o.sourceId, 64);
   if (sourceId) out.sourceId = sourceId;
-  if (Number.isInteger(o.version) && o.version > 0) out.version = o.version;
+  if (typeof o.version === 'number' && Number.isInteger(o.version) && o.version > 0) out.version = o.version;
   const server = str(o.server, 200);
   if (/^https?:\/\/[^\s/]+/i.test(server)) out.server = server;
   return out;
 }
 
 /** The origin a copy gets when it is made: `by` and `at` are frozen here. */
-export const originFor = ({ kind, id, sourceId, version, by, server, now = Date.now() }: { kind?: any; id?: any; sourceId?: any; version?: any; by?: any; server?: any; now?: number; [key: string]: any }) =>
+export const originFor = ({ kind, id, sourceId, version, by, server, now = Date.now() }: { kind?: unknown; id?: unknown; sourceId?: unknown; version?: unknown; by?: unknown; server?: unknown; now?: number }) =>
   cleanOrigin({ kind, id, sourceId, version, by, at: now, server });

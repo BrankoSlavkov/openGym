@@ -9,8 +9,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 // "Reset everything" is one dialog with two truths. A guest's data lives in this browser only.
 // A signed-in profile pushes the empty state to the server like any other change, so the wipe
-// reaches every device that syncs with it — and the Coach's own files have to go too: the
-// per-profile one on the server, and the device one when the Coach runs with the phone's own key.
+// reaches every device that syncs with it — and the Coach's own file on the server has to go too.
 const mocks = vi.hoisted(() => {
   const state = { S: null, user: null }
   state.replaceState = vi.fn()
@@ -68,8 +67,6 @@ vi.mock('../lib/coach-api.ts', () => ({ forgetCoach: (...a) => mocks.forgetCoach
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: (...a) => mocks.confirmSheet(...a),
-  importFromApp: vi.fn(),
-  importFromHevy: vi.fn(),
   equipmentProfileSheet: vi.fn(),
   menuSheet: vi.fn(),
 }))

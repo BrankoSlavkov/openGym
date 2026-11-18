@@ -21,7 +21,7 @@ import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, Switch, Button, TextField } from './ui.tsx'
 import Icon from './Icon.tsx'
 
-/* Settings → Integrations → WebDAV backup (#582), also reached from Data & backup: the folder,
+/* Settings → Data & backup → WebDAV backup (#582): the folder,
    the name and password, a daily backup on this device, Back up now and Restore. The rules and
    the client are lib/webdav.js; the runs lib/webdav-run.js. */
 

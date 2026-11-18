@@ -51,7 +51,7 @@ afterEach(() => {
   host.remove()
 })
 
-// The print itself (web dialog or the phone's print sheet, with or without pictures) is the
+// The print itself (the browser's dialog, with or without pictures) is the
 // print sheet's: components/PrintPlanSheet.test.jsx, lib/plan-print.test.js printPlan.
 describe('RoutineEdit — print this routine (#282)', () => {
   it('opens the print step for this routine alone, named after it', () => {

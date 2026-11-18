@@ -55,7 +55,6 @@ const scopes = {
   measurements: 'off',
   photos: 'off',
   notes: 'off',
-  nutrition: 'off',
 }
 
 beforeEach(() => {

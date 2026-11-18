@@ -3,29 +3,32 @@
  * every /api/oidc route answers 404. */
 import { parseRoleMap } from '../role-claims.ts';
 
-const on = v => /^(1|true|yes|on)$/i.test(String(v || ''));
-const list = v => String(v || '').split(',').map(s => s.trim()).filter(Boolean);
+const on = (v: unknown) => /^(1|true|yes|on)$/i.test(String(v || ''));
+const list = (v: unknown) => String(v || '').split(',').map(s => s.trim()).filter(Boolean);
 
 // The app comes back here and nowhere else (an exact match, no prefixes, no wildcards).
 
-export function oidcConfig(env, { origin }: { origin?: any; [key: string]: any }) {
+export type OidcConfig = ReturnType<typeof oidcConfig>;
+export function oidcConfig(env: Record<string, string | undefined>, { origin }: { origin: string }) {
   const issuer = String(env.OIDC_ISSUER || '').trim();
   const clientId = String(env.OIDC_CLIENT_ID || '').trim();
-  const problems = [];
-  if (!issuer && !clientId) return { enabled: false, problems };
-  if (!issuer) problems.push('OIDC_CLIENT_ID is set but OIDC_ISSUER is not');
-  if (!clientId) problems.push('OIDC_ISSUER is set but OIDC_CLIENT_ID is not');
-  let issuerUrl = null;
+  const problems: string[] = [];
+  // Fork: off without either setting, with the same (empty) shape as a configured one, so the
+  // type is one shape; nothing reads the fields of a disabled config.
+  const off = !issuer && !clientId;
+  if (!off && !issuer) problems.push('OIDC_CLIENT_ID is set but OIDC_ISSUER is not');
+  if (!off && !clientId) problems.push('OIDC_ISSUER is set but OIDC_CLIENT_ID is not');
+  let issuerUrl: URL | null = null;
   try { issuerUrl = issuer ? new URL(issuer) : null; } catch { problems.push('OIDC_ISSUER is not a URL'); }
   if (issuerUrl && !/^https?:$/.test(issuerUrl.protocol)) problems.push('OIDC_ISSUER must be http(s)');
   const scopes = list(String(env.OIDC_SCOPES || 'openid profile email').replace(/\s+/g, ','));
   if (!scopes.includes('openid')) scopes.unshift('openid');
   const redirectUri = String(env.OIDC_REDIRECT_URI || '').trim() || origin.replace(/\/+$/, '') + '/api/oidc/callback';
-  if (!/\/api\/oidc\/callback$/.test(redirectUri)) problems.push('OIDC_REDIRECT_URI must end in /api/oidc/callback');
+  if (!off && !/\/api\/oidc\/callback$/.test(redirectUri)) problems.push('OIDC_REDIRECT_URI must end in /api/oidc/callback');
   const tokenAuth = /^post$/i.test(env.OIDC_TOKEN_AUTH || '') ? 'post' : 'basic';
   const roleRules = parseRoleMap(env.OIDC_ROLE_MAP);
   return {
-    enabled: problems.length === 0,
+    enabled: !off && problems.length === 0,
     problems,
     issuer: issuer.replace(/\/+$/, ''),
     clientId,
@@ -46,4 +49,4 @@ export function oidcConfig(env, { origin }: { origin?: any; [key: string]: any }
 }
 
 /** Whether the provider's groups decide who may have an account at all. */
-export const gated = cfg => cfg.allowedGroups.length > 0 || cfg.roleRules.some(r => r.role === 'access');
+export const gated = (cfg: { allowedGroups: string[]; roleRules: { role: string }[] }) => cfg.allowedGroups.length > 0 || cfg.roleRules.some(r => r.role === 'access');

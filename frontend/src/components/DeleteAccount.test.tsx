@@ -9,9 +9,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 /* "Delete my account" on screen: the backup export is offered first, nothing goes on until the
    account's name is typed back, then the owner's proof (ProveOwner, the same step the other
-   changes to a way in ask) carries the delete; on the phone, for a profile with no password, the
-   phone's own screen lock comes first and the pairing carries it. The server's refusals are said
-   in the UI language. The store and the API are stand-ins; what the sheet sends and says is the point. */
+   changes to a way in ask) carries the delete. The server's refusals are said in the UI. The store and the API are stand-ins; what the sheet sends and says is the point. */
 const mocks = vi.hoisted(() => {
   const state = { sheets: [], webauthn: true, proofs: { passkeys: [{ id: 'k1' }], password: true } }
   state.toast = vi.fn()

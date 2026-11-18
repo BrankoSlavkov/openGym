@@ -112,13 +112,7 @@ signed in when you asked" and knows whether asking again would change it.`,
                 on: z.literal(true),
                 leadAccess: z.string(),
                 roles: z.record(z.string(), z.unknown())
-              }).openapi({ description: 'A signed-in caller on an instance with TRAINERS: the lead-trainer access mode and the caller\'s roles.' }).optional(),
-              integrations: z.object({
-                providers: z.array(z.string()).openapi({ example: ['webhook'] }).optional(),
-                lan: z.literal(true).optional()
-              }).openapi({
-                description: 'Present for a signed-in caller when the server runs with INTEGRATIONS: the provider ids it offers, and `lan: true` with INTEGRATIONS_ALLOW_LAN=1.'
-              }).optional()
+              }).openapi({ description: 'A signed-in caller on an instance with TRAINERS: the lead-trainer access mode and the caller\'s roles.' }).optional()
             }), examples: {
               anonymous: { value: { invite_only: true, allow_guest: false } },
               signedInNoCoach: { value: { invite_only: true, allow_guest: false, coach: null } },

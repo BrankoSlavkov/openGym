@@ -821,7 +821,7 @@ export default function FocusView({
               </div>
             ))}
           </div>
-          {/* The bands this set is done with, as on the list (TestFlight 11-08: missing here). */}
+          {/* The bands this set is done with, as on the list (beta 11-08: missing here). */}
           {mode === 'reps' && usesBands(S, entry.id, entry.target) && (
             <BandChips
               {...sx('focus-bands', x.bands)}

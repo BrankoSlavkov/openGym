@@ -2,7 +2,7 @@
 // P10 (1.4.5 UX round): a custom exercise called "am Turm" showed as "Am Turm" in the English
 // UI, because it shared the catalogue's title-casing. A name the user typed is shown exactly as
 // typed, wherever it appears: as an element (exerciseNameClass) and as plain text
-// (exerciseNameText: toasts, the share card, the workout as text, the watch, the Live Activity).
+// (exerciseNameText: toasts, the share card, the workout as text).
 // The catalogue keeps its rule (#290).
 import appCss from 'virtual:opengym-selector-css'
 import { describe, it, expect, afterEach } from 'vitest'

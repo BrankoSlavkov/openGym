@@ -1,6 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Share with a friend" (v1.4.4): a routine, or a finished workout as one, goes out as a link
-// (lib/routine-link.js) through the phone's share sheet, and a link that comes back in opens a
+// (lib/routine-link.ts) through the browser's share sheet, and a link that comes back in opens a
 // preview with "Add to my routines". The routine rides in the link's fragment, so no server ever
 // sees it; a routine too big for a link goes as a plan file instead.
 import { useEffect, useRef, useState } from 'react'
@@ -34,7 +34,7 @@ const toast = (m) => ui().toast(m)
 
 const isDismissed = (e) => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e?.errorMessage || ''))
 
-// The phone's own share sheet in the app, the browser's where it has one, else the clipboard.
+// The browser's share sheet where it has one, else the clipboard.
 async function shareLink(url, text, title) {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {

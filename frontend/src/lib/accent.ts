@@ -281,7 +281,7 @@ export function applyAccent(el: HTMLElement, value: unknown, theme: string) {
   applyTintFallback(el, vars?.['--acc'])
 }
 
-// Safari before 16.2 (the iOS app goes back to 15.5) has no color-mix(), so index.css's two accent
+// Safari before 16.2 (we target back to 15.5) has no color-mix(), so index.css's two accent
 // tints, --acc-soft and --acc-line, fall back to grey there (its @supports block). Here they get
 // the accent itself at the same strengths, as plain rgba. Everywhere else nothing is set.
 const TINTS = [

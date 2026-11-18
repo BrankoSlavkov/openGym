@@ -6,13 +6,30 @@
 import { OrgError, normalizeCode, OFFER_DAYS } from './org-store.ts';
 import { cleanScopes, leadScopes, TRAINER_DEFAULTS, CATEGORY_IDS } from './scopes.ts';
 import { currentConsent, consentCurrent } from '../consent.ts';
+import type { createOrgStore } from './org-store.ts';
+import type { Grant, CodeRow } from './org-types.ts';
+import type { createPermissions } from '../permissions.ts';
+import type { createShareLog, ActorIn } from '../share-log.ts';
+import type { createCodeGuard } from '../budgets.ts';
+import type { createNotify } from './notify.ts';
+import type { AuditFn, JsonFn, ReadBodyFn, ReadSessionFn, Req, RequireAdminFn, Res, User } from '../http-types.ts';
 
-const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '');
-const idOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
+/** What server.ts hands the trainer routes (and, with a few more, dashboard-routes.ts). */
+export type TrainerDeps = {
+  json: JsonFn; readBody: ReadBodyFn; readSession: ReadSessionFn; requireAdmin: RequireAdminFn;
+  userById: (id: unknown) => User | null; isAdmin: (u: User) => boolean; audit: AuditFn; addressOf: (req: Req) => string;
+  org: ReturnType<typeof createOrgStore>; perms: ReturnType<typeof createPermissions>; log: ReturnType<typeof createShareLog>;
+  budgets: { take(name: string, key: unknown): number }; codeGuard: ReturnType<typeof createCodeGuard>;
+  on: () => boolean; origin: string; notify: ReturnType<typeof createNotify>;
+};
+type Guarded = (req: Req, res: Res, user: User) => unknown;
 
-export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, isAdmin, audit, addressOf, org, perms, log, budgets, codeGuard, on, origin, notify, nutrition }: { json?: any; readBody?: any; readSession?: any; requireAdmin?: any; userById?: any; isAdmin?: any; audit?: any; addressOf?: any; org?: any; perms?: any; log?: any; budgets?: any; codeGuard?: any; on?: any; origin?: any; notify?: any; nutrition?: any; [key: string]: any }) {
+const text = (v: unknown, n: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '');
+const idOf = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
+
+export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, audit, addressOf, org, perms, log, budgets, codeGuard, on, origin, notify }: TrainerDeps) {
   // Everything below runs only with TRAINERS on and a session; refusals the store throws are the caller's to read.
-  const guard = (budget, fn) => async (req, res) => {
+  const guard = (budget: string, fn: Guarded) => async (req: Req, res: Res) => {
     if (!on()) return json(res, 404, { error: 'trainers are off on this server', code: 'trainers-off' });
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -24,7 +41,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
     }
   };
-  const adminGuard = (budget, fn) => async (req, res) => {
+  const adminGuard = (budget: string, fn: Guarded) => async (req: Req, res: Res) => {
     if (!on()) return json(res, 404, { error: 'trainers are off on this server', code: 'trainers-off' });
     const admin = requireAdmin(req, res); if (!admin) return;
     const wait = budgets.take(budget, admin.id);
@@ -35,17 +52,17 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
     }
   };
-  const nameOf = uid => userById(uid)?.name || '';
-  const person = uid => ({ id: uid, name: nameOf(uid) });
-  const self = u => ({ kind: 'self', id: u.id, name: u.name });
-  const gymCard = gid => {
+  const nameOf = (uid: unknown) => userById(uid)?.name || '';
+  const person = (uid: string) => ({ id: uid, name: nameOf(uid) });
+  const self = (u: User): ActorIn => ({ kind: 'self', id: u.id, name: u.name });
+  const gymCard = (gid: unknown) => {
     const g = org.gym(gid);
     if (!g) return null;
     const leads = org.get().staff.filter(s => s.gymId === gid && s.role === 'lead' && !s.until).map(s => nameOf(s.userId)).filter(Boolean);
     return { id: g.id, name: g.name, contact: g.contact || '', disabled: !!g.disabled, leads };
   };
   // Whether a grant does anything right now, and if not why (the member sees "paused").
-  const pausedWhy = g => {
+  const pausedWhy = (g: Grant) => {
     if (g.status !== 'active') return null;
     if (g.gymId) {
       const gy = org.gym(g.gymId);
@@ -55,12 +72,12 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     return null;
   };
   // Open suggestions of a connection that ended lapse (design 3.3): what was taken stays the member's.
-  const lapseSuggestions = (memberId, grantIds) => log.updateInbox(memberId,
-    i => i.status === 'open' && i.kind === 'suggest' && grantIds.includes(i.grantId), { status: 'expired', answeredAt: Date.now() });
+  const lapseSuggestions = (memberId: string, grantIds: string[]) => log.updateInbox(memberId,
+    i => i.status === 'open' && i.kind === 'suggest' && grantIds.includes(String(i.grantId)), { status: 'expired', answeredAt: Date.now() });
   // "Keep training with Marco privately?" for every studio trainer grant a gym change cut (design 3.5, 3.6),
   // but only where Marco may train people outside a gym: a private connection to a trainer who may
   // not would sit paused for nothing. Without the offer the grant waits paused for his return.
-  const offerPrivate = (grants, gymName) => {
+  const offerPrivate = (grants: Grant[], gymName: string | undefined) => {
     for (const g of grants) {
       if (g.kind !== 'trainer' || !g.gymId || !org.rolesOf(g.granteeId).freeTrainer) continue;
       const tName = nameOf(g.granteeId);
@@ -70,27 +87,27 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     }
   };
   // A trainer leaves a gym (an admin or lead took the role, or they left): pause, offer, tell.
-  const trainerLeaves = (gid, uid) => {
+  const trainerLeaves = (gid: string, uid: string) => {
     const cut = org.trainerLeft(gid, uid);
     offerPrivate(cut, org.gym(gid)?.name);
     for (const g of cut) log.append(g.memberId, { ev: 'trainer.left-gym', actor: { kind: 'trainer', ...person(uid) }, grantId: g.id, peer: { kind: 'gym', id: gid, name: org.gym(gid)?.name } });
     return cut.length;
   };
-  const trainerReturns = (gid, uid) => {
+  const trainerReturns = (gid: string, uid: string) => {
     org.trainerBack(gid, uid);
     for (const g of org.get().grants.filter(x => x.kind === 'trainer' && x.granteeId === uid && x.gymId === gid && x.status !== 'ended')) {
       log.updateInbox(g.memberId, i => i.kind === 'offer' && i.status === 'open' && i.grantId === g.id, { status: 'lapsed', answeredAt: Date.now() });
     }
   };
-  const consentBody = (res, given, kind = 'trainer') => {
+  const consentBody = (res: Res, given: unknown, kind = 'trainer') => {
     if (consentCurrent(kind, given)) return true;
     json(res, 409, { error: 'the consent text changed, please read it again', code: 'consent-outdated', consent: currentConsent(kind) });
     return false;
   };
   // A wrong code costs the address and the account; a right one clears the account's count.
-  const codePaused = (req, user) => Math.max(codeGuard.addr.retryAfter(addressOf(req)), codeGuard.acct.retryAfter(user.id));
-  const codeFailed = (req, user) => { codeGuard.addr.fail(addressOf(req)); codeGuard.acct.fail(user.id); };
-  const lookupCode = (req, res, user, typed) => {
+  const codePaused = (req: Req, user: User) => Math.max(codeGuard.addr.retryAfter(addressOf(req)), codeGuard.acct.retryAfter(user.id));
+  const codeFailed = (req: Req, user: User) => { codeGuard.addr.fail(addressOf(req)); codeGuard.acct.fail(user.id); };
+  const lookupCode = (req: Req, res: Res, user: User, typed: unknown): CodeRow | null => {
     const wait = codePaused(req, user);
     if (wait) { json(res, 429, { error: 'too many wrong codes, try again later', code: 'code-paused', retryAfter: wait }, { 'Retry-After': String(wait) }); return null; }
     const c = normalizeCode(typed) ? org.findCode(typed) : null;
@@ -123,8 +140,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       const leadOnly = grants.filter(g => g.kind === 'lead' && !grants.some(t => t.pairId === g.id))
         .map(g => ({ id: g.id, status: g.status, scopes: g.scopes, gym: gymCard(g.gymId), paused: pausedWhy(g) }));
       const gyms = rec.memberships.filter(m => !m.until).map(m => ({ ...gymCard(m.gymId), since: m.since }));
-      json(res, 200, { leadMode: org.leadMode, consent: currentConsent('trainer'), leadConsent: currentConsent('lead'), defaults: TRAINER_DEFAULTS, connections, leadOnly, gyms,
-        nutrition: nutrition ? nutrition.status(user.id) : 'not-linked' });
+      json(res, 200, { leadMode: org.leadMode, consent: currentConsent('trainer'), leadConsent: currentConsent('lead'), defaults: TRAINER_DEFAULTS, connections, leadOnly, gyms });
     }),
 
     'POST /api/sharing/code': guard('sharing.write', async (req, res, user) => {
@@ -208,7 +224,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     }),
 
     'GET /api/sharing/log': guard('sharing.read', async (req, res, user) => {
-      const q = new URL(req.url, 'http://x').searchParams;
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
       const before = Number(q.get('before')) || Infinity;
       const limit = Math.max(1, Math.min(200, Number(q.get('limit')) || 100));
       json(res, 200, log.list(user.id, { before, limit }));
@@ -226,10 +242,10 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     'GET /api/trainer': guard('trainer.list', async (req, res, user) => {
       const roles = org.rolesOf(user.id);
       const mine = org.get().grants.filter(g => g.kind === 'trainer' && g.granteeId === user.id && g.status !== 'ended');
-      const requests = mine.filter(g => g.status === 'pending' && userById(g.memberId) && !userById(g.memberId).disabled)
+      const requests = mine.filter(g => { const m = userById(g.memberId); return g.status === 'pending' && m && !m.disabled; })
         .map(g => ({ id: g.id, member: person(g.memberId), gym: g.gymId ? { id: g.gymId, name: org.gym(g.gymId)?.name || '' } : null, scopes: g.scopes, created: g.created }));
       const members = mine.filter(g => g.status === 'active').map(g => {
-        const levels = {};
+        const levels: Record<string, string> = {};
         for (const cat of CATEGORY_IDS) { const r = perms.can(user, 'view', { memberId: g.memberId }, cat); levels[cat] = r.ok && r.via === g.id ? r.level : 'off'; }
         return { grantId: g.id, member: person(g.memberId), gym: g.gymId ? { id: g.gymId, name: org.gym(g.gymId)?.name || '' } : null, scopes: g.scopes, levels, paused: pausedWhy(g), since: g.created };
       });
@@ -247,7 +263,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       const gymId = body.gymId ? idOf(body.gymId) : null;
       const may = perms.can(user, 'trainer:invite', { gymId });
       if (!may.ok) return json(res, 403, { error: 'you cannot invite members here', code: may.reason });
-      const { code, row } = org.createCode({ ownerId: user.id, gymId, maxUses: +body.maxUses || 1, days: +body.days || 7 });
+      const { code, row } = org.createCode({ ownerId: user.id, gymId, maxUses: Number(body.maxUses) || 1, days: Number(body.days) || 7 });
       audit(req, 'trainer.code', { user, msg: gymId ? org.gym(gymId)?.name : 'free' });
       json(res, 200, { id: row.id, code, link: `${origin}/#/settings/trainer?code=${encodeURIComponent(code)}`, expires: row.expires, maxUses: row.maxUses, gymId });
     }),
@@ -302,7 +318,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
 
     'POST /api/admin/gyms/update': adminGuard('admin.gyms', async (req, res, admin) => {
       const body = await readBody(req);
-      const patch: Record<string, any> = {};
+      const patch: { name?: string; contact?: string; disabled?: boolean } = {};
       if (typeof body.name === 'string') { patch.name = text(body.name, 60); if (!patch.name) return json(res, 400, { error: 'a gym needs a name', code: 'name' }); }
       if (typeof body.contact === 'string') patch.contact = text(body.contact, 200);
       if (typeof body.disabled === 'boolean') patch.disabled = body.disabled;
@@ -321,9 +337,9 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
       const may = perms.can(admin, 'gym:staff', { gymId: gid, role });
       if (!may.ok) return json(res, may.status, { error: 'forbidden', code: may.reason });
       const was = !!org.staffOf(gid, target.id, role);
-      org.setStaff(gid, target.id, role, body.on !== false);
-      if (role === 'trainer' && was && body.on === false) trainerLeaves(gid, target.id);
-      if (role === 'trainer' && !was && body.on !== false) trainerReturns(gid, target.id);
+      const { gymId } = org.setStaff(gid, target.id, role, body.on !== false);
+      if (role === 'trainer' && was && body.on === false) trainerLeaves(gymId, target.id);
+      if (role === 'trainer' && !was && body.on !== false) trainerReturns(gymId, target.id);
       audit(req, body.on !== false ? 'admin.gym.staff.add' : 'admin.gym.staff.remove', { user: admin, target, msg: `${role} @ ${org.gym(gid)?.name || gid}` });
       json(res, 200, { ok: true });
     }),

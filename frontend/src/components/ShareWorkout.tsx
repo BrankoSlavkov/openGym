@@ -422,7 +422,7 @@ export default function ShareWorkout({ w, close }) {
       else cur.add(id)
       s.shareHide = [...cur]
     })
-  // Only what this workout has: no heart-rate switch without a reading, no map for pure cardio.
+  // Only what this workout has: no map for pure cardio.
   const elements = [
     ['title', 'Title', !!model.title],
     ['date', 'Date', !!model.date],
@@ -433,7 +433,6 @@ export default function ShareWorkout({ w, close }) {
     ['exercises', 'Exercises', model.lifts.length > 0],
     ['map', 'Muscle map', !!model.levels],
     ['streak', 'Streak', model.streak > 0],
-    ['hr', 'Heart rate', !!model.hr],
     ['logo', 'Logo', true],
   ].filter((e) => e[2])
 
@@ -556,7 +555,7 @@ export default function ShareWorkout({ w, close }) {
         )}
       </div>
 
-      {/* Colours of one's own (TestFlight 11-08). The background only where the card has paper of
+      {/* Colours of one's own (beta 11-08). The background only where the card has paper of
         its own; the logo always keeps the brand, on its badge where the paper is not its own. */}
       <div className={'sharew-colors ' + stylex.props(styles.sharewColors).className}>
         {(pref.template === 'classic' || pref.template === 'lifts') && (
@@ -614,7 +613,7 @@ export default function ShareWorkout({ w, close }) {
           )
         })}
       </div>
-      {/* Honest about what fits together (TestFlight 11-08): what is on but left out is named. */}
+      {/* Honest about what fits together (beta 11-08): what is on but left out is named. */}
       <p className={'small sharew-hint sharew-fit' + (cutIds.length ? ' warn' : ' muted')} aria-live="polite">
         {cutIds.length
           ? `No room for ${cutIds.map((id) => elements.find((e) => e[0] === id)?.[1] || id).join(', ')} on this size. Try Story, or switch something else off.`

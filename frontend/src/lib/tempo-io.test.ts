@@ -1,7 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.ts'
-import { parseCSV, parseWorkoutCSV } from './import-csv.ts'
+import { parseCSV } from './csv.test-util.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.ts'
 import { mergeStates } from './sync-merge.ts'
 
@@ -25,24 +25,20 @@ const workout = {
 }
 
 describe('tempo in the CSV', () => {
-  it('writes the set’s tempo, its own or the exercise’s, and reads it back', () => {
+  it('writes the set’s tempo, its own or the exercise’s', () => {
     const text = workoutsCSV({ unit: 'kg', workouts: [workout] })
     const rows = parseCSV(text.replace(/^﻿/, ''))
     const col = rows[0].indexOf('tempo')
     expect(col).toBe(WORKOUT_COLUMNS.indexOf('tempo'))
     expect(rows.slice(1).map((r) => r[col])).toEqual(['3-1-1-0', '5-0-1-0'])
-    const back = parseWorkoutCSV(text, { unit: 'kg' })
-    expect(back.workouts[0].entries[0].sets.map((s) => s.tempo)).toEqual(['3-1-1-0', '5-0-1-0'])
   })
-  it('writes nothing for a set without one, and reads junk as nothing', () => {
+  it('writes nothing for a set without one', () => {
     const text = workoutsCSV({
       unit: 'kg',
       workouts: [{ ...workout, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }] }] }],
     })
     const rows = parseCSV(text.replace(/^﻿/, ''))
     expect(rows[1][rows[0].indexOf('tempo')]).toBe('')
-    const junk = text.replace(/,\r\n$/, ',fast\r\n')
-    expect(parseWorkoutCSV(junk, { unit: 'kg' }).workouts[0].entries[0].sets[0].tempo).toBeUndefined()
   })
 })
 

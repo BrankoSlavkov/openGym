@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { ChildProcess } from 'node:child_process';
 
 /* The port a spawned server.js actually bound.
  *
@@ -26,20 +27,20 @@ import path from 'node:path';
  *
  * `tail` supplies whatever the caller has collected of the child's output, for the message.
  */
-export function boundPort(child, tail = () => '') {
-  return new Promise((resolve, reject) => {
+export function boundPort(child: ChildProcess, tail: () => string = () => '') {
+  return new Promise<number>((resolve, reject) => {
     let seen = '';
     const give = setTimeout(() => reject(new Error(`server never announced a port:\n${tail() || seen}`)), 20000);
-    const look = d => {
+    const look = (d: Buffer | string) => {
       seen += d;
       const m = /gym-api on :(\d+)/.exec(seen);
       if (!m) return;
       clearTimeout(give);
-      child.stdout.off('data', look);
+      child.stdout?.off('data', look);
       resolve(+m[1]);
     };
-    child.stdout.on('data', look);
-    child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${tail() || seen}`)); });
+    child.stdout?.on('data', look);
+    child.once('exit', (code: number | null) => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${tail() || seen}`)); });
   });
 }
 
@@ -50,7 +51,7 @@ export function tempData() {
   return dir;
 }
 
-export function writeState(dir, uid, S) {
+export function writeState(dir: string, uid: string, S: unknown) {
   fs.writeFileSync(path.join(dir, 'state-' + uid + '.json'), JSON.stringify(S));
 }
 
@@ -70,13 +71,13 @@ const shiftWeeks = (() => {
   const anchor = Date.parse(FIXTURE_ANCHOR + 'T00:00:00Z');
   return Math.floor((today - DAY_MS - anchor) / (7 * DAY_MS));
 })();
-export function D(iso) {
+export function D(iso: string) {
   const t = Date.parse(String(iso).slice(0, 10) + 'T00:00:00Z');
   return new Date(t + shiftWeeks * 7 * DAY_MS).toISOString().slice(0, 10) + String(iso).slice(10);
 }
 
 /** A profile that has consented and has some history — the usual starting point. */
-export function sampleState(over: Record<string, any> = {}): any {
+export function sampleState(over: Record<string, unknown> = {}): any {
   return {
     unit: 'kg', lang: 'en', effort: 'rpe', targetW: 80,
     coach: { consent: { agreedAt: new Date().toISOString(), version: 1 }, profile: { goal: 'muscle', daysPerWeek: 3, equipment: ['dumbbell'] } },
@@ -106,29 +107,29 @@ export function sampleState(over: Record<string, any> = {}): any {
 /* A software authenticator: a P-256 key that makes attestations ("none") and assertions the way
    a browser's would, for tests that need a passkey ceremony or a passkey step-up (proveOwner).
    `row(userId)` is its db.creds entry. */
-const b64u = b => Buffer.from(b).toString('base64url');
-const sha = b => crypto.createHash('sha256').update(b).digest();
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
+const sha = (b: Uint8Array | string) => crypto.createHash('sha256').update(b).digest();
 // Just enough CBOR for an attestation object: a map of text keys to text, bytes or an empty map.
-const cborHead = (major, n) => n < 24 ? Buffer.from([(major << 5) | n])
+const cborHead = (major: number, n: number) => n < 24 ? Buffer.from([(major << 5) | n])
   : n < 256 ? Buffer.from([(major << 5) | 24, n]) : Buffer.from([(major << 5) | 25, n >> 8, n & 255]);
-const cborText = s => Buffer.concat([cborHead(3, Buffer.byteLength(s)), Buffer.from(s)]);
-const cborBytes = b => Buffer.concat([cborHead(2, b.length), b]);
+const cborText = (s: string) => Buffer.concat([cborHead(3, Buffer.byteLength(s)), Buffer.from(s)]);
+const cborBytes = (b: Buffer) => Buffer.concat([cborHead(2, b.length), b]);
 
 export function softPasskey(ORIGIN = 'http://localhost:8080') {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
   const cose = Buffer.concat([
-    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(jwk.x, 'base64url'),
-    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(jwk.y, 'base64url')
+    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(jwk.x ?? '', 'base64url'),
+    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(jwk.y ?? '', 'base64url')
   ]);
   const raw = crypto.randomBytes(16);
   const id = b64u(raw);
   let counter = 0;
   return {
     id,
-    row: (userId, extra = {}) => ({ id, userId, publicKey: cose.toString('base64url'), counter: 0, transports: ['internal'], ...extra }),
+    row: (userId: string, extra: Record<string, unknown> = {}) => ({ id, userId, publicKey: cose.toString('base64url'), counter: 0, transports: ['internal'], ...extra }),
     // What navigator.credentials.create() hands back, serialised the way lib/api.js does.
-    attestation(challenge, { origin = ORIGIN }: { origin?: string; [key: string]: any } = {}) {
+    attestation(challenge: string, { origin = ORIGIN }: { origin?: string } = {}) {
       const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.create', challenge, origin, crossOrigin: false }));
       const len = Buffer.from([raw.length >> 8, raw.length & 255]);
       const authData = Buffer.concat([sha('localhost'), Buffer.from([0x45]), Buffer.alloc(4), Buffer.alloc(16), len, raw, cose]);
@@ -141,7 +142,7 @@ export function softPasskey(ORIGIN = 'http://localhost:8080') {
         response: { clientDataJSON: b64u(clientDataJSON), attestationObject: b64u(attestationObject), transports: ['internal', 'hybrid'] }
       };
     },
-    assertion(challenge, { origin = ORIGIN }: { origin?: string; [key: string]: any } = {}) {
+    assertion(challenge: string, { origin = ORIGIN }: { origin?: string } = {}) {
       const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin, crossOrigin: false }));
       const c = Buffer.alloc(4); c.writeUInt32BE(++counter);
       const authData = Buffer.concat([sha('localhost'), Buffer.from([0x05]), c]);

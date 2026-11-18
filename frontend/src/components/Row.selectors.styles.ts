@@ -178,13 +178,6 @@ export const selectorStyles = stylex.create({
     paddingBlock: '0',
     gap: '4px',
   },
-  /* A warning under a settings row reads at subtitle size: a sentence, not a row title. */
-  lrowBackupLostLrowT: {
-    fontSize: 'var(--fs-footnote)',
-    lineHeight: '1.3',
-    color: 'var(--label-2)',
-    letterSpacing: '0',
-  },
   /* The Stats exercise name gets its own line so long names cannot run into the title.
      Two columns only — label/value on the left, chevron on the right — so this is for rows
      WITHOUT an icon. `.lrow-i` is not placed here; on a row that has one it would auto-place
@@ -265,7 +258,6 @@ export const selectors = [
   [150, ['.lrow-k', selectorStyles.lrowK]],
   [151, ['.lrow.danger,.lrow.danger .lrow-t', selectorStyles.lrowDangerLrowT]],
   [152, ['.backup-row', selectorStyles.backupRow]],
-  [153, ['.lrow.backup-lost .lrow-t', selectorStyles.lrowBackupLostLrowT]],
   [154, ['.lrow.lrow-stack-value', selectorStyles.lrowLrowStackValue, true]],
   [155, ['.lrow.lrow-stack-value .lrow-m', selectorStyles.lrowLrowStackValueLrowM]],
   [156, ['.lrow.lrow-stack-value .lrow-v', selectorStyles.lrowLrowStackValueLrowV]],

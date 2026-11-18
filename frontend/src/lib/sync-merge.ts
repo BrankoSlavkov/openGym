@@ -58,7 +58,7 @@
  *     time), gym cards, equipment profiles, favourites, notes, bar weights and the stamped
  *     settings maps — of this device's copy and of the server's (resetIdsOf). A copy that has not
  *     seen that reset (an older or no `resetAt`) loses exactly those entries and keeps everything
- *     else, whatever its dates say: a CSV or Apple Health import of old sessions, a device whose
+ *     else, whatever its dates say: old sessions added on that device, a device whose
  *     clock runs behind, an entry with no date at all (sinceReset). Only a reset stamped before
  *     `resetIds` existed falls back to judging by time. The reset copy's settings and plan win
  *     whatever the `_ts`. `resetAt` only ever moves forward: the merge keeps the later one (with
@@ -207,8 +207,7 @@ export function mergeBodyweight(a = [], b = [], mode = 'first') {
   for (const e of [...list(a), ...list(b)]) {
     if (!e || e.d == null) continue
     const cur = byDay.get(e.d)
-    // A weigh-in typed into openGym beats one read from the phone's health hub (`src`, lib/health-read.js)
-    // whichever is newer: the scale's reading is the fallback, never a correction of the user's own.
+    // Two copies of one day: their readings merged (lib/weigh-ins.ts mergeDay).
     if (!cur) byDay.set(e.d, e)
     else {
       const m = mergeDay(cur, e, mode)

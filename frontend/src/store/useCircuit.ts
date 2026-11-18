@@ -111,7 +111,7 @@ function writeEvents(run, events) {
       if (!st) continue
       logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
     }
-    // The station on now is the current exercise, so the watch and the Lock Screen show it.
+    // The station on now is the current exercise, so the screen and the notification show it.
     const now = runStep(run)
     if (now && now.k !== 'prep') {
       const idx = run.stations[now.m]?.idx

@@ -18,7 +18,6 @@ import {
   builtinCsvColumn,
 } from './measurements.ts'
 import { bodyCSV } from './export-csv.ts'
-import { parseBodyweight } from './import-csv.ts'
 
 describe('blood pressure', () => {
   it('is three keys under one switch, in mmHg and bpm, never converted to inches', () => {
@@ -50,7 +49,7 @@ describe('blood pressure', () => {
     expect(bpProblem({ sys: 400, dia: 80 })).toBe('range')
     expect(bpProblem({ pulse: 400 })).toBe('pulse')
   })
-  it('has CSV columns of its own that come back in', () => {
+  it('has CSV columns of its own', () => {
     expect(MEASUREMENT_FIELDS.filter((f) => f.pair).map(builtinCsvColumn)).toEqual([
       'bp_systolic_mmhg',
       'bp_diastolic_mmhg',
@@ -63,8 +62,6 @@ describe('blood pressure', () => {
     }
     const csv = bodyCSV(S)
     expect(csv.split('\n')[0]).toContain('bp_systolic_mmhg')
-    const back = parseBodyweight(csv, 'kg')
-    expect(back.measurements[0].values).toEqual({ bpSys: 120, bpDia: 80, pulse: 60 })
   })
 })
 

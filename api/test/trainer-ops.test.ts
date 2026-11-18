@@ -1,11 +1,10 @@
 // The trainer's whitelisted ops, their inverses (the member's Undo), the projections a trainer
-// reads, and the nutrition hook: the pure parts of the dashboard, without a server.
+// reads: the pure parts of the dashboard, without a server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, type TrainerOp } from '../trainers/ops.ts';
 import { summarize, project, streakWeeks, missedDays, weekOf } from '../trainers/projections.ts';
 import { stampPut } from '../sync-stamps.ts';
-import { nullSource, openNutritionSource, nutritionSourceFrom, cleanDay } from '../sources/nutrition.ts';
 
 const by = { id: 'u_marco', name: 'Marco' };
 const base = () => ({
@@ -147,7 +146,7 @@ test('projections show only the shared categories, without media or notes', () =
     routines: [{ id: 'r1', name: 'Push', ex: [{ id: 'bench', video: 'v' }] }], week: { 1: 'r1' },
     dayNotes: { '2026-11-02': { text: 'sick' } }, dayPhotos: { 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa': { d: '2026-11-01', m: { kind: 'image', hash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', mime: 'image/jpeg' }, _ts: 1 }, ['b'.repeat(64)]: { _ts: 2 } }, measurements: [{ d: '2026-11-01', waist: 80, t: 1 }],
   };
-  const lv = { metrics: 'view', workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', photos: 'off', notes: 'off', nutrition: 'off' };
+  const lv = { metrics: 'view', workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', photos: 'off', notes: 'off' };
   const p = project(S, lv, { today: '2026-11-05' });
   assert.deepEqual(p.shared, ['metrics', 'workouts']);
   assert.equal(p.plans, undefined); assert.equal(p.bodyweight, undefined); assert.equal(p.notes, undefined);
@@ -211,32 +210,4 @@ test('streak weeks follow the freeze rule; missed days skip excused ones', () =>
   const P = { routines: [{ id: 'r', name: 'x', ex: [] }], week: { 2: 'r', 3: 'r' }, workouts: [], dayNotes: { '2026-11-03': { tag: 'sick' } } };
   assert.deepEqual(missedDays(P, '2026-11-05'), ['2026-11-04']);   // Tuesday has a sick note
   assert.deepEqual(missedDays(P, '2026-11-05', 9), ['2026-11-04', '2026-10-28', '2026-10-27']);
-});
-
-test('nutrition: nothing linked by default; the openNutrition adapter asks with the member token only', async () => {
-  assert.equal(nullSource.status('u'), 'not-linked');
-  assert.equal(await nullSource.getSummary('u'), null);
-  assert.equal(nutritionSourceFrom({}), nullSource);
-  assert.equal(nutritionSourceFrom({ NUTRITION_SOURCE: 'opennutrition' }), nullSource);   // no URL, no source
-  const asked = [];
-  const src = openNutritionSource({
-    url: 'https://nutri.test/', tokenFor: uid => (uid === 'u_lea' ? 'tok' : null), now: () => Date.parse('2026-11-05T12:00:00Z'),
-    fetchImpl: async (u, o) => { asked.push([u, o.headers.Authorization]); return { ok: true, json: async () => ({ days: [{ date: '2026-11-04', kcal: 2100.44, protein: 140, secret: 'x' }, { bad: 1 }] }) }; }
-  });
-  assert.equal(src.status('u_tim'), 'not-linked');
-  assert.equal(src.status('u_lea'), 'ok');
-  const s = await src.getSummary('u_lea');
-  assert.deepEqual(s.days, [{ date: '2026-11-04', kcal: 2100.4, protein: 140, carbs: null, fat: null, logged: true }]);
-  await src.getSummary('u_lea');                                                          // cached
-  assert.equal(asked.length, 1);
-  assert.equal(asked[0][0], 'https://nutri.test/api/v1/integration/summary?from=2026-10-23&to=2026-11-05');
-  assert.equal(asked[0][1], 'Bearer tok');
-  assert.equal(cleanDay({ date: 'x' }), null);
-});
-
-test('nutrition: reads openNutrition\'s own summary.v1 names (energy, carbohydrate, targets), a missing value stays missing', () => {
-  assert.deepEqual(
-    cleanDay({ date: '2026-10-05', energy: 2512, protein: 171, carbohydrate: 280, fat: null, complete: true, targets: { energy: 2600, protein: 170 }, proteinMeals: 4 }),
-    { date: '2026-10-05', kcal: 2512, protein: 171, carbs: 280, fat: null, target: { kcal: 2600, protein: 170 }, logged: true, proteinMeals: 4 });
-  assert.equal(cleanDay({ date: '2026-10-05', kcal: null }).kcal, null);
 });

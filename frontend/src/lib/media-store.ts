@@ -5,8 +5,7 @@
  * server (lib/media-sync.js fetchToStore, checked against its sha256 first); it is then shown from
  * here, offline included.
  *
- * Backends: IndexedDB in a browser (media-store-idb.ts), the app's own folder on a phone
- * (media-store-fs.ts), and memory — for the tests, and for display only when IndexedDB is
+ * Backends: IndexedDB in a browser (media-store-idb.ts), and memory — for the tests, and for display only when IndexedDB is
  * blocked (a private window in some browsers). The store says which through `persistent`: the
  * editor refuses new files when nothing here would outlive the tab.
  *

@@ -120,10 +120,10 @@ test('decide: linked, created, refused by group, e-mail rules, invite-only', () 
   assert.equal(decide(db, claims({ sub: 's2', email: 'bo@x.ch', email_verified: undefined }), cfg({ OIDC_EMAIL_LINKING: '1' })).code, 'link-needed');
   assert.equal(decide(db, claims({ sub: 's2', email: 'bo@x.ch' }), cfg({ OIDC_EMAIL_LINKING: '1' })).kind, 'link');
   // An address already used by another linked identity is never moved over.
-  assert.equal(decide({ users: [{ id: 'c', email: 'c@x.ch', oidc: { iss: ISS, sub: 'old' } }] }, claims({ sub: 'new', email: 'c@x.ch' }), cfg({ OIDC_EMAIL_LINKING: '1' })).code, 'link-needed');
+  assert.equal(decide({ users: [{ id: 'c', name: 'C', email: 'c@x.ch', oidc: { iss: ISS, sub: 'old' } }] }, claims({ sub: 'new', email: 'c@x.ch' }), cfg({ OIDC_EMAIL_LINKING: '1' })).code, 'link-needed');
   assert.equal(decide(db, claims({ sub: 's3', email: 'z@x.ch' }), cfg(), { inviteOnly: true }).code, 'invite');
   assert.equal(decide(db, claims({ sub: 's3', email: 'z@x.ch' }), cfg({ OIDC_ALLOWED_GROUPS: 'gym' }), { inviteOnly: true }).kind, 'create');
-  const off = { users: [{ id: 'd', disabled: true, oidc: { iss: ISS, sub: 'dd' } }] };
+  const off = { users: [{ id: 'd', name: 'D', disabled: true, oidc: { iss: ISS, sub: 'dd' } }] };
   assert.equal(decide(off, claims({ sub: 'dd' }), cfg()).code, 'disabled');
 });
 

@@ -329,7 +329,7 @@ describe('web sign-in: nothing syncs while the question is open', () => {
 describe('the sign-in hold: never stuck, and only about what the device had', () => {
   const settle = () => new Promise((r) => setTimeout(r, 20))
 
-  it('a sign-in whose adoption never started (the pairing failed on the way) runs it on the next check', async () => {
+  it('a sign-in whose adoption never started (the sign-in failed on the way) runs it on the next check', async () => {
     signedIn(clone(guest), { user: null })
     useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
     expect(useStore.getState().sync.status).toBe('held')

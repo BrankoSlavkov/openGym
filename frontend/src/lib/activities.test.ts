@@ -6,13 +6,6 @@ import {
   withActivity,
   activityTotals,
   activityStimuli,
-  activityFromHealth,
-  mergeHealthActivities,
-  sportOfName,
-  splitSportWorkouts,
-  mergeImportedActivities,
-  isOwnRecord,
-  hkSportName,
   activityLine,
 } from './activities.ts'
 import { streakInfo } from './streak.ts'
@@ -22,19 +15,19 @@ const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00
 
 describe('activities: the stored entry', () => {
   it('keeps a manually logged walk as Walking when read back', () => {
-    const activities = withActivity({}, 'morning-walk', { d: '2026-11-18', sport: 'walk', min: 30, src: 'manual' })
+    const activities = withActivity({}, 'morning-walk', { d: '2026-11-18', sport: 'walk', min: 30 })
     const [walk] = activitiesOf({ activities })
-    expect(walk).toMatchObject({ sport: 'walk', min: 30, src: 'manual' })
+    expect(walk).toMatchObject({ sport: 'walk', min: 30 })
     expect(activityLine(walk)).toBe('Walking · 30 min')
   })
-  it('reads a clean entry and drops broken ones', () => {
-    expect(readActivity({ d: '2026-11-02', sport: 'run', min: 42.4, km: 8.123, src: 'hc' })).toEqual({
-      d: '2026-11-02',
-      sport: 'run',
-      min: 42,
-      km: 8.12,
-      src: 'hc',
-    })
+  it('reads a clean entry, an old source mark as a plain entry, and drops broken ones', () => {
+    for (const src of ['hc', 'ah', 'import', 'or', 'manual'])
+      expect(readActivity({ d: '2026-11-02', sport: 'run', min: 42.4, km: 8.123, src })).toEqual({
+        d: '2026-11-02',
+        sport: 'run',
+        min: 42,
+        km: 8.12,
+      })
     expect(readActivity({ d: '2026-11-02', sport: 'quidditch', min: 30 }).sport).toBe('other')
     expect(readActivity({ d: '2026-11-02', sport: 'run', min: 0 })).toBe(null)
     expect(readActivity({ d: 'yesterday', sport: 'run', min: 30 })).toBe(null)
@@ -97,97 +90,5 @@ describe('activities: the recovery model', () => {
     const b = fatigueOf([], later, { activities: activityStimuli(S, later) }).calves
     expect(a).toBeGreaterThan(b)
     expect(activityStimuli(S, at('2026-11-01'))).toEqual([])
-  })
-})
-
-describe('activities: from the health store', () => {
-  const now = at('2026-11-03', 12)
-  const rec = {
-    id: 'hc-1',
-    sport: 'run',
-    start: at('2026-11-02', 7),
-    end: at('2026-11-02', 7) + 42 * 60e3,
-    origin: 'com.strava',
-  }
-  it('takes a run from Strava, with its day and minutes', () => {
-    expect(activityFromHealth(rec, {}, 'hc', now)).toMatchObject({ d: '2026-11-02', sport: 'run', min: 42, src: 'hc' })
-  })
-  it("skips openGym's own, strength, gym cardio, walks, short ones and the future", () => {
-    expect(isOwnRecord({ origin: 'ch.duartesantos.opengym' })).toBe(true)
-    expect(isOwnRecord({ origin: 'ch.opengym.app.watchkitapp' })).toBe(true)
-    expect(isOwnRecord({ clientId: 'opengym-w-1' })).toBe(true)
-    expect(activityFromHealth({ ...rec, origin: 'ch.opengym.app' }, {}, 'ah', now)).toBe(null)
-    for (const sport of ['strength', 'gym', 'walk'])
-      expect(activityFromHealth({ ...rec, sport }, {}, 'hc', now)).toBe(null)
-    expect(activityFromHealth({ ...rec, end: rec.start + 3 * 60e3 }, {}, 'hc', now)).toBe(null)
-    expect(activityFromHealth(rec, {}, 'hc', at('2026-11-01'))).toBe(null)
-  })
-  it('skips one that lies over a workout logged here (the treadmill the watch also saved)', () => {
-    const S = { workouts: [{ id: 'w', d: '2026-11-02', start: rec.start - 10 * 60e3, end: rec.end + 5 * 60e3 }] }
-    expect(activityFromHealth(rec, S, 'hc', now)).toBe(null)
-  })
-  it('merges once, and never brings a removed one back', () => {
-    const S = {}
-    expect(mergeHealthActivities(S, [rec], { src: 'hc', now })).toHaveLength(1)
-    expect(mergeHealthActivities(S, [rec], { src: 'hc', now })).toHaveLength(0)
-    const id = Object.keys(S.activities)[0]
-    S.activities = withActivity(S.activities, id, null, now)
-    expect(mergeHealthActivities(S, [rec], { src: 'hc', now })).toHaveLength(0)
-    expect(activitiesOf(S)).toEqual([])
-  })
-})
-
-describe('activities: imports', () => {
-  it('names a sport, and leaves gym cardio alone', () => {
-    expect(sportOfName('Padel with Tom')).toBe('racket')
-    expect(sportOfName('Fußball')).toBe('football')
-    expect(sportOfName('Bouldering')).toBe('climb')
-    expect(sportOfName('Running')).toBe('run')
-    expect(sportOfName('Treadmill run')).toBe(null)
-    expect(sportOfName('Rowing machine')).toBe(null)
-    expect(sportOfName('Bench Press (Barbell)')).toBe(null)
-    expect(hkSportName('HKWorkoutActivityTypeSoccer')).toBe('football')
-    expect(hkSportName('HKWorkoutActivityTypeSomethingNew')).toBe('other')
-  })
-  it('turns a session that was only sport into an activity and keeps a real workout', () => {
-    const nameOf = (e) => ({ c1: 'Padel', c2: 'Bench Press', c3: 'Football' })[e.id] || ''
-    const workouts = [
-      {
-        d: '2026-10-01',
-        start: at('2026-10-01'),
-        name: 'Padel night',
-        entries: [{ id: 'c1', sets: [{ min: 75, done: true }] }],
-      },
-      {
-        d: '2026-10-02',
-        name: 'Push',
-        entries: [
-          { id: 'c2', sets: [{ w: 80, r: 5, done: true }] },
-          { id: 'c1', sets: [{ min: 10, done: true }] },
-        ],
-      },
-      {
-        d: '2026-10-03',
-        name: 'Imported',
-        entries: [
-          {
-            id: 'c3',
-            sets: [
-              { min: 45, done: true },
-              { min: 45, done: true },
-            ],
-          },
-        ],
-      },
-    ]
-    const { workouts: kept, activities } = splitSportWorkouts(workouts, nameOf)
-    expect(kept.map((w) => w.d)).toEqual(['2026-10-02'])
-    expect(activities.map((a) => [a.d, a.sport, a.min, a.title])).toEqual([
-      ['2026-10-01', 'racket', 75, 'Padel night'],
-      ['2026-10-03', 'football', 90, 'Football'],
-    ])
-    const S = {}
-    expect(mergeImportedActivities(S, activities)).toBe(2)
-    expect(mergeImportedActivities(S, activities)).toBe(0)
   })
 })

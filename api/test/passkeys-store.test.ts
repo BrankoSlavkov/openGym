@@ -6,7 +6,7 @@ import {
   addPasskeyRecord, listPasskeys, removePasskeyRecord, passkeyRemovalRefused, renamePasskeyRecord, passkeyName, MAX_PASSKEYS
 } from '../passkeys-store.ts';
 
-const cred = (id, userId = 'u1') => ({
+const cred = (id: string, userId = 'u1') => ({
   id, userId, publicKey: 'pk-' + id, counter: 0, transports: ['internal']
 });
 
@@ -49,7 +49,7 @@ describe('listPasskeys', () => {
     const db: any = { creds: [cred('a', 'u1'), cred('b', 'u2'), { ...cred('c', 'u1'), name: 'Laptop', created: 'x', lastUsed: 'y' }] };
     const list = listPasskeys(db, 'u1');
     assert.deepEqual(list.map(c => c.id), ['a', 'c']);
-    for (const c of list) assert.equal(c.publicKey, undefined);
+    for (const c of list) assert.equal('publicKey' in c, false);
     assert.deepEqual(list[0], { id: 'a', name: null, created: null, lastUsed: null, transports: ['internal'] });
     assert.deepEqual(list[1], { id: 'c', name: 'Laptop', created: 'x', lastUsed: 'y', transports: ['internal'] });
   });
@@ -96,7 +96,7 @@ describe('removePasskeyRecord', () => {
     const r: any = removePasskeyRecord(db, 'u1', 'hello');
     assert.equal(r.ok, true);
     assert.equal(r.row.id, 'hello');
-    assert.deepEqual(db.creds.map(c => c.id), ['phone']);
+    assert.deepEqual(db.creds.map((c: { id: string }) => c.id), ['phone']);
   });
 
   it('refuses to remove the last passkey when nothing else signs the profile in', () => {
@@ -129,7 +129,7 @@ describe('passkeyRemovalRefused', () => {
     assert.deepEqual(passkeyRemovalRefused(db, 'u1', 'other'), { error: 'passkey not found', code: 'not-found' });
     assert.deepEqual(passkeyRemovalRefused(db, 'u2', 'other'), { error: 'this passkey is the only way into this profile', code: 'last-way-in' });
     assert.equal(passkeyRemovalRefused(db, 'u2', 'other', 1), null);
-    assert.equal(passkeyRemovalRefused({}, 'u1', 'hello').code, 'not-found');
+    assert.equal(passkeyRemovalRefused({}, 'u1', 'hello')?.code, 'not-found');
     assert.equal(db.creds.length, 3);
   });
 });

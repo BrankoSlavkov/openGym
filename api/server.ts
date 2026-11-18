@@ -36,10 +36,8 @@ import { effectiveRoutineId } from './queue.ts';
 import { stampPut, highestStamp } from './sync-stamps.ts';
 import { atomicWrite as durableWrite } from './durable.ts';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.ts';
-import { createIntegrations } from './integrations/index.ts';
-import { integrationRoutes } from './integrations/routes.ts';
-import { buildIcs } from './integrations/calendar.ts';
-import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.ts';
+import { buildIcs } from './calendar-feed.ts';
+import { deriveKey, seal as sealText, open as openSealed } from './sealed.ts';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.ts';
 import { createOrgStore } from './trainers/org-store.ts';
@@ -47,7 +45,6 @@ import { trainerRoutes } from './trainers/routes.ts';
 import { dashboardRoutes } from './trainers/dashboard-routes.ts';
 import { createNotify } from './trainers/notify.ts';
 import { OrgError } from './trainers/org-store.ts';
-import { nutritionSourceFrom } from './sources/nutrition.ts';
 import { createPermissions } from './permissions.ts';
 import { createShareLog } from './share-log.ts';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.ts';
@@ -150,9 +147,6 @@ const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* 
 const secretFile = path.join(DATA, 'secret');
 if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
-// Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
-// connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
-const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
 
 const dbFile = path.join(DATA, 'db.json');
 // Every account, passkey and invite. Only a missing file starts empty: an unreadable one (a write
@@ -509,7 +503,6 @@ function writeStateAs(uid, fn, { skipIf = null }: { skipIf?: any; [key: string]:
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
-  try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
 }
 // The write every route that replaces a profile's document ends in: PUT /api/data, and a scoped
@@ -566,9 +559,6 @@ function commitState(uid, cur, state, { overRead = false, stamped = false }: { o
   if (MEDIA_ON) {
     try { MEDIA.noteState(uid, state); } catch (e) { console.error('media noteState', e); }
   }
-  // A finished workout, a record or a weigh-in the profile's integrations asked to hear about:
-  // queued for delivery (integrations/outbox.js), never sent from inside this request.
-  try { integrations.onStateWrite(uid, cur, state); } catch (e) { console.error('integrations onStateWrite', e); }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
 // Missed-workout nudge (nudge.ts): opt-in on top of the reminder, so it needs everything the
@@ -1224,7 +1214,7 @@ function tokenAuth(req, res) {
   const auth = req.headers.authorization || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const found = tok.startsWith(TOKEN_PREFIX) ? findToken(db, tok, uid => db.users.find(u => u.id === uid) || null) : null;
-  // A calendar feed's token reads its feed and nothing else (integrations/calendar.js).
+  // A calendar feed's token reads its feed and nothing else (calendar-feed.ts).
   const row = found && !found.kind ? found : null;
   if (!row) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' });
@@ -1240,7 +1230,7 @@ function tokenAuth(req, res) {
   return { row, user };
 }
 
-/* ---------- the calendar feed (integrations/calendar.js, docs/CALENDAR.md) ---------- */
+/* ---------- the calendar feed (calendar-feed.ts) ---------- */
 // One feed address per profile: a `calendar` token in its path, sealed in its row so Settings can
 // show the address again. A new address ends the old one; "Turn off" ends it.
 const CAL_KEY = (() => { try { return deriveKey(SECRET); } catch { return null; } })();
@@ -1499,8 +1489,6 @@ function removeAccount(u) {
   try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, e.message); }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
   try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
-  // Their integrations: connections, sealed secrets and anything still waiting to be sent.
-  try { integrations.removeUser(u.id); } catch (e) { console.error('integrations: could not remove', u.id, e.message); }
   // Their grants, consents, roles and sharing log; as a trainer their name leaves members' logs.
   try {
     const members = org.removeUser(u.id);
@@ -2258,7 +2246,6 @@ function dataWritable() {
 
 // The trainer feature's routes (docs/TRAINERS.md): roles and consent (trainers/routes.js) and the
 // dashboard on top of it (trainers/dashboard-routes.js), sharing one guard and one sharing log.
-const NUTRITION = nutritionSourceFrom(process.env);
 const trainerNotify = createNotify({ log: shareLog, sendPush: (uid, p) => sendPush(uid, p) });
 const trainerRolesOf = uid => {
   const r = org.rolesOf(uid);
@@ -2268,7 +2255,7 @@ const trainerApi = trainerRoutes({
   json, readBody, readSession, requireAdmin, isAdmin, audit, origin: ORIGIN,
   userById: id => db.users.find(u => u.id === id) || null,
   addressOf: req => limitAddress(req),
-  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
+  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify
 });
 // OIDC (#130): its own burst budget per address, and wrong states, tokens or codes count
 // toward the same address pause the other sign-in routes use.
@@ -2320,8 +2307,8 @@ function readForm(req) {
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
 const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
 const userById = uid => db.users.find(u => u.id === uid) || null;
-// A client metadata document (CIMD) comes from the public internet only: the integrations' outbound
-// rule, so a client_id pointing into the server's own network is never fetched.
+// A client metadata document (CIMD) comes from the public internet only (net-guard.ts
+// outboundLookup), so a client_id pointing into the server's own network is never fetched.
 const CIMD_LOOKUP = outboundLookup();
 // Registering a client and starting a sign-in need no session: a budget per address, so nobody
 // can rewrite db.json in a loop, push a real person's waiting sign-in out of the 1000 kept, or
@@ -2487,9 +2474,6 @@ const routes = {
       ...(readSession(req) ? { coach: coachConfig.publicConfig() } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
-      // Which integrations this server offers (only to a session, like the Coach block). Absent
-      // with INTEGRATIONS unset, which is how the app knows to show the server cards as off.
-      ...(readSession(req) && integrations.publicConfig() ? { integrations: integrations.publicConfig() } : {}),
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
@@ -2743,7 +2727,7 @@ const routes = {
     // container on. What it hands out is an ordinary scoped token, made on the consent screen.
     ...(MCP_ON ? oauthRoutes() : {}),
 
-    // The calendar feed (Settings → Integrations → Calendar feed). Session routes, like the token list.
+    // The calendar feed (Settings → Connections → Calendar feed). Session routes, like the token list.
     'GET /api/calendar': async (req, res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
@@ -3331,18 +3315,13 @@ const routes = {
   // a cycle. Every one of them is inert while the feature is unconfigured.
   ...coachRoutes({ json, readBody, readSession, requireAdmin }),
 
-  /* ---------- integrations ---------- */
-  // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
-  // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
-  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
-
   /* ---------- trainers, gym leads, studios ---------- */
   // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS
   // off the routes answer 404 'trainers-off'.
   ...trainerApi.routes,
   ...dashboardRoutes({
     json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
-    org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
+    org, perms, log: shareLog, budgets, notify: trainerNotify, helpers: trainerApi.helpers,
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
   }),
@@ -3372,7 +3351,6 @@ coachJobs.setProposalHook((uid, pending) => {
     tag: 'coach-proposal', url: '#/coach'
   });
 });
-integrations.start();
 startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
 startWarmup();
 

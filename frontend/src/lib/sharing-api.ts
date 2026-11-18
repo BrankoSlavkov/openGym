@@ -65,7 +65,6 @@ export const categoryLabel = (id: string): string => {
     measurements: 'Body measurements',
     photos: 'Progress photos',
     notes: 'Notes',
-    nutrition: 'Nutrition',
   }
   return labels[id] || id
 }

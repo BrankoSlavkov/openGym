@@ -138,8 +138,8 @@ export function streakWalk(S: StreakState | null | undefined, today: string, { l
       if (k <= cur) trained.add(k);
     }
   }
-  // Activities (frontend/src/lib/activities.ts: a run, a football match, read from the health store
-  // or an import) count the same way, only when the profile opted in (S.activityStreak).
+  // Activities (frontend/src/lib/activities.ts: a run, a football match, logged by hand) count
+  // the same way, only when the profile opted in (S.activityStreak).
   if (S?.activityStreak === true && S.activities && typeof S.activities === 'object') {
     for (const a of Object.values(S.activities)) {
       if (!a || typeof a !== 'object' || !('d' in a) || !isISO(a.d) || !('min' in a) || !(Number(a.min) >= 1)) continue;

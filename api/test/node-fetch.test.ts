@@ -8,7 +8,7 @@ import http from 'node:http';
 
 const { fetchFor, budgetFor } = await import('../coach/node-fetch.ts');
 
-function slowServer(delayMs) {
+function slowServer(delayMs: number) {
   const server = http.createServer((req, res) => setTimeout(() => { res.setHeader('content-type', 'application/json'); res.end('{"ok":true}'); }, delayMs));
   return new Promise<{ url: string; close: () => void }>(r => server.listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/`, close: () => server.close() })));
 }

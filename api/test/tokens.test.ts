@@ -25,7 +25,7 @@ test('a token is shown once and stored only as its SHA-256', () => {
   assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' });
   const listed = listTokens(db, user());
   assert.equal(listed.length, 1);
-  assert.equal(listed[0].h, undefined, 'the list carries no hash');
+  assert.equal('h' in listed[0], false, 'the list carries no hash');
 });
 
 test('scopes are capped and a token that sees nothing is refused', () => {
@@ -79,7 +79,7 @@ test('the compare is constant time: crypto.timingSafeEqual over digests, never =
 });
 
 test('touchToken saves at most once a minute', () => {
-  const row = { used: null };
+  const row = { used: null } as unknown as Parameters<typeof touchToken>[0];
   assert.equal(touchToken(row, 1000), true);
   assert.equal(touchToken(row, 30000), false);
   assert.equal(touchToken(row, 70000), true);
@@ -126,7 +126,7 @@ test('mergeScoped: writes what it may, ignores what it read back unchanged, refu
   const sent: any = scopedState(S, scopes);
   sent.workouts = [...sent.workouts, { id: 'w2', d: '2026-11-03', entries: [] }];
   const { next, touched } = mergeScoped(S, sent, scopes);
-  assert.equal(next.workouts.length, 2);
+  assert.equal((next.workouts as unknown[]).length, 2);
   assert.deepEqual(touched, ['workouts']);
   assert.deepEqual(next.dayPhotos, S.dayPhotos, 'what the token never saw stays as stored');
   assert.deepEqual(next.coach, S.coach);

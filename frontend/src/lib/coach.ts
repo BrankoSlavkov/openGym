@@ -49,7 +49,7 @@ export const emptyCoach = () => ({
   snapshots: [],
   // The conversation as the user saw it (views/CoachChat.jsx): their messages, and what the
   // Coach did with them. Short, synced, and trimmed with the log — the proposal itself lives
-  // server-side (or in the phone's device file) until it is applied or dismissed.
+  // server-side until it is applied or dismissed.
   chat: [],
   // How long the last few jobs took, so the typing bubble can say "usually about 2 minutes".
   timings: [],

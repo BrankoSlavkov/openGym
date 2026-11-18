@@ -118,6 +118,28 @@ describe('a programme', () => {
     mocks.params = { id: 'P' }
   }
 
+  it('edits and clears the goal on the selected programme', () => {
+    seed()
+    mocks.S.programmes.P.goal = 'Reach 97 kg'
+    void render(<ProgrammeEdit />)
+    const field = host.querySelector('textarea[aria-label="Goal"]')
+    expect(field.value).toBe('Reach 97 kg')
+    expect(button('Save goal').disabled).toBe(true)
+    const typeGoal = (value) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(field, value)
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    void typeGoal('  Reach 97 kg and improve stamina  ')
+    void click(button('Save goal'))
+    expect(mocks.S.programmes.P.goal).toBe('Reach 97 kg and improve stamina')
+    void render(<ProgrammeEdit />)
+    void typeGoal('')
+    void click(button('Save goal'))
+    expect(mocks.S.programmes.P.goal).toBeUndefined()
+    expect(mocks.S.programmes.P.weeks).toEqual([{ rpe: 7 }, {}])
+  })
+
   it('starts after a confirm, shows where it stands, and ends with the plan back', () => {
     seed()
     void render(<ProgrammeEdit />)

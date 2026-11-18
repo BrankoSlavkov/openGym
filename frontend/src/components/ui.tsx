@@ -96,7 +96,7 @@ export function NumberField(props: NumberFieldProps) {
   } = props
   const [draft, setDraft] = useState<string | null>(null)
   const committed = useRef<number | null>(null)
-  // Focus selects the number so typing replaces it. In WebKit (Safari, the iOS app) the release
+  // Focus selects the number so typing replaces it. In WebKit (Safari) the release
   // of the tap that focused the field then moves the caret to the finger and drops that
   // selection: 65 typed over 62.5 read 6265.5. The first mouseup after focus keeps its default
   // off; a later tap on the focused field still places the caret to edit one digit.

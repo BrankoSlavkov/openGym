@@ -54,8 +54,6 @@ export default class ErrorBoundary extends Component<PropsWithChildren, { failed
               variant="danger"
               icon="trash"
               onClick={() => {
-                // The watch hears it was discarded, not finished (#776).
-
                 useStore.getState().update((s: { active: unknown }) => {
                   s.active = null
                 })

@@ -532,35 +532,6 @@ function activitiesHTML(R, unit) {
   return `<div class="cards">${cards.join('')}</div><div class="note-line">${esc(by.join('   '))}</div>`
 }
 
-// What you ate over the range, from openNutrition (lib/sister-nutrition.js nutritionSummary).
-function nutritionHTML(R) {
-  const N = R.nutrition
-  const sub = (s) => (s ? `<div class="c-s">${esc(s)}</div>` : '')
-  const cards = [
-    card(
-      'Energy a day',
-      N.kcal != null ? `${esc(fmtNum(N.kcal))}<small>kcal</small>` : '–',
-      sub(N.kcalTarget ? `Target ${fmtNum(N.kcalTarget) + ' kcal'}` : ''),
-    ),
-    card(
-      'Protein a day',
-      N.protein != null ? `${esc(fmtNum(N.protein))}<small>g</small>` : '–',
-      sub(N.proteinTarget ? `Target ${fmtNum(N.proteinTarget) + ' g'}` : ''),
-    ),
-    ...(N.proteinMeals != null ? [card('Protein meals a day', esc(fmtNum(N.proteinMeals)))] : []),
-    card(
-      'Days logged',
-      esc(N.of ? `${fmtNum(N.days)} / ${fmtNum(N.of)}` : fmtNum(N.days)),
-      sub(N.proteinHit != null ? `Protein target hit on ${`${fmtNum(N.proteinHit)}/${fmtNum(N.proteinDays)}`}` : ''),
-    ),
-  ]
-  const notes = [
-    'From openNutrition. Averages count only the days you logged.',
-    N.partial ? 'Some days had foods without numbers, so their totals are a little low.' : '',
-  ].filter(Boolean)
-  return `<div class="cards">${cards.join('')}</div><div class="note-line">${esc(notes.join(' '))}</div>`
-}
-
 function musclesHTML(R, m) {
   const list = R.muscles.worked
   if (!list.length)
@@ -662,14 +633,11 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
  * calendar, muscles, estimated 1RM of the top lifts, body weight), and the lists (new bests,
  * every workout with its sets).
  */
-export function reportPrintHTML(
-  S,
-  { range = '4w', from, to, owner = '', probe = false, today, nutrition = null } = {},
-) {
+export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe = false, today } = {}) {
   const m = probeMarks(probe)
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
-  const R = reportData(S, { range, from, to, today, nutrition })
+  const R = reportData(S, { range, from, to, today })
   const r = R.range
   // A section: its heading travels with its first block, which stays whole on a page.
   const section = (id, title, html) =>
@@ -714,9 +682,8 @@ export function reportPrintHTML(
       ),
     )
   }
-  // Beyond the gym (gm-hooks): runs and matches, and what openNutrition says you ate.
+  // Beyond the gym: runs and matches.
   if (R.activities?.n) parts.push(section('sport', 'Runs, rides and matches', activitiesHTML(R, unit)))
-  if (R.nutrition) parts.push(section('food', 'Nutrition', nutritionHTML(R)))
   // A long list may run over a page: its rows never split and its header row repeats. The heading
   // stays with the first rows (break-after: avoid, and the probe checks it).
   if (R.prs.length) parts.push(`<div class="panel list">${prsHTML(R, unit, m)}</div>`)

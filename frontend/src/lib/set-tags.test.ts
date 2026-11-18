@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { SET_TAGS, setTagOf, withSetTag, setTagCell } from './set-tags.ts'
 import { workoutRows, WORKOUT_COLUMNS } from './export-csv.ts'
 
-// TestFlight 11-08: "be able to colour code each exercise set".
+// beta 11-08: "be able to colour code each exercise set".
 describe('a colour tag on a set', () => {
   it('every tag has a shape too, never colour alone, each one different', () => {
     expect(new Set(SET_TAGS.map((x) => x.shape)).size).toBe(SET_TAGS.length)

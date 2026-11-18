@@ -11,7 +11,7 @@
 // hold the ACTIVE gym's inventory: a working copy, mirrored both ways. That is the chosen path, for
 // three reasons:
 //   - every reader (set-row plate lines, rowLoad, dumbbell steps, warm-up ramps, progression and
-//     %1RM rounding, drops, the watch's steps, the Coach's "owns no dumbbells") already reads them
+//     %1RM rounding, drops, the Coach's "owns no dumbbells") already reads them
 //     from S and keeps doing so, so switching the gym switches all of it without touching them;
 //   - an older app (1.4.3 and before) reads and edits those same fields and keeps working on the
 //     gym that is active, while the other gyms' copies sit in profile fields it never touches

@@ -6,6 +6,18 @@ tempData();
 const payload = await import('../coach/core/payload.ts');
 const { handleFor, HANDLE_LENGTH } = await import('../coach/handle.ts');
 
+test('the running programme goal reaches the Coach even when there are newer saved programmes', () => {
+  const programmes = Object.fromEntries(Array.from({ length: 8 }, (_, at) => [
+    `p${at}`, { id: `p${at}`, at, goal: at ? undefined : '  Reach 97 kg and improve stamina  ' }
+  ]));
+  const p = payload.build({
+    ...sampleState(), programmes, programme: { id: 'p0', startedOn: '2026-11-16' }
+  }, { handle: handleFor('u1'), kind: 'review' });
+  assert.equal(p.plan.programmes?.[0]?.id, 'p0');
+  assert.equal(p.plan.programmes?.[0]?.goal, 'Reach 97 kg and improve stamina');
+  assert.ok(!('goal' in p.plan.programmes![1]));
+});
+
 test('the server handle is stable per uid, distinct across uids, and never the uid', () => {
   assert.equal(handleFor('uid-a'), handleFor('uid-a'));
   assert.notEqual(handleFor('uid-a'), handleFor('uid-b'));

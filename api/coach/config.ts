@@ -29,6 +29,31 @@ import path from 'node:path';
 import { HTTP_PROVIDERS, baseUrlFor } from './core/providers.ts';
 import { on as chatgptPlanOn } from './chatgpt-plan.ts';
 import { MAX_OUTPUT_TOKENS } from './core/adapters/http.ts';
+import { isRecord } from '../narrow.ts';
+
+/** One provider's row: what it is called and where its credential goes in a job's environment. */
+export type ProviderMeta = {
+  label: string; runtime: string; apiKeyEnv: string | null; oauthEnv: string | null;
+  setupToken?: boolean; credentialHomeEnv?: string; signIn?: string; defaultModel?: string | null;
+  keyOptional?: boolean; web?: boolean; http?: boolean; defaultBase?: string | null; keyPlaceholder?: string;
+  keyUrl?: string; keyPattern?: RegExp; baseUrl?: boolean; deviceLogin?: boolean;
+};
+/** A stored credential: who it is, and the secret itself encrypted in `data`. */
+export type AuthRecord = { type?: string | null; account?: string | null; data?: string; connectedAt?: unknown; [key: string]: unknown };
+/** A decrypted credential (the JSON object encrypt() was given). */
+export type Credential = Record<string, unknown> & { token?: unknown };
+export type JobLogEntry = { outcome?: string; [key: string]: unknown };
+export type CoachConfig = {
+  enabled: boolean; provider: string; authMode: string;
+  auth: Record<string, AuthRecord>; models: Record<string, string>;
+  providerOptions: Record<string, Record<string, unknown>>; boundUid: Record<string, string>;
+  caps: { perProfileDaily: number; instanceDaily: number }; daily: { date: string; count: number } | null;
+  community: boolean; web: boolean; maxMessageLen: number; maxOutputTokens: number; log: JobLogEntry[];
+  routinesUrl?: unknown;
+  [key: string]: unknown;
+};
+/** What credentialFor resolves. */
+export type Resolved = { ok: boolean; auth?: Credential | null; type?: string | null; account?: string | null; mode?: string; reason?: string; message?: string };
 
 const DATA = process.env.DATA_DIR || '/data';
 const FILE = path.join(DATA, 'coach.json');
@@ -49,7 +74,7 @@ export const COACH_DISABLED = /^(1|true|yes|on)$/i.test(process.env.COACH_DISABL
 // file plus a row here — nothing else in the codebase branches on provider identity. The real
 // providers arrive with their adapters; this PR ships only the in-repo fixture, so an instance
 // can be exercised end to end without an AI account.
-export const PROVIDERS = {
+export const PROVIDERS: Record<string, ProviderMeta> = {
   fixture: { label: 'Fixture (testing)', runtime: 'Fixture', apiKeyEnv: null, oauthEnv: null },
   // `apiKeyEnv` / `oauthEnv` name the variable jobEnv injects the credential as; the runtime
   // reads it from its environment and from nothing else, which is what makes the sanitised env
@@ -67,7 +92,7 @@ export const PROVIDERS = {
     apiKeyEnv: 'CODEX_API_KEY', oauthEnv: null, credentialHomeEnv: 'CODEX_HOME'
   },
   // The plain-HTTPS providers — Anthropic, OpenAI, Gemini and any OpenAI-compatible endpoint.
-  // Described once in core/providers.ts so the phone's picker and this table cannot disagree.
+  // Described once in core/providers.ts so the app's picker and this table cannot disagree.
   // They spawn nothing and need no runtime in the image: the default api image runs them.
   ...HTTP_PROVIDERS,
   // A ChatGPT Plus or Pro plan through Sign in with ChatGPT (chatgpt-plan.js), a preview behind
@@ -78,7 +103,7 @@ export const PROVIDERS = {
   } : {})
 };
 
-const DEFAULTS = {
+const DEFAULTS: CoachConfig = {
   enabled: false,
   provider: 'fixture',
   authMode: 'instance',                              // 'instance' | 'profile'
@@ -115,12 +140,12 @@ export const MAX_MESSAGE_LEN_CEILING = 4000;
 export const MAX_OUTPUT_TOKENS_FLOOR = 1024;
 export const MAX_OUTPUT_TOKENS_CEILING = 65536;
 const PER_PROVIDER = ['auth', 'models', 'providerOptions', 'boundUid'];
-const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const isPlainObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const LOG_MAX = 100;
 
 /* ---------- at-rest encryption ---------- */
 
-let keyCache = null;
+let keyCache: Buffer | null = null;
 function key() {
   if (keyCache) return keyCache;
   // Read the secret lazily: server.js creates it at boot, and this module may be imported first.
@@ -128,42 +153,45 @@ function key() {
   keyCache = Buffer.from(crypto.hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.alloc(0), Buffer.from('opengym-coach-v1'), 32));
   return keyCache;
 }
-export function encrypt(obj) {
+export function encrypt(obj: unknown) {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
   const enc = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), enc]).toString('base64');
 }
-export function decrypt(blob) {
+export function decrypt(blob: unknown): Credential | null {
   try {
     const buf = Buffer.from(String(blob || ''), 'base64');
     const d = crypto.createDecipheriv('aes-256-gcm', key(), buf.subarray(0, 12));
     d.setAuthTag(buf.subarray(12, 28));
-    return JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'));
+    const v: unknown = JSON.parse(Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8'));
+    // Fork: only an object was ever encrypted here; anything else reads as no credential.
+    return isRecord(v) ? v : null;
   } catch { return null; }   // wrong key (restored ./data without the secret), or tampered file
 }
 
 /* ---------- load / save ---------- */
 
-let cache = null;
-function atomicWrite(file, content, mode) {
+let cache: CoachConfig | null = null;
+function atomicWrite(file: string, content: string, mode?: number) {
   const tmp = file + '.tmp';
   fs.writeFileSync(tmp, content, mode ? { mode } : undefined);
   fs.renameSync(tmp, file);
 }
-export function load() {
+export function load(): CoachConfig {
   if (cache) return cache;
-  let stored: Record<string, any> = {};
-  try { stored = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { /* absent = feature off */ }
-  cache = { ...DEFAULTS, ...stored, caps: { ...DEFAULTS.caps, ...(stored.caps || {}) } };
+  let stored: Record<string, unknown> = {};
+  try { const v: unknown = JSON.parse(fs.readFileSync(FILE, 'utf8')); if (isRecord(v)) stored = v; } catch { /* absent = feature off */ }
+  // Fork: our own file, read as written over the defaults (the trust boundary).
+  cache = { ...DEFAULTS, ...stored, caps: { ...DEFAULTS.caps, ...(isRecord(stored.caps) ? stored.caps : {}) } } as CoachConfig;
 
   // Until v1.2.11 this file held ONE credential, ONE model and ONE binding — for whichever
   // provider was selected at the time. Lift each onto that provider. One-way on purpose: a
   // downgrade will not read the maps back, which costs the owner one paste of the key.
-  const legacy = PROVIDERS[stored.provider] ? stored.provider : null;
-  if (stored.auth && stored.auth.data) cache.auth = legacy ? { [legacy]: stored.auth } : {};
+  const legacy = typeof stored.provider === 'string' && PROVIDERS[stored.provider] ? stored.provider : null;
+  if (isRecord(stored.auth) && stored.auth.data) cache.auth = legacy ? { [legacy]: stored.auth } : {};
   if (typeof stored.model === 'string' && stored.model) {
-    cache.models = { ...(legacy ? { [legacy]: stored.model } : {}), ...(isPlainObj(stored.models) ? stored.models : {}) };
+    cache.models = { ...(legacy ? { [legacy]: stored.model } : {}), ...(isPlainObj(stored.models) ? stored.models as Record<string, string> : {}) };
   }
   if (typeof stored.boundUid === 'string') cache.boundUid = legacy ? { [legacy]: stored.boundUid } : {};
   delete cache.model;
@@ -172,7 +200,7 @@ export function load() {
   // hand-edited file might smuggle in as a key.
   for (const k of PER_PROVIDER) {
     const src = isPlainObj(cache[k]) ? cache[k] : {};
-    const clean = {};
+    const clean: Record<string, unknown> = {};
     for (const p of Object.keys(src)) if (Object.prototype.hasOwnProperty.call(PROVIDERS, p)) clean[p] = src[p];
     cache[k] = clean;
   }
@@ -181,8 +209,8 @@ export function load() {
   if (cache.authMode !== 'profile') cache.authMode = 'instance';
   return cache;
 }
-export function save(patch) {
-  const next = { ...load(), ...patch };
+export function save(patch: Partial<CoachConfig>) {
+  const next: CoachConfig = { ...load(), ...patch };
   cache = next;
   atomicWrite(FILE, JSON.stringify(next, null, 2), 0o600);
   return next;
@@ -192,11 +220,11 @@ export function reset() { cache = null; keyCache = null; }
 
 /* ---------- what one provider owns ----------
    The only way the rest of the code reads the per-provider maps, so the shape stays here. */
-export const authFor = (cfg = load(), p = cfg.provider) => (cfg.auth && cfg.auth[p]) || null;
-export const modelFor = (cfg = load(), p = cfg.provider) => (cfg.models && cfg.models[p]) || (PROVIDERS[p] && PROVIDERS[p].defaultModel) || null;
-export const optionsFor = (cfg = load(), p = cfg.provider) => (cfg.providerOptions && cfg.providerOptions[p]) || {};
-export const boundUidFor = (cfg = load(), p = cfg.provider) => (cfg.boundUid && cfg.boundUid[p]) || null;
-export function saveAuth(provider, auth) {
+export const authFor = (cfg: CoachConfig = load(), p: string = cfg.provider): AuthRecord | null => (cfg.auth && cfg.auth[p]) || null;
+export const modelFor = (cfg: CoachConfig = load(), p: string = cfg.provider): string | null => (cfg.models && cfg.models[p]) || (PROVIDERS[p] && PROVIDERS[p].defaultModel) || null;
+export const optionsFor = (cfg: CoachConfig = load(), p: string = cfg.provider): Record<string, unknown> => (cfg.providerOptions && cfg.providerOptions[p]) || {};
+export const boundUidFor = (cfg: CoachConfig = load(), p: string = cfg.provider): string | null => (cfg.boundUid && cfg.boundUid[p]) || null;
+export function saveAuth(provider: string, auth: AuthRecord | null) {
   const cfg = load();
   const next = { ...cfg.auth };
   if (auth) next[provider] = auth; else delete next[provider];
@@ -204,12 +232,12 @@ export function saveAuth(provider, auth) {
   const bound = { ...cfg.boundUid }; delete bound[provider];
   return save({ auth: next, boundUid: bound });
 }
-export function saveModel(provider, model) {
+export function saveModel(provider: string, model: string | null | undefined) {
   const next = { ...load().models };
   if (model) next[provider] = model; else delete next[provider];
   return save({ models: next });
 }
-export function saveOptions(provider, patch) {
+export function saveOptions(provider: string, patch: Record<string, unknown>) {
   const all = { ...load().providerOptions };
   all[provider] = { ...(all[provider] || {}), ...patch };
   return save({ providerOptions: all });
@@ -220,19 +248,19 @@ export function saveOptions(provider, patch) {
 /* Deliberately its own file rather than a field on state-<uid>.json. Profile state syncs across
    devices and travels in the user's JSON export; a credential that rides along in a backup is
    the same class of mistake as a token inside the directory the README tells you to archive. */
-const uidSafe = uid => /^[A-Za-z0-9_-]{1,64}$/.test(String(uid || ''));
-export function profileAuthFile(uid) {
+const uidSafe = (uid: unknown) => /^[A-Za-z0-9_-]{1,64}$/.test(String(uid || ''));
+export function profileAuthFile(uid: string) {
   if (!uidSafe(uid)) throw new Error('bad profile id');
   return path.join(DATA, `coach-auth-${uid}.json`);
 }
-export function loadProfileAuth(uid) {
-  try { return JSON.parse(fs.readFileSync(profileAuthFile(uid), 'utf8')); } catch { return null; }
+export function loadProfileAuth(uid: string): AuthRecord | null {
+  try { const v: unknown = JSON.parse(fs.readFileSync(profileAuthFile(uid), 'utf8')); return isRecord(v) ? v : null; } catch { return null; }
 }
-export function saveProfileAuth(uid, auth) {
+export function saveProfileAuth(uid: string, auth: AuthRecord) {
   atomicWrite(profileAuthFile(uid), JSON.stringify(auth, null, 2), 0o600);
   return auth;
 }
-export function clearProfileAuth(uid) {
+export function clearProfileAuth(uid: string) {
   try { fs.unlinkSync(profileAuthFile(uid)); return true; } catch { return false; }
 }
 
@@ -249,14 +277,14 @@ export const SHARED_ACCOUNT_REFUSAL =
  * Refusals are terminal by design (Duarte, PR-1 constraints): no job is enqueued, rather than a
  * job that runs on somebody else's subscription behind a dismissible warning.
  */
-export function credentialFor(uid) {
+export function credentialFor(uid: string): Resolved {
   const cfg = load();
   if (cfg.provider === 'fixture') return { ok: true, auth: null, mode: cfg.authMode };
 
   if (cfg.authMode === 'profile') {
     const rec = loadProfileAuth(uid);
     const auth = rec && rec.data ? decrypt(rec.data) : null;
-    if (!auth || !auth.token) return { ok: false, reason: 'no-credential', mode: 'profile' };
+    if (!rec || !auth || !auth.token) return { ok: false, reason: 'no-credential', mode: 'profile' };
     return { ok: true, auth, type: rec.type, account: rec.account || null, mode: 'profile' };
   }
 
@@ -267,7 +295,7 @@ export function credentialFor(uid) {
   }
   const rec = authFor(cfg);
   const auth = rec && rec.data ? decrypt(rec.data) : null;
-  if (!auth || !auth.token) {
+  if (!rec || !auth || !auth.token) {
     // An endpoint that takes no key (a model on the LAN) is connected without one. Only when
     // nothing was ever filed — a filed key that fails to decrypt is still a failure.
     if (providerMeta(cfg).keyOptional && !rec) return { ok: true, auth: null, type: null, account: null, mode: 'instance' };
@@ -283,11 +311,11 @@ export function credentialFor(uid) {
    the provider terms forbid. An API key is what an admin pastes so their household can use the
    Coach; binding it to whoever happened to click first would just look broken, and the daily
    caps are what bound its spend. */
-export const isPersonalCredential = type => type === 'cli-token' || type === 'oauth';
+export const isPersonalCredential = (type: unknown) => type === 'cli-token' || type === 'oauth';
 
 /** First profile to actually spend the instance credential binds it — a personal credential
  *  only; an API key is shared by every profile on the instance. */
-export function bindInstanceCredential(uid) {
+export function bindInstanceCredential(uid: string) {
   const cfg = load();
   const rec = authFor(cfg);
   if (cfg.authMode === 'instance' && !boundUidFor(cfg) && cfg.provider !== 'fixture' && rec && isPersonalCredential(rec.type)) {
@@ -296,7 +324,7 @@ export function bindInstanceCredential(uid) {
 }
 
 /** Whose account a profile is about to spend — rendered in the UI, never a secret. */
-export function accountFor(uid) {
+export function accountFor(uid: string) {
   const cfg = load();
   const c = credentialFor(uid);
   return {
@@ -312,7 +340,7 @@ export function accountFor(uid) {
 
 /* ---------- derived state ---------- */
 
-export const providerMeta = cfg => PROVIDERS[(cfg || load()).provider] || PROVIDERS.fixture;
+export const providerMeta = (cfg?: CoachConfig | null): ProviderMeta => PROVIDERS[(cfg || load()).provider] || PROVIDERS.fixture;
 
 /** Is the feature switched on at all (before asking whether it can reach a model)? */
 export function isEnabled() {
@@ -346,15 +374,15 @@ export function publicConfig() {
  * anything else this server happens to hold. The credential is passed in already resolved, so
  * this function never decides whose account is being spent.
  */
-export function jobEnv(jobDir, resolved): Record<string, string | undefined> {
+export function jobEnv(jobDir: string, resolved: Resolved | null | undefined): Record<string, string | undefined> {
   const cfg = load();
   const meta = providerMeta(cfg);
-  const env = { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: jobDir, TMPDIR: jobDir };
+  const env: Record<string, string | undefined> = { PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: jobDir, TMPDIR: jobDir };
   const auth = resolved && resolved.auth;
   if (auth && auth.token) {
     const name = (resolved.type === 'cli-token' || resolved.type === 'oauth') ? meta.oauthEnv
       : resolved.type === 'apikey' ? meta.apiKeyEnv : null;
-    if (name) env[name] = auth.token;
+    if (name) env[name] = String(auth.token);
   }
   // A provider whose runtime keeps its own credential cache needs a home that survives the job,
   // because HOME is a temp dir that dies with it. It is deliberately NOT under ./data — see
@@ -365,7 +393,7 @@ export function jobEnv(jobDir, resolved): Record<string, string | undefined> {
 
 /* ---------- instance-level job log (counts and outcomes only, never contents — FR-12/42) ---------- */
 
-export function logJob(entry) {
+export function logJob(entry: JobLogEntry) {
   const cfg = load();
   const log = [...(cfg.log || []), entry].slice(-LOG_MAX);
   save({ log });

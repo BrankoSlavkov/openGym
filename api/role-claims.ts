@@ -11,8 +11,10 @@
 const ROLES = new Set(['access', 'admin', 'trainer', 'lead', 'member']);
 const GYM_ROLES = new Set(['lead', 'trainer', 'member']);
 
-export function parseRoleMap(spec) {
-  const rules = [];
+export type RoleRule = { role: string; gymId: string | null; group: string };
+export type ClaimRoles = { access: boolean; admin: boolean; freeTrainer: boolean; staff: { gymId: string; role: string }[]; memberOf: string[] };
+export function parseRoleMap(spec: unknown): RoleRule[] {
+  const rules: RoleRule[] = [];
   for (const part of String(spec || '').split(',')) {
     const m = /^\s*([a-z]+)(?:@([A-Za-z0-9_-]{1,40}))?\s*=\s*(\S.*?)\s*$/.exec(part);
     if (!m) continue;
@@ -24,9 +26,9 @@ export function parseRoleMap(spec) {
 }
 
 /** `groups` as the claim gave them (an array, or one string). */
-export function rolesFromGroups(groups, rules) {
+export function rolesFromGroups(groups: unknown, rules: RoleRule[]): ClaimRoles {
   const have = new Set((Array.isArray(groups) ? groups : typeof groups === 'string' ? [groups] : []).map(String));
-  const out = { access: false, admin: false, freeTrainer: false, staff: [], memberOf: [] };
+  const out: ClaimRoles = { access: false, admin: false, freeTrainer: false, staff: [], memberOf: [] };
   for (const r of rules) {
     if (!have.has(r.group)) continue;
     out.access = true;
@@ -34,7 +36,7 @@ export function rolesFromGroups(groups, rules) {
       if (r.role === 'admin') out.admin = true;
       if (r.role === 'trainer') out.freeTrainer = true;
     } else if (r.role === 'member') { if (!out.memberOf.includes(r.gymId)) out.memberOf.push(r.gymId); }
-    else if (!out.staff.some(s => s.gymId === r.gymId && s.role === r.role)) out.staff.push({ gymId: r.gymId, role: r.role });
+    else { const gymId = r.gymId; if (!out.staff.some(s => s.gymId === gymId && s.role === r.role)) out.staff.push({ gymId, role: r.role }); }
   }
   return out;
 }

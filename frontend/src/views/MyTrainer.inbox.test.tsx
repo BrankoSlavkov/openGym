@@ -55,14 +55,12 @@ const scopes = {
   measurements: 'off',
   photos: 'off',
   notes: 'off',
-  nutrition: 'off',
 }
 const sharing = {
   leadMode: 'row',
   consent,
   gyms: [],
   leadOnly: [],
-  nutrition: 'not-linked',
   connections: [
     {
       id: 'gr1',

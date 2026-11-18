@@ -13,7 +13,7 @@ export interface ReviewClock { date: string; hhmm: string; weekday: number }
 export interface ReviewHistoryEntry {
   kind?: string
   outcome?: string
-  errorClass?: string
+  errorClass?: string | null
   at?: number | string
   trigger?: string
 }

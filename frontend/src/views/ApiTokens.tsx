@@ -25,7 +25,7 @@ import { categoryLabel, levelLabel } from '../lib/sharing-api.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx'
 
-/* Settings → Integrations → API tokens (docs/API_TOKENS.md): a token per program (an AI assistant
+/* Settings → Connections → API tokens (docs/API_TOKENS.md): a token per program (an AI assistant
    over MCP, a planner, a script), each seeing and changing only what is ticked, revoked here. The
    server keeps only a hash, so a new token is shown once. */
 

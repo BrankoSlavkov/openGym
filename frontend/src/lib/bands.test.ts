@@ -123,7 +123,7 @@ describe('the CSV column', () => {
   })
 })
 
-describe('a band by level (TestFlight 11-08)', () => {
+describe('a band by level (beta 11-08)', () => {
   it('keeps a level beside the colour, trimmed, and drops one that only repeats the name', () => {
     expect(cleanBand({ id: 'b1', name: 'Red', color: '#eb5757', level: '  Heavy ' })).toMatchObject({ level: 'Heavy' })
     expect(cleanBand({ id: 'b2', name: 'Level 3', color: '#8d8d8d', level: 'level 3' }).level).toBeUndefined()

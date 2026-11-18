@@ -3,7 +3,7 @@
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { isoOf, weekKey } from './format.ts'
-import { addWeighIn, dailyValue, readingsOf, readingAt, timeOf } from './weigh-ins.ts'
+import { dailyValue, readingsOf, readingAt } from './weigh-ins.ts'
 
 /**
  * The weigh-ins grouped into weeks, newest week first. Each week carries its mean, how many
@@ -98,17 +98,6 @@ export function weighInAt(b) {
   }
   const t = Number(b?.t)
   return t > 0 && isoOf(new Date(t)) === b.d ? t : new Date(b.d + 'T12:00:00').getTime()
-}
-
-/**
- * A weigh-in logged into the profile's list, the way the check-in before a workout does it: on the
- * day and at the time it was made, beside that day's others (#859), sorted. Used for the Apple
- * Watch's weigh-in (lib/watch-sync.js). `at` is when it was made (ms).
- */
-export function logWeighIn(s, w, at = Date.now()) {
-  const n = Math.round(Number(w) * 10) / 10
-  if (!(n > 0)) return false
-  return !!addWeighIn(s, { d: isoOf(new Date(at)), at: timeOf(at), w: n, t: at })
 }
 
 // ---- Weekly rate (#759) ----------------------------------------------------------------------

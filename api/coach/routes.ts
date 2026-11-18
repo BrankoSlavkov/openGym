@@ -14,10 +14,13 @@ import { PROVIDER as CHATGPT } from './adapters/chatgpt.ts';
 import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.ts';
 import { DATA_CATEGORIES } from './core/payload.ts';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.ts';
+import { asRecord, errMessage, isRecord } from '../narrow.ts';
+import type { JsonFn, ReadBodyFn, ReadSessionFn, Req, RequireAdminFn, Res } from '../http-types.ts';
+import type { SignInPending } from './chatgpt-plan.ts';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
 // them — it goes to the admin card, which is where someone can act on it (FR-47).
-const USER_ERROR = {
+const USER_ERROR: Record<string, string> = {
   off: 'the Coach is not set up on this instance',
   busy: 'the Coach is already thinking about your training',
   cap: 'the Coach is taking a rest day, try again tomorrow',
@@ -27,22 +30,22 @@ const USER_ERROR = {
   shared: cfgStore.SHARED_ACCOUNT_REFUSAL,
   unprivileged: 'the Coach is switched off on this instance for safety reasons'
 };
-const hostOf = url => { try { return url ? new URL(url).host : null; } catch { return null; } };
-const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503 };
+const hostOf = (url: string | null | undefined) => { try { return url ? new URL(url).host : null; } catch { return null; } };
+const HTTP_FOR: Record<string, number> = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503 };
 
 // The one Sign in with ChatGPT in flight (admin only, ten-minute window: chatgpt-plan.js).
-let chatgptPending = null;
-export function coachRoutes({ json, readBody, readSession, requireAdmin }: { json?: any; readBody?: any; readSession?: any; requireAdmin?: any; [key: string]: any }) {
+let chatgptPending: SignInPending | null = null;
+export function coachRoutes({ json, readBody, readSession, requireAdmin }: { json: JsonFn; readBody: ReadBodyFn; readSession: ReadSessionFn; requireAdmin: RequireAdminFn }) {
   /** Every user route starts the same way: signed in, feature on, feature reachable. The class
    *  goes beside the words, as enqueue's refusal sends it: the app shows its own translated line
    *  for the class, and these English words only where it has none. */
-  const guard = (req, res) => {
+  const guard = (req: Req, res: Res) => {
     const user = readSession(req);
     if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
     if (!cfgStore.isEnabled() || !cfgStore.isConnected()) { json(res, 503, { error: USER_ERROR.off, code: 'off' }); return null; }
     return user;
   };
-  const failEnqueue = (res, e) => {
+  const failEnqueue = (res: Res, e: unknown) => {
     if (e instanceof jobs.CoachError) return json(res, HTTP_FOR[e.code] || 400, { error: USER_ERROR[e.code] || e.message, code: e.code });
     throw e;
   };
@@ -54,7 +57,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
     // so the screen cannot drift from what actually leaves (FR-09). Signed in only: the screen
     // that reads it sits behind a session anyway, and on an invite-only instance which provider
     // this box is wired to is nobody's business who has not been let in.
-    'GET /api/coach/disclosure': async (req, res) => {
+    'GET /api/coach/disclosure': async (req: Req, res: Res) => {
       if (!readSession(req)) return json(res, 401, { error: 'not signed in' });
       const cfg = cfgStore.load();
       json(res, 200, {
@@ -69,14 +72,14 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       });
     },
 
-    'GET /api/coach/status': async (req, res) => {
+    'GET /api/coach/status': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       // The chat composer's maxLength rides on this poll rather than a one-off fetch, so an
       // admin raising or lowering the limit reaches an open chat within one poll cycle.
       json(res, 200, { ...jobs.status(user.id), maxMessageLen: cfgStore.load().maxMessageLen });
     },
 
-    'POST /api/coach/plan': async (req, res) => {
+    'POST /api/coach/plan': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
@@ -92,7 +95,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       } catch (e) { failEnqueue(res, e); }
     },
 
-    'POST /api/coach/review': async (req, res) => {
+    'POST /api/coach/review': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
@@ -105,7 +108,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
     },
 
     // One workout, read closely. Nothing to apply — the card is kept in the user's log.
-    'POST /api/coach/debrief': async (req, res) => {
+    'POST /api/coach/debrief': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
@@ -116,7 +119,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     // A question in the chat. Answered in words; nothing to apply. The running session rides
     // along when there is one, since the server never holds it.
-    'POST /api/coach/ask': async (req, res) => {
+    'POST /api/coach/ask': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       const text = typeof body.text === 'string' ? body.text.trim() : '';
@@ -135,11 +138,11 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
     // "Ask the Coach" on an exercise mid-workout (the `adapt` job): up to six changes to the
     // unfinished part of the session, ticked in the app and applied there. The running session
     // rides along, as with a question; the server never holds it.
-    'POST /api/coach/adapt': async (req, res) => {
+    'POST /api/coach/adapt': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
-      const today = body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null;
-      const entry = Number.isInteger(body.entry) ? body.entry : -1;
+      const today = isRecord(body.today) ? body.today : null;
+      const entry = typeof body.entry === 'number' && Number.isInteger(body.entry) ? body.entry : -1;
       if (!today || !Array.isArray(today.entries) || entry < 0 || entry >= today.entries.length) {
         return json(res, 400, { error: 'a running workout and one of its exercises are required', code: 'invalid' });
       }
@@ -157,18 +160,18 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     /* How this profile sits against everyone else on the instance who opted in: medians only,
        at least three people, and nothing for a profile that does not share itself. */
-    'GET /api/coach/cohort': async (req, res) => {
+    'GET /api/coach/cohort': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       if (!cfgStore.load().community) return json(res, 200, { ok: false, enabled: false });
       json(res, 200, computeCohort(user.id));
     },
-    'POST /api/coach/cohort/share': async (req, res) => {
+    'POST /api/coach/cohort/share': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       json(res, 200, { ok: true, sharing: jobs.setShare(user.id, !!body.share) });
     },
 
-    'POST /api/coach/pending/resolve': async (req, res) => {
+    'POST /api/coach/pending/resolve': async (req: Req, res: Res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       json(res, 200, jobs.resolvePending(user.id, {
@@ -180,7 +183,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     // Consent withdrawn, or the profile turned the Coach off: drop everything held server-side
     // for them at once, without waiting for a sync to carry the news (D5).
-    'POST /api/coach/forget': async (req, res) => {
+    'POST /api/coach/forget': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       jobs.clearUser(user.id);
@@ -189,7 +192,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     /* ------------------------------ admin ------------------------------ */
 
-    'GET /api/admin/coach': async (req, res) => {
+    'GET /api/admin/coach': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const cfg = cfgStore.load();
       const adapter = adapterFor(cfg.provider);
@@ -198,9 +201,9 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       // Asking a runtime whether it is there means running it (`codex --version`), so the check
       // answers to the same privilege gate as a job and the test run: without the drop it is not
       // run, and the card reports the runtime unavailable with the reason.
-      const cred = adapter?.spawns === false ? cfgStore.credentialFor(cfgStore.boundUidFor(cfg)) : undefined;
+      const cred = adapter?.spawns === false ? cfgStore.credentialFor(cfgStore.boundUidFor(cfg) ?? '') : undefined;
       const refusal = privilegeRefusal(adapter);
-      const check = !adapter ? { ok: false, error: 'unknown provider' }
+      const check: { ok: boolean; error?: string; version?: string; models?: string[]; needsKey?: boolean } = !adapter ? { ok: false, error: 'unknown provider' }
         : refusal ? { ok: false, error: refusal }
         : await adapter.check(cfg, cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred?.ok ? cred : undefined));
       const log = cfg.log || [];
@@ -209,14 +212,14 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
         disabledByEnv: cfgStore.COACH_DISABLED,
         enabled: !!cfg.enabled,
         provider: cfg.provider,
-        providers: Object.entries(cfgStore.PROVIDERS).map(([id, p]: [string, any]) => ({
+        providers: Object.entries(cfgStore.PROVIDERS).map(([id, p]) => ({
           id, label: p.label, runtime: p.runtime,
           setupToken: !!p.setupToken, deviceLogin: !!p.deviceLogin, apiKey: !!p.apiKeyEnv,
           http: !!p.http, baseUrl: !!p.baseUrl, keyOptional: !!p.keyOptional, keyPlaceholder: p.keyPlaceholder || null,
           defaultModel: p.defaultModel || null,
           keyUrl: p.keyUrl || null, signIn: p.signIn || null, web: !!p.web, oauth: !!p.oauthEnv && !p.setupToken,
           // Which providers already hold a key — so switching chips is visibly not a reset.
-          connected: !!(cfgStore.authFor(cfg, id) && cfgStore.authFor(cfg, id).data)
+          connected: !!cfgStore.authFor(cfg, id)?.data
         })),
         model: cfgStore.modelFor(cfg),
         models: cfg.models,
@@ -262,21 +265,22 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       });
     },
 
-    'POST /api/admin/coach/config': async (req, res) => {
+    'POST /api/admin/coach/config': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const body = await readBody(req);
-      const patch: Record<string, any> = {};
+      const patch: Partial<cfgStore.CoachConfig> = {};
       if (body.enabled !== undefined) patch.enabled = !!body.enabled;
       const current = cfgStore.load();
       if (body.provider !== undefined) {
-        if (!cfgStore.PROVIDERS[body.provider]) return json(res, 400, { error: 'unknown provider' });
+        if (typeof body.provider !== 'string' || !cfgStore.PROVIDERS[body.provider]) return json(res, 400, { error: 'unknown provider' });
         // Credentials, model and endpoint are all keyed by provider — switching never drops them.
         patch.provider = body.provider;
       }
       const target = patch.provider || current.provider;
       if (body.model !== undefined) {
-        patch.models = { ...current.models };
-        if (body.model) patch.models[target] = String(body.model).slice(0, 80); else delete patch.models[target];
+        const models = { ...current.models };
+        if (body.model) models[target] = String(body.model).slice(0, 80); else delete models[target];
+        patch.models = models;
       }
       if (body.baseUrl !== undefined) {
         if (!cfgStore.PROVIDERS[target].baseUrl) return json(res, 400, { error: `${target} has a fixed endpoint` });
@@ -293,7 +297,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
         const h = validateHeaders(body.headers);
         if (!h.ok) return json(res, 400, { error: h.error });
         // Build on the patch, not on current: a body carrying baseUrl AND headers must keep both.
-        const next = { ...((patch.providerOptions && patch.providerOptions[target]) || current.providerOptions[target] || {}) };
+        const next: Record<string, unknown> = { ...((patch.providerOptions && patch.providerOptions[target]) || current.providerOptions[target] || {}) };
         if (h.value) next.headers = h.value; else delete next.headers;
         patch.providerOptions = { ...current.providerOptions, ...(patch.providerOptions || {}), [target]: next };
       }
@@ -306,24 +310,25 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
         patch.routinesUrl = v || null;
       }
       if (body.caps) {
+        const caps = asRecord(body.caps);
         patch.caps = {
-          perProfileDaily: Math.max(0, Math.min(200, +body.caps.perProfileDaily || 0)),
-          instanceDaily: Math.max(0, Math.min(5000, +body.caps.instanceDaily || 0))
+          perProfileDaily: Math.max(0, Math.min(200, Number(caps.perProfileDaily) || 0)),
+          instanceDaily: Math.max(0, Math.min(5000, Number(caps.instanceDaily) || 0))
         };
       }
       if (body.maxMessageLen !== undefined) {
         patch.maxMessageLen = Math.max(
           cfgStore.MAX_MESSAGE_LEN_FLOOR,
-          Math.min(cfgStore.MAX_MESSAGE_LEN_CEILING, +body.maxMessageLen || current.maxMessageLen)
+          Math.min(cfgStore.MAX_MESSAGE_LEN_CEILING, Number(body.maxMessageLen) || current.maxMessageLen)
         );
       }
       if (body.maxOutputTokens !== undefined) {
         patch.maxOutputTokens = Math.max(
           cfgStore.MAX_OUTPUT_TOKENS_FLOOR,
-          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, +body.maxOutputTokens || current.maxOutputTokens)
+          Math.min(cfgStore.MAX_OUTPUT_TOKENS_CEILING, Number(body.maxOutputTokens) || current.maxOutputTokens)
         );
       }
-      const hostOf = cfg => { try { return new URL(baseUrlFor(target, cfg) || '').host; } catch { return ''; } };
+      const hostOf = (cfg: cfgStore.CoachConfig) => { try { return new URL(baseUrlFor(target, cfg) || '').host; } catch { return ''; } };
       const before = hostOf(current);
       const saved = cfgStore.save(patch);
       // The stored key is never read back, and it should not leave by another door either: sent
@@ -336,7 +341,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       json(res, 200, { ok: true });
     },
 
-    'POST /api/admin/coach/test': async (req, res) => {
+    'POST /api/admin/coach/test': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const r = await jobs.testRun();
       json(res, 200, r);
@@ -344,12 +349,12 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     /* The models the configured endpoint serves, so the card can offer a list rather than a
        text field that goes stale with every model release. HTTPS providers only. */
-    'POST /api/admin/coach/models': async (req, res) => {
+    'POST /api/admin/coach/models': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const cfg = cfgStore.load();
       const adapter = adapterFor(cfg.provider);
       if (!adapter || typeof adapter.models !== 'function') return json(res, 200, { ok: false, error: 'this provider does not list models', models: [] });
-      const cred = cfgStore.credentialFor(cfgStore.boundUidFor(cfg));
+      const cred = cfgStore.credentialFor(cfgStore.boundUidFor(cfg) ?? '');
       const env = cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred.ok ? cred : undefined);
       json(res, 200, await adapter.models(cfg, env));
     },
@@ -357,7 +362,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
     /* Ollama, LM Studio or llama.cpp next to the api (same compose project, the Docker host, this
        machine), found by asking a fixed list of addresses for their models. Admin only, and the
        list never comes from the request, so it cannot be aimed anywhere else. */
-    'POST /api/admin/coach/discover': async (req, res) => {
+    'POST /api/admin/coach/discover': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const hosts = ['ollama', 'lmstudio', 'llama', 'host.docker.internal', '172.17.0.1', 'localhost'];
       json(res, 200, { ok: true, found: await discoverLocal(candidatesFor(hosts)) });
@@ -371,7 +376,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
        only as an environment variable on a job's child process. `type` has to match a variable
        the configured provider actually declares, so a Codex key cannot be filed under Claude
        and then silently go nowhere at job time. */
-    'POST /api/admin/coach/connect': async (req, res) => {
+    'POST /api/admin/coach/connect': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const body = await readBody(req);
       const cfg = cfgStore.load();
@@ -398,32 +403,33 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
        hands back the address to open in the admin's own browser; that browser ends on a loopback
        page that does not load, and Finish takes the address it shows. The verifier never leaves
        this server. 404 without the switch, like a route that is not there. */
-    'POST /api/admin/coach/chatgpt/start': async (req, res) => {
+    'POST /api/admin/coach/chatgpt/start': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       if (!chatgptPlan.on() || !cfgStore.PROVIDERS[CHATGPT]) return json(res, 404, { error: 'not found' });
       const cfg = cfgStore.load();
-      let hostId = cfg.chatgptHost;
+      let hostId = typeof cfg.chatgptHost === 'string' ? cfg.chatgptHost : null;
       if (!hostId) { hostId = chatgptPlan.newHostId(); cfgStore.save({ chatgptHost: hostId }); }
       const rec = cfgStore.authFor(cfg, CHATGPT);
       const prev = rec && rec.data ? cfgStore.decrypt(rec.data) : null;
-      const s = chatgptPlan.startSignIn({ hostId, clientId: cfg.chatgptClient || prev?.clientId || null, idTokenHint: prev?.idToken || null });
+      const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+      const s = chatgptPlan.startSignIn({ hostId, clientId: str(cfg.chatgptClient) || str(prev?.clientId), idTokenHint: str(prev?.idToken) });
       chatgptPending = s.pending;
       json(res, 200, { url: s.url, redirect: chatgptPlan.REDIRECT_URI });
     },
-    'POST /api/admin/coach/chatgpt/finish': async (req, res) => {
+    'POST /api/admin/coach/chatgpt/finish': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       if (!chatgptPlan.on() || !cfgStore.PROVIDERS[CHATGPT]) return json(res, 404, { error: 'not found' });
       const body = await readBody(req);
       const cb = chatgptPlan.parseCallback(body.callback, chatgptPending);
-      if (!cb.ok) return json(res, 400, { error: cb.error });
+      if (!cb.ok || !cb.code || !cb.clientId || !chatgptPending) return json(res, 400, { error: cb.error });
       const pending = chatgptPending;
       chatgptPending = null;
-      const ex: any = await chatgptPlan.exchangeCode(fetch, pending, cb.code, cb.clientId).catch(e => ({ ok: false, error: 'could not reach auth.openai.com: ' + e.message }));
-      if (!ex.ok) return json(res, 502, { error: ex.error });
-      let jwks = null;
+      const ex: { ok: boolean; error?: string; tokens?: chatgptPlan.TokenAnswer } = await chatgptPlan.exchangeCode(fetch, pending, cb.code, cb.clientId).catch(e => ({ ok: false, error: 'could not reach auth.openai.com: ' + errMessage(e) }));
+      if (!ex.ok || !ex.tokens) return json(res, 502, { error: ex.error });
+      let jwks: unknown = null;
       try { jwks = await (await fetch(chatgptPlan.JWKS_URL)).json(); } catch { /* checked below */ }
       const idt = chatgptPlan.verifyIdToken(ex.tokens.id_token, jwks, { audience: cb.clientId, nonce: pending.nonce });
-      if (!idt.ok) return json(res, 502, { error: idt.error });
+      if (!idt.ok || !idt.claims) return json(res, 502, { error: idt.error });
       if (!chatgptPlan.planGranted(ex.tokens.scope)) return json(res, 400, { error: 'signed in, but ChatGPT plan use was not allowed; sign in again and allow it' });
       cfgStore.save({ chatgptClient: cb.clientId });
       cfgStore.saveAuth(CHATGPT, {
@@ -434,7 +440,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       json(res, 200, { ok: true, account: idt.claims.email || null, usage: chatgptPlan.USAGE_URL });
     },
 
-    'POST /api/admin/coach/disconnect': async (req, res) => {
+    'POST /api/admin/coach/disconnect': async (req: Req, res: Res) => {
       if (!requireAdmin(req, res)) return;
       const body = await readBody(req);
       const provider = body.provider !== undefined ? String(body.provider) : cfgStore.load().provider;
@@ -443,7 +449,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       if (provider === CHATGPT) {
         const rec = cfgStore.authFor(cfgStore.load(), CHATGPT);
         const cred = rec && rec.data ? cfgStore.decrypt(rec.data) : null;
-        if (cred) await chatgptPlan.revokeCredential(fetch, cred);
+        if (cred) await chatgptPlan.revokeCredential(fetch, chatgptPlan.asChatgptCred(cred));
       }
       cfgStore.saveAuth(provider, null);
       json(res, 200, { ok: true });
@@ -456,7 +462,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
 
     /* Whose account this profile is about to spend. Its own route because both the Coach screen
        and the admin card must state it, and neither should be inferring it from settings. */
-    'GET /api/coach/account': async (req, res) => {
+    'GET /api/coach/account': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       json(res, 200, cfgStore.accountFor(user.id));

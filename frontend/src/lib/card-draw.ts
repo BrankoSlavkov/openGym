@@ -149,7 +149,7 @@ function brandNeedsBadge(bg) {
  * Drawn left to right whatever the language: it is a logo, and a logo does not mirror.
  */
 // `badge`: the lockup on its dark badge whatever the paper, for a card that has no paper of its
-// own: a photo behind it, or a see-through PNG laid over one later (TestFlight 11-08: the logo
+// own: a photo behind it, or a see-through PNG laid over one later (beta 11-08: the logo
 // on a photo read as see-through). The badge is solid BRAND.ink, never a tint.
 export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: forceBadge = false }) {
   // Proportions of assets/logo/opengym-logo-dark.svg: the mark 1.07× the type, a gap of 0.2×.

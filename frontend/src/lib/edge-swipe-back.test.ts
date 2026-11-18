@@ -229,7 +229,7 @@ describe('every page back arrow is marked', () => {
   })
 })
 
-// TestFlight 1.4.2 (27): the page it goes back to shows underneath, sliding in from a little to
+// beta 1.4.2 (27): the page it goes back to shows underneath, sliding in from a little to
 // the left (parallax) under a fading shade; App.tsx renders it when asked (BACK_PREVIEW_EVENT).
 describe('the page underneath', () => {
   let events

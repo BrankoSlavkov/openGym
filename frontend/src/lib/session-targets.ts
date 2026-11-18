@@ -16,8 +16,8 @@
 //     }
 //   }
 //
-// When that routine is started on that day (lib/session-start.js buildSessionEntries, so the
-// phone, the watch's ready list and a past workout logged for that day all build the same), each
+// When that routine is started on that day (lib/session-start.ts buildSessionEntries, so a live
+// session and a past workout logged for that day both build the same), each
 // exercise the target names opens at its rows instead of the prescription: the warm-ups first,
 // typed as warm-ups, then the working rows, each with its own rest when it has one. Everything
 // else about the entry is what the routine built, its target and plan included, so finishing it

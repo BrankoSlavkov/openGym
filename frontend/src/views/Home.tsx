@@ -43,7 +43,6 @@ import { programmeChip } from '../lib/programmes.ts'
 import { WrappedHomeCard } from '../components/WrappedEntry.tsx'
 import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
-import { FastingLine } from '../components/SisterApps.tsx'
 import { ChallengesCard } from '../components/Challenges.tsx'
 import { isOn } from '../lib/modules.ts'
 
@@ -390,8 +389,6 @@ export default function Home() {
             )}
           </div>
         )}
-        {/* openNutrition's fasting window (lib/sister-nutrition.js), when this device is linked. */}
-        <FastingLine />
         {/* The row above starts today's plan in one tap, and so does the Start button in the tab
           bar — which is the whole problem when you want something else. Both jump straight into
           the planned session whenever there is one, so the Start screen (a freestyle session,

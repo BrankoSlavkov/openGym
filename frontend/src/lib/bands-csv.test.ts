@@ -1,9 +1,9 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.ts'
-import { parseWorkoutCSV, parseCSV, mergeImport } from './import-csv.ts'
+import { parseCSV } from './csv.test-util.ts'
 
-// Reddit band colours: the CSV says "Red + Yellow" and our importer gives the set its bands back.
+// Reddit band colours: the CSV says "Red + Yellow" for a set done with those bands.
 const BANDS = [
   { id: 'y', name: 'Yellow', color: '#f2c94c' },
   { id: 'r', name: 'Red', color: '#eb5757' },
@@ -40,18 +40,4 @@ describe('bands in the CSV', () => {
     expect(rows.slice(1).map((r) => r[col])).toEqual(['Red + Yellow', ''])
   })
 
-  it('reads them back onto the set, matched to the bands this profile has', () => {
-    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg', bands: BANDS })
-    expect(back.workouts[0].entries[0].sets.map((s) => s.bands)).toEqual([['r', 'y'], undefined])
-    expect(back.bands).toBeUndefined()
-  })
-
-  it('a band the profile lacks comes in as a new one', () => {
-    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg', bands: [] })
-    expect(back.bands.map((b) => b.name)).toEqual(['Red', 'Yellow'])
-    const into = { unit: 'kg', workouts: [], customEx: [], exWeights: {}, bands: [] }
-    mergeImport(into, back)
-    expect(into.bands.map((b) => b.name)).toEqual(['Red', 'Yellow'])
-    expect(into.workouts[0].entries[0].sets[0].bands).toEqual(into.bands.map((b) => b.id))
-  })
 })

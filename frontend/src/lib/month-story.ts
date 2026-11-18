@@ -20,7 +20,6 @@ import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.ts'
 import { LB_KG } from './units.ts'
 import { activityTotals } from './activities.ts'
-import { nutritionSummary } from './sister-nutrition.ts'
 
 const YM = /^\d{4}-\d{2}$/
 const MIN_SESSION_MS = 60000
@@ -205,11 +204,6 @@ export function funLine(st) {
   return 'Showing up is the whole trick, and you did it.'
 }
 
-/**
- * Beyond the gym for the month (gm-hooks): the runs and matches (lib/activities.js) and, when this
- * device is linked to openNutrition and the story may show it, what you ate (`nutritionDays`, the
- * month's days from lib/sister-nutrition.js daysIn). { sport, food }, each null when there is none.
- */
 /** The month's first and last day ('YYYY-MM-DD'), the last no later than `today` when given. */
 export function monthRange(ym, today = null) {
   const [y, m] = ym.split('-').map(Number)
@@ -218,25 +212,21 @@ export function monthRange(ym, today = null) {
   return { from, to: today && today >= from && today < last ? today : last }
 }
 
-export function monthExtras(S, ym, nutritionDays = null) {
-  if (!YM.test(String(ym))) return { sport: null, food: null }
+/**
+ * Beyond the gym for the month: the runs and matches (lib/activities.ts). { sport }, null when
+ * there is none.
+ */
+export function monthExtras(S, ym) {
+  if (!YM.test(String(ym))) return { sport: null }
   const { from, to } = monthRange(ym)
   const sport = activityTotals(S, from, to)
-  return {
-    sport: sport.n ? sport : null,
-    food: nutritionDays
-      ? nutritionSummary(
-          nutritionDays.filter((d) => d.date >= from && d.date <= to),
-          { from, to },
-        )
-      : null,
-  }
+  return { sport: sport.n ? sport : null }
 }
 
 /**
  * The cards for one month, the same model as the year's (lib/wrapped-cards.js wrappedCards), so the
  * stories and the share pictures draw them unchanged. Cards with nothing to say are left out.
- * `extras` is monthExtras: a sport card and a nutrition card before the summary, when there is one.
+ * `extras` is monthExtras: a sport card before the summary, when there is one.
  */
 export function monthCards(st, S, extras = null) {
   if (!st) return []
@@ -355,7 +345,7 @@ export function monthCards(st, S, extras = null) {
     })
   }
 
-  // Beyond the gym (gm-hooks): runs and matches, then what openNutrition says you ate.
+  // Beyond the gym: runs and matches.
   const sport = extras?.sport
   if (sport) {
     const h = sport.min / 60
@@ -371,23 +361,6 @@ export function monthCards(st, S, extras = null) {
         [`${nf(h, h < 10 ? 1 : 0)} hours of it`, km].filter(Boolean).join(' · '),
         'Your legs remember every one.',
       ],
-    })
-  }
-  const food = extras?.food
-  if (food && food.protein != null) {
-    cards.push({
-      id: 'food',
-      kicker: 'Fuel',
-      big: nf(food.protein),
-      unit: 'g',
-      num: food.protein,
-      bigKind: 'number',
-      title: 'Protein a day, on average',
-      lines: [
-        food.kcal != null ? `${nf(food.kcal)} kcal a day` : null,
-        food.proteinMeals != null ? `${nf(food.proteinMeals, 1)} protein meals a day` : null,
-        food.days === 1 ? `${food.days} day logged in openNutrition` : `${food.days} days logged in openNutrition`,
-      ].filter(Boolean),
     })
   }
 

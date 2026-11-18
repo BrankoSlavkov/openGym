@@ -23,7 +23,7 @@ export const HIDE_AT = 1
 // How long a glide gets before it is checked on. WebKit (Safari) drops a smooth
 // scroll that starts while the page is still settling: from the very bottom, where the rubber band
 // or the page getting shorter under it (the button's own bottom room, body.totop-on) clamps the
-// position, the glide was cancelled on its first frame and the tap did nothing (TestFlight 11-08).
+// position, the glide was cancelled on its first frame and the tap did nothing (beta 11-08).
 // A glide that has not moved by then is finished as a jump.
 export const GLIDE_CHECK_MS = 120
 const GLIDE_GIVE_UP_MS = 900

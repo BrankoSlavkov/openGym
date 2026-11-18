@@ -1180,29 +1180,9 @@ describe('Workout discard timer lifecycle', () => {
     expect(mocks.stopRest).toHaveBeenCalledOnce()
     expect(mocks.stopWork).toHaveBeenCalledOnce()
   })
-
-  // #776: gone from the watch's snapshot, a discarded workout looked finished and was saved to
-  // Apple Health. Discard names it for the watch first.
-  it('tells the watch the workout was discarded, not finished', async () => {
-    const kept = new Map()
-    vi.stubGlobal('localStorage', {
-      getItem: (k) => kept.get(k) ?? null,
-      setItem: (k, v) => kept.set(k, String(v)),
-      removeItem: (k) => kept.delete(k),
-    })
-    await mount([exercise('timed-plank', [false])])
-    const wid = mocks.S.active.id
-    expect(wid).toBeTruthy()
-    await requestDiscard()
-    await act(async () => {
-      mocks.confirmSheet.mock.calls[0][0].onConfirm()
-    })
-    vi.unstubAllGlobals()
-  })
 })
 
-// The live-presence "left" signal goes through lib/api.js beacon() (upstream's: the web app's
-// own origin, nothing on a phone, where the api() call beside it reaches the server).
+// The live-presence "left" signal goes through lib/api.ts beacon() (the web app's own origin).
 describe('Workout live-presence heartbeat', () => {
   it('leaving the screen signed in sends the "left" signal through beacon() and the API, as navigated', async () => {
     mocks.user = { id: 'u1', name: 'Boris' }

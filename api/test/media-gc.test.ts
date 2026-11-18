@@ -229,7 +229,7 @@ test('under quota pressure the grace is one hour', async t => {
 
   h.clock.t += 30 * 60000;                             // half an hour: still protected
   await assert.rejects(h.store.receive('u1', M.sha(next), M.fakeReq(next)),
-    e => e instanceof MediaError && e.status === 413 && e.code === 'media-quota' && e.extra.quotaMB > 0);
+    e => e instanceof MediaError && e.status === 413 && e.code === 'media-quota' && Number(e.extra.quotaMB) > 0);
   assert.ok(h.store.has('u1', old));
 
   h.clock.t += 31 * 60000;                             // past the hour: it makes room

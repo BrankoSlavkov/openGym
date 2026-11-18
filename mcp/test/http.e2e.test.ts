@@ -79,7 +79,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
   }, 30000)
   afterAll(() => { child?.kill('SIGKILL'); mcp?.close(); fs.rmSync(dataDir, { recursive: true, force: true }) })
 
-  test('no token, a junk one or a paired session: 401 with a Bearer challenge', async () => {
+  test('no token, a junk one or a session token: 401 with a Bearer challenge', async () => {
     for (const h of [{}, { Authorization: 'Bearer ogt_nope' }, { Authorization: 'Bearer ' + session(A) }, { Authorization: 'Bearer ogt_' + 'a'.repeat(43) }]) {
       const r = await post(h)
       expect(r.status).toBe(401)

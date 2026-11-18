@@ -8,16 +8,14 @@
 // What is kept where:
 //   - the address, the user name and the switches: this device only (localStorage, CONFIG_KEY),
 //     never S, which syncs to every device and rides in every backup
-//   - the password (an app password, please): the platform's secure storage, like the Coach's
-//     API key (lib/coach-secrets.js): the Keychain on iPhone, the Keystore on Android; a browser
-//     has nothing better than its own storage
+//   - the password (an app password, please): this browser's own storage, which is the best a
+//     browser has
 //   - whose it is (`owner`, see ownerOf in lib/webdav-run.js): the account or the local profile
 //     that set it up. A device is sometimes shared: when someone else is signed in, nothing goes
 //     up and nothing is read back, the sheet only offers Disconnect.
 //
-// Only GET, PUT and DELETE are used, plus one MKCOL to make the folder when it is missing: the
-// phone apps send through native HTTP (no CORS there), and Android's HTTP stack knows no PROPFIND.
-// So the folder holds an index of its own (INDEX_NAME) next to the dated backups, newest first.
+// Only GET, PUT and DELETE are used, plus one MKCOL to make the folder when it is missing (no
+// PROPFIND, which keeps the CORS preflight simple). So the folder holds an index of its own (INDEX_NAME) next to the dated backups, newest first.
 // A browser needs the server to allow this origin (CORS): docs/WEBDAV_BACKUP.md.
 //
 // Kept: the newest KEEP backups, one per day (a second backup on a day replaces that day's).

@@ -1,7 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.ts'
-import { parseCSV, parseWorkoutCSV, parseBodyweight, parseImport, mergeImport } from './import-csv.ts'
+import { parseCSV } from './csv.test-util.ts'
 
 // Local times, the way the app stores a workout's start and end.
 const at = (d, h, m = 0) => new Date(`${d}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
@@ -221,30 +221,6 @@ describe('the workout CSV', () => {
         { min: 30, speed: 10, done: true },
       ]),
     ).toEqual(['4.71', '0.1567', '5'])
-    const back = parseWorkoutCSV(
-      workoutsCSV({
-        unit: 'kg',
-        workouts: [
-          {
-            id: 'c',
-            d: '2026-03-04',
-            start: 1,
-            entries: [
-              {
-                id: '3666',
-                sets: [
-                  { min: 25, speed: 11.3, done: true },
-                  { min: 1, speed: 9.4, done: true },
-                  { min: 0.5, speed: 12.5, done: true },
-                ],
-              },
-            ],
-          },
-        ],
-      }),
-      { unit: 'kg' },
-    )
-    expect(back.workouts[0].entries[0].sets.map((s) => s.speed)).toEqual([11.3, 9.4, 12.5])
   })
 
   it('survives commas, quotes and line breaks in names and notes', () => {
@@ -267,90 +243,6 @@ describe('the workout CSV', () => {
   it('is a header and nothing else for an empty history', () => {
     const empty = parseCSV(workoutsCSV({ unit: 'kg', workouts: [] }))
     expect(empty).toEqual([WORKOUT_COLUMNS])
-    expect(parseWorkoutCSV(workoutsCSV({ unit: 'kg' })).error).toBe('empty')
-  })
-})
-
-describe('the round trip: our export through our own importer', () => {
-  const S = state()
-  const parsed = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
-  const into = fresh()
-  mergeImport(into, parsed)
-  // Compared without what an import cannot know (ids, the routine link, PRs) and with the
-  // superset tags read as "which entries go together".
-  const shape = (w) => ({
-    d: w.d,
-    start: w.start,
-    end: w.end,
-    name: w.name,
-    note: w.note,
-    entries: w.entries.map((e) => ({
-      id: e.id,
-      note: e.note,
-      sets: e.sets
-        .filter((s) => s.done || s.sides)
-        .map((s) => {
-          const { phase, ...rest } = s
-          return { ...rest, ...(phase === 'warmup' ? { phase } : {}) }
-        }),
-    })),
-    groups: w.entries.map((e) =>
-      e.sg
-        ? w.entries
-            .filter((x) => x.sg === e.sg)
-            .map((x) => x.id)
-            .join('+')
-        : null,
-    ),
-  })
-
-  it('is recognised as ours', () => {
-    expect(parsed.source).toBe('openGym')
-    expect(parsed.skipped).toBe(0)
-  })
-
-  it('brings back every workout, set, note and superset as it was', () => {
-    expect(into.workouts.map(shape)).toEqual(S.workouts.map(shape))
-  })
-
-  it('keeps two sessions on one day apart and the volume the app would count', () => {
-    expect(into.workouts.filter((w) => w.d === '2026-03-02').map((w) => w.name)).toEqual(['Push, day A', 'Cardio'])
-    // bench 62.5*8 + 62.5*6, raises 2*120, curls 140 + 80 + 36 and 112 + 84, plank 0, grip 600
-    expect(into.workouts[0].vol).toBe(500 + 375 + 240 + 140 + 80 + 36 + 112 + 84 + 600)
-  })
-
-  it('makes the custom exercise again under its own id and name on a fresh device', () => {
-    expect(into.customEx).toEqual([
-      expect.objectContaining({ id: 'cx1', n: 'Grip Trainer, "Heavy"', bp: 'lower arms', custom: true }),
-    ])
-  })
-
-  it('files the sets under the custom exercise the device already has', () => {
-    const p = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg', customEx: S.customEx })
-    expect(p.customEx).toEqual([])
-    expect(p.workouts[0].entries.some((e) => e.id === 'cx1')).toBe(true)
-  })
-
-  it('converts to the profile unit, drops and sides included', () => {
-    const lb = parseWorkoutCSV(workoutsCSV(S), { unit: 'lb' })
-    const curl = lb.workouts[0].entries.find((e) => e.id === '0294')
-    expect(curl.sets[0].w).toBe(30.86)
-    expect(curl.sets[0].drops[0].w).toBe(22.05)
-    expect(curl.sets[1].sides.R.w).toBe(26.46)
-    expect(lb.converted).toBe(true)
-  })
-
-  it('drops the formula guard again on the way back in', () => {
-    expect(into.workouts[2].name).toBe('=HYPERLINK("x")')
-  })
-
-  it('ignores an id that is a key of Object.prototype and matches by name instead', () => {
-    const csv =
-      WORKOUT_COLUMNS.join(',') +
-      '\n' +
-      '2026-03-02,2026-03-02 18:00,,X,,Barbell Bench Press,constructor,chest,,1,normal,,60,kg,5,,,,,,'
-    const p = parseWorkoutCSV(csv, { unit: 'kg' })
-    expect(p.workouts[0].entries[0].id).toBe('0025')
   })
 })
 
@@ -373,14 +265,8 @@ describe('the body CSV', () => {
     ])
   })
 
-  it('says the unit in the header, so our importer reads it back in any profile', () => {
+  it('says the unit in the header', () => {
     expect(parseCSV(bodyCSV(state({ unit: 'lb' })))[0][1]).toBe('weight_lb')
-    const back = parseBodyweight(text, { unit: 'kg' })
-    expect(back.bodyweight.map((b) => [b.d, b.w])).toEqual([
-      ['2026-03-01', 80.4],
-      ['2026-03-04', 80.1],
-    ])
-    expect(parseImport(text, { unit: 'kg' }).kind).toBe('bodyweight')
   })
 
   it('is just the header with nothing logged', () => {
@@ -449,19 +335,10 @@ describe('the cardio resistance level', () => {
     ],
   }
 
-  it('has a column of its own and comes back from our own file', () => {
+  it('has a column of its own', () => {
     const rows = workoutRows(S)
     const col = (name) => WORKOUT_COLUMNS.indexOf(name)
     expect(col('resistance_level')).toBe(col('incline') + 1)
     expect(rows.map((r) => r[col('resistance_level')])).toEqual(['8', ''])
-    const sets = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' }).workouts[0].entries[0].sets
-    expect(sets[0].level).toBe(8)
-    expect('level' in sets[1]).toBe(false)
-  })
-
-  it("reads another app's Resistance Level column, clamped to 1 to 30", () => {
-    const csv = 'Date,Exercise,Distance (km),Duration (min),Resistance Level\n2026-11-05,Stationary Bike,10,20,45\n'
-    const set = parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0]?.entries[0]?.sets[0]
-    expect(set?.level).toBe(30)
   })
 })

@@ -177,11 +177,11 @@ describe('1.4.5 features pass', () => {
   })
 })
 
-// The Integrations pass (REVIEW.md, "## Integrations pass"): Settings → Integrations and its sheets,
-// built before the redesign, on its tokens.
-describe('Integrations pass', () => {
+// The shared sheet parts (`intg-*`, upstream's Integrations pass, REVIEW.md): the sheets of WebDAV,
+// the calendar feed, API tokens and the rest, on the redesign's tokens.
+describe('Shared sheet parts', () => {
   const intg = [...css.matchAll(/(\.intg-[^{]*)\{([^}]*)\}/g)]
-  it('has its rules', () => expect(intg.length).toBeGreaterThan(25))
+  it('has its rules', () => expect(intg.length).toBeGreaterThan(20))
   it('pills and the problem line use the inks, with a plain colour before each color-mix', () => {
     expect(rule('.intg-pill.connected')).toMatch(
       /background:rgba\([^)]+\);background:color-mix\([^;]+;color:var\(--green-ink\)/,
@@ -205,7 +205,6 @@ describe('Integrations pass', () => {
       // px only for a glyph's size
       if (!/\.icn|-i\b|-i\{|log-i/.test(sel)) expect(decls, sel).not.toMatch(/font-size:\d+px/)
     }
-    expect(rule('.intg-open:active')).toMatch(/var\(--press-fill\)/)
     expect(rule('.intg-h .icn')).toMatch(/var\(--acc-ink\)/)
   })
 })

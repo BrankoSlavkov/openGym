@@ -78,7 +78,7 @@ describe('modules', () => {
       turnedOff({}, presetModules('training')).sort((a, b) =>
         String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
       ),
-    ).toEqual(['body', 'coach', 'community', 'health', 'integrations', 'motivation', 'strength', 'videos'])
+    ).toEqual(['body', 'coach', 'community', 'health', 'motivation', 'strength', 'videos'])
     expect(turnedOff({ modules: { body: false } }, { body: false, coach: false })).toEqual(['coach'])
   })
 })

@@ -9,7 +9,6 @@ import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, isoOf, exCount } from '../lib/format.ts'
-import { remoteAuth } from '../lib/api.ts'
 import {
   libraryOf,
   libraryOn,
@@ -52,7 +51,7 @@ import { styles as x, statusStyle } from './Community.styles.ts'
 
 const day = (ms) => fmtDate(isoOf(new Date(ms || 0)))
 const serverName = () => {
-  const base = remoteAuth()?.base || (typeof location !== 'undefined' ? location.origin : '')
+  const base = typeof location !== 'undefined' ? location.origin : ''
   try {
     return new URL(base).host
   } catch {

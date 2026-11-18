@@ -4,6 +4,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Programmes.styles.ts'
 import { useState } from 'react'
+import { PROGRAMME_GOAL_MAX, cleanProgrammeGoal } from '../../../packages/shared/src/coach/programme-goal.ts'
 import { useNavigate, useParams } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -11,7 +12,7 @@ import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from
 import { confirmSheet, exportProgrammeFile } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
-import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.tsx'
+import { Button, NumberField, Row, Section, Stepper, Switch, TextArea } from '../components/ui.tsx'
 import { effortOf, modeOf, isBw } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { weightIncrement } from '../lib/progression.ts'
@@ -453,6 +454,38 @@ function PctField({ pct, onChange, label }) {
 const weekSheet = (id, index) =>
   useUI.getState().openSheet((close) => <WeekSheet id={id} index={index} close={close} />)
 
+function ProgrammeGoal({ goal, onSave }) {
+  const [draft, setDraft] = useState(null)
+  const value = draft ?? goal
+  const clean = cleanProgrammeGoal(value)
+  return (
+    <Section title="Goal" footer="Your coach uses this goal when reviewing your training.">
+      <form
+        style={{ display: 'grid', gap: 8, padding: 12, justifyItems: 'start' }}
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (clean === goal) return
+          onSave(clean)
+          setDraft(null)
+        }}
+      >
+        <TextArea
+          aria-label="Goal"
+          placeholder="What do you want to achieve by the end of this programme?"
+          value={value}
+          maxLength={PROGRAMME_GOAL_MAX}
+          rows={4}
+          style={{ width: '100%' }}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" size="sm" variant="tinted" disabled={clean === goal}>
+          Save goal
+        </Button>
+      </form>
+    </Section>
+  )
+}
+
 export function ProgrammeEdit() {
   const nav = useNavigate()
   const { id } = useParams()
@@ -522,6 +555,11 @@ export function ProgrammeEdit() {
         </div>
       </div>
       {running && <RunningCard S={S} nav={nav} />}
+      <ProgrammeGoal
+        key={p.id}
+        goal={p.goal || ''}
+        onSave={(goal) => edit((cur) => ({ ...cur, goal }))}
+      />
       <div className="sect-b" style={{ marginBottom: 16 }}>
         <div className="lrow prog-weeks">
           <span className="lrow-m">

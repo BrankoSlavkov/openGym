@@ -9,7 +9,7 @@ import { NUDGE_COPY } from '../nudge-copy.ts';
 const routines = [{ id: 'push', name: 'Push Day' }, { id: 'pull', name: 'Pull Day' }];
 // 2026-09-07 is a Monday. Push on Mon/Wed/Fri, nothing else.
 const S = (over = {}) => ({ routines, week: { 1: 'push', 3: 'push', 5: 'push' }, dayPlan: {}, workouts: [], reminder: { on: true, nudge: true, time: '08:00' }, ...over });
-const w = d => ({ id: 'w' + d, d, routineId: 'push' });
+const w = (d: string) => ({ id: 'w' + d, d, routineId: 'push' });
 
 test('when: 20:00, or 2 hours after a late reminder, and never after 21:30', () => {
   assert.equal(nudgeMinute('08:00'), 20 * 60);
@@ -111,7 +111,7 @@ test('push text: by tone, one line per date, routine name filled in', () => {
 // These are under the 5 MB limit; each took several seconds before.
 test('nudge: a crafted state costs one pass, not one per day looked back on', () => {
   const today = '2026-10-23';
-  const within = state => {
+  const within = (state: Parameters<typeof nudgeFor>[0]) => {
     const t = Date.now();
     nudgeFor(state, today);
     return Date.now() - t;

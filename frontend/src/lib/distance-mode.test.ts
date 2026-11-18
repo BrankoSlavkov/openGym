@@ -12,7 +12,7 @@ import {
 } from './history.ts'
 import { modeForSet } from './workout-model.ts'
 import { workoutsCSV } from './export-csv.ts'
-import { parseWorkoutCSV } from './import-csv.ts'
+import { parseCSV } from './csv.test-util.ts'
 import { exerciseHistory } from './exercise-history.ts'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.
@@ -78,7 +78,7 @@ describe('the distance mode', () => {
     expect(metricRowsForEntry(S.workouts[1].entries[0])).toHaveLength(1)
   })
 
-  it('goes through our CSV and back as metres, not as a run', () => {
+  it('goes into our CSV as a distance and the load, not as a run', () => {
     const S = {
       unit: 'kg',
       workouts: [
@@ -92,9 +92,10 @@ describe('the distance mode', () => {
         },
       ],
     }
-    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
-    const set = back.workouts[0].entries[0].sets[0]
-    expect(set).toMatchObject({ m: 40, w: 32, done: true })
-    expect(set.min).toBeUndefined()
+    const [head, row] = parseCSV(workoutsCSV(S))
+    const cell = (name) => row[head.indexOf(name)]
+    expect(cell('distance_km')).toBe('0.04')
+    expect(cell('weight')).toBe('32')
+    expect(cell('seconds')).toBe('')
   })
 })

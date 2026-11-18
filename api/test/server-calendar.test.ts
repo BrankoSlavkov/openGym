@@ -1,4 +1,4 @@
-/* The calendar feed end to end (integrations/calendar.js, docs/CALENDAR.md), against the real
+/* The calendar feed end to end (calendar-feed.ts), against the real
    server.js in a child: turned on with a session, its address shown again, an iCalendar text of
    the plan (and the workouts when asked), its token good for the feed only, a new address ending
    the old, Turn off and "sign out everywhere" ending it. */

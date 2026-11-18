@@ -3,7 +3,7 @@
 // photo behind the numbers, a switch per element and three export sizes. Same three steps as
 // lib/workout-card.js, so everything that decides what goes where is testable without a canvas:
 //   shareCardModel  — what the card can say (the workout card's model plus the best set per
-//                     exercise, the exercise list and the session's heart rate)
+//                     exercise and the exercise list)
 //   layoutShareCard — where it goes for a template, a size and the elements switched on
 //   drawShareCard   — paints a layout onto a 2D context, with the photo if there is one
 // The photo is the owner's own (a picture on this workout or one picked from the gallery or the
@@ -15,7 +15,6 @@ import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isB
 import { EXIDX } from './exercises.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
-import { sanitizeHr } from './heart-rate.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
 import { exerciseNameClass } from './exercise-name.ts'
@@ -54,37 +53,15 @@ export const SHARE_ELEMENTS = [
   'exercises',
   'map',
   'streak',
-  'hr',
   'logo',
 ]
 export const MAX_LIFTS = 8
 const PAD = 96
-const HEART =
-  'M12 20c-.4 0-.8-.1-1-.4l-6.2-6a4.6 4.6 0 0 1 0-6.6 4.4 4.4 0 0 1 6.2 0l1 1 1-1a4.4 4.4 0 0 1 6.2 0 4.6 4.6 0 0 1 0 6.6l-6.2 6c-.2.3-.6.4-1 .4Z'
 
 /** Which elements are on: every one, minus the ids in `hidden` (the profile's list). */
 export function shownElements(hidden = []) {
   const off = new Set(Array.isArray(hidden) ? hidden : [])
   return Object.fromEntries(SHARE_ELEMENTS.map((id) => [id, !off.has(id)]))
-}
-
-/** The session's heart rate: the one the watch or the health hub saved for it, else the sets' own. */
-export function workoutHr(w) {
-  const own = sanitizeHr(w?.hr)
-  if (own) return own
-  let sum = 0,
-    n = 0,
-    max = 0
-  for (const e of w?.entries || []) {
-    for (const s of e?.sets || []) {
-      const hr = sanitizeHr(s?.hr)
-      if (!hr || isWarmupRow(s)) continue
-      sum += hr.avg
-      n++
-      max = Math.max(max, hr.max)
-    }
-  }
-  return n ? { avg: Math.round(sum / n), max } : null
 }
 
 // The finished sides of a per-side set as sets of their own, everything else as it is.
@@ -159,7 +136,6 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
     })
   }
   const ms = workoutDuration(w)
-  const hr = workoutHr(w)
   const records = lifts.filter((l) => l.pr).length
   const stats = [
     ...(ms >= 60000 ? [{ id: 'duration', label: 'Duration', value: fmtDur(ms) }] : []),
@@ -170,7 +146,6 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
     },
     { id: 'sets', label: 'Sets', value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
     { id: 'prs', label: 'PRs', value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
-    ...(hr ? [{ id: 'hr', label: 'Heart rate', value: `${hr.avg} bpm`, icon: 'heart' }] : []),
   ]
   return {
     title: base.title,
@@ -180,7 +155,6 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
     records: base.records,
     streak: base.streak,
     levels: base.levels,
-    hr,
   }
 }
 
@@ -333,7 +307,7 @@ export function sharePalette(template, look, acc = BRAND.green) {
   }
 }
 
-// The colours one can pick in the sheet (TestFlight 11-08: "a different colour as background or
+// The colours one can pick in the sheet (beta 11-08: "a different colour as background or
 // keep it see-through, same for other parts of the card"). 'auto' is the look's own; 'clear' a
 // see-through background (a PNG with alpha); anything else a colour. The logo is never recoloured:
 // it keeps the brand and sits on its dark badge wherever the paper is not its own (card-draw.ts).
@@ -703,7 +677,7 @@ function pageLayout(ctx, items, F, height, tpl) {
   const mapGap = small ? 24 : 48
   const minMap = small ? 220 : 320
   const maxMap = small ? 380 : 760
-  // The map and the list share the room (TestFlight 11-08: "I'm only allowed to choose between
+  // The map and the list share the room (beta 11-08: "I'm only allowed to choose between
   // exercises and muscle heat map"): with both on, the map gives up height for the first few
   // rows down to a smaller floor, and only when even that does not fit is one of them left out,
   // which `left` names for the sheet to say.
@@ -801,7 +775,7 @@ export function joinLines(names, width, measure, max) {
 // Photo: everything at the bottom on the darkened photo, the top left to the picture. What is
 // switched on has to fit between the safe areas: when it does not, the list goes to one line, the
 // map gets smaller, then whatever still does not fit is left out and named in `left` (the sheet
-// says so). The logo is last, on its dark badge, with nothing under or over it (TestFlight 11-08:
+// says so). The logo is last, on its dark badge, with nothing under or over it (beta 11-08:
 // a line ran over it, and on a photo it read as see-through).
 const PHOTO_BRAND_H = 86
 function photoLayout(ctx, items, F, height) {
@@ -1054,11 +1028,6 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
       case 'trophy':
         withShadow(ctx, colors, () =>
           drawIcon(ctx, TROPHY, { ...item, color: colors.accText || colors.acc, width: 1.9 }),
-        )
-        break
-      case 'heart':
-        withShadow(ctx, colors, () =>
-          drawIcon(ctx, HEART, { ...item, color: colors.onAccent ? colors.label : '#ff375f', fill: true }),
         )
         break
       case 'flame':

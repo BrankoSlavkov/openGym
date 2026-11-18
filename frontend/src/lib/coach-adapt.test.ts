@@ -155,7 +155,7 @@ describe('applying the Coach’s changes to the workout in progress', () => {
       { type: 'reps', entry: 1, exId: CURL, reps: 6 },
       { type: 'skip', entry: 2, exId: SQUAT },
     ])
-    S.active.entries.splice(0, 1) // bench removed on the watch
+    S.active.entries.splice(0, 1) // bench removed on another device
     expect(resolveEntry(S.active, p.changes[0])).toBe(0) // found again by id
     S.active.entries[1].sets.forEach((r) => {
       r.done = true

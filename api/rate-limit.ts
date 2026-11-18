@@ -34,15 +34,15 @@ const MINUTE = 60000;
 // `rank(entry)` says what a key has to lose: the lowest is evicted first, the least recently used
 // among equals. 0 is as low as it goes, so the scan stops at the first. `keep(key)` is never
 // evicted; it is asked only of a key that would otherwise be the one, because it may be slow.
-function boundedMap(maxKeys, rank, keep: (key: any) => boolean = () => false) {
-  const m = new Map();
+function boundedMap<V>(maxKeys: number, rank: (entry: V) => number, keep: (key: string) => boolean = () => false) {
+  const m = new Map<string, V>();
   return {
-    get: k => m.get(k),
+    get: (k: string) => m.get(k),
     // Re-inserted on every touch, so iteration order is least recently used first.
-    set(k, v) {
+    set(k: string, v: V) {
       m.delete(k);
       if (m.size >= maxKeys) {
-        let victim, best = Infinity;
+        let victim: string | undefined, best = Infinity;
         for (const [key, e] of m) {
           const r = rank(e);
           if (r < best && !keep(key)) { best = r; victim = key; if (r <= 0) break; }
@@ -52,24 +52,25 @@ function boundedMap(maxKeys, rank, keep: (key: any) => boolean = () => false) {
       }
       m.set(k, v);
     },
-    delete: k => m.delete(k),
+    delete: (k: string) => m.delete(k),
     entries: () => m.entries(),
     get size() { return m.size; }
   };
 }
 
-export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, now = Date.now }: { free?: number; baseMs?: number; maxMs?: number; forgetMs?: number; maxKeys?: number; keep?: any; now?: any; [key: string]: any } = {}) {
-  const locked = e => e.until > now();
+export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, forgetMs = 24 * 60 * MINUTE, maxKeys = 10000, keep = () => false, now = Date.now }: { free?: number; baseMs?: number; maxMs?: number; forgetMs?: number; maxKeys?: number; keep?: (key: string) => boolean; now?: () => number } = {}) {
+  type Entry = { n: number; until: number; last: number; calm?: number };
+  const locked = (e: Entry) => e.until > now();
   // Unlocked keys by their count, then locked ones: a flood of keys with one failure each only
   // ever pushes out its own kind.
-  const map = boundedMap(maxKeys, e => (locked(e) ? 1e9 : 0) + Math.max(0, e.n - 1), keep);
-  const fresh = e => e && now() - Math.max(e.last, e.until) <= forgetMs;
+  const map = boundedMap<Entry>(maxKeys, e => (locked(e) ? 1e9 : 0) + Math.max(0, e.n - 1), keep);
+  const fresh = (e: Entry | undefined): e is Entry => !!e && now() - Math.max(e.last, e.until) <= forgetMs;
   // `calm` is the pause the key had before attempts still in flight pushed it over `free`: what
   // it goes back to once they are all taken back, whichever order they settle in. A real failure
   // over `free` earns its own pause, which no undo lifts (calm is dropped then).
-  function bump(key, real) {
+  function bump(key: string, real: boolean) {
     const prev = map.get(key);
-    const e = fresh(prev) ? prev : { n: 0, until: 0, last: 0 };
+    const e: Entry = fresh(prev) ? prev : { n: 0, until: 0, last: 0 };
     const wasUntil = e.until;
     e.n += 1;
     e.last = now();
@@ -85,17 +86,17 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
   }
   return {
     /** Seconds the key still has to wait, 0 when it may try. */
-    retryAfter(key) {
+    retryAfter(key: string) {
       const e = map.get(key);
       return e && locked(e) ? Math.ceil((e.until - now()) / 1000) : 0;
     },
     /** One more failure. Returns the lock in seconds this failure caused, 0 for none. */
-    fail: key => bump(key, true).lock,
+    fail: (key: string) => bump(key, true).lock,
     /** An attempt whose answer is not known yet, counted as a failure from the moment it starts,
      *  so that attempts running side by side are all counted before any of them is answered.
      *  Returns the lock in seconds it started (0 for none) and `undo()`, which takes the attempt
      *  back once it turns out not to have been a failure after all. */
-    attempt(key) {
+    attempt(key: string) {
       const { e, lock } = bump(key, false);
       let open = true;
       return {
@@ -116,7 +117,7 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       };
     },
     /** A success: the key starts over. */
-    clear(key) { map.delete(key); },
+    clear(key: string) { map.delete(key); },
     sweep() {
       for (const [k, e] of map.entries()) if (!locked(e) && !fresh(e)) map.delete(k);
     },
@@ -124,12 +125,13 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
   };
 }
 
-export function createWindow({ max = 60, windowMs = MINUTE, maxKeys = 10000, now = Date.now }: { max?: number; windowMs?: number; maxKeys?: number; now?: any; [key: string]: any } = {}) {
-  const over = e => e.count > max && now() - e.start < windowMs;
-  const map = boundedMap(maxKeys, e => (over(e) ? 1 : 0));
+export function createWindow({ max = 60, windowMs = MINUTE, maxKeys = 10000, now = Date.now }: { max?: number; windowMs?: number; maxKeys?: number; now?: () => number } = {}) {
+  type Entry = { start: number; count: number };
+  const over = (e: Entry) => e.count > max && now() - e.start < windowMs;
+  const map = boundedMap<Entry>(maxKeys, e => (over(e) ? 1 : 0));
   return {
     /** Counts this request. Returns 0 when it is within budget, else seconds to wait. */
-    take(key) {
+    take(key: string) {
       let e = map.get(key);
       if (!e || now() - e.start >= windowMs) e = { start: now(), count: 0 };
       e.count += 1;

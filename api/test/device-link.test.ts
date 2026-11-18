@@ -8,14 +8,14 @@ import {
 
 describe('createDeviceLink', () => {
   it('issues a code bound to the user, with an expiry, and keeps only its hash', () => {
-    const db = { deviceLinks: [] };
+    const db: Parameters<typeof createDeviceLink>[0] = { deviceLinks: [] };
     const now = 1_700_000_000_000;
     const { code, link } = createDeviceLink(db, 'user-a', now, 10 * 60 * 1000);
     assert.equal(link.userId, 'user-a');
     assert.equal(link.exp, now + 10 * 60 * 1000);
     assert.match(code, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-    assert.equal(db.deviceLinks.length, 1);
-    assert.equal(db.deviceLinks[0].h, hashLinkCode(code));
+    assert.equal(db.deviceLinks?.length, 1);
+    assert.equal(db.deviceLinks?.[0]?.h, hashLinkCode(code));
     // Nowhere in what is stored does the code itself appear.
     assert.doesNotMatch(JSON.stringify(db), new RegExp(code.replace(/-/g, '')));
     assert.doesNotMatch(JSON.stringify(db), new RegExp(code));
@@ -75,7 +75,8 @@ describe('findDeviceLink', () => {
   });
 
   it('refuses a wrong code without touching other links, and ignores rows that are not links', () => {
-    const db = { deviceLinks: [null, { userId: 'x', exp: Infinity }] };
+    // Rows that are not links on purpose.
+    const db = { deviceLinks: [null, { userId: 'x', exp: Infinity }] } as unknown as Parameters<typeof createDeviceLink>[0] & { deviceLinks: unknown[] };
     createDeviceLink(db, 'user-a', 1000, 60_000);
     assert.equal(findDeviceLink(db, 'nope', 1000), null);
     assert.equal(findDeviceLink(db, 'AAAA-AAAA-AAAA', 1000), null);

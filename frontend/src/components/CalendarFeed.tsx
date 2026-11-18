@@ -10,9 +10,9 @@ import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, Switch, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
-/* Settings → Integrations → Calendar feed (v1.4.5): your planned sessions, and if you like your
+/* Settings → Connections → Calendar feed (v1.4.5): your planned sessions, and if you like your
    finished workouts, as a private address Apple Calendar, Google Calendar or Outlook subscribe
-   to. The server makes and keeps the address (api/integrations/calendar.js); this sheet turns it
+   to. The server makes and keeps the address (api/calendar-feed.ts); this sheet turns it
    on, copies it, changes what it shows, makes a new one, or turns it off. */
 
 const CALENDAR_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md'

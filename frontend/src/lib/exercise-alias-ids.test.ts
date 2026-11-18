@@ -1,14 +1,13 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The id of a drawing that is no exercise of its own (the female figure of a male exercise,
-   EXALIAS) looks up the exercise it draws, and a plan file, an import or the Coach may carry one.
+   EXALIAS) looks up the exercise it draws, and a plan file or the Coach may carry one.
    On the way in it becomes the exercise's own id, so the app goes on storing exercise ids only;
    ids already in state are never rewritten. */
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.ts'
 import { EXIDX, canonicalExId } from './exercises.ts'
 import { mergePlan, parsePlan } from './plan-share.ts'
 import { applyChangeSet, CONSENT_VERSION } from './coach.ts'
-import { HEVY_ID_MAP, parseHevyWorkouts } from './import-hevy.ts'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))
 const state = () => ({
@@ -93,29 +92,5 @@ describe('a drawing id on its way in', () => {
     )
     expect(s.routines[0].ex.map((e) => e.id)).toEqual([ALIAS, TO, TO])
     expect(s.routines[1].ex[0].id).toBe(TO)
-  })
-
-  describe('an import', () => {
-    afterEach(() => {
-      delete HEVY_ID_MAP.TESTALIAS
-    })
-    it('a Hevy template pinned to a drawing id lands on the exercise', () => {
-      HEVY_ID_MAP.TESTALIAS = ALIAS
-      const parsed = parseHevyWorkouts(
-        [
-          {
-            id: 'w',
-            title: 'W',
-            start_time: '2026-09-01T10:00:00+00:00',
-            end_time: '2026-09-01T11:00:00+00:00',
-            exercises: [
-              { title: 'x', exercise_template_id: 'TESTALIAS', sets: [{ type: 'normal', weight_kg: 40, reps: 8 }] },
-            ],
-          },
-        ],
-        [],
-      )
-      expect(parsed.workouts[0].entries[0].id).toBe(TO)
-    })
   })
 })

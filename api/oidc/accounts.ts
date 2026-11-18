@@ -7,30 +7,38 @@
  * An unverified address that matches a profile is refused, not linked and not duplicated. */
 import { rolesFromGroups } from '../role-claims.ts';
 import { gated } from './config.ts';
+import type { RoleRule } from '../role-claims.ts';
+import type { User } from '../http-types.ts';
+import { isRecord } from '../narrow.ts';
+
+type Claims = Record<string, unknown>;
+type AccessCfg = { groupsClaim: string; roleRules: RoleRule[]; allowedGroups: string[]; linkByEmail?: boolean };
+type OidcUser = User;
+type UsersDb = { users: OidcUser[] };
 
 /** A claim by name, or a dotted path for providers that nest them (Keycloak realm_access.roles). */
-export function claimAt(claims, path) {
+export function claimAt(claims: Claims, path: string) {
   if (Object.hasOwn(claims, path)) return claims[path];
-  let v = claims;
-  for (const k of String(path).split('.')) { if (!v || typeof v !== 'object' || !Object.hasOwn(v, k)) return undefined; v = v[k]; }
+  let v: unknown = claims;
+  for (const k of String(path).split('.')) { if (!v || typeof v !== 'object' || !Object.hasOwn(v, k)) return undefined; v = Reflect.get(v, k); }
   return v;
 }
 
-export function groupsOf(claims, cfg) {
+export function groupsOf(claims: Claims, cfg: { groupsClaim: string }) {
   const v = claimAt(claims, cfg.groupsClaim);
-  const arr = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\s]+/) : [];
-  return arr.filter(g => typeof g === 'string' && g).map(g => g.slice(0, 200)).slice(0, 500);
+  const arr: unknown[] = Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,\s]+/) : [];
+  return arr.filter((g): g is string => typeof g === 'string' && !!g).map(g => g.slice(0, 200)).slice(0, 500);
 }
 
 /** Whether these claims may have an account here, and the roles the role map gives them. */
-export function accessOf(claims, cfg) {
+export function accessOf(claims: Claims, cfg: AccessCfg) {
   const groups = groupsOf(claims, cfg);
   const roles = rolesFromGroups(groups, cfg.roleRules);
   const allowed = !gated(cfg) || roles.access || groups.some(g => cfg.allowedGroups.includes(g));
   return { groups, roles, allowed };
 }
 
-export const linkedTo = (db, iss, sub) => db.users.find(u => u.oidc && u.oidc.iss === iss && u.oidc.sub === sub) || null;
+export const linkedTo = (db: UsersDb, iss: unknown, sub: unknown) => db.users.find(u => isRecord(u.oidc) && u.oidc.iss === iss && u.oidc.sub === sub) || null;
 
 /**
  * What to do with a sign-in. Returns one of
@@ -40,7 +48,8 @@ export const linkedTo = (db, iss, sub) => db.users.find(u => u.oidc && u.oidc.is
  *   { kind: 'refuse', code }             'group' | 'link-needed' | 'invite' | 'disabled'
  * `normalizeEmail` folds an address the way db stores them (api/password.js).
  */
-export function decide(db, claims, cfg, { inviteOnly = false, normalizeEmail = e => e }: { inviteOnly?: boolean; normalizeEmail?: any; [key: string]: any } = {}) {
+export type Decision = { kind: 'existing' | 'link' | 'create' | 'refuse'; user?: OidcUser; code?: string };
+export function decide(db: UsersDb, claims: Claims, cfg: AccessCfg, { inviteOnly = false, normalizeEmail = (e: string) => e }: { inviteOnly?: boolean; normalizeEmail?: (e: string) => string } = {}): Decision {
   const { allowed } = accessOf(claims, cfg);
   const known = linkedTo(db, claims.iss, claims.sub);
   if (known) {
@@ -50,7 +59,7 @@ export function decide(db, claims, cfg, { inviteOnly = false, normalizeEmail = e
   }
   if (!allowed) return { kind: 'refuse', code: 'group' };
   const email = typeof claims.email === 'string' ? normalizeEmail(claims.email) : null;
-  const holder = email ? db.users.find(u => u.email === email || u.oidc?.email === email) || null : null;
+  const holder = email ? db.users.find(u => u.email === email || (isRecord(u.oidc) && u.oidc.email === email)) || null : null;
   if (holder) {
     // Only `true` counts: a string "true" or a missing claim is not a provider vouching for it.
     if (cfg.linkByEmail && claims.email_verified === true && !holder.oidc && !holder.disabled) return { kind: 'link', user: holder };
@@ -63,7 +72,7 @@ export function decide(db, claims, cfg, { inviteOnly = false, normalizeEmail = e
 }
 
 /** A name for a new profile: what the provider calls them, made unique among names that sign in. */
-export function nameFor(claims, taken) {
+export function nameFor(claims: Claims, taken: (name: string) => boolean) {
   const pick = [claims.name, claims.preferred_username, claims.nickname, typeof claims.email === 'string' ? claims.email.split('@')[0] : '']
     .find(v => typeof v === 'string' && v.trim());
   const base = String(pick || 'Lifter').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 36) || 'Lifter';

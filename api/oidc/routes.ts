@@ -9,6 +9,35 @@ import crypto from 'node:crypto';
 import { verifyIdToken, allowedAlgs, OidcError } from './jwt.ts';
 import { decide, accessOf, linkedTo, nameFor } from './accounts.ts';
 import { gated } from './config.ts';
+import type { OidcConfig } from './config.ts';
+import type { createProvider, ProviderMeta } from './provider.ts';
+import type { ClaimRoles } from '../role-claims.ts';
+import type { AuditFn, JsonFn, ReadBodyFn, ReadSessionFn, Req, RequireAdminFn, Res, User } from '../http-types.ts';
+import { errMessage, isRecord } from '../narrow.ts';
+
+type Claims = Record<string, unknown>;
+type Flow = { mode: string; uid: string | null; nonce: string; verifier: string; bind: string };
+type OidcIdentity = { iss: unknown; sub: unknown; email?: string; linked: string };
+type OidcUser = User;
+/** What server.ts hands the OIDC routes. */
+export type OidcDeps = {
+  cfg: OidcConfig; provider: ReturnType<typeof createProvider>; secure: boolean;
+  json: JsonFn; readBody: ReadBodyFn; readSession: ReadSessionFn; requireAdmin: RequireAdminFn;
+  sessionOf: (req: Req) => { user: User; at: number | null } | null;
+  audit: AuditFn; auditFail: AuditFn; saveDb: () => void; publicUser?: unknown;
+  db: () => { users: OidcUser[] };
+  sessionCookie: (user: User, at?: number | null) => string[]; makeSession?: unknown;
+  claimFirstAdmin: (req: Req, user: User) => void; isAdmin: (u: User) => boolean;
+  nameTaken: (name: string) => boolean; normalizeEmail: (e: string) => string;
+  inviteOnly?: boolean;
+  proveOwner: (req: Req, res: Res, user: User, body: Record<string, unknown>, why: string) => Promise<unknown>;
+  otherWaysIn: (u: User) => number;
+  cookieValues: (req: Req, name: string) => string[] | null | undefined;
+  syncRoles?: ((uid: string, roles: ClaimRoles) => unknown) | null;
+  throttle?: (req: Req) => number;
+  strike?: (req: Req) => void;
+  now?: () => number;
+};
 
 const FLOW_TTL_MS = 10 * 60000;
 
@@ -18,28 +47,28 @@ export const PROOF_WINDOW_MS = 5 * 60000;
 const MAX_PENDING = 5000;
 
 const rand = (n = 32) => crypto.randomBytes(n).toString('base64url');
-const s256 = v => crypto.createHash('sha256').update(v).digest('base64url');
-const sameText = (a, b) => {
+const s256 = (v: string) => crypto.createHash('sha256').update(v).digest('base64url');
+const sameText = (a: unknown, b: unknown) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
 // A Map that forgets: entries expire, and it never holds more than MAX_PENDING (oldest go first).
-function pending() {
-  const m = new Map();
+function pending<V extends { uid?: string | null }>() {
+  const m = new Map<string, V & { exp: number }>();
   return {
-    put(k, v, ttl, now) {
+    put(k: string, v: V, ttl: number, now: number) {
       for (const [key, e] of m) if (e.exp < now) m.delete(key);
-      while (m.size >= MAX_PENDING) m.delete(m.keys().next().value);
+      for (let first = m.keys().next(); m.size >= MAX_PENDING && !first.done; first = m.keys().next()) m.delete(first.value);
       m.set(k, { ...v, exp: now + ttl });
     },
-    take(k, now) {
+    take(k: unknown, now: number) {
       if (typeof k !== 'string' || !k) return null;
       const e = m.get(k);
       m.delete(k);
       return e && e.exp >= now ? e : null;
     },
-    dropFor(uid) { for (const [k, e] of m) if (e.uid === uid) m.delete(k); },
+    dropFor(uid: string) { for (const [k, e] of m) if (e.uid === uid) m.delete(k); },
     get size() { return m.size; }
   };
 }
@@ -47,56 +76,57 @@ function pending() {
 // What a refusal is called on the way back to the app (lib/oidc.js words each one).
 const TOKEN_CODES = new Set(['nonce', 'expired', 'audience', 'issuer', 'signature', 'alg', 'no-key', 'malformed', 'stale']);
 
-export function oidcRoutes(d) {
-  const { cfg, provider, json, readBody, readSession, sessionOf, audit, auditFail, saveDb, publicUser } = d;
+export function oidcRoutes(d: OidcDeps) {
+  const { cfg, provider, json, readBody, sessionOf, audit, auditFail, saveDb } = d;
+  const readSession = (req: Req): OidcUser | null => d.readSession(req);
   const now = d.now || Date.now;
-  const flows = pending();
+  const flows = pending<Flow>();
 
-  const tickets = pending();
+  const tickets = pending<{ uid: string }>();
   const FLOW_COOKIE = d.secure ? '__Host-gymoidc' : 'gymoidc';
-  const flowCookie = v => `${FLOW_COOKIE}=${v}; Path=/; Max-Age=${FLOW_TTL_MS / 1000}; HttpOnly;${d.secure ? ' Secure;' : ''} SameSite=Lax`;
+  const flowCookie = (v: string) => `${FLOW_COOKIE}=${v}; Path=/; Max-Age=${FLOW_TTL_MS / 1000}; HttpOnly;${d.secure ? ' Secure;' : ''} SameSite=Lax`;
   const clearFlowCookie = `${FLOW_COOKIE}=; Path=/; Max-Age=0; HttpOnly;${d.secure ? ' Secure;' : ''} SameSite=Lax`;
   // A redirect that carries a code or a state must not leak it onward, nor be cached.
   const NO_LEAK = { 'Cache-Control': 'no-store', Pragma: 'no-cache', 'Referrer-Policy': 'no-referrer' };
 
-  function redirect(res, location, cookies = []) {
+  function redirect(res: Res, location: string, cookies: string[] = []) {
     res.writeHead(302, { Location: location, ...NO_LEAK, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) });
     res.end();
   }
   // Where a browser lands: the app, with what happened in the query (lib/oidc.js reads it and
   // tidies the address bar). Settings → Account for the two flows that started there.
-  const webLanding = (flow, q) => `${cfg.appBase}/?${q}#/${flow && (flow.mode === 'link' || flow.mode === 'reauth') ? 'settings/account' : ''}`;
-  function finishError(res, flow, code) {
-    redirect(res, webLanding(flow, 'oidc-error=' + encodeURIComponent(code)), [clearFlowCookie]);
+  const webLanding = (flow: { mode: string } | null, q: string) => `${cfg.appBase}/?${q}#/${flow && (flow.mode === 'link' || flow.mode === 'reauth') ? 'settings/account' : ''}`;
+  function finishError(res: Res, flow: { mode: string } | null, code: unknown) {
+    redirect(res, webLanding(flow, 'oidc-error=' + encodeURIComponent(String(code))), [clearFlowCookie]);
   }
 
   // Too many starts, callbacks or redeems from one address: the answer is a pause.
-  const throttled = req => d.throttle ? d.throttle(req) : 0;
+  const throttled = (req: Req) => d.throttle ? d.throttle(req) : 0;
 
   /** Roles the provider's groups give: admin onto the profile, studio roles onto org.json. A role
    *  given by hand is never taken away here, and the owner always stays admin. */
-  function applyRoles(user, roles) {
+  function applyRoles(user: OidcUser, roles: ClaimRoles) {
     if (!cfg.roleRules.length) return;
     if (roles.admin && !d.isAdmin(user)) { user.admin = true; user.adminFrom = 'oidc'; }
     else if (!roles.admin && user.adminFrom === 'oidc' && !user.owner) { delete user.admin; delete user.adminFrom; }
     if (d.syncRoles) {
-      try { d.syncRoles(user.id, roles); } catch (e) { console.error('oidc roles', e.message); }
+      try { d.syncRoles(user.id, roles); } catch (e) { console.error('oidc roles', errMessage(e)); }
     }
   }
-  const identity = claims => ({
+  const identity = (claims: Claims): OidcIdentity => ({
     iss: claims.iss, sub: claims.sub,
     ...(typeof claims.email === 'string' && claims.email_verified === true ? { email: d.normalizeEmail(claims.email) || undefined } : {}),
     linked: new Date(now()).toISOString()
   });
 
   /** The proof proveOwner takes from a provider: a sign-in there in the last few minutes. */
-  function providerProof(req, user) {
+  function providerProof(req: Req, user: OidcUser) {
     const s = sessionOf(req);
     return !!(user.oidc && s && s.user === user && s.at && now() - s.at <= PROOF_WINDOW_MS);
   }
 
   /** The provider's "sign out there too" address, for POST /api/logout. */
-  function logoutUrl(user) {
+  function logoutUrl(user: OidcUser | null | undefined) {
     const end = provider.meta?.end_session_endpoint;
     if (!cfg.logout || !user?.oidc || !end) return null;
     const u = new URL(end);
@@ -105,7 +135,7 @@ export function oidcRoutes(d) {
     return u.toString();
   }
 
-  async function verifiedClaims(flow, code, meta) {
+  async function verifiedClaims(flow: Flow, code: string, meta: ProviderMeta): Promise<Claims> {
     const tok = await provider.exchange({ code, verifier: flow.verifier });
     const claims = await verifyIdToken(tok.id_token, {
       jwks: await provider.jwks(), refetch: () => provider.jwks({ force: true }),
@@ -118,7 +148,7 @@ export function oidcRoutes(d) {
     const needs = claims[cfg.groupsClaim] === undefined || claims.email === undefined;
     if (needs && tok.access_token) {
       const ui = await provider.userinfo(tok.access_token);
-      if (ui && typeof ui === 'object' && ui.sub === claims.sub) {
+      if (isRecord(ui) && ui.sub === claims.sub) {
         const { iss, aud, exp, iat, nonce, azp, ...rest } = ui;
         return { ...rest, ...claims };
       }
@@ -127,15 +157,15 @@ export function oidcRoutes(d) {
   }
 
   const routes = {
-    'GET /api/oidc/start': async (req, res) => {
-      const q = new URL(req.url, 'http://x').searchParams;
+    'GET /api/oidc/start': async (req: Req, res: Res) => {
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
       const mode = q.get('mode') || 'web';
       if (!['web', 'link', 'reauth'].includes(mode)) return json(res, 400, { error: 'unknown mode' });
 
       const flow0 = { mode };
       const wait = throttled(req);
       if (wait) return finishError(res, flow0, 'throttled');
-      let uid = null;
+      let uid: string | null = null;
       if (mode === 'link') {
         const tk = tickets.take(q.get('ticket'), now());
         const user = readSession(req);
@@ -165,8 +195,8 @@ export function oidcRoutes(d) {
       redirect(res, u.toString(), [flowCookie(binding)]);
     },
 
-    'GET /api/oidc/callback': async (req, res) => {
-      const q = new URL(req.url, 'http://x').searchParams;
+    'GET /api/oidc/callback': async (req: Req, res: Res) => {
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
       if (throttled(req)) return finishError(res, null, 'throttled');
       const flow = flows.take(q.get('state'), now());
       // Unknown, used or expired state, or a callback in another browser than the one that left.
@@ -183,7 +213,7 @@ export function oidcRoutes(d) {
       }
       const code = q.get('code');
       if (!code || code.length > 4096) return finishError(res, flow, 'provider');
-      let claims, meta;
+      let claims: Claims, meta: ProviderMeta;
       try {
         meta = await provider.discover();
         claims = await verifiedClaims(flow, code, meta);
@@ -225,17 +255,20 @@ export function oidcRoutes(d) {
         return finishError(res, flow, verdict.code);
       }
       let user = verdict.user;
-      if (verdict.kind === 'link') {
+      if (verdict.kind === 'link' && user) {
         user.oidc = identity(claims);
         audit(req, 'auth.oidc.link', { user, msg: 'email' });
       } else if (verdict.kind === 'create') {
-        user = { id: rand(12), name: nameFor(claims, n => d.nameTaken(n)), created: new Date(at).toISOString(), oidc: identity(claims) };
+        const made: OidcUser = { id: rand(12), name: nameFor(claims, n => d.nameTaken(n)), created: new Date(at).toISOString(), oidc: identity(claims) };
         // Synchronous from here to the push, like a passkey sign-up: two first sign-ins racing on
         // an empty instance cannot both become its admin.
-        d.claimFirstAdmin(req, user);
-        db.users.push(user);
-        audit(req, 'auth.oidc.create', { user });
+        d.claimFirstAdmin(req, made);
+        db.users.push(made);
+        audit(req, 'auth.oidc.create', { user: made });
+        user = made;
       }
+      // decide() names the profile for every kind but create, which made one just above.
+      if (!user) return finishError(res, flow, 'provider');
       applyRoles(user, accessOf(claims, cfg).roles);
       saveDb();
       audit(req, 'auth.oidc.ok', { user, msg: flow.mode });
@@ -244,7 +277,7 @@ export function oidcRoutes(d) {
 
     // Settings → "Link {provider}": the same proof as every other new way in, then a ticket the
     // browser takes to /api/oidc/start. The ticket is one-time and only for this session.
-    'POST /api/oidc/link': async (req, res) => {
+    'POST /api/oidc/link': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       const body = await readBody(req);
@@ -260,7 +293,7 @@ export function oidcRoutes(d) {
     },
 
     // Never the last way in, and the same proof as removing a passkey.
-    'POST /api/oidc/unlink': async (req, res) => {
+    'POST /api/oidc/unlink': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       const body = await readBody(req);
@@ -278,12 +311,12 @@ export function oidcRoutes(d) {
       json(res, 200, { ok: true });
     },
 
-    'GET /api/admin/oidc': async (req, res) => {
+    'GET /api/admin/oidc': async (req: Req, res: Res) => {
       if (!d.requireAdmin(req, res)) return;
       json(res, 200, status());
     },
     // "Check now": discovery and keys fetched fresh, so a fixed provider shows up without a restart.
-    'POST /api/admin/oidc/check': async (req, res) => {
+    'POST /api/admin/oidc/check': async (req: Req, res: Res) => {
       const admin = d.requireAdmin(req, res);
       if (!admin) return;
       let ok = true;
@@ -310,7 +343,7 @@ export function oidcRoutes(d) {
   }
 
   // "Sign out everywhere": a code or a ticket still on its way must not outlive it.
-  const forget = uid => { tickets.dropFor(uid); };
+  const forget = (uid: string) => { tickets.dropFor(uid); };
 
   return { routes, providerProof, logoutUrl, status, forget };
 }

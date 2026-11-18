@@ -3,8 +3,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { autoplayClip, autoplayMuted } from './Media.tsx'
 
-// Android's WebView autoplays only a video that carries the muted *attribute*; React sets the
-// property alone, and the catalogue loops sat on their first frame in the phone app.
+// Some browsers autoplay only a video that carries the muted *attribute*; React sets the
+// property alone, and the catalogue loops sat on their first frame.
 describe('autoplayMuted', () => {
   it('sets the muted attribute and starts playback, swallowing a refusal', async () => {
     const el = {

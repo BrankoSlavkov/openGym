@@ -1,14 +1,21 @@
-import type { AppState, Workout, WorkoutEntry, SetRow } from "../../packages/shared/src/domain.ts";
+import type {
+  AppState,
+  CustomExercise as DomainCustomExercise,
+  DbLoadMode,
+  Routine as DomainRoutine,
+  RoutineSlot,
+  Workout,
+  WorkoutEntry,
+  SetRow,
+} from "../../packages/shared/src/domain.ts";
 
 /** Persisted documents may contain fields written by newer clients. */
 export interface StateDocument extends AppState {
   _wid?: string;
-  unit?: string;
   customEx?: CustomExercise[];
   routines?: Routine[];
   workouts?: StoredWorkout[];
   week?: Record<string, string | string[]>;
-  dayPlan?: Record<string, string | { id?: string; on?: string }>;
   targetW?: number | null;
   bodyweight?: { d: string; w: number; t?: number }[];
   exWeights?: Record<string, { w?: number; d?: string }>;
@@ -69,13 +76,9 @@ export function errorInfo(error: unknown): {
   };
 }
 
-export interface CustomExercise {
-  id: string;
-  n?: string;
-  [field: string]: unknown;
-}
+export type CustomExercise = DomainCustomExercise;
 export interface LoggedSet extends StoredSet {
-  w?: number | string;
+  w?: number;
   r?: number;
   done?: boolean;
   sec?: number;
@@ -85,13 +88,12 @@ export interface LoggedSet extends StoredSet {
   incline?: number;
   rpe?: number;
   rir?: number;
-  phase?: string;
   failure?: boolean;
 }
 export interface LoggedEntry extends StoredEntry {
   id: string;
   sets: LoggedSet[];
-  target?: { dbLoad?: string } | null;
+  target?: { dbLoad?: DbLoadMode } | null;
   note?: string;
 }
 export interface LoggedWorkout {
@@ -110,33 +112,9 @@ export interface ToolContext {
   fetchImpl?: typeof fetch;
 }
 
-export interface RoutineExercise {
-  id: string;
-  sets?: number;
-  reps?: number;
-  repsMin?: number;
-  repsMax?: number;
-  min?: number;
-  speed?: number;
-  sec?: number;
-  weight?: number;
-  inc?: number;
-  restSec?: number;
-  deloadFactor?: number;
-  prog?: string;
-  sg?: string;
-  mode?: string;
-  pyramid?: (number | "max")[];
-  pyramidRest?: number[];
-  pyramidWeight?: number[];
-}
-export interface Routine {
-  id: string;
-  name: string;
-  emoji?: string;
-  excludeFromProgression?: boolean;
-  ex?: RoutineExercise[];
-}
+/** A routine's exercise, as the app stores it. */
+export type RoutineExercise = RoutineSlot;
+export type Routine = DomainRoutine;
 export interface StoredWorkout extends Workout {
   d: string;
   id?: string;
@@ -147,17 +125,16 @@ export interface StoredWorkout extends Workout {
   routineIds?: string[];
   prs?: string[];
   bw?: number;
-  gym?: { name?: string };
   entries?: StoredEntry[];
 }
 export interface StoredEntry extends WorkoutEntry {
   id: string;
   sets?: StoredSet[];
+  /** A custom exercise attached for the muscle-load readers only; never saved. */
+  exercise?: unknown;
 }
 export interface StoredSet extends SetRow {
   note?: string;
-  type?: string;
-  phase?: string;
   failure?: boolean;
   km?: number;
   incline?: number;

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import * as oauth from '../oauth.ts';
+import type { TokenRow } from '../tokens.ts';
 
 const pkce = () => { const v = crypto.randomBytes(32).toString('base64url'); return { v, c: crypto.createHash('sha256').update(v).digest('base64url') }; };
 const q = o => new URLSearchParams(o);
@@ -91,7 +92,7 @@ test('deny sends access_denied back; an expired request cannot be approved', () 
   const a: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 'z' }), pending, 1000);
   assert.match(oauth.deny(pending, a.request.id).redirect, /error=access_denied&state=z/);
   const b: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256' }), pending, 1000);
-  assert.equal(oauth.approve(pending, new Map(), b.request.id, {}, () => ({}), 1000 + oauth.REQUEST_TTL_MS + 1).ok, false);
+  assert.equal(oauth.approve(pending, new Map(), b.request.id, {}, () => ({ value: '', scopes: {} }), 1000 + oauth.REQUEST_TTL_MS + 1).ok, false);
 });
 
 /* ---------- sub-connect-146: what Claude's and ChatGPT's connector clients need ---------- */
@@ -239,6 +240,6 @@ test('Basic client authentication is read for its client_id; registration rememb
 test('revocable finds a connector row by its refresh token, and never a plain API token', () => {
   const { db, t, row } = connected();
   assert.equal(oauth.revocable(db, t.body.refresh_token, () => null), row);
-  assert.equal(oauth.revocable(db, 'ogt_x', () => ({ id: 'plain' })), null);
+  assert.equal(oauth.revocable(db, 'ogt_x', () => ({ id: 'plain' }) as unknown as TokenRow), null);
   assert.equal(oauth.revocable(db, 'ogt_x', () => row), row);
 });

@@ -25,17 +25,6 @@ export const selectorStyles = stylex.create({
   voiceRecLrowIReducedMotion: { animation: 'none' },
   /* Settings → Look & Home → Text size (components/DisplayRows.tsx): the preview over the choices,
      a set row's three lines in the app's own roles, so it grows exactly as the app does. */
-  /* A workout that ended by itself (sheets.jsx AutoEndedNote): on the summary and in History. */
-  /* "Still training?" / "Looks like you left the gym" (components/ForgottenPrompt.tsx). */
-  fgtH3: { margin: '0 0 6px' },
-  fgtS: {
-    color: 'var(--label-2)',
-    fontSize: 'var(--fs-subhead)',
-    lineHeight: '1.35',
-    margin: '0 auto 16px',
-    maxWidth: '30rem',
-  },
-  fgtBBtn: { width: '100%' },
   /* Resistance bands (components/Bands.jsx): each chip wears its band's own colour, a dot at rest
      and a tinted fill with a ring of that colour once picked, so the colour is the meaning. */
   bandchips: {
@@ -140,9 +129,6 @@ export const selectors = [
     1865,
     ['@media (prefers-reduced-motion:reduce)', [['.voice-rec .lrow-i', selectorStyles.voiceRecLrowIReducedMotion]]],
   ],
-  [1867, ['.fgt h3', selectorStyles.fgtH3]],
-  [1868, ['.fgt-s', selectorStyles.fgtS]],
-  [1869, ['.fgt-b .btn', selectorStyles.fgtBBtn]],
   [1870, ['.bandchips', selectorStyles.bandchips]],
   [1871, ['.bandchips.plan', selectorStyles.bandchipsPlan]],
   [1872, ['.chip.band', selectorStyles.chipBand]],

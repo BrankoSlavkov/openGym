@@ -1,3 +1,4 @@
+import { errCode, errMessage } from './narrow.ts';
 // @simplewebauthn reports an RP_ID or origin mismatch as an opaque "Unexpected ..." string, and
 // whoever reads it in the browser has no way to connect that to their .env. A misconfigured
 // RP_ID/ORIGIN is the single most common self-hosting failure (see docs/SELF_HOSTING.md), so
@@ -6,10 +7,10 @@
 // origin"; the message pattern still covers the older wording.
 const MISCONFIGURED = /unexpected (rp id|(authentication |registration )?response origin)/i;
 const MISCONFIGURED_CODES = new Set(['UNEXPECTED_RP_ID', 'UNEXPECTED_ORIGIN']);
-const misconfigured = e => MISCONFIGURED_CODES.has(e && e.code) || MISCONFIGURED.test(String((e && e.message) || ''));
+const misconfigured = (e: unknown) => MISCONFIGURED_CODES.has(String(errCode(e))) || MISCONFIGURED.test(String(errMessage(e) || ''));
 
-export function verifyError(e, { rpId, origin }: { rpId?: any; origin?: any; [key: string]: any } = {}) {
-  const msg = String((e && e.message) || 'verification failed');
+export function verifyError(e: unknown, { rpId, origin }: { rpId?: string; origin?: string } = {}) {
+  const msg = String(errMessage(e) || 'verification failed');
   if (!misconfigured(e)) return 'verification failed: ' + msg;
   return `${msg}. This server is configured with RP_ID=${rpId} and ORIGIN=${origin}, and both `
     + 'must match the address you opened. See docs/SELF_HOSTING.md.';
@@ -26,7 +27,7 @@ export const isMisconfigured = misconfigured;
 // one), and Origin is all there is to compare; when it is present the browser itself said the
 // page is another site, and no ORIGIN fixes that. The Origin header is the caller's to choose,
 // so it is printed escaped and cut short, never as a second line.
-export function originHint(key, origin, expected, site?) {
+export function originHint(key: string, origin: unknown, expected: string, site?: unknown) {
   const shown = origin == null ? '(none)' : JSON.stringify(String(origin).slice(0, 200));
   const head = `refused cross-origin ${key}: origin=${shown} expected=${expected}`;
   if (site) return `${head} (the browser says sec-fetch-site=${JSON.stringify(String(site).slice(0, 20))}: open the app at its own address, where the web service proxies /api, not from another site)`;

@@ -25,9 +25,12 @@ import { userMessageFor } from './core/failure.ts';
 import { hashPlan } from './core/plan-hash.ts';
 import { buildPrompt } from './core/prompt.ts';
 import { waitingProposal } from './core/pending.ts';
+import type { PendingProposal } from './core/pending.ts';
+import type { ReviewCoach } from './core/due.ts';
 import { handleFor } from './handle.ts';
 import { fetchFor } from './node-fetch.ts';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.ts';
+import { isRecord } from '../narrow.ts';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.ts';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
@@ -35,35 +38,61 @@ import { cohortForPayload, invalidate as invalidateCohort } from './cohort.ts';
 // reached them through this module has to move.
 export { hashPlan, buildPrompt };
 
+type Daily = { date: string; count: number };
+type Current = { id: string; kind: string; state: string; startedAt: number };
+/** A proposal waiting for the person (core/pending.ts reads it too). */
+export type Pending = PendingProposal & { id?: string; iteration?: number; bundle?: unknown; changes?: unknown[] };
+type HistoryRow = Record<string, unknown> & { id?: string; kind?: string; outcome: string; at: number; errorClass?: string | null; message?: string; trigger?: string; reading?: string };
+/** DATA_DIR/coach/<uid>.json */
+export type CoachUserRec = { daily: Daily | null; current: Current | null; pending: Pending | null; history: HistoryRow[]; share?: boolean };
+/** The profile document, as far as the queue reads it (the payload builder reads the rest). */
+export type CoachState = Record<string, unknown> & {
+  coach?: ReviewCoach & { consent?: { agreedAt?: unknown }; web?: unknown };
+  modules?: { coach?: boolean };
+  reminder?: { tz?: string };
+  workouts?: { end?: number; d?: string }[];
+};
+export type JobOpts = {
+  kind: string; trigger?: string; workoutId?: unknown; intake?: unknown; note?: unknown; refine?: unknown;
+  today?: unknown; routines?: unknown; focus?: unknown; activeId?: unknown;
+};
+type Job = {
+  id: string; uid: string; forgetSeq: number; kind: string; trigger: string; workoutId: string | null; intake: unknown;
+  note: string | null; refine: string | null; today: unknown; routines: unknown[] | null;
+  focus: { entry: unknown; reason: unknown } | null; activeId: string | null; state: string; startedAt: number;
+};
+type JobResult = { outcome: string; errorClass?: string; detail?: string | null; pending?: Pending | null; reading?: string };
+
 const DATA = process.env.DATA_DIR || '/data';
 const COACH_DIR = path.join(DATA, 'coach');
 
 // Ten minutes by default: a thinking model can take several, and the answer streams (#1035), so
 // the wait is a live connection. A local model on a small CPU box can need more still.
 // COACH_JOB_TIMEOUT_MS overrides, never below one minute.
-export const TIMEOUT_MS = Math.max(60000, +process.env.COACH_JOB_TIMEOUT_MS || 10 * 60000);
+export const TIMEOUT_MS = Math.max(60000, Number(process.env.COACH_JOB_TIMEOUT_MS) || 10 * 60000);
 const MAX_CONCURRENT = 2;          // these are minutes-scale jobs on often-single-core boxes
 const PENDING_DAYS = 14;           // FR-33
 const HISTORY_MAX = 20;
 
 /* ---------- per-user store ---------- */
 
-const safe = uid => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
-const userFile = uid => path.join(COACH_DIR, safe(uid) + '.json');
-const EMPTY = { daily: null, current: null, pending: null, history: [] };
+const safe = (uid: unknown) => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
+const userFile = (uid: string) => path.join(COACH_DIR, safe(uid) + '.json');
+const EMPTY: CoachUserRec = { daily: null, current: null, pending: null, history: [] };
 
-export function readUser(uid) {
-  try { return { ...EMPTY, ...JSON.parse(fs.readFileSync(userFile(uid), 'utf8')) }; }
+export function readUser(uid: string): CoachUserRec {
+  // Fork: the server's own file, read as written over the empty record (the trust boundary).
+  try { return { ...EMPTY, ...JSON.parse(fs.readFileSync(userFile(uid), 'utf8')) } as CoachUserRec; }
   catch { return { ...EMPTY }; }
 }
-function writeUser(uid, rec) {
+function writeUser(uid: string, rec: CoachUserRec) {
   fs.mkdirSync(COACH_DIR, { recursive: true, mode: 0o700 });
   const file = userFile(uid), tmp = file + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(rec), { mode: 0o600 });
   fs.renameSync(tmp, file);
 }
-function patchUser(uid, patch) {
-  const rec = { ...readUser(uid), ...patch };
+function patchUser(uid: string, patch: Partial<CoachUserRec>) {
+  const rec: CoachUserRec = { ...readUser(uid), ...patch };
   writeUser(uid, rec);
   return rec;
 }
@@ -74,7 +103,7 @@ function patchUser(uid, patch) {
  *  the date has passed. A job still waiting in the queue is dropped here; one already mid-call
  *  is cancelled where the adapter can be (the HTTP ones — a spawned runtime runs to its end),
  *  and either way finishes without writing anything back (see finish). */
-export function clearUser(uid) {
+export function clearUser(uid: string) {
   const { daily } = readUser(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing to clear */ }
   if (daily?.date === todayISO()) writeUser(uid, { ...EMPTY, daily });
@@ -87,7 +116,7 @@ export function clearUser(uid) {
 
 /** The account is deleted: its Coach record (plans waiting for a yes, the history, the
  *  compare-with-others switch) goes with it, today's count too, and any job of its stops. */
-export function removeUser(uid) {
+export function removeUser(uid: string) {
   clearUser(uid);
   try { fs.unlinkSync(userFile(uid)); } catch { /* nothing kept */ }
 }
@@ -103,14 +132,14 @@ export function listUserIds() {
    Held here, in the server's own per-profile record, rather than in the synced state: the
    flag decides whether this person's numbers reach other people, and a stale device syncing
    an older copy of S must not be able to flip it back on. */
-export const isSharing = uid => !!readUser(uid).share;
-export function setShare(uid, share) {
+export const isSharing = (uid: string) => !!readUser(uid).share;
+export function setShare(uid: string, share: unknown) {
   patchUser(uid, { share: !!share });
   invalidateCohort();
   return !!share;
 }
 
-export function readState(uid) {
+export function readState(uid: string): CoachState | null {
   try { return JSON.parse(fs.readFileSync(path.join(DATA, 'state-' + safe(uid) + '.json'), 'utf8')); }
   catch { return null; }
 }
@@ -118,15 +147,15 @@ export function readState(uid) {
 /* ---------- caps ---------- */
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
-function bumpDaily(uid) {
+function bumpDaily(uid: string) {
   const rec = readUser(uid);
   const d = todayISO();
   const daily = rec.daily?.date === d ? { date: d, count: rec.daily.count + 1 } : { date: d, count: 1 };
   patchUser(uid, { daily });
   return daily.count;
 }
-export function capState(uid) {
-  const caps = cfgStore.load().caps || {};
+export function capState(uid: string) {
+  const caps: Partial<cfgStore.CoachConfig['caps']> = cfgStore.load().caps || {};
   const rec = readUser(uid);
   const used = rec.daily?.date === todayISO() ? rec.daily.count : 0;
   return { used, limit: caps.perProfileDaily || 0 };
@@ -146,7 +175,7 @@ function instanceUsedToday() {
 /* ---------- status ---------- */
 
 /** What the client polls. Expiry is enforced lazily here rather than on a timer. */
-export function status(uid) {
+export function status(uid: string) {
   const rec = readUser(uid);
   if (rec.pending && rec.pending.expiresAt && rec.pending.expiresAt < Date.now()) {
     archive(uid, rec, 'expired');
@@ -163,12 +192,12 @@ export function status(uid) {
     last: lastOutcome(rec)
   };
 }
-function lastOutcome(rec) {
+function lastOutcome(rec: CoachUserRec) {
   const h = (rec.history || []).at(-1);
   return h ? { id: h.id, kind: h.kind, outcome: h.outcome, errorClass: h.errorClass || null, at: h.at, ...(h.message ? { message: h.message } : {}), ...(h.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}), ...(h.reading ? { reading: h.reading } : {}) } : null;
 }
-function archive(uid, rec, outcome) {
-  const history = [...(rec.history || []), {
+function archive(uid: string, rec: CoachUserRec, outcome: string) {
+  const history: HistoryRow[] = [...(rec.history || []), {
     id: rec.pending?.id, kind: rec.pending?.kind, outcome, at: Date.now()
   }].slice(-HISTORY_MAX);
   patchUser(uid, { pending: null, history });
@@ -176,15 +205,15 @@ function archive(uid, rec, outcome) {
 
 /* ---------- the queue ---------- */
 
-const queue = [];
+const queue: Job[] = [];
 let running = 0;
-const inflight = new Set();     // uids with a job queued or running (FR-07 single-flight)
-const forgetSeq = new Map();    // uid → bumped by every clearUser; a job carries the value it saw at enqueue
-const aborts = new Map();       // uid → AbortController of the provider call in flight, for clearUser to pull
+const inflight = new Set<string>();     // uids with a job queued or running (FR-07 single-flight)
+const forgetSeq = new Map<string, number>();    // uid → bumped by every clearUser; a job carries the value it saw at enqueue
+const aborts = new Map<string, AbortController>();       // uid → AbortController of the provider call in flight, for clearUser to pull
 
 class CoachError extends Error {
-  declare code: any;
-  constructor(code, message) { super(message); this.code = code; }
+  declare code: string;
+  constructor(code: string, message?: string) { super(message); this.code = code; }
 }
 export { CoachError };
 
@@ -195,7 +224,7 @@ export { CoachError };
  * module (coach-local.ts's in-process pipeline) still has a limit. Exported so the clamp itself
  * is directly testable without walking the whole enqueue → execute pipeline.
  */
-export function clampMessage(text) {
+export function clampMessage(text: unknown) {
   if (!text) return null;
   const max = cfgStore.load().maxMessageLen || 1000;
   return String(text).slice(0, max);
@@ -205,7 +234,7 @@ export function clampMessage(text) {
  * Enqueue a job. Throws CoachError with a code the routes layer maps to an HTTP status:
  * `off`, `busy`, `cap`, `consent`.
  */
-export function enqueue(uid, opts) {
+export function enqueue(uid: string, opts: JobOpts) {
   if (!cfgStore.isEnabled() || !cfgStore.isConnected()) throw new CoachError('off', 'the Coach is not set up on this instance');
   if (inflight.has(uid)) throw new CoachError('busy', 'the Coach is already thinking about your training');
 
@@ -231,16 +260,17 @@ export function enqueue(uid, opts) {
   if (refusal) throw new CoachError('unprivileged', refusal);
 
   // The caps, before the bind for the same reason: a job refused for the day spends nothing.
-  const caps = cfgStore.load().caps || {};
+  const caps: Partial<cfgStore.CoachConfig['caps']> = cfgStore.load().caps || {};
   const { used, limit } = capState(uid);
   if (limit > 0 && used >= limit) throw new CoachError('cap', 'daily limit reached');
-  if (caps.instanceDaily > 0 && instanceUsedToday() >= caps.instanceDaily) throw new CoachError('cap', 'this instance has reached its daily limit');
+  if ((caps.instanceDaily ?? 0) > 0 && instanceUsedToday() >= (caps.instanceDaily ?? 0)) throw new CoachError('cap', 'this instance has reached its daily limit');
 
   // Spending is what binds: a personal credential (setup token, OAuth) belongs to the first
   // profile that runs a job on it from here on; an API key binds to nobody and is shared.
   cfgStore.bindInstanceCredential(uid);
 
-  const job = {
+  const o = opts as JobOpts & { focus?: { entry?: unknown; reason?: unknown } };
+  const job: Job = {
     id: crypto.randomBytes(8).toString('hex'),
     uid,
     forgetSeq: forgetSeq.get(uid) || 0,
@@ -257,7 +287,7 @@ export function enqueue(uid, opts) {
     routines: opts.kind === 'ask' && Array.isArray(opts.routines) ? opts.routines.slice(0, 8) : null,
     // An adapt job's exercise and reason, and the session it belongs to (so the app can tell a
     // proposal for this workout from one for a workout that has ended).
-    focus: opts.kind === 'adapt' && opts.focus && typeof opts.focus === 'object' ? { entry: opts.focus.entry, reason: opts.focus.reason } : null,
+    focus: o.kind === 'adapt' && o.focus && typeof o.focus === 'object' ? { entry: o.focus.entry, reason: o.focus.reason } : null,
     activeId: opts.kind === 'adapt' && typeof opts.activeId === 'string' ? opts.activeId.slice(0, 64) : null,
     state: 'queued',
     startedAt: Date.now()
@@ -278,6 +308,7 @@ export function enqueue(uid, opts) {
 function pump() {
   while (running < MAX_CONCURRENT && queue.length) {
     const job = queue.shift();
+    if (!job) break;
     running++;
     execute(job)
       .catch(e => { console.error('coach job crashed', job.id, e); finish(job, { outcome: 'failed', errorClass: 'internal' }); })
@@ -290,18 +321,18 @@ function pump() {
    guessing whether the model, the key or the app was at fault. The validator's own lines say
    which rule broke; quoted values are cut out, because they can carry a routine name or other
    words from the person's plan, and the instance log carries outcomes, not content (FR-12/42). */
-export function whyUnusable(errors) {
+export function whyUnusable(errors: unknown) {
   if (!Array.isArray(errors) || !errors.length) return null;
   return errors.slice(0, 3).map(e => String(e).replace(/"[^"]*"/g, '"…"')).join('; ').slice(0, 300);
 }
 
-function finish(job, result) {
+function finish(job: Job, result: JobResult) {
   // One short line for the person, one detailed line for whoever runs the box. The class is
   // what the app translates; `message` is the same thing in words, for a client that does not
   // know the class yet and for the admin card. `detail` is the provider's own (redacted by the
   // pipeline) account of what it refused, and it never leaves the server: it names models,
   // plans and endpoints, which is the owner's business and not a lifter's.
-  const message = result.outcome === 'failed' ? userMessageFor(result.errorClass, result.detail) : null;
+  const message = result.outcome === 'failed' ? userMessageFor(result.errorClass ?? '', result.detail ?? undefined) : null;
   if (result.outcome === 'failed' && result.errorClass !== 'forgotten') {
     console.warn(`coach job ${job.id} (${job.kind}) failed [${result.errorClass || 'internal'}]${result.detail ? ': ' + result.detail : ''}`);
   }
@@ -314,7 +345,7 @@ function finish(job, result) {
   // job still ran and still spent, which is why the instance log above keeps its line.
   if ((forgetSeq.get(job.uid) || 0) !== job.forgetSeq) return;
   const rec = readUser(job.uid);
-  const history = [...(rec.history || []), {
+  const history: HistoryRow[] = [...(rec.history || []), {
     id: job.id, kind: job.kind, trigger: job.trigger, outcome: result.outcome,
     errorClass: result.errorClass || null, at: Date.now(),
     // The short line lives beside the class, so the chat can say something specific even when
@@ -339,12 +370,13 @@ function finish(job, result) {
 
 // Set by server.js so a finished job can raise a push notification without this module
 // importing the web-push plumbing (and dragging it into every test that touches the queue).
-let onProposal = null;
-export function setProposalHook(fn) { onProposal = fn; }
+type ProposalHook = (uid: string, pending: Pending | null | undefined, job: Job) => void;
+let onProposal: ProposalHook | null = null;
+export function setProposalHook(fn: ProposalHook | null) { onProposal = fn; }
 
 /* ---------- execution ---------- */
 
-async function execute(job) {
+async function execute(job: Job) {
   patchUser(job.uid, { current: { id: job.id, kind: job.kind, state: 'running', startedAt: job.startedAt } });
 
   const S = readState(job.uid);
@@ -404,13 +436,13 @@ async function execute(job) {
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
 
-    const attempt: any = await runPipeline({
+    const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
-      invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+      invokeOpts: { jobDir: jobDir ?? undefined, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
     });
-    if (!attempt.ok) {
+    if (attempt.ok === false) {
       // Cancelled by a forget, not failed by the provider: the log must not blame the job budget.
       const errorClass = ctl.signal.aborted ? 'forgotten' : attempt.errorClass;
       return finish(job, { outcome: 'failed', errorClass, detail: attempt.detail || whyUnusable(attempt.errors) });
@@ -420,7 +452,7 @@ async function execute(job) {
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;
-    const pending = {
+    const pending: Pending = {
       id: job.id,
       kind,
       createdAt: Date.now(),
@@ -434,7 +466,7 @@ async function execute(job) {
       ...(kind === 'ask' || kind === 'adapt' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
       ...(kind !== job.kind ? { from: job.kind } : {}),
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),
-      ...attempt.result
+      ...(isRecord(attempt.result) ? attempt.result : {})
     };
     return finish(job, { outcome: 'ready', pending });
   } finally {
@@ -446,10 +478,10 @@ async function execute(job) {
 /* ---------- decisions ---------- */
 
 /** The client has applied (or discarded) the pending proposal. Record it and clear. */
-export function resolvePending(uid, { accepted = [], rejected = [], dismissed = false }: { accepted?: any; rejected?: any; dismissed?: boolean; [key: string]: any } = {}) {
+export function resolvePending(uid: string, { accepted = [], rejected = [], dismissed = false }: { accepted?: unknown[]; rejected?: unknown[]; dismissed?: boolean } = {}) {
   const rec = readUser(uid);
   if (!rec.pending) return { ok: true };
-  const history = [...(rec.history || []), {
+  const history: HistoryRow[] = [...(rec.history || []), {
     id: rec.pending.id, kind: rec.pending.kind,
     outcome: dismissed ? 'dismissed' : 'applied',
     accepted: accepted.length, rejected: rejected.length, at: Date.now()
@@ -478,7 +510,7 @@ export function resolvePending(uid, { accepted = [], rejected = [], dismissed = 
  * afterwards, and nobody else on the container can read it. chmod before chown, while this
  * process is still the owner — CAP_FOWNER is not in the capability set either.
  */
-function shareJobDir(jobDir, ids) {
+function shareJobDir(jobDir: string, ids: { uid: number; gid: number }) {
   fs.chmodSync(jobDir, 0o770);
   fs.chownSync(jobDir, process.getuid ? process.getuid() : 0, ids.gid);
 }
@@ -494,7 +526,7 @@ function shareJobDir(jobDir, ids) {
  * owns. Best effort throughout: a leaked temp directory is a worse outcome than a failed job
  * only in the sense that it is not one.
  */
-function removeJobDir(jobDir, ids) {
+function removeJobDir(jobDir: string, ids: { uid: number; gid: number } | null) {
   if (ids) {
     try {
       const mine = fs.readdirSync(jobDir).map(n => path.join(jobDir, n));
@@ -520,13 +552,13 @@ export async function testRun() {
     // mode that is the bound profile's credential — the one the round-trip is meant to prove —
     // and in per-profile mode it is nobody's, which is the honest answer: an admin cannot test
     // a credential that belongs to a profile.
-    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(cfgStore.boundUidFor(cfg)));
+    const env = cfgStore.jobEnv(jobDir || os.tmpdir(), cfgStore.credentialFor(cfgStore.boundUidFor(cfg) ?? ''));
     const ids = jobDir && unprivilegedIds();
     if (ids) shareJobDir(jobDir, ids);
     const check = await adapter.check(cfg, env);
     if (!check.ok) return { ok: false, error: check.error || 'the provider runtime could not be run' };
     const r = await adapter.invoke({
-      cfg, jobDir, env, model: cfgStore.modelFor(cfg), timeoutMs: 90000, fetch: fetchFor(90000),
+      cfg, jobDir: jobDir ?? undefined, env, model: cfgStore.modelFor(cfg), timeoutMs: 90000, fetch: fetchFor(90000),
       prompt: 'Reply with exactly this JSON object and nothing else: {"coach_contract":1,"ok":true}'
     });
     if (r.timedOut) return { ok: false, version: check.version, error: 'the provider did not answer in time' };
@@ -535,7 +567,7 @@ export async function testRun() {
       return { ok: false, version: check.version, error: err.slice(0, 300) || 'the provider runtime exited with an error' };
     }
     const parsed = extractJSON(r.text);
-    if (parsed.error || !parsed.value?.ok) {
+    if (parsed.error || !(parsed.value && typeof parsed.value === 'object' && 'ok' in parsed.value && parsed.value.ok)) {
       return { ok: false, version: check.version, error: 'the provider answered, but not in the expected shape' };
     }
     return { ok: true, version: check.version };

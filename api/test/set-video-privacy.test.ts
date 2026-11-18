@@ -11,7 +11,7 @@ const payloadLib = await import('../coach/core/payload.ts');
 
 const HASH = 'ab'.repeat(32);
 const POSTER = 'cd'.repeat(32);
-const video = (hash, extra = {}) => ({ kind: 'video', hash, mime: 'video/mp4', size: 4_000_000, width: 720, height: 1280, dur: 9.5, codec: 'avc1', poster: { hash: POSTER, mime: 'image/webp', size: 9000, width: 270, height: 480 }, at: 1, ...extra });
+const video = (hash: string, extra: Record<string, unknown> = {}) => ({ kind: 'video', hash, mime: 'video/mp4', size: 4_000_000, width: 720, height: 1280, dur: 9.5, codec: 'avc1', poster: { hash: POSTER, mime: 'image/webp', size: 9000, width: 270, height: 480 }, at: 1, ...extra });
 
 function filmed() {
   const S = sampleState();

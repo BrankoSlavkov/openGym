@@ -93,7 +93,7 @@ describe('on a long page', () => {
     expect(document.querySelector('#totop.on')).toBeNull()
   })
 
-  // TestFlight 11-08: from the very bottom the tap did nothing on the iPhone. Taking the bottom
+  // beta 11-08: from the very bottom the tap did nothing on the iPhone. Taking the bottom
   // room away with the button shortened the page under the glide, and WebKit dropped it.
   it('keeps the bottom room while the page glides up, and lets it go near the top', async () => {
     window.scrollTo = vi.fn((x) => {

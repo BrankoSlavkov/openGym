@@ -26,9 +26,8 @@ services:
       # with the profile name and password (PASSWORD_LOGIN in .env).
       - RP_ID=localhost
       - ORIGIN=http://localhost:8792
-      # The copy must not act for the real instance: no webhooks out, and no scheduled Coach
-      # reviews spending the provider account. Set COACH_DISABLED=0 to try the Coach on Bun.
-      - INTEGRATIONS=
+      # The copy must not act for the real instance: no scheduled Coach reviews spending the
+      # provider account. Set COACH_DISABLED=0 to try the Coach on Bun.
       - COACH_DISABLED=${BUN_TEST_COACH_DISABLED:-1}
       - COACH_CREDENTIAL_DIR=/coach-auth
       # Logs every JSON answer the OpenAPI spec does not describe, and every request the spec's

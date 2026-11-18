@@ -8,6 +8,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { cleanPayload, cleanText, cleanUrl, refsOf, LibraryError } from '../library/clean.ts';
 import { jpegClean, pngClean, webpClean, gifClean, wavInfo, mp4Clean } from '../library/metadata.ts';
+import { asRecord } from '../narrow.ts';
+import type { LibraryItem } from '../library/types.ts';
 import { createLibraryStore, loadCatalogueHashes, newItemId, ITEM_ID_RE } from '../library/store.ts';
 import { libraryConfig } from '../library/config.ts';
 import { autoHide } from '../library/moderation.ts';
@@ -38,18 +40,20 @@ test('texts: control and bidi characters out, lengths capped, links http(s) only
 test('payloads: per type, no catalogue ids, refs collected, prototype keys gone', () => {
   const m = { kind: 'image', hash: h(1), mime: 'image/webp', size: 10, width: 2, height: 2, poster: { hash: h(2), mime: 'image/webp', size: 5, width: 2, height: 2 } };
   const ex = cleanPayload('exercise', { ex: { n: 'Walk', id: '0001', _ts: 3, shared: { id: 's' }, sm: ['glutes', 4] }, media: m });
-  assert.equal(ex.ex.id, undefined);
-  assert.equal(ex.ex._ts, undefined);
-  assert.deepEqual(ex.ex.sm, ['glutes', 4]);
+  const exo = asRecord(ex.ex);
+  assert.equal(exo.id, undefined);
+  assert.equal(exo._ts, undefined);
+  assert.deepEqual(exo.sm, ['glutes', 4]);
   assert.deepEqual(refsOf(ex), [h(1), h(2)]);
   assert.throws(() => cleanPayload('sound', { name: 'x' }), LibraryError);
   assert.throws(() => cleanPayload('nope', {}), (e: any) => e.code === 'type-off');
   const plan = cleanPayload('plan', JSON.parse('{"bundle":{"routines":[{"name":"A","__proto__":{"x":1}}]}}'));
-  assert.equal(Object.getPrototypeOf(plan.bundle.routines[0]), Object.prototype);
-  assert.equal(plan.bundle.routines[0].x, undefined);
+  const r0 = asRecord((asRecord(plan.bundle).routines as unknown[])[0]);
+  assert.equal(Object.getPrototypeOf(r0), Object.prototype);
+  assert.equal(r0.x, undefined);
   assert.throws(() => cleanPayload('equipment', { profile: { m } }), LibraryError, 'a gym profile carries no files');
   assert.deepEqual(cleanPayload('look', { flame: { v: '🔥', c: '#FF0000' }, freeze: { v: '<img>' } }), { flame: { v: '🔥', c: '#ff0000' } });
-  assert.equal(cleanPayload('measures', { fields: Array.from({ length: 30 }, (_, i) => ({ name: 'F' + i, unit: 'cm' })) }).fields.length, 20);
+  assert.equal((cleanPayload('measures', { fields: Array.from({ length: 30 }, (_, i) => ({ name: 'F' + i, unit: 'cm' })) }).fields as unknown[]).length, 20);
 });
 
 test('metadata: Exif, XMP, text chunks, GIF comments, WAV tags and MP4 boxes are found', () => {
@@ -96,7 +100,7 @@ test('store: ids, catalogue hashes blocked, blocklist kept, files and GC', () =>
   fs.writeFileSync(src, M.wav(10));
   s.put(h('a'), src, 'wav');
   assert.ok(s.file(h('a')));
-  s.add({ id: 's_a', owner: 'u1', status: 'withdrawn', media: [h('a')], updatedAt: now });
+  s.add({ id: 's_a', owner: 'u1', status: 'withdrawn', media: [h('a')], updatedAt: now } as unknown as LibraryItem);
   assert.equal(s.sweep({ graceDays: 14 }).removed, 0, 'withdrawn within the grace');
   now += 15 * 86400000;
   assert.equal(s.sweep({ graceDays: 14 }).removed, 1);
@@ -121,12 +125,12 @@ test('the real catalogue list blocks every built-in media file (by hash, nothing
 test('auto-hide: three different people, or one licence report; reports before an approval do not count', () => {
   const cfg = { autohide: 3 };
   const it = { status: 'live', reports: [{ by: 'a', reason: 'spam', at: 1 }, { by: 'b', reason: 'spam', at: 2 }] };
-  assert.equal(autoHide(it, cfg), false);
+  assert.equal(autoHide(it as unknown as LibraryItem, cfg), false);
   it.reports.push({ by: 'c', reason: 'other', at: 3 });
-  assert.equal(autoHide(it, cfg), true);
+  assert.equal(autoHide(it as unknown as LibraryItem, cfg), true);
   assert.equal(it.status, 'pending');
   const ok = { status: 'live', mod: { action: 'approve', at: 10 }, reports: [{ by: 'a', at: 1 }, { by: 'b', at: 2 }, { by: 'c', at: 3 }, { by: 'd', reason: 'spam', at: 11 }] };
-  assert.equal(autoHide(ok, cfg), false);
+  assert.equal(autoHide(ok as unknown as LibraryItem, cfg), false);
   const lic = { status: 'live', reports: [{ by: 'a', reason: 'licensed', at: 1 }] };
-  assert.equal(autoHide(lic, cfg), true);
+  assert.equal(autoHide(lic as unknown as LibraryItem, cfg), true);
 });

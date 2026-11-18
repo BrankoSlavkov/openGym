@@ -3,7 +3,8 @@
 > **This checkout is a fork: web-only, English-only, synced from upstream. Read [FORK.md](FORK.md)
 > first.** Much of the map below (docs/, website/, helm/) is
 > removed here (.fork/removed-paths). Don't add code to removed paths, don't add mobile-app code
-> or tests (no Capacitor, pairing, bearer sessions, watch, widgets, health store), don't add translations or `t()`,
+> or tests (no Capacitor, pairing, bearer sessions, watch, widgets, health store), don't add code that brings
+> outside data in (imports from other apps, integrations, sister apps), don't add translations or `t()`,
 > pin exact dependency versions, and prefer new files over edits to upstream ones.
 > Upstream changes are **ported, never merged**: use the `port-upstream` skill
 > (`.claude/skills/port-upstream/SKILL.md`, `.fork/upstream-base`, `scripts/upstream-changes.mjs`).
@@ -28,8 +29,8 @@ api/        Backend: server.ts (fork: TypeScript on Bun, Hono router) plus small
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
 catalogue/  The exercise database: exercises/<id>.json, licensed 180 px media/.
-mcp/        Optional MCP server: stdio (src/index.js, reads DATA_DIR or the api) and Streamable
-            HTTP (src/http.js, the opt-in `mcp` container behind /mcp, scoped tokens only).
+mcp/        Optional MCP server: stdio (src/index.ts, reads DATA_DIR or the api) and Streamable
+            HTTP (src/http.ts, the opt-in `mcp` container behind /mcp, scoped tokens only).
             Write tools (log_workout, routines) save through the api. docs/MCP_REMOTE.md.
 scripts/    Build, CI and release helpers (scripts/README.md).
 website/    opengym.ch, plain HTML/CSS/JS, deployed separately.
@@ -49,7 +50,7 @@ cd frontend && bun install && vp dev
 
 # Tests
 cd frontend && vp test run                                  # the whole suite
-cd frontend && vp test run src/lib/progression.test.js      # one file
+cd frontend && vp test run src/lib/progression.test.ts      # one file
 cd frontend && vp test run -t "some test name"              # one test by name
 cd frontend && vp check                                     # format (TS only), lint, types
 cd api && bun run test                           # fork: Bun's runner over the node:test files
@@ -77,40 +78,40 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
 
 ### Frontend (`frontend/src`)
 
-- **`store/useStore.js`**: a single Zustand store holding the client-side app state (`S`),
+- **`store/useStore.ts`**: a single Zustand store holding the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
-  (`pushState`, see `lib/api.js`). `store/useUI.js` holds ephemeral UI state
+  (`pushState`, see `lib/api.ts`). `store/useUI.ts` holds ephemeral UI state
   (modals, active sheet, rest timer) separately from persisted data.
-- **`lib/`**: pure, framework-free helpers, each paired with a same-directory `*.test.js`. The
+- **`lib/`**: pure, framework-free helpers, each paired with a same-directory `*.test.ts`. The
   domain logic lives here, most importantly:
-  - `progression.js`: the progression-rule engine (linear, Greyskull LP, double and triple
+  - `progression.ts`: the progression-rule engine (linear, Greyskull LP, double and triple
     progression, time-based). Rules implement a shared policy interface.
-  - `onerm.js`: estimated 1RM from logged sets (several formulas).
-  - `finish-workout.js`: reduces a completed session back into state (weights advance, PRs).
-  - `recovery.js` / `recovery-view.js`: the fatigue and muscle-recovery model.
-  - `warmup-ramp.js` (+ `warmup-snap.js`): automatic warm-ups by load, a slot's own warm-up rows,
-    rounded to the active gym (plates.js dropGrid); history.js rerampWarmups keeps them aimed.
-  - `coach-adapt.js`: applies the Coach's changes to the workout in progress (the `adapt` job).
-  - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
-  - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
-  - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
-    user-defined ones). `exercises-data.js`, `instr/en.ts` and `exercise-desc/en.ts` are
+  - `onerm.ts`: estimated 1RM from logged sets (several formulas).
+  - `finish-workout.ts`: reduces a completed session back into state (weights advance, PRs).
+  - `recovery.ts` / `recovery-view.ts`: the fatigue and muscle-recovery model.
+  - `warmup-ramp.ts` (+ `warmup-snap.ts`): automatic warm-ups by load, a slot's own warm-up rows,
+    rounded to the active gym (plates.ts dropGrid); history.ts rerampWarmups keeps them aimed.
+  - `coach-adapt.ts`: applies the Coach's changes to the workout in progress (the `adapt` job).
+  - `workout-model.ts`, `supersetFlow.ts`: the in-session workout state machine.
+  - `sync-merge.ts`: the field-by-field merge behind the 409 retry (see "Sync" below).
+  - `exercises.ts` / `exercises-data.ts`: the exercise library (5,632 catalogue exercises plus
+    user-defined ones). `exercises-data.ts`, `instr/en.ts` and `exercise-desc/en.ts` are
     generated from `catalogue/` by `scripts/catalogue/build.mjs`; never edit them by hand.
-  - `api.js`: the only place that talks to the backend (`fetch` wrapper, session flows).
+  - `api.ts`: the only place that talks to the backend (`fetch` wrapper, session flows).
   - CONTRIBUTING.md is explicit: **anything that decides what you lift next, or reads a logged
     session back, is a pure helper here with a unit test beside it.**
-- **Body measurements (`lib/measurements.js`, `views/Measurements.jsx`)**: one check-in per day.
+- **Body measurements (`lib/measurements.ts`, `views/Measurements.tsx`)**: one check-in per day.
   Built-in circumferences and legacy custom fields store cm and follow the profile's cm/in
   display. Custom definitions may specify `unit: 'cm' | 'in' | '%' | 'kg' | 'lb' | 'none'`; that
   display choice stays fixed when the profile switches kg/lb. Custom values store canonical cm, kg
   (to 0.001 kg so a tenth of a pound round-trips), percent (0 to 100) or a plain number. Each
   custom reading also carries its unit, preserving its meaning in backups without definitions.
   Once values exist, the unit selector permits cm/in or kg/lb conversions within the recorded
-  type; a different type needs a new field. The body CSV names a custom column with its unit,
-  "Muscle ratio (%)", and the importer reads those columns back (only from our own header).
+  type; a different type needs a new field. The body CSV export names a custom column with its
+  unit, "Muscle ratio (%)". There is no CSV import (fork: everything is logged by hand).
 - **`views/`**: one file per screen. Fork: routed by TanStack Router (`src/router/routes.ts`,
-  hooks in `src/router/hooks.tsx`; App.jsx draws the pages). See FORK.md "Routing".
-- **`sheets.jsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
+  hooks in `src/router/hooks.tsx`; App.tsx draws the pages). See FORK.md "Routing".
+- **`sheets.tsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
   import...). It is large; a new sheet can go into `components/` as its own file.
 - **`components/`**: shared UI (charts, modals, timers, media).
 - **Text** (fork): English only, written as plain strings. No `t()`, no locale packs (FORK.md).
@@ -127,31 +128,31 @@ written temp-then-rename (`durable.ts`). Custom-exercise photos and videos live 
 `DATA_DIR/uploads` (`media.ts`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
 password, and a signed session cookie (HMAC with `DATA_DIR/secret`); no bearer sessions. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
 `ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.ts`,
-docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
-connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
+docs/API_TOKENS.md: never a session, only `/api/token/*`; the calendar feed, `calendar-feed.ts`, is a
+token of its own kind, sealed with `sealed.ts`). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
 drives rest-timer and reminder notifications.
 
 ### Sync
 
 Each profile is one document with a server revision. A device PUTs with the revision it last saw;
 if another device wrote in between, the server answers 409 with the current document and the
-client merges (`lib/sync-merge.js`) and retries. Every change carries its own stamp, per setting
+client merges (`lib/sync-merge.ts`) and retries. Every change carries its own stamp, per setting
 and per field, so the newest edit of each wins and deletions stay deleted.
 
 ### Code that exists twice on purpose
 
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
-together: `lib/sync-merge.js` and `api/sync-stamps.ts` (parity test), `lib/glyphs.js` and
-`api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.ts`, `lib/queue.js` and
+together: `lib/sync-merge.ts` and `api/sync-stamps.ts` (parity test), `lib/glyphs.ts` and
+`api/coach/core/glyphs.ts` (parity test), `lib/nudge.ts` and `api/nudge.ts`, `lib/queue.ts` and
 `api/queue.ts` (mirrored test cases only, nothing compares the code). The api's push texts
 (`api/*-copy.ts`, `api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
 
 ### MCP server (`mcp/src`)
 
 Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straight from
-`DATA_DIR`. `state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas),
-`labels.js` maps keys to readable labels, `index.js` wires it together. The one write tool,
-`log_workout` (`write-tools.js`), never writes the file: it builds the workout with
+`DATA_DIR`. `state.ts` loads and derives the data, `tools.ts` defines the read tools (zod schemas),
+`labels.ts` maps keys to readable labels, `index.ts` wires it together. The one write tool,
+`log_workout` (`write-tools.ts`), never writes the file: it builds the workout with
 `frontend/src/lib/log-workout.ts` and saves it with `PUT /api/token/data` over a scoped `ogt_`
 token (`api-client.ts`). See `mcp/README.md`.
 

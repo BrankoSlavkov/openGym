@@ -54,7 +54,6 @@ const ICON = {
   measurements: 'ruler',
   photos: 'image',
   notes: 'pencil',
-  nutrition: 'heart',
 }
 const TINT = {
   metrics: 'var(--blue)',
@@ -64,7 +63,6 @@ const TINT = {
   measurements: 'var(--indigo)',
   photos: 'var(--pink)',
   notes: 'var(--yellow)',
-  nutrition: 'var(--red)',
 }
 
 // One row per category. `cap` keeps the gym lead row at See; `ceiling` keeps it under the trainer's.

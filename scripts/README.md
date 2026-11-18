@@ -18,7 +18,6 @@ want. Run them from the repository root with Node 22 unless noted.
 
 | Script | When |
 |---|---|
-| `build-hevy-id-map.mjs` | Regenerates `frontend/src/lib/hevy-id-map.js` after Hevy adds templates (needs a Hevy API key) |
 | `catalogue/migration-check.mjs` | Before a catalogue change ships: compares old and new catalogue on copies of real profiles |
 
 Frontend-only helpers (bundle size, the service worker stamp) live in

@@ -1,7 +1,6 @@
 // The step before the plan goes to paper (#817): what is printed, and whether each exercise gets
 // its picture. Opened from the Plan menu (the whole week) and from a routine's editor (that one
-// routine); both print through lib/plan-share.js printPlan, the browser's print dialog on the web
-// and the phone's print sheet in the app.
+// routine); both print through lib/plan-share.ts printPlan, the browser's print dialog.
 //
 // "With pictures" is on unless this device turned it off: the pictures are the 180 px stills the
 // app already has (served next to the web app and kept by its service
@@ -53,7 +52,7 @@ export default function PrintPlanSheet({
     }
     try {
       // The sheet stays up while the pictures load, so the button can say what is happening;
-      // it closes before the print dialog or the phone's print sheet opens over it.
+      // it closes before the print dialog opens over it.
       await printPlan(S, owner, {
         ...(routineId ? { routineId } : {}),
         name,

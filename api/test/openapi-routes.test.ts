@@ -19,7 +19,7 @@ const read = f => fs.readFileSync(path.join(API, f), 'utf8');
 const routeKeys = src => [...src.matchAll(/^\s*'(GET|POST|PUT|PATCH|DELETE) (\/(?:api|\.well-known)\/[^']*)':/gm)].map(m => `${m[1]} ${m[2]}`);
 
 const TABLE_FILES = [
-  'server.ts', 'library/routes.ts', 'library/moderation.ts', 'coach/routes.ts', 'integrations/routes.ts',
+  'server.ts', 'library/routes.ts', 'library/moderation.ts', 'coach/routes.ts',
   'oidc/routes.ts', 'live-session.ts', 'trainers/routes.ts', 'trainers/dashboard-routes.ts', 'openapi/serve.ts'
 ];
 
@@ -30,7 +30,7 @@ test('every route the server registers has an OpenAPI definition, and nothing el
   assert.deepEqual([...routes].filter(r => !defined.has(r)).sort(), [], 'routes without a definition: add them to api/openapi/routes/');
   assert.deepEqual([...defined].filter(d => !routes.has(d)).sort(), [], 'definitions of routes the server does not serve');
   // The Coach surface in particular: upstream's test exists because all sixteen were missing.
-  for (const r of ['GET /api/integrations', 'POST /api/integrations/connect', 'GET /api/coach/status', 'POST /api/coach/review', 'GET /api/admin/coach', 'POST /api/admin/coach/connect']) {
+  for (const r of ['GET /api/coach/status', 'POST /api/coach/review', 'GET /api/admin/coach', 'POST /api/admin/coach/connect']) {
     assert.ok(defined.has(r), `${r} is missing from the spec`);
   }
 });

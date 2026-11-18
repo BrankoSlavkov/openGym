@@ -297,7 +297,7 @@ test('a payload bigger than any real history is refused before the provider is c
     assert.equal(lastOutcome(uid).errorClass, 'toolarge');
     // The admin's log says how big, and nothing of what was in it.
     const line = cfg.load().log.slice(before).find(e => e.uid === uid);
-    assert.match(line.detail, /^payload of \d+k characters$/);
+    assert.match(String(line.detail), /^payload of \d+k characters$/);
 
     // The ordinary state next to it still goes out.
     writeState(DIR, 'u-toolarge-ok', sampleState());
@@ -699,5 +699,5 @@ test('a failed provider call says what went wrong, and keeps the provider’s wo
 
   const logged = cfg.load().log.at(-1);
   assert.equal(logged.message, USER_MESSAGE.provider);
-  assert.match(logged.detail, /fixture: simulated crash/, 'the reason is kept in the instance log');
+  assert.match(String(logged.detail), /fixture: simulated crash/, 'the reason is kept in the instance log');
 });

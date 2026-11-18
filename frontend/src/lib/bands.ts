@@ -15,7 +15,7 @@ export const MAX_BANDS = 12
 export const MAX_SET_BANDS = 4
 export const BAND_NAME_MAX = 24
 // A band's level or strength as its maker prints it ("Level 3", "Heavy", "X-Heavy"), optional,
-// beside or instead of a colour (TestFlight 11-08: "choose band colour, or level"). A band can be
+// beside or instead of a colour (beta 11-08: "choose band colour, or level"). A band can be
 // called by its level alone: name it "Level 3" and leave the colour grey.
 export const BAND_LEVEL_MAX = 16
 

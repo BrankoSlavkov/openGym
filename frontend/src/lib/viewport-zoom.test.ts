@@ -15,7 +15,7 @@ const docWith = (content) => {
   return { doc: { querySelector: () => meta }, attrs }
 }
 
-// P8 (redesign 1.4.5): pinch zoom in the browser and the installed web app, not in the phone apps
+// P8 (redesign 1.4.5): pinch zoom in the browser and the installed web app
 describe('viewport zoom', () => {
   it('lets the web build zoom', () => {
     expect(html).toContain(`<meta name="viewport" content="${WEB_VIEWPORT}">`)

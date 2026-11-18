@@ -13,6 +13,7 @@
 // Nothing here reads more than it needs or keeps more than a few numbers: the summary holds a
 // flag, a year and at most a few years with workouts, whatever the state file says.
 import { WRAPPED_COPY } from './wrapped-copy.ts';
+import { isRecord } from './narrow.ts';
 
 export const WRAPPED_HOUR = 18;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -20,28 +21,30 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_YEARS = 3;
 
 /** The year the push is due for at `now` (server local time), or null outside Dec 1 18:00–23:59. */
-export function wrappedPushYear(now) {
+export function wrappedPushYear(now: unknown) {
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) return null;
   return now.getMonth() === 11 && now.getDate() === 1 && now.getHours() >= WRAPPED_HOUR ? now.getFullYear() : null;
 }
 
 /** The few facts about a state the push needs, small whatever the state holds. */
-export function wrappedSummary(S) {
-  const years = new Set();
-  const list = Array.isArray(S?.workouts) ? S.workouts : [];
+export type WrappedSummary = { notify: boolean; years: number[] };
+export function wrappedSummary(S: { workouts?: unknown; wrappedNotify?: unknown; modules?: { motivation?: unknown }; [key: string]: unknown } | null | undefined): WrappedSummary {
+  const years = new Set<number>();
+  const list: unknown[] = Array.isArray(S?.workouts) ? S.workouts : [];
   for (let i = list.length - 1; i >= 0; i--) {
-    const d = list[i]?.d;
+    const row = list[i];
+    const d = isRecord(row) ? row.d : undefined;
     if (typeof d === 'string' && ISO.test(d)) years.add(Number(d.slice(0, 4)));
   }
   return {
     // Settings → Modules: with Motivation off, the year in review is not news to push.
     notify: S?.wrappedNotify !== false && S?.modules?.motivation !== false,
-    years: [...years].sort((a: number, b: number) => b - a).slice(0, MAX_YEARS),
+    years: [...years].sort((a, b) => b - a).slice(0, MAX_YEARS),
   };
 }
 
 /** Whether `user` is owed the push for `year`, given their state's summary. */
-export function wrappedPushOwed(user, sum, year) {
+export function wrappedPushOwed(user: { disabled?: unknown; wrappedPush?: unknown; [key: string]: unknown } | null | undefined, sum: WrappedSummary | null | undefined, year: number | null | undefined) {
   if (!year || !user || user.disabled || !sum) return false;
   if (user.wrappedPush === year) return false;
   if (!sum.notify) return false;
@@ -49,7 +52,7 @@ export function wrappedPushOwed(user, sum, year) {
 }
 
 /** The push itself: a fixed title and body with the year in, nothing from the profile. */
-export function wrappedPush(year) {
+export function wrappedPush(year: number) {
   const c = WRAPPED_COPY;
   return { title: c.title.replace('{0}', () => String(year)), body: c.body, tag: 'wrapped' };
 }

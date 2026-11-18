@@ -7,10 +7,9 @@ export const moduleCopy = () => ({
   strength: ['Strength levels', 'Beginner to Elite for your main lifts, measured against your body weight.'],
   videos: ['Form videos', 'Film a set and watch it back right under the row.'],
   body: ['Body', 'Weigh-ins, measurements, progress photos and your weight goal.'],
-  health: ['Health', 'Daily check-ins, heart rate and recovery tips.'],
+  health: ['Health', 'Daily check-ins and recovery tips.'],
   motivation: ['Motivation', 'Streaks, challenges, badges, recaps and your year in openGym.'],
   coach: ['AI Coach', 'Reviews your training and suggests changes. You still say yes or no.'],
-  integrations: ['Integrations', 'Webhooks for Home Assistant and friends, and the MCP server.'],
   community: ['Community', 'Exercises, plans and sounds people on your server shared, and a way to share yours.'],
 })
 
@@ -22,6 +21,6 @@ export const groupCopy = () => ({
 
 export const presetCopy = () => ({
   training: ['Just training', 'Log, plan, progress. Nothing else on the screen.'],
-  body: ['Training and body', 'Plus weigh-ins, measurements, photos and your health apps.'],
+  body: ['Training and body', 'Plus weigh-ins, measurements, photos and daily check-ins.'],
   all: ['Everything', 'Streaks, the Coach, and more.'],
 })

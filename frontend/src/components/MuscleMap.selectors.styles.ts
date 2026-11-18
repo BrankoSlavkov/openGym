@@ -93,7 +93,7 @@ export const selectorStyles = stylex.create({
   hmFatigueBmML3: { fill: 'var(--orange)' },
   hmFatigueBmML2: { fill: 'var(--yellow)' },
   hmFatigueBmML1: { fill: 'color-mix(in srgb,var(--yellow) 32%,var(--bm-base))' },
-  /* Safari before 16.2 (the iOS app goes back to 15.5) has no color-mix(). Most declarations that
+  /* Safari before 16.2 (we target back to 15.5) has no color-mix(). Most declarations that
      mix have a plain one in front of them for it (color-mix-fallback.test.js keeps it that way), but
      two kinds cannot: a custom property (the mixed one parses, then fails where it is used) and a
      fill or a color, whose plain twin the CSS minifier drops as a duplicate. Those get their
@@ -247,35 +247,6 @@ export const selectorStyles = stylex.create({
     gap: '6px',
     marginTop: '4px',
   },
-  /* The import summary's "Check and choose" (components/ImportChoices.jsx, #931 #849). Closed it is
-     one row like a menu item; open, the dates, two switches and one row per exercise name. */
-  impChoicesH: { color: 'var(--label)' },
-  impChoicesHTtSs: { display: 'block' },
-  impDates: {
-    gap: '8px',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-  },
-  impDatesTimefDatef: {
-    margin: '0',
-    minHeight: '44px',
-  },
-  impSwitch: {
-    gap: '12px',
-    padding: '8px 2px',
-    fontSize: 'var(--fs-callout)',
-  },
-  impNames: { gap: '6px' },
-  impName: { minHeight: '56px' },
-  impNameIsOffItemOpen: { opacity: '.5' },
-  impNameImpSets: {
-    flex: 'none',
-    fontVariantNumeric: 'tabular-nums',
-  },
-  impPick: {
-    marginInlineStart: '6px',
-    verticalAlign: '1px',
-  },
   mchip: {
     fontSize: 'var(--fs-caption)',
     padding: '4px 9px',
@@ -402,16 +373,6 @@ export const selectors = [
   [1050, ['.fzones .z.recovering', selectorStyles.fzonesZRecovering]],
   [1051, ['.fzones .z.fatigued', selectorStyles.fzonesZFatigued]],
   [1052, ['.mchips', selectorStyles.mchips]],
-  [1053, ['.imp-choices-h', selectorStyles.impChoicesH]],
-  [1054, ['.imp-choices-h .tt,.imp-choices-h .ss', selectorStyles.impChoicesHTtSs]],
-  [1055, ['.imp-dates', selectorStyles.impDates]],
-  [1056, ['.imp-dates .timef.datef', selectorStyles.impDatesTimefDatef]],
-  [1057, ['.imp-switch', selectorStyles.impSwitch]],
-  [1058, ['.imp-names', selectorStyles.impNames]],
-  [1059, ['.imp-name', selectorStyles.impName]],
-  [1060, ['.imp-name.is-off .item-open', selectorStyles.impNameIsOffItemOpen]],
-  [1061, ['.imp-name .imp-sets', selectorStyles.impNameImpSets]],
-  [1062, ['.imp-pick', selectorStyles.impPick]],
   [1063, ['.mchip', selectorStyles.mchip]],
   [1064, ['.mchip.miss', selectorStyles.mchipMiss]],
   [1065, ['button.mchip', selectorStyles.mchipButton]],

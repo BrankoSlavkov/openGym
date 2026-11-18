@@ -581,10 +581,9 @@ export const getBodyweight = defineTool({
         date: b.d,
         weight: b.w,
         delta_vs_goal: goal != null ? Math.round((b.w - goal) * 10) / 10 : null,
-        readings: readingsOf(b).map((r: { at?: string; w: number; src?: string }) => ({
+        readings: readingsOf(b).map((r: { at?: string; w: number }) => ({
           time: r.at || null,
           weight: r.w,
-          ...(r.src ? { source: r.src } : {}),
         })),
       })),
     };

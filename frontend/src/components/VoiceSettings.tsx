@@ -8,7 +8,7 @@
 //                 three clips of your own, recorded here or picked from a file (lib/voice-clips.js),
 //                 played instead of the line
 //
-// Everything here happens on the device: the voices are the phone's or the browser's, a clip is
+// Everything here happens on the device: the voices are the browser's, a clip is
 // recorded and trimmed in the page (lib/sound-ingest.js), and a clip stays with the account that
 // made it (never in the community library). Nothing imitates a real person.
 import { componentStyles } from './VoiceSettings.styles.ts'
@@ -454,7 +454,7 @@ function MomentClips({ moment }) {
             }}
           />
         ))}
-      {/* Your own voice from somewhere else, or someone else's (TestFlight 11-08): any audio file this
+      {/* Your own voice from somewhere else, or someone else's (beta 11-08): any audio file this
         device decodes, cut to CLIP_SEC and kept like a recording. openGym ships no voices of its own. */}
       {!full && !rec && (
         <Row
@@ -566,7 +566,7 @@ export default function VoiceSettings() {
           />
         ))}
       </Section>
-      {/* Where your own voice goes in (TestFlight 11-08: "upload my own voice, or a file"): said
+      {/* Where your own voice goes in (beta 11-08: "upload my own voice, or a file"): said
         up front, since the clips sit one tap down, in each moment's sheet. */}
       <Section
         title="Moments"

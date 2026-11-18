@@ -14,10 +14,11 @@
  * user (in the Docker image, `docker compose exec api` does exactly that).
  */
 import { askAdminSocket, socketPath } from './admin-socket.ts';
+import { errCode, errMessage } from './narrow.ts';
 
 const args = process.argv.slice(2);
-let id = null;
-const words = [];
+let id: string | null = null;
+const words: string[] = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--id') id = args[++i] || null;
   else if (!args[i].startsWith('-')) words.push(args[i]);
@@ -30,11 +31,13 @@ if ((!name && !id) || args.includes('--help') || args.includes('-h')) {
 }
 
 try {
-  const r: any = await askAdminSocket({ cmd: 'recover', ...(id ? { id } : { name }) });
+  // The server's answer (admin-socket.ts): a code, or an error with the profiles that matched.
+  type Match = { id: string; name: string; owner?: boolean; admin?: boolean; created?: string };
+  const r = (await askAdminSocket({ cmd: 'recover', ...(id ? { id } : { name }) })) as { code?: string; name?: string; id?: string; owner?: boolean; admin?: boolean; expires?: number; error?: string; matches?: Match[] };
   if (r.code) {
     console.log(`Recovery code for "${r.name}" (${r.id}${r.owner ? ', owner' : r.admin ? ', admin' : ''}):\n`);
     console.log(`    ${r.code}\n`);
-    console.log(`Valid once, until ${new Date(r.expires).toISOString()}. Every session of the profile has been signed out.`);
+    console.log(`Valid once, until ${new Date(r.expires ?? 0).toISOString()}. Every session of the profile has been signed out.`);
     console.log('On the sign-in screen: "Lost access?" -> "I have a code". The device gets a new passkey and is signed in.');
     process.exit(0);
   }
@@ -42,10 +45,10 @@ try {
   for (const m of r.matches || []) console.error(`  --id ${m.id}   "${m.name}"${m.owner ? ' (owner)' : m.admin ? ' (admin)' : ''}, created ${m.created || 'unknown'}`);
   process.exit(1);
 } catch (e) {
-  if (e.code === 'ENOENT' || e.code === 'ECONNREFUSED') {
+  if (errCode(e) === 'ENOENT' || errCode(e) === 'ECONNREFUSED') {
     console.error(`The openGym server is not running here (no ${socketPath()}). Start it first (docker compose up -d), then run this again inside it.`);
   } else {
-    console.error('Could not ask the server:', e.message);
+    console.error('Could not ask the server:', errMessage(e));
   }
   process.exit(1);
 }

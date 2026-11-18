@@ -20,7 +20,7 @@ import { isChangeList, changesOntoPlan } from './refine-changes.ts';
 
 type Row = Record<string, unknown>;
 interface ProviderReply {
-  code: number;
+  code: number | null;
   text: string;
   stderr?: string;
   timedOut?: unknown;
@@ -35,7 +35,7 @@ interface PipelineOptions {
   payload: {
     [field: string]: unknown;
     library?: ({ id: string; custom?: boolean } | null)[];
-    coachProfile?: { equipment?: string[]; daysPerWeek?: number } | null;
+    coachProfile?: { equipment?: string[]; daysPerWeek?: number | null } | null;
     noDumbbells?: boolean;
     machines?: unknown;
     refine?: { previous?: Parameters<typeof changesOntoPlan>[0] } | null;

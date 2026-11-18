@@ -33,8 +33,8 @@ test('the summary is a few small facts whatever the state holds', () => {
 });
 
 test('owed once per user and year, with a workout that year, not switched off', () => {
-  const sum = (over?) => ({ notify: true, years: [2026, 2025], ...over });
-  const user = (over?) => ({ id: 'u', ...over });
+  const sum = (over?: Record<string, unknown>) => ({ notify: true, years: [2026, 2025], ...over });
+  const user = (over?: Record<string, unknown>) => ({ id: 'u', ...over });
   assert.equal(wrappedPushOwed(user(), sum(), 2026), true);
   assert.equal(wrappedPushOwed(user({ wrappedPush: 2026 }), sum(), 2026), false, 'already sent this year');
   assert.equal(wrappedPushOwed(user({ wrappedPush: 2025 }), sum(), 2026), true, 'last year does not count');

@@ -21,6 +21,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { errCode, errMessage, isRecord } from './narrow.ts';
 
 const MAX_LINE = 4096;
 
@@ -35,8 +36,8 @@ export function socketDir(env = process.env) {
 export const socketPath = (env = process.env) => path.join(socketDir(env), 'admin.sock');
 
 /** Creates the directory 0700, or checks the one there is ours and private. Throws when it is not. */
-export function privateDir(dir) {
-  try { fs.mkdirSync(dir, { mode: 0o700 }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+export function privateDir(dir: string) {
+  try { fs.mkdirSync(dir, { mode: 0o700 }); } catch (e) { if (errCode(e) !== 'EEXIST') throw e; }
   const st = fs.lstatSync(dir);
   if (!st.isDirectory() || st.isSymbolicLink()) throw new Error(`${dir} is not a directory`);
   if (typeof process.getuid === 'function' && st.uid !== process.getuid()) throw new Error(`${dir} belongs to someone else`);
@@ -49,7 +50,8 @@ export function privateDir(dir) {
  * connection carries one JSON line in and one out. Returns the server, or null when there is no
  * safe place for it (logged; the instance runs without the command then).
  */
-export function startAdminSocket({ env = process.env, handle, log = console }: { env?: any; handle?: any; log?: any; [key: string]: any }) {
+type Log = { error: (...args: unknown[]) => void };
+export function startAdminSocket({ env = process.env, handle, log = console }: { env?: NodeJS.ProcessEnv; handle: (msg: Record<string, unknown> | null) => unknown; log?: Log }) {
   if (process.platform === 'win32') return null;
   let file;
   try {
@@ -58,7 +60,7 @@ export function startAdminSocket({ env = process.env, handle, log = console }: {
     // A socket left by the previous process; only ever one of ours, in our private directory.
     try { if (fs.lstatSync(file).isSocket()) fs.unlinkSync(file); } catch { /* none */ }
   } catch (e) {
-    log.error('admin socket: not started,', e.message);
+    log.error('admin socket: not started,', errMessage(e));
     return null;
   }
   const server = net.createServer(conn => {
@@ -71,7 +73,8 @@ export function startAdminSocket({ env = process.env, handle, log = console }: {
       const nl = buf.indexOf('\n');
       if (nl < 0) return;
       let out;
-      try { out = await handle(JSON.parse(buf.slice(0, nl))); }
+      // Fork: anything but a JSON object reaches the handler as null (it refuses both alike).
+      try { const parsed: unknown = JSON.parse(buf.slice(0, nl)); out = await handle(isRecord(parsed) ? parsed : null); }
       catch (e) { out = { error: e instanceof SyntaxError ? 'not JSON' : 'server error' }; if (!(e instanceof SyntaxError)) log.error('admin socket:', e); }
       conn.end(JSON.stringify(out) + '\n');
     });
@@ -85,8 +88,8 @@ export function startAdminSocket({ env = process.env, handle, log = console }: {
 }
 
 /** One request to the running server: resolves with its answer. For recover.js. */
-export function askAdminSocket(msg, { env = process.env, timeoutMs = 10000 }: { env?: any; timeoutMs?: number; [key: string]: any } = {}) {
-  return new Promise((resolve, reject) => {
+export function askAdminSocket(msg: unknown, { env = process.env, timeoutMs = 10000 }: { env?: NodeJS.ProcessEnv; timeoutMs?: number } = {}) {
+  return new Promise<unknown>((resolve, reject) => {
     const conn = net.createConnection(socketPath(env));
     let buf = '';
     const timer = setTimeout(() => { conn.destroy(); reject(Object.assign(new Error('no answer'), { code: 'ETIMEDOUT' })) }, timeoutMs);

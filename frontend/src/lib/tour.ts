@@ -242,7 +242,6 @@ const BACKUP = [
   { id: 'b-export', route: '/settings/data', anchor: 'data-export' },
   { id: 'b-csv', route: '/settings/data', anchor: 'data-csv' },
   { id: 'b-import', route: '/settings/data', anchor: 'data-import' },
-  { id: 'b-apps', route: '/settings/data', anchor: 'data-apps' },
   { id: 'b-up2', route: '/settings/data', anchor: 'sp-back', go: '/settings' },
   { id: 'b-sync', route: '/settings', anchor: 'settings-account' },
   { id: 'b-done', route: null, anchor: null },
@@ -421,7 +420,7 @@ export const startTour = (at = null, flow = 'tour') =>
 
 export const useTour = () => useSyncExternalStore(subscribe, tourState, tourState)
 
-// Android back (lib/back.js) asks here first: the open tour takes the press and closes. A
+// The browser's back asks here first: the open tour takes the press and closes. A
 // tutorial closed that way leaves the tour's own record alone.
 export function tourBack() {
   if (!state) return false

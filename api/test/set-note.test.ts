@@ -14,7 +14,7 @@ test('a set note reaches the Coach with its workout, cut to 140 characters', () 
   const json = JSON.stringify(p);
   assert.ok(json.includes('"note":"grip slipped '), 'the note is in the payload');
   const m = json.match(/"note":"(grip slipped x*)"/);
-  assert.equal(m[1].length, 140);
+  assert.equal(m?.[1].length, 140);
 });
 
 test('a set without a note reads exactly as before', () => {

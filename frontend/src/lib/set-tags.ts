@@ -1,5 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// A colour tag on one set (TestFlight 11-08: "be able to colour code each exercise set"): the
+// A colour tag on one set (beta 11-08: "be able to colour code each exercise set"): the
 // lifter's own code, whatever it means to them (a grip, a machine, "felt off", a top set). It
 // rides on the set row as `tag`, one of SET_TAGS' ids, an optional field: a set without it is
 // what it always was, and an app from before this ignores it. On a per-side set the row, not a

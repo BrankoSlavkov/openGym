@@ -6,7 +6,6 @@
  * device holds (PUT /api/media/{hash}). That covers, without a special case each:
  *  - a guest signing up or in (adoptProfile keeps the guest's exercises, their refs point at
  *    files in this browser's store, and they go up),
- *  - a phone in local mode being paired (the same, from the phone's folder),
  *  - a stash handed back after a forced sign-out (applyStash, then its files go up),
  *  - a backup imported from a zip (its files come in as pending),
  *  - the server having dropped a file after its grace period (any device that still has it
@@ -413,9 +412,8 @@ export function createMediaSync(deps = {}) {
    * evicted at all — for them this is the only copy.
    *
    * Not before boot has finished (`ready`): until then the state in memory can be the one
-   * localStorage held while the copy boot is about to restore — the phone's file mirror, the
-   * server's pull — refers to files memory does not know yet, and on a phone in local mode those
-   * files are the only copy. A call that comes too early is remembered and runs once `ready`
+   * localStorage held while the copy boot is about to restore — the server's pull — refers to
+   * files memory does not know yet. A call that comes too early is remembered and runs once `ready`
    * flips (start). Resolves false when it did not run.
    */
   async function localMediaGc() {

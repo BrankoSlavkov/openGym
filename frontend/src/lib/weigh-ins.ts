@@ -2,18 +2,19 @@
 // Several weigh-ins a day, each with its time (#859).
 //
 // S.bodyweight stays what it always was to everything that reads it: one entry per day,
-// `{ d, w, t, src? }`, sorted by day, `w` that day's weight and `t` when the day was last edited.
+// `{ d, w, t }`, sorted by day, `w` that day's weight and `t` when the day was last edited.
 // What is new rides inside the day, where an older app keeps it without knowing it:
 //
 //   { d: '2026-10-28', w: 80.1, t: 1761630000000,
 //     ins: [ { id: 'k3x9a', at: '07:12', w: 80.1, t: 1761630000000 },
-//            { id: 'p0q2c', at: '21:40', w: 81.0, t: 1761675000000, src: 'health', sid: '…' } ],
+//            { id: 'p0q2c', at: '21:40', w: 81.0, t: 1761675000000 } ],
 //     gone: { r8a1d: 1761650000000 } }
 //
 //   - `ins`, the readings of the day: a stable id (unique within the day), `at` the local time
 //     of day ('HH:MM', null when it is not known), the weight in the profile's unit, `t` when the
-//     reading was last edited, `src` when it was read from the health hub or a file (the same
-//     mark the day used to carry), `sid` the hub's own id of the sample.
+//     reading was last edited. Older data may carry `src` / `sid` on a reading or `src` on a day
+//     (read in from a source the fork removed): they are dropped when read, so such a weigh-in
+//     is a plain typed one.
 //   - `gone`, the readings removed from a day that still has others: id → when. A reading edited
 //     after its removal comes back, as everywhere else in the sync (lib/sync-merge.js).
 //   - `w` is a mirror: the day's one value as the profile's "Daily value" setting
@@ -68,13 +69,6 @@ export function readingAt(d, at) {
   return new Date(y, (mo || 1) - 1, da || 1, h, mi, 0, 0).getTime()
 }
 
-/** A short id made from a string: the same on every device (an imported weigh-in's, lib/import-csv.js). */
-export function hashId(str) {
-  let h = 0x811c9dc5
-  for (let i = 0; i < String(str).length; i++) h = Math.imul(h ^ String(str).charCodeAt(i), 16777619)
-  return (h >>> 0).toString(36)
-}
-
 /** A new reading id: short, random, unique enough within a day. */
 const newReadingId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3)
 
@@ -89,6 +83,8 @@ const byTime = (a, b) => {
 function cleanReading(r) {
   if (!isMap(r) || r.id == null || !(Number(r.w) > 0)) return null
   const out = { ...r, id: String(r.id), at: cleanTime(r.at), w: Number(r.w) }
+  delete out.src
+  delete out.sid
   if (out.t != null) out.t = num(out.t)
   return out
 }
@@ -102,9 +98,7 @@ export function readingsOf(e) {
   if (Array.isArray(e.ins)) return e.ins.map(cleanReading).filter(Boolean).sort(byTime)
   if (!(Number(e.w) > 0)) return []
   const t = num(e.t)
-  const r = { id: LEGACY_ID, at: t > 0 && dayOf(t) === e.d ? timeOf(t) : null, w: Number(e.w), t }
-  if (e.src) r.src = e.src
-  return [r]
+  return [{ id: LEGACY_ID, at: t > 0 && dayOf(t) === e.d ? timeOf(t) : null, w: Number(e.w), t }]
 }
 
 /** How many readings a day holds. */
@@ -143,15 +137,15 @@ export function absorbLegacyEdit(e, mode = 'first') {
   if (!r) return e
   r.w = round1(e.w)
   r.t = Math.max(t, st + 1)
-  if (e.src) r.src = e.src
-  else delete r.src
+  delete r.src
+  delete r.sid
   e.t = r.t
   return e
 }
 
 /**
- * Brings a day's mirror up to date with its readings: `w` the daily value, `t` the latest stamp,
- * `src` only when every reading was read in. Readings removed after their last edit are dropped.
+ * Brings a day's mirror up to date with its readings: `w` the daily value, `t` the latest stamp
+ * (an old `src` mark dropped). Readings removed after their last edit are dropped.
  * A day with readings stays in the readings form. Returns the day, or null when nothing is left.
  * Mutates `e`.
  */
@@ -178,8 +172,7 @@ export function settleDay(e, mode = 'first', { absorb = true } = {}) {
   }
   e.w = dailyValue(e.ins, mode)
   e.t = Math.max(stampOf(e), e.ins.some((r) => r.t == null) ? num(e.t) : 0)
-  if (e.ins.every((r) => r.src)) e.src = e.ins[0].src
-  else delete e.src
+  delete e.src
   return e
 }
 
@@ -212,22 +205,15 @@ const sortDays = (S) => S.bodyweight.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d 
 
 /**
  * Adds a reading to S.bodyweight (mutated): on day `d` at time `at` ('HH:MM'). A reading at the
- * same time on that day is corrected instead (a second save of the same weigh-in), unless one of
- * them was read in from elsewhere. `t` is when it was entered; `id`, `src` and `sid` as in the
- * header. Returns the reading, or null when the weight is no weight.
+ * same time on that day is corrected instead (a second save of the same weigh-in). `t` is when it
+ * was entered; `id` as in the header. Returns the reading, or null when the weight is no weight.
  */
-export function addWeighIn(
-  S,
-  { d, at = null, w, t = Date.now(), id = null, src = null, sid = null } = {},
-  mode = dailyModeOf(S),
-) {
+export function addWeighIn(S, { d, at = null, w, t = Date.now(), id = null } = {}, mode = dailyModeOf(S)) {
   const n = round1(w)
   if (!(n > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return null
   if (!Array.isArray(S.bodyweight)) S.bodyweight = []
   const tm = cleanTime(at)
   const r = { id: String(id || newReadingId()), at: tm, w: n, t: num(t) }
-  if (src) r.src = src
-  if (sid) r.sid = String(sid)
   let day = S.bodyweight.find((b) => b && b.d === d)
   let kept = r.id
   if (!day) {
@@ -235,14 +221,12 @@ export function addWeighIn(
     S.bodyweight.push(day)
   } else {
     toReadings(day, mode)
-    const same = day.ins.find((x) => x && (String(x.id) === r.id || (!src && !x.src && tm && cleanTime(x.at) === tm)))
+    const same = day.ins.find((x) => x && (String(x.id) === r.id || (tm && cleanTime(x.at) === tm)))
     if (same) {
       kept = String(same.id)
       Object.assign(same, r, { id: same.id })
-      if (!src) {
-        delete same.src
-        delete same.sid
-      }
+      delete same.src
+      delete same.sid
     } else day.ins.push(r)
     if (isMap(day.gone)) delete day.gone[r.id]
     day.t = Math.max(num(day.t), r.t)
@@ -317,7 +301,7 @@ export function editWeighIn(S, d, id, { d: to = d, at, w } = {}, now = Date.now(
   const next = { w: w != null ? w : old.w, at: at !== undefined ? at : old.at }
   if (to !== d) {
     removeWeighIn(S, d, id, now, mode)
-    const r = addWeighIn(S, { ...old, ...next, d: to, t: now, src: null, id: old.id }, mode)
+    const r = addWeighIn(S, { ...old, ...next, d: to, t: now, id: old.id }, mode)
     return r ? { d: to, id: r.id } : null
   }
   toReadings(day, mode)
@@ -332,14 +316,14 @@ export function editWeighIn(S, d, id, { d: to = d, at, w } = {}, now = Date.now(
 }
 
 /**
- * Two copies of one day, merged (lib/sync-merge.js mergeBodyweight). Two days from before
- * (no readings) keep the old rule: the one edited later, a typed one over one read in. Otherwise
+ * Two copies of one day, merged (lib/sync-merge.ts mergeBodyweight). Two days from before
+ * (no readings) keep the old rule: the one edited later. Otherwise
  * the readings of both, by id, each as edited last; the removals of both; nothing removed after
  * its last edit. Returns the merged day, or null when no reading is left.
  */
 export function mergeDay(a, b, mode = 'first') {
   if (!Array.isArray(a?.ins) && !Array.isArray(b?.ins)) {
-    return !!a.src !== !!b.src ? (a.src ? b : a) : num(b.t) > num(a.t) ? b : a
+    return num(b.t) > num(a.t) ? b : a
   }
   const A = absorbLegacyEdit(JSON.parse(JSON.stringify(a)), mode)
   const B = absorbLegacyEdit(JSON.parse(JSON.stringify(b)), mode)
@@ -361,7 +345,7 @@ export function mergeDay(a, b, mode = 'first') {
 /** The date and time to show for a reading: "07:12", or '' without a time. */
 export const readingTime = (r) => cleanTime(r?.at) || ''
 
-/** Every reading of S.bodyweight as one flat list, oldest first: [{ d, id, at, w, t, src }]. */
+/** Every reading of S.bodyweight as one flat list, oldest first: [{ d, id, at, w, t }]. */
 export function allReadings(bodyweight) {
   const out = []
   for (const e of list(bodyweight)) {

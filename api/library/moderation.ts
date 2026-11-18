@@ -4,15 +4,19 @@
  * reaches into other people's upload folders, and only for the files an import of that very
  * item copied there (the item's own importer list, never a search). */
 
+import type { LibraryItem } from './types.ts';
+import type { LibraryDeps, Guarded } from './routes.ts';
+import type { Req, Res, User } from '../http-types.ts';
+
 export const REPORT_REASONS = ['spam', 'offensive', 'not-theirs', 'licensed', 'personal', 'other'];
 const ACTIONS = ['approve', 'hide', 'restore', 'remove'];
 
 /** After a report: should the item step out of sight until an admin looks? Reports from
  *  different people since the last review count; one "licensed material" report is enough.
  *  Mutates `it` and returns whether it went pending. */
-export function autoHide(it, cfg) {
+export function autoHide(it: LibraryItem, cfg: { autohide: number }) {
   if (it.status !== 'live') return false;
-  const since = ['approve', 'restore', 'unban'].includes(it.mod?.action) ? it.mod.at : 0;
+  const since = it.mod && ['approve', 'restore', 'unban'].includes(it.mod.action) ? it.mod.at : 0;
   const fresh = (it.reports || []).filter(r => r.at > since);
   const people = new Set(fresh.map(r => r.by)).size;
   if (people >= cfg.autohide || fresh.some(r => r.reason === 'licensed')) {
@@ -23,10 +27,11 @@ export function autoHide(it, cfg) {
   return false;
 }
 
-export function moderationRoutes({ json, readBody, readSession, requireAdmin, isAdmin, audit, userById, perms, budgets, log, media, store, cfg, forClient, saveDb }: { json?: any; readBody?: any; readSession?: any; requireAdmin?: any; isAdmin?: any; audit?: any; userById?: any; perms?: any; budgets?: any; log?: any; media?: any; store?: any; cfg?: any; forClient?: any; saveDb?: any; [key: string]: any }) {
-  const off = res => json(res, 404, { error: 'the community library is off on this server', code: 'sharing-off' });
+type ModDeps = LibraryDeps & { forClient: (it: LibraryItem, viewer: User, opts?: { full?: boolean }) => Record<string, unknown>; guard?: unknown };
+export function moderationRoutes({ json, readBody, readSession, requireAdmin, isAdmin, audit, userById, perms, budgets, log, media, store, cfg, forClient, saveDb }: ModDeps) {
+  const off = (res: Res) => json(res, 404, { error: 'the community library is off on this server', code: 'sharing-off' });
   // Admins, and a gym's leads for that gym's items (permissions.js library:moderate).
-  const modGuard = fn => async (req, res) => {
+  const modGuard = (fn: Guarded) => async (req: Req, res: Res) => {
     if (!cfg.on) return off(res);
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -34,8 +39,8 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
     if (wait) return json(res, 429, { error: 'slow down a little', code: 'rate-limited', retryAfter: wait }, { 'Retry-After': String(wait) });
     await fn(req, res, user);
   };
-  const nameOf = uid => (uid ? userById(uid)?.name || '' : '');
-  const modView = (it, viewer) => ({
+  const nameOf = (uid: string | null | undefined) => (uid ? userById(uid)?.name || '' : '');
+  const modView = (it: LibraryItem, viewer: User) => ({
     ...forClient(it, viewer, { full: true }),
     owner: { id: it.owner, name: nameOf(it.owner), banned: !!userById(it.owner)?.share?.banned },
     reports: (it.reports || []).map(r => ({ by: nameOf(r.by), reason: r.reason, note: r.note, at: r.at })),
@@ -46,7 +51,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
 
   /** Removal: the bytes go from the shared folder and from every importer's folder, and the
    *  hashes are blocked for good. Text copies (a routine) stay with the people who took them. */
-  function removeItem(it, admin, reason) {
+  function removeItem(it: LibraryItem, admin: User, reason: string) {
     const hashes = [...(it.media || [])];
     store.blockHashes(hashes, 'removed');
     // A file another live item still names goes too: blocked bytes are never served again.
@@ -62,7 +67,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
 
   return {
     'GET /api/admin/shared': modGuard(async (req, res, user) => {
-      const q = new URL(req.url, 'http://x').searchParams;
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
       const status = q.get('status') || '';
       const reported = q.get('reported') === '1';
       const type = q.get('type') || '';
@@ -88,7 +93,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
       const it = store.get(req.itemId);
       if (!it) return json(res, 404, { error: 'no such item', code: 'not-found' });
       if (!perms.can(user, 'library:moderate', { item: it }).ok) return json(res, 403, { error: 'forbidden', code: 'forbidden' });
-      const action = ACTIONS.includes(body.action) ? body.action : null;
+      const action = ACTIONS.find(a => a === body.action) ?? null;
       if (!action) return json(res, 400, { error: 'approve, hide, restore or remove', code: 'bad-action' });
       const reason = String(body.reason || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 200);
       if (!reason) return json(res, 400, { error: 'a short reason, please', code: 'reason-needed' });
@@ -108,7 +113,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
 
     // Sharing paused or resumed for one person. Their live items step out of sight with it and come
     // back with the unban; what an admin hid for another reason stays hidden.
-    'POST /api/admin/users/{uid}/sharing': async (req, res) => {
+    'POST /api/admin/users/{uid}/sharing': async (req: Req, res: Res) => {
       if (!cfg.on) return off(res);
       const admin = requireAdmin(req, res); if (!admin) return;
       const wait = budgets.take('admin.gyms', admin.id);

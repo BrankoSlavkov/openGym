@@ -1,10 +1,8 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // /api/config is what tells a client whether the server offers the Coach (and guest mode).
-// loadConfig() caches it for a boot; refreshConfig() always asks — the Coach setup screen on a
-// paired phone relies on that, because the admin may have switched the Coach on since boot.
-// The bug this pins: the phone never fetched it at all, and said "your server has no Coach
-// enabled" to a server whose admin was looking at a green test.
+// loadConfig() caches it for a boot; refreshConfig() always asks, because the admin may have
+// switched the Coach on since boot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
@@ -104,7 +102,7 @@ describe('server config', () => {
   })
 
   it('two callers asking at once make one request', async () => {
-    // Signing in re-asks and the pairing flow awaits a refresh of its own right after it, so
+    // Signing in re-asks and a caller awaits a refresh of its own right after it, so
     // both used to go out. It is one answer.
     api.mockResolvedValue({ invite_only: false, allow_guest: true, coach: null })
     const [a, b] = await Promise.all([useStore.getState().refreshConfig(), useStore.getState().refreshConfig()])

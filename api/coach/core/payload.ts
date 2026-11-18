@@ -12,6 +12,7 @@
  * and appearance settings, and every other profile's everything.
  */
 import { glyphStr } from './glyphs.ts';
+import { cleanProgrammeGoal } from '../../../packages/shared/src/coach/programme-goal.ts';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.ts';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.ts';
 import { shareOf } from './categories.ts';
@@ -290,13 +291,17 @@ export function programmesOut(S, now) {
   const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
   const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
   return all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
-    .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
+    .sort((a, b) => (
+      Number(b.id === run?.id) - Number(a.id === run?.id) || (Number(b.at) || 0) - (Number(a.at) || 0)
+    ))
     .slice(0, MAX_PROGRAMMES)
     .map(p => {
       const weeks = list(p.weeks).slice(0, 16).map(programmeWeekOut);
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
+      const goal = cleanProgrammeGoal(p.goal);
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
+        ...(goal ? { goal } : {}),
         ...(running ? { running: { startedOn: day(run.startedOn), week: runWeek(run, now, weeks.length || 1), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
       };
     });
@@ -731,9 +736,8 @@ export function build(S, opts = {}) {
     p.aggregates = aggregates(S, workouts);
     const today = cleanToday(opts.today);
     if (today) p.today = today;
-    // Four weeks of weigh-ins, typed in or synced from Apple Health / Health Connect (they land in
-    // the same S.bodyweight). Without them "what do I weigh?" got "I don't know your weight" while
-    // Home showed it (Discord, becory, a smart scale through Apple Health).
+    // Four weeks of weigh-ins. Without them "what do I weigh?" got "I don't know your weight"
+    // while Home showed it (Discord, becory).
     const since = new Date(now);
     since.setDate(since.getDate() - 28);
     p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, iso(since), null) };

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewedAtOf, retryWaiting, RETRY_AFTER_MS } from '../coach/core/due.ts';
 
-const rev = (outcome, at, extra = {}) => ({ kind: 'review', trigger: 'scheduled', outcome, at, ...extra });
+const rev = (outcome: string, at: number, extra: Record<string, unknown> = {}) => ({ kind: 'review', trigger: 'scheduled', outcome, at, ...extra });
 
 test('a failure no retry fixes counts as the last review', () => {
   assert.equal(reviewedAtOf([rev('ready', 100), rev('failed', 200, { errorClass: 'auth' })]), 200);

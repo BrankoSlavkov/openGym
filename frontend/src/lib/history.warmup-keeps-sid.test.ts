@@ -2,43 +2,23 @@
 import { describe, it, expect } from 'vitest'
 import { makeWarmupAt, makeWorkAt } from './history.ts'
 
-// A set turned into a warm-up on the phone is still the same set. Its id has to survive, or a
-// late tick or correction from a watch adds a second row and the set is saved twice.
+// A set turned into a warm-up is still the same set: when it was ticked stays with it.
 describe("a warm-up move keeps the set's identity", () => {
-  const state = () => {
-    const S = {
-      active: {
-        id: 'w1',
-        entries: [
-          {
-            id: '0025',
-            sets: [
-              { w: 60, r: 8, done: true, at: 1000, hr: 141 },
-              { w: 60, r: 8, done: false },
-            ],
-          },
-        ],
-      },
-    }
-    ensureSetIds(S.active)
-    return S
-  }
-
-  it('keeps sid, at and hr through Make it a warm-up set, and back', () => {
-    const S = state()
-    const sid = S.active.entries[0].sets[0].sid
-    expect(sid).toBeTruthy()
-    const rows = makeWarmupAt(S.active.entries[0].sets, 0)
+  it('keeps the tick time through Make it a warm-up set, and back', () => {
+    const sets = [
+      { w: 60, r: 8, done: true, at: 1000 },
+      { w: 60, r: 8, done: false },
+    ]
+    const rows = makeWarmupAt(sets, 0)
     const warm = rows.find((r) => r.warmup)
-    expect(warm).toMatchObject({ sid, at: 1000, hr: 141, done: true })
+    expect(warm).toMatchObject({ at: 1000, done: true })
     const back = makeWorkAt(rows, rows.indexOf(warm))
-    expect(back.find((r) => r.sid === sid)).toMatchObject({ at: 1000, hr: 141, done: true })
+    expect(back.find((r) => r.at === 1000)).toMatchObject({ done: true })
   })
 
-  it('a per-side set keeps its id too', () => {
+  it('a per-side set keeps its tick time too', () => {
     const rows = [
       {
-        sid: 's-side',
         at: 5,
         sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 8, done: true } },
         w: 10,
@@ -46,6 +26,6 @@ describe("a warm-up move keeps the set's identity", () => {
         done: true,
       },
     ]
-    expect(makeWarmupAt(rows, 0)[0]).toMatchObject({ sid: 's-side', at: 5, warmup: true })
+    expect(makeWarmupAt(rows, 0)[0]).toMatchObject({ at: 5, warmup: true })
   })
 })

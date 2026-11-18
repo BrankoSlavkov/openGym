@@ -19,15 +19,8 @@ import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
-// Activities (lib/activities.js): a run, a ride, a padel match. They arrive from an import, or
-// this sheet logs one by hand and opens an existing one to fix or remove. Opened from History and a day in the calendar.
-
-const SOURCE_LINE = {
-  hc: 'From Health Connect',
-  ah: 'From Apple Health',
-  import: 'From an import',
-  or: 'From openRunning',
-}
+// Activities (lib/activities.ts): a run, a ride, a padel match. This sheet logs one by hand and
+// opens an existing one to fix or remove. Opened from History and a day in the calendar.
 
 // Distances in the profile's unit: km, or miles next to lb.
 const MI = 1.609344
@@ -54,7 +47,6 @@ function ActivityLog({ id = null, day = null, close }) {
         sport,
         min,
         note: note.trim().slice(0, NOTE_MAX),
-        src: had?.src || 'manual',
       })
     })
     close()
@@ -71,7 +63,6 @@ function ActivityLog({ id = null, day = null, close }) {
     <>
       <h3>{had ? 'Edit activity' : 'Log an activity'}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {had && SOURCE_LINE[had.src] ? SOURCE_LINE[had.src] + '. ' : ''}
         Sport outside the gym. It shows in your history and calendar and tires the muscles it used, but adds no sets.
       </div>
       <div

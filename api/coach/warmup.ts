@@ -14,6 +14,7 @@ import * as cfgStore from './config.ts';
 import { adapterFor } from './adapters/index.ts';
 import { buildPromptParts } from './core/prompt.ts';
 import { fetchFor } from './node-fetch.ts';
+import type { FetchTransport } from './core/adapters/types.ts';
 
 const INTERVAL_MS = 30 * 60000;
 const TIMEOUT_MS = 10 * 60000;
@@ -26,7 +27,7 @@ const KINDS = ['debrief', 'review'];
 
 let running = false;
 
-export async function warmOnce({ log = console, fetch: fetchImpl }: { log?: any; fetch?: any; [key: string]: any } = {}) {
+export async function warmOnce({ log = console, fetch: fetchImpl }: { log?: { log: (...args: unknown[]) => void }; fetch?: FetchTransport } = {}) {
   const cfg = cfgStore.load();
   if (!cfgStore.isEnabled() || cfg.provider !== 'compatible') return { skipped: true };
   const adapter = adapterFor(cfg.provider);

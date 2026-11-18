@@ -1,5 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// Safari before 16.2 has no color-mix(), and the iOS app goes back to iOS 15.5 (A1 report, h097327):
+// Safari before 16.2 has no color-mix(), and we target Safari back to 15.5 (A1 report, h097327):
 // there every tint that mixes (Coach header, error bubbles, admin pills, focus badges, the body
 // map) used to vanish. So every mixing declaration in src CSS needs a plain stand-in that old
 // Safari takes instead: the same property just before it in the same rule, or, for a custom

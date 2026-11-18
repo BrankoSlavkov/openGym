@@ -48,15 +48,6 @@ export const selectorStyles = stylex.create({
   calDRecovI: { background: 'var(--teal)' },
   /* A day with a run or a match (lib/activities.js). */
   calDSportI: { background: 'var(--blue)' },
-  /* openNutrition's fasting window on Home (components/SisterApps.jsx FastingLine). */
-  fastLine: {
-    display: 'flex',
-    gap: '6px',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: '6px',
-    textAlign: 'center',
-  },
   /* A note pinned at the active gym (lib/journal.js): the gym's map pin, in teal. */
   exnoteGymPin: { color: 'var(--teal-ink)' },
   wkGymPin: { margin: '0 2px 10px' },
@@ -302,7 +293,6 @@ export const selectors = [
   [1259, ['.cal-d i.noted', selectorStyles.calDNotedI]],
   [1260, ['.cal-d i.recov', selectorStyles.calDRecovI]],
   [1261, ['.cal-d i.sport', selectorStyles.calDSportI]],
-  [1262, ['.fast-line', selectorStyles.fastLine]],
   [1263, ['.exnote.gym-pin', selectorStyles.exnoteGymPin]],
   [1264, ['.wk-gym-pin', selectorStyles.wkGymPin]],
   [1265, ['.rec-i', selectorStyles.recI]],

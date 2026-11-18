@@ -540,16 +540,6 @@ export default function TrainerMember({
         {tab === 'body' && <Body d={d} onWeigh={onWeigh} onMeasure={onMeasure} levels={levels} />}
         {tab === 'notes' && <Notes d={d} />}
         {tab === 'activity' && <Activity d={d} />}
-        {tab === 'overview' && shared.has('nutrition') && (
-          <div className="tr-card">
-            <div className="tr-card-t">Nutrition</div>
-            <p className="tr-empty">
-              {d.nutrition?.status === 'ok'
-                ? 'Linked. Numbers arrive with the next version of openNutrition.'
-                : 'Shared, but no nutrition app is linked yet.'}
-            </p>
-          </div>
-        )}
         {tab === 'overview' && shared.has('photos') && (
           <TrainerPhotos photos={d.photos} memberId={preview ? null : d.member?.id} />
         )}

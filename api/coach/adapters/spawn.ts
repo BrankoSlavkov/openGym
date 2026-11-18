@@ -10,10 +10,11 @@
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { errMessage } from '../../narrow.ts';
 
 // Resolved once: the container creates a `coach` user, but a bare `node server.js` on a
 // developer's laptop has no such user and must still work.
-let coachIds = null;
+let coachIds: { uid: number; gid: number } | null = null;
 let resolved = false;
 export function unprivilegedIds() {
   if (resolved) return coachIds;
@@ -49,10 +50,11 @@ export function unprivilegedIds() {
  * the verdict it wants to test against, including the refusal itself, instead of inheriting
  * whatever the host it happens to run on would have said.
  */
-let forced = null;
+type Verdict = { ok: boolean; dropped: boolean; why: string | null };
+let forced: Verdict | null = null;
 /** Test-only. Pass a verdict to pin it, or null to go back to asking the host. */
-export function forcePrivilegeVerdict(v) { forced = v; }
-export function canDropPrivileges() {
+export function forcePrivilegeVerdict(v: Verdict | null) { forced = v; }
+export function canDropPrivileges(): Verdict {
   if (forced) return forced;
   if (process.platform !== 'linux') return { ok: true, dropped: false, why: 'not linux — development host' };
   if (unprivilegedIds()) return { ok: true, dropped: true, why: null };
@@ -68,7 +70,7 @@ export function canDropPrivileges() {
  * refusal, worded the same everywhere, or null when the adapter may run. A provider that spawns
  * nothing has no process to drop and is never refused for lacking the drop.
  */
-export function privilegeRefusal(adapter) {
+export function privilegeRefusal(adapter: { spawns?: boolean } | null | undefined) {
   if (adapter?.spawns === false) return null;
   const priv = canDropPrivileges();
   return priv.ok ? null : `Coach jobs are disabled: ${priv.why}`;
@@ -79,14 +81,15 @@ export function privilegeRefusal(adapter) {
  * Never rejects on a non-zero exit: the caller classifies failures, and a CLI that prints a
  * useful error and exits 1 is more informative than a thrown Error with none of it.
  */
-export function run(cmd, argv, { stdin = '', env = {}, cwd, timeoutMs = 300000, asCoach = true }: { stdin?: string; env?: any; cwd?: any; timeoutMs?: number; asCoach?: boolean; [key: string]: any } = {}) {
-  return new Promise<any>(resolve => {
+export type RunResult = { code: number | null; stdout: string; stderr: string; timedOut?: boolean; spawnError: boolean };
+export function run(cmd: string, argv: string[], { stdin = '', env = {}, cwd, timeoutMs = 300000, asCoach = true }: { stdin?: string; env?: NodeJS.ProcessEnv; cwd?: string; timeoutMs?: number; asCoach?: boolean } = {}) {
+  return new Promise<RunResult>(resolve => {
     const ids = asCoach ? unprivilegedIds() : null;
     let child;
     try {
       child = spawn(cmd, argv, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], ...(ids || {}) });
     } catch (e) {
-      resolve({ code: -1, stdout: '', stderr: e.message, spawnError: true });
+      resolve({ code: -1, stdout: '', stderr: errMessage(e) ?? '', spawnError: true });
       return;
     }
     let stdout = '', stderr = '', timedOut = false, done = false;
@@ -95,7 +98,7 @@ export function run(cmd, argv, { stdin = '', env = {}, cwd, timeoutMs = 300000, 
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
     child.stdout.on('data', d => { if (stdout.length < CAP) stdout += d; });
     child.stderr.on('data', d => { if (stderr.length < CAP) stderr += d; });
-    const finish = (code, err?) => {
+    const finish = (code: number | null, err?: Error) => {
       if (done) return;
       done = true;
       clearTimeout(timer);

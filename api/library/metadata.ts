@@ -14,10 +14,10 @@
 import fs from 'node:fs';
 import { LibraryError } from './clean.ts';
 
-const meta = what => new LibraryError(422, 'media-metadata', `that file still carries ${what}; the app cleans it before sharing`);
-const ascii = (b, off, len) => (b.length >= off + len ? b.toString('latin1', off, off + len) : '');
+const meta = (what: string) => new LibraryError(422, 'media-metadata', `that file still carries ${what}; the app cleans it before sharing`);
+const ascii = (b: Buffer, off: number, len: number) => (b.length >= off + len ? b.toString('latin1', off, off + len) : '');
 
-export function jpegClean(b) {
+export function jpegClean(b: Buffer) {
   let i = 2;
   while (i + 4 <= b.length) {
     if (b[i] !== 0xff) return true;
@@ -30,7 +30,7 @@ export function jpegClean(b) {
   }
   return true;
 }
-export function pngClean(b) {
+export function pngClean(b: Buffer) {
   let i = 8;
   while (i + 8 <= b.length) {
     const len = b.readUInt32BE(i);
@@ -41,7 +41,7 @@ export function pngClean(b) {
   }
   return true;
 }
-export function webpClean(b) {
+export function webpClean(b: Buffer) {
   let i = 12;
   while (i + 8 <= b.length) {
     const id = ascii(b, i, 4);
@@ -52,7 +52,7 @@ export function webpClean(b) {
   return true;
 }
 // Walks the GIF block structure: header, logical screen, colour tables, then images and extensions.
-export function gifClean(b) {
+export function gifClean(b: Buffer) {
   if (b.length < 13) return false;
   let i = 13;
   const flags = b[10];
@@ -82,7 +82,7 @@ export function gifClean(b) {
 }
 
 /** { ok, sec } for a WAV: only fmt and data chunks, plain PCM, its length from the header. */
-export function wavInfo(b) {
+export function wavInfo(b: Buffer): { ok: boolean; sec?: number; chunk?: string } {
   if (ascii(b, 0, 4) !== 'RIFF' || ascii(b, 8, 4) !== 'WAVE') return { ok: false };
   let i = 12, byteRate = 0, dataLen = -1;
   while (i + 8 <= b.length) {
@@ -100,10 +100,10 @@ export function wavInfo(b) {
 // MP4/MOV: positioned reads over the box headers, so a 25 MB video is never loaded whole.
 const CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'edts', 'dinf', 'mvex', 'moof', 'traf']);
 const METADATA = new Set(['udta', 'meta', 'uuid']);
-export function mp4Clean(fd, size) {
+export function mp4Clean(fd: number, size: number) {
   let boxes = 0;
   const head = Buffer.alloc(16);
-  const walk = (pos, end, depth) => {
+  const walk = (pos: number, end: number, depth: number): boolean => {
     while (pos + 8 <= end) {
       if (++boxes > 20000 || depth > 12) return false;
       if (fs.readSync(fd, head, 0, 16, pos) < 8) return false;
@@ -125,7 +125,7 @@ export function mp4Clean(fd, size) {
  * Throws a LibraryError when the stored file at `file` (sniffed as `mime`) may not be shared as is.
  * `limits`: { soundSec }.
  */
-export function checkShareable(file, mime, size, limits) {
+export function checkShareable(file: string, mime: string, size: number, limits: { soundSec: number }) {
   if (mime === 'video/webm') throw new LibraryError(422, 'media-webm', 'please share this video as an MP4');
   if (mime === 'video/mp4' || mime === 'video/quicktime') {
     const fd = fs.openSync(file, 'r');
@@ -140,6 +140,6 @@ export function checkShareable(file, mime, size, limits) {
   if (mime === 'audio/wav') {
     const w = wavInfo(b);
     if (!w.ok) throw meta('extra chunks such as a title or an artist');
-    if (w.sec > limits.soundSec + 0.5) throw new LibraryError(413, 'media-too-long', 'that sound is too long to share', { maxSec: limits.soundSec });
+    if ((w.sec ?? 0) > limits.soundSec + 0.5) throw new LibraryError(413, 'media-too-long', 'that sound is too long to share', { maxSec: limits.soundSec });
   }
 }

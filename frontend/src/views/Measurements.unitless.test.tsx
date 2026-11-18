@@ -9,10 +9,9 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from '../components/ui.tsx'
 import { normalizeMeasurementsState } from '../lib/measurements.ts'
-import { importFromApp } from '../sheets.tsx'
 
 // #718 follow-up: a custom measurement can have no unit at all (a scale's visceral fat rating,
-// a metabolic age), and our own body CSV brings measurements back in.
+// a metabolic age).
 const mounted = []
 function render(node) {
   const host = document.createElement('div')
@@ -98,27 +97,5 @@ describe('a custom measurement without a unit', () => {
     expect(host.querySelector('.big').textContent.trim()).toBe('8')
     expect(host.textContent).toContain('-1 since previous')
     expect(host.querySelector('.measure-preview b').textContent.trim()).toBe('8')
-  })
-})
-
-describe('importing our own body CSV', () => {
-  it('counts the measurement check-ins it brings, even without a single weigh-in', async () => {
-    install({ unit: 'kg', bodyweight: [] })
-    const file = new File(
-      ['date,weight_kg,waist_cm,Visceral fat\n2026-10-01,,84,9\n2026-10-02,,83.5,8\n'],
-      'body.csv',
-      { type: 'text/csv' },
-    )
-    importFromApp(file)
-    for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise((r) => setTimeout(r, 5))
-    const host = topSheet()
-    const tiles = [...host.querySelectorAll('.tile')].map((t) => t.textContent)
-    expect(tiles).toContain('Body measurements2')
-    void act(() => button(host, 'Import').click())
-    expect(useStore.getState().S.measurements.map((e) => e.d)).toEqual(['2026-10-01', '2026-10-02'])
-    expect(useStore.getState().S.customMeasurements).toEqual([
-      expect.objectContaining({ name: 'Visceral fat', unit: 'none' }),
-    ])
-    expect(useUI.getState().toast).toHaveBeenCalledWith('2 measurement check-ins imported')
   })
 })

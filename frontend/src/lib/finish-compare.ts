@@ -129,7 +129,7 @@ export function finishCompare(st, w) {
         // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next
         // session is read off the rows Start will build, by their heaviest set, the same
         // reference set the trend uses. Nothing to open at (no weight anywhere) says nothing,
-        // rather than "0 kg, lighter" for every lift (TestFlight 11-04).
+        // rather than "0 kg, lighter" for every lift (beta 11-04).
         if (built.plan?.kind === 'off') {
           const rows = (Array.isArray(built.sets) ? built.sets : []).filter((s) => s && !isWarmupRow(s))
           const ref = rows.reduce((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)

@@ -4,8 +4,7 @@
 // exactly on the camera's frame, which is also the picture that is kept (lib/camera-frame.ts),
 // and none of it ends up in the saved photo.
 //
-// Camera access is getUserMedia, as the QR scan already does (CameraScan.jsx): it works in the
-// browser on HTTPS or localhost. Where it is not there or was
+// Camera access is getUserMedia: it works in the browser on HTTPS or localhost. Where it is not there or was
 // refused, the screen says so and offers the phone's own camera through a file input instead;
 // that photo comes back without an overlay, but it still lands on today.
 //

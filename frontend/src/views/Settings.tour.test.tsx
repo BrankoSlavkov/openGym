@@ -63,8 +63,6 @@ vi.mock('../sheets.tsx', () => ({
   loadStarterPlan: vi.fn(),
   starterPlanSheet: vi.fn(),
   confirmSheet: vi.fn(),
-  importFromApp: vi.fn(),
-  importFromHevy: vi.fn(),
   equipmentProfileSheet: vi.fn(),
 }))
 

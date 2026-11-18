@@ -1,7 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Every sideways strip shares one compiled rule (overflow-y:hidden, both pan axes): a strip
 // that scrolls sideways must never become a vertical scroller too, or a vertical swipe on it drags
-// it down with the finger instead of scrolling the page (1.4.5 TestFlight 67, the live widget's
+// it down with the finger instead of scrolling the page (1.4.5 beta 67;
 // moments; the chip rows in 60df0cf0 before that). A new overflow-x:auto rule fails here until it
 // joins the shared list, so the bug cannot come back one page at a time.
 import appCss from 'virtual:opengym-selector-css'

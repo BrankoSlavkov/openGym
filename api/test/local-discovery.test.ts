@@ -12,7 +12,7 @@ test('candidates: every known port per host, IPv6 bracketed, junk hosts dropped,
 });
 
 test('discovery keeps what answers with a model list and ignores the rest', async () => {
-  const f = async url => {
+  const f = async (url: string) => {
     if (url.startsWith('http://a:11434')) return { ok: true, text: async () => JSON.stringify({ data: [{ id: 'qwen3:4b' }] }) };
     if (url.startsWith('http://a:1234')) return { ok: true, text: async () => '<html>router</html>' };
     if (url.startsWith('http://a:8080')) return { ok: false, text: async () => '' };
@@ -23,7 +23,7 @@ test('discovery keeps what answers with a model list and ignores the rest', asyn
 });
 
 test('a host that never answers is given up on at the timeout', async () => {
-  const never = (url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted'))));
+  const never = (url: string, init?: RequestInit) => new Promise<never>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
   const t0 = Date.now();
   const found = await discoverLocal(candidatesFor(['slow']), { fetch: never, timeoutMs: 50 });
   assert.deepEqual(found, []);

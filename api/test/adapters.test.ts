@@ -50,10 +50,12 @@ test('an image built without the AI runtime reports it rather than crashing', as
   // The default build target has no SDK. check() is what the admin card renders, and it has to
   // answer honestly on both targets — this asserts the shape either way, so the test is not
   // hostage to which target the suite happens to run on.
-  const r = await adapterFor('claude').check();
+  const a = adapterFor('claude');
+  assert.ok(a);
+  const r = await a.check();
   assert.equal(typeof r.ok, 'boolean');
-  if (r.ok) assert.match(r.version, /Claude Agent SDK/);
-  else assert.match(r.error, /not installed/);
+  if (r.ok) assert.match(String(r.version), /Claude Agent SDK/);
+  else assert.match(String(r.error), /not installed/);
 });
 
 test('the fixture provider needs no credential and the Claude one names both it accepts', () => {

@@ -131,7 +131,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     cues.restStarted(0)
     expect(['LAST SET! EMPTY THE TANK!', 'FINAL SET! THIS IS YOUR MOMENT!']).toContain(speak.mock.calls[1][0])
   })
-  // TestFlight 11-08: the voice was only heard with the end-of-rest sound on (and its "Play even
+  // beta 11-08: the voice was only heard with the end-of-rest sound on (and its "Play even
   // on silent"): a line asked for the silent switch to be kept whenever that sound was off.
   test('the voice is heard with the end-of-rest sound off and the phone on silent', () => {
     bindCueState(() => ({ ...two(), sound: false, soundOnSilent: false }))

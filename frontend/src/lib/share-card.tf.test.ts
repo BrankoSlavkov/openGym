@@ -1,5 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// TestFlight 11-08: the logo on a photo card (see-through, a line over it), the colours one can
+// beta 11-08: the logo on a photo card (see-through, a line over it), the colours one can
 // pick, and "On the card" being honest about what fits together.
 import { describe, expect, it } from 'vitest'
 import {
@@ -30,7 +30,6 @@ function model(n = 6, extra = {}, plain = false) {
     name: 'Push and pull day',
     prs: plain ? [] : ['x0'],
     entries,
-    ...(plain ? {} : { hr: { avg: 128, max: 160 } }),
   }
   return {
     ...shareCardModel(w, { unit: 'kg', nameOf: (e) => 'Exercise ' + e.id, streak: plain ? 0 : 4 }),
@@ -51,7 +50,7 @@ function boxOf(it) {
     }
   if (it.kind === 'map' || it.kind === 'tile') return { top: it.y, bottom: it.y + it.h }
   if (it.kind === 'sep') return { top: it.y, bottom: it.y + 2 }
-  if (['trophy', 'flame', 'heart'].includes(it.kind)) return { top: it.y, bottom: it.y + it.size }
+  if (['trophy', 'flame'].includes(it.kind)) return { top: it.y, bottom: it.y + it.size }
   return null
 }
 

@@ -21,7 +21,6 @@ import {
   stampWorkout,
   unionById,
 } from './sync-merge.ts'
-import { mergeImport } from './import-csv.ts'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.ts'
 import { retimeWorkout } from './workout-date.ts'
 import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.ts'
@@ -797,7 +796,7 @@ describe('a reset holds against a copy that has not seen it', () => {
   })
 })
 
-// Review of the reset rule: judging by dates dropped a CSV import of old sessions, an Apple Health
+// Review of the reset rule: judging by dates dropped old sessions added on a device, an old
 // weigh-in history, a workout logged on a device whose clock runs behind, and anything undated.
 // The reset now names what it wiped (resetIds), and only that goes.
 describe('a reset names what it wiped', () => {
@@ -842,14 +841,10 @@ describe('a reset names what it wiped', () => {
     }
   })
 
-  it('keeps a CSV import of old sessions and an old weigh-in history made on that device', () => {
+  it('keeps old sessions and an old weigh-in history added on that device', () => {
     const stale = clone(before)
-    mergeImport(stale, {
-      kind: 'workouts',
-      customEx: [],
-      workouts: [{ ...w('iw1', Date.parse('2024-03-01')), d: '2024-03-01' }],
-    })
-    mergeImport(stale, { kind: 'bodyweight', bodyweight: [{ d: '2024-03-01', w: 80, t: Date.parse('2024-03-01') }] })
+    stale.workouts = [...(stale.workouts || []), { ...w('iw1', Date.parse('2024-03-01')), d: '2024-03-01' }]
+    stale.bodyweight = [...(stale.bodyweight || []), { d: '2024-03-01', w: 80, t: Date.parse('2024-03-01') }]
     const m = mergeStates(stale, reset)
     expect(ids(m.workouts)).toEqual(['iw1'])
     expect(m.bodyweight.map((e) => e.d)).toEqual(['2024-03-01'])

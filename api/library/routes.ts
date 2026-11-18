@@ -14,27 +14,50 @@ import { LibraryError, cleanText, cleanLang, cleanPayload, refsOf, refObjects, s
 import { checkShareable } from './metadata.ts';
 import { PERSONAL_TYPES, TEXT } from './config.ts';
 import { moderationRoutes, autoHide, REPORT_REASONS } from './moderation.ts';
+import type { LibraryStore } from './store.ts';
+import type { LibraryItem } from './types.ts';
+import type { LibraryConfig } from './config.ts';
+import type { Payload } from './clean.ts';
+import type { createMediaStore } from '../media.ts';
+import type { createShareLog } from '../share-log.ts';
+import type { createPermissions, Verdict } from '../permissions.ts';
+import type { AuditFn, JsonFn, ReadBodyFn, ReadSessionFn, Req, RequireAdminFn, Res, User } from '../http-types.ts';
+import { asRecord, isRecord } from '../narrow.ts';
 
-const EXT_MIME = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', wav: 'audio/wav' };
-const KIND_OF = { 'image/jpeg': 'image', 'image/png': 'image', 'image/webp': 'image', 'image/gif': 'gif', 'video/mp4': 'video', 'video/quicktime': 'video', 'video/webm': 'video', 'audio/wav': 'audio' };
+/** What server.ts hands the library routes (moderation.ts gets the same, plus forClient and guard). */
+export type LibraryDeps = {
+  json: JsonFn; readBody: ReadBodyFn; readSession: ReadSessionFn; requireAdmin: RequireAdminFn;
+  isAdmin: (u: User) => boolean; audit: AuditFn; saveDb: () => void; origin: string;
+  userById: (id: unknown) => User | null;
+  perms: ReturnType<typeof createPermissions>; budgets: { take(name: string, key: unknown): number };
+  log: Pick<ReturnType<typeof createShareLog>, 'append'>;
+  media: Pick<ReturnType<typeof createMediaStore>, 'file' | 'adopt' | 'dropFile'>;
+  store: LibraryStore; cfg: LibraryConfig;
+  sendFile: (res: Res, f: { path: string; ext: string; mime: string }, hash: string) => unknown;
+  onReport?: (it: LibraryItem, reason: string) => void;
+};
+export type Guarded = (req: Req, res: Res, user: User) => unknown;
+
+const EXT_MIME: Record<string, string> = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', wav: 'audio/wav' };
+const KIND_OF: Record<string, string> = { 'image/jpeg': 'image', 'image/png': 'image', 'image/webp': 'image', 'image/gif': 'gif', 'video/mp4': 'video', 'video/quicktime': 'video', 'video/webm': 'video', 'audio/wav': 'audio' };
 const PAGE = 50;
 const MB = 1024 * 1024;
 // What one person's item may be shared as, beside the per-kind caps: sounds are sounds, a
 // profile picture is one small still, and so on.
-const KINDS_FOR = {
+const KINDS_FOR: Record<string, string[]> = {
   sound: ['audio'], exercise: ['image', 'gif', 'video'], avatar: ['image'],
   photo: ['image', 'gif', 'video'], progress: ['image'], formvideo: ['video', 'image'],
 };
 
-export function libraryRoutes(deps) {
-  const { json, readBody, readSession, isAdmin, audit, userById, perms, budgets, log, media, store, cfg, origin, sendFile, saveDb } = deps;
+export function libraryRoutes(deps: LibraryDeps) {
+  const { json, readBody, readSession, isAdmin, audit, userById, perms, budgets, log, media, store, cfg, origin, sendFile } = deps;
   const on = () => cfg.on;
-  const fail = (res, e) => json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
-  const refuse = (res, r) => {
+  const fail = (res: Res, e: LibraryError) => json(res, e.status, { error: e.message, code: e.code, ...(e.extra || {}) });
+  const refuse = (res: Res, r: Verdict) => {
     const code = r.reason === 'off' ? 'sharing-off' : r.reason === 'not-found' ? 'not-found' : r.reason;
     return json(res, r.status, { error: code === 'banned' ? 'sharing is paused for your account on this server' : code === 'not-found' ? 'no such item' : 'not allowed', code });
   };
-  const guard = (budget, fn) => async (req, res) => {
+  const guard = (budget: string, fn: Guarded) => async (req: Req, res: Res) => {
     if (!on()) return json(res, 404, { error: 'the community library is off on this server', code: 'sharing-off' });
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -48,11 +71,11 @@ export function libraryRoutes(deps) {
   };
 
   // The attribution block, read fresh: a renamed person shows their new name.
-  const avatarOf = owner => store.all().find(i => i.owner === owner && i.type === 'avatar' && i.status === 'live')?.media?.[0] || null;
-  function forClient(it, viewer, { full = false }: { full?: boolean; [key: string]: any } = {}) {
+  const avatarOf = (owner: string) => store.all().find(i => i.owner === owner && i.type === 'avatar' && i.status === 'live')?.media?.[0] || null;
+  function forClient(it: LibraryItem, viewer: User, { full = false }: { full?: boolean } = {}) {
     const owner = userById(it.owner);
     const mine = it.owner === viewer.id;
-    const out: Record<string, any> = {
+    const out: Record<string, unknown> = {
       id: it.id, type: it.type, gymId: it.gymId || null, title: it.title, desc: it.desc, lang: it.lang,
       media: it.status === 'removed' ? [] : it.media, version: it.version, rev: it.rev, status: it.status,
       createdAt: it.createdAt, updatedAt: it.updatedAt, consentId: it.consent?.id || null,
@@ -69,15 +92,16 @@ export function libraryRoutes(deps) {
     else out.summary = planSummary(it.payload);
     return out;
   }
-  function planSummary(p) {
-    const b = p?.bundle || {};
-    const routines = (Array.isArray(b.routines) ? b.routines : []).slice(0, 20).map(r => ({ name: String(r?.name || '').slice(0, 60), n: Array.isArray(r?.ex) ? r.ex.length : 0 }));
-    const exIds = [];
-    for (const r of Array.isArray(b.routines) ? b.routines : []) for (const e of Array.isArray(r?.ex) ? r.ex : []) if (typeof e?.id === 'string' && !exIds.includes(e.id) && exIds.length < 80) exIds.push(e.id);
+  function planSummary(p: Payload | null) {
+    const b = asRecord(p?.bundle);
+    const list: unknown[] = Array.isArray(b.routines) ? b.routines : [];
+    const routines = list.slice(0, 20).map(x => { const r = asRecord(x); return { name: String(r.name || '').slice(0, 60), n: Array.isArray(r.ex) ? r.ex.length : 0 }; });
+    const exIds: string[] = [];
+    for (const x of list) { const ex = asRecord(x).ex; for (const e of Array.isArray(ex) ? ex : []) { const id = asRecord(e).id; if (typeof id === 'string' && !exIds.includes(id) && exIds.length < 80) exIds.push(id); } }
     return { routines, programmes: Array.isArray(b.programmes) ? b.programmes.length : 0, days: b.week && typeof b.week === 'object' ? Object.keys(b.week).length : 0, exIds, customEx: Array.isArray(b.customEx) ? b.customEx.length : 0 };
   }
 
-  const itemOr404 = (req, res, user, action) => {
+  const itemOr404 = (req: Req, res: Res, user: User, action: string) => {
     const it = store.get(req.itemId);
     if (!it) { json(res, 404, { error: 'no such item', code: 'not-found' }); return null; }
     const r = perms.can(user, action, { item: it });
@@ -88,10 +112,10 @@ export function libraryRoutes(deps) {
 
   /* Every file the payload names: in the owner's uploads, a type this item may carry, within the
      sharing caps, clean of metadata, not blocked. Returns the refs' hashes or answers itself. */
-  function checkMedia(res, user, type, payload) {
+  function checkMedia(res: Res, user: User, type: string, payload: Payload) {
     const refs = refObjects(payload);
-    const missing = [];
-    const files = [];
+    const missing: string[] = [];
+    const files: { hash: string; path: string; ext: string; size: number }[] = [];
     for (const r of refs) {
       if (store.blocked(r.hash)) {
         throw new LibraryError(422, 'media-blocked', store.fromCatalogue(r.hash)
@@ -114,18 +138,18 @@ export function libraryRoutes(deps) {
     if (missing.length) { json(res, 409, { error: 'upload these files first', code: 'media-missing', missing }); return null; }
     return files;
   }
-  function quotaOk(user, files, except = null) {
+  function quotaOk(user: User, files: { hash: string; size: number }[], except: string | null = null) {
     if (!cfg.quotaMB) return true;
-    const have = new Set();
+    const have = new Set<string>();
     for (const it of store.all()) if (it.owner === user.id && it.id !== except && (it.status !== 'removed' && it.status !== 'withdrawn')) for (const h of it.media || []) have.add(h);
     const extra = files.filter(f => !have.has(f.hash)).reduce((n, f) => n + f.size, 0);
     return store.bytesOf(user.id) + extra <= cfg.quotaMB * MB;
   }
-  const startStatus = type => (PERSONAL_TYPES.includes(type) || cfg.review ? 'pending' : 'live');
+  const startStatus = (type: string) => (PERSONAL_TYPES.includes(type) || cfg.review ? 'pending' : 'live');
 
   const routes = {
     'GET /api/shared': guard('library.list', async (req, res, user) => {
-      const q = new URL(req.url, 'http://x').searchParams;
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
       const type = q.get('type') || '';
       const words = cleanText(q.get('q') || '', 80).toLowerCase().split(' ').filter(Boolean);
       const langs = (q.get('lang') || '').split(',').map(s => s.trim()).filter(s => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(s));
@@ -167,7 +191,7 @@ export function libraryRoutes(deps) {
       const type = String(body.type || '');
       if (!cfg.types.includes(type)) return json(res, 400, { error: 'that kind of item is not shared on this server', code: 'type-off' });
       const c = body.consent;
-      if (!c || typeof c !== 'object' || c.own !== true) return json(res, 400, { error: 'tick that it is yours to share', code: 'consent-own' });
+      if (!isRecord(c) || c.own !== true) return json(res, 400, { error: 'tick that it is yours to share', code: 'consent-own' });
       if (!consentCurrent('library', c)) return json(res, 409, { error: 'the consent text changed, please read it again', code: 'consent-outdated', consent: currentConsent('library') });
       const payload = cleanPayload(type, body.payload);
       const mine = store.all().filter(it => it.owner === user.id && it.type === type && (it.status === 'live' || it.status === 'pending' || it.status === 'hidden'));
@@ -177,8 +201,8 @@ export function libraryRoutes(deps) {
       for (const f of files) store.put(f.hash, f.path, f.ext);
       const t = Date.now();
       const id = newItemId();
-      const title = cleanText(body.title, TEXT.title) || cleanText(payload.name || payload.ex?.n || payload.exName || '', TEXT.title) || 'Untitled';
-      const item = {
+      const title = cleanText(body.title, TEXT.title) || cleanText(payload.name || asRecord(payload.ex).n || payload.exName || '', TEXT.title) || 'Untitled';
+      const item: LibraryItem = {
         id, type, gymId, owner: user.id, src: typeof body.src === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(body.src) ? body.src : null, title, desc: cleanText(body.desc, TEXT.desc, { lines: true }), lang: cleanLang(body.lang),
         payload, media: refsOf(payload), version: 1, rev: 1, status: startStatus(type), createdAt: t, updatedAt: t,
         consent: consentRecord({ kind: 'library', memberId: user.id, subjectId: id, lang: body.lang, now: t }),
@@ -199,7 +223,7 @@ export function libraryRoutes(deps) {
       if (it.status === 'withdrawn') return json(res, 409, { error: 'that is not shared any more', code: 'withdrawn' });
       const want = Number(req.headers['if-match'] ?? body.rev);
       if (want !== it.rev) return json(res, 412, { error: 'someone changed it in the meantime', code: 'rev-mismatch', rev: it.rev });
-      let next = null, files = [];
+      let next: Payload | null = null, files: { hash: string; path: string; ext: string; size: number }[] | null = [];
       if (body.payload !== undefined) {
         next = cleanPayload(it.type, body.payload);
         files = checkMedia(res, user, it.type, next); if (!files) return;
@@ -241,7 +265,7 @@ export function libraryRoutes(deps) {
       if (it.type === 'avatar' || PERSONAL_TYPES.includes(it.type)) return json(res, 403, { error: 'this one is only to look at', code: 'not-importable' });
       // The files go into the importer's own folder, against their own quota: from then on the
       // copy is theirs, and stays when the original stops being shared.
-      const copied = [];
+      const copied: string[] = [];
       for (const h of it.media || []) {
         if (store.blocked(h)) continue;
         const f = store.file(h);
@@ -262,7 +286,7 @@ export function libraryRoutes(deps) {
 
     // The bytes of a file a visible item names: the preview before an import.
     'GET /api/shared/media/{hash}': guard('library.list', async (req, res, user) => {
-      const h = req.mediaHash;
+      const h = req.mediaHash ?? '';
       if (!HASH_RE.test(h) || store.blocked(h)) return json(res, 404, { error: 'no such file', code: 'media-missing' });
       const seen = store.all().some(it => (it.media || []).includes(h) && it.status !== 'removed' && perms.can(user, 'library:read', { item: it }).ok
         && (it.status === 'live' || it.owner === user.id || isAdmin(user)));
@@ -276,7 +300,7 @@ export function libraryRoutes(deps) {
       const it = itemOr404(req, res, user, 'library:read'); if (!it) return;
       if (it.owner === user.id) return json(res, 403, { error: 'that one is yours', code: 'own-item' });
       if (it.status === 'removed' || it.status === 'withdrawn') return json(res, 404, { error: 'no such item', code: 'not-found' });
-      const reason = REPORT_REASONS.includes(body.reason) ? body.reason : null;
+      const reason = REPORT_REASONS.find(r => r === body.reason) ?? null;
       if (!reason) return json(res, 400, { error: 'pick a reason', code: 'bad-reason', reasons: REPORT_REASONS });
       if ((it.reports || []).some(r => r.by === user.id)) return json(res, 409, { error: 'you reported this already', code: 'already-reported' });
       const note = cleanText(body.note, TEXT.note, { lines: true });
@@ -297,8 +321,8 @@ export function libraryRoutes(deps) {
   /** Account deleted: everything they shared stops being shared, and they leave every list. What
    *  they wrote and the files they shared go now, not after the withdraw grace (that is there for
    *  someone who may share it again, and they will not). Copies people took stay theirs. */
-  function removeUser(uid) {
-    const theirs = new Set();
+  function removeUser(uid: string) {
+    const theirs = new Set<string>();
     store.batch(items => {
       for (const it of items) {
         if (it.owner === uid) {
@@ -314,7 +338,7 @@ export function libraryRoutes(deps) {
       }
     });
     // A file someone else shared too (the same bytes) stays for their item.
-    const held = new Set();
+    const held = new Set<string>();
     for (const it of store.all()) if (it.owner !== uid && it.status !== 'removed') for (const h of it.media || []) held.add(h);
     for (const h of theirs) if (!held.has(h)) store.drop(h);
   }

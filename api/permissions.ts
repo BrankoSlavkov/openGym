@@ -25,25 +25,34 @@
  *   library:edit             the item's owner
  *   library:moderate         an admin; a studio item also that studio's leads */
 import { CATEGORY_IDS, rank } from './trainers/scopes.ts';
+import type { OrgDoc } from './trainers/org-types.ts';
+import type { User } from './http-types.ts';
 
-const NO = (reason, status = 403) => ({ ok: false, level: 'off', reason, status });
-const YES = (level = 'apply', via = null) => ({ ok: true, level, reason: null, status: 200, via });
+export type Verdict = { ok: boolean; level: string; reason: string | null; status: number; via?: string | null };
+/** What `can` is asked about: a member, a gym (and a role in it), a library item. */
+export type Subject = { memberId?: unknown; gymId?: unknown; role?: unknown; item?: { gymId?: string | null; owner?: string; status?: string } | null };
+export type Flags = { trainers?: boolean; sharing?: boolean; adminDataView?: boolean };
+type DataAction = 'view' | 'suggest' | 'apply' | 'comment';
+
+const NO = (reason: string, status = 403): Verdict => ({ ok: false, level: 'off', reason, status });
+const YES = (level = 'apply', via: string | null = null): Verdict => ({ ok: true, level, reason: null, status: 200, via });
 const LEVEL_NAMES = ['off', 'view', 'suggest', 'apply'];
-const DATA_ACTIONS = { view: 1, suggest: 2, apply: 3, comment: 1 };
+const DATA_ACTIONS: Record<DataAction, number> = { view: 1, suggest: 2, apply: 3, comment: 1 };
+const isDataAction = (a: string): a is DataAction => Object.hasOwn(DATA_ACTIONS, a);
 
-export function createPermissions({ org, userById, isAdmin, isOwner = () => false, flags = () => ({}) }: { org?: any; userById?: any; isAdmin?: any; isOwner?: any; flags?: any; [key: string]: any }) {
+export function createPermissions({ org, userById, isAdmin, isOwner = () => false, flags = () => ({}) }: { org: { get(): OrgDoc }; userById: (id: unknown) => User | null | undefined; isAdmin: (u: User) => boolean; isOwner?: (u: User) => boolean; flags?: () => Flags }) {
   const o = () => org.get();
-  const usable = u => !!u && !u.disabled;
-  const live = r => !r.until;
-  const activeGym = gid => { const g = o().gyms.find(x => x.id === gid); return g && !g.disabled ? g : null; };
-  const hasStaff = (gid, uid, role) => !!activeGym(gid) && o().staff.some(s => s.gymId === gid && s.userId === uid && s.role === role && live(s));
-  const isMember = (gid, uid) => o().memberships.some(m => m.gymId === gid && m.userId === uid && live(m));
-  const inGym = (gid, uid) => !!activeGym(gid) && (isMember(gid, uid) || o().staff.some(s => s.gymId === gid && s.userId === uid && live(s)));
-  const freeTrainer = uid => o().trainers.some(t => t.userId === uid && live(t));
+  const usable = (u: User | null | undefined): u is User => !!u && !u.disabled;
+  const live = (r: { until?: number | null }) => !r.until;
+  const activeGym = (gid: unknown) => { const g = o().gyms.find(x => x.id === gid); return g && !g.disabled ? g : null; };
+  const hasStaff = (gid: unknown, uid: string, role: string) => !!activeGym(gid) && o().staff.some(s => s.gymId === gid && s.userId === uid && s.role === role && live(s));
+  const isMember = (gid: unknown, uid: string) => o().memberships.some(m => m.gymId === gid && m.userId === uid && live(m));
+  const inGym = (gid: unknown, uid: string) => !!activeGym(gid) && (isMember(gid, uid) || o().staff.some(s => s.gymId === gid && s.userId === uid && live(s)));
+  const freeTrainer = (uid: string) => o().trainers.some(t => t.userId === uid && live(t));
 
   /** The highest level `actor` holds on `memberId`'s `category`, through which grant, read fresh. */
-  function grantLevel(actor, memberId, category) {
-    let best = 0, via = null;
+  function grantLevel(actor: User, memberId: string, category: string) {
+    let best = 0, via: string | null = null;
     for (const g of o().grants) {
       if (g.memberId !== memberId || g.status !== 'active') continue;
       let holds = false;
@@ -56,16 +65,16 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
       }
       if (!holds) continue;
       // The lead row is never more than view, whatever ended up stored.
-      const r = Math.min(rank(g.scopes?.[category]), g.kind === 'lead' ? 1 : 3);
+      const r = Math.min(rank(g.scopes ? Reflect.get(g.scopes, category) : undefined), g.kind === 'lead' ? 1 : 3);
       if (r > best) { best = r; via = g.id; }
     }
     return { best, via };
   }
 
-  function memberData(actor, action, subject, category) {
+  function memberData(actor: User, action: DataAction, subject: Subject, category: unknown): Verdict {
     const f = flags();
     if (!f.trainers) return NO('off', 404);
-    if (!CATEGORY_IDS.includes(category)) return NO('bad-category', 400);
+    if (typeof category !== 'string' || !CATEGORY_IDS.some(id => id === category)) return NO('bad-category', 400);
     const member = userById(subject?.memberId);
     if (!usable(member)) return NO('not-found', 404);
     if (member.id === actor.id) return YES('apply', 'self');
@@ -77,11 +86,11 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
     return YES(LEVEL_NAMES[best], via);
   }
 
-  function library(actor, action, subject) {
+  function library(actor: User, action: string, subject: Subject): Verdict {
     const f = flags();
     if (f.sharing === false) return NO('off', 404);
     const item = subject?.item || null;
-    const gid = item ? item.gymId || null : subject?.gymId || null;
+    const gid: unknown = item ? item.gymId || null : subject?.gymId || null;
     if (gid && !activeGym(gid)) return NO('not-found', 404);
     const ownsIt = !!item && item.owner === actor.id;
     const seesGym = !gid || inGym(gid, actor.id) || isAdmin(actor);
@@ -111,10 +120,10 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
   }
 
   /** can(actor, action, subject, category): see the header. `actor` is a db.users record. */
-  function can(actor, action, subject: Record<string, any> = {}, category?) {
+  function can(actor: User | null | undefined, action: string, subject: Subject = {}, category?: unknown): Verdict {
     if (!actor) return NO('signed-out', 401);
     if (actor.disabled) return NO('disabled', 401);
-    if (action in DATA_ACTIONS) return memberData(actor, action, subject, category);
+    if (isDataAction(action)) return memberData(actor, action, subject, category);
     if (action.startsWith('library:')) return library(actor, action, subject);
     const f = flags();
     switch (action) {
@@ -158,8 +167,8 @@ export function createPermissions({ org, userById, isAdmin, isOwner = () => fals
   }
 
   /** What one actor may see of one member, per category: the trainer dashboard's column header. */
-  function levelsFor(actor, memberId) {
-    const out = {};
+  function levelsFor(actor: User, memberId: string) {
+    const out: Record<string, string> = {};
     for (const c of CATEGORY_IDS) { const r = can(actor, 'view', { memberId }, c); out[c] = r.ok ? r.level : 'off'; }
     return out;
   }

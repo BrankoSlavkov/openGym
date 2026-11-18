@@ -136,7 +136,7 @@ const compatKey = (id: string, base: string, model: string): string => `${id} ${
 const cleanSteps = (steps: unknown): string[] => (Array.isArray(steps) ? COMPAT_STEPS.filter(s => steps.includes(s)) : []);
 /** The rungs an endpoint and model needed last time, or null. */
 export const compatProfile = (id: string, cfg: ProviderConfig | null | undefined, model: string): string[] | null => compatProfiles.get(compatKey(id, baseUrlFor(id, cfg), model)) || null;
-/** Seed (or clear, with an empty list) what an endpoint needs, e.g. from the phone's device file. */
+/** Seed (or clear, with an empty list) what an endpoint needs. */
 export function rememberCompatProfile(id: string, cfg: ProviderConfig | null | undefined, model: string, steps: unknown) {
   const key = compatKey(id, baseUrlFor(id, cfg), model);
   const clean = cleanSteps(steps);

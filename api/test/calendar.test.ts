@@ -1,8 +1,8 @@
-// The calendar feed's text (integrations/calendar.js): what a day holds, the RFC 5545 details a
+// The calendar feed's text (calendar-feed.ts): what a day holds, the RFC 5545 details a
 // calendar app is strict about, and the finished workouts when asked.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildIcs, dayRoutines, icsText, fold } from '../integrations/calendar.ts';
+import { buildIcs, dayRoutines, icsText, fold } from '../calendar-feed.ts';
 
 const NOW = Date.parse('2026-11-04T10:00:00Z');   // a Wednesday
 const S = {

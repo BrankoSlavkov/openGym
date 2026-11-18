@@ -12,7 +12,7 @@ import { createMediaStore, mediaLimits } from '../media.ts';
 import * as M from './media-samples.ts';
 
 const quiet = { warn() {}, error() {}, log() {} };
-function setup(t) {
+function setup(t: { after(fn: () => void): void }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-dmg-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');

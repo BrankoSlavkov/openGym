@@ -18,11 +18,14 @@ import { atomicWrite } from './durable.ts';
 // of the server's clock is refused.
 const MAX_AHEAD_MS = 24 * 60 * 60 * 1000;
 
-const isMap = (v: any): v is Record<string, any> => !!v && typeof v === 'object' && !Array.isArray(v);
+import type { JsonFn, ReadBodyFn, ReadSessionFn, Req, Res } from './http-types.ts';
 
-export function liveStore(dataDir) {
-  const file = uid => path.join(dataDir, 'live-' + String(uid).replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
-  const read = uid => {
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+export type LiveCopy = { active: Record<string, unknown> | null; unit: 'kg' | 'lb'; at: number };
+
+export function liveStore(dataDir: string) {
+  const file = (uid: string) => path.join(dataDir, 'live-' + String(uid).replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+  const read = (uid: string): LiveCopy => {
     try {
       const doc = JSON.parse(fs.readFileSync(file(uid), 'utf8'));
       if (isMap(doc)) return { active: isMap(doc.active) ? doc.active : null, unit: doc.unit === 'lb' ? 'lb' : 'kg', at: Number(doc.at) || 0 };
@@ -30,33 +33,34 @@ export function liveStore(dataDir) {
     return { active: null, unit: 'kg', at: 0 };
   };
   // { status, body } for a PUT. Synchronous from read to rename, so two writes cannot interleave.
-  const write = (uid, body, now = Date.now()) => {
+  const write = (uid: string, body: Record<string, unknown>, now = Date.now()) => {
     const at = Number(body?.at);
     if (!Number.isFinite(at) || at <= 0) return { status: 400, body: { error: 'at must be a positive number' } };
     if (at > now + MAX_AHEAD_MS) return { status: 400, body: { error: 'at is too far in the future' } };
-    const active = body.active === null ? null : body.active;
-    if (active !== null && !(isMap(active) && Array.isArray(active.entries))) {
-      return { status: 400, body: { error: 'active must be a workout with entries, or null' } };
-    }
+    const raw = body.active;
+    let active: Record<string, unknown> | null;
+    if (raw === null) active = null;
+    else if (isMap(raw) && Array.isArray(raw.entries)) active = raw;
+    else return { status: 400, body: { error: 'active must be a workout with entries, or null' } };
     const cur = read(uid);
     if (at <= cur.at) return { status: 409, body: cur };
-    const next = { active, unit: body.unit === 'lb' ? 'lb' : 'kg', at };
+    const next: LiveCopy = { active, unit: body.unit === 'lb' ? 'lb' : 'kg', at };
     atomicWrite(file(uid), JSON.stringify(next), 0o600);
     return { status: 200, body: { at } };
   };
-  const removeUser = uid => { try { fs.unlinkSync(file(uid)); } catch { /* none */ } };
+  const removeUser = (uid: string) => { try { fs.unlinkSync(file(uid)); } catch { /* none */ } };
   return { read, write, removeUser, file };
 }
 
 // The two routes, wired to server.js's own session and body helpers.
-export function liveSessionRoutes(store, { readSession, json, readBody }: { readSession?: any; json?: any; readBody?: any; [key: string]: any }) {
+export function liveSessionRoutes(store: ReturnType<typeof liveStore>, { readSession, json, readBody }: { readSession: ReadSessionFn; json: JsonFn; readBody: ReadBodyFn }) {
   return {
-    'GET /api/live': async (req, res) => {
+    'GET /api/live': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       json(res, 200, store.read(user.id));
     },
-    'PUT /api/live': async (req, res) => {
+    'PUT /api/live': async (req: Req, res: Res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       const body = await readBody(req);

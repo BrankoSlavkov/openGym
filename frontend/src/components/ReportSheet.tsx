@@ -6,8 +6,6 @@ import { useUI } from '../store/useUI.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange, inRange } from '../lib/report.ts'
 import { printReport } from '../lib/report-print.ts'
-import { useNutritionLink } from './SisterApps.tsx'
-import { daysIn } from '../lib/sister-nutrition.ts'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
 
@@ -19,10 +17,6 @@ export function ReportSheet({ close }: { close: () => void }) {
   const [to, setTo] = useState(today)
   const r = reportRange(range, { from, to, today })
   const count = inRange(S, r).length
-  // openNutrition, when this device is linked and the report is allowed to show it: the days are
-  // fetched while the sheet is open (printing has to start from the tap, it cannot wait on the network).
-  const food = useNutritionLink({ from: r.from, to: r.to })
-  const withFood = !!food && food.show.report !== false
   const make = () => {
     const owner = useStore.getState().user?.name || ''
     close()
@@ -31,7 +25,6 @@ export function ReportSheet({ close }: { close: () => void }) {
       from: r.from,
       to: r.to,
       owner,
-      nutrition: withFood ? daysIn(food, r.from, r.to) : null,
     })
   }
   return (
@@ -66,12 +59,6 @@ export function ReportSheet({ close }: { close: () => void }) {
           : fmtDate(r.from, false, true) + ' – ' + fmtDate(r.to, false, true)) +
           ' · ' +
           (count === 1 ? `${count} workout` : `${count} workouts`)}
-        {withFood && (
-          <>
-            <br />
-            With your nutrition from openNutrition.
-          </>
-        )}
       </div>
       <Button variant="primary" icon="note" onClick={make}>
         Create PDF

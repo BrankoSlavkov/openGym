@@ -1,13 +1,11 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The training history as a spreadsheet (#647): Settings > Data > "Export as CSV".
 //
-// One row per set, the shape every other app's importer reads (Strong, Hevy and the like), so a
-// file from here opens in Excel or Sheets and moves to another app without a converter. Numbers
-// are written with a dot and no grouping whatever the language, dates as ISO, exercise names in
-// English: a spreadsheet in a German or Brazilian locale still reads the columns right, and so
-// does our own importer (lib/import-csv.js), which takes this file back without losing anything
-// it can store. The `exercise_id` column is what makes that lossless: the name is for people,
-// the id is what the re-import files the sets under.
+// One row per set, the shape spreadsheets and other apps read, so a file from here opens in Excel
+// or Sheets without a converter. Numbers are written with a dot and no grouping whatever the
+// language, dates as ISO, exercise names in English: a spreadsheet in a German or Brazilian locale
+// still reads the columns right. The `exercise_id` column names the exact exercise beside its
+// name. The app itself reads no CSV back (fork: everything is logged by hand).
 //
 // Body weight and measurements are a second file. They are one row per day, not per set, and a
 // mixed file would leave every workout row with twenty empty measurement columns.
@@ -58,14 +56,14 @@ export function csvField(v) {
   if (v == null) return ''
   let s = String(v)
   // A name starting with = + - @ is a formula to a spreadsheet, and a shared plan's name came from
-  // someone else. The apostrophe is how spreadsheets spell "this is text"; the importer drops it.
+  // someone else. The apostrophe is how spreadsheets spell "this is text".
   if (/^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s)) s = "'" + s
   return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 
 const line = (cells) => cells.map(csvField).join(',')
 // The BOM is for Excel, which reads a UTF-8 file without one as the system code page and turns
-// every "ü" into two characters. The importer strips it again.
+// every "ü" into two characters. A reader strips it again.
 const csvText = (header, rows) => '﻿' + [line(header), ...rows.map(line)].join('\r\n') + '\r\n'
 
 // Dot decimal, no grouping, no float noise ("62.5", never "62,5" or "62.50000001").
@@ -80,7 +78,7 @@ const stamp = (ms) => {
 /**
  * A cardio set's distance, as short as it can be: speed × minutes is 4.708333 km for 25 minutes at
  * 11.3, which nobody wants in a spreadsheet. Two decimals (ten metres) mostly do; a short set
- * gets more, as many as our importer needs to read the same speed back (it rounds to 0.01 km/h).
+ * gets more, as many as a reader needs to work out the same speed again (to 0.01 km/h).
  */
 function distanceKm(s) {
   // Logged by distance (#887): that distance, as typed.
@@ -136,7 +134,7 @@ export function workoutRows(S, { from = null, to = null }: { from?: string | nul
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0,
         noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
+      // The entry's note rides on its first row only: one note per exercise.
       // A set's own note (lib/set-notes.ts) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
@@ -218,9 +216,9 @@ export const workoutsCSV = (S, range) => csvText(WORKOUT_COLUMNS, workoutRows(S,
 
 /**
  * Body weight and measurements, one row per day, or per weigh-in on a day with several (#859):
- * the date cell then carries the time too ("2026-10-28 07:12", which every importer of ours and
- * any spreadsheet reads as a date), and the day's measurements sit on its first row. Weight in
- * the profile's unit (the header says which, so the importer needs no unit column), measurements
+ * the date cell then carries the time too ("2026-10-28 07:12", which any spreadsheet reads as a
+ * date), and the day's measurements sit on its first row. Weight in
+ * the profile's unit (the header says which, so no unit column is needed), measurements
  * in centimetres the way they are stored, body fat in percent. Custom measurement fields get a
  * column each, under their own name with their unit in brackets and their values in it (#718;
  * lib/measurements.js customCsvColumn).

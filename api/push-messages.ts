@@ -17,14 +17,14 @@ const COPY = {
 // rather than printing a word), and anything else is already an emoji and passes through.
 // Mirrors frontend/src/lib/glyphs.ts: GLYPHS is the full set the picker offers.
 const DEFAULT_EMOJI = '🏋️';
-const GLYPH_EMOJI = {
+const GLYPH_EMOJI: Record<string, string> = {
   figureStrength: '🏋️', arm: '💪', abs: '💥', legs: '🦵', pullup: '🧗',
   dumbbell: '🏋️', barbell: '🏋️', kettlebell: '🏋️', plate: '🏋️', machine: '🏋️',
   figureRun: '🏃', bike: '🚴', swim: '🏊', boxing: '🥊', timer: '⏱️',
   stretch: '🤸', moon: '🌙', heart: '❤️', flame: '🔥', bolt: '⚡',
 };
 
-export function routineEmoji(value) {
+export function routineEmoji(value: string | null | undefined) {
   if (!value) return DEFAULT_EMOJI;
   if (!/^[A-Za-z]+$/.test(value)) return value;
   return GLYPH_EMOJI[value] || DEFAULT_EMOJI;
@@ -32,18 +32,19 @@ export function routineEmoji(value) {
 
 /** The end of a rest. `next` is the set waiting ("Bench press, 80 kg × 8"), from the app;
  *  without one the body says it in general words. */
-export function restTimerPush(next = null) {
+export function restTimerPush(next: unknown = null) {
   const line = cleanNext(next);
   return { title: COPY.restTitle, body: line || COPY.restBody, tag: 'rest-timer' };
 }
 // What a client may put in the body: one line of plain text, at most 120 characters.
-export const cleanNext = v => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '');
+export const cleanNext = (v: unknown) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '');
 
 export function testPush() {
   return { title: 'openGym', body: COPY.testBody, tag: 'test' };
 }
 
-export function dayReminderPush(routine) {
+type RoutineLike = { emoji?: string | null; name?: string } | null | undefined;
+export function dayReminderPush(routine: RoutineLike) {
   return {
     title: routine
       ? `${routineEmoji(routine.emoji)} ${routine.name} ${COPY.dayRoutineSuffix}`
@@ -54,8 +55,9 @@ export function dayReminderPush(routine) {
 }
 
 // The missed-workout nudge (nudge.ts), its copy in nudge-copy.ts.
-export function nudgePush(tone, routine, iso) {
-  const copy = NUDGE_COPY[NUDGE_COPY[tone] ? tone : 'friendly'];
+const isTone = (t: unknown): t is keyof typeof NUDGE_COPY => typeof t === 'string' && Object.hasOwn(NUDGE_COPY, t);
+export function nudgePush(tone: unknown, routine: RoutineLike, iso: string) {
+  const copy = NUDGE_COPY[isTone(tone) ? tone : 'friendly'];
   const line = copy.lines[lineIndex(iso, copy.lines.length)];
   const name = routine?.name || 'openGym';
   return { title: copy.title, body: line.replace('{0}', () => name), tag: 'nudge' };

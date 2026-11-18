@@ -136,7 +136,7 @@ Writes go through the api rather than straight into `./data`, because the api is
 another device's sync and this write from overwriting each other. So the MCP server needs your
 server's address and a scoped API token:
 
-1. In the app, signed in as the profile to log into: **Settings → Integrations → API tokens**.
+1. In the app, signed in as the profile to log into: **Settings → Connections → API tokens**.
    Make a token with **Workouts** at "Change directly" (and **Plans** too for the routine tools).
 2. Add both to the MCP server's `env` in your client config:
 
@@ -174,7 +174,7 @@ the way a device does (the document once, then only the revision before each too
 MCP server needs no access to `./data`, which holds every profile on the instance, and can run on
 another machine. `OPENGYM_SOURCE=api` or `=data` forces one or the other.
 
-The token is a **scoped token** (`ogt_…`, Settings → Integrations → API tokens,
+The token is a **scoped token** (`ogt_…`, Settings → Connections → API tokens,
 [docs/API_TOKENS.md](../docs/API_TOKENS.md)): it sees only the categories you tick, only the tools
 it can use are listed, and it is revoked on its own without signing anything else out.
 

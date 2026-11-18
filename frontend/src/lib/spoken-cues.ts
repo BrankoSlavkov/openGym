@@ -9,8 +9,7 @@
 //   timed holds      "3", "2", "1", "Go!" through the count-in of a hold that starts by itself,
 //                    and "3", "2", "1" at the end of every hold
 //
-// All of it in the app's language, through lib/speech.js (the phone's voice, which turns music
-// down for a moment and never pauses it; the browser's elsewhere). Only while a workout runs and
+// All of it in English, through lib/speech.ts (the browser's voice). Only while a workout runs and
 // the page is on screen: a locked phone keeps the end tone and the notification it always had.
 // useUI calls these at the moments above; what to say is worked out here, from the state.
 //
@@ -151,7 +150,7 @@ const live = () => {
 // About how long a line takes to say, in ms: enough for a clip not to start over it.
 export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
 const GAP = 150
-// The voice is heard whatever the end-of-rest sound and the ring/silent switch say (TestFlight
+// The voice is heard whatever the end-of-rest sound and the ring/silent switch say (beta
 // 11-08: "the voice can only be heard if I have the notification sound activated"). Spoken cues
 // are their own opt-in, so a lifter who switched them on wants to hear them, the iPhone on silent
 // included. On the iPhone that is the .playback session with mixWithOthers and duckOthers
@@ -185,8 +184,7 @@ const say = (S, text, opts = {}) => {
   sayNow(S, text, opts)
 }
 
-// How a clip is played: the phone's own player in the apps (music ducks for it, as for the end
-// tone), Web Audio elsewhere or when that fails. Resolves false when the file is not here.
+// How a clip is played: through Web Audio. Resolves false when the file is not here.
 let clipPlayer = async (clip) => {
   const { mediaStore } = await import('./media-store.ts')
   if (!(await mediaStore.has(clip.m.hash))) return false

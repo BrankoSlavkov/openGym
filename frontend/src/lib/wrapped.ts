@@ -88,10 +88,9 @@ export function seasonYear(now = new Date()) {
 }
 
 /* ---------- what the profile remembers ----------
-   S.wrapped = { opened: [2026], dismissed: [2026], phone: 2026 } — a setting like any other, so it
-   syncs and a sync merge keeps the copy changed last. `opened` and `dismissed` are the years whose
-   Home card is done with; `phone` is the year a phone planned its local notification for, which
-   tells the server not to send its own. S.wrappedNotify === false switches the notification off
+   S.wrapped = { opened: [2026], dismissed: [2026] } — a setting like any other, so it syncs and a
+   sync merge keeps the copy changed last. `opened` and `dismissed` are the years whose Home card is
+   done with. S.wrappedNotify === false switches the notification off
    (Settings → Notifications); S.wrappedBody === false leaves the body-weight card out. */
 const yearList = (v) => (Array.isArray(v) ? v.filter((y) => Number.isInteger(y)) : [])
 export const wrappedOf = (S) => {
@@ -99,7 +98,6 @@ export const wrappedOf = (S) => {
   return {
     opened: yearList(w.opened),
     dismissed: yearList(w.dismissed),
-    phone: Number.isInteger(w.phone) ? w.phone : null,
   }
 }
 /** S.wrapped with `year` added to one of its lists (opened / dismissed), at most the last 5 years. */

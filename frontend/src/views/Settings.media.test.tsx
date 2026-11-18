@@ -83,8 +83,6 @@ vi.mock('../lib/coach-api.ts', () => ({ forgetCoach: vi.fn(() => Promise.resolve
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: (...a) => mocks.confirmSheet(...a),
-  importFromApp: vi.fn(),
-  importFromHevy: vi.fn(),
   equipmentProfileSheet: vi.fn(),
   menuSheet: (...a) => mocks.menuSheet(...a),
   askAddDeviceData: vi.fn(),

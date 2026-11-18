@@ -23,7 +23,7 @@ const LIB = new URL('../../frontend/src/lib/', import.meta.url)
 const MODULES = [
   'exercise-name.ts', 'format.ts', 'exercises.ts', 'exercises-data.ts',
   'history.ts', 'muscles.ts', 'onerm.ts', 'progression.ts', 'queue.ts',
-  'import-csv.ts', 'log-workout.ts', 'finish-workout.ts', 'dumbbells.ts', 'backfill.ts', 'workout-date.ts', 'sync-merge.ts',
+  'exercise-match.ts', 'log-workout.ts', 'finish-workout.ts', 'dumbbells.ts', 'backfill.ts', 'workout-date.ts', 'sync-merge.ts',
   'routine-write.ts', 'routines.ts'
 ]
 

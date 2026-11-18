@@ -5,7 +5,6 @@ import { bindQuerySession } from '../lib/query-session.ts'
 import { create } from 'zustand'
 import type { GetConfig200 } from '../generated/models/index.ts'
 import type { AppState, Workout } from '../lib/domain-types.ts'
-import { unlink as unlinkNutrition } from '../lib/sister-nutrition.ts'
 import { api } from '../lib/api.ts'
 import { localTZ } from '../lib/format.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
@@ -265,7 +264,7 @@ export const DEF = {
   // ShareWorkout.tsx, #453). On by default; absent reads as on (`!== false`).
   shareMap: true,
   // The other parts of the share card switched off (lib/share-card.js SHARE_ELEMENTS: 'title',
-  // 'hr', 'logo'...). Empty shows them all; absent reads as empty.
+  // 'streak', 'logo'...). Empty shows them all; absent reads as empty.
   shareHide: [],
   // The quiet line a device with no server shows ("On this phone only…", "Guest mode…", #454).
   // That is a choice, not a fault, so its × hides it for good; a real problem still shows the bar.
@@ -307,8 +306,7 @@ const clone = (o) => JSON.parse(JSON.stringify(o))
 // little else, so it no longer copies the whole history (a full clone of a 400-workout profile was
 // most of the ~200 ms each tick took). The untouched fields are the old state's own objects, which
 // nothing mutates (every change goes through a draft like this one), and keeping them means that
-// what reads them by identity — the stamps (sync-merge stampChange), the watch's ready sessions,
-// a component's selector — sees them as unchanged, which they are. `done()` turns the fields still
+// what reads them by identity — the stamps (sync-merge stampChange), a component's selector — sees them as unchanged, which they are. `done()` turns the fields still
 // untouched into plain values; until then reading one copies it, as clone() would have.
 export function draftOf(prev) {
   const S = {}
@@ -1296,10 +1294,6 @@ const initializeStore = (set, get) => {
     handedOver = false
     // Signed out, this device is nobody's: the sign-in screen is in the instance's language.
     persist(freshState(), false)
-    // The openNutrition link (lib/sister-nutrition.js) is this device's, but what it cached is what
-    // the signed-out person ate: on a shared device it must not show on the next account's Home,
-    // report or month story. Their token goes too; linking again is one code.
-    unlinkNutrition().catch(() => {})
     setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
     // between would open in local mode on the signed-out account's data, since that boot takes
@@ -1621,8 +1615,8 @@ const initializeStore = (set, get) => {
       return { adopted: false, added: false }
     }
     if (sameAccount) {
-      // This copy already belongs to the account: a phone paired again after its token was
-      // refused, a browser signed in again after its session ended. It may hold days the server
+      // This copy already belongs to the account: a browser signed in again after its session
+      // ended. It may hold days the server
       // never saw — new workouts, but also edits to routines and settings, which the question
       // below never covered. Merged like a conflict between two devices (the union of entries,
       // the later edit of each routine, the newer copy's settings) and pushed against the
@@ -2024,7 +2018,7 @@ const initializeStore = (set, get) => {
         // carry the in-progress workout along) — what it still owed its own account is kept aside
         // for that account first (keepForPrevious). A proper sign-out clears the owner, so a guest's
         // data still moves into a freshly created profile. The same account coming back — a
-        // phone paired again, a browser signed in again — is remembered for adoptProfile.
+        // browser signed in again — is remembered for adoptProfile.
         const owner = localStorage.getItem('gym_owner')
         rejoined = owner === u.id
         const other = !!owner && owner !== u.id

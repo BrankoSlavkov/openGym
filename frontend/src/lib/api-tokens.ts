@@ -72,8 +72,8 @@ export const endsLabel = (exp: number | null | undefined, now = Date.now()) => {
   return fmtDate(iso, false, d.getFullYear() !== new Date(now).getFullYear())
 }
 
-// The calendar feed (api/integrations/calendar.js, docs/CALENDAR.md): a private ICS address of the
-// plan, made of a token of its own kind. Settings → Integrations → Calendar feed.
+// The calendar feed (api/calendar-feed.ts): a private ICS address of the plan, made of a token of
+// its own kind. Settings → Connections → Calendar feed.
 export const getCalendar = () => queryClient.fetchQuery(getCalendarGetQueryOptions())
 export const setCalendar = async ({ done, renew = false }: CalendarSetBody) => {
   const result = await calendarSet({ done: !!done, ...(renew ? { renew: true } : {}) })

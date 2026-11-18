@@ -15,7 +15,7 @@ import { boundPort } from './helpers.ts';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-async function startServer(t) {
+async function startServer(t: { after(fn: () => void): void }) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-url-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [], creds: [], subs: [], invites: [] }));
@@ -35,7 +35,7 @@ async function startServer(t) {
 }
 
 // One request over a bare TCP socket, target written verbatim; resolves with the raw response.
-function rawGet(port, target) {
+function rawGet(port: number, target: string) {
   return new Promise<string>((resolve, reject) => {
     let out = '';
     const s = net.connect(port, '127.0.0.1', () => s.write(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));

@@ -11,6 +11,12 @@ import * as cfgStore from '../config.ts';
 import * as plan from '../chatgpt-plan.ts';
 import { sseEvents } from '../core/adapters/http.ts';
 import { SYSTEM_PROMPT } from '../core/system-prompt.ts';
+import { at } from '../../narrow.ts';
+import type { ChatgptCred, FetchLike } from '../chatgpt-plan.ts';
+import type { InvokeOptions, ProviderEnvironment } from '../core/adapters/types.ts';
+import type { ProviderConfig } from '../core/providers.ts';
+
+type Session = { ok: boolean; cred?: ChatgptCred; error?: string; gone?: boolean };
 
 export const PROVIDER = 'chatgpt';
 const API = plan.RESOURCE;
@@ -18,16 +24,17 @@ const hostLine = 'HTTPS · api.openai.com · your ChatGPT plan';
 
 // One renewal at a time: the refresh token rotates, and two jobs racing it would leave one with
 // a token OpenAI has already replaced (the docs: "serialize refreshes for the same session").
-let renewing = null;
+let renewing: Promise<Session> | null = null;
 /** The stored session, renewed first when it is about to run out. { ok, cred } or { ok:false, error } */
-export async function sessionFor(fetchImpl = globalThis.fetch, now = Date.now()) {
+export async function sessionFor(fetchImpl: FetchLike = globalThis.fetch, now = Date.now()): Promise<Session> {
   if (renewing) return renewing;
   const cfg = cfgStore.load();
   const rec = cfgStore.authFor(cfg, PROVIDER);
-  const cred = rec && rec.data ? cfgStore.decrypt(rec.data) : null;
+  const dec = rec && rec.data ? cfgStore.decrypt(rec.data) : null;
+  const cred = dec ? plan.asChatgptCred(dec) : null;
   if (!cred || !cred.token) return { ok: false, error: 'not signed in with ChatGPT yet' };
   if (!plan.needsRefresh(cred, now)) return { ok: true, cred };
-  renewing = (async () => {
+  renewing = (async (): Promise<Session> => {
     try {
       const r = await plan.refreshCredential(fetchImpl, cred, now);
       if (!r.ok) return r;
@@ -40,44 +47,46 @@ export async function sessionFor(fetchImpl = globalThis.fetch, now = Date.now())
   return renewing;
 }
 
-async function call(fetchImpl, url, init, timeoutMs, signal) {
+async function call(fetchImpl: FetchLike, url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal | null) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   if (signal) signal.addEventListener('abort', () => ctl.abort(), { once: true });
   try { return await fetchImpl(url, { ...init, signal: ctl.signal }); } finally { clearTimeout(t); }
 }
 
-export default {
+const adapter = {
   id: PROVIDER,
   runtime: 'HTTPS',
   spawns: false,
   needsRuntime: false,
 
-  async check(cfg, env, opts = {}) {
-    const r = await this.models(cfg, env, opts);
+  async check(cfg?: ProviderConfig | null, env?: ProviderEnvironment | null, opts: { fetch?: FetchLike; timeoutMs?: number; signal?: AbortSignal } = {}) {
+    const r = await adapter.models(cfg, env, opts);
     return r.ok ? { ok: true, version: `${hostLine} · ${r.models.length} models`, models: r.models } : { ok: false, error: r.error };
   },
 
   /** The models this ChatGPT account may use (`visibility: list`), in the server's order. */
-  async models(cfg, env, { fetch: fetchImpl = globalThis.fetch, timeoutMs = 20000, signal }: { fetch?: any; timeoutMs?: number; signal?: any; [key: string]: any } = {}) {
+  async models(cfg?: ProviderConfig | null, env?: ProviderEnvironment | null, { fetch: fetchImpl = globalThis.fetch, timeoutMs = 20000, signal }: { fetch?: FetchLike; timeoutMs?: number; signal?: AbortSignal } = {}): Promise<{ ok: boolean; error?: string; models: string[] }> {
     const s = await sessionFor(fetchImpl);
-    if (!s.ok) return { ok: false, error: s.error, models: [] };
+    if (!s.ok || !s.cred) return { ok: false, error: s.error, models: [] };
     let res;
     try { res = await call(fetchImpl, API + '/models', { headers: { authorization: 'Bearer ' + s.cred.token } }, timeoutMs, signal); }
-    catch (e) { return { ok: false, error: e.name === 'AbortError' ? 'timed out' : 'could not reach api.openai.com', models: [] }; }
-    let data = null;
+    catch (e) { return { ok: false, error: e instanceof Error && e.name === 'AbortError' ? 'timed out' : 'could not reach api.openai.com', models: [] }; }
+    let data: unknown = null;
     try { data = await res.json(); } catch { /* not JSON */ }
-    if (!res.ok) return { ok: false, error: `${res.status} ${data?.error?.message || 'the model list was refused'}`.slice(0, 200), models: [] };
-    const list = Array.isArray(data?.models) ? data.models.filter(m => m && m.visibility === 'list').map(m => m.slug) : Array.isArray(data?.data) ? data.data.map(m => m.id) : [];
-    return { ok: true, models: list.filter(Boolean) };
+    if (!res.ok) return { ok: false, error: `${res.status} ${at(data, 'error', 'message') || 'the model list was refused'}`.slice(0, 200), models: [] };
+    const models = at(data, 'models'), rows = at(data, 'data');
+    const list: unknown[] = Array.isArray(models) ? models.filter(m => m && at(m, 'visibility') === 'list').map(m => at(m, 'slug')) : Array.isArray(rows) ? rows.map(m => at(m, 'id')) : [];
+    // Fork: a model id is a string; anything else was never usable as one.
+    return { ok: true, models: list.filter((m): m is string => !!m && typeof m === 'string') };
   },
 
-  async invoke({ prompt, system, schema, model, timeoutMs = 5 * 60000, fetch: fetchImpl = globalThis.fetch, signal }: { prompt?: any; system?: any; schema?: any; model?: any; timeoutMs?: number; fetch?: any; signal?: any; [key: string]: any }) {
+  async invoke({ prompt, system, schema, model, timeoutMs = 5 * 60000, fetch: fetchImpl = globalThis.fetch, signal }: InvokeOptions & { fetch?: FetchLike }) {
     const s = await sessionFor(fetchImpl);
-    if (!s.ok) return { code: 1, text: '', stderr: '401 ' + s.error, timedOut: false };
-    let chosen = model;
+    if (!s.ok || !s.cred) return { code: 1, text: '', stderr: '401 ' + s.error, timedOut: false };
+    let chosen: string | null | undefined = model;
     if (!chosen) {
-      const m = await this.models(null, null, { fetch: fetchImpl });
+      const m = await adapter.models(null, null, { fetch: fetchImpl });
       chosen = m.ok ? m.models[0] : null;
       if (!chosen) return { code: 1, text: '', stderr: m.error || 'no model available on this ChatGPT plan', timedOut: false };
     }
@@ -86,15 +95,16 @@ export default {
     try {
       res = await call(fetchImpl, API + '/responses', { method: 'POST', headers: { authorization: 'Bearer ' + s.cred.token, 'content-type': 'application/json', accept: 'text/event-stream' }, body: JSON.stringify(body) }, timeoutMs, signal);
     } catch (e) {
-      return e.name === 'AbortError' ? { code: 1, text: '', stderr: 'timed out', timedOut: true } : { code: 1, text: '', stderr: 'could not reach api.openai.com', timedOut: false };
+      return e instanceof Error && e.name === 'AbortError' ? { code: 1, text: '', stderr: 'timed out', timedOut: true } : { code: 1, text: '', stderr: 'could not reach api.openai.com', timedOut: false };
     }
     const raw = await res.text().catch(() => '');
     if (!res.ok) {
       let msg = '';
-      try { msg = JSON.parse(raw)?.error?.message || ''; } catch { /* not JSON */ }
+      try { msg = String(at(JSON.parse(raw), 'error', 'message') || ''); } catch { /* not JSON */ }
       return { code: 1, text: '', stderr: `${res.status} ${msg || 'ChatGPT refused the request'}`.slice(0, 300), timedOut: false };
     }
     const out = plan.foldResponses(sseEvents(raw));
-    return out.ok ? { code: 0, text: out.text, stderr: '', timedOut: false } : { code: 1, text: '', stderr: out.error, timedOut: false };
+    return out.ok ? { code: 0, text: out.text ?? '', stderr: '', timedOut: false } : { code: 1, text: '', stderr: out.error ?? '', timedOut: false };
   }
 };
+export default adapter;

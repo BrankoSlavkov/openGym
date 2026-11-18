@@ -8,7 +8,7 @@
 //   - S.modules is { [id]: boolean }, only the choices someone made. A missing key is on, so a
 //     profile from before 1.4.4 keeps every surface it had.
 //   - Off hides the module's surfaces (cards, Stats parts, Settings pages and rows, search hits,
-//     notifications) and pauses what it would send (the webhooks, scheduled Coach reviews). It never deletes anything: switched back on, it is all
+//     notifications) and pauses what it would send (scheduled Coach reviews). It never deletes anything: switched back on, it is all
 //     there, and the paused syncs catch up.
 //   - The Coach and the MCP server read the data whatever the modules say: hiding is about the
 //     screen, the data is the same (docs/MODULES.md).
@@ -66,7 +66,7 @@ export const MODULES = [
     icon: 'heart',
     tint: 'var(--red)',
     title: 'Health',
-    desc: 'Daily check-ins, heart rate and recovery tips.',
+    desc: 'Daily check-ins and recovery tips.',
   },
   {
     id: 'motivation',
@@ -83,14 +83,6 @@ export const MODULES = [
     tint: 'var(--green)',
     title: 'AI Coach',
     desc: 'Reviews your training and suggests changes. You still say yes or no.',
-  },
-  {
-    id: 'integrations',
-    group: 'extras',
-    icon: 'webhook',
-    tint: 'var(--indigo)',
-    title: 'Integrations',
-    desc: 'Webhooks for Home Assistant and friends, and the MCP server.',
   },
   {
     id: 'community',
@@ -120,7 +112,7 @@ export const PRESETS = [
   {
     id: 'body',
     title: 'Training and body',
-    desc: 'Plus weigh-ins, measurements, photos and your health apps.',
+    desc: 'Plus weigh-ins, measurements, photos and daily check-ins.',
     on: [...TRAINING, 'strength', 'body', 'health'],
   },
   { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, and more.', on: MODULE_IDS },

@@ -25,29 +25,48 @@ import { CATEGORY_IDS, cleanScopes, rank } from './scopes.ts';
 import { summarize, project, customNames, progressPhotos } from './projections.ts';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from './ops.ts';
 import { originFor } from '../origin.ts';
+import type { TrainerDeps, trainerRoutes } from './routes.ts';
+import type { Profile, TrainerOp } from './ops.ts';
+import type { ActorIn } from '../share-log.ts';
+import type { Req, Res, User } from '../http-types.ts';
+import { errMessage, isRecord } from '../narrow.ts';
+
+type Document = Record<string, unknown>;
+/** server.ts readStateCached and writeStateAs: a profile's document, and a write through the sync path. */
+export type StateAccess = {
+  read: (uid: string) => Document | null;
+  write: <T>(uid: string, fn: (S: Profile, t: number) => T, opts?: { skipIf?: (v: T) => boolean }) => T;
+};
+/** media.ts file() and server.ts sendMediaFile, when uploads are on. */
+export type MediaAccess<F = unknown> = { file: (uid: string, hash: string) => F | null; send: (res: Res, f: F, hash: string) => unknown };
+type DashboardDeps = Pick<TrainerDeps, 'json' | 'readBody' | 'userById' | 'audit' | 'org' | 'perms' | 'log' | 'budgets' | 'notify' | 'origin'> & {
+  state: StateAccess;
+  helpers: ReturnType<typeof trainerRoutes>['helpers'];
+  media?: MediaAccess | null;
+};
 
 const DAY = 86400000;
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
+const isISO = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
 const UNDO_DAYS = 30;
 
-export function dashboardRoutes({ json, readBody, userById, audit, org, perms, log, budgets, notify, nutrition, state, origin, helpers, media = null }: { json?: any; readBody?: any; userById?: any; audit?: any; org?: any; perms?: any; log?: any; budgets?: any; notify?: any; nutrition?: any; state?: any; origin?: any; helpers?: any; media?: any; [key: string]: any }) {
+export function dashboardRoutes({ json, readBody, userById, audit, org, perms, log, budgets, notify, state, origin, helpers, media = null }: DashboardDeps) {
   const { guard, nameOf, person, gymCard, pausedWhy, consentBody, text, idOf } = helpers;
   const nowMs = () => Date.now();
 
   // The day the dashboard is looking at: the client's own date (its time zone), if it is within a
   // day of the server's; otherwise the server's.
-  const todayOf = req => {
-    const q = new URL(req.url, 'http://x').searchParams.get('today');
+  const todayOf = (req: Req) => {
+    const q = new URL(req.url ?? '', 'http://x').searchParams.get('today');
     const server = new Date().toISOString().slice(0, 10);
     return isISO(q) && Math.abs(Date.parse(q) - Date.parse(server)) <= 1.5 * DAY ? q : server;
   };
-  const query = req => new URL(req.url, 'http://x').searchParams;
-  const actorOf = (user, viaGrant) => ({ kind: org.grant(viaGrant)?.kind === 'lead' ? 'lead' : 'trainer', id: user.id, name: user.name });
-  const label = user => ({ kind: 'trainer', id: user.id, name: user.name });
+  const query = (req: Req) => new URL(req.url ?? '', 'http://x').searchParams;
+  const actorOf = (user: User, viaGrant: unknown): ActorIn => ({ kind: org.grant(viaGrant)?.kind === 'lead' ? 'lead' : 'trainer', id: user.id, name: user.name });
+  const label = (user: User): ActorIn & { id: string; name: string } => ({ kind: 'trainer', id: user.id, name: user.name });
 
   /** What `actor` may see of a member per category, and through which grant: read fresh. */
-  function access(actor, memberId) {
-    const levels: Record<string, any> = {}, via: Record<string, any> = {};
+  function access(actor: User, memberId: string) {
+    const levels: Record<string, string> = {}, via: Record<string, string | null | undefined> = {};
     for (const c of CATEGORY_IDS) {
       const r = perms.can(actor, 'view', { memberId }, c);
       levels[c] = r.ok ? r.level : 'off';
@@ -55,15 +74,15 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     }
     return { levels, via, any: Object.values(levels).some(l => l !== 'off') };
   }
-  const pendingFrom = (memberId, trainerId) => log.inbox(memberId).filter(i => i.kind === 'suggest' && i.status === 'open' && i.from?.id === trainerId).length;
-  const lookedAt = (memberId, actor, cats) => { for (const c of cats) { try { log.noteAccess(memberId, actor, c); } catch (e) { console.error('share log', e.message); } } };
-  const prNames = (S, sum) => {
+  const pendingFrom = (memberId: string, trainerId: string) => log.inbox(memberId).filter(i => i.kind === 'suggest' && i.status === 'open' && i.from?.id === trainerId).length;
+  const lookedAt = (memberId: string, actor: ActorIn, cats: readonly string[]) => { for (const c of cats) { try { log.noteAccess(memberId, actor, c); } catch (e) { console.error('share log', errMessage(e)); } } };
+  const prNames = (S: Document, sum: ReturnType<typeof summarize>) => {
     const ids = sum.flags.find(f => f.kind === 'pr')?.ex || [];
     return ids.length ? customNames(S, ids) : [];
   };
 
   /** Applies ops to a member's profile (the sync path) and keeps the Undo material. */
-  function applyFor(member, ops, by, { accepted = false, grantId = null }: { accepted?: boolean; grantId?: any; [key: string]: any } = {}) {
+  function applyFor(member: User, ops: readonly TrainerOp[], by: ActorIn & { id: string | null; name?: unknown }, { accepted = false, grantId = null }: { accepted?: boolean; grantId?: string | null } = {}) {
     const recs = state.write(member.id, (S, t) => {
       const r = applyOps(S, ops, { by, t });
       return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
@@ -74,26 +93,27 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       inverse: recs.recs.flatMap(r => r.inverse), touched: recs.recs.flatMap(r => r.touched), fp: recs.fp
     });
     log.append(member.id, { ev: accepted ? 'suggest.accept' : 'trainer.change', actor: accepted ? { kind: 'self', id: member.id, name: member.name } : by,
-      ...(accepted ? { peer: by } : {}), cat: cats[0], msg: summaryLine(recs.recs.map(r => r.summary)), undoId: undo.id });
+      // Fork: upstream also passed `undoId: undo.id` here, which append() never stored; left out (typing).
+      ...(accepted ? { peer: by } : {}), cat: cats[0], msg: summaryLine(recs.recs.map(r => r.summary)) });
     return { undo, recs: recs.recs };
   }
   // A short English line for the log export; the app renders its own from `summary`.
-  const summaryLine = sums => sums.map(s => `${s.kind}${s.name ? ' ' + s.name : ''}${s.d ? ' ' + s.d : ''}`).join(', ').slice(0, 200);
+  const summaryLine = (sums: readonly ({ kind?: unknown; name?: unknown; d?: unknown } | undefined)[]) => sums.map(s => `${s?.kind}${s?.name ? ' ' + s.name : ''}${s?.d ? ' ' + s.d : ''}`).join(', ').slice(0, 200);
 
   /** A suggestion: what it would do, worked out on a copy (so it is checked now, not at accept). */
-  function suggest(member, ops, by, grantId, message) {
+  function suggest(member: User, ops: readonly TrainerOp[], by: ActorIn & { id: string; name: string }, grantId: string | null | undefined, message: string) {
     const S = state.read(member.id) || {};
     const preview = applyOps(JSON.parse(JSON.stringify(S)), ops, { by, t: nowMs() }).map(r => r.summary);
     const item = log.addInbox(member.id, { kind: 'suggest', from: by, grantId, ops, summary: preview, cats: [...new Set(ops.map(o => OP_CATEGORY[o.op]))], ...(message ? { message } : {}) });
-    log.append(member.id, { ev: 'suggest.new', actor: by, cat: item.cats[0], msg: summaryLine(preview) });
+    log.append(member.id, { ev: 'suggest.new', actor: by, cat: item.cats?.[0], msg: summaryLine(preview) });
     notify.push(member.id, 'suggest', [by.name]);
     return item;
   }
 
   // Splits ops by what the actor may do with each one's category, for this member.
-  function triage(user, memberId, ops) {
-    const apply = [], sugg = [], refused = [];
-    let via = null, status = 404;
+  function triage(user: User, memberId: string, ops: readonly TrainerOp[]) {
+    const apply: TrainerOp[] = [], sugg: TrainerOp[] = [], refused: TrainerOp[] = [];
+    let via: string | null | undefined = null, status = 404;
     for (const o of ops) {
       const cat = OP_CATEGORY[o.op];
       const a = perms.can(user, 'apply', { memberId }, cat);
@@ -107,12 +127,12 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
   }
   // No access: 404 to a stranger (a trainer cannot probe who is on the server), but 403 to someone
   // who was connected and is not any more, who knows the member exists and should hear that it ended.
-  const refuse = (res, user, memberId) => {
+  const refuse = (res: Res, user: User, memberId: string) => {
     const was = !!memberId && org.get().grants.some(g => g.memberId === memberId && ((g.kind === 'trainer' && g.granteeId === user.id) || (g.kind === 'lead' && org.staffOf(g.granteeId, user.id, 'lead'))));
     return was ? json(res, 403, { error: 'they do not share that with you any more', code: 'not-shared' })
       : json(res, 404, { error: 'no such member', code: 'not-found' });
   };
-  const opFail = (res, e) => {
+  const opFail = (res: Res, e: unknown) => {
     if (e instanceof OpError || e instanceof OrgError) { json(res, e.status, { error: e.message, code: e.code }); return true; }
     return false;
   };
@@ -123,12 +143,12 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const today = todayOf(req);
       const inactiveDays = Math.max(2, Math.min(60, Number(query(req).get('inactive')) || 7));
       const mine = org.get().grants.filter(g => g.kind === 'trainer' && g.granteeId === user.id && g.status === 'active');
-      const members = [];
+      const members: unknown[] = [];
       for (const g of mine) {
         const m = userById(g.memberId);
         if (!m || m.disabled) continue;
         const paused = pausedWhy(g);
-        const levels: Record<string, any> = {};
+        const levels: Record<string, string> = {};
         for (const c of CATEGORY_IDS) { const r = perms.can(user, 'view', { memberId: m.id }, c); levels[c] = r.ok && r.via === g.id ? r.level : 'off'; }
         const S = paused ? null : state.read(m.id);
         const sum = summarize(S, levels, { today, inactiveDays, pending: pendingFrom(m.id, user.id) });
@@ -136,7 +156,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         members.push({ grantId: g.id, member: person(m.id), gym: g.gymId ? { id: g.gymId, name: org.gym(g.gymId)?.name || '' } : null,
           levels, paused, since: g.created, summary: sum, exNames: S ? prNames(S, sum) : [] });
       }
-      const requests = org.get().grants.filter(g => g.kind === 'trainer' && g.granteeId === user.id && g.status === 'pending' && userById(g.memberId) && !userById(g.memberId).disabled).length;
+      const requests = org.get().grants.filter(g => { const m = userById(g.memberId); return g.kind === 'trainer' && g.granteeId === user.id && g.status === 'pending' && m && !m.disabled; }).length;
       const roles = org.rolesOf(user.id);
       json(res, 200, { today, members, requests,
         leads: roles.staff.filter(s => s.role === 'lead').map(s => ({ id: s.gymId, name: org.gym(s.gymId)?.name || '' })) });
@@ -146,17 +166,13 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const q = query(req);
       const member = userById(idOf(q.get('id')));
       const acc = member ? access(user, member.id) : null;
-      if (!member || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
+      if (!member || !acc || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
       if (!acc.any) return refuse(res, user, member.id);
       const today = todayOf(req);
-      const before = isISO(q.get('before')) ? q.get('before') : null;
+      const qBefore = q.get('before');
+      const before = isISO(qBefore) ? qBefore : null;
       const S = state.read(member.id);
-      let nut = null;
-      if (acc.levels.nutrition !== 'off' && nutrition) {
-        const status = nutrition.status(member.id);
-        nut = { status, ...(status === 'ok' ? { summary: await nutrition.getSummary(member.id) } : {}) };
-      }
-      const proj = project(S, acc.levels, { today, before, limit: Number(q.get('limit')) || 20, nutrition: nut });
+      const proj = project(S, acc.levels, { today, before, limit: Number(q.get('limit')) || 20 });
       // What this person did here: their comments, suggestions and changes, as long as they still see the member.
       const inbox = log.inbox(member.id);
       const comments = acc.levels.workouts !== 'off' ? inbox.filter(i => i.kind === 'comment' && i.from?.id === user.id)
@@ -169,8 +185,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         && ((g.kind === 'trainer' && g.granteeId === user.id) || (g.kind === 'lead' && org.staffOf(g.granteeId, user.id, 'lead'))))
         .map(g => ({ id: g.id, kind: g.kind, gym: g.gymId ? { id: g.gymId, name: org.gym(g.gymId)?.name || '' } : null, since: g.created, paused: pausedWhy(g) }));
       // Each category shown once in the member's log for today, by whoever's grant let it through.
-      const shown = proj.shared.filter(c => c !== 'nutrition' || nut);
-      for (const c of shown) lookedAt(member.id, actorOf(user, acc.via[c]), [c]);
+      for (const c of proj.shared) lookedAt(member.id, actorOf(user, acc.via[c]), [c]);
       const may = Object.fromEntries(CATEGORY_IDS.map(c => [c, acc.levels[c]]));
       json(res, 200, { member: person(member.id), today, levels: may, grants, ...proj, comments, suggestions, changes,
         pending: pendingFrom(member.id, user.id) });
@@ -189,7 +204,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const hash = String(q.get('hash') || '');
       if (!/^[0-9a-f]{64}$/.test(hash)) return json(res, 400, { error: 'hash must be a lowercase sha256', code: 'bad-request' });
       const f = media && progressPhotos(state.read(member.id)).some(p => p.hash === hash) ? media.file(member.id, hash) : null;
-      if (!f) return json(res, 404, { error: 'no such photo', code: 'media-missing' });
+      if (!media || !f) return json(res, 404, { error: 'no such photo', code: 'media-missing' });
       lookedAt(member.id, actorOf(user, acc.via.photos), ['photos']);
       await media.send(res, f, hash);
     }),
@@ -198,7 +213,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const body = await readBody(req);
       const member = userById(idOf(body.memberId));
       if (!member || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
-      let ops;
+      let ops: TrainerOp[];
       try { ops = cleanOps(body.ops); } catch (e) { if (opFail(res, e)) return; throw e; }
       const tri = triage(user, member.id, ops);
       if (tri.refused.length === ops.length) {
@@ -208,7 +223,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const by = label(user);
       const message = text(body.message, 300);
       try {
-        let undo = null, item = null;
+        let undo: { id: string } | null = null, item: { id: string } | null = null;
         if (tri.apply.length) {
           undo = applyFor(member, tri.apply, by, { grantId: tri.via }).undo;
           notify.push(member.id, 'change', [user.name]);
@@ -222,26 +237,26 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     // "Change directly", as a suggestion where "Suggest", skipped where plans are not shared.
     'POST /api/trainer/assign': guard('trainer.list', async (req, res, user) => {
       const body = await readBody(req);
-      const ids = (Array.isArray(body.memberIds) ? body.memberIds : []).map(idOf).filter(Boolean);
+      const ids = (Array.isArray(body.memberIds) ? body.memberIds : []).map(idOf).filter((x): x is string => !!x);
       if (!ids.length || ids.length > 50) return json(res, 400, { error: 'one to 50 members', code: 'members' });
       const own = state.read(user.id) || {};
-      const src = (Array.isArray(own.routines) ? own.routines : []).find(r => r && String(r.id) === String(body.routineId));
-      if (!src) return json(res, 404, { error: 'no such routine of yours', code: 'no-routine' });
+      const src: unknown = (Array.isArray(own.routines) ? own.routines : []).find(r => r && String(r.id) === String(body.routineId));
+      if (!isRecord(src)) return json(res, 404, { error: 'no such routine of yours', code: 'no-routine' });
       const day = body.day == null || body.day === '' ? null : Number(body.day);
       if (day != null && !(Number.isInteger(day) && day >= 0 && day <= 6)) return json(res, 400, { error: 'day is 0 (Sunday) to 6', code: 'day' });
-      let routine;
+      let routine: ReturnType<typeof routineCopy>;
       try { routine = routineCopy(src); } catch (e) { if (opFail(res, e)) return; throw e; }
       const need = new Set(routine.ex.map(e => String(e.id)));
-      const customs = (Array.isArray(own.customEx) ? own.customEx : []).filter(c => c && need.has(String(c.id))).map(customCopy);
+      const customs = (Array.isArray(own.customEx) ? own.customEx : []).filter((c): c is Document & { id: string | number } => isRecord(c) && need.has(String(c.id))).map(c => ({ ...customCopy(c), id: c.id }));
       const origin_ = originFor({ kind: 'trainer', id: user.id, sourceId: String(src.id), version: Number.isFinite(src._ts) ? 1 : undefined, by: user.name, server: origin });
-      const ops = [
-        ...customs.map(exercise => ({ op: 'custom.put', exercise })),
-        { op: 'routine.put', routine, origin: origin_ },
-        ...(day != null ? [{ op: 'week.add', day }] : []),
+      const ops: TrainerOp[] = [
+        ...customs.map(exercise => ({ op: 'custom.put' as const, exercise })),
+        { op: 'routine.put', routine, origin: origin_ ?? undefined },
+        ...(day != null ? [{ op: 'week.add' as const, day }] : []),
       ];
       const message = text(body.message, 300);
       const by = label(user);
-      const results = [];
+      const results: { memberId: string; name: string; outcome: string; reason?: string }[] = [];
       for (const mid of [...new Set(ids)]) {
         const member = userById(mid);
         // A name only for someone this trainer may see: an id list must not turn into a phone book.
@@ -276,13 +291,13 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const body = await readBody(req);
       const member = userById(idOf(body.memberId));
       const may = member ? perms.can(user, 'comment', { memberId: member.id }, 'workouts') : null;
-      if (!member || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
+      if (!member || !may || member.disabled) return json(res, 404, { error: 'no such member', code: 'not-found' });
       if (!may.ok) return may.status === 403 ? json(res, 403, { error: 'they do not share workouts with you', code: may.reason }) : refuse(res, user, member.id);
       const msg = text(body.text, 1000);
       if (!msg) return json(res, 400, { error: 'say something first', code: 'empty' });
       const S = state.read(member.id) || {};
-      const w = (Array.isArray(S.workouts) ? S.workouts : []).find(x => x && String(x.id ?? `${x.d}|${x.start}`) === String(body.workoutId));
-      if (!w) return json(res, 404, { error: 'no such workout', code: 'no-workout' });
+      const w: unknown = (Array.isArray(S.workouts) ? S.workouts : []).find(x => x && String(x.id ?? `${x.d}|${x.start}`) === String(body.workoutId));
+      if (!isRecord(w)) return json(res, 404, { error: 'no such workout', code: 'no-workout' });
       const by = actorOf(user, may.via);
       const item = log.addInbox(member.id, { kind: 'comment', from: by, grantId: may.via, workoutId: String(body.workoutId), workout: { d: w.d, name: String(w.name || '').slice(0, 80) }, text: msg });
       log.append(member.id, { ev: 'trainer.comment', actor: by, cat: 'workouts' });
@@ -309,16 +324,16 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       if (!may?.ok) return json(res, 404, { error: 'no such gym', code: 'not-found' });
       const today = todayOf(req);
       const o = org.get();
-      const live = r => !r.until;
+      const live = (r: { until?: number | null }) => !r.until;
       const trainerIds = o.staff.filter(s => s.gymId === gid && s.role === 'trainer' && live(s)).map(s => s.userId);
       const gymGrants = o.grants.filter(g => g.gymId === gid && g.status === 'active');
       const trainers = trainerIds.map(id => ({ ...person(id), members: gymGrants.filter(g => g.kind === 'trainer' && g.granteeId === id).length }));
-      const members = [];
+      const members: unknown[] = [];
       for (const m of o.memberships.filter(x => x.gymId === gid && live(x))) {
         const u = userById(m.userId);
         if (!u || u.disabled) continue;
         const lead = gymGrants.find(g => g.kind === 'lead' && g.memberId === u.id);
-        const levels: Record<string, any> = lead ? cleanScopes(lead.scopes, 'view') : cleanScopes({}, 'view');
+        const levels: Record<string, string> = lead ? cleanScopes(lead.scopes, 'view') : cleanScopes({}, 'view');
         const shares = CATEGORY_IDS.filter(c => rank(levels[c]) > 0);
         const S = shares.length ? state.read(u.id) : null;
         const sum = summarize(S, levels, { today });
@@ -336,7 +351,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const gid = idOf(body.gymId);
       const may = perms.can(user, 'gym:invite', { gymId: gid });
       if (!may.ok) return json(res, may.status === 404 ? 404 : 403, { error: 'only the gym lead hands out its code', code: may.reason });
-      const { code, row } = org.createCode({ ownerId: user.id, gymId: gid, kind: 'gym', maxUses: +body.maxUses || 50, days: +body.days || 30 });
+      const { code, row } = org.createCode({ ownerId: user.id, gymId: gid, kind: 'gym', maxUses: Number(body.maxUses) || 50, days: Number(body.days) || 30 });
       audit(req, 'gym.code', { user, msg: org.gym(gid)?.name });
       json(res, 200, { id: row.id, code, link: `${origin}/#/settings/trainer?code=${encodeURIComponent(code)}`, expires: row.expires, maxUses: row.maxUses, gymId: gid });
     }),
@@ -355,9 +370,9 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       if (!target || target.disabled) return json(res, 404, { error: 'no such account', code: 'no-user' });
       const on = body.on !== false;
       const was = !!org.staffOf(gid, target.id, 'trainer');
-      org.setStaff(gid, target.id, 'trainer', on);
-      if (was && !on) helpers.trainerLeaves(gid, target.id);
-      if (!was && on) helpers.trainerReturns(gid, target.id);
+      const { gymId } = org.setStaff(gid, target.id, 'trainer', on);
+      if (was && !on) helpers.trainerLeaves(gymId, target.id);
+      if (!was && on) helpers.trainerReturns(gymId, target.id);
       audit(req, on ? 'gym.staff.add' : 'gym.staff.remove', { user, target, msg: org.gym(gid)?.name || gid });
       json(res, 200, { ok: true, trainer: person(target.id), on });
     }),
@@ -367,7 +382,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       // Offers nobody answered in time end here as anywhere: whichever request comes first.
       org.expireOffers();
       const t = nowMs();
-      log.updateInbox(user.id, i => i.status === 'open' && i.expires && i.expires <= t, { status: 'expired', answeredAt: t });
+      log.updateInbox(user.id, i => i.status === 'open' && !!i.expires && i.expires <= t, { status: 'expired', answeredAt: t });
       const items = log.inbox(user.id).reverse().slice(0, 100).map(i => {
         const { ops, ...rest } = i;
         return rest;
@@ -392,7 +407,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const item = log.inbox(user.id).find(i => i.id === String(body.id || ''));
       if (!item) return json(res, 404, { error: 'nothing like that in your inbox', code: 'no-item' });
       const yes = body.accept === true;
-      const done = status => log.updateInbox(user.id, i => i.id === item.id, { status, seen: true, answeredAt: nowMs() });
+      const done = (status: string) => log.updateInbox(user.id, i => i.id === item.id, { status, seen: true, answeredAt: nowMs() });
       if (item.kind === 'notice' || item.kind === 'comment') { done('read'); return json(res, 200, { ok: true, status: 'read' }); }
       if (item.status !== 'open') return json(res, 410, { error: 'that one is not open any more', code: 'not-open', status: item.status });
       if (item.kind === 'suggest') {
@@ -404,7 +419,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           return json(res, 200, { ok: true, status: 'declined' });
         }
         try {
-          const { undo } = applyFor(user, item.ops, item.from, { accepted: true, grantId: item.grantId });
+          const { undo } = applyFor(user, item.ops ?? [], item.from ?? { kind: 'trainer', id: null }, { accepted: true, grantId: item.grantId });
           done('accepted');
           return json(res, 200, { ok: true, status: 'accepted', undoId: undo.id });
         } catch (e) { if (opFail(res, e)) return; throw e; }
@@ -442,7 +457,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       try {
         const changed = state.write(user.id, (S, t) => {
           const now = fingerprintOf(S, u.touched || []);
-          const moved = Object.keys(u.fp || {}).some(k => now[k] !== u.fp[k]);
+          const fp = u.fp || {};
+          const moved = Object.keys(fp).some(k => now[k] !== fp[k]);
           if (moved && body.force !== true) return true;
           applyRestores(S, u.inverse || [], { t });
           return false;
@@ -458,12 +474,11 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     'GET /api/sharing/preview': guard('sharing.read', async (req, res, user) => {
       const g = org.grant(idOf(query(req).get('grant')));
       if (!g || g.memberId !== user.id || g.status === 'ended') return json(res, 404, { error: 'no such connection', code: 'no-grant' });
-      const levels: Record<string, any> = cleanScopes(g.scopes, g.kind === 'lead' ? 'view' : 'apply');
+      const levels: Record<string, string> = cleanScopes(g.scopes, g.kind === 'lead' ? 'view' : 'apply');
       for (const c of CATEGORY_IDS) if (levels[c] !== 'off') levels[c] = 'view';
       const today = todayOf(req);
-      const nut = levels.nutrition !== 'off' ? { status: nutrition ? nutrition.status(user.id) : 'not-linked' } : null;
       json(res, 200, { member: person(user.id), today, levels: cleanScopes(g.scopes, g.kind === 'lead' ? 'view' : 'apply'),
-        ...project(state.read(user.id), levels, { today, nutrition: nut }), comments: [], suggestions: [], changes: [] });
+        ...project(state.read(user.id), levels, { today }), comments: [], suggestions: [], changes: [] });
     }),
   };
 }

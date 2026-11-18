@@ -86,21 +86,6 @@ The message is the one to show; the raw provider detail never reaches the user.`
   }
 } satisfies ResponseConfig;
 
-export const IntegrationsOff = {
-  description: '`code` `off`: the server runs without `INTEGRATIONS` (the default). `code` `missing`: no such connection on this profile (another profile\'s id is the same answer).',
-  content: {
-    'application/json': { schema: ErrorBody, example: { error: 'integrations are off on this server', code: 'off' } }
-  }
-} satisfies ResponseConfig;
-
-export const IntegrationsSlowDown = {
-  description: 'Connect, change or test tapped too often (20 a minute, tests 6). Try again after `Retry-After`.',
-  headers: { "Retry-After": { description: 'Seconds to wait.', schema: { type: 'integer' } } },
-  content: {
-    'application/json': { schema: ErrorBody, example: { error: 'slow down a little', code: 'rate', retryAfter: 9 } }
-  }
-} satisfies ResponseConfig;
-
 export const TooManyRequests = {
   description: 'Paused by the sign-in throttle (see *Throttling* in the description). The request was not looked at; try again after `Retry-After` seconds.',
   headers: { "Retry-After": { description: 'Seconds until the pause ends.', schema: { type: 'integer' } } },

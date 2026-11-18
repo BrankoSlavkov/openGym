@@ -2,7 +2,7 @@
 /* Algebra of the merge, checked on generated histories (fast-check, shrinking to the smallest
  * failing case). sync-fuzz.test.ts drives whole devices against a server model on fixed seeds;
  * this file asks what any two or three copies must satisfy whatever the transport did, because
- * that is what "nothing is ever lost" rests on when a watch, a phone, a phone that was offline
+ * that is what "nothing is ever lost" rests on when a laptop, a phone, a phone that was offline
  * and the server meet in whatever order the network allows:
  *
  *   - the order two copies meet in does not matter (merge(A, B) = merge(B, A)),

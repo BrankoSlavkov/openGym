@@ -177,7 +177,7 @@ describe('coach-demo — the job machine', () => {
     expect(demoStatus().job).toBe(null)
     expect(demoStatus().pending).toBe(null)
     // The shape CoachChat reads off the server's status: `lastError.errorClass` picks the line,
-    // `detail` rides along for the phone's own-words rendering.
+    // `detail` rides along for an own-words rendering.
     expect(demoStatus().lastError).toEqual({ errorClass: 'nostate', detail: 'boom' })
 
     // and the next request is taken, not 409'd, and starts with a clean slate

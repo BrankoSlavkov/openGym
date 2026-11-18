@@ -27,33 +27,37 @@ export const RECOVERY_TTL_MS = 24 * 3600 * 1000;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LENGTH = 12;
 
+/** One db.deviceLinks row (only the code's hash is kept). */
+export type DeviceLink = { h: string; userId: string; exp: number; created: number; kind?: 'recovery'; by?: string };
+type LinkDb = { deviceLinks?: DeviceLink[] };
+
 export function makeLinkCode() {
   // 256 is a multiple of 32, so the modulo is unbiased.
   const raw = Array.from(crypto.randomBytes(LENGTH), b => ALPHABET[b % ALPHABET.length]).join('');
   return raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8);
 }
 // Dashes, spaces and case are how a person types it, not part of it.
-const clean = code => (typeof code === 'string' ? code : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-export const hashLinkCode = code => crypto.createHash('sha256').update('opengym-link:' + clean(code)).digest('hex');
+const clean = (code: unknown) => (typeof code === 'string' ? code : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const hashLinkCode = (code: unknown) => crypto.createHash('sha256').update('opengym-link:' + clean(code)).digest('hex');
 
-function prune(db, now) {
+function prune(db: LinkDb, now: number): asserts db is { deviceLinks: DeviceLink[] } {
   db.deviceLinks = (db.deviceLinks || []).filter(l => l && typeof l.h === 'string' && l.exp > now);
 }
 
 // → { code, link }. The code is returned once and never stored. `extra` marks a recovery code:
 // { kind: 'recovery', by } (who made it: an admin's id, or 'server').
-export function createDeviceLink(db, userId, now = Date.now(), ttlMs = DEVICE_LINK_TTL_MS, extra: Record<string, any> = {}) {
+export function createDeviceLink(db: LinkDb, userId: string, now = Date.now(), ttlMs = DEVICE_LINK_TTL_MS, extra: { kind?: string; by?: unknown } = {}) {
   prune(db, now);
   db.deviceLinks = db.deviceLinks.filter(l => l.userId !== userId);
   const code = makeLinkCode();
-  const link = { h: hashLinkCode(code), userId, exp: now + ttlMs, created: now, ...(extra.kind === 'recovery' ? { kind: 'recovery', by: String(extra.by || 'server') } : {}) };
+  const link: DeviceLink = { h: hashLinkCode(code), userId, exp: now + ttlMs, created: now, ...(extra.kind === 'recovery' ? { kind: 'recovery' as const, by: String(extra.by || 'server') } : {}) };
   db.deviceLinks.push(link);
   return { code, link };
 }
 
 // The live link a code belongs to, or null — a wrong code, a used one and an expired one all look
 // the same from outside. Finding a link does not use it up; burnDeviceLink does.
-export function findDeviceLink(db, code, now = Date.now()) {
+export function findDeviceLink(db: LinkDb, code: unknown, now = Date.now()) {
   prune(db, now);
   if (clean(code).length !== LENGTH) return null;
   const h = Buffer.from(hashLinkCode(code), 'hex');
@@ -63,19 +67,19 @@ export function findDeviceLink(db, code, now = Date.now()) {
   }) || null;
 }
 
-export function burnDeviceLink(db, link) {
+export function burnDeviceLink(db: LinkDb, link: DeviceLink | null) {
   db.deviceLinks = (db.deviceLinks || []).filter(l => l !== link);
 }
 
 // Every unused link of a profile, for the moments its sessions end: an unused link is a way in
 // waiting to be taken. Says whether anything went, so a caller can skip a save.
-export function dropDeviceLinks(db, userId) {
+export function dropDeviceLinks(db: LinkDb, userId: string) {
   const before = (db.deviceLinks || []).length;
   db.deviceLinks = (db.deviceLinks || []).filter(l => l.userId !== userId);
   return db.deviceLinks.length !== before;
 }
 
 // The live recovery code of a profile, if any (for the admin dashboard: "recovery code until").
-export function recoveryLinkOf(db, userId, now = Date.now()) {
+export function recoveryLinkOf(db: LinkDb, userId: string, now = Date.now()) {
   return (db.deviceLinks || []).find(l => l && l.userId === userId && l.kind === 'recovery' && l.exp > now) || null;
 }

@@ -1486,11 +1486,9 @@ export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
 // side keeps its own weight, reps and tick, so it can be made a work set again with nothing lost.
 export const canBeWarmup = (row) => !!row && !isWarmupRow(row) && !isDropSet(row) && !isRestPauseSet(row)
 
-// It is still the same set: its id (what the watches name it by, #1162), when it was ticked and
-// edited, and the heart rate measured on it stay. Without the id a late tick or correction from a
-// watch finds no such row and adds a second one, and the set is saved twice.
+// It is still the same set: when it was ticked and edited stays.
 function keepIdentity(warm, src) {
-  for (const k of ['sid', 'at', 'eat', 'hr', 'restHr']) if (src[k] != null) warm[k] = src[k]
+  for (const k of ['at', 'eat']) if (src[k] != null) warm[k] = src[k]
 }
 
 export function makeWarmupAt(rows, i) {

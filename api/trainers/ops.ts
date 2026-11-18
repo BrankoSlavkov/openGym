@@ -162,9 +162,9 @@ export function cleanOps(raw: unknown): RequestOp[] {
 
 /* ---------- applying ---------- */
 type EntryList = 'customEx' | 'routines' | 'bodyweight' | 'measurements' | 'workouts';
-type Profile = Document & Partial<Record<EntryList, Document[]>>;
-type Touch = { list: EntryList | 'week'; key: EntryId };
-type Restore = { list: EntryList; key: EntryId; value: Document | null } | { list: 'week'; key: EntryId; value: unknown };
+export type Profile = Document & Partial<Record<EntryList, Document[]>>;
+export type Touch = { list: EntryList | 'week'; key: EntryId };
+export type Restore = { list: EntryList; key: EntryId; value: Document | null } | { list: 'week'; key: EntryId; value: unknown };
 
 const LIST_KEY: Record<EntryList, (row: Document) => unknown> = {
   customEx: x => x?.id, routines: x => x?.id, bodyweight: e => e?.d, measurements: e => e?.d,
@@ -223,7 +223,7 @@ const snapshot = (S: Profile, l: EntryList, key: EntryId): Document | null => {
 type RandomBytes = (size: number) => Buffer;
 const newId = (prefix: string, rand: RandomBytes) => prefix + rand(6).toString('hex');
 
-interface OpResult {
+export interface OpResult {
   op: TrainerOp['op'];
   cat: (typeof OP_CATEGORY)[TrainerOp['op']];
   summary?: { kind: TrainerOp['op']; name?: unknown; d?: unknown; id?: EntryId; day?: number; isNew?: boolean; kept?: boolean; w?: number; n?: number };
@@ -235,7 +235,7 @@ interface OpResult {
  *   { op, cat, summary: { kind, name?, d?, isNew? }, inverse: [restores], touched: [{ list, key }] }
  */
 export function applyOps(S: Profile, ops: readonly TrainerOp[], { by, t, rand = crypto.randomBytes }: {
-  by?: { id: string; name?: string } | null;
+  by?: { id: string | null; name?: unknown } | null;
   t: number;
   rand?: RandomBytes;
 }): OpResult[] {

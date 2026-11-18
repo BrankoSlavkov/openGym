@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { reviewWindow, sinceDay, MIN_REVIEW_SESSIONS } from '../coach/core/payload.ts';
 
-const dayAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+const dayAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const S = { workouts: Array.from({ length: 40 }, (_, i) => ({ d: dayAgo(80 - i * 2) })) };
 
 test('sinceDay reads epoch ms, digit strings and ISO strings', () => {
@@ -21,7 +21,7 @@ test('a review long after the last one reads from it on', () => {
   const at = Date.now() - 40 * 864e5;
   const w = reviewWindow(S, at);
   assert.ok(w.length >= MIN_REVIEW_SESSIONS);
-  assert.ok(w.every(x => x.d >= dayAgo(40)));
+  assert.ok(w.every((x: { d: string }) => x.d >= dayAgo(40)));
 });
 
 test('a review right after the last one still gets enough sessions', () => {

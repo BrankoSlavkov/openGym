@@ -50,7 +50,7 @@ export function SessionMapButton({ entries, body }) {
 const sets = (v) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
 const ROWS = 6
 
-// The sheet reads the live session itself, so a set ticked behind it (the watch, another tab)
+// The sheet reads the live session itself, so a set ticked behind it (another device, another tab)
 // shows up while it is open.
 export function SessionMuscles({ close }) {
   const entries = useStore((s) => s.S.active?.entries)

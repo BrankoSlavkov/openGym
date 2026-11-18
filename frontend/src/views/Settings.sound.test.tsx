@@ -57,8 +57,6 @@ vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: vi.fn(),
-  importFromApp: vi.fn(),
-  importFromHevy: vi.fn(),
   equipmentProfileSheet: vi.fn(),
 }))
 // The real module decides "supported" from navigator.audioSession, which each test sets up;

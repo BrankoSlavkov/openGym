@@ -4,7 +4,6 @@ import {
   shareCardModel,
   layoutShareCard,
   shownElements,
-  workoutHr,
   bestSetLabel,
   photoRect,
   panBy,
@@ -66,20 +65,6 @@ describe('shareCardModel', () => {
     expect(m.stats.find((s) => s.id === 'sets').value).toBe('8')
   })
 
-  it('takes the heart rate of the session, or of its sets when the session has none', () => {
-    expect(workoutHr({ hr: { avg: 130, max: 170 } })).toEqual({ avg: 130, max: 170 })
-    expect(
-      workoutHr({
-        entries: [
-          { sets: [{ hr: { avg: 120, max: 140 } }, { hr: { avg: 140, max: 160 } }, { hr: { avg: 999, max: 999 } }] },
-        ],
-      }),
-    ).toEqual({ avg: 130, max: 160 })
-    expect(workoutHr({ entries: [] })).toBeNull()
-    const m = shareCardModel(workout({ hr: { avg: 128, max: 171 } }), { unit: 'kg', nameOf })
-    expect(m.stats.at(-1)).toMatchObject({ id: 'hr', value: '128 bpm', icon: 'heart' })
-  })
-
   it('counts a lift done twice in one session once', () => {
     const w = workout()
     w.entries.push({ id: 'a', target: { mode: 'reps' }, sets: [S(80, 10)] })
@@ -99,7 +84,7 @@ describe('bestSetLabel', () => {
 })
 
 describe('layoutShareCard', () => {
-  const m = shareCardModel(workout({ hr: { avg: 128, max: 171 } }), { unit: 'kg', nameOf, streak: 6 })
+  const m = shareCardModel(workout(), { unit: 'kg', nameOf, streak: 6 })
   m.levels = { chest: 4, triceps: 2 }
 
   for (const template of SHARE_TEMPLATES) {
@@ -132,12 +117,11 @@ describe('layoutShareCard', () => {
   })
 
   it('leaves out what is switched off', () => {
-    const hidden = ['title', 'date', 'volume', 'hr', 'logo', 'streak', 'exercises']
+    const hidden = ['title', 'date', 'volume', 'logo', 'streak', 'exercises']
     const L = layoutShareCard(m, { template: 'classic', format: 'story', show: shownElements(hidden), measure })
     const s = texts(L)
     expect(s).not.toContain('Push and pull')
     expect(s).not.toContain('Volume')
-    expect(s).not.toContain('128 bpm')
     expect(s.some((x) => /week streak/.test(x))).toBe(false)
     expect(L.items.some((i) => i.kind === 'brand')).toBe(false)
     expect(s).toContain('Duration')
@@ -179,7 +163,7 @@ describe('layoutShareCard', () => {
 
   it('knows every element it offers a switch for', () => {
     expect(Object.keys(allOn)).toEqual(SHARE_ELEMENTS)
-    expect(shownElements(['hr', 'nope']).hr).toBe(false)
+    expect(shownElements(['logo', 'nope']).logo).toBe(false)
   })
 })
 

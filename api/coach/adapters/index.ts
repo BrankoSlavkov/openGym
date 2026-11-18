@@ -23,6 +23,19 @@ import openrouter from '../core/adapters/openrouter.ts';
 import compatible from '../core/adapters/compatible.ts';
 import chatgpt from './chatgpt.ts';
 import { on as chatgptPlanOn } from '../chatgpt-plan.ts';
+import type { AdapterCheck, FetchOptions, InvokeOptions, ModelListing, ProviderEnvironment, SourceLink } from '../core/adapters/types.ts';
+import type { ProviderConfig } from '../core/providers.ts';
+
+/** What every provider adapter offers (the header above), the runtime and the HTTPS ones alike. */
+export interface Adapter {
+  id: string; spawns: boolean; runtime?: string; cli?: string; needsRuntime?: boolean;
+  // Methods (not function properties): each adapter narrows what it reads of these.
+  check(cfg?: ProviderConfig | null, env?: ProviderEnvironment | null, opts?: FetchOptions): Promise<AdapterCheck>;
+  models?(cfg?: ProviderConfig | null, env?: ProviderEnvironment | null, opts?: FetchOptions): Promise<ModelListing>;
+  invoke(opts: InvokeOptions & { jobDir?: string }): Promise<{
+    code: number | null; text: string; stderr?: string; timedOut?: boolean; spawnError?: boolean; model?: string; sources?: SourceLink[];
+  }>;
+}
 
 /**
  * The in-repo fake provider. Ships with the image on purpose: it is what CI drives, and it
@@ -35,7 +48,7 @@ const fixture = {
   spawns: true,
   cli: process.execPath,
   async check() { return { ok: true, version: 'fixture' }; },
-  async invoke({ prompt, jobDir, env, timeoutMs }: { prompt?: any; jobDir?: any; env?: any; timeoutMs?: any; [key: string]: any }) {
+  async invoke({ prompt, jobDir, env, timeoutMs }: { prompt?: string; jobDir?: string; env?: ProviderEnvironment | null; timeoutMs?: number }) {
     const r = await run(process.execPath, [FIXTURE], {
       stdin: prompt, cwd: jobDir, timeoutMs,
       // The fixture needs its mode knob, which the sanitised job env deliberately drops.
@@ -51,6 +64,6 @@ const fixture = {
    isConnected() keeps the Coach out of /api/config entirely. Codex is here too, and unlike
    the SDK its runtime is a CLI binary, so its absence shows up as a spawn error from check(). */
 // chatgpt exactly when config.PROVIDERS has its row (COACH_CHATGPT_PLAN=on, a preview).
-const ADAPTERS = { fixture, claude, codex, anthropic, openai, gemini, minimax, openrouter, compatible, ...(chatgptPlanOn() ? { chatgpt } : {}) };
-export const adapterFor = provider => ADAPTERS[provider] || null;
+const ADAPTERS: Record<string, Adapter> = { fixture, claude, codex, anthropic, openai, gemini, minimax, openrouter, compatible, ...(chatgptPlanOn() ? { chatgpt } : {}) };
+export const adapterFor = (provider: unknown): Adapter | null => (typeof provider === 'string' && Object.hasOwn(ADAPTERS, provider) ? ADAPTERS[provider] : undefined) || null;
 export default ADAPTERS;

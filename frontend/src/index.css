@@ -85,13 +85,9 @@
      start button scales its disc, and a control that already sits on --surface-2 (the timer's
      buttons, a set's go button, the today row) fills one step further, to --surface-3. */
 
-  /* The system bars the page is drawn under. env() is all a browser and the iOS app give; the
-     Android WebView reports only the camera cutout there, and on Android 15, which draws the app
-     under the status and navigation bars, the app passes the bars themselves as --native-sat and
-     --native-sab (MainActivity.java). The larger one wins, so a WebView that learns to report
-     the bars does not count them twice. */
-  --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
-  --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
+  /* The system bars the page is drawn under, as the browser reports them. */
+  --sab:env(safe-area-inset-bottom,0px);
+  --sat:env(safe-area-inset-top,0px);
   /* height of the connection indicator under the status bar, 0 while there is none — set by
      components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
@@ -173,8 +169,7 @@
 :root[data-theme="light"][data-accent="red"]   { --on-acc:#fff }
 /* Selected text and the text caret wear the accent too (#980), in both themes. The highlight is the
    38 % accent line, so the text on it stays the text colour and reads in light and dark alike;
-   old Safari without color-mix() gets --acc-line's own stand-in (the @supports block below). The
-   Android app's native selection handles follow it from the native side (BarIconsPlugin). */
+   old Safari without color-mix() gets --acc-line's own stand-in (the @supports block below). */
 ::selection{background:var(--acc-line);color:inherit}
 :root{caret-color:var(--acc-ink)}
 input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
@@ -311,7 +306,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
      the same hue in the light one, where #34c759 and #ff9500 are 2:1 on white (1.4.5 features
      pass). 4.5:1 on the page and on a card. Fills and tints keep --green / --orange. */
   --green-ink:var(--green); --orange-ink:var(--orange);
-  /* Red as words (a form's problem line, Integrations pass): the system red in the dark theme;
+  /* Red as words (a form's problem line): the system red in the dark theme;
      in the light one #ff3b30 is 3.3:1 on the sheet, so the red preset's readable shade. */
   --red-ink:var(--red);
   /* Teal as words (a gym pin, a recovery row's glyph): #30b0c7 is 2.4:1 on white in the light theme. */

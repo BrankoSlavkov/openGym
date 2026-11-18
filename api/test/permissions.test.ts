@@ -39,7 +39,7 @@ function world({ trainers = true, adminDataView = false, leadMode = 'row' }: { t
   };
   return { users, byId, flags, org, can, fit, iron, link, u: byId };
 }
-const ALL = { metrics: 'view', workouts: 'apply', plans: 'apply', bodyweight: 'suggest', measurements: 'view', photos: 'view', notes: 'view', nutrition: 'view' };
+const ALL = { metrics: 'view', workouts: 'apply', plans: 'apply', bodyweight: 'suggest', measurements: 'view', photos: 'view', notes: 'view' };
 
 test('a member always may do everything with their own data', () => {
   const w = world();

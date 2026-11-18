@@ -292,7 +292,6 @@ export interface MemberProjection {
   measurements?: { entries: Document[]; custom: { id: unknown; name: string; unit?: unknown }[] };
   notes?: { days: Record<string, { tag?: string; text?: string }> };
   photos?: { count: number; last: string | null; items: ProgressPhoto[] };
-  nutrition?: unknown;
   customEx?: ReturnType<typeof customNames>;
 }
 
@@ -300,7 +299,7 @@ export interface MemberProjection {
  * The member detail. `opts.before` pages the workouts (an ISO date, exclusive), `opts.limit` caps
  * them (default 20). Every key in the answer is one category; `shared` lists them.
  */
-export function project(S: Profile | null | undefined, levels: Levels, { today, before = null, limit = 20, nutrition = null }: { today: string; before?: string | null; limit?: number; nutrition?: unknown }): MemberProjection {
+export function project(S: Profile | null | undefined, levels: Levels, { today, before = null, limit = 20 }: { today: string; before?: string | null; limit?: number }): MemberProjection {
   const out: MemberProjection = { shared: Object.keys(levels || {}).filter(c => on(levels, c)), unit: S?.unit === 'lb' ? 'lb' : 'kg' };
   if (!S || typeof S !== 'object') return out;
   const exIds = new Set<unknown>();
@@ -354,7 +353,6 @@ export function project(S: Profile | null | undefined, levels: Levels, { today, 
     const ph = progressPhotos(S);
     out.photos = { count: ph.length, last: ph.at(-1)?.d ?? null, items: ph.slice(-60).reverse() };
   }
-  if (on(levels, 'nutrition')) out.nutrition = nutrition || { status: 'not-linked' };
   out.customEx = customNames(S, [...exIds]);
   return out;
 }

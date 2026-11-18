@@ -90,7 +90,7 @@ describe('ShareWorkout', () => {
 describe('helpers', () => {
   it('reads the old muscle map switch as a hidden element', () => {
     expect(hiddenOf({ shareMap: false })).toEqual(['map'])
-    expect(hiddenOf({ shareHide: ['hr', 3] })).toEqual(['hr'])
+    expect(hiddenOf({ shareHide: ['logo', 3] })).toEqual(['logo'])
   })
   it('takes a photo itself, or the poster of a video, and only from the workout record', () => {
     expect(workoutPhotos(w).map((p) => p.key)).toEqual([hash('a'), hash('c')])

@@ -431,7 +431,7 @@ describe('CoachIntake — the answers themselves', () => {
   it('preferred days toggle off and back on, and stay in weekday order', () => {
     void mount()
     walkTo('Schedule')
-    // The count and the weekdays are two labelled groups (owner, TestFlight: they read as one list).
+    // The count and the weekdays are two labelled groups (owner, beta: they read as one list).
     expect(all('.ob-group').map((g) => g.querySelector('.ob-sub').textContent)).toEqual([
       'Days per week',
       'Which days suit you? (optional)',

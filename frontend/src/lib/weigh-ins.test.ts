@@ -110,9 +110,16 @@ describe("a day's readings and its one value", () => {
   })
 
   it('reads an old day as one reading without a time, or the time it was typed on its day', () => {
-    expect(readingsOf({ d: '2026-10-28', w: 80, t: 5, src: 'hc' })).toEqual([
-      { id: '0', at: null, w: 80, t: 5, src: 'hc' },
-    ])
+    // An old source mark (read in from a health store) is dropped: a plain weigh-in.
+    expect(readingsOf({ d: '2026-10-28', w: 80, t: 5, src: 'hc' })).toEqual([{ id: '0', at: null, w: 80, t: 5 }])
+    expect(
+      readingsOf({
+        d: '2026-10-28',
+        w: 80,
+        t: 5,
+        ins: [{ id: 'a', at: '07:00', w: 80, t: 5, src: 'health', sid: 'HK-1' }],
+      }),
+    ).toEqual([{ id: 'a', at: '07:00', w: 80, t: 5 }])
     expect(readingsOf({ d: '2026-10-28', w: 80, t: ms('2026-10-28', '07:42') })[0].at).toBe('07:42')
     expect(readingsOf({ d: '2026-10-28' })).toEqual([])
   })

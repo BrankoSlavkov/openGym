@@ -86,7 +86,8 @@ test('per-profile mode: each profile answers for itself', () => {
 
 test('per-profile mode never refuses for sharing — that is what it is for', () => {
   cfg.reset();
-  cfg.save({ enabled: true, provider: 'claude', authMode: 'profile', boundUid: 'alice' });
+  // A legacy file shape on purpose (a string boundUid).
+  cfg.save({ enabled: true, provider: 'claude', authMode: 'profile', boundUid: 'alice' } as unknown as Parameters<typeof cfg.save>[0]);
   cfg.saveProfileAuth('bob', { type: 'cli-token', data: cfg.encrypt({ token: 'tok-bob' }) });
   const b = cfg.credentialFor('bob');
   assert.equal(b.ok, true, 'a stale boundUid from a previous instance-mode config must not leak in');
@@ -119,7 +120,7 @@ test('clearing a profile credential removes it', () => {
 
 test('the fixture needs no account at all', () => {
   cfg.reset();
-  cfg.save({ enabled: true, provider: 'fixture', authMode: 'instance', auth: null, boundUid: 'someone-else' });
+  cfg.save({ enabled: true, provider: 'fixture', authMode: 'instance', auth: null, boundUid: 'someone-else' } as unknown as Parameters<typeof cfg.save>[0]);
   const c = cfg.credentialFor('anybody');
   assert.equal(c.ok, true, 'the fixture is how an instance is exercised without an AI account');
 });

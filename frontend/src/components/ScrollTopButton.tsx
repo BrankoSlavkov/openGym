@@ -12,7 +12,7 @@ export default function ScrollTopButton({ off = false, path }: { off?: boolean; 
   const [on, setOn] = useState(false)
   // The bottom room (body.totop-on) stays until the page is back near the top: taking it away
   // the moment the button is tapped shortened the page under a glide that started at its very
-  // end, and WebKit dropped the glide (TestFlight 11-08).
+  // end, and WebKit dropped the glide (beta 11-08).
   const [room, setRoom] = useState(false)
   // tapped: stays out until the page is back near the top, whatever the scroll on the way says
   const leaving = useRef(false)

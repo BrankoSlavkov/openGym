@@ -356,10 +356,9 @@ describe('the season and the Home card', () => {
     let s = {}
     for (const y of [2020, 2021, 2022, 2023, 2024, 2025, 2026]) s = { wrapped: withYear(s, 'opened', y) }
     expect(s.wrapped.opened).toEqual([2022, 2023, 2024, 2025, 2026])
-    expect(wrappedOf({ wrapped: { opened: 'x', dismissed: [2026, 'a'], phone: '2026' } })).toEqual({
+    expect(wrappedOf({ wrapped: { opened: 'x', dismissed: [2026, 'a'], phone: 2026 } })).toEqual({
       opened: [],
       dismissed: [2026],
-      phone: null,
     })
   })
   it('can be told it is another day, for a preview', () => {

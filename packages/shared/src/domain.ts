@@ -1,42 +1,16 @@
-// Shared shapes of the persisted profile document (store/useStore.js `S`) and the workouts in it.
+// Shared shapes of the persisted profile document (store/useStore.ts `S`) and everything in it.
 // Type-only: nothing here exists at run time, so plain Node (api/, mcp/) strips it away.
 //
-// Grown as files are converted to TypeScript (FORK.md, migration phase 4). The JavaScript still
-// writes these documents, and old backups and other devices carry older shapes, so fields stay
-// optional and every type keeps an index signature until the code that writes it is typed too.
-
-/** A logged set. Reps sets carry `w` and `r`; timed sets `sec`; cardio `min`/`speed`. */
-export interface SetRow {
-  w?: number | string | null
-  r?: number | string | null
-  rir?: number | null
-  sec?: number
-  min?: number
-  speed?: number
-  done?: boolean
-  /** A unilateral set: one row per side. */
-  sides?: { L?: SetRow; R?: SetRow }
-  [key: string]: unknown
-}
-
-/** One exercise inside a workout. */
-export interface WorkoutEntry {
-  id?: string
-  sets?: SetRow[]
-  target?: { assisted?: boolean; [key: string]: unknown } | null
-  [key: string]: unknown
-}
-
-/** A finished workout. `d` is its local date (YYYY-MM-DD). */
-export interface Workout {
-  d?: string
-  entries?: WorkoutEntry[]
-  [key: string]: unknown
-}
-
-/** The profile document. */
-export interface AppState {
-  workouts?: Workout[]
-  oneRmFormula?: string
-  [key: string]: unknown
-}
+// Split by area under ./domain/. Old backups and other devices carry older shapes, so persisted
+// fields stay optional; only the top-level AppState keeps an index signature (unknown keys are
+// kept as they are). Inner shapes are closed so a typo is caught.
+export type * from './domain/common.ts'
+export type * from './domain/workout.ts'
+export type * from './domain/routine.ts'
+export type * from './domain/exercise.ts'
+export type * from './domain/body.ts'
+export type * from './domain/gym.ts'
+export type * from './domain/settings.ts'
+export type * from './domain/coach.ts'
+export type * from './domain/sync.ts'
+export type * from './domain/state.ts'

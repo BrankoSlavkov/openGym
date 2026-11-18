@@ -11,14 +11,13 @@ export const CATEGORIES = [
   { id: 'measurements', max: 'apply' },
   { id: 'photos', max: 'view' },
   { id: 'notes', max: 'view' },
-  { id: 'nutrition', max: 'view' },
 ] as const
 export type ScopeCategory = (typeof CATEGORIES)[number]['id']
 export type Scopes = Record<ScopeCategory, ScopeLevel>
 export const CATEGORY_IDS = CATEGORIES.map(category => category.id)
 export const TRAINER_DEFAULTS: Scopes = {
   metrics: 'view', workouts: 'view', plans: 'suggest', bodyweight: 'view',
-  measurements: 'off', photos: 'off', notes: 'off', nutrition: 'off',
+  measurements: 'off', photos: 'off', notes: 'off',
 }
 
 /** Unknown keys and levels are discarded; category limits and the lead's cap always apply. */

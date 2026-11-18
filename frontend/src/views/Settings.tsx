@@ -76,8 +76,6 @@ import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '
 import {
   starterPlanSheet,
   confirmSheet,
-  importFromApp,
-  importFromHevy,
   equipmentProfileSheet,
   plateInventorySheet,
   dumbbellInventorySheet,
@@ -103,7 +101,7 @@ import { PAGES, ROOT_GROUPS, pageVisible, onRoot, searchSettings } from './setti
 
 import { pathBefore, historyIndex } from '../lib/nav.ts'
 
-import IntegrationsPage from './Integrations.tsx'
+import ConnectionsPage from './Connections.tsx'
 import ApiTokensPage from './ApiTokens.tsx'
 import MyTrainerPage from './MyTrainer.tsx'
 import { libraryOn } from '../lib/shared-api.ts'
@@ -216,7 +214,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   } = useStore()
   const toast = useUI((s) => s.toast)
   const fileRef = useRef(null)
-  const importRef = useRef(null)
   const body = useRef(null)
   const wakeOK = wakeLockSupported()
   // Per device (lib/orientation.js), so local state and not S.
@@ -341,8 +338,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const doExport = async () => {
     const json = JSON.stringify(useStore.getState().S, null, 2)
     const name = 'opengym-backup-' + todayISO() + '.json'
-    // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
-
     const blob = new Blob([json], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -489,7 +484,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     installTip: !standalone(),
     androidWeb: IS_ANDROID,
     desktopWeb: !IS_ANDROID && !APPLE_UA,
-    integrations: config?.integrations?.providers || [],
     trainers: !!config?.trainers?.on,
     apiTokens: !!config?.api_tokens,
     library: libraryOn(config, user),
@@ -522,7 +516,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       return p === 'custom' ? 'Custom' : presetCopy()[p][0]
     },
     data: () => '',
-    integrations: () => '',
+    connections: () => '',
     about: () => 'v' + __APP_VERSION__,
   }
 
@@ -671,10 +665,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   const pages = {
     modules: () => <ModulesPage />,
-    integrations: () => <IntegrationsPage />,
+    connections: () => <ConnectionsPage />,
     'api-tokens': () => <ApiTokensPage />,
     trainer: () => <MyTrainerPage />,
-    // The phone's health store (#200, #544): its switches, moved here from Data & backup in 1.4.4.
     voice: () => <VoiceSettings />,
     workout: () => (
       <>
@@ -1342,8 +1335,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             </Row>
           </Section>
           {/* Spoken cues (lib/spoken-cues.js): the next set as a rest starts, "10 seconds", "Rest is
-            over" and the count of a hold, in the app's language. The phone's own voice in the
-            apps (music ducks and comes back), the browser's elsewhere. Off by default. */}
+            over" and the count of a hold, in the browser's voice. Off by default. */}
           {/* No group title: it only repeated the switch's own "Spoken cues" (1.4.5 features pass). */}
           <Section
             footer={
@@ -1722,7 +1714,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             <AccentSwatches S={S} update={update} />
           </div>
           {/* The little pictures in the app (the streak flame, medals, and freezes):
-            openGym's own icons by default, which follow the accent and the theme, or the phone's
+            openGym's own icons by default, which follow the accent and the theme, or the system's
             emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}
           <Row icon="sparkles" iconTint="var(--orange)" title="Icons" subtitle="The flame, the medals and friends.">
             <Segmented
@@ -1918,7 +1910,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             </Row>
           )}
           {/* The bar at the top that says the app is offline, kept local, or not synced (#369, #330).
-            Here and not under Server & sync, which a phone kept local never shows. Switching it on
+            Here and not under Server & sync. Switching it on
             also brings back the no-server line its × hid (#454). */}
           {!DEMO && (
             <Row
@@ -1971,7 +1963,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             accessory="chevron"
             onClick={reportSheet}
           />
-          {/* One row per set for spreadsheets and other apps (#647); our own importer reads it back. */}
+          {/* One row per set for spreadsheets (#647). */}
           <Row
             icon="share"
             iconTint="var(--green)"
@@ -1981,7 +1973,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             onClick={csvExportSheet}
             tour="data-csv"
           />
-          {/* A daily copy in a WebDAV folder of your own (#582), the same sheet as Integrations'. */}
+          {/* A daily copy in a WebDAV folder of your own (#582). */}
           {!DEMO && <WebDavRow />}
         </Section>
         <Section title="Bring data in">
@@ -1992,23 +1984,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             accessory="chevron"
             onClick={() => fileRef.current.click()}
             tour="data-import"
-          />
-          <Row
-            icon="download"
-            iconTint="var(--teal)"
-            title="Import from another app"
-            subtitle="Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT and more, or body weight from Apple Health"
-            accessory="chevron"
-            onClick={() => importRef.current.click()}
-            tour="data-apps"
-          />
-          <Row
-            icon="key"
-            iconTint="var(--teal)"
-            title="Import from Hevy"
-            subtitle="Pull your history with a Hevy Pro API key"
-            accessory="chevron"
-            onClick={importFromHevy}
           />
         </Section>
         {hasMedia && (
@@ -2034,18 +2009,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           accept=".json,.zip,application/json,application/zip"
           style={{ display: 'none' }}
           onChange={doImport}
-        />
-        {/* Reset after reading so picking the same file twice still fires onChange. */}
-        <input
-          ref={importRef}
-          type="file"
-          accept=".csv,.xml,.json,text/csv,text/xml,application/json"
-          style={{ display: 'none' }}
-          onChange={(ev) => {
-            const f = ev.target.files[0]
-            if (f) importFromApp(f)
-            ev.target.value = ''
-          }}
         />
       </>
     ),
@@ -2789,8 +2752,8 @@ function NotificationsCard({ S, update, toast }) {
   return <PushCard S={S} update={update} toast={toast} />
 }
 
-// Your year in openGym (lib/wrapped.js): one notification on Dec 1, on unless switched off here.
-// The phone plans it itself; a server sends it as a web push. Off takes back a planned one.
+// Your year in openGym (lib/wrapped.ts): one notification on Dec 1, on unless switched off here,
+// sent by the server as a web push.
 function WrappedNotifyRow({ S, update }) {
   // Part of the Motivation module (Settings → Modules): with it off there is nothing to notify.
   if (!isOn(S, 'motivation')) return null
@@ -2816,7 +2779,7 @@ function WrappedNotifyRow({ S, update }) {
 }
 
 // The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
-// on — the server sends it with the same push (or the phone schedules it beside the reminder).
+// on — the server sends it with the same push.
 function NudgeRows({ S, setReminder }) {
   const r = S.reminder || {}
   return (
@@ -3027,7 +2990,7 @@ function AccentSwatches({ S, update }) {
     })
   }
   // The picker sends a colour for every step of a drag (React's onChange is the `input` event).
-  // Those only repaint the page; the colour is saved, synced and sent to the native countdown
+  // Those only repaint the page; the colour is saved and synced
   // once: on the picker's `change`, after it has rested a moment, or when Settings closes.
   const inputRef = useRef(null)
   const pending = useRef(null)
@@ -3366,14 +3329,14 @@ function MediaRow() {
   const config = useStore((s) => s.config)
   const status = useSyncExternalStore(subscribeMediaStatus, getMediaStatus)
   // Signed in, the files go to the server unless it has said it stores none. A config not known
-  // yet — a phone started without a network; it is not kept between starts — is not that answer:
+  // yet — a start without a network; it is not kept between starts — is not that answer:
   // what is waiting is counted as waiting (and goes up once the server answers), not called
   // local-only as a guest's files are.
   const remote = !!user && (config == null || !!config.media)
   useEffect(() => {
     if (remote) syncMedia()
   }, [remote])
-  // Set videos kept on this phone (lib/set-videos.js) are pending for good: not waiting, kept.
+  // Set videos kept on this device (lib/set-videos.ts) are pending for good: not waiting, kept.
   const phoneOnly = remote ? localOnlyRefCount(S) : 0
   const pending = remote ? Math.max(0, pendingRefCount(S) - phoneOnly) : 0
   const u = status.usage
@@ -3385,7 +3348,7 @@ function MediaRow() {
     ? [
         usage,
         pending ? `${pending} waiting to upload` : null,
-        phoneOnly ? `Set videos only on this phone: ${phoneOnly}` : null,
+        phoneOnly ? `Set videos only on this device: ${phoneOnly}` : null,
       ]
         .filter(Boolean)
         .join(' · ') || undefined

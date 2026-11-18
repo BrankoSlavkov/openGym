@@ -21,7 +21,12 @@ const TICK_MS = 60000;
 /**
  * @param {object} deps  { users(): [{id}], userNow(tz): {date,hhmm,weekday}, skip?(uid): bool }
  */
-export function startCadence(deps) {
+type CadenceDeps = {
+  users(): { id: string }[];
+  userNow(tz: unknown): { date: string; hhmm: string; weekday: number };
+  skip?(uid: string): boolean;
+};
+export function startCadence(deps: CadenceDeps) {
   const timer = setInterval(() => {
     if (!cfgStore.isEnabled() || !cfgStore.isConnected()) return;
     for (const user of deps.users()) {
@@ -29,6 +34,7 @@ export function startCadence(deps) {
         // A profile that never agreed to the Coach is skipped before its whole state is read.
         if (deps.skip?.(user.id)) continue;
         const S = jobs.readState(user.id);
+        if (!S) continue;                                  // no state: no consent either
         const coach = S?.coach;
         if (!coach?.consent?.agreedAt) continue;         // consent revoked ⇒ cadence stops
         // Settings → Modules: the AI Coach switched off pauses the reviews; its setup stays.
@@ -46,7 +52,8 @@ export function startCadence(deps) {
         const history = jobs.readUser(user.id).history;
         const reviewedAt = reviewedAtOf(history);
         if (retryWaiting(history)) continue;
-        const tz = coach.cadence?.weekly ? (S.reminder?.tz || 'UTC') : null;
+        const cad = coach.cadence;
+        const tz = cad && typeof cad === 'object' && cad.weekly ? (S.reminder?.tz || 'UTC') : null;
         const now = tz ? deps.userNow(tz) : null;
         if (!isDue(coach, S, now, reviewedAt, tz)) continue;
         jobs.enqueue(user.id, { kind: 'review', trigger: 'scheduled' });

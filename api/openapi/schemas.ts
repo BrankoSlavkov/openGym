@@ -12,32 +12,6 @@ export const LiveSession = z.object({
   at: z.number().openapi({ description: 'The writer\'s stamp (milliseconds); the newest wins.' })
 }).openapi('LiveSession');
 
-export const IntegrationEvent = z.enum(['workout.finished', 'workout.pr', 'weighin.logged']).openapi({
-  description: '`workout.finished`: a workout reached the server (from any device). `workout.pr`: that workout set personal records. `weighin.logged`: a new or changed weigh-in. Only events from the last seven days that happened after the connection was made are sent.'
-}).openapi('IntegrationEvent');
-
-export const IntegrationConnection = z.object({
-  id: z.string().openapi({ example: 'c_3uK8m2Qx9pLa' }).optional(),
-  provider: z.string().openapi({ example: 'webhook' }).optional(),
-  label: z.string().max(60).openapi({ example: 'Home Assistant' }).optional(),
-  events: z.array(IntegrationEvent).optional(),
-  paused: z.boolean().optional(),
-  status: z.enum(['connected', 'paused', 'attention']).optional(),
-  info: z.object({
-    url: z.string().openapi({ description: 'Masked.', example: 'https://ha.example.com/api/webhook/…7f3a' }).optional()
-  }).optional(),
-  createdAt: z.number().int().openapi({ description: 'Epoch ms.' }).optional(),
-  lastOk: z.number().int().nullable().openapi({ description: 'Epoch ms of the last delivery that landed.' }).optional(),
-  lastError: z.object({
-    at: z.number().int().optional(),
-    msg: z.string().max(160).optional(),
-    code: z.string().openapi({ example: 'busy' }).optional()
-  }).nullable().optional(),
-  failures: z.number().int().openapi({ description: 'Failed attempts since the last success.' }).optional(),
-  queued: z.number().int().optional(),
-  failed: z.number().int().openapi({ description: 'Deliveries given up on; Retry sends them again.' }).optional()
-}).openapi('IntegrationConnection');
-
 export const SharedItem = z.object({
   id: z.string().openapi({ example: 's_abcdefghijklmnop' }).optional(),
   type: z.string().optional(),

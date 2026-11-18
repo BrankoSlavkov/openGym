@@ -16,6 +16,7 @@ import { hideBoot } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
 
 import { applyDisplay } from './lib/display-prefs.ts'
+import { clearRemovedKeys } from './lib/removed-keys.ts'
 
 // App.tsx restores per-route scroll itself; the browser's own attempt races it.
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
@@ -29,7 +30,8 @@ guardFocusZoom()
 // Settings → Look & Home → Motion and Text size, before anything draws.
 applyDisplay()
 
-// Settings → About → Network log (lib/net-log.ts): from the very first request on.
+// Storage left behind by features this fork removed (an openNutrition token among them).
+clearRemovedKeys()
 
 const render = () =>
   createRoot(document.getElementById('root')!).render(

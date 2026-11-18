@@ -1,14 +1,12 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The ways into Your year (components/Wrapped.jsx), kept small because they sit in the main bundle:
 // Home's card in December and January, the row in Stats for any year with workouts (Stats.tsx, its
-// list of pages), the December
-// notification on the phones, and #/stats?wrapped=2026. The stories themselves load on first open.
+// list of pages), the December web push (api/wrapped.ts), and #/stats?wrapped=2026. The stories themselves load on first open.
 import { Suspense, lazy, useEffect } from 'react'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useWrappedUI, openWrapped, openMonthStory } from '../lib/wrapped-ui.ts'
-import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn } from '../lib/wrapped.ts'
-import { syncWrappedNotification, onWrappedNotificationOpen } from '../lib/wrapped-notify.ts'
+import { homeCardYear, wrappedNow, withYear } from '../lib/wrapped.ts'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import CardHead from './CardHead.tsx'
@@ -51,28 +49,14 @@ export function WrappedHomeCard({ S }) {
 }
 
 /**
- * Lives in App: shows the stories when a year is open, opens them from the December notification
- * or a #/…?wrapped=2026 link, and keeps the phone's one notification planned (lib/wrapped-notify.js).
+ * Lives in App: shows the stories when a year is open, and opens them from a #/…?wrapped=2026 link
+ * (the December push opens one).
  */
 export function WrappedLayer({ ready }) {
   const year = useWrappedUI((s) => s.year)
   const month = useWrappedUI((s) => s.month)
-  const S = useStore((s) => s.S)
-  const update = useStore((s) => s.update)
   const loc = useLocation()
   const nav = useNavigate()
-  const wants = notifyOn(S)
-  useEffect(() => {
-    if (!ready) return
-    syncWrappedNotification(useStore.getState().S, update).catch(() => {})
-  }, [ready, wants]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(
-    () =>
-      onWrappedNotificationOpen((y) =>
-        openWrapped(y || homeCardYear(useStore.getState().S, wrappedNow()) || wrappedYears(useStore.getState().S)[0]),
-      ),
-    [],
-  )
   useEffect(() => {
     if (!ready) return
     const m = /[?&]wrapped=(\d{4})\b/.exec(loc.search || '')

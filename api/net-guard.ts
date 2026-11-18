@@ -1,10 +1,11 @@
 /* Where this server may connect out to. Moved out of server.js (v1.4.4) so the push sender and
-   the integrations (integrations/, the outbound webhooks) judge an address by the same rules.
-   The reasoning for push lives next to its sender in server.js; the rules themselves are here. */
+   the OAuth client metadata fetch judge an address by the same rules.
+   The reasoning for push lives next to its sender in server.ts; the rules themselves are here. */
 import dns from 'node:dns';
 import net from 'node:net';
+import type { LookupFunction } from 'node:net';
 
-export function parseAllowedPrivateIps(raw) {
+export function parseAllowedPrivateIps(raw: unknown) {
   const list = new net.BlockList();
   for (const entry of String(raw || '').split(/[\s,]+/).filter(Boolean)) {
     const [from, to] = entry.split('-');
@@ -23,12 +24,12 @@ export function parseAllowedPrivateIps(raw) {
 }
 const ALLOWED_PRIVATE_IPS = parseAllowedPrivateIps(process.env.ALLOWED_PRIVATE_IPS);
 
-export function isAllowedPrivateAddr(v) {
+export function isAllowedPrivateAddr(v: string) {
   const family = net.isIPv6(v) ? 'ipv6' : net.isIPv4(v) ? 'ipv4' : null;
   return family !== null && ALLOWED_PRIVATE_IPS.check(v.replace(/%.*$/, ''), family);
 }
 
-export function isPrivateAddr(ip) {
+export function isPrivateAddr(ip: unknown): boolean {
   const v = String(ip).toLowerCase();
   if (isAllowedPrivateAddr(v)) return false;
   const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
@@ -60,7 +61,7 @@ export function isPrivateAddr(ip) {
   // The forms that carry an IPv4 address inside: on a host with NAT64 or a 6to4 relay they reach
   // that IPv4 address, so they are judged by it. 64:ff9b:1::/48 is the local-use NAT64 prefix,
   // which only ever translates into a network of the operator's own.
-  const v4 = (hi, lo) => isPrivateAddr(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+  const v4 = (hi: number, lo: number) => isPrivateAddr(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
   if (g.slice(0, 6).every(x => x === 0)) return v4(g[6], g[7]);          // IPv4-compatible ::a.b.c.d
   if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every(x => x === 0)) return v4(g[6], g[7]); // NAT64 64:ff9b::/96
   if (g[0] === 0x64 && g[1] === 0xff9b && g[2] === 1) return true;       // local-use NAT64 64:ff9b:1::/48
@@ -70,7 +71,7 @@ export function isPrivateAddr(ip) {
 
 // The eight 16-bit groups of an IPv6 literal in any textual form — compressed, zero-padded,
 // upper-case, with a dotted IPv4 tail — or null when the string is not one.
-export function ipv6Groups(v) {
+export function ipv6Groups(v: string) {
   if (!net.isIPv6(v)) return null;
   let s = v.replace(/%.*$/, '');                                  // zone id
   const m4 = /:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(s);
@@ -85,23 +86,23 @@ export function ipv6Groups(v) {
   return groups.concat(rest).map(x => parseInt(x, 16));
 }
 
-export function guardedLookup(hostname, options, cb) {
+export const guardedLookup: LookupFunction = (hostname, options, cb) => {
   dns.lookup(hostname, options, (err, address, family) => {
-    if (err) return cb(err);
+    if (err) return cb(err, '');
     const list = Array.isArray(address) ? address : [{ address, family }];
     if (list.some(a => isPrivateAddr(a.address))) {
-      return cb(Object.assign(new Error('refusing to connect to a private address: ' + hostname), { code: 'EPUSHBLOCKED' }));
+      return cb(Object.assign(new Error('refusing to connect to a private address: ' + hostname), { code: 'EPUSHBLOCKED' }), '');
     }
     cb(null, address, family);
   });
-}
+};
 
 // Cheap pre-check so a bad endpoint is refused at subscribe time with a useful message, rather
 // than silently never delivering. For a hostname PUSH_AGENT is what actually enforces the address
 // rule; for a literal address this is the check, which is why sendPush runs it again.
 // The size limit belongs to the same check (GHSA-g65f-rj2m-6wj9, see MAX_PUSH_* in server.js).
 export const MAX_PUSH_ENDPOINT = 2048;
-export function pushEndpointError(raw) {
+export function pushEndpointError(raw: unknown) {
   if (typeof raw !== 'string' || raw.length > MAX_PUSH_ENDPOINT) return 'endpoint is too long';
   let u;
   try { u = new URL(String(raw || '')); } catch { return 'endpoint is not a valid URL'; }
@@ -117,78 +118,26 @@ export function pushEndpointError(raw) {
   return null;
 }
 
-/* ---------- outbound integrations (integrations/, v1.4.4) ----------
-   A webhook URL is chosen by whoever is signed in, exactly like a push endpoint, so it gets the
-   same rules: https only, and never a private, loopback or link-local address, judged in the
-   lookup the request itself uses (DNS rebinding) and, for a literal address, before every send.
+/* ---------- other outbound fetches (an OAuth client metadata document) ----------
+   An address chosen by someone else gets the push sender's rules: never a private, loopback or
+   link-local address, judged in the lookup the request itself uses (DNS rebinding).
+   ALLOWED_PRIVATE_IPS (push) counts here too. */
 
-   One door the push sender does not have: Home Assistant, Node-RED and n8n usually live on the
-   same home network as openGym. INTEGRATIONS_ALLOW_LAN=1 opens exactly that, a home network's
-   addresses (below) and plain http:// to them, never anything else: loopback, link-local (cloud
-   metadata sits at 169.254.169.254), multicast and the reserved blocks stay shut whatever the
-   setting. Plain http:// is only ever allowed towards such an address, so a webhook cannot send
-   a workout unencrypted across the internet. ALLOWED_PRIVATE_IPS (push) counts here too. */
-
-// A home network: the RFC 1918 blocks, CGNAT (100.64.0.0/10, where Tailscale and friends hand
-// out addresses) and IPv6 unique local (fc00::/7), the IPv4-mapped forms included.
-export function isLanAddr(ip) {
-  const v = String(ip).toLowerCase().replace(/^\[|\]$/g, '');
-  const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
-  if (m4) {
-    const a = +m4[1], b = +m4[2];
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  const g = ipv6Groups(v);
-  if (!g) return false;
-  if (g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff) return isLanAddr(`${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`);
-  return (g[0] & 0xfe00) === 0xfc00;
-}
-
-/** Whether an outbound integration may open a connection to this address. */
-export function outboundAddrOk(ip, { allowLan = false, plain = false }: { allowLan?: boolean; plain?: boolean; [key: string]: any } = {}) {
-  const v = String(ip).toLowerCase().replace(/^\[|\]$/g, '');
-  // Plain http:// only ever towards the home network (or an address the admin listed).
-  if (plain) return allowLan && (isLanAddr(v) || isAllowedPrivateAddr(v));
-  if (!isPrivateAddr(v)) return true;
-  return allowLan && isLanAddr(v);
+/** Whether an outbound fetch may open a connection to this address. */
+export function outboundAddrOk(ip: unknown) {
+  return !isPrivateAddr(String(ip).toLowerCase().replace(/^\[|\]$/g, ''));
 }
 
 /** A dns.lookup-shaped function for an http(s).Agent that enforces outboundAddrOk on every address. */
-export function outboundLookup(opts = {}) {
+export function outboundLookup(): LookupFunction {
   return (hostname, options, cb) => {
     dns.lookup(hostname, options, (err, address, family) => {
-      if (err) return cb(err);
+      if (err) return cb(err, '');
       const list = Array.isArray(address) ? address : [{ address, family }];
-      if (!list.length || list.some(a => !outboundAddrOk(a.address, opts))) {
-        return cb(Object.assign(new Error('refusing to connect to that address: ' + hostname), { code: 'EBLOCKED' }));
+      if (!list.length || list.some(a => !outboundAddrOk(a.address))) {
+        return cb(Object.assign(new Error('refusing to connect to that address: ' + hostname), { code: 'EBLOCKED' }), '');
       }
       cb(null, address, family);
     });
   };
-}
-
-export const MAX_URL_LENGTH = 2048;
-
-/** Why a webhook URL is refused, or null. Run when it is added and again before every send. */
-export function outboundUrlError(raw, { allowLan = false }: { allowLan?: boolean; [key: string]: any } = {}) {
-  const s = String(raw || '').trim();
-  if (!s) return 'url required';
-  if (s.length > MAX_URL_LENGTH) return 'url is too long';
-  let u;
-  try { u = new URL(s); } catch { return 'url is not valid'; }
-  const plain = u.protocol === 'http:';
-  if (u.protocol !== 'https:' && !(plain && allowLan)) return allowLan ? 'url must start with https:// or http://' : 'url must start with https://';
-  if (u.username || u.password) return 'url must not carry a user name or password';
-  const host = u.hostname.replace(/^\[|\]$/g, '');
-  if (!host) return 'url is not valid';
-  if (/^localhost$|\.localhost$/i.test(host)) return 'url must not point at this server';
-  // A literal address never reaches the Agent's lookup (Node connects to it directly), so it is
-  // judged here, and the caller runs this again right before each send.
-  if (net.isIP(host) || /^[0-9.]+$/.test(host)) {
-    if (!net.isIP(host)) return 'url is not valid';
-    if (!outboundAddrOk(host, { allowLan, plain })) {
-      return allowLan ? 'url points at an address openGym never calls' : 'url points at a private address (your admin can allow the home network)';
-    }
-  }
-  return null;
 }

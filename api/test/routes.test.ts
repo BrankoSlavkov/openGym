@@ -16,16 +16,15 @@ const fresh = (patch = {}) => { cfg.reset(); cfg.save({ enabled: true, provider:
 
 // The four helpers server.js hands in, as fakes: an admin is always signed in here.
 function harness() {
-  const out: Record<string, any> = {};
+  // Fakes for node's req and res: the routes only touch what these carry.
   const routes = coachRoutes({
-    json: (res, status, body) => { res.status = status; res.body = body; },
-    readBody: async req => req.body || {},
-    readSession: () => ({ id: 'admin-1', admin: true }),
-    requireAdmin: () => true
-  });
-  const call = async (key, body) => { const res = {}; await routes[key]({ body }, res); return res; };
-  out.call = call; out.routes = routes;
-  return out;
+    json: (res, status, body) => { Object.assign(res, { status, body }); },
+    readBody: async req => (req as unknown as { body?: Record<string, unknown> }).body || {},
+    readSession: () => ({ id: 'admin-1', name: 'Admin', admin: true }),
+    requireAdmin: () => ({ id: 'admin-1', name: 'Admin', admin: true })
+  }) as Record<string, (req: unknown, res: unknown) => unknown>;
+  const call = async (key: string, body?: unknown): Promise<{ status?: number; body?: any }> => { const res = {}; await routes[key]({ body }, res); return res; };
+  return { call, routes };
 }
 
 /** A local endpoint speaking the OpenAI list shape, so no test ever reaches the internet. */

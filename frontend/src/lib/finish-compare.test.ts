@@ -46,7 +46,7 @@ describe('last time and next time on the finish summary (#324)', () => {
     expect(row.trend).toBeNull()
     expect(row.next).toBeNull()
   })
-  // TestFlight 11-04: "Next time: 0 kg · a bit lighter" under every lift with pyramid sets and
+  // beta 11-04: "Next time: 0 kg · a bit lighter" under every lift with pyramid sets and
   // auto-progression off. The target's weight (0 on a pyramid) was read as the next weight.
   it('pyramid sets: the heaviest set Start will build, never 0 kg lighter', () => {
     const cfg = { id: 'bench', sets: 4, reps: 10, weight: 0, mode: 'reps', pyramid: [12, 10, 8, 6] }

@@ -13,6 +13,21 @@
 
 const MODE = process.env.FIXTURE_MODE || '';
 
+type FxSet = { done?: boolean; warmup?: boolean };
+type FxEntry = { id: string; name?: string; sets?: FxSet[] };
+/** The parts of the server's payload this fixture echoes back. */
+type FixturePayload = {
+  task?: string;
+  library?: { id: string }[];
+  refine?: { previous?: unknown } | null;
+  window?: { workouts?: unknown[]; from?: string; to?: string };
+  plan?: { routines?: { id: string; ex?: { id: string; sets?: number; reps?: number }[] }[] };
+  session?: { name?: string; d?: string; minutes?: number; entries?: FxEntry[] };
+  previous?: unknown[];
+  focus?: { entry: number; reason?: string };
+  today?: { entries: FxEntry[] };
+};
+
 const read = () => new Promise<string>(resolve => {
   let buf = '';
   process.stdin.setEncoding('utf8');
@@ -41,10 +56,11 @@ if (!/```json/.test(prompt)) out({ coach_contract: 1, ok: true });
 
 // The payload the server built is embedded in the prompt between fences; pull it back out so
 // the answer references ids that actually exist.
-function payload() {
+// The server's own payload, read back as it was built (the trust boundary of this fixture).
+function payload(): FixturePayload {
   const m = prompt.match(/```json\s*([\s\S]*?)```/);
   if (!m) return {};
-  try { return JSON.parse(m[1]); } catch { return {}; }
+  try { return JSON.parse(m[1]) as FixturePayload; } catch { return {}; }
 }
 const P = payload();
 const kind = P.task || (/change-set/i.test(prompt) ? 'review' : 'create');
@@ -71,7 +87,7 @@ if (MODE === 'nochange' || (kind === 'review' && !(P.window?.workouts || []).len
 
 if (kind === 'create') {
   const lib = (P.library || []).slice(0, 6);
-  const ex = (i) => lib[i % Math.max(1, lib.length)] || { id: 'unknown' };
+  const ex = (i: number) => lib[i % Math.max(1, lib.length)] || { id: 'unknown' };
   out({
     coach_contract: 1,
     opengym_plan: 1,
@@ -107,7 +123,7 @@ if (kind === 'create') {
 
 // debrief: one session read back, with its own numbers echoed so a test can check they arrived
 if (kind === 'debrief') {
-  const s = P.session || {};
+  const s: NonNullable<FixturePayload['session']> = P.session || {};
   const done = (s.entries || []).reduce((n, en) => n + (en.sets || []).filter(x => x.done).length, 0);
   out({
     coach_contract: 1,
@@ -123,22 +139,23 @@ if (kind === 'debrief') {
 // check the session, the focus and the library all arrived. Pain takes weight off and swaps to the
 // first library candidate; anything else trims a set.
 if (kind === 'adapt') {
-  const f = P.focus || {};
-  const en = (P.today?.entries || [])[f.entry];
+  const f: Partial<NonNullable<FixturePayload['focus']>> = P.focus || {};
+  const en = (P.today?.entries || [])[f.entry ?? -1];
   if (!en) out({ coach_contract: 1, nochange: true, reading: 'No exercise to look at.' });
   const open = (en.sets || []).filter(s => !s.warmup && !s.done).length;
-  const swapTo = (P.library || []).find(e => !(P.today.entries || []).some(x => x.id === e.id));
-  const changes: Record<string, any>[] = f.reason === 'pain' && swapTo
+  const entries = P.today?.entries || [];
+  const swapTo = (P.library || []).find(e => !entries.some(x => x.id === e.id));
+  const changes: Record<string, unknown>[] = f.reason === 'pain' && swapTo
     ? [{ type: 'swap', entry: f.entry, exId: en.id, to: swapTo.id, why: 'It hurts, so the sets left go to a movement that spares it.' }]
     : [{ type: 'sets', entry: f.entry, exId: en.id, sets: Math.max(0, open - 1), why: 'One set less keeps the session doable today.' }];
   if (f.reason === 'pain' && open) changes.push({ type: 'rest', entry: f.entry === 0 ? 1 : 0, rest: 120, why: 'A longer break before the next one.' });
-  out({ coach_contract: 1, summary: `For ${en.name || en.id}: ${changes.length} change(s).`, changes: changes.filter(c => (P.today.entries[c.entry]?.sets || []).some(s => !s.warmup && !s.done)) });
+  out({ coach_contract: 1, summary: `For ${en.name || en.id}: ${changes.length} change(s).`, changes: changes.filter(c => (entries[Number(c.entry)]?.sets || []).some(s => !s.warmup && !s.done)) });
 }
 
 // review
 const routine = (P.plan?.routines || [])[0];
 const first = routine?.ex?.[0];
-const changes = [];
+const changes: Record<string, unknown>[] = [];
 if (routine && first) {
   changes.push({
     id: 'c1', type: 'sets', target: { routineId: routine.id, exId: first.id },
@@ -159,7 +176,7 @@ out({
   notes: ['Body weight has been flat for four weeks — if the goal is to gain, that is the lever, not the plan.']
 });
 
-function out(obj) { process.stdout.write(JSON.stringify(obj, null, 2) + '\n'); process.exit(0); }
+function out(obj: unknown): never { process.stdout.write(JSON.stringify(obj, null, 2) + '\n'); process.exit(0); }
 
 // A module, not a script: its top-level names stay its own.
 export {};

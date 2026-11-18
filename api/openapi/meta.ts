@@ -89,9 +89,6 @@ exempt for the same reason: a hostile page knows a valid name and password of it
   sign-ups, and passkey and password sign-ins for everyone but admins (\`403 oidc-only\`).
 - \`TRUST_PROXY=1\`: the throttle reads the client address from proxy headers (set by
   the bundled \`docker-compose.yml\`, where only the web container can reach the API).
-- \`INTEGRATIONS\` (unset by default, e.g. \`webhook\`): the providers of the \`integrations\`
-  routes, and the \`integrations\` block of \`GET /api/config\`. \`INTEGRATIONS_ALLOW_LAN=1\`
-  lets a webhook reach the home network (http too), never loopback or link-local.
 - \`MEDIA_UPLOADS\` (default on; \`0\` removes the \`media\` routes and the \`media\` block of
   \`GET /api/config\`), \`MEDIA_QUOTA_MB\` (200 per profile, \`0\` = no cap),
   \`MEDIA_IMAGE_MAX_MB\` (2), \`MEDIA_GIF_MAX_MB\` (8), \`MEDIA_VIDEO_MAX_MB\` (100),
@@ -110,15 +107,13 @@ exempt for the same reason: a hostile page knows a valid name and password of it
 - Every route that reads a request body requires \`Content-Type: application/json\`
   (a \`charset\` parameter is fine) and answers any other type with
   \`415 {"error":"content-type must be application/json"}\` — the types a form can
-  send are the ones that skip the CORS preflight, which is how a cross-site form
-  reached these routes. A request with no body needs no Content-Type. A body that does
+  send are the ones a cross-site form could use to reach these routes. A request with no body needs no Content-Type. A body that does
   not parse, or parses to anything but an object (\`null\`, a string, an array), is
   \`400 {"error":"invalid json"}\` on every route that reads one; an empty body counts
   as \`{}\`. A body over 5 MiB is \`413 {"error":"body too large"}\`; the rest of the
   upload is discarded so the answer reaches the client.
-- CORS: the request's \`Origin\` is reflected in \`Access-Control-Allow-Origin\`
-  **without** \`Allow-Credentials\`, so cross-origin callers can only ever
-  authenticate with a Bearer token, never with the cookie.`,
+- No CORS: the app calls the API from its own origin, so no cross-origin headers are
+  sent.`,
   license: { name: 'AGPL-3.0-or-later', identifier: 'AGPL-3.0-or-later' },
   contact: { name: 'openGym', url: 'https://gitlab.com/DuarteSantos8/opengym' }
 };
@@ -173,10 +168,6 @@ export const TAGS = [
   {
     name: 'tokens',
     description: 'Scoped tokens (docs/API_TOKENS.md): a key a profile makes in Settings for one program, an AI client over MCP, a planner, a script, holding per category `off`, `view` or `apply`. Only its SHA-256 is stored. A token reaches the `/api/token/*` routes and nothing else, never more than its profile, and ends with "sign out everywhere". `API_TOKENS=off` makes every route here a 404.'
-  },
-  {
-    name: 'integrations',
-    description: 'Settings → Integrations: outbound webhooks now, more providers later. Off unless the server runs with `INTEGRATIONS` (e.g. `INTEGRATIONS=webhook`); then a profile can add its own connections. Secrets are sealed at rest and shown once. See docs/INTEGRATIONS.md.'
   }
 ];
 

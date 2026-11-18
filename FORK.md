@@ -30,15 +30,30 @@ The full list is [.fork/removed-paths](.fork/removed-paths). In short:
   (Apple Health / Health Connect sync, vitals, the `watch` module, `S.wrapped.phone`), widgets,
   Live Activities, NFC, app icons, the native alarm and buzz, the native keyboard inset
   (`--native-kb`), Android back, the "openGym Offline" build (`lib/build-caps.ts`), the network
-  log, auto-ending forgotten workouts, the APK update row and upstream's `.gitlab-ci.yml`
+  log, auto-ending forgotten workouts, the APK update row, the phone's December notification
+  (`lib/wrapped-notify`, `S.wrapped.phone`), heart rate from a watch (`lib/heart-rate`, the share
+  card's heart-rate line) and upstream's `.gitlab-ci.yml` and `.gitlab/` templates
 - the gym reminder (map, place search and auto-switch; phone-only)
 - QR codes: drawing them (lean-qr: passkey device link, trainer codes, the connector address)
   and scanning them (jsQR, the camera sheet, Plan > Scan a QR code). Codes and links remain.
   This one edits upstream files (Passkeys, TrainerSheets, Assistants, Plan, the CSS), so a sync
   that touches those lines conflicts: keep the QR out.
 
-Kept: the `api` and `web` containers, the optional `mcp` container, the AI Coach, integrations
-and the exercise catalogue.
+- outside data: the owner logs everything by hand, so nothing brings data in from elsewhere.
+  Imports from other apps (Strong, Hevy incl. its API, FitNotes, Liftosaur and others, the Apple
+  Health export, the body CSV: `lib/import-*.ts`, the import sheets, `hevy-id-map`,
+  `scripts/build-hevy-id-map.mjs`), the integrations (`api/integrations/`: Strava, the outbound
+  webhook and their outbox; the `INTEGRATIONS` env var; Settings → Integrations, now Settings →
+  Connections with the calendar feed, API tokens and MCP), the sister-app nutrition link
+  (openNutrition: `lib/sister-nutrition.ts`, `components/SisterApps.tsx`, `api/sources/nutrition.ts`,
+  the trainers' "nutrition" category) and health-store sources on activities and weigh-ins (an old
+  `src` is read as a manual entry). The name matcher the MCP's `log_workout` needs moved to
+  `lib/exercise-match.ts`; the calendar feed to `api/calendar-feed.ts` and its sealing to
+  `api/sealed.ts`.
+
+Kept: the `api` and `web` containers, the optional `mcp` container, the AI Coach, the calendar feed,
+API tokens, the app's own backups and exports (JSON, CSV, PDF, .fit), WebDAV backup, sharing a
+routine or plan by link or file, and the exercise catalogue.
 
 ## How it follows upstream: porting, not merging
 

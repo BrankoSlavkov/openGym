@@ -14,7 +14,6 @@ import * as data from './data.ts';
 import * as media from './media.ts';
 import * as shared from './shared.ts';
 import * as push from './push.ts';
-import * as integrations from './integrations.ts';
 import * as activity from './activity.ts';
 import * as coach from './coach.ts';
 import * as mcp from './mcp.ts';
@@ -34,7 +33,6 @@ export const ROUTES: RouteConfig[] = [
   ...Object.values(media),
   ...Object.values(shared),
   ...Object.values(push),
-  ...Object.values(integrations),
   ...Object.values(activity),
   ...Object.values(coach),
   ...Object.values(mcp),

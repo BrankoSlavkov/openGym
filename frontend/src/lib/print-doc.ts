@@ -21,8 +21,7 @@
 // headings), which scripts/pdf/check-pdf.py reads back out of a rendered PDF to prove no block
 // was cut across a page. Never set in the app.
 //
-// Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
-// renders the PDF.
+// Nothing here bundles a PDF library: the browser's print dialog renders the PDF.
 
 export const esc = (str) =>
   String(str == null ? '' : str)
@@ -170,7 +169,7 @@ ${css}</style></head>
 }
 
 // Letter paper where people use it (the US, Canada, Mexico, the Philippines, parts of Latin
-// America), A4 everywhere else: only a hint for the phone's print sheet, which lets you change it.
+// America), A4 everywhere else: only a hint, the print dialog lets you change it.
 const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI'])
 export function paperFor(locale) {
   const region = String(locale || '')
@@ -178,9 +177,6 @@ export function paperFor(locale) {
     ?.toUpperCase()
   return region && LETTER.has(region) ? 'letter' : 'a4'
 }
-
-/** What the phone's print sheet needs besides the page: the paper it starts on and the footer
- * the iOS plugin draws (lib/mobile.js printHtml). */
 
 // The web: a hidden iframe and the browser's own print dialog (→ Save as PDF), so we never
 // navigate away or trip a popup blocker.

@@ -18,7 +18,7 @@ test('does the same for an origin mismatch, on login and on registration', () =>
 });
 
 test('reads the error code @simplewebauthn/server v14 attaches, whatever the wording', () => {
-  const coded = (message, code) => Object.assign(new Error(message), { code });
+  const coded = (message: string, code: string) => Object.assign(new Error(message), { code });
   assert.equal(isMisconfigured(coded('anything', 'UNEXPECTED_ORIGIN')), true);
   assert.equal(isMisconfigured(coded('anything', 'UNEXPECTED_RP_ID')), true);
   assert.equal(isMisconfigured(coded('Signature verification failed', 'INVALID_SIGNATURE')), false);

@@ -422,8 +422,7 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach'
 
   const authed = user || isGuest
-  // The first setup is through (sign-in or "Use on this device", and the phone's permission
-  // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
+  // The first setup is through (sign-in or "Use on this device"): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.ts). In the first idle moment after the
   // screen settles (lib/tour-offer.ts): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.

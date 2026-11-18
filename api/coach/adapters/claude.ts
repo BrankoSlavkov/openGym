@@ -22,6 +22,7 @@
  * goes false, and no Coach UI is mounted — rather than a boot crash for every instance that
  * never asked for the feature.
  */
+import type { ProviderEnvironment } from '../core/adapters/types.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -61,7 +62,10 @@ export function effortFrom(env = process.env) {
   return EFFORTS.includes(v) ? v : undefined;
 }
 
-let cached;
+type SdkMessage = { type: string; subtype?: string; result?: string; stop_reason?: string | null };
+/** The part of the optional Agent SDK this adapter calls (imported by name, so untyped). */
+type Sdk = { query(args: { prompt?: string; options: Record<string, unknown> }): AsyncIterable<SdkMessage> };
+let cached: Sdk | null | undefined;
 /** Resolve the SDK, or null when this image was built without it. Never throws. */
 async function sdk() {
   if (cached !== undefined) return cached;
@@ -82,7 +86,7 @@ function installedVersion() {
 /* The SDK owns the protocol; the Coach still owns the process boundary. Its runtime is launched
    as the same unprivileged `coach` user as every other provider, so dropping privileges is not
    something an adapter can forget to do. */
-function spawnAsCoach({ command, args, cwd, env, signal }: { command?: any; args?: any; cwd?: any; env?: any; signal?: any; [key: string]: any }) {
+function spawnAsCoach({ command, args, cwd, env, signal }: { command: string; args: string[]; cwd?: string; env?: NodeJS.ProcessEnv; signal?: AbortSignal }) {
   const ids = unprivilegedIds();
   return spawn(command, args, { cwd, env, signal, stdio: ['pipe', 'pipe', 'pipe'], ...(ids || {}) });
 }
@@ -103,7 +107,7 @@ export default {
     return { ok: true, version: v ? `Claude Agent SDK ${v}` : 'Claude Agent SDK' };
   },
 
-  async invoke({ prompt, jobDir, env, model, timeoutMs }: { prompt?: any; jobDir?: any; env?: any; model?: any; timeoutMs?: any; [key: string]: any }) {
+  async invoke({ prompt, jobDir, env, model, timeoutMs }: { prompt?: string; jobDir?: string; env?: ProviderEnvironment | null; model?: string | null; timeoutMs?: number }) {
     const m = await sdk();
     if (!m) return { code: -1, text: '', stderr: `${PKG} is not installed`, timedOut: false, spawnError: true };
 
@@ -126,12 +130,12 @@ export default {
           model: model || undefined,
           ...(effort ? { effort } : {}),
           systemPrompt: SYSTEM_PROMPT,
-          stderr: data => { if (stderr.length < OUTPUT_CAP) stderr += data; },
+          stderr: (data: string) => { if (stderr.length < OUTPUT_CAP) stderr += data; },
           spawnClaudeCodeProcess: spawnAsCoach
         }
       })) {
         if (message.type !== 'result') continue;
-        if (message.subtype === 'success') text = message.result;
+        if (message.subtype === 'success') text = message.result ?? '';
         // A non-success result carries its reason in `subtype` (error_during_execution,
         // error_max_turns, …) and `stop_reason`. There is no error list on it — do not invent one.
         else failure = `the Agent SDK stopped: ${message.subtype}${message.stop_reason ? ` (${message.stop_reason})` : ''}`;

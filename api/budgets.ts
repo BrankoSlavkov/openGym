@@ -28,12 +28,13 @@ export const BUDGETS = {
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */
-export function createBudgets({ budgets = BUDGETS, now }: { budgets?: any; now?: any; [key: string]: any } = {}) {
-  const wins = Object.fromEntries(Object.entries(budgets).map(([k, b]: [string, any]) => [k, createWindow({ ...b, ...(now ? { now } : {}) })]));
+type Budget = { max: number; windowMs: number };
+export function createBudgets({ budgets = BUDGETS, now }: { budgets?: Record<string, Budget>; now?: () => number } = {}) {
+  const wins: Record<string, ReturnType<typeof createWindow>> = Object.fromEntries(Object.entries(budgets).map(([k, b]) => [k, createWindow({ ...b, ...(now ? { now } : {}) })]));
   const sweep = setInterval(() => { for (const w of Object.values(wins)) w.sweep(); }, 60000);
   sweep.unref?.();
   return {
-    take(name, key) {
+    take(name: string, key: unknown) {
       const w = wins[name];
       if (!w) throw new Error('unknown budget ' + name);
       return w.take(String(key));
@@ -43,7 +44,7 @@ export function createBudgets({ budgets = BUDGETS, now }: { budgets?: any; now?:
 }
 
 /** Guessing codes: per address and per account, 10 wrong ones free, then a pause that doubles. */
-export const createCodeGuard = ({ now }: { now?: any; [key: string]: any } = {}) => ({
+export const createCodeGuard = ({ now }: { now?: () => number } = {}) => ({
   addr: createBackoff({ free: 10, baseMs: 60000, maxMs: H, forgetMs: 24 * H, ...(now ? { now } : {}) }),
   acct: createBackoff({ free: 10, baseMs: 60000, maxMs: H, forgetMs: 24 * H, ...(now ? { now } : {}) })
 });

@@ -1,7 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The set a rest is for, in one line for the notification at its end (QOL Q6): "Bench press,
-// 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min". The same next set the spoken cues and the
-// watches name (lib/spoken-cues.js nextSetAfter), in the unit the exercise is shown in.
+// 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min". The same next set the spoken cues name
+// (lib/spoken-cues.ts nextSetAfter), in the unit the exercise is shown in.
 import { nextSetAfter } from './spoken-cues.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf } from './history.ts'

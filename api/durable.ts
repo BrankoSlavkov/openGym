@@ -11,21 +11,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** fsync of a directory, so a rename inside it is on disk. Best effort: some filesystems refuse. */
-export function syncDir(dir) {
-  let fd = null;
+export function syncDir(dir: string) {
+  let fd: number | null = null;
   try { fd = fs.openSync(dir, 'r'); fs.fsyncSync(fd); }
   catch { /* a filesystem that cannot fsync a directory */ }
   finally { if (fd != null) try { fs.closeSync(fd); } catch { /* closed */ } }
 }
 
 /** fsync of a file that is already written (an upload streamed to disk). */
-export function syncFile(file) {
+export function syncFile(file: string) {
   const fd = fs.openSync(file, 'r+');
   try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
 }
 
 /** `content` at `file`, durably: temporary file, fsync, rename, fsync of the directory. */
-export function atomicWrite(file, content, mode) {
+export function atomicWrite(file: string, content: string | NodeJS.ArrayBufferView, mode?: fs.Mode) {
   const tmp = file + '.tmp';
   const fd = fs.openSync(tmp, 'w', mode);
   try {

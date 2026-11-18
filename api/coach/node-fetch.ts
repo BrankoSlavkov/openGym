@@ -14,12 +14,12 @@
 const GRACE_MS = 15000;
 
 /** The longest a provider call may take for a job with this timeout. */
-export function budgetFor(timeoutMs) {
-  return Math.max(60000, +timeoutMs || 0) + GRACE_MS;
+export function budgetFor(timeoutMs: unknown) {
+  return Math.max(60000, Number(timeoutMs) || 0) + GRACE_MS;
 }
 
 /** fetch(url, init) that will wait `timeoutMs` for the provider; AbortController still wins. */
-export function fetchFor(timeoutMs) {
+export function fetchFor(timeoutMs: unknown) {
   const budget = budgetFor(timeoutMs);
   return (url: string | URL | Request, init: RequestInit = {}) => {
     const limit = AbortSignal.timeout(budget);

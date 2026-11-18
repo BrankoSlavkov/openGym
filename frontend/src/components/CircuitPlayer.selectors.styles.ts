@@ -254,7 +254,6 @@ export const selectorStyles = stylex.create({
     flex: '1',
     minWidth: '0',
   },
-  /* Settings → About & updates → Network log (views/NetworkLog.jsx): the count first, big, then who. */
   /* Settings → Look & Home → Motion: Less (lib/display-prefs.ts), the app's own Reduce Motion. */
   reduceMotionBeforeAfter: {
     animationDuration: '.01ms!important',

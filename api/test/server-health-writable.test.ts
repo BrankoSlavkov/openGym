@@ -28,7 +28,7 @@ function seedDir() {
   return dir;
 }
 
-async function startServer(t, dataDir) {
+async function startServer(t: { after(fn: () => void): void }, dataDir: string) {
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }

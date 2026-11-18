@@ -10,8 +10,8 @@ export const BASE_TYPES = ['sound', 'exercise', 'plan', 'equipment', 'tip', 'loo
 export const PERSONAL_TYPES = ['photo', 'formvideo', 'progress'];
 export const ALL_TYPES = [...BASE_TYPES, ...PERSONAL_TYPES];
 
-export function libraryConfig(env = process.env) {
-  const num = (key, def, min) => {
+export function libraryConfig(env: Record<string, string | undefined> = process.env) {
+  const num = (key: string, def: number, min: number) => {
     const raw = env[key];
     if (raw == null || String(raw).trim() === '') return def;
     const n = Number(raw);
@@ -46,7 +46,8 @@ export function libraryConfig(env = process.env) {
 export const TEXT = { title: 60, desc: 500, tip: 500, note: 300 };
 
 /** The block GET /api/config hands a session. */
-export const publicLibraryConfig = (c, consent) => ({
+export type LibraryConfig = ReturnType<typeof libraryConfig>;
+export const publicLibraryConfig = (c: LibraryConfig, consent: { kind: string; v: number; hash: string }) => ({
   types: c.types,
   review: c.review,
   personalMedia: c.personalMedia,

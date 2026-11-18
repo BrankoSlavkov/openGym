@@ -100,8 +100,8 @@ if you want to try it before installing anything.
   sign-in can be switched on per instance; a new device joins with a one-time code.
 - Two devices editing at once merge field by field instead of overwriting each other (see
   [sync](#how-sync-works)).
-- Import from FitNotes, Strong, Hevy (CSV or API key) and Apple Health weight exports. Export
-  everything as one JSON file, or your workouts and body data as a spreadsheet (CSV).
+- Export everything as one JSON file (and restore it), or your workouts and body data as a
+  spreadsheet (CSV). Everything in it is typed into the app: no imports from other apps (this fork).
 - Share a plan as a small file or print it as a PDF.
 - Optional admin dashboard with invite-only signup and an activity log.
 - English only (this fork).
@@ -120,8 +120,8 @@ if you want to try it before installing anything.
   any OpenAI-compatible endpoint, Ollama included).
 - An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your
   training history, and log a workout you describe to it. Local; not part of the Docker build.
-- [Integrations](docs/INTEGRATIONS.md) in one place: imports, Strava, a calendar feed, and signed webhooks to Home Assistant, n8n or
-  ntfy when you finish a workout, set a record or weigh in.
+- A private calendar feed of your planned sessions, and scoped API tokens for assistants and
+  scripts (Settings → Connections).
 
 The full list of what changed release by release is in the [changelog](CHANGELOG.md).
 
@@ -175,8 +175,6 @@ Traefik and nginx, and there are separate guides for
 | `AUDIT_DAYS` | Days kept in the activity log; `0` keeps until `AUDIT_MAX` | `90` |
 | `AUDIT_IP` | Record the caller's address: `off`, `net` (network only) or `full` | `off` |
 | `ALLOWED_PRIVATE_IPS` | Private addresses push endpoints may resolve to (FakeDNS, split-horizon DNS): comma-separated IPs, `a-b` ranges or CIDR blocks | *(none)* |
-| `INTEGRATIONS` | Server integrations to offer, comma-separated: `webhook` ([integrations](docs/INTEGRATIONS.md)) | *(none)* |
-| `INTEGRATIONS_ALLOW_LAN` | `1`: webhooks may reach your home network (Home Assistant), http included; never loopback | *(off)* |
 | `VAPID_SUBJECT` | Contact URL sent with push notifications | your `ORIGIN` |
 | `API_TARGET` | API image to build: `default`, or `coach` with the Claude Agent SDK and Codex CLI | `default` |
 | `COACH_DISABLED` | `1` forces the AI coach off instance-wide | *(unset)* |
@@ -191,7 +189,9 @@ variable. The [self-hosting guide](docs/SELF_HOSTING.md) covers every option in 
 ## Browser app
 
 This fork supports the browser and installable PWA only. The phone and watch apps, phone pairing,
-the health-store sync, widgets and the app-store build tooling are removed, code and tests.
+the health-store sync, widgets and the app-store build tooling are removed, code and tests. So is
+everything that brought outside data in: imports from other apps, the integrations (Strava,
+webhooks) and the sister-app nutrition link. What the app knows is what you log in it.
 
 ## How it works
 
@@ -210,7 +210,7 @@ the health-store sync, widgets and the app-store build tooling are removed, code
   one origin, which passkeys require.
 
 The [architecture overview](docs/ARCHITECTURE.md) has the longer version, with diagrams of the
-frontend, sync, the exercise media and the watch.
+frontend, sync and the exercise media.
 
 The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
 functions under `frontend/src/lib/` with tests beside them. The HTTP API is documented as an
@@ -258,7 +258,6 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 |---|---|
 | Get a quick answer | [FAQ](docs/FAQ.md) |
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
-| Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
 | Turn on the AI coach | [AI coach](docs/AI_COACH.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
 | Report a security problem | [Security](SECURITY.md) |

@@ -34,6 +34,7 @@ import { isoOf, todayISO, uid, weekKey, MONDAY, SUNDAY } from './format.ts'
 import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.ts'
+import { cleanProgrammeGoal } from '../../../packages/shared/src/coach/programme-goal.ts'
 
 export const MAX_WEEKS = 16
 const PCT_MIN = 30
@@ -117,6 +118,9 @@ export function normalizeProgramme(p) {
       .slice(0, 80),
     weeks,
   }
+  const goal = cleanProgrammeGoal(p.goal)
+  if (goal) out.goal = goal
+  else delete out.goal
   if (seq.some((x) => x !== REST)) {
     out.sequence = seq
     delete out.days
@@ -409,7 +413,7 @@ export const rpeAs = (rpe, effort) => (effort === 'rir' ? { k: 'RIR', v: Math.ma
 export function bundleProgramme(p) {
   const n = normalizeProgramme(p)
   if (!n) return null
-  const { at: _at, src: _src, ...rest } = n
+  const { at: _at, src: _src, goal: _goal, ...rest } = n
   return rest
 }
 
@@ -425,6 +429,7 @@ export function importedProgramme(p, ridMap, exMap = {}, now = Date.now()) {
   const n = normalizeProgramme({
     id: 'x',
     name: p.name,
+    goal: p.goal,
     weeks: p.weeks,
     days: p.days,
     ...(Array.isArray(p.sequence) ? { sequence: p.sequence.slice(0, IMPORT_MAX_SEQUENCE) } : {}),

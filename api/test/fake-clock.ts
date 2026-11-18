@@ -7,10 +7,10 @@
  * Date.now() moves: timers keep real time, so nothing fires early or late because of it.
  */
 const realNow = Date.now;
-let fixed = null;
+let fixed: number | null = null;
 Date.now = () => (fixed === null ? realNow() : fixed);
-process.on('message', (m: any) => {
-  if (!m || typeof m.now !== 'number') return;
+process.on('message', (m: unknown) => {
+  if (!m || typeof m !== 'object' || !('now' in m) || typeof m.now !== 'number') return;
   fixed = m.now;
-  process.send({ now: fixed });
+  process.send?.({ now: fixed });
 });

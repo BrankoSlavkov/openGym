@@ -7,8 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 /* "Lost access?" on the sign-in screen (#584): what to try when no device signs you in, in order,
-   and "I have a code", which redeems a recovery code like a device link. The phone app cannot
-   make a passkey for the server, so there it says to use a browser and pair again. */
+   and "I have a code", which redeems a recovery code like a device link. */
 const mocks = vi.hoisted(() => {
   const state = { webauthn: true, config: null, sheets: [], redeem: null }
   state.snapshot = () => ({

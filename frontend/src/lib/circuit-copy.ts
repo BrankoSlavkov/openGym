@@ -75,7 +75,7 @@ export function roundLabel(cfg, step, stations) {
   return `Round ${Math.min(step.r + 1, cfg.rounds)} of ${cfg.rounds}`
 }
 
-/** What the voice and the lock screen say when a step begins. */
+/** What the voice and the notification say when a step begins. */
 export const cueWords = {
   work: (name, step) => (step?.r === 0 || step?.m !== 0 ? `Go! ${name}` : `Round ${step.r + 1}. Go! ${name}`),
   rest: (name, step) =>

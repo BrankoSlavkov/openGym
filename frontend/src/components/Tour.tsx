@@ -199,12 +199,8 @@ const COPY = {
     'Back it all up',
     'One file with everything. Keep it somewhere safe, Import backup brings it back.',
   ],
-  'b-csv': () => ['Spreadsheet', 'Your sets, weigh-ins and measurements as CSV. Our importer reads it back too.'],
+  'b-csv': () => ['Spreadsheet', 'Your sets, weigh-ins and measurements as CSV, for any spreadsheet.'],
   'b-import': () => ['Restore a backup', 'Pick a backup file and it’s all back.'],
-  'b-apps': () => [
-    'Moving in?',
-    'Strong, Hevy, FitNotes, GymMane or Apple Health body weight: import their export here.',
-  ],
   'b-up2': () => ['One more', 'Syncing lives under your account. Tap back to Settings.'],
   'b-sync': () => [
     'Your own server',
@@ -381,7 +377,7 @@ function safeInsets() {
   return out
 }
 
-// The band of the screen a spotlight can be in: between the phone's insets, above the keyboard
+// The band of the screen a spotlight can be in: between the safe-area insets, above the keyboard
 // (the visual viewport shrinks for it), in the layout viewport's coordinates.
 function viewBand(insets) {
   const vw = window.innerWidth,

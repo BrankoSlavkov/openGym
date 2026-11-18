@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { stampPut, STAMPED_MAPS } from '../sync-stamps.ts';
 import { referencedHashes } from '../media.ts';
 
-const H = n => String(n).repeat(64).slice(0, 64);
-const photo = h => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, at: 1 });
+const H = (n: number | string) => String(n).repeat(64).slice(0, 64);
+const photo = (h: string) => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, at: 1 });
 type DayPhotos = Record<string, { d: string; m: ReturnType<typeof photo>; _ts: number }>;
 const old = () => ({
   _ts: 100, unit: 'kg',
@@ -23,7 +23,7 @@ const withNew = () => {
   S.dayPhotos = { [H(2)]: { d: '2026-10-03', m: photo(H(2)), _ts: 11 } };
   return S;
 };
-const strip = S => JSON.parse(JSON.stringify(S, (k, v) => (['_ts', '_f', '_u', '_rev', 'edited', 'deleted', '_unstamped', '_prior'].includes(k) ? undefined : v)));
+const strip = (S: unknown) => JSON.parse(JSON.stringify(S, (k, v) => (['_ts', '_f', '_u', '_rev', 'edited', 'deleted', '_unstamped', '_prior'].includes(k) ? undefined : v)));
 
 test('dayPhotos is a stamped map on the server too', () => {
   assert.ok(STAMPED_MAPS.includes('dayPhotos'));

@@ -872,8 +872,7 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
 }
 
 /**
- * Print the plan: the browser's print dialog (→ Save as PDF) on the web, the phone's print sheet
- * in the app (lib/print-doc.js printDocument). `opts` is planPrintHTML's: `{ routineId }` prints
+ * Print the plan: the browser's print dialog (→ Save as PDF) (lib/print-doc.ts printDocument). `opts` is planPrintHTML's: `{ routineId }` prints
  * a single routine; `withPictures` loads the exercise pictures first (lib/print-pictures.js),
  * waiting at most a few seconds, and prints whatever made it in. `name` names the print job;
  * `beforePrint` runs once the page is ready, just before the dialog opens; returning false there

@@ -9,7 +9,7 @@ const DATA = process.env.DATA_DIR || '/data';
 
 export const HANDLE_LENGTH = 16;
 
-export function handleFor(uid) {
+export function handleFor(uid: string) {
   const secret = fs.readFileSync(path.join(DATA, 'secret'), 'utf8').trim();
   return crypto.createHmac('sha256', secret).update('coach-handle:' + uid).digest('base64url').slice(0, HANDLE_LENGTH);
 }
