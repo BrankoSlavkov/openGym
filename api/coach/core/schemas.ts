@@ -3,7 +3,7 @@
  *
  * Deliberately flat: no $ref, no anyOf/oneOf, no additionalProperties tricks — llama.cpp's
  * grammar converter has a history of choking on those (ollama#8444, #8063). The schema
- * guarantees *shape* so a small model cannot ramble; validate.js remains the only judge of
+ * guarantees *shape* so a small model cannot ramble; validate.ts remains the only judge of
  * whether the contents are safe to act on. Fields that may hold any JSON value (`before`,
  * `after`) say so with a type union, which the grammar converter does support.
  */
@@ -82,17 +82,17 @@ const EX_SCHEMA = {
  * enforces the same schema inside the sampler) will not let a key appear unless `properties`
  * declares it, and adding `additionalProperties: false` on top — which strictSchema() does for
  * the endpoints that demand it — leaves exactly one legal value, the empty object. A model asked
- * for a three-day plan therefore answered with a perfectly-formed empty week, and validate.js
+ * for a three-day plan therefore answered with a perfectly-formed empty week, and validate.ts
  * could only reject it ("the week schedules 0 days but 3 were asked for") after a wasted
  * generation and a repair round.
  *
  * So every weekday is declared and all seven are required: `{}` is no longer representable, and
- * a day with no training says so with "rest" (validate.js skips it, so it neither schedules a day
+ * a day with no training says so with "rest" (validate.ts skips it, so it neither schedules a day
  * nor counts against daysPerWeek). The value of a training day stays what it always was — one
- * routine id, the same map payload.js reads — so nothing downstream changes shape.
+ * routine id, the same map payload.ts reads — so nothing downstream changes shape.
  *
  * additionalProperties is stated here rather than left to strictSchema() because these keys are
- * data, not a fixed field list: a decoder free to add keys also adds "7", which validate.js can
+ * data, not a fixed field list: a decoder free to add keys also adds "7", which validate.ts can
  * only reject. It is the one object in this file that says it.
  */
 const WEEK_SCHEMA = {
@@ -105,7 +105,7 @@ const WEEK_SCHEMA = {
 // `week` and `routines[].id` are required, not optional: the week is the only thing that says
 // which day trains which routine, and it points at a routine by id. A schema that leaves either
 // out lets a small local model answer with routines that have no id and a week naming "r1" —
-// grammar-valid, and something validate.js can only ever reject ("the week schedules 0 days but
+// grammar-valid, and something validate.ts can only ever reject ("the week schedules 0 days but
 // 3 were asked for"), through the repair round and out as a failed job.
 export const CREATE_SCHEMA: JsonSchema = {
   type: 'object',

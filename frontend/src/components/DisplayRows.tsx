@@ -1,9 +1,11 @@
 // Settings → Look & Home: Motion and Text size (lib/display-prefs.ts), this device only.
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './DisplayRows.styles.ts'
 import { useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { readDisplay, applyDisplay, followsSystemText, systemTextScale } from '../lib/display-prefs.ts'
 import type { TextScaleBridge, TextSize } from '../lib/display-prefs.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Segmented } from './ui.tsx'
 
@@ -52,10 +54,10 @@ export function TextSizeSheet({
   return (
     <>
       <h3>{t('Text size')}</h3>
-      <div className="tsz-preview" aria-live="polite" data-text-preview>
-        <div className="tsz-p-t">{t('Heavy squats, then pizza.')}</div>
-        <div className="tsz-p-s">{t('Set {0} of {1}', 2, 4)} · 80 kg × 8</div>
-        <div className="tsz-p-f">{t('This is how the app reads now.')}</div>
+      <div className={'tsz-preview ' + stylex.props(styles.tszPreview).className} aria-live="polite" data-text-preview>
+        <div className={'tsz-p-t ' + stylex.props(styles.tszPT).className}>{t('Heavy squats, then pizza.')}</div>
+        <div className={'tsz-p-s ' + stylex.props(styles.tszPS).className}>{t('Set {0} of {1}', 2, 4)} · 80 kg × 8</div>
+        <div className={'tsz-p-f ' + stylex.props(styles.tszPF).className}>{t('This is how the app reads now.')}</div>
       </div>
       <div className="sect-b" role="radiogroup" aria-label={t('Text size')}>
         {opts.map((o) => (

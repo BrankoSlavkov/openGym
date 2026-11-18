@@ -1,4 +1,4 @@
-// Missed-workout nudge — the pure half (nudge.js) and its push text (push-messages.js). The tick
+// Missed-workout nudge — the pure half (nudge.ts) and its push text (push-messages.js). The tick
 // in server.js is covered end to end in server-nudge.test.js; the rules themselves are here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ test('coach week / rotation: the day right after a workout is rest, the second d
   assert.equal(nudgeFor(s, '2026-09-09'), 'pull', 'two days off in a row');
 });
 
-// #261, the mirror of frontend/src/lib/nudge.test.js: a day with a note on it is excused.
+// #261, the mirror of frontend/src/lib/nudge.test.ts: a day with a note on it is excused.
 test('a noted day is excused: not nudged, and not counted towards the back-off', () => {
   const notes = { '2026-09-07': { tag: 'sick', _ts: 1 } };
   assert.equal(nudgeFor(S({ workouts: [w('2026-09-04')], dayNotes: notes }), '2026-09-07'), null);

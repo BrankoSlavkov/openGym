@@ -13,8 +13,8 @@ import { tempData, writeState, sampleState } from './helpers.ts';
 const DIR = tempData();
 const cfg = await import('../coach/config.ts');
 const jobs = await import('../coach/jobs.ts');
-const payload = await import('../coach/core/payload.js');
-const { CHANGE_TYPES } = await import('../coach/core/validate.js');
+const payload = await import('../coach/core/payload.ts');
+const { CHANGE_TYPES } = await import('../coach/core/validate.ts');
 const { forcePrivilegeVerdict } = await import('../coach/adapters/spawn.ts');
 
 cfg.save({ enabled: true, provider: 'fixture' });

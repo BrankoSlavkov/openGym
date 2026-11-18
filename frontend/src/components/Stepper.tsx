@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import Icon from './Icon.tsx'
 import { NumberField } from './ui.tsx'
-import { cleanNum } from '../lib/format.js'
+import { cleanNum } from '../lib/format.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 
 type StepperProps = {
   value: number | string | null

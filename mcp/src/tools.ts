@@ -16,8 +16,8 @@ import type {
 import { z } from "zod";
 import { getState, getUser } from "./state.ts";
 import { setNoteOf } from "../../frontend/src/lib/set-notes.ts";
-import { setTagCell } from "../../frontend/src/lib/set-tags.js";
-import { speedUnitOf } from "../../frontend/src/lib/speed.js";
+import { setTagCell } from "../../frontend/src/lib/set-tags.ts";
+import { speedUnitOf } from "../../frontend/src/lib/speed.ts";
 import {
   fmt,
   setLabel,
@@ -37,16 +37,16 @@ import {
   effectiveRoutineIds,
   lastEntryFor,
   workoutAt,
-} from "../../frontend/src/lib/history.js";
-import { queueView, queueNext, pinState } from "../../frontend/src/lib/queue.js";
+} from "../../frontend/src/lib/history.ts";
+import { queueView, queueNext, pinState } from "../../frontend/src/lib/queue.ts";
 import {
   exOr,
   registerCustom,
   allExercises,
   searchScore,
   CATEGORIES,
-} from "../../frontend/src/lib/exercises.js";
-import { isWarmupRow, isFailureSet } from "../../frontend/src/lib/workout-model.js";
+} from "../../frontend/src/lib/exercises.ts";
+import { isWarmupRow, isFailureSet } from "../../frontend/src/lib/workout-model.ts";
 import {
   bestSetOf,
   best1RM,
@@ -54,16 +54,16 @@ import {
   DEFAULT_FORMULA,
   REP_CAP,
 } from "../../frontend/src/lib/onerm.ts";
-import { loadOfWorkouts, rankOf, levelsOf } from "../../frontend/src/lib/muscles.js";
-import { policyFor, profileRule } from "../../frontend/src/lib/progression.js";
-import { buildSessionEntries, startsFromLast } from "../../frontend/src/lib/session-start.js";
+import { loadOfWorkouts, rankOf, levelsOf } from "../../frontend/src/lib/muscles.ts";
+import { policyFor, profileRule } from "../../frontend/src/lib/progression.ts";
+import { buildSessionEntries, startsFromLast } from "../../frontend/src/lib/session-start.ts";
 import {
   programmesOf,
   programmeStatus,
   programmeRoutineIds,
-} from "../../frontend/src/lib/programmes.js";
-import { readingsOf, dailyModeOf } from "../../frontend/src/lib/weigh-ins.js";
-import { setVideosOf, setVideoCount } from "../../frontend/src/lib/set-videos.js";
+} from "../../frontend/src/lib/programmes.ts";
+import { readingsOf, dailyModeOf } from "../../frontend/src/lib/weigh-ins.ts";
+import { setVideosOf, setVideoCount } from "../../frontend/src/lib/set-videos.ts";
 
 /* ---------- helpers ---------- */
 
@@ -92,7 +92,7 @@ export const isoDate = () =>
     );
 
 // A custom exercise lives in S.customEx and is merged into EXIDX by registerCustom() at
-// store load (useStore.js:54). The MCP server deliberately never calls it: http.js serves
+// store load (useStore.ts:54). The MCP server deliberately never calls it: http.js serves
 // several profiles from one process behind withRemoteState, so mutating the module-global
 // index would leak one profile's customs into another's reads.
 const customOf = (id: string, S: StateDocument) => (S.customEx || []).find((ex) => ex.id === id);
@@ -115,8 +115,8 @@ export function withCustomsIndexed<T>(S: StateDocument, build: () => T): T {
 
 export function entryView(e: StoredEntry, S: StateDocument, speedUnit = speedUnitOf(S)) {
   const ex = exerciseOf(e.id, S);
-  // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
-  // progression.js) — the sheet saves a cardio target as {sets, min, speed} with no id and no
+  // Spread id into the cfg the way every call site in the app does (Workout.tsx, Stats.tsx,
+  // progression.ts) — the sheet saves a cardio target as {sets, min, speed} with no id and no
   // mode, so modeOf needs the id to fall through to isCardio(id).
   const cfg = { ...(e.target || {}), id: e.id };
   const mode = modeOf(cfg);
@@ -690,7 +690,7 @@ export const muscleBalance = defineTool({
     // `historical` branch resolve it. Only a *found* custom: exOr's miss placeholder carries
     // no muscle metadata and no muscleSnapshot, so attaching that would displace the entry
     // and silently zero a *deleted* custom, whose snapshot loadOf reads off the entry
-    // (muscles.js:245 → metadataOf, snapshot written at sheets.jsx:421-426).
+    // (muscles.ts:245 → metadataOf, snapshot written at sheets.tsx:421-426).
     const load: Record<string, number> = loadOfWorkouts(
       workouts.map((w) => ({
         ...w,
@@ -738,7 +738,7 @@ function sourceOf(
   routine?: Routine | null,
 ) {
   // Progression off (or a deload routine): the session is built from the routine's own target,
-  // exactly as session-start.js does with useTarget — history and the confirmed weight are ignored.
+  // exactly as session-start.ts does with useTarget — history and the confirmed weight are ignored.
   // Except progression off under "start from your last session" (#217): there both the weight and
   // the reps are last time's, when there is a last time. A deload routine keeps its own numbers.
   if (!plan) return "routine_plan";
@@ -826,7 +826,7 @@ export const previewSession = defineTool({
     }
 
     const unit = S.unit || "kg";
-    // The same builder the app starts a session with (sheets.jsx beginWorkout → session-start.js):
+    // The same builder the app starts a session with (sheets.tsx beginWorkout → session-start.ts):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const built = withCustomsIndexed(S, () => buildSessionEntries(S, r));

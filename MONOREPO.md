@@ -9,7 +9,7 @@ applications; reusable domain models and coach functions live in `packages/share
 - `bun run generate`: regenerate the API schema and frontend client without a server.
 - `bun run build`: regenerate and build the frontend.
 - `bun run --cwd frontend typecheck:tests`: check converted frontend tests and their imports.
-- `bun run typecheck`: API, frontend production TypeScript, and shared TypeScript.
+- `bun run typecheck`: API, frontend production TypeScript, shared TypeScript, and MCP.
 - `bun run test:api` / `bun run test:web` / `bun run test:mcp`: application suites.
 
 The API and frontend root test commands cap workers at two to avoid memory contention.
@@ -35,10 +35,9 @@ generated TanStack query options; writes invalidate relevant queries. Coach oper
 generated client while preserving the existing polling cadence. Queries are cleared and
 in-flight reads cancelled when the account or paired server changes.
 
-This is still a migration checkpoint. Many frontend components, stores, domain helpers and
-complex coach payload/validator modules remain JavaScript. Frontend production TypeScript is
-strict; JavaScript is included for resolution but not checked, and test fixtures run separately.
-MCP uses `allowJs` only to resolve the external frontend helpers it imports. The API retains
-its existing non-strict settings. Further conversions should add real types, preserve runtime
-tests and avoid file-wide suppressions. The root Bun lock is canonical for all workspaces and
-Docker installs; legacy API/frontend lockfiles remain pending their standalone-tooling cleanup.
+Application sources and tests use `.ts` and `.tsx`. Previously unchecked modules that still
+need types carry an explicit `@ts-nocheck` directive. Frontend production and MCP keep their
+strict settings, frontend tests check fixtures separately, and the API retains its existing
+non-strict settings. Vite compiles the TypeScript service worker to the public `sw.js` URL.
+Standalone `.mjs` tooling continues to run directly in Node. The root Bun lock is canonical for
+all workspaces and Docker installs.

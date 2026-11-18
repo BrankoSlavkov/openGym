@@ -1,6 +1,6 @@
 // Settings → Workout → Forgotten workouts (lib/forgotten-workout.js), this device only.
 import { useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import {
   readForgottenPrefs,
   writeForgottenPrefs,
@@ -8,9 +8,9 @@ import {
   ASK_CHOICES,
   GRACE_CHOICES,
   gymReminderOn,
-} from '../lib/forgotten-workout.js'
+} from '../lib/forgotten-workout.ts'
 import { Row, Section, SelectRow, Switch } from './ui.tsx'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 
 export const askLabel = (m: number) => (m ? t('{0} min', m) : t('Off'))
 
@@ -19,7 +19,7 @@ export default function ForgottenRows({ mobile = true }: { mobile?: boolean }) {
   const set = (patch: Partial<ReturnType<typeof readForgottenPrefs>>) => {
     setP(writeForgottenPrefs(patch))
     // The native gym reminder keeps the switch and the words with its status: told again now.
-    import('../lib/gym-reminder.js').then((m) => m.pushGymStatus(useStore.getState().S, true)).catch(() => {})
+    import('../lib/gym-reminder.ts').then((m) => m.pushGymStatus(useStore.getState().S, true)).catch(() => {})
   }
   const gym = gymReminderOn()
   return (

@@ -9,7 +9,7 @@ import {
   durationMinOf,
   setWorkoutDuration,
 } from './workout-date.ts'
-import { backfillStart } from './backfill.js'
+import { backfillStart } from './backfill.ts'
 
 const set = (w: number) => ({ w, r: 5, done: true })
 const entry = (id: string, w: number) => ({ id, sets: [set(w)] })

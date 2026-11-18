@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 import stylex from '@stylexjs/unplugin/vite'
 import type { Plugin } from 'vite'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
+import { compileWorker, workerSource } from './scripts/compile-worker.ts'
 import { mobileViewport } from './src/lib/viewport-zoom.ts'
 import { webOnlyAlias } from './web-only/alias.ts'
 import { webOnlyTestConfig } from './web-only/test-config.ts'
@@ -68,7 +69,7 @@ const umami: Plugin = {
   },
 }
 
-// The service worker's cache is named after the build (public/sw.js carries a `__BUILD__`
+// The service worker's cache is named after the build (src/sw.ts carries a `__BUILD__`
 // placeholder): a deploy is then a new worker with its own cache, and the previous build's
 // shell and chunks are dropped on activate instead of piling up under one fixed name. The
 // stamp is a hash of the built index.html — it changes exactly when the bundle does.
@@ -80,19 +81,25 @@ let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy: string[] = []
 const swStamp: Plugin = {
   name: 'opengym-sw-stamp',
-  apply: 'build',
+  async configureServer(server) {
+    const source = await compileWorker()
+    server.middlewares.use('/sw.js', (_req, res) => {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8')
+      res.end(source)
+    })
+  },
   configResolved(config) {
     outDir = resolve(config.root, config.build.outDir)
   },
   generateBundle(_, bundle) {
     lazy = lazyAssets(bundle)
   },
-  closeBundle() {
+  async writeBundle() {
     const html = join(outDir, 'index.html'),
       sw = join(outDir, 'sw.js')
-    if (!existsSync(html) || !existsSync(sw)) return
+    if (!existsSync(html)) return
     const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
-    writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }))
+    writeFileSync(sw, await compileWorker(stampSw(workerSource(), { stamp, lazy })))
   },
 }
 
@@ -126,11 +133,8 @@ const pkgVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta
 const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUILD}` : pkgVersion
 
 export default defineConfig({
-  // __SEASON_CLOCK__: the seasonal QA date hook (src/lib/season-clock.js), only in a build made
-  // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
-    __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1'),
   },
   // lazyPlugins: `vp check`/`vp lint`/`vp fmt` read this config without running the plugins.
   plugins: lazyPlugins(() => [
@@ -169,9 +173,7 @@ export default defineConfig({
   // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./src/test-setup.js'], ...webOnlyTestConfig },
-  // Fork (FORK.md, migration phase 1): Oxfmt formats TypeScript only. The JavaScript is upstream's
-  // hand-set style; each file is formatted when it is converted to TypeScript, not all at once.
+  test: { setupFiles: ['./src/test-setup.ts'], ...webOnlyTestConfig },
   fmt: {
     ignorePatterns: ['dist/**', '**/*.{js,jsx,mjs,cjs,json,css,md,html}'],
     singleQuote: true,
@@ -179,19 +181,16 @@ export default defineConfig({
     printWidth: 120,
   },
   lint: {
-    // `vp check` type-checks with tsconfig.json (TypeScript Go via tsgolint): strict for .ts/.tsx,
-    // JavaScript is in the program but not checked.
     options: { typeAware: true, typeCheck: true },
     ignorePatterns: [
       'dist/**',
       'coverage/**',
-      'src/lib/exercises-data.js',
-      'src/lib/instr/**',
-      'src/lib/exercise-names/**',
-      'src/lib/exercise-desc/**',
+      'src/lib/exercises-data.ts',
+      'src/instr/**',
+      'src/exercise-names/**',
+      'src/exercise-desc/**',
     ],
-    // Type-aware rules hold the TypeScript to account; on the JavaScript (upstream's, not yet
-    // converted) they would only flag idioms it relies on, like an un-awaited act() in tests.
+    // Standalone JavaScript scripts keep their existing lint settings.
     overrides: [
       {
         files: ['**/*.{js,jsx,mjs,cjs}'],

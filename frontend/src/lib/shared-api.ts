@@ -13,7 +13,7 @@ import type {
   GetConfig200, ListSharedParams, PublishSharedBody, EditSharedBody, ReportSharedBody,
   AdminListSharedParams, AdminModerateSharedBody,
 } from '../generated/models/index.ts'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 async function changed<T>(request: Promise<T>): Promise<T> {
   const result = await request

@@ -19,7 +19,7 @@ type SwipeRowProps = HTMLAttributes<HTMLDivElement> & {
   copyIcon?: string
 }
 import { forwardRef, useEffect, useImperativeHandle } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import { useSwipeRow } from '../lib/use-swipe-row.ts'
 import Icon from './Icon.tsx'
 

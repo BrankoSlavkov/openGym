@@ -43,7 +43,7 @@ const copyFor = lang => COPY[lang] || COPY.en;
 // no SVG to render, so an unmapped key reaches the phone as its own name — "dumbbell Push
 // today". Keys are ASCII and emoji are not, so anything ASCII is looked up here (falling back
 // rather than printing a word), and anything else is already an emoji and passes through.
-// Mirrors frontend/src/lib/glyphs.js: GLYPHS is the full set the picker offers.
+// Mirrors frontend/src/lib/glyphs.ts: GLYPHS is the full set the picker offers.
 const DEFAULT_EMOJI = '🏋️';
 const GLYPH_EMOJI = {
   figureStrength: '🏋️', arm: '💪', abs: '💥', legs: '🦵', pullup: '🧗',
@@ -83,7 +83,7 @@ export function dayReminderPush(lang, routine) {
   };
 }
 
-// The missed-workout nudge (nudge.js). Its copy is translated in the frontend packs and generated
+// The missed-workout nudge (nudge.ts). Its copy is translated in the frontend packs and generated
 // into nudge-copy.js, so every language the app speaks has it — unlike the strings above, which
 // predate that and fall back to English. de-CH is de with ß written ss, as in the frontend
 // (lib/i18n-core.js DERIVED_LOCALES).

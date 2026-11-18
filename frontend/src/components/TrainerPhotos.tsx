@@ -2,12 +2,15 @@
 // fetches each file through GET /api/trainer/member/photo, which checks the photos grant every
 // time; the bytes live in an object URL for as long as the card is on screen and nowhere else.
 // In "See what Marco sees" the member looks at their own files, from this device first.
+import { componentStyles } from './TrainerPhotos.styles.ts'
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './TrainerPhotos.styles.ts'
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.js'
-import { fmtDate } from '../lib/format.js'
+import { t } from '../lib/i18n.ts'
+import { fmtDate } from '../lib/format.ts'
 import { photoBlob } from '../lib/trainer-api.ts'
 import { apiBlob } from '../lib/api.ts'
-import { mediaStore } from '../lib/media-store.js'
+import { mediaStore } from '../lib/media-store.ts'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
@@ -92,8 +95,8 @@ function Big({ p, memberId, onClose }: PhotoProps & { onClose: () => void }) {
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   return (
-    <figure className="tr-ph-big">
-      {url ? <img src={url} alt={t('Photo from {0}', fmtDate(p.d))} /> : <div className="tr-ph-wait" />}
+    <figure className={'tr-ph-big ' + stylex.props(componentStyles.trPhBig).className}>
+      {url ? <img src={url} alt={t('Photo from {0}', fmtDate(p.d))} /> : <div className={'tr-ph-wait ' + stylex.props(styles.trPhWait).className} />}
       <figcaption>
         <span>{fmtDate(p.d)}</span>
         <button className="tr-x" onClick={onClose} aria-label={t('Close')}>
@@ -119,12 +122,12 @@ export default function TrainerPhotos({
     <div className="tr-card">
       <div className="tr-card-t">
         {t('Progress photos')}
-        {photos && photos.count > 0 && <span className="tr-ph-n"> {photos.count}</span>}
+        {photos && photos.count > 0 && <span className={'tr-ph-n ' + stylex.props(styles.trPhN).className}> {photos.count}</span>}
       </div>
       {!items.length && <p className="tr-empty">{t('No progress photos yet.')}</p>}
       {open && <Big p={open} memberId={memberId} onClose={() => setOpen(null)} />}
       {items.length > 0 && (
-        <div className="tr-ph-grid">
+        <div className={'tr-ph-grid ' + stylex.props(styles.trPhGrid).className}>
           {items.slice(0, shown).map((p) => (
             <Thumb key={p.hash} p={p} memberId={memberId} onOpen={setOpen} />
           ))}

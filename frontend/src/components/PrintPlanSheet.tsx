@@ -9,10 +9,10 @@
 // mostly white. Loading them takes a moment; the button says so, and after a few seconds the plan
 // prints with whatever loaded (lib/print-pictures.js).
 import { useEffect, useRef, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
-import { printPlan } from '../lib/plan-share.js'
-import { readPrintPictures, writePrintPictures } from '../lib/print-pictures.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
+import { printPlan } from '../lib/plan-share.ts'
+import { readPrintPictures, writePrintPictures } from '../lib/print-pictures.ts'
 import { Button, Row, Switch } from './ui.tsx'
 
 export default function PrintPlanSheet({

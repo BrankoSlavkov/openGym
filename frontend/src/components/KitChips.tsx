@@ -1,7 +1,9 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './KitChips.styles.ts'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { t } from '../lib/i18n.js'
-import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.js'
+import { t } from '../lib/i18n.ts'
+import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.ts'
 import Icon from './Icon.tsx'
 
 /* Your own kit (lib/equipment.js, #323): chips for every piece in use, ticked when this profile has
@@ -55,7 +57,7 @@ export default function KitChips({
       )}
       {value.length < KIT_MAX && (
         <form
-          className="kit-add"
+          className={'kit-add ' + stylex.props(styles.kitAdd).className}
           onSubmit={(e) => {
             e.preventDefault()
             add()

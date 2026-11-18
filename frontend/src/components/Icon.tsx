@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { iconStyles } from './Icon.styles.ts'
 import { memo } from 'react'
 import type { ReactNode, SVGProps } from 'react'
 
@@ -118,9 +120,6 @@ const P: Record<string, ReactNode> = {
   grid: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6" /></>,
   folder: <path d="M3.6 7.4a2 2 0 0 1 2-2h3.1l2 2.4h6.7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2H5.6a2 2 0 0 1-2-2Z" />,
   globe: <><circle cx="12" cy="12" r="8.2" /><path d="M3.8 12h16.4M12 3.8c2.1 2.2 3.2 5.1 3.2 8.2s-1.1 6-3.2 8.2c-2.1-2.2-3.2-5.1-3.2-8.2s1.1-6 3.2-8.2Z" /></>,
-  // Seasonal themes (lib/seasonal.js): two halves of a pumpkin and its stem.
-  pumpkin: <><path d="M12 7.4c-1.6-1.2-4.9-1.4-6.8.6-2.4 2.6-2.4 8.4 0 11 1.9 2 5.2 1.8 6.8.6 1.6 1.2 4.9 1.4 6.8-.6 2.4-2.6 2.4-8.4 0-11-1.9-2-5.2-1.8-6.8-.6Z" /><path d="M12 7.4c-1.4 2.2-1.4 10 0 12.2M12 7.4c.1-1.6.6-2.9 1.8-3.8" /></>,
-  // ... and a present with its bow, for Christmas.
   gift: <><rect x="4.4" y="9.6" width="15.2" height="10.4" rx="1.8" /><path d="M3.8 9.6h16.4M12 9.6V20M12 9.6C10.9 6.8 7.6 5.4 6.8 7.3c-.6 1.6 1.9 2.3 5.2 2.3Zm0 0c1.1-2.8 4.4-4.2 5.2-2.3.6 1.6-1.9 2.3-5.2 2.3Z" /></>,
   moon: <path d="M19.4 14.2A7.8 7.8 0 0 1 9.8 4.6a8.2 8.2 0 1 0 9.6 9.6Z" />,
   sun: <><circle cx="12" cy="12" r="4.4" /><path d="M12 3.6v2M12 18.4v2M20.4 12h-2M5.6 12h-2M17.94 6.06l-1.42 1.42M7.48 16.52l-1.42 1.42M17.94 17.94l-1.42-1.42M7.48 7.48 6.06 6.06" /></>,
@@ -216,11 +215,8 @@ const P: Record<string, ReactNode> = {
   webhook: <><circle cx="12" cy="6.4" r="2.6" /><circle cx="6.2" cy="16.8" r="2.6" /><circle cx="17.8" cy="16.8" r="2.6" /><path d="M10.7 8.7 7.5 14.5M13.3 8.7l3.2 5.8M8.8 16.8h6.4" /></>,
   ring: <><circle cx="12" cy="13.8" r="6.4" /><path d="m9.7 5.4 2.3-1.8 2.3 1.8-2.3 1.8Z" /></>,
   chat: <path d="M5.6 4.8h12.8a2.2 2.2 0 0 1 2.2 2.2v8a2.2 2.2 0 0 1-2.2 2.2H11l-4.4 3.4v-3.4h-1a2.2 2.2 0 0 1-2.2-2.2V7a2.2 2.2 0 0 1 2.2-2.2Z" />,
-  // The seasonal set (v1.4.5): the advent calendar's tree, and its little joke of the day.
   tree: <path d="M12 3.4 7.6 9.4h2.3l-3.5 4.8h2.7L5.6 19h12.8l-3.5-4.8h2.7l-3.5-4.8h2.3ZM12 19v2" />,
   smile: <><circle cx="12" cy="12" r="8.2" /><path d="M8.7 14a3.9 3.9 0 0 0 6.6 0M9.4 9.7v.4M14.6 9.7v.4" /></>,
-  // The advent calendar's present (door 24): the streak flame in a Santa hat.
-  flameHat: <><g transform="matrix(.82 0 0 .82 2.16 3.78)"><path vectorEffect="non-scaling-stroke" d="M12 20.4c3.2 0 5.4-2.1 5.4-5.1 0-3.9-3.4-5.6-2.6-9.8-2.5.8-4 2.9-4 5.1 0 1-.5 1.6-1.2 1.6-.8 0-1.2-.7-1.2-1.8-1.1 1.2-1.8 2.9-1.8 4.9 0 3 2.2 5.1 5.4 5.1Z" /></g><path d="M10.6 8.8C11.4 5 13.3 3 15.8 2.9c1.4 0 2.5.6 3.2 1.6l-1.6.8c.3.8.4 1.5.3 2.3" /><path d="M9.6 9.3l8.4-1.6" /><circle cx="19.9" cy="5.3" r="1.1" /></>,
 }
 
 export const ICON_NAMES = Object.keys(P)
@@ -237,7 +233,7 @@ function Icon({ name, size, className = '', style, ...rest }: IconProps) {
   const s = size ? { width: size, height: size } : null
   return (
     <svg
-      className={'icn ' + className}
+      className={'icn ' + stylex.props(iconStyles.svg).className + ' ' + className}
       data-icon={name}
       viewBox="0 0 24 24"
       aria-hidden="true"

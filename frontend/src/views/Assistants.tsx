@@ -10,12 +10,12 @@ import type { NavigateFn } from '../router/hooks.tsx'
 import type { ConnectorToken } from '../lib/assistants.ts'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { MOBILE } from '../lib/mobile.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { MOBILE } from '../lib/mobile.ts'
 import { copyText } from '../lib/clipboard.ts'
-import { fmtAgo } from '../lib/format.js'
+import { fmtAgo } from '../lib/format.ts'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
 import {
   ASSISTANTS,
@@ -26,7 +26,7 @@ import {
   SELF_HOSTING_DOCS,
   MCP_REMOTE_DOCS,
 } from '../lib/assistants.ts'
-import { confirmSheet } from '../sheets.jsx'
+import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
 import * as stylex from '@stylexjs/stylex'

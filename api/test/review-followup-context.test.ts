@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
 
 tempData();
-const { build, CONVERSATION_CHARS, CONVERSATION_LINES } = await import('../coach/core/payload.js');
+const { build, CONVERSATION_CHARS, CONVERSATION_LINES } = await import('../coach/core/payload.ts');
 const { buildPromptParts } = await import('../coach/core/prompt.ts');
 
 test('a review follow-up keeps the suggested replacement after a long training summary', () => {

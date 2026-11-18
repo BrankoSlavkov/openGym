@@ -1,7 +1,7 @@
 // The notices of lib/trainer-notices.ts in the app's language. Written out as t() literals so the
 // string checks see them (check-source-strings.mjs only finds literals); trainer-notices.test.ts
 // keeps both lists the same words.
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 export function noticeText(kind: string | null | undefined, names: readonly string[] = []) {
   const [a = '', b = ''] = names

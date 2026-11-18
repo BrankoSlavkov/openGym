@@ -30,7 +30,7 @@ const num = (v: unknown): number => {
 const on = (levels: Levels, cat: string): boolean => !!levels?.[cat] && levels[cat] !== 'off';
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
 
-// Calendar maths on ISO dates at UTC noon, like nudge.js: no zone or DST edge moves a day.
+// Calendar maths on ISO dates at UTC noon, like nudge.ts: no zone or DST edge moves a day.
 const ms = (iso: string) => Date.parse(iso + 'T12:00:00Z');
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const addDays = (d: string, n: number) => iso(ms(d) + n * DAY);

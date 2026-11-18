@@ -2,12 +2,12 @@ type BodyweightState = { bodyweight: { d: string; w: number }[]; unit: string }
 type BodyweightPoint = { d: string; t: number }
 // Fork-only: the Home body-weight card's summary (latest weigh-in, change since the one before,
 // its date, and the N-day average), so Stats → Body shows the same numbers as Home.
-// Kept in its own file so Home.jsx and Stats.jsx stay close to upstream.
-import { t } from '../lib/i18n.js'
-import { fmtNum, fmtDate } from '../lib/format.js'
-import { lastBW } from '../lib/history.js'
-import { recentAverage, rollingAverage } from '../lib/bodyweight.js'
-import { bwDeltaColor } from '../sheets.jsx'
+// Kept in its own file so Home.tsx and Stats.tsx stay close to upstream.
+import { t } from '../lib/i18n.ts'
+import { fmtNum, fmtDate } from '../lib/format.ts'
+import { lastBW } from '../lib/history.ts'
+import { recentAverage, rollingAverage } from '../lib/bodyweight.ts'
+import { bwDeltaColor } from '../sheets.tsx'
 import Icon from './Icon.tsx'
 
 /** Latest weigh-in, its change, its date and the recent average, as on the Home card. */

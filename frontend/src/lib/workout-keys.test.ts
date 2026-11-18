@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { nextOpenSet, workoutKeyAction } from './workout-keys.ts'
-import { makeSideSet } from './workout-model.js'
+import { makeSideSet } from './workout-model.ts'
 
 import type { WorkoutKeyEvent } from './workout-keys.ts'
 

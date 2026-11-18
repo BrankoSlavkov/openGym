@@ -9,7 +9,7 @@ import {
 } from '../generated/api.ts'
 import type { GetConfig200, SharingConnectBody, SharingUpdateBody } from '../generated/models/index.ts'
 import type { ApiError } from './api.ts'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 import { CATEGORIES, LEVELS, rank } from './sharing-scopes.ts'
 
 async function changed<T>(request: Promise<T>): Promise<T> {

@@ -1,4 +1,4 @@
-// Fork: the admin dashboard's styles (was admin.css), shared by Admin.jsx, AdminCoach.jsx,
+// Fork: the admin dashboard's styles (was admin.css), shared by Admin.tsx, AdminCoach.tsx,
 // AdminCommunity.tsx and components/AdminOidc.jsx. Operator-facing, English-only, on the app's
 // tokens. The page is looked at maybe twice a year, so every card says what it is for in a
 // sentence and every state is a word, not a colour to decode. Safari before 16.2 has no
@@ -302,7 +302,7 @@ export const styles = stylex.create({
     transition: 'width var(--med) var(--ease)',
   },
 
-  // The setup token's risk and the cheap-key tips (AdminCoach.jsx, sub-connect-146).
+  // The setup token's risk and the cheap-key tips (AdminCoach.tsx, sub-connect-146).
   risk: {
     display: 'flex',
     gap: 8,

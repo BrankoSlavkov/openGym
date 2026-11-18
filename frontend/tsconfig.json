@@ -26,6 +26,6 @@
   ],
   "exclude": [
     "src/**/*.test.*",
-    "src/test-setup.js"
+    "src/test-setup.ts"
   ]
 }

@@ -19,7 +19,7 @@ export function adoptLegacyEntry(win: Window = window) {
   }
 }
 
-/** The app's router, reading the address as it is now (App.jsx creates it once, on mount). */
+/** The app's router, reading the address as it is now (App.tsx creates it once, on mount). */
 export function createHashAppRouter(): AppRouter {
   adoptLegacyEntry()
   return createAppRouter(createHashHistory())

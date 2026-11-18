@@ -2,7 +2,7 @@
  *
  * Its own tiny module so a screen that only needs to *say* what would leave — the mobile setup
  * screen, before anything AI-related has been loaded — can import five strings without pulling
- * the payload builder and the exercise catalogue behind it. payload.js re-exports it, and
+ * the payload builder and the exercise catalogue behind it. payload.ts re-exports it, and
  * builds from it, so the screen cannot drift from the payload. */
 export const DATA_CATEGORIES = Object.freeze([
   'plan',        // routines, exercises, sets/reps, schedule, progression settings

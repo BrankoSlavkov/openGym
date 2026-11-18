@@ -8,7 +8,7 @@
 // The pure half of the screen: the three assistants with their steps and plans, which of the
 // profile's tokens are connectors, and whether this server can be reached from the internet at all.
 import type { ApiToken } from '../generated/models/index.ts'
-import { t } from './i18n.js'
+import { t } from './i18n.ts'
 
 export const SELF_HOSTING_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/SELF_HOSTING.md'
 export const MCP_REMOTE_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md'

@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './NewExDefaultsSheet.styles.ts'
 import type { AppState } from '../lib/domain-types.ts'
 
 type NewExDefaults = { sets: number; reps: number; sec: number }
@@ -5,11 +7,11 @@ type NewExDefaults = { sets: number; reps: number; sec: number }
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
-import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
+import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
 import { Stepper, Button } from './ui.tsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun } from '../lib/bidi.ts'
 
 /** "3 × 10 · 3 × 0:45", as the settings row shows it. */
 export const newExLine = (S: AppState) => {
@@ -35,7 +37,7 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
       <p className="intg-lead">
         {t('What an exercise gets when you add it to a routine or a workout. You can still change each one after.')}
       </p>
-      <div className="nexd">
+      <div className={'nexd ' + stylex.props(styles.nexd).className}>
         <Stepper
           label={t('Sets')}
           ariaLabel={t('Sets')}

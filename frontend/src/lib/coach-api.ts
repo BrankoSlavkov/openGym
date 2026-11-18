@@ -43,14 +43,14 @@ interface LocalEvent {
   reading?: string
 }
 
-import { DEMO } from './demo.js'
-import { MOBILE } from './mobile.js'
-import { t, tn, getLang } from './i18n.js'
-import { useStore } from '../store/useStore.js'
-import { todayForCoach } from './coach-context.js'
+import { DEMO } from './demo.ts'
+import { MOBILE } from './mobile.ts'
+import { t, tn, getLang } from './i18n.ts'
+import { useStore } from '../store/useStore.ts'
+import { todayForCoach } from './coach-context.ts'
 import { shareOf } from '../../../api/coach/core/categories.ts'
 import type { CoachSharingState } from '../../../api/coach/core/categories.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 const POLL_MS = 3000 // a job is running: often enough to feel live
 const IDLE_MS = 60000 // a Coach screen is open but nothing is running
@@ -59,8 +59,8 @@ const IDLE_MS = 60000 // a Coach screen is open but nothing is running
 // from its own seeded profile (lib/coach-demo.js). Everything downstream — validation,
 // staleness, apply, revert, the log — runs unchanged; only the provider is faked. The module
 // is imported dynamically so none of it lands in a self-hosted bundle.
-let demoMod: typeof import('./coach-demo.js') | null = null
-const demo = async () => (demoMod = demoMod || (await import('./coach-demo.js')))
+let demoMod: typeof import('./coach-demo.ts') | null = null
+const demo = async () => (demoMod = demoMod || (await import('./coach-demo.ts')))
 const S = () => useStore.getState().S
 // Each request says which language the app is in: a profile that never picked one has no stored
 // `lang` worth trusting — it is worked out per device (#303, lib/default-lang.ts) — and the
@@ -70,11 +70,11 @@ const S = () => useStore.getState().S
 // (lib/coach-local.js — the same core the server runs, imported lazily so the catalogue and the
 // validator only ever load on a phone that chose this). A paired phone takes the api() branch
 // like the web app does; nothing on the web or demo builds reaches this.
-let localMod: typeof import('./coach-local.js') | null = null
+let localMod: typeof import('./coach-local.ts') | null = null
 const LOCAL = () => MOBILE && useStore.getState().coachLocal?.mode === 'byok'
 const local = async () => {
   if (!localMod) {
-    localMod = await import('./coach-local.js')
+    localMod = await import('./coach-local.ts')
     // There is no admin card on a phone: the user is the operator, so failures go to them.
     localMod.setNotifier((ev: LocalEvent) => {
       const toast = useUI.getState().toast
@@ -117,10 +117,10 @@ export const coachVia = () => (DEMO ? 'demo' : LOCAL() ? 'device' : 'server')
 export const isDeclined = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'declined'
 export async function ensureAiConsent() {
   if (DEMO) return true
-  const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.js')
+  const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.ts')
   const target = consentTarget(await disclosure(), coachVia())
   if (!target || target.local || (await hasAiConsent(target))) return true
-  const { askAiConsent } = await import('../components/CoachConsentSheet.jsx')
+  const { askAiConsent } = await import('../components/CoachConsentSheet.tsx')
   if (await askAiConsent(target)) {
     await allowAi(target)
     return true
@@ -145,7 +145,7 @@ export const coachStatus = async (): Promise<CoachLiveStatus> =>
 async function vitalsForCoach(st: AppState & CoachSharingState) {
   if (!MOBILE || !shareOf(st).health) return null
   try {
-    const [{ loadHealth }, { vitalsSummary }] = await Promise.all([import('./health-sync.js'), import('./vitals.js')])
+    const [{ loadHealth }, { vitalsSummary }] = await Promise.all([import('./health-sync.ts'), import('./vitals.ts')])
     const h = await loadHealth()
     return h?.vitals ? vitalsSummary(h.vitals) : null
   } catch {
@@ -186,7 +186,7 @@ export const requestDebrief = (...a: Parameters<typeof _requestDebrief>) => aske
 // offer one to import. Lazy: the library carries the exercise catalogue.
 async function routinesForCoach(st: AppState, text: string) {
   try {
-    return await (await import('./routine-library.js')).routineHits(st, text)
+    return await (await import('./routine-library.ts')).routineHits(st, text)
   } catch {
     return []
   }
@@ -218,7 +218,7 @@ const _requestAdapt = async ({ entry, reason, text }: Pick<PostCoachAdaptBody, '
     ? (await demo()).demoAdapt(st, body)
     : LOCAL()
       ? (await local()).localAdapt(st, body)
-      : postCoachAdapt({ ...body, lang: getLang() })
+      : postCoachAdapt({ ...body, activeId: body.activeId ?? undefined, lang: getLang() })
 }
 export const requestAdapt = (...a: Parameters<typeof _requestAdapt>) => asked(_requestAdapt)(...a).then(track)
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
@@ -227,7 +227,7 @@ export const requestAdapt = (...a: Parameters<typeof _requestAdapt>) => asked(_r
 // withdrawn since (Coach menu, AI data sharing) means no run, not a dialog out of nowhere.
 export async function scheduledReview() {
   if (DEMO || !LOCAL()) return null
-  const { consentTarget, hasAiConsent } = await import('./coach-consent.js')
+  const { consentTarget, hasAiConsent } = await import('./coach-consent.ts')
   const target = consentTarget(await disclosure(), 'device')
   if (target && !target.local && !(await hasAiConsent(target))) return null
   return (await local()).localScheduled(S())
@@ -265,7 +265,7 @@ async function announceProposal(pending?: CoachProposal | null) {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
-    const { withoutAlarmPrompt } = await import('./exact-alarm.js')
+    const { withoutAlarmPrompt } = await import('./exact-alarm.ts')
     await LocalNotifications.schedule({
       notifications: await withoutAlarmPrompt(LocalNotifications, [
         { id: PROPOSAL_NOTIFICATION_ID, title: t('Coach'), body, schedule: { at: new Date(Date.now() + 1000) } },

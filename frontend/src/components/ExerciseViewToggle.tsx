@@ -1,10 +1,10 @@
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 
 // The button beside the search field that switches the exercise lists (Library, picker, muscle
 // explorer) between rows and picture cards. Not in the header: on a phone the Library header
-// already leaves its title little room next to "By muscle" (Library.test.jsx), while the search
+// already leaves its title little room next to "By muscle" (Library.test.tsx), while the search
 // row is full-width everywhere a list is, and sits right above the list it changes.
 export default function ExerciseViewToggle() {
   const cards = useStore((s) => s.S.exerciseView === 'cards')

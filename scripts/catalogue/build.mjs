@@ -8,7 +8,7 @@
 // catalogue/i18n/<lang>.json      { "<id>": { name, description, instructions } } per language
 //
 // Generated, never edited by hand:
-//   frontend/src/lib/exercises-data.js        EXDB: the list the app indexes and searches
+//   frontend/src/lib/exercises-data.ts        EXDB: the list the app indexes and searches
 //   frontend/src/lib/exercise-muscle-map.json muscle-map corrections (catalogue "muscleMap")
 //   frontend/src/instr/<lang>.js              instruction steps, loaded with the language
 //   frontend/src/exercise-names/<lang>.js     translated names, loaded with the language
@@ -62,7 +62,7 @@ const alias = Object.fromEntries(exercises.filter(e => e.variantOf).map(e => [e.
 // string about a third faster than the same data as code (V8: ~300 -> ~190 ms for EXDB on pve),
 // and EXDB is parsed on every start of the app.
 const jsonLiteral = v => "JSON.parse('" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "')"
-files['frontend/src/lib/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
+files['frontend/src/lib/exercises-data.ts'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
   'export const EXALIAS=' + jsonLiteral(alias) + '\n'
 
 const muscleMap = {}
@@ -80,8 +80,8 @@ files['frontend/src/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, n
 
 const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
-files['frontend/src/instr/en.js'] = pack(byId(e => e.instructions))
-files['frontend/src/exercise-desc/en.js'] = pack(byId(e => e.description))
+files['frontend/src/instr/en.ts'] = pack(byId(e => e.instructions))
+files['frontend/src/exercise-desc/en.ts'] = pack(byId(e => e.description))
 for (const [lang, rowsOf] of Object.entries(i18n)) {
   const pick = key => Object.fromEntries(Object.entries(rowsOf).filter(([, r]) => r[key] && (!Array.isArray(r[key]) || r[key].length)).map(([id, r]) => [id, r[key]]))
   const instr = pick('instructions'), names = pick('name'), desc = pick('description')
@@ -93,7 +93,7 @@ for (const [lang, rowsOf] of Object.entries(i18n)) {
 // Which languages have instruction and name packs, for i18n-core (a pack may be partial: anything
 // it lacks falls back to English one exercise at a time).
 const packLangs = dir => ['en', ...Object.keys(files).filter(f => f.startsWith(`frontend/src/${dir}/`)).map(f => f.slice(`frontend/src/${dir}/`.length, -3)).filter(l => l !== 'en').sort()]
-files['frontend/src/lib/catalogue-langs.js'] = header +
+files['frontend/src/lib/catalogue-langs.ts'] = header +
   `export const INSTR_LANGS = ${JSON.stringify(packLangs('instr'))}\n` +
   `export const EXERCISE_NAME_LANGS = ${JSON.stringify(packLangs('exercise-names').filter(l => l !== 'en'))}\n`
 

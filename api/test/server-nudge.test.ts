@@ -2,7 +2,7 @@
    REMINDER_TICK_MS shortened). The nudge is owed from 20:00 to 21:30 on the user's clock, so
    instead of faking the time each test picks the zone where it is 20:xx right now — which also
    makes every test a timezone test: the server's own clock is never 20:xx by assumption.
-   nudge.test.js covers the rules themselves (back-off, coach week, copy). */
+   nudge.test.ts covers the rules themselves (back-off, coach week, copy). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

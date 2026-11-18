@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './CardHead.styles.ts'
 import type { AriaAttributes, HTMLAttributes, MouseEventHandler, ReactNode } from 'react'
 
 type CardHeadProps = {
@@ -55,7 +57,7 @@ export default function CardHead({
   const hasEyebrow = eyebrow != null && eyebrow !== false,
     hasSub = sub != null && sub !== false
   const lead = glyph ? (
-    <span className="card-head-g" aria-hidden="true">
+    <span className={'card-head-g ' + stylex.props(styles.cardHeadG).className} aria-hidden="true">
       {glyph}
     </span>
   ) : icon ? (
@@ -64,17 +66,17 @@ export default function CardHead({
     </span>
   ) : null
   const text = (
-    <span className="card-head-t">
+    <span className={'card-head-t ' + stylex.props(styles.cardHeadT).className}>
       {hasEyebrow && (
         <span className="lbl2" id={id + 'e'}>
           {eyebrow}
         </span>
       )}
-      <span className="card-head-title" id={id + 't'} {...titleProps}>
+      <span className={'card-head-title ' + stylex.props(styles.cardHeadTitle).className} id={id + 't'} {...titleProps}>
         {title}
       </span>
       {hasSub && (
-        <span className="card-head-sub" id={id + 's'}>
+        <span className={'card-head-sub ' + stylex.props(styles.cardHeadSub).className} id={id + 's'}>
           {sub}
         </span>
       )}

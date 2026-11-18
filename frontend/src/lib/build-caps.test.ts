@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { setOfflineBuild, offlineBuild, networkBuilt, subscribeBuildCaps, OFFLINE_OFF_CARDS } from './build-caps.ts'
 import { isOn, moduleBuilt, presetOf, applyPreset } from './modules.ts'
 import { youtubeId, youtubeSearchUrl, youtubeLinks } from './youtube.ts'
-import { directory } from './integrations.js'
-import { coachAvailable } from './coach.js'
+import { directory } from './integrations.ts'
+import { coachAvailable } from './coach.ts'
 import { findPlaces, addressAt } from '../../web-only/gym/gym-places.ts'
 
 afterEach(() => setOfflineBuild(false))

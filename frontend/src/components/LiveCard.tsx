@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { glanceOf } from '../lib/live-glance.js'
-import { buildLiveActivity } from '../lib/live-activity.js'
-import { liveHeartRate, onLiveHeartRate } from '../lib/phone-workout.js'
-import { GlanceStrip, stripContent } from './LiveGlance.jsx'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { glanceOf } from '../lib/live-glance.ts'
+import { buildLiveActivity } from '../lib/live-activity.ts'
+import { liveHeartRate, onLiveHeartRate } from '../lib/phone-workout.ts'
+import { GlanceStrip, stripContent } from './LiveGlance.tsx'
 
-export { hideBroken } from './LiveGlance.jsx'
+export { hideBroken } from './LiveGlance.tsx'
 
 // The live widget's strip on the workout screen (Settings > Workout > Live widget > "Show a strip
 // in the workout", off by default). The screen already shows the exercise, its sets, the clock and

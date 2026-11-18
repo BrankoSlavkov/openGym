@@ -15,7 +15,7 @@ interface LibraryState {
   equipFilterOn?: boolean;
   equipProfiles?: readonly (EquipmentProfile | null | undefined)[] | null;
   activeEquipId?: unknown;
-  dumbbells?: { none?: { on?: unknown } | null } | null;
+  dumbbells?: { none?: { on?: unknown; _ts?: number } | null } | null;
   bench?: unknown;
 }
 interface LibraryOptions { keep?: readonly string[]; max?: number; focus?: unknown; fresh?: number }
@@ -217,7 +217,7 @@ function laneOrder(entries: CatalogueExercise[], muscles: ReadonlySet<string>) {
 export function librarySlice(S: LibraryState, equipment: Equipment, { keep = [], max = MAX_LIBRARY, focus = [], fresh = 0 }: LibraryOptions = {}) {
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
   // A custom exercise's name and body part are whatever the person typed, and its id is
-  // whatever the client wrote; all three ride into every prompt. Cut to the bounds payload.js
+  // whatever the client wrote; all three ride into every prompt. Cut to the bounds payload.ts
   // gives every other name (NAME_MAX, 80) and id (ID_MAX, 64); a non-string reads as absent.
   const cut = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined);
   const customs: CompactExercise[] = customExercises(S)

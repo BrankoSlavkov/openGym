@@ -1,4 +1,4 @@
-/* The monthly challenges (frontend/src/lib/challenges.js) on PUT /api/data: a badge earned on one
+/* The monthly challenges (frontend/src/lib/challenges.ts) on PUT /api/data: a badge earned on one
    device is never lost to a push of a copy from before it, whoever writes, and whatever a device
    sends is cleaned to the last 24 months. A reset starts over. */
 import { test } from 'node:test';

@@ -5,7 +5,7 @@ import { defineTool } from "./tool-definition.ts";
    (api-client.js), as if it had been logged on the phone: every device shows it within the
    half minute they poll the revision.
 
-   The language is the LLM's job and the arithmetic is the lib's (frontend/src/lib/log-workout.js):
+   The language is the LLM's job and the arithmetic is the lib's (frontend/src/lib/log-workout.ts):
    the client turns what was said into exercises and sets, and this builds, checks and files them.
    What the lib will not guess at — a name the library spells twice, an exercise the user has not
    made yet — comes back as `problems` with candidates, for the LLM to put to the user. */
@@ -20,9 +20,9 @@ import {
   findDuplicate,
   BODY_PARTS,
   LOG_LIMITS,
-} from "../../frontend/src/lib/log-workout.js";
+} from "../../frontend/src/lib/log-workout.ts";
 import { friendlyDuration } from "./labels.ts";
-import { toSpeed, speedUnitOf, KMH_PER_MPH } from "../../frontend/src/lib/speed.js";
+import { toSpeed, speedUnitOf, KMH_PER_MPH } from "../../frontend/src/lib/speed.ts";
 
 const localIso = (d: Date) =>
   d.getFullYear() +

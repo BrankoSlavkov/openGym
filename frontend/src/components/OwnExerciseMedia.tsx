@@ -1,19 +1,19 @@
 import type { ChangeEvent } from 'react'
 import type { AppState } from '../lib/domain-types.ts'
 import { useRef } from 'react'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { exMediaOf, setExMedia, clearExMedia, setExMediaShow, serverTakesExMedia } from '../lib/ex-media.js'
-import { isCustomEx } from '../lib/exercises.js'
-import { useMediaPicker } from './CustomMediaField.jsx'
-import { CustomThumb } from './CustomMedia.jsx'
+import { exMediaOf, setExMedia, clearExMedia, setExMediaShow, serverTakesExMedia } from '../lib/ex-media.ts'
+import { isCustomEx } from '../lib/exercises.ts'
+import { useMediaPicker } from './CustomMediaField.tsx'
+import { CustomThumb } from './CustomMedia.tsx'
 import { Row, Segmented, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 // "Your photo or video" on a built-in exercise's page (#259, #534, lib/ex-media.js): film how you
 // do it on your machine and it shows instead of the stock animation, or beside it, one tap apart.
-// The same picker and store as a custom exercise's media (CustomMediaField.jsx useMediaPicker), so
+// The same picker and store as a custom exercise's media (CustomMediaField.tsx useMediaPicker), so
 // the file is shrunk, scrubbed and synced to your own folder the same way. Never shared.
 export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: boolean; custom?: boolean } }) {
   // The raw entry, then read: a selector that builds a new object every time would re-render forever.

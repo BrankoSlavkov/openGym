@@ -2,12 +2,14 @@
 // it started (lib/net-log.js). A phone kept on its own should read "0 requests this session", and
 // anyone can check that here instead of taking our word for it. openGym Offline adds why it can
 // only ever be 0: Android does not give it the internet permission.
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './NetworkLog.styles.ts'
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
-import { t, tn, dateLocale } from '../lib/i18n.js'
-import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.js'
-import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { useStore } from '../store/useStore.js'
+import { t, tn, dateLocale } from '../lib/i18n.ts'
+import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.ts'
+import { useOfflineBuild } from '../lib/use-offline-build.ts'
+import { useStore } from '../store/useStore.ts'
 import { Section, Row } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
 
@@ -67,17 +69,17 @@ export default function NetworkLogPage() {
     : paired && server ? t('Mostly your own server, {0}, when there was something to sync.', hostOf(server))
       : t('Everything this app asked the internet for, newest first. The address only, never what was in it.')
   return <>
-    <div className="netlog-hero" role="status" aria-live="polite">
-      <span className="netlog-ico"><Icon name="shield" /></span>
-      <div className="netlog-n">{tn('{0} request this session', '{0} requests this session', log.total)}</div>
-      <p className="netlog-lead">{lead}</p>
+    <div className={'netlog-hero ' + stylex.props(styles.netlogHero).className} role="status" aria-live="polite">
+      <span className={'netlog-ico ' + stylex.props(styles.netlogIco).className}><Icon name="shield" /></span>
+      <div className={'netlog-n ' + stylex.props(styles.netlogN).className}>{tn('{0} request this session', '{0} requests this session', log.total)}</div>
+      <p className={'netlog-lead ' + stylex.props(styles.netlogLead).className}>{lead}</p>
     </div>
     {hosts.length > 0 && <Section title={t('Who')}>
       {hosts.map(h => <Row key={h.host} icon="globe" iconTint="var(--blue)" title={<span translate="no">{h.host}</span>}
         subtitle={t('Last at {0}', clock(h.last))} value={String(h.count)} />)}
     </Section>}
     {recent.length > 0 && <Section title={t('Latest')} footer={log.total > log.entries.length ? t('Showing the last {0}. The count above has them all.', log.entries.length) : null}>
-      {recent.map((e, i) => <Row key={log.total - i} className="netlog-row" title={<span className="netlog-url" translate="no">{e.method} {e.host}{e.path}</span>}
+      {recent.map((e, i) => <Row key={log.total - i} className="netlog-row" title={<span className={'netlog-url ' + stylex.props(styles.netlogUrl).className} translate="no">{e.method} {e.host}{e.path}</span>}
         subtitle={clock(e.at) + ' · ' + viaLabel(e.via)} />)}
     </Section>}
     <p className="sect-f">{since ? t('Counting since {0}, when the app started. Closing the app resets it; the log never leaves the phone.', since) : t('Closing the app resets the count; the log never leaves the phone.')}</p>

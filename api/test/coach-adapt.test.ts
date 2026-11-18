@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { tempData } from './helpers.ts';
 
 tempData();
-const payloadLib = await import('../coach/core/payload.js');
+const payloadLib = await import('../coach/core/payload.ts');
 const { runPipeline } = await import('../coach/core/pipeline.ts');
-const { validateAdapt, validateReview } = await import('../coach/core/validate.js');
+const { validateAdapt, validateReview } = await import('../coach/core/validate.ts');
 const { SCHEMAS } = await import('../coach/core/schemas.ts');
 const { muscleLoad, gymOf, challengesOf } = await import('../coach/core/context.ts');
 const { strictSchema } = await import('../coach/core/adapters/openai.ts');

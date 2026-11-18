@@ -2,13 +2,13 @@
 // 5 Nov"), and tips other people on your server wrote about this exercise, each one a tap from
 // your own note. Nothing at all without a library on the server or with the Community module off.
 import { useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { fmtDate, isoOf } from '../lib/format.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { fmtDate, isoOf } from '../lib/format.ts'
 import { isOn } from '../lib/modules.ts'
 import { libraryOn, listShared, importShared, sharedError } from '../lib/shared-api.ts'
-import { originOf, originLine, applyImport, bylineOf } from '../lib/shared-items.js'
+import { originOf, originLine, applyImport, bylineOf } from '../lib/shared-items.ts'
 import type { SharedItem } from '../generated/models/sharedItem.ts'
 import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'

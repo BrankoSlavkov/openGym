@@ -12,7 +12,7 @@
 // (`router.navigate({ to: '/plan/r/$id', params: { id } })`, via useRouter()).
 //
 // Only navigations made here, and the browser's back and forward, move the app. A raw
-// history.pushState / replaceState (a sheet's own entry in Modals.jsx, Stats writing ?section=)
+// history.pushState / replaceState (a sheet's own entry in Modals.tsx, Stats writing ?section=)
 // does not, exactly as with react-router: TanStack's history still records it, so the entry
 // numbers (`__TSR_index`) stay right, but the page does not re-render for it.
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
@@ -79,7 +79,7 @@ export function createLocationStore(history: RouterHistory) {
       if (opts?.replace) history.replace(to, state as any)
       else history.push(to, state as any)
       // TanStack writes to window.history in a microtask; the app reads location.href right after
-      // a navigation (Modals.jsx: did the page move on under this sheet?), as it could with
+      // a navigation (Modals.tsx: did the page move on under this sheet?), as it could with
       // react-router, so the entry is written now.
       history.flush()
     } finally {
@@ -140,7 +140,7 @@ export const useNavigationType = (): NavigationType => useSnapshot().navType
 export const useNavigate = (): NavigateFn => useAppRouter().store.navigate
 export const useAppRouterInstance = (): AppRouter => useAppRouter().router
 
-/** The page App.jsx is drawing, when it is not the address bar's (the edge swipe's preview). */
+/** The page App.tsx is drawing, when it is not the address bar's (the edge swipe's preview). */
 const PageContext = createContext<{ pathname: string; params: Record<string, string> } | null>(null)
 
 export function PageProvider({

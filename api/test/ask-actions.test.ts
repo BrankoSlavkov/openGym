@@ -2,9 +2,9 @@
  * plan-shaped ones turned into the proposal they are, through the plan and review validators. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateAsk } from '../coach/core/validate.js';
+import { validateAsk } from '../coach/core/validate.ts';
 import { attemptOnce } from '../coach/core/pipeline.ts';
-import { build } from '../coach/core/payload.js';
+import { build } from '../coach/core/payload.ts';
 import { builtinIndex, compactEntry } from '../coach/core/routine-library.ts';
 
 const plan = { routines: [{ id: 'r1', name: 'Legs', ex: [{ id: '0043', sets: 3, reps: 8 }, { id: '0085', sets: 3, reps: 8 }] }], week: { 1: 'r1' } };

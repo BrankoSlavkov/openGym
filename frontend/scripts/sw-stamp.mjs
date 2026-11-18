@@ -1,4 +1,4 @@
-// What vite.config.js writes into the built public/sw.js. Kept here so the worker's tests can
+// What vite.config.ts writes into the built sw.js. Kept here so the worker's tests can
 // stamp a copy exactly the way a build does.
 
 // Language, instruction and exercise-name packs: a few hundred kB each, seventeen of them, and
@@ -8,10 +8,10 @@
 // photo after an update, added at the gym, failed.
 const PACK = /[\\/]src[\\/](?:locales|instr|exercise-names)[\\/]/
 // …except the English steps: every language falls back to them, they are no longer in the main
-// bundle (i18n.js loads them on the first exercise opened), and left out, a phone that had not
+// bundle (i18n.ts loads them on the first exercise opened), and left out, a phone that had not
 // opened one with a network showed no steps at all offline. exercise-desc/ is not a PACK and
 // stays in the list, English descriptions included.
-const KEEP = /[\\/]src[\\/]instr[\\/]en\.js$/
+const KEEP = /[\\/]src[\\/]instr[\\/]en\.ts$/
 
 /** The built files the worker fetches at install besides what index.html names: every chunk and
  *  stylesheet but the packs, as './assets/…' the way index.html writes them. */

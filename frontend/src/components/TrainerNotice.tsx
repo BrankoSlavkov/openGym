@@ -1,12 +1,14 @@
 // Home's one line about a trainer or gym: the newest thing waiting in Trainer & gym (a note, a
 // suggestion, a new connection, a changed sharing), one tap away. A trainer gets a line to their
 // dashboard when someone wants to connect. Nothing at all without TRAINERS on and a session.
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './TrainerNotice.styles.ts'
 import type { CSSProperties } from 'react'
 import type { SharingInbox200 } from '../generated/models/sharingInbox200.ts'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
 import { getInbox, getOverview, showsDashboard, trainerRoles } from '../lib/trainer-api.ts'
 import { noticeText } from '../lib/trainer-notice-text.ts'
 import Icon from './Icon.tsx'
@@ -75,14 +77,14 @@ export default function TrainerNotice() {
     ? lineFor(fresh[0]!) + (fresh.length > 1 ? ' ' + t('and {0} more', fresh.length - 1) : '')
     : t('{0} want to connect with you', reqs)
   return (
-    <button className="tr-notice" onClick={go}>
+    <button className={'tr-notice ' + stylex.props(styles.trNotice).className} onClick={go}>
       <span
         className="tr-inbox-i"
         style={{ '--tint': fresh.length ? 'var(--indigo)' : 'var(--orange)' } as CSSProperties}
       >
         <Icon name={fresh.length ? 'bell' : 'personCircle'} />
       </span>
-      <span className="tr-notice-t">{text}</span>
+      <span className={'tr-notice-t ' + stylex.props(styles.trNoticeT).className}>{text}</span>
       <Icon name="chevronRight" className="tr-row-c" />
     </button>
   )

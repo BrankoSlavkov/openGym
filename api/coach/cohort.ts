@@ -25,7 +25,7 @@ const CACHE_MS = 5 * 60000;
 const LB_TO_KG = 0.45359237;
 const REP_CAP = 12;   // mirrors frontend/src/lib/onerm.js: past twelve reps the estimate stops meaning much
 
-// Mirror of frontend/src/lib/workout-model.js isWarmupRow: an explicit phase wins over the
+// Mirror of frontend/src/lib/workout-model.ts isWarmupRow: an explicit phase wins over the
 // legacy boolean.
 const isWarmup = s => {
   const ph = typeof s?.phase === 'string' ? s.phase.trim().toLowerCase() : '';

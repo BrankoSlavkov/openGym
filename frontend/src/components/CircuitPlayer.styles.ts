@@ -1,0 +1,205 @@
+import * as stylex from '@stylexjs/stylex'
+
+const enter = stylex.keyframes({
+  from: { opacity: 0, transform: 'translateY(24px)' },
+  to: { opacity: 1, transform: 'none' },
+})
+
+export const styles = stylex.create({
+  cpRingBg: {
+    stroke: "var(--surface-raised)",
+  },
+  cpVoiceOff: {
+    position: "absolute",
+    width: "22px",
+    height: "2px",
+    background: "currentColor",
+    transform: "rotate(-45deg)",
+    borderRadius: "1px",
+  },
+  cpTopT: {
+    textAlign: "center",
+    fontSize: "var(--fs-subhead)",
+    fontWeight: "600",
+    color: "var(--label-2,var(--label-dim))",
+    fontVariantNumeric: "tabular-nums",
+  },
+  cpReadyH: {
+    margin: "12px 0 0",
+    fontSize: "var(--fs-large)",
+    lineHeight: "var(--lh-tight)",
+    letterSpacing: "var(--ls-large)",
+    textAlign: "center",
+  },
+  cpStations: {
+    listStyle: "none",
+    margin: "6px 0 0",
+    padding: "0",
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    gap: "2px",
+    background: "var(--surface)",
+    borderRadius: "var(--r-card)",
+    overflow: "hidden",
+  },
+  cpStM: {
+    display: "flex",
+    flexDirection: "column",
+    minWidth: "0",
+  },
+  cpStN: {
+    fontWeight: "600",
+  },
+  cpStS: {
+    fontSize: "var(--fs-footnote)",
+    color: "var(--label-dim)",
+    fontVariantNumeric: "tabular-nums",
+  },
+  cpAskN: {
+    fontSize: "5rem",
+    fontWeight: "700",
+    fontVariantNumeric: "tabular-nums",
+    lineHeight: "1",
+  },
+  cpResultIco: {
+    fontSize: "3.25rem",
+    color: "var(--acc-ink)",
+    display: "flex",
+    marginTop: "8px",
+  },
+  cpScore: {
+    fontSize: "clamp(2rem,9vw,2.75rem)",
+    fontWeight: "700",
+    letterSpacing: "-.03em",
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "center",
+  },
+  cpNext: {
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    gap: "8px",
+  },
+  cpNextH: {
+    margin: "6px 2px 0",
+    fontSize: "var(--fs-subhead)",
+    fontWeight: "600",
+    color: "var(--label-dim)",
+  },
+  cpClock: {
+    position: "relative",
+    width: { default: "min(72vw,40vh,320px)", "@media (max-height:640px)": "min(60vw,32vh)" },
+    aspectRatio: "1",
+    display: "grid",
+    placeItems: "center",
+    flex: "none",
+  },
+  cpClockIn: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "2px",
+  },
+  cpWord: {
+    fontSize: "var(--fs-callout)",
+    fontWeight: "600",
+    color: "var(--cp-phase)",
+  },
+  cpCap: {
+    fontSize: "var(--fs-footnote)",
+    color: "var(--label-dim)",
+    textAlign: "center",
+  },
+  cpStation: {
+    width: "100%",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "8px",
+    textAlign: "center",
+  },
+  cpName: {
+    margin: "0",
+    fontSize: "var(--fs-title2,1.375rem)",
+    lineHeight: "var(--lh-title)",
+    letterSpacing: "var(--ls-title)",
+  },
+  cpReps: {
+    display: "flex",
+    alignItems: "center",
+    gap: "12px",
+  },
+  cpTarget: {
+    fontSize: "var(--fs-body)",
+    color: "var(--label-2,var(--label-dim))",
+    fontVariantNumeric: "tabular-nums",
+    minWidth: "7.5em",
+  },
+  cpSide: {
+    background: "var(--surface)",
+    color: "var(--label)",
+  },
+  cpStop: {
+    minHeight: "44px",
+    padding: "0 16px",
+    color: "var(--red)",
+    fontSize: "var(--fs-subhead)",
+    fontWeight: "500",
+  },
+  cpScreen: {
+    position: "fixed",
+    inset: "0",
+    zIndex: "95",
+    background: "var(--bg)",
+    color: "var(--label)",
+    display: "flex",
+    justifyContent: "center",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    outline: "none",
+    padding: "calc(var(--sat) + 8px) 16px calc(var(--sab) + 16px)",
+    "--cp-phase": "var(--acc)",
+    animationName: { default: enter, "@media (prefers-reduced-motion: reduce)": "none" },
+    animationDuration: "260ms",
+    animationTimingFunction: "var(--ease)",
+  },
+})
+
+export const componentStyles = stylex.create({
+  cpRing: {
+    position: "absolute",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    transform: "rotate(-90deg)",
+  },
+  cpTop: {
+    width: "100%",
+    display: "grid",
+    gridTemplateColumns: "44px 1fr 44px",
+    alignItems: "center",
+    gap: "8px",
+    minHeight: "44px",
+  },
+  cpReadyGo: {
+    width: "100%",
+    marginTop: "auto",
+    paddingTop: "12px",
+  },
+  cpAskRow: {
+    display: "flex",
+    gap: "24px",
+    marginBottom: "12px",
+  },
+  cpMedia: {
+    width: { default: "min(100%,46vh,320px)", "@media (max-height:640px)": "min(100%,34vh)" },
+  },
+  cpAfter: {
+    display: "flex",
+    gap: "6px",
+    fontSize: "var(--fs-subhead)",
+    color: "var(--label-dim)",
+  },
+})

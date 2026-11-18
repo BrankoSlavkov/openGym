@@ -2,7 +2,7 @@ import type { StateDocument, ToolContext } from "./types.ts";
 import { defineTool } from "./tool-definition.ts";
 /* The plan's write tools: create_routine, update_routine and delete_routine (#960, #310). They save
    through the openGym api like log_workout (api-client.js), with a paired session or a scoped token
-   that holds Plans at "Change directly". The rules are frontend/src/lib/routine-write.js.
+   that holds Plans at "Change directly". The rules are frontend/src/lib/routine-write.ts.
 
    The revision contract (#310): list_routines and get_routine say the profile's `revision`. An edit
    given `expected_revision` and a delete (which always needs one, and confirm: true) are written over
@@ -23,7 +23,7 @@ import {
   routineWeekdays,
   ROUTINE_LIMITS,
   WEEKDAYS,
-} from "../../frontend/src/lib/routine-write.js";
+} from "../../frontend/src/lib/routine-write.ts";
 
 const MAX_ATTEMPTS = 3;
 const fail = (code: string, message: string) => Object.assign(new Error(message), { code });

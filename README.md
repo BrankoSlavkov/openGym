@@ -125,7 +125,7 @@ if you want to try it before installing anything.
 **Only what you use**
 
 - [Modules](docs/MODULES.md): switch whole parts of the app on and off in Settings → Modules, from
-  "Just training" to "Everything". Body, Health, Motivation, the Coach, seasonal themes and more
+  "Just training" to "Everything". Body, Health, Motivation, the Coach and more
   each disappear completely while they're off, and nothing is deleted.
 
 **Optional extras, off by default**

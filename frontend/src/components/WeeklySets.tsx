@@ -1,13 +1,16 @@
+import { componentStyles } from './WeeklySets.styles.ts'
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './WeeklySets.styles.ts'
 import type { AppState } from '../lib/domain-types.ts'
 // Weekly sets per muscle against a target range (lib/muscle-targets.js): the optional Home line
 // and the sheet that sets each muscle's range. On Stats the ranges are drawn in the Muscles card
-// (Stats.jsx MusclesCard), the bars beside the map.
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
-import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+// (Stats.tsx MusclesCard), the bars beside the map.
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { fmtNum, todayISO } from '../lib/format.ts'
+import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.ts'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
@@ -54,8 +57,8 @@ function TargetsEditor() {
         const [lo = 0, hi = 0] = range
         return (
           <div key={slug} className="wsets-edit">
-            <div className="wsets-edit-n">{t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME])}</div>
-            <div className="wsets-edit-r">
+            <div className={'wsets-edit-n ' + stylex.props(styles.wsetsEditN).className}>{t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME])}</div>
+            <div className={'wsets-edit-r ' + stylex.props(componentStyles.wsetsEditR).className}>
               <Stepper
                 ariaLabel={t('{0}: low end', t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]))}
                 value={lo}

@@ -1,7 +1,7 @@
 import Glyph from './Glyph.tsx'
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.js'
-import { liveHeartRate, onLiveHeartRate } from '../lib/phone-workout.js'
+import { t } from '../lib/i18n.ts'
+import { liveHeartRate, onLiveHeartRate } from '../lib/phone-workout.ts'
 
 // " · ♥ 128" in the workout header while the iPhone's own workout session (#818) has a fresh
 // reading from AirPods that measure it. Nothing at all without one: on the web, on Android, with an

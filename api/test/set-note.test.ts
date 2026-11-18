@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
 
 tempData();
-const payloadLib = await import('../coach/core/payload.js');
+const payloadLib = await import('../coach/core/payload.ts');
 
 test('a set note reaches the Coach with its workout, cut to 140 characters', () => {
   const S = sampleState();

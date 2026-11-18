@@ -3,7 +3,7 @@
 // Stored as two synced settings: `accent` names the choice ('lime', 'sky', … or 'custom') and
 // `accentCustom` keeps the user's own colour as '#rrggbb', also while a preset is picked, so
 // going back to it brings the same colour back. An app from before this knows no 'custom' and
-// draws its default green (App.jsx falls back on any key it does not know), and leaves
+// draws its default green (App.tsx falls back on any key it does not know), and leaves
 // `accentCustom` alone like any other key it does not read.
 //
 // Nothing here trusts the stored value: it comes from other devices, backups and the server, and
@@ -14,7 +14,7 @@
 // so for each theme it is checked against that theme's backgrounds and, when it would vanish into
 // them (navy on black, pale yellow on white), made lighter or darker just far enough to be read.
 // A grey goes further, so it never looks like a switched-off button (THEMES below, accent.test.ts).
-import { ACCENTS, ACCENT_INK } from './format.js'
+import { ACCENTS, ACCENT_INK } from './format.ts'
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
@@ -22,7 +22,7 @@ import { ACCENTS, ACCENT_INK } from './format.js'
 // - DEFAULT_ACCENT is what every other copy draws when it carries no usable choice: one saved
 //   before accents existed, a server document, a backup, another profile, junk. Every loaded copy
 //   is laid over useStore's DEF, whose accent is this, so a profile that never picked one keeps the
-//   iOS green it always had and nothing changes under anyone on an update (accent.migration.test.js).
+//   iOS green it always had and nothing changes under anyone on an update (accent.migration.test.ts).
 //   An older app reading 'brand' does not know it and draws its own default, this same green.
 export const NEW_ACCENT = 'brand'
 export const DEFAULT_ACCENT = 'lime'

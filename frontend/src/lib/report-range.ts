@@ -1,4 +1,4 @@
-import { isoOf, todayISO } from './format.js'
+import { isoOf, todayISO } from './format.ts'
 
 const DAY = 86400000
 const dateOf = (iso: string) => new Date(iso + 'T12:00:00')

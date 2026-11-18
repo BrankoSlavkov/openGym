@@ -6,7 +6,7 @@
 // can hold, or a legacy emoji made of pictographs and their joiners only — no letter, digit or
 // tag character in any script, so no words fit through. Anything else becomes the default icon.
 //
-// The keys are the app's (frontend/src/lib/glyphs.js); coach-parity.test.js holds the two lists
+// The keys are the app's (frontend/src/lib/glyphs.ts); coach-parity.test.ts holds the two lists
 // together, so a round trip through a plan never resets an icon the app shows.
 
 // What the picker offers today.

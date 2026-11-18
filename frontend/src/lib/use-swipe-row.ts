@@ -15,7 +15,7 @@ type SwipeOptions = {
 }
 type OpenRow = { el: HTMLDivElement; close: (instant?: boolean) => void; dragging: () => boolean }
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { vibrate } from './sound.js'
+import { vibrate } from './sound.ts'
 
 // Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.tsx. A set row swiped
 // toward the start of the line (left in a left-to-right language, right in Arabic) deletes, toward

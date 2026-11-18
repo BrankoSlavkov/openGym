@@ -1,16 +1,18 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './WorkoutThumb.styles.ts'
 import type { MouseEventHandler } from 'react'
 
 type MediaExercise = { id?: string; custom?: boolean; url?: string; gif?: string; img?: string; [key: string]: unknown }
-import { isCustomEx } from '../lib/exercises.js'
-import { mediaOf, cleanUrl } from '../lib/media-refs.js'
-import { t } from '../lib/i18n.js'
+import { isCustomEx } from '../lib/exercises.ts'
+import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { exerciseNameText } from '../lib/format.js'
-import { Thumb } from './Media.jsx'
+import { exerciseNameText } from '../lib/format.ts'
+import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 
 // Whether an exercise has anything for the workout's media slot to show: the dataset's animation
-// for a built-in, its own photo, video or link for a custom one (CustomMedia.jsx).
+// for a built-in, its own photo, video or link for a custom one (CustomMedia.tsx).
 export const hasWorkoutMedia = (ex: MediaExercise | null | undefined) =>
   !!ex && (isCustomEx(ex) ? !!(mediaOf(ex) || cleanUrl(ex.url)) : !!ex.gif)
 
@@ -41,7 +43,7 @@ export default function WorkoutThumb({
     >
       <Thumb ex={ex} />
       {!dense && (
-        <span className="wthumb-x" aria-hidden="true">
+        <span className={'wthumb-x ' + stylex.props(styles.wthumbX).className} aria-hidden="true">
           <Icon name="expand" />
         </span>
       )}

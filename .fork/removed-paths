@@ -37,6 +37,22 @@ frontend/scripts/check-mobile-bundle.mjs
 frontend/scripts/check-mobile-bundle.test.mjs
 frontend/scripts/check-season-clock.mjs
 
+# Seasonal decorations, calendar, and alternate icons
+frontend/public/app-icons/christmas.png
+frontend/public/app-icons/halloween.png
+frontend/src/components/Seasonal.jsx
+frontend/src/components/Seasonal.lazy.test.jsx
+frontend/src/lib/advent.js
+frontend/src/lib/advent.test.js
+frontend/src/lib/season-clock.js
+frontend/src/lib/season-clock.test.js
+frontend/src/lib/season-clock.build.test.js
+frontend/src/lib/seasonal.js
+frontend/src/lib/seasonal.test.js
+frontend/src/seasonal
+frontend/src/views/seasonal-gate.test.jsx
+frontend/src/views/Settings.themes.test.jsx
+
 # Zepp OS watch relay
 api/watch-relay.js
 api/test/watch-relay.test.js

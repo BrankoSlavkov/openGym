@@ -1,9 +1,9 @@
 // The app's routes (FORK.md, migration phase 3: TanStack Router in place of react-router-dom).
 //
 // One flat list under the root, hash history (#/home, as before). The tree carries paths and what
-// to show, not components: App.jsx maps each `view` to its lazily loaded screen and renders the
+// to show, not components: App.tsx maps each `view` to its lazily loaded screen and renders the
 // page itself, because the shell draws two pages at once while an edge swipe back is under way
-// (the current one and the one underneath, each at its own location; App.jsx `Page`).
+// (the current one and the one underneath, each at its own location; App.tsx `Page`).
 //
 // `gate` is checked when a page renders, every render, so switching a module off in Settings takes
 // its screens away at once and the address falls back to Home, as the old <Routes> did.
@@ -12,7 +12,7 @@ import { createRootRoute, createRoute, createRouter, type RouterHistory } from '
 /** Who may see a route. Modules are Settings → Modules (lib/modules.js `isOn`). */
 export type RouteGate = 'community' | 'body' | 'coach' | 'user' | 'admin'
 
-/** The screens App.jsx knows how to draw. */
+/** The screens App.tsx knows how to draw. */
 export type ViewName =
   | 'Home'
   | 'Plan'

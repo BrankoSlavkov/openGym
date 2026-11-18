@@ -72,7 +72,7 @@ const MIME_KIND = {
   'video/mp4': 'video', 'video/quicktime': 'video', 'video/webm': 'video', 'audio/wav': 'audio'
 };
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-/* A MediaRef as frontend/src/lib/media-refs.js normalizeMediaRef keeps it, or null. */
+/* A MediaRef as frontend/src/lib/media-refs.ts normalizeMediaRef keeps it, or null. */
 export function cleanRef(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
   if (typeof r.hash !== 'string' || !HASH_RE.test(r.hash)) return null;

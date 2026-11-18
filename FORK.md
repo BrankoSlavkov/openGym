@@ -68,7 +68,7 @@ Phases, each ending with green tests and a working image (branch `migrate/vite-p
 4. TypeScript conversion by layer: `lib/`, `store/`, `components/`, `views/`, then `sheets.jsx`.
 5. The api on Bun and Hono, in TypeScript, with its OpenAPI 3.2 spec in code (below).
 
-`mcp/` stays upstream-shaped JavaScript on Node. `api/` is TypeScript on Bun, routed by Hono; its
+`mcp/` runs TypeScript directly on Node. `api/` is TypeScript on Bun, routed by Hono; its
 handlers keep upstream's shape so upstream's api commits stay portable.
 
 ### The api on Bun and Hono
@@ -81,8 +81,7 @@ handlers keep upstream's shape so upstream's api commits stay portable.
   (`"strict": false`): the JavaScript's own loose shapes were typed where they are (option bags
   get `{ key?: any; [key: string]: any }`, grown objects `Record<string, any>`, trailing
   parameters optional), so that tightening can go file by file. New code is written to strict
-  standards. `api/coach/core/` stays JavaScript: the frontend imports it as `.js`, and it converts
-  with the frontend's phase 4 (`allowJs` is off, so its imports are untyped until then).
+  standards. The frontend imports `api/coach/core/` TypeScript modules by their source paths.
   `api/scripts/ts-convert.ts` renames an upstream file that arrives as `.js` and rewrites the paths
   that name it.
 - **Router:** `api/http-app.ts` turns the route table into a Hono app. The table and the modules
@@ -177,8 +176,8 @@ vp test run src/lib/foo
   Use union types and `as const` objects. Type-only imports use `import type`.
 - Shared document shapes live in `src/lib/domain-types.ts` and grow as code is converted. Keep
   fields optional: old backups and other devices carry older shapes.
-- `tsconfig.json` is strict with `noUncheckedIndexedAccess`; JavaScript is in the program
-  (`allowJs`) but not checked, so converted files see the JS they import as loosely typed.
+- `tsconfig.json` is strict with `noUncheckedIndexedAccess`. Legacy modules that still need types
+  carry `@ts-nocheck`. Remove the directive after typing the module and checking its callers.
 - A converted file is formatted by Oxfmt (single quotes, no semicolons, 120 columns); the JS
   stays in upstream's hand-set style until its turn.
 - Names that are plain strings rather than imports (`mcp/scripts/check-node-loadable.mjs`'s module

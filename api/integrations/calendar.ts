@@ -8,7 +8,7 @@
  * a header, so the token is in the path; it is sealed in db.json (crypto.js) so Settings can show
  * the address again, and a new address ends the old one.
  *
- * What a day holds is the reminder's own rule (queue.js effectiveRoutineId): a per-date override,
+ * What a day holds is the reminder's own rule (queue.ts effectiveRoutineId): a per-date override,
  * then a coach week or rotation's next session, then the weekday plan with its combined routines.
  * A floating coach-week or rotation session has no day of its own past today, so after today
  * only pins, overrides and weekdays show. Planned days are all-day events (they have no time);

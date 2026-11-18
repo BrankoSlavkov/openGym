@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react'
 // Fork: the "Auto" button on a timed exercise's card (lib/auto-run.js). It sits on the plan line,
 // at its right: on, the holds of this workout start by themselves, with a 15 s pause between them.
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { autoHoldsFor } from '../lib/auto-holds.js'
-import { t } from '../lib/i18n.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { autoHoldsFor } from '../lib/auto-holds.ts'
+import { t } from '../lib/i18n.ts'
 import * as stylex from '@stylexjs/stylex'
 import Icon from './Icon.tsx'
 
 const styles = stylex.create({
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
-  // The plan line inside drops its own 4px (Workout.jsx reads --planline-mb).
+  // The plan line inside drops its own 4px (Workout.tsx reads --planline-mb).
   plan: { minWidth: 0, flex: 1, '--planline-mb': '0px' },
   btn: {
     display: 'inline-flex',

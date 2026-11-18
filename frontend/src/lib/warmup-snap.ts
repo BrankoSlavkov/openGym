@@ -1,7 +1,7 @@
-// Where one warm-up rung lands on the bar. Kept apart from lib/warmup-ramp.js because history.js
+// Where one warm-up rung lands on the bar. Kept apart from lib/warmup-ramp.js because history.ts
 // needs it too (rerampWarmups re-aims a generated block when the work weight moves) and
-// warmup-ramp.js already imports history.js.
-import { ownedFloor } from './dumbbells.js'
+// warmup-ramp.ts already imports history.ts.
+import { ownedFloor } from './dumbbells.ts'
 
 const EPS = 1e-9
 export type LoadGrid = number | number[] | ((weight: number) => number) | null | undefined
@@ -10,7 +10,7 @@ const tidy = (x: number) => Math.round(x * 1000) / 1000
 
 /**
  * `x` rounded DOWN to something loadable. `grid` is what the rest of the app snaps to
- * (plates.js dropGrid): a number is the exercise's step, a list is the dumbbells or the machine
+ * (plates.ts dropGrid): a number is the exercise's step, a list is the dumbbells or the machine
  * stack you own, and a function is the gym's own plates (the heaviest load at or under `x`).
  * Down, never up: a rung a notch light costs nothing, a notch heavy is a plate to strip.
  */

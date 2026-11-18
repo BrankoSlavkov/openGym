@@ -189,7 +189,7 @@ const NOT_CHAT = /realtime|audio|tts|transcri|whisper|embedding|image|dall-e|mod
  * made only for the wire, only when an endpoint has already proven it wants one; nothing else
  * moves. `required` stays per-schema and the shape stays flat: a validator that demands more
  * (every property required, single types) still says no, and the request falls through to
- * plain JSON mode, where validate.js judges the answer either way.
+ * plain JSON mode, where validate.ts judges the answer either way.
  */
 export function strictSchema<T>(node: T): T {
   if (Array.isArray(node)) return node.map(item => strictSchema(item)) as T;

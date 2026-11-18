@@ -1,7 +1,7 @@
 // The server's half of the sync stamps. Hand-copied (not imported) from
-// frontend/src/lib/sync-merge.js, like queue.js: the same rules on both sides, kept as a small
+// frontend/src/lib/sync-merge.ts, like queue.ts: the same rules on both sides, kept as a small
 // standalone module so it can be unit-tested without booting the server, and checked against the
-// frontend's copy by frontend/src/lib/sync-stamps-parity.test.js.
+// frontend's copy by frontend/src/lib/sync-stamps-parity.test.ts.
 //
 // The app stamps every change itself: `deleted` records what was removed and when, `edited` when
 // each setting and plan day was last changed, and every routine, custom exercise, profile, card
@@ -74,7 +74,7 @@ const OWN_MERGE = new Set([
 ]);
 // `modules` (frontend lib/modules.js) per module, as the app stamps it.
 const PER_KEY = new Set(['week', 'dayPlan', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']);
-// The maps whose every entry carries its own edit time (sync-merge.js STAMPED_MAPS): merged per
+// The maps whose every entry carries its own edit time (sync-merge.ts STAMPED_MAPS): merged per
 // key by the app, so never stamped here as a whole setting. dayNotes is a note per day off,
 // dayPhotos a progress photo filed under a day (#557), one entry per photo.
 export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities'];
@@ -108,7 +108,7 @@ export function mergeEdits(a: unknown, b: unknown) {
   return Object.keys(out).length ? out : null;
 }
 
-/** The latest stamp a copy carries (sync-merge.js highestStamp). */
+/** The latest stamp a copy carries (sync-merge.ts highestStamp). */
 export function highestStamp(state: unknown) {
   let m = 0;
   const see = (v: unknown) => { const n = Math.abs(Number(v) || 0); if (n > m) m = n; };
@@ -132,7 +132,7 @@ export function highestStamp(state: unknown) {
   return m;
 }
 
-/** `x` stamped as an edit of `old` at `now`, per field (sync-merge.js stampEntry). Mutates `x`. */
+/** `x` stamped as an edit of `old` at `now`, per field (sync-merge.ts stampEntry). Mutates `x`. */
 export function stampEntry<T>(previous: unknown, value: T, now: number): T {
   if (!value || typeof value !== 'object') return value;
   const x = value as JsonMap;
@@ -149,7 +149,7 @@ export function stampEntry<T>(previous: unknown, value: T, now: number): T {
   if (u) x._u = u; else delete x._u;
   return value;
 }
-// An Undo's markers (`_u`, sync-merge.js "Undo"): completed with this edit's stamp, or dropped
+// An Undo's markers (`_u`, sync-merge.ts "Undo"): completed with this edit's stamp, or dropped
 // once their field moved on.
 function settleMarks(marks: unknown, stamps: JsonMap, now: number) {
   if (!isMap(marks)) return null;
@@ -315,7 +315,7 @@ function stampUnstamped(cur: JsonMap, next: JsonMap, sent: unknown, now: number,
       else if (!moved(k)) ed[k] = now;
     }
   }
-  // The order of the routines (sync-merge.js ORDER_KEY), the same way: a reorder is stamped, an
+  // The order of the routines (sync-merge.ts ORDER_KEY), the same way: a reorder is stamped, an
   // older copy's order of routines another device reordered since is put back as stored.
   if (Array.isArray(next.routines) && orderMoved(cur.routines, next.routines)) {
     if (stale(ORDER_KEY)) next.routines = inOrderOf(cur.routines, next.routines);
@@ -355,7 +355,7 @@ function stampUnstamped(cur: JsonMap, next: JsonMap, sent: unknown, now: number,
   }
 }
 
-// The monthly challenges (frontend/src/lib/challenges.js mergeChallenges, hand-copied): per month,
+// The monthly challenges (frontend/src/lib/challenges.ts mergeChallenges, hand-copied): per month,
 // the picks made first and every challenge either copy completed of them, the last 24 months,
 // capped lists. A badge earned on one device is never lost to a push of a copy from before it,
 // whoever writes (a reset aside, which starts the profile over).
@@ -408,7 +408,7 @@ export function mergeChallenges(a: unknown, b: unknown) {
   return cleanChallenges(out) || undefined;
 }
 
-// The Coach's chat, log and Undo snapshots (sync-merge.js mergeCoach): joined with the stored
+// The Coach's chat, log and Undo snapshots (sync-merge.ts mergeCoach): joined with the stored
 // ones rather than replaced, for a writer that does not stamp. It keeps `coach` as one value it read
 // earlier, so its push dropped every line another device had added since (#779). An Undo's log
 // entry names the snapshot it used, which then stays out.
@@ -435,7 +435,7 @@ function unionInTime(xs: unknown, ys: unknown, key: (value: unknown) => string |
   out.sort((a, b) => a.at - b.at || a.from - b.from || a.i - b.i);
   return out.map(e => e.x);
 }
-/** `win`'s Coach namespace with its chat, log and snapshots joined with `other`'s (sync-merge.js mergeCoach). */
+/** `win`'s Coach namespace with its chat, log and snapshots joined with `other`'s (sync-merge.ts mergeCoach). */
 export function mergeCoach(win: unknown, other: unknown) {
   if (!isMap(win) || !isMap(other)) return win === undefined ? win : clone(win);
   const out = clone(win);
@@ -468,14 +468,14 @@ export function mergeCoach(win: unknown, other: unknown) {
 }
 
 const ORDER_KEY = 'routineOrder';
-/** Whether two lists hold the routines both have in a different order (sync-merge.js orderMoved). */
+/** Whether two lists hold the routines both have in a different order (sync-merge.ts orderMoved). */
 export function orderMoved(a: unknown, b: unknown) {
   const ida = list(a).map(r => field(r, 'id')).filter(id => id != null), idb = list(b).map(r => field(r, 'id')).filter(id => id != null);
   const inA = new Set(ida), inB = new Set(idb);
   return JSON.stringify(ida.filter(id => inB.has(id))) !== JSON.stringify(idb.filter(id => inA.has(id)));
 }
 // `xs` with the routines `order` also has in its order, each other one after its nearest earlier
-// neighbour in `xs` (sync-merge.js unionByNeighbours).
+// neighbour in `xs` (sync-merge.ts unionByNeighbours).
 function inOrderOf(order: unknown, xs: unknown) {
   const by = new Map(list(xs).filter(x => field(x, 'id') != null).map(x => [field(x, 'id'), x]));
   const out = list(order).filter(x => field(x, 'id') != null && by.has(field(x, 'id'))).map(x => by.get(field(x, 'id')));

@@ -1,11 +1,11 @@
 import type { AppState, Workout } from '../lib/domain-types.ts'
 
 type SourceWorkout = Workout & { id?: string; name?: string }
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { fmtDate, exCount } from '../lib/format.js'
-import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { fmtDate, exCount } from '../lib/format.ts'
+import { routineSources, saveSessionAsRoutine } from '../lib/session-routines.ts'
 import Icon from './Icon.tsx'
 
 /* Plan → "Routine from a past workout" (idea by @alexgrandasoto, #1010). The same copy as a

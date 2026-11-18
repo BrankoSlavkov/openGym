@@ -243,7 +243,7 @@ function atomicWrite(file, content, mode?) { durableWrite(file, content, mode); 
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
-// The workout running now, shared between a profile's devices (live-session.js, fork feature).
+// The workout running now, shared between a profile's devices (live-session.ts, fork feature).
 const LIVE = liveStore(DATA);
 // When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
 // on a push, so a device that only ever read — a second phone, a profile that trains elsewhere
@@ -534,7 +534,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false }: { o
   // only moves forward: a write without it, or with an older one — a client from before it, a
   // backup restored over the profile — keeps the stored stamp. Otherwise every device that saw
   // the reset would take that copy for one older than the reset, and wipe it again on its next
-  // merge (frontend/src/lib/sync-merge.js).
+  // merge (frontend/src/lib/sync-merge.ts).
   const storedReset = Number(cur?.resetAt) || 0;
   if (storedReset > (Number(state.resetAt) || 0)) {
     state.resetAt = cur.resetAt;
@@ -582,7 +582,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false }: { o
   try { integrations.onStateWrite(uid, cur, state); } catch (e) { console.error('integrations onStateWrite', e); }
   return { status: 200, body: { ok: true, ts: state._ts || null, rev: curRev + 1, wid: state._wid } };
 }
-// Missed-workout nudge (nudge.js): opt-in on top of the reminder, so it needs everything the
+// Missed-workout nudge (nudge.ts): opt-in on top of the reminder, so it needs everything the
 // reminder does (a push subscription, the reminder on, a zone). Owed from 20:00 — or 2 h after the
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
 // restart inside the evening still sends it. Once per local date (`user.lastNudge`), never while
@@ -619,14 +619,14 @@ function stateSummary(uid) {
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
     consent: !!S?.coach?.consent?.agreedAt,
     settled: '',   // a local date the reminder was found to owe nothing on, for this file
-    wrapped: wrappedSummary(S),   // the December push (wrapped.js): a flag, a year, a few years
+    wrapped: wrappedSummary(S),   // the December push (wrapped.ts): a flag, a year, a few years
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
   };
   stateSummaries.set(uid, sum);
   return sum;
 }
-// The check-in reminder (checkin-reminder.js, frontend/src/lib/checkin-reminder.js): one push on a
+// The check-in reminder (checkin-reminder.ts, frontend/src/lib/checkin-reminder.ts): one push on a
 // day where a measurement, a weigh-in or a progress photo is due, at its own time on the user's
 // clock, with the same catch-up window and once-per-date rule as the workout reminder
 // (`user.lastCheckin`). Its own switch: it goes out with the workout reminder off too.
@@ -643,7 +643,7 @@ function checkinTick(user, sum) {
   saveDb();
   sendPush(user.id, checkinPush(S?.lang, kind));
 }
-// "Your year in openGym" (wrapped.js): once per user and year, on Dec 1 from 18:00 server time.
+// "Your year in openGym" (wrapped.ts): once per user and year, on Dec 1 from 18:00 server time.
 // The year it went out for is written to db.json before the send, so a crash after it, a restart
 // or the next tick cannot send it twice. Read from the summary only: no state is parsed for it.
 function wrappedTick(user, sum, year) {
@@ -680,7 +680,7 @@ setInterval(() => {
       // Nothing below depends on anything but the file, so an answer of "nothing owed today"
       // holds until the file changes (which drops the summary) or the date does.
       if ((S.workouts || []).some(w => w?.d === now.date)) { sum.settled = now.date; continue; }
-      if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.js excusedOn)
+      if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.ts excusedOn)
       const rid = effectiveRoutineId(S, now.date);
       if (!rid) { sum.settled = now.date; continue; } // rest day — nothing planned
       const routine = (S.routines || []).find(r => r?.id === rid);
@@ -3085,7 +3085,7 @@ const routes = {
     // count towards "something of the profile" — both are bookkeeping this route writes or echoes
     // itself, so `{}` and `{"_rev":5}` are the same push and get the same refusal. Nothing
     // shipped sends either: the web and mobile clients push a state built on DEF
-    // (frontend/src/store/useStore.js), which always carries its keys. An array is a document
+    // (frontend/src/store/useStore.ts), which always carries its keys. An array is a document
     // loss of its own and is left to the `invalid state` check below, which already refuses it.
     if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => k !== '_rev' && k !== '_ts')) {
       return json(res, 400, { error: 'state required' });

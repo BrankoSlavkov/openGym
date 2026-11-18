@@ -18,7 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import * as cfgStore from './config.ts';
 import { adapterFor } from './adapters/index.ts';
-import * as payloadLib from './core/payload.js';
+import * as payloadLib from './core/payload.ts';
 import { runPipeline } from './core/pipeline.ts';
 import { extractJSON } from './core/parse.ts';
 import { userMessageFor } from './core/failure.ts';
@@ -191,8 +191,8 @@ export { CoachError };
 /**
  * Clamp a free-text note/refine message to the admin's configured `maxMessageLen` (issue #267).
  * The one place this is enforced — `routes.ts` only applies a generous sanity ceiling before a
- * string reaches here, and `payload.js`'s own bound exists purely so a caller that skips this
- * module (coach-local.js's in-process pipeline) still has a limit. Exported so the clamp itself
+ * string reaches here, and `payload.ts`'s own bound exists purely so a caller that skips this
+ * module (coach-local.ts's in-process pipeline) still has a limit. Exported so the clamp itself
  * is directly testable without walking the whole enqueue → execute pipeline.
  */
 export function clampMessage(text) {

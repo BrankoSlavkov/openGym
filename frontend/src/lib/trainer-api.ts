@@ -11,9 +11,9 @@ import {
   trainerDisconnect, trainerLeaveGym, gymCode, gymStaff, sharingInboxAnswer, sharingInboxSeen, sharingUndo,
 } from '../generated/api.ts'
 import type { GetConfig200, TrainerOpsBody, TrainerAssignBody, TrainerCodeBody, SharingInboxAnswerBody } from '../generated/models/index.ts'
-import { t } from './i18n.js'
-import { todayISO, exerciseNameText, DAYN } from './format.js'
-import { exOr } from './exercises.js'
+import { t } from './i18n.ts'
+import { todayISO, exerciseNameText, DAYN } from './format.ts'
+import { exOr } from './exercises.ts'
 
 const q = (values: Record<string, string | number | null | undefined>) => Object.entries(values)
   .filter(([, value]) => value != null && value !== '')

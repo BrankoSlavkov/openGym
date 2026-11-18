@@ -14,10 +14,10 @@
 //   - The Coach and the MCP server read the data whatever the modules say: hiding is about the
 //     screen, the data is the same (docs/MODULES.md).
 //   - S.modules syncs per key (lib/sync-merge.js PER_KEY and api/sync-stamps.js), so switching
-//     Body off on the phone and Seasonal off on the laptop keeps both.
+//     Body off on the phone and Motivation off on the laptop keeps both.
 //
 // The core (logging, plans, history, the exercise library, the basic stats) is not a module.
-// Pure: no imports, so lib/ helpers such as history.js effortOf can use it without a cycle.
+// Pure: no imports, so lib/ helpers such as history.ts effortOf can use it without a cycle.
 
 /* `title` and `desc` are English keys, translated where they are shown. Order is the page's. */
 export const MODULES = [
@@ -43,8 +43,6 @@ export const MODULES = [
     desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
   { id: 'community', group: 'extras', icon: 'globe', tint: 'var(--blue)', title: 'Community',
     desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.' },
-  { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
-    desc: 'Halloween and friends, little extras for the time of year. All optional.' },
 ] as const
 export type ModuleId = (typeof MODULES)[number]['id']
 export type ModuleState = { modules?: unknown }
@@ -63,7 +61,7 @@ const TRAINING: readonly ModuleId[] = ['effort', 'plates', 'watch']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
   { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and your health apps.', on: [...TRAINING, 'strength', 'body', 'health'] },
-  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: MODULE_IDS },
+  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, and more.', on: MODULE_IDS },
 ] as const
 export type PresetId = (typeof PRESETS)[number]['id']
 export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))

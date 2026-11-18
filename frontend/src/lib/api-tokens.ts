@@ -7,8 +7,8 @@ import {
   getCalendarGetQueryOptions, getCalendarGetQueryKey, calendarSet, calendarRevoke,
 } from '../generated/api.ts'
 import type { GetConfig200, TokensCreateBody, TokenScopes, CalendarSetBody } from '../generated/models/index.ts'
-import { t } from './i18n.js'
-import { fmtDate } from './format.js'
+import { t } from './i18n.ts'
+import { fmtDate } from './format.ts'
 import { categoryLabel } from './sharing-api.ts'
 
 export const TOKEN_CATEGORIES = [

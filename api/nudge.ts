@@ -1,5 +1,5 @@
 // Missed-workout nudge — the server half. Hand-copied (not imported) from
-// frontend/src/lib/nudge.js, as queue.js is from lib/queue.js: see there for the three rules
+// frontend/src/lib/nudge.ts, as queue.ts is from lib/queue.js: see there for the three rules
 // (WHEN 20:00, or 2 h after the reminder, until 21:30; WHICH day counts as missed; the back-off
 // after 3 missed days in a row). Kept out of server.js so it can be unit-tested without booting
 // the server; the tick in server.js adds what only it knows (the push subscription, a session

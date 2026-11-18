@@ -47,7 +47,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const isMap = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v);
 const field = (v: unknown, key: string) => isMap(v) ? v[key] : undefined;
 const fin = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v));
-// Mirror of the frontend's isWarmupRow, as payload.js isWarmupSet.
+// Mirror of the frontend's isWarmupRow, as payload.ts isWarmupSet.
 const isWarm = (s: Row) => {
   const ph = typeof s?.phase === 'string' ? s.phase.trim().toLowerCase() : '';
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
@@ -128,7 +128,7 @@ export function gymOf(S: ContextState | null | undefined) {
 }
 
 const CHALLENGE_ID = /^[a-z]{2,20}$/;
-/** This month's goals (frontend/src/lib/challenges.js) and which are done, or null. */
+/** This month's goals (frontend/src/lib/challenges.ts) and which are done, or null. */
 export function challengesOf(S: ContextState | null | undefined, now: number) {
   if (S?.monthlyChallenges === false || !isMap(S?.challenges)) return null;
   const month = iso(Number.isFinite(now) ? now : Date.now()).slice(0, 7);
@@ -144,7 +144,7 @@ export function challengesOf(S: ContextState | null | undefined, now: number) {
 
 /* ---------- v1.4.5: records, measurements, health, rotation (coach-146) ----------
  * Each of these is one of the categories the person can switch off under "What the Coach sees"
- * (core/categories.js OPTIONAL_CATEGORIES); payload.js only calls a builder whose switch is on. */
+ * (core/categories.js OPTIONAL_CATEGORIES); payload.ts only calls a builder whose switch is on. */
 
 export const MAX_RECORDS = 10;
 // Epley, the formula the Stats screen uses; only sets of 1 to 12 reps, where it means something.
@@ -272,7 +272,7 @@ export function rotationOf(S: ContextState | null | undefined) {
   if (!S) return null;
   const r = S.rotation;
   if (!isMap(r) || !Array.isArray(r.sequence) || !r.sequence.length) return null;
-  // A live pass (S.queue) wins over the flag, as rotation.js scheduleModeOf has it.
+  // A live pass (S.queue) wins over the flag, as rotation.ts scheduleModeOf has it.
   if (S.scheduleMode !== 'rotation' && !isMap(S.queue)) return null;
   const seq = r.sequence.filter((x: unknown): x is string | null => typeof x === 'string' || x === null).slice(0, 14).map(x => (x === null ? 'rest' : x.slice(0, 64)));
   const at = typeof r.at === 'number' && Number.isInteger(r.at) && r.at >= 0 ? r.at % seq.length : 0;

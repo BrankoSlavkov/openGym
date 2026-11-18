@@ -1,8 +1,10 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './YouTubeVideo.styles.ts'
 import type { MouseEvent } from 'react'
 import { useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
-import { platformNow } from '../lib/platform-now.js'
+import { platformNow } from '../lib/platform-now.ts'
 
 // No iframe, thumbnail or YouTube request until the user chooses to watch. The card says where the
 // video comes from, because that tap is the moment Google sees the phone's address
@@ -38,7 +40,7 @@ export default function YouTubeVideo({
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
           />
-          <div className="youtube-actions">
+          <div className={'youtube-actions ' + stylex.props(styles.youtubeActions).className}>
             <button
               type="button"
               className="btn sm"

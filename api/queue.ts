@@ -1,9 +1,9 @@
 // Floating coach week — the "what's next" rule for web-push reminders. Hand-copied (not
-// imported) from frontend/src/lib/queue.js / lib/history.js: the same rules on both sides, kept
+// imported) from frontend/src/lib/queue.ts / lib/history.js: the same rules on both sides, kept
 // as a tiny standalone module here (rather than inline in server.js) so it can be unit-tested
 // without booting the whole server. `S.queue` is written by a planner — any API client that PUTs
 // state with a queue (a coaching agent, a script) — or by the frontend's own rotation feature
-// (marked by `rotationId`; see frontend/src/lib/rotation.js). Three rules live here:
+// (marked by `rotationId`; see frontend/src/lib/rotation.ts). Three rules live here:
 //
 // DONE RULE (shared with the frontend, and the rule a planner has to mirror): a queue session
 // counts as done once a finished workout on its routine exists, started at/after the queue was
@@ -101,7 +101,7 @@ function namesRoutine(w: QueueWorkout | null | undefined, name: string | null | 
 // session, the routines once per weekday entry) held the event loop for minutes on a crafted
 // file, and every other user's requests and reminders waited behind it.
 //
-// The nudge (nudge.js) then asks these functions about up to fifteen days of one state, and each
+// The nudge (nudge.ts) then asks these functions about up to fifteen days of one state, and each
 // answer worked the queue out again: a dedupe over every id in `S.queue.ids`, a Set of every
 // routine id, and doneIds' Sets of the same. Near the 5 MB limit that was seconds per nudge, and
 // GET /api/nudge-check runs one whenever a signed-in client asks. What they work out depends only
@@ -166,7 +166,7 @@ function dayIn(ms: number | string, tz?: string | null) {
 // Tolerant reader, as in the frontend: a missing or malformed queue reads as none. A missing
 // startsOn means active since the day of the apply (dayIn above), and one with no apply time
 // either is none, as in the frontend: dated from 0 the week began in 1970 and read as finished.
-// A session whose routine was deleted is dropped from the week (the frontend's queue.js does the
+// A session whose routine was deleted is dropped from the week (the frontend's queue.ts does the
 // same — it could never be started or logged).
 function queueOf(S: QueueState) {
   return stateQueue(S)?.queue ?? null;

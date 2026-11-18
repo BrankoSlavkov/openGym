@@ -1,9 +1,9 @@
 // Settings → Siri & Shortcuts (iPhone) / Assistant & shortcuts (Android), v1.4.4: what to say, or
 // where to touch and hold. Nothing to switch on: iOS and Android offer them once the app is
 // installed (ios/App/App/VoiceIntents.swift, android res/xml/shortcuts.xml, lib/voice.js).
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { platformNow } from '../lib/platform-now.js'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { platformNow } from '../lib/platform-now.ts'
 import { Button, Section, Row } from './ui.tsx'
 
 const ui = () => useUI.getState()

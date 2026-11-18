@@ -1,10 +1,10 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
-import { MUSCLE_NAME, MUSCLES } from "../../frontend/src/lib/muscles.js";
-import { modeOf, fmtSec, setLabel } from "../../frontend/src/lib/history.js";
-import { POLICY_NAME } from "../../frontend/src/lib/progression.js";
-import { isPyramid, pyramidLabel } from "../../frontend/src/lib/pyramid.js";
-import { fmtDate, fmtNum, fmtDur } from "../../frontend/src/lib/format.js";
+import { MUSCLE_NAME, MUSCLES } from "../../frontend/src/lib/muscles.ts";
+import { modeOf, fmtSec, setLabel } from "../../frontend/src/lib/history.ts";
+import { POLICY_NAME } from "../../frontend/src/lib/progression.ts";
+import { isPyramid, pyramidLabel } from "../../frontend/src/lib/pyramid.ts";
+import { fmtDate, fmtNum, fmtDur } from "../../frontend/src/lib/format.ts";
 
 interface ExerciseConfig {
   id?: string;

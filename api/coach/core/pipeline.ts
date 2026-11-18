@@ -10,14 +10,14 @@
  * config it needs, and whatever the adapter's `invoke` wants passed through (`jobDir`, `env`,
  * a `fetch`), and gets back a plain object.
  */
-import { CONTRACT } from './payload.js';
+import { CONTRACT } from './payload.ts';
 import { buildPromptParts } from './prompt.ts';
 import type { RepairPrompt } from './prompt.ts';
 import type { InvokeOptions, SourceLink } from './adapters/types.ts';
 import { SCHEMAS } from './schemas.ts';
 import { extractJSON, contractOK } from './parse.ts';
 import { classifyFailure, redact } from './failure.ts';
-import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
+import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.ts';
 import { isChangeList, changesOntoPlan } from './refine-changes.ts';
 
 type Row = Record<string, unknown>;
@@ -41,7 +41,8 @@ interface PipelineOptions {
     noDumbbells?: boolean;
     machines?: unknown;
     refine?: { previous?: Parameters<typeof changesOntoPlan>[0] } | null;
-    plan?: unknown;
+    plan?: NonNullable<Parameters<typeof validateAsk>[1]>['plan'];
+    routineLibrary?: NonNullable<Parameters<typeof validateAsk>[1]>['routineLibrary'];
     today?: unknown;
     history?: { workingWeights?: unknown } | null;
   };
@@ -107,7 +108,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
 
   // Everything above is transport: did the provider answer, is there a JSON object in what it
   // said, does it claim the contract this build speaks. None of it has judged whether the
-  // contents are safe to act on. That judgement is validate.js's, and the validator — not the
+  // contents are safe to act on. That judgement is validate.ts's, and the validator — not the
   // prompt — is the security boundary.
   //
   // Its errors join the parse failures above on the same one repair round: a model that named

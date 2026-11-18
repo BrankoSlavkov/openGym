@@ -6,17 +6,17 @@
 // a watch, webhooks, scheduled Coach reviews) says what pauses and asks once before it goes off.
 import type { ModuleChoices, ModuleId, ModuleState, PresetId } from '../lib/modules.ts'
 import { useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
-import { MOBILE } from '../lib/mobile.js'
-import { DEMO } from '../lib/demo.js'
-import { platformNow } from '../lib/platform-now.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
+import { MOBILE } from '../lib/mobile.ts'
+import { DEMO } from '../lib/demo.ts'
+import { platformNow } from '../lib/platform-now.ts'
 import { api } from '../lib/api.ts'
 import { libraryOn } from '../lib/shared-api.ts'
 import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff, moduleBuilt } from '../lib/modules.ts'
-import { readWatchStatus, readGarminLink } from '../lib/watch-settings.js'
-import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.js'
-import { confirmSheet } from '../sheets.jsx'
+import { readWatchStatus, readGarminLink } from '../lib/watch-settings.ts'
+import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.ts'
+import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, SelectRow, Switch } from '../components/ui.tsx'
 
 /* What is connected right now, read once when the page opens. Each answer is a promise that never
@@ -38,7 +38,7 @@ function useConnections(): Connections {
     let gone = false
     const put = (patch: Connections) => { if (!gone) setFound(f => ({ ...f, ...patch })) }
     if (MOBILE) {
-      import('../lib/health-sync.js').then(m => m.loadHealth()).then(h => {
+      import('../lib/health-sync.ts').then(m => m.loadHealth()).then(h => {
         if (h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals)) put({ health: platformNow() === 'android' ? 'Health Connect' : 'Apple Health' })
       }).catch(() => {})
       // An Apple Watch that has reported in, or a Garmin the watch link found (docs/GARMIN.md).

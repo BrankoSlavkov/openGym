@@ -1,5 +1,5 @@
-// The server's copy of the check-in reminder rule (checkin-reminder.js). The cases are the ones
-// frontend/src/lib/checkin-reminder.test.js runs on the app's copy: the two must agree.
+// The server's copy of the check-in reminder rule (checkin-reminder.ts). The cases are the ones
+// frontend/src/lib/checkin-reminder.test.ts runs on the app's copy: the two must agree.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

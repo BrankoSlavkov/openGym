@@ -11,7 +11,7 @@ import {
   pauseSpans,
   pausedBetween,
 } from './workout-pause.ts'
-import { buildCompletedWorkout, sessionEnd } from './finish-workout.js'
+import { buildCompletedWorkout, sessionEnd } from './finish-workout.ts'
 
 import type { WorkoutClock } from './workout-pause.ts'
 

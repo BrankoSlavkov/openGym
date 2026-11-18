@@ -1,7 +1,7 @@
-import { isAssisted } from './exercises.js'
-import { isSideSet } from './workout-model.js'
-import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
-import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
+import { isAssisted } from './exercises.ts'
+import { isSideSet } from './workout-model.ts'
+import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
+import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
 import type { AppState, SetRow, WorkoutEntry } from './domain-types.ts'
 // Estimated one-rep max (issue #18, extended issue #155).
 //

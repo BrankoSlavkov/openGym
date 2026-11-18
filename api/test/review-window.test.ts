@@ -3,7 +3,7 @@
 // never matched a date, so every review read the whole 12 weeks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewWindow, sinceDay, MIN_REVIEW_SESSIONS } from '../coach/core/payload.js';
+import { reviewWindow, sinceDay, MIN_REVIEW_SESSIONS } from '../coach/core/payload.ts';
 
 const dayAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const S = { workouts: Array.from({ length: 40 }, (_, i) => ({ d: dayAgo(80 - i * 2) })) };

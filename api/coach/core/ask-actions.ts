@@ -19,7 +19,7 @@
  * One kind per answer: new routines win, then plan edits, then the rest, so the screen is always
  * one coherent thing to say yes or no to. */
 import { libraryHas, LIB_BY_ID, equipmentAllows, isDumbbellLift, machineAllows } from './library.ts';
-import { validatePlan, validateReview } from './validate.js';
+import { validatePlan, validateReview } from './validate.ts';
 
 export const ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import'] as const;
 export const MAX_ACTIONS = 8;
@@ -60,7 +60,7 @@ const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim().len
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const cut = (v: unknown, n: number) => String(v == null ? '' : v).trim().slice(0, n);
-// "0024" sent back as 24 or "24", as validate.js asLibraryId reads it.
+// "0024" sent back as 24 or "24", as validate.ts asLibraryId reads it.
 const libId = (v: unknown) => {
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0) v = String(v);
   return typeof v === 'string' && /^\d{1,5}$/.test(v) && !libraryHas(v) ? v.padStart(4, '0') : v;
@@ -134,7 +134,7 @@ export function sortActions(data: Row, payload: ActionPayload, answer: string, c
     });
     if (errors.length) return { ok: false, errors };
     const v = validatePlan({ name: routines.length === 1 ? routines[0]!.name : cut(data.planName || 'Coach routines', 40), summary: answer, week, routines }, ctx);
-    if ('errors' in v) return { ok: false, errors: v.errors };
+    if (v.ok === false) return { ok: false, errors: v.errors };
     return { ok: true, kind: 'create', proposal: { bundle: v.bundle, summary: v.bundle.summary } };
   }
 
@@ -160,7 +160,7 @@ export function sortActions(data: Row, payload: ActionPayload, answer: string, c
     });
     if (errors.length) return { ok: false, errors };
     const v = validateReview({ summary: answer, changes }, plan, ctx);
-    if ('errors' in v) return { ok: false, errors: v.errors };
+    if (v.ok === false) return { ok: false, errors: v.errors };
     // Everything asked for is already so: the answer stands on its own.
     if ('nochange' in v && v.nochange) return { ok: true, kind: 'ask', actions: [] };
     if (!v.proposal) return { ok: false, errors: ['the review did not contain a proposal'] };

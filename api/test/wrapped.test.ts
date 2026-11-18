@@ -1,4 +1,4 @@
-// "Your year in openGym" on the server (wrapped.js): when the December push is due, who is owed
+// "Your year in openGym" on the server (wrapped.ts): when the December push is due, who is owed
 // it, and what it says. The rules only; server-wrapped-push.test.js runs them in a real server.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

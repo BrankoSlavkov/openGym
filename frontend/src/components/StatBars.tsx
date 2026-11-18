@@ -1,3 +1,6 @@
+import { componentStyles } from './StatBars.styles.ts'
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './StatBars.styles.ts'
 import type { CSSProperties, HTMLAttributes, ReactNode } from 'react'
 
 type LegendItem = {
@@ -33,7 +36,7 @@ type BarRowProps = Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> & {
 //   ChartLegend  swatches that are the marks themselves, scaled down
 //
 // Pure presentation: the callers work the numbers out. Fractions are 0..1 of the row's scale.
-import { tappable } from '../lib/use-sheet-keyboard.js'
+import { tappable } from '../lib/use-sheet-keyboard.ts'
 
 const pct = (f: number) => (Math.max(0, Math.min(1, Number(f) || 0)) * 100).toFixed(2).replace(/\.?0+$/, '') + '%'
 
@@ -68,7 +71,7 @@ export function BarRow({
       {...rest}
     >
       <span className={'sbar-n' + (labelClass ? ' ' + labelClass : '')}>{label}</span>
-      <span className="sbar-t" aria-hidden="true">
+      <span className={'sbar-t ' + stylex.props(styles.sbarT).className} aria-hidden="true">
         {band && (
           <span
             className="sbar-band"
@@ -76,7 +79,7 @@ export function BarRow({
           />
         )}
         <span className="sbar-f" style={{ width: pct(fill) }} />
-        {tick != null && <span className="sbar-tick" style={{ insetInlineStart: `calc(${pct(tick)} - 1px)` }} />}
+        {tick != null && <span className={'sbar-tick ' + stylex.props(styles.sbarTick).className} style={{ insetInlineStart: `calc(${pct(tick)} - 1px)` }} />}
       </span>
       <span className="sbar-v">{value}</span>
       {after}
@@ -102,7 +105,7 @@ export function StackBar({
   return (
     <div className="sstack">
       <div
-        className="sstack-bar"
+        className={'sstack-bar ' + stylex.props(componentStyles.sstackBar).className}
         role="img"
         aria-label={ariaLabel + ': ' + parts.map((p) => p.label + ' ' + fmtValue(p)).join(', ')}
       >
@@ -111,7 +114,7 @@ export function StackBar({
         ))}
       </div>
       <ChartLegend
-        className="sstack-legend"
+        className={'sstack-legend ' + stylex.props(componentStyles.sstackLegend).className}
         items={parts.map((p) => ({
           key: p.key,
           mark: 'fill',

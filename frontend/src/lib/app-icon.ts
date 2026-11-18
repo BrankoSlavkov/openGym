@@ -2,8 +2,8 @@
 // the choice: iOS its alternate icon, Android which launcher alias is on (AppIconPlugin.swift /
 // AppIconPlugin.java). Nothing goes into the synced state, so two phones can wear different icons.
 // A browser has no icon to change: there this answers null and the row stays away.
-import { MOBILE } from './mobile.js'
-import { platformNow } from './platform-now.js'
+import { MOBILE } from './mobile.ts'
+import { platformNow } from './platform-now.ts'
 import { APP_ICON_IDS } from './app-icon-variants.ts'
 
 // Kept inside an object: a Capacitor plugin proxy answers `then` with a native call that never
@@ -28,7 +28,7 @@ export async function appIconState() {
     if (!w) return null
     const r = await w.p.getIcon()
     if (!r || !r.supported) return null
-    return { name: APP_ICON_IDS.includes(r.name) ? r.name : 'default' }
+    return { name: r.name || 'default' }
   } catch {
     return null
   }

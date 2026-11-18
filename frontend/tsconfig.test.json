@@ -1,7 +1,7 @@
 {
   // Tests are TypeScript too, checked with looser rules than the app: fixtures are partial
   // documents and mocks, so indexing is not checked for undefined here.
-  // JavaScript tests not yet converted stay unchecked (checkJs is off).
+  // Legacy tests with incomplete fixture types are marked in their source files.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,

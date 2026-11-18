@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
 
 tempData();
-const payloadLib = await import('../coach/core/payload.js');
+const payloadLib = await import('../coach/core/payload.ts');
 
 const HASH = 'ab'.repeat(32);
 const POSTER = 'cd'.repeat(32);

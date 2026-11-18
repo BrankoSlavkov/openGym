@@ -1,5 +1,5 @@
 // Fork: the app tour's styles (was Tour.css). Over the sheets (100), under the toast (200), so a
-// toast the practice workout raises still shows. Class names left on the elements in Tour.jsx
+// toast the practice workout raises still shows. Class names left on the elements in Tour.tsx
 // (tour, tour-card, tour-block...) are hooks for the tour's own code and tests, not styles.
 import * as stylex from '@stylexjs/stylex'
 
@@ -12,7 +12,7 @@ export const styles = stylex.create({
   block: { position: 'fixed', pointerEvents: 'auto', backgroundColor: 'transparent' },
   dim: { inset: 0, backgroundColor: 'rgba(0,0,0,.55)' },
   // The spotlight: a hole whose shadow is the dimmed screen. Moves to the next element unless the
-  // system asks for less motion (Tour.jsx sets transition:none then).
+  // system asks for less motion (Tour.tsx sets transition:none then).
   hole: {
     position: 'fixed',
     borderRadius: 14,
@@ -90,7 +90,7 @@ export const styles = stylex.create({
   acts: { display: 'flex', gap: 8, justifyContent: 'flex-end' },
   act: { flex: '1 1 0', minWidth: 0 },
   sr: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' },
-  // The card's point: a little notch toward the spotlight, at the hole's middle (Tour.jsx).
+  // The card's point: a little notch toward the spotlight, at the hole's middle (Tour.tsx).
   arrow: {
     position: 'absolute',
     width: 14,

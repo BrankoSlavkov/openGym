@@ -1,5 +1,5 @@
 {
-  "_comment": "Synthetic profile in the shape of real ones, for anim-data-safety.test.js: v1.3 ids, a drawing id stored as an exercise id (an alias), exercises drawn on both figures and once, a female exercise with a male twin, custom exercises with and without a photo, one deleted on another device, an id no catalogue knows.",
+  "_comment": "Synthetic profile in the shape of real ones, for anim-data-safety.test.ts: v1.3 ids, a drawing id stored as an exercise id (an alias), exercises drawn on both figures and once, a female exercise with a male twin, custom exercises with and without a photo, one deleted on another device, an id no catalogue knows.",
   "_rev": 41, "_ts": 1760300000000, "unit": "kg", "body": "female", "exFigure": "female", "gifSize": "full",
   "customEx": [
     { "id": "cu_grip", "n": "grip trainer", "bp": "lower arms", "eq": "custom", "custom": true, "tg": "", "desc": "",

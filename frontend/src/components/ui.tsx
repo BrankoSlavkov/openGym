@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './ui.styles.ts'
 import type {
   ButtonHTMLAttributes,
   ChangeEvent,
@@ -55,12 +57,12 @@ import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef }
 import Icon from './Icon.tsx'
 import Button from './Button.tsx'
 import Stepper from './Stepper.tsx'
-import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
-import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
-import { t, useLang } from '../lib/i18n.js'
+import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
+import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
+import { t, useLang } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { cleanNum } from '../lib/format.js'
-import { canonicalNumber, localiseNumber } from '../lib/number-input.js'
+import { cleanNum } from '../lib/format.ts'
+import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
 
 /* ============================ text ============================ */
 
@@ -449,8 +451,8 @@ export function Slider({
         if (!offset.current) onChange(posToValue(e.clientX))
       }}
     >
-      <span className="sld-track">
-        <span className="sld-fill" style={{ width: pct + '%' }} />
+      <span className={'sld-track ' + stylex.props(styles.sldTrack).className}>
+        <span className={'sld-fill ' + stylex.props(styles.sldFill).className} style={{ width: pct + '%' }} />
       </span>
       <span className="sld-knob" style={{ insetInlineStart: pct + '%' }} />
     </div>

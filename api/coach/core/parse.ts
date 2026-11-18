@@ -10,7 +10,7 @@
  * that is a provider having a bad day, and a clean failure is a better answer than a clever
  * recovery that guesses at half an object.
  */
-import { CONTRACT } from './payload.js';
+import { CONTRACT } from './payload.ts';
 
 export function extractJSON(text: unknown) {
   // Reasoning models (MiniMax M2/M3, DeepSeek R1 class) can put their chain of thought in the

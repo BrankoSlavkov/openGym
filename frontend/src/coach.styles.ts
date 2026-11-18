@@ -1,7 +1,7 @@
 // Fork: the Coach's shared styles (was coach.css), used by more than one of its screens: the
-// questionnaire (views/CoachIntake.jsx), the consent sheet (components/CoachConsentSheet.jsx),
-// what it sees (components/CoachSees.jsx), the chat (views/CoachChat.jsx) and the mid-workout
-// sheet (components/WorkoutCoachSheet.jsx). Everything sits on the app's tokens (index.css).
+// questionnaire (views/CoachIntake.tsx), the consent sheet (components/CoachConsentSheet.tsx),
+// what it sees (components/CoachSees.tsx), the chat (views/CoachChat.tsx) and the mid-workout
+// sheet (components/WorkoutCoachSheet.tsx). Everything sits on the app's tokens (index.css).
 // Styles only one screen uses live beside that screen.
 import * as stylex from '@stylexjs/stylex'
 

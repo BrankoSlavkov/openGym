@@ -2,12 +2,12 @@
 // In order of how often each one is the answer: a synced passkey, another device that is still
 // signed in, a recovery code from the server's admin, and for whoever runs the server, the
 // server's own command. "I have a code" opens the same redemption a device link has
-// (Passkeys.jsx): a recovery code is redeemed exactly like one. The phone app cannot make a
+// (Passkeys.tsx): a recovery code is redeemed exactly like one. The phone app cannot make a
 // passkey for the server, so there the code goes into a browser first and the app is paired again.
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { MOBILE } from '../lib/mobile.js'
-import { openDeviceLinkRedeem } from './Passkeys.jsx'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { MOBILE } from '../lib/mobile.ts'
+import { openDeviceLinkRedeem } from './Passkeys.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

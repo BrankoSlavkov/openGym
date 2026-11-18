@@ -38,19 +38,19 @@ const server = await createServer({
   define: { __APP_VERSION__: JSON.stringify('dev') },
 })
 const load = p => server.ssrLoadModule(p)
-const core = await load('/src/lib/i18n-core.js')
-const { registerCustom } = await load('/src/lib/exercises.js')
-const { buildDemoState } = await load('/src/lib/demoSeed.js')
-const plan = await load('/src/lib/plan-share.js')
-const printPictures = await load('/src/lib/print-pictures.js')
-const hasReport = existsSync(join(root, 'src/lib/report-print.js'))
-const report = hasReport ? await load('/src/lib/report-print.js') : null
+const core = await load('/src/lib/i18n-core.ts')
+const { registerCustom } = await load('/src/lib/exercises.ts')
+const { buildDemoState } = await load('/src/lib/demoSeed.ts')
+const plan = await load('/src/lib/plan-share.ts')
+const printPictures = await load('/src/lib/print-pictures.ts')
+const hasReport = existsSync(join(root, 'src/lib/report-print.ts'))
+const report = hasReport ? await load('/src/lib/report-print.ts') : null
 
 async function useLang(l) {
   const base = core.baseLang(l)
   const pack = async p => { try { return (await load(p)).default } catch { return null } }
   const dict = base === 'en' ? {} : await pack(`/src/locales/${base}.js`)
-  const names = base === 'en' || !core.EXERCISE_NAME_LANGS.includes(base) ? null : await pack(`/src/exercise-names/${base}.js`)
+  const names = base === 'en' || !core.EXERCISE_NAME_LANGS.includes(base) ? null : await pack(`/src/exercise-names/${base}.ts`)
   core._setLangState(l, core.derivePack(l, dict || {}), null, core.derivePack(l, names), true, false)
 }
 

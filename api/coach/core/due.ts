@@ -1,5 +1,5 @@
 /* When a scheduled review is due: the one rule, shared by the server's tick (../cadence.js) and
- * the phone that brings its own API key (frontend/src/lib/coach-local.js), which has no server
+ * the phone that brings its own API key (frontend/src/lib/coach-local.ts), which has no server
  * to run the tick for it. Pure: the caller hands in the clock, the run marker and the zone. */
 
 export interface ReviewCoach {

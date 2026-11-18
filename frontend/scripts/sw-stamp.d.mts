@@ -11,5 +11,5 @@ interface BundleItem {
 
 /** The build's on-demand chunks, as './assets/…' URLs, sorted. */
 export function lazyAssets(bundle: Record<string, BundleItem>): string[]
-/** public/sw.js with its `__BUILD__` and `__LAZY__` placeholders filled in. */
+/** src/sw.ts with its `__BUILD__` and `__LAZY__` placeholders filled in. */
 export function stampSw(source: string, opts: { stamp: string; lazy?: string[] }): string

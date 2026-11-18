@@ -15,8 +15,8 @@ import { tempData } from './helpers.ts';
 
 tempData();
 const { runPipeline } = await import('../coach/core/pipeline.ts');
-const { validateReview } = await import('../coach/core/validate.js');
-const payloadLib = await import('../coach/core/payload.js');
+const { validateReview } = await import('../coach/core/validate.ts');
+const payloadLib = await import('../coach/core/payload.ts');
 
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 const ex = (id, sets = 3, reps = 10) => ({ id, sets, reps });

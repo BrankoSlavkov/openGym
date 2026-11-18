@@ -1,9 +1,9 @@
 import { Component } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import type { PropsWithChildren } from 'react'
-import { useStore } from '../store/useStore.js'
-import { t } from '../lib/i18n.js'
-import { markDiscarded } from '../lib/watch-sync.js'
+import { useStore } from '../store/useStore.ts'
+import { t } from '../lib/i18n.ts'
+import { markDiscarded } from '../lib/watch-sync.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 

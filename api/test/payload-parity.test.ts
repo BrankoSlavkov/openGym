@@ -1,23 +1,23 @@
-/* payload.js's own header comment says its duplicated reading rules are pinned against the
-   frontend's originals so the copy cannot drift silently, but frontend/src/lib/coach-parity.test.js
+/* payload.ts's own header comment says its duplicated reading rules are pinned against the
+   frontend's originals so the copy cannot drift silently, but frontend/src/lib/coach-parity.test.ts
    only ever imported three of the five: modeOf, isBw, isPerSide. isWarmupSet and readSession were
    pinned by nothing. This file closes that gap.
 
-   It cannot live inside coach-parity.test.js itself: that file runs under vitest, and readSession
-   is not exported from payload.js (only isWarmupSet is), so the only way to observe it from
+   It cannot live inside coach-parity.test.ts itself: that file runs under vitest, and readSession
+   is not exported from payload.ts (only isWarmupSet is), so the only way to observe it from
    outside is through payload.build()'s aggregates, which needs a real DATA_DIR and the rest of the
    coach module graph — the same setup payload.test.js already uses under node:test. The frontend
-   imports below are safe under plain node: workout-model.js and progression.js have no Vite- or
+   imports below are safe under plain node: workout-model.ts and progression.ts have no Vite- or
    React-only syntax, the same reason mcp/'s own tests import frontend/src/lib directly. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
-import { isWarmupRow } from '../../frontend/src/lib/workout-model.js';
-import { readSession as frontendReadSession } from '../../frontend/src/lib/progression.js';
-import { NOTE_MAX as frontendNoteMax } from '../../frontend/src/lib/history.js';
+import { isWarmupRow } from '../../frontend/src/lib/workout-model.ts';
+import { readSession as frontendReadSession } from '../../frontend/src/lib/progression.ts';
+import { NOTE_MAX as frontendNoteMax } from '../../frontend/src/lib/history.ts';
 
 tempData();
-const payload = await import('../coach/core/payload.js');
+const payload = await import('../coach/core/payload.ts');
 const { handleFor } = await import('../coach/handle.ts');
 
 /* The payload bounds a session note at the app's own cap, so a note the app let the athlete write
@@ -41,7 +41,7 @@ test('isWarmupSet agrees with the frontend isWarmupRow', () => {
    progression signal the aggregates carry. It is not exported, so it is read here the way the
    engine itself reads it: through build()'s aggregates, on an exercise with three sessions (the
    inclusion floor `aggregates` applies before it will report on an exercise at all). */
-const EX_ID = '0001'; // bodyweight, real catalogue id — same one coach-parity.test.js uses
+const EX_ID = '0001'; // bodyweight, real catalogue id — same one coach-parity.test.ts uses
 const PLAN = { id: EX_ID, sets: 3, reps: 10, mode: 'reps', weight: 20, prog: 'linear' };
 const set = r => ({ w: 0, r, done: true });
 const entry = sets => ({ id: EX_ID, target: { sets: 3, reps: 10 }, sets });
@@ -66,9 +66,9 @@ test('readSession agrees with the frontend on an ordinary session', () => {
 });
 
 // Exact inputs: a session logged with a fourth set beyond the planned three, whose reps fall
-// short of the goal. frontend/src/lib/progression.js readSession grades only the first
+// short of the goal. frontend/src/lib/progression.ts readSession grades only the first
 // `target.sets` sets (issue #233: "a hard [extra set] taken short of the target reps reported
-// the whole session as missed") and calls this a hit. payload.js's copy graded every logged
+// the whole session as missed") and calls this a hit. payload.ts's copy graded every logged
 // set and called the same session a miss, so stallCount reported a stall the athlete never
 // had, and the Coach's review and proposal were built on it.
 test('readSession agrees with the frontend on a bonus set logged beyond the plan', () => {

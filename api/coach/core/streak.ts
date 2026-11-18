@@ -1,4 +1,4 @@
-/* The week streak, the one walk: the app (frontend/src/lib/streak.js, lib/streak-rule.js) and the
+/* The week streak, the one walk: the app (frontend/src/lib/streak.ts, lib/streak-rule.js) and the
  * server (trainers/projections.js, the trainer's member list) both count with this file, so a
  * trainer never sees a number the member's own phone does not. It lives in coach/core because
  * that is the folder every build already shares with the frontend. Pure, no node or DOM imports.
@@ -129,7 +129,7 @@ export function streakWalk(S: StreakState | null | undefined, today: string, { l
     const k = weekKey(w.d, ws);
     if (k <= cur) trained.add(k);
   }
-  // Recovery sessions (frontend/src/lib/recovery-sessions.js) count only when the profile opted in:
+  // Recovery sessions (frontend/src/lib/recovery-sessions.ts) count only when the profile opted in:
   // a sauna week is a week you showed up for yourself, but not everyone wants it to keep a streak.
   if (S?.recoveryStreak === true && S.recoverySessions && typeof S.recoverySessions === 'object') {
     for (const r of Object.values(S.recoverySessions)) {
@@ -138,7 +138,7 @@ export function streakWalk(S: StreakState | null | undefined, today: string, { l
       if (k <= cur) trained.add(k);
     }
   }
-  // Activities (frontend/src/lib/activities.js: a run, a football match, read from the health store
+  // Activities (frontend/src/lib/activities.ts: a run, a football match, read from the health store
   // or an import) count the same way, only when the profile opted in (S.activityStreak).
   if (S?.activityStreak === true && S.activities && typeof S.activities === 'object') {
     for (const a of Object.values(S.activities)) {

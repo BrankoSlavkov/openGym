@@ -1,3 +1,6 @@
+import { componentStyles } from './DateField.styles.ts'
+import * as stylex from '@stylexjs/stylex'
+import { styles } from './DateField.styles.ts'
 import type { KeyboardEvent } from 'react'
 
 type PickerProps = {
@@ -11,7 +14,7 @@ type PickerProps = {
 // openGym's own date field (#809). The system <input type="date"> looked different on every
 // phone, and on iOS 27 WebKit drew it wider than the sheet it sat in, so the body-weight sheet
 // scrolled sideways. This is a plain button that looks like the app's other fields and opens a
-// month grid in the same style as the training calendar (sheets.jsx, Calendar): the same day
+// month grid in the same style as the training calendar (sheets.tsx, Calendar): the same day
 // cells, accent ring on today, month arrows, the profile's first weekday.
 //
 // The value stays an ISO 'YYYY-MM-DD' string, exactly what the native input gave, so callers and
@@ -20,10 +23,10 @@ type PickerProps = {
 //   <DateField value={date} max={todayISO()} onChange={setDate} label={t('Date')} />
 //   <DateField compact ... />   inside a Row, in place of <input type="date" className="timef">
 import { useEffect, useRef, useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t } from '../lib/i18n.ts'
+import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
@@ -114,7 +117,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
       </button>
       <button
         type="button"
-        className="datep-title"
+        className={'datep-title ' + stylex.props(componentStyles.datepTitle).className}
         onClick={onTitle}
         aria-label={title + ', ' + titleLabel}
         data-datep-title
@@ -151,7 +154,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
             setView('days')
           },
         )}
-        <div className="datep-months" role="group" aria-label={String(y)} data-year={y}>
+        <div className={'datep-months ' + stylex.props(styles.datepMonths).className} role="group" aria-label={String(y)} data-year={y}>
           {MONTHS.map((short, i) => (
             <button
               type="button"
@@ -242,7 +245,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
       {label && <div className="small muted datep-label">{label}</div>}
       {body}
       {!outD(today) && (
-        <Button variant="ghost" className="datep-today" onClick={() => pick(today)}>
+        <Button variant="ghost" className={'datep-today ' + stylex.props(styles.datepToday).className} onClick={() => pick(today)}>
           {t('Today')}
         </Button>
       )}

@@ -448,16 +448,16 @@ const routineOf = (s, i, cat) => {
   return { id: 'r' + i, name: s.name, emoji: GLYPH[glyph] || 'figureStrength', ex: s.exercises.map(exToPlan) }
 }
 
-/** The whole routine as a plan file, the file Plan > Import reads (frontend/src/lib/plan-share.js). */
+/** The whole routine as a plan file, the file Plan > Import reads (frontend/src/lib/plan-share.ts). */
 export function planFile(r, cat) {
   const week = {}
   ;(r.schedule || []).forEach(([d, i]) => { (week[d] ||= []).push('r' + i) })
   // `from`: the author, which the app shows on the import sheet when the page's link opens it
-  // (frontend/src/lib/library-link.js); an app that does not know it simply ignores it.
+  // (frontend/src/lib/library-link.ts); an app that does not know it simply ignores it.
   return { opengym_plan: 1, exported: r.added, name: r.title.slice(0, 60), unit: 'kg', week, routines: r.sessions.map((s, i) => routineOf(s, i, cat)), customEx: [], from: r.author.name.slice(0, 40) }
 }
 
-/** One day as a routine link bundle (frontend/src/lib/routine-link.js routineLinkBundle). */
+/** One day as a routine link bundle (frontend/src/lib/routine-link.ts routineLinkBundle). */
 export function linkBundle(r, i, cat) {
   const s = r.sessions[i]
   const names = {}
@@ -482,7 +482,7 @@ export function dayLink(r, i, cat) {
 const MAX_PAYLOAD = 16000
 const MAX_JSON = 256 * 1024
 
-/** A routine link's payload back to its bundle (Node side of routine-link.js decodePayload). */
+/** A routine link's payload back to its bundle (Node side of routine-link.ts decodePayload). */
 export function decodePayload(p) {
   const m = /^(\d{1,4})\.([a-z])\.([A-Za-z0-9_-]+)$/.exec(String(p || '').trim())
   if (!m || p.length > MAX_PAYLOAD || m[1] !== '1') throw new Error('That link is not an openGym routine link, or it is cut off.')

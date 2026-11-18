@@ -12,7 +12,7 @@ import { adapterFor } from './adapters/index.ts';
 import * as chatgptPlan from './chatgpt-plan.ts';
 import { PROVIDER as CHATGPT } from './adapters/chatgpt.ts';
 import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.ts';
-import { DATA_CATEGORIES } from './core/payload.js';
+import { DATA_CATEGORIES } from './core/payload.ts';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.ts';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches

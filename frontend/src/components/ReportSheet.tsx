@@ -1,14 +1,14 @@
 // "Performance report (PDF)": pick a stretch of days, get everything it adds up to on paper
 // (lib/report-print.js). Opened from Stats, History and Settings > Data.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
-import { t, tn } from '../lib/i18n.js'
-import { todayISO, fmtDate } from '../lib/format.js'
-import { reportRange, inRange } from '../lib/report.js'
-import { printReport } from '../lib/report-print.js'
-import { useNutritionLink } from './SisterApps.jsx'
-import { daysIn } from '../lib/sister-nutrition.js'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+import { t, tn } from '../lib/i18n.ts'
+import { todayISO, fmtDate } from '../lib/format.ts'
+import { reportRange, inRange } from '../lib/report.ts'
+import { printReport } from '../lib/report-print.ts'
+import { useNutritionLink } from './SisterApps.tsx'
+import { daysIn } from '../lib/sister-nutrition.ts'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
 

@@ -3,8 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import * as core from '../../frontend/src/lib/i18n-core.js'
-import { INSTR_LANGS } from '../../frontend/src/lib/i18n-core.js'
+import * as core from '../../frontend/src/lib/i18n-core.ts'
+import { INSTR_LANGS } from '../../frontend/src/lib/i18n-core.ts'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const id = '0025'
@@ -17,10 +17,10 @@ const italian = italianRows[id]
 
 test('Italian catalogue stays aligned and untranslated details fall back to English', async () => {
   const [itDesc, enDesc, itInstr, enInstr] = await Promise.all([
-    import(pathToFileURL(path.join(root, 'frontend/src/exercise-desc/it.js'))),
-    import(pathToFileURL(path.join(root, 'frontend/src/exercise-desc/en.js'))),
-    import(pathToFileURL(path.join(root, 'frontend/src/instr/it.js'))),
-    import(pathToFileURL(path.join(root, 'frontend/src/instr/en.js'))),
+    import(pathToFileURL(path.join(root, 'frontend/src/exercise-desc/it.ts'))),
+    import(pathToFileURL(path.join(root, 'frontend/src/exercise-desc/en.ts'))),
+    import(pathToFileURL(path.join(root, 'frontend/src/instr/it.ts'))),
+    import(pathToFileURL(path.join(root, 'frontend/src/instr/en.ts'))),
   ])
 
   assert.equal(Object.keys(italianRows).length, sources.length)

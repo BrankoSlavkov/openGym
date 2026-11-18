@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
 
 tempData();
-const payload = await import('../coach/core/payload.js');
+const payload = await import('../coach/core/payload.ts');
 const { focusOf } = await import('../coach/core/library.ts');
 
 const waist = lib => lib.filter(e => e.bp === 'waist');

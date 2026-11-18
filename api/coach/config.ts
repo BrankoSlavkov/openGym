@@ -20,7 +20,7 @@
    the shape that doesn't need the interpretation available, and refuses the shape that does:
    in instance mode a *personal* credential (a Claude Code setup token, an OAuth login) binds
    to the first profile that uses it, and any other profile is refused rather than warned. A
-   warning moves the decision onto whoever clicks past it — the same posture payload.js takes
+   warning moves the decision onto whoever clicks past it — the same posture payload.ts takes
    with its allowlist. An API key is the other shape: metered, issued for exactly this kind of
    use, and shared by every profile on the instance under the daily caps. */
 import crypto from 'node:crypto';
@@ -97,9 +97,9 @@ const DEFAULTS = {
   // owner allows it, since searches cost extra on most providers; each person then opts in too.
   web: false,
   // How long a chat/refine message or review note can be. Was a bare 1000 literal in three
-  // different files (routes.js, jobs.js, payload.js) before this was configurable — see issue
+  // different files (routes.js, jobs.js, payload.ts) before this was configurable — see issue
   // #267. The admin route clamps a write to [MAX_MESSAGE_LEN_FLOOR, MAX_MESSAGE_LEN_CEILING];
-  // payload.js's own MAX_NOTE_CHARS ceiling has to stay at or above the latter, or a raised
+  // payload.ts's own MAX_NOTE_CHARS ceiling has to stay at or above the latter, or a raised
   // limit here would still get clipped back down at build().
   maxMessageLen: 1000,
   // The ceiling on one provider answer. A reasoning model — a DeepSeek V3/R1-class endpoint, or

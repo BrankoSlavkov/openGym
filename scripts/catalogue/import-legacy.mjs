@@ -5,7 +5,7 @@
 //
 //   node scripts/catalogue/import-legacy.mjs
 //
-// Reads frontend/src/lib/exercises-data.js (EXDB) with its muscle overlays, the instruction packs
+// Reads frontend/src/lib/exercises-data.ts (EXDB) with its muscle overlays, the instruction packs
 // in frontend/src/instr/ and the exercise-name packs in frontend/src/exercise-names/. Every id
 // keeps its number: workouts, routines and records store ids, and none of them is touched.
 import fs from 'node:fs'
