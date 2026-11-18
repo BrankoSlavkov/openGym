@@ -9,8 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ history: vi.fn() }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
-  bwSheet: vi.fn(), goalSheet: vi.fn(), calendarSheet: vi.fn(), workoutDetailSheet: vi.fn(),
-  exerciseHistorySheet: mocks.history, WorkoutRow: () => React.createElement('div'), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  bwSheet: vi.fn(),
+  goalSheet: vi.fn(),
+  calendarSheet: vi.fn(),
+  workoutDetailSheet: vi.fn(),
+  exerciseHistorySheet: mocks.history,
+  WorkoutRow: () => React.createElement('div'),
+  bwDeltaColor: () => '',
+  weighInsSheet: vi.fn(),
 }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/LineChart.tsx', () => ({ default: () => React.createElement('div') }))
@@ -28,33 +34,41 @@ const session = (daysAgo, entries) => {
 const S = {
   unit: 'kg',
   workouts: [
-    session(200, s => [{ id: '0025', sets: [tick(s, 16)] }]),
-    session(3, s => [{ id: '0025', sets: [tick(s, 4), tick(s, 8)] }, { id: '0032', sets: [tick(s, 10)] }]),
+    session(200, (s) => [{ id: '0025', sets: [tick(s, 16)] }]),
+    session(3, (s) => [
+      { id: '0025', sets: [tick(s, 4), tick(s, 8)] },
+      { id: '0032', sets: [tick(s, 10)] },
+    ]),
   ],
 }
 
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
-const rows = () => [...host.querySelectorAll('.sbar-row')].map(el => el.textContent)
+const rows = () => [...host.querySelectorAll('.sbar-row')].map((el) => el.textContent)
 
 describe('Stats — time per exercise', () => {
   it('lists each exercise’s average a session, longest first, over the last 3 months', () => {
-    act(() => root.render(<ExerciseTimeCard S={S} />))
+    void act(() => root.render(<ExerciseTimeCard S={S} />))
     expect(rows()).toHaveLength(2)
     expect(rows()[0]).toContain('8 min')
     expect(rows()[1]).toContain('2 min')
-    act(() => host.querySelector('.sbar-row').click())
+    void act(() => host.querySelector('.sbar-row').click())
     expect(mocks.history).toHaveBeenCalledWith('0025')
   })
 
   it('takes in older workouts on All', () => {
-    act(() => root.render(<ExerciseTimeCard S={S} />))
-    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'All').click())
+    void act(() => root.render(<ExerciseTimeCard S={S} />))
+    void act(() => [...host.querySelectorAll('button')].find((b) => b.textContent === 'All').click())
     expect(rows()[0]).toContain('12 min')
   })
 })

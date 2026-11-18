@@ -18,14 +18,14 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   container.remove()
 })
 
 const point = (year, month, day, y) => ({
   d: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
   t: new Date(year, month - 1, day, 12).getTime(),
-  y
+  y,
 })
 
 const firstPoints = [
@@ -38,7 +38,7 @@ const nextPoints = [
 ]
 
 function renderChart(points) {
-  act(() => root.render(<LineChart points={points} axes={false} unit="kg" />))
+  void act(() => root.render(<LineChart points={points} axes={false} unit="kg" />))
 }
 
 function hoverAt(clientX) {
@@ -75,7 +75,10 @@ describe('LineChart hover date', () => {
   it('uses timestamp-only points when deciding whether to show the year', () => {
     const first = point(2025, 12, 31, 70)
     const last = point(2026, 1, 1, 71)
-    const timestampOnly = [{ t: first.t, y: first.y }, { t: last.t, y: last.y }]
+    const timestampOnly = [
+      { t: first.t, y: first.y },
+      { t: last.t, y: last.y },
+    ]
     renderChart(timestampOnly)
 
     const lastIso = isoOf(new Date(last.t))
@@ -106,18 +109,20 @@ describe('LineChart hover state', () => {
 
 describe('LineChart y axis', () => {
   it('labels the zero line 0, never -0, when the range dips just below zero', () => {
-    act(() => root.render(<LineChart points={[point(2026, 1, 1, 70), point(2026, 1, 8, 9999)]} axes unit="kg" />))
-    const labels = [...container.querySelectorAll('text')].map(n => n.textContent)
+    void act(() => root.render(<LineChart points={[point(2026, 1, 1, 70), point(2026, 1, 8, 9999)]} axes unit="kg" />))
+    const labels = [...container.querySelectorAll('text')].map((n) => n.textContent)
     expect(labels).toContain('0')
-    expect(labels.some(l => /^[-\u2212]0$/.test(l))).toBe(false)
+    expect(labels.some((l) => /^[-\u2212]0$/.test(l))).toBe(false)
   })
 })
 
 describe('LineChart x axis', () => {
   // The date labels under the plot, left to right (the y labels sit at the left edge, end-anchored).
   const xLabels = (points, h = 150) => {
-    act(() => root.render(<LineChart points={points} h={h} axes unit="kg" />))
-    return [...container.querySelectorAll('text')].filter(n => n.getAttribute('y') === String(h - 7)).map(n => n.textContent)
+    void act(() => root.render(<LineChart points={points} h={h} axes unit="kg" />))
+    return [...container.querySelectorAll('text')]
+      .filter((n) => n.getAttribute('y') === String(h - 7))
+      .map((n) => n.textContent)
   }
   const at = (year, month, day, hour, y) => ({ t: new Date(year, month - 1, day, hour).getTime(), y })
 
@@ -138,7 +143,7 @@ describe('LineChart x axis', () => {
     expect(long[0]).toBe("Apr '25")
     expect(long.at(-1)).toBe("Oct '26")
     expect(new Set(long).size).toBe(long.length)
-    expect(xLabels([at(2025, 10, 20, 12, 50), at(2026, 9, 30, 12, 60)]).every(l => !l.includes("'"))).toBe(true)
+    expect(xLabels([at(2025, 10, 20, 12, 50), at(2026, 9, 30, 12, 60)]).every((l) => !l.includes("'"))).toBe(true)
   })
 
   it('gives the months their year at exactly 366 days, where Apr comes round again', () => {

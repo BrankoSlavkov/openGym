@@ -19,7 +19,6 @@ type SwipeRowProps = HTMLAttributes<HTMLDivElement> & {
   copyIcon?: string
 }
 import { forwardRef, useEffect, useImperativeHandle } from 'react'
-import { t } from '../lib/i18n.ts'
 import { useSwipeRow } from '../lib/use-swipe-row.ts'
 import Icon from './Icon.tsx'
 
@@ -116,7 +115,7 @@ const SwipeRow = forwardRef<{ peek: () => void }, SwipeRowProps>(function SwipeR
             {/* 'Copy set', not 'Copy': that key is the noun a copied routine is named with ("Kopie"). */}
             <span className="lab">
               <Icon name={copyIcon} />
-              <b>{copyLabel ?? t('Copy set')}</b>
+              <b>{copyLabel ?? 'Copy set'}</b>
             </span>
           </button>
         </div>
@@ -135,7 +134,7 @@ const SwipeRow = forwardRef<{ peek: () => void }, SwipeRowProps>(function SwipeR
         >
           <span className="lab">
             <Icon name={deleteIcon} />
-            <b>{deleteLabel ?? t('Delete')}</b>
+            <b>{deleteLabel ?? 'Delete'}</b>
           </span>
         </button>
       </div>

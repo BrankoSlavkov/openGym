@@ -1,35 +1,38 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import appCss from 'virtual:opengym-selector-css'
 import React, { act } from 'react'
-import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.ts'
 import { createRoot } from 'react-dom/client'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
-import { _setLangState } from '../lib/i18n-core.ts'
 import { registerCustom } from '../lib/exercises.ts'
-import de from '../locales/de.js'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
 
-const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+const cssSource = appCss
 
 const mocks = vi.hoisted(() => ({ exConfigSheet: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.tsx', () => ({
-  glyphPicker: vi.fn(), exercisePicker: vi.fn(), exConfigSheet: mocks.exConfigSheet, confirmSheet: vi.fn()
+  glyphPicker: vi.fn(),
+  exercisePicker: vi.fn(),
+  exConfigSheet: mocks.exConfigSheet,
+  confirmSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
-const custom = id => ({ id, n: id, bp: 'chest', eq: 'body weight', tg: 'chest', custom: true })
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const custom = (id) => ({ id, n: id, bp: 'chest', eq: 'body weight', tg: 'chest', custom: true })
 const entry = (id, setup, sg) => ({
-  id, sets: 3, reps: 5, weight: setup, note: `setup-${setup}`,
-  ...(sg ? { sg } : {})
+  id,
+  sets: 3,
+  reps: 5,
+  weight: setup,
+  note: `setup-${setup}`,
+  ...(sg ? { sg } : {}),
 })
 
 let root
@@ -39,7 +42,7 @@ function setRoutine(ex) {
   const S = clone(DEF)
   S.routines = [{ id: 'r1', name: 'Move test', emoji: 'dumbbell', ex }]
   S.customEx = ['c1', 'c2', 'c3', 'c4'].map(custom)
-  registerCustom(S.customEx)   // setState skips what a save does; without it the rows have names only after a test that saved
+  registerCustom(S.customEx) // setState skips what a save does; without it the rows have names only after a test that saved
   useStore.setState({ S, user: null })
 }
 
@@ -47,15 +50,17 @@ function renderRoutine() {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(
-    <TestRouter initialEntries={['/plan/r/r1']}>
-      <RoutineEdit />
-    </TestRouter>
-  ))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
 }
 
 function itemFor(name) {
-  return [...container.querySelectorAll('.item')].find(item => item.textContent.includes(name))
+  return [...container.querySelectorAll('.item')].find((item) => item.textContent.includes(name))
 }
 
 // The name a screen reader hears carries the exercise ("Move Squat up", P4), so the row's two
@@ -68,9 +73,7 @@ function pointerActivateArea(button) {
   // Model browser hit-testing: pointer-events:none removes the disabled button
   // from the target chain, exposing the clickable routine row underneath.
   const disabledRule = cssSource.match(/\.iconbtn:disabled\s*\{[^}]*\}/)?.[0] || ''
-  const target = /pointer-events\s*:\s*none/.test(disabledRule)
-    ? button.closest('.item')
-    : button
+  const target = /pointer-events\s*:\s*none/.test(disabledRule) ? button.closest('.item') : button
   act(() => {
     target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
@@ -83,149 +86,107 @@ function pointerActivateArea(button) {
 beforeEach(() => {
   localStorage.clear()
   mocks.exConfigSheet.mockClear()
-  _setLangState('en', null, null, null)
   root = null
   container = null
 })
 
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
-  _setLangState('en', null, null, null)
 })
 
 describe('routine move controls', () => {
   // #377: the arrows on a superset row move that one exercise, not the whole superset.
   it('moves a superset member inside its superset and persists complete occurrences', () => {
-    setRoutine([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30, 'g'),
-      entry('c4', 40)
-    ])
+    setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
     renderRoutine()
 
-    act(() => moveButton('setup-10', 'Move down').click())
+    void act(() => moveButton('setup-10', 'Move down').click())
 
     const moved = useStore.getState().S.routines[0].ex
-    expect(moved).toEqual([
-      entry('c2', 20, 'g'),
-      entry('c1', 10, 'g'),
-      entry('c3', 30, 'g'),
-      entry('c4', 40)
-    ])
+    expect(moved).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex).toEqual(moved)
   })
 
   it('takes the last member out of its superset, where it stands, and the next press moves it on', () => {
-    setRoutine([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30, 'g'),
-      entry('c4', 40)
-    ])
+    setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
     renderRoutine()
     expect(moveButton('setup-30', 'Move down').title).toBe('Move out of the superset')
     expect(moveButton('setup-20', 'Move down').title).toBe('Move down')
 
-    act(() => moveButton('setup-30', 'Move down').click())
+    void act(() => moveButton('setup-30', 'Move down').click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
       entry('c3', 30),
-      entry('c4', 40)
+      entry('c4', 40),
     ])
 
-    act(() => moveButton('setup-30', 'Move down').click())
+    void act(() => moveButton('setup-30', 'Move down').click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
       entry('c4', 40),
-      entry('c3', 30)
+      entry('c3', 30),
     ])
   })
 
   it('a superset member on the first row can still leave upward; a superset of two dissolves', () => {
-    setRoutine([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30)
-    ])
+    setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
     renderRoutine()
     const up = moveButton('setup-10', 'Move up')
     expect(up.disabled).toBe(false)
     expect(up.title).toBe('Move out of the superset')
 
-    act(() => up.click())
-    expect(useStore.getState().S.routines[0].ex).toEqual([
-      entry('c1', 10),
-      entry('c2', 20),
-      entry('c3', 30)
-    ])
+    void act(() => up.click())
+    expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c2', 20), entry('c3', 30)])
     expect(moveButton('setup-10', 'Move up').disabled).toBe(true)
   })
 
   it('a single exercise jumps a whole superset and does not join it', () => {
-    setRoutine([
-      entry('c3', 30),
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g')
-    ])
+    setRoutine([entry('c3', 30), entry('c1', 10, 'g'), entry('c2', 20, 'g')])
     renderRoutine()
 
-    act(() => moveButton('setup-30', 'Move down').click())
-    expect(useStore.getState().S.routines[0].ex).toEqual([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30)
-    ])
+    void act(() => moveButton('setup-30', 'Move down').click())
+    expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
   })
 
   it('moves the selected duplicate occurrence without aliasing its configuration', () => {
-    setRoutine([
-      entry('c1', 10),
-      entry('c2', 20),
-      entry('c1', 30)
-    ])
+    setRoutine([entry('c1', 10), entry('c2', 20), entry('c1', 30)])
     renderRoutine()
 
-    act(() => moveButton('setup-30', 'Move up').click())
+    void act(() => moveButton('setup-30', 'Move up').click())
 
-    expect(useStore.getState().S.routines[0].ex).toEqual([
-      entry('c1', 10),
-      entry('c1', 30),
-      entry('c2', 20)
-    ])
+    expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c1', 30), entry('c2', 20)])
   })
 
   it('moves a standalone occurrence down with every configuration field intact', () => {
     const selected = {
       ...entry('c1', 10),
-      mode: 'reps', prog: 'double', repsMin: 4, repsMax: 12,
-      side: true, warmupSets: 2,
-      intensifier: { type: 'restpause', pauseSec: 20 }
+      mode: 'reps',
+      prog: 'double',
+      repsMin: 4,
+      repsMax: 12,
+      side: true,
+      warmupSets: 2,
+      intensifier: { type: 'restpause', pauseSec: 20 },
     }
     setRoutine([selected, entry('c2', 20), entry('c3', 30)])
     renderRoutine()
 
-    act(() => moveButton('setup-10', 'Move down').click())
+    void act(() => moveButton('setup-10', 'Move down').click())
 
-    expect(useStore.getState().S.routines[0].ex).toEqual([
-      entry('c2', 20), selected, entry('c3', 30)
-    ])
+    expect(useStore.getState().S.routines[0].ex).toEqual([entry('c2', 20), selected, entry('c3', 30)])
   })
 
   it('disables unit-boundary directions without cleaning or persisting state', () => {
-    setRoutine([
-      entry('c1', 10, 'orphan'),
-      entry('c2', 20)
-    ])
+    setRoutine([entry('c1', 10, 'orphan'), entry('c2', 20)])
     renderRoutine()
     const before = useStore.getState().S
 
     expect(moveButton('c1', 'Move up').disabled).toBe(true)
     expect(moveButton('c2', 'Move down').disabled).toBe(true)
-    act(() => moveButton('c1', 'Move up').click())
+    void act(() => moveButton('c1', 'Move up').click())
 
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
@@ -233,10 +194,7 @@ describe('routine move controls', () => {
   })
 
   it('keeps pointer activation in both disabled boundary areas isolated from the routine row', () => {
-    setRoutine([
-      entry('c1', 10, 'orphan'),
-      entry('c2', 20)
-    ])
+    setRoutine([entry('c1', 10, 'orphan'), entry('c2', 20)])
     renderRoutine()
     const before = useStore.getState().S
     const firstUp = moveButton('c1', 'Move up')
@@ -254,31 +212,11 @@ describe('routine move controls', () => {
   })
 
   it('retains reordered occurrence order and grouping through plan export and import', () => {
-    setRoutine([
-      entry('c1', 10, 'g'),
-      entry('c2', 20, 'g'),
-      entry('c3', 30)
-    ])
+    setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
     renderRoutine()
-    act(() => moveButton('setup-10', 'Move down').click())
+    void act(() => moveButton('setup-10', 'Move down').click())
 
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(useStore.getState().S, 'Move test')))
-    expect(parsed.routines[0].ex).toEqual([
-      entry('c2', 20, 'g'),
-      entry('c1', 10, 'g'),
-      entry('c3', 30)
-    ])
-  })
-})
-
-describe('routine move-control locale coverage', () => {
-  const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-
-  it('defines both accessible names in every non-English locale pack', () => {
-    expect(Object.keys(packs)).toHaveLength(Object.keys(LANGS).filter(c => c !== 'en' && !DERIVED_LOCALES[c]).length)
-    Object.entries(packs).forEach(([path, pack]) => {
-      expect(pack, `${path} is missing Move up`).toHaveProperty('Move up')
-      expect(pack, `${path} is missing Move down`).toHaveProperty('Move down')
-    })
+    expect(parsed.routines[0].ex).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30)])
   })
 })

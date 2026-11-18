@@ -18,18 +18,35 @@ import { cleanFrom } from './routine-link.ts'
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,79}$/
 // Library paths that are files or pages of their own, never a routine's slug.
-const NOT_SLUGS = new Set(['submit', 'api', 'media', 'plans', 'assets', 'covers', 'index.html', 'index.json', 'names.json', 'routines.json', 'sitemap.xml'])
+const NOT_SLUGS = new Set([
+  'submit',
+  'api',
+  'media',
+  'plans',
+  'assets',
+  'covers',
+  'index.html',
+  'index.json',
+  'names.json',
+  'routines.json',
+  'sitemap.xml',
+])
 const MAX_PLAN = 256 * 1024
 
-const libError = code => Object.assign(new Error(code), { code, libraryLink: true })
+const libError = (code) => Object.assign(new Error(code), { code, libraryLink: true })
 
 /** The library's base address (ends in /) from an index address, or null. */
 export function libraryBase(indexAddress = DEFAULT_INDEX_URL) {
   if (typeof indexAddress !== 'string') return null
   let u
-  try { u = new URL(indexAddress) } catch { return null }
+  try {
+    u = new URL(indexAddress)
+  } catch {
+    return null
+  }
   if (u.protocol !== 'https:') return null
-  u.search = ''; u.hash = ''
+  u.search = ''
+  u.hash = ''
   u.pathname = u.pathname.replace(/[^/]*$/, '')
   return u.href
 }
@@ -46,7 +63,11 @@ const sameHost = (a, b) => a.replace(/^www\./, '') === b.replace(/^www\./, '')
 export function libraryLinkFromUrl(raw, indexAddress = null) {
   if (typeof raw !== 'string' || raw.length > 1024) return null
   let u
-  try { u = new URL(raw.trim()) } catch { return null }
+  try {
+    u = new URL(raw.trim())
+  } catch {
+    return null
+  }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
   const host = u.hostname.toLowerCase()
   const bases = [DEFAULT_BASE]
@@ -69,7 +90,7 @@ export function libraryLinkFromUrl(raw, indexAddress = null) {
       slug,
       pageUrl: `${base}${slug}/`,
       planUrl: `${base}plans/${slug}.opengym-plan.json`,
-      browserUrl: `${base}${slug}/index.html`
+      browserUrl: `${base}${slug}/index.html`,
     }
   }
   return null
@@ -87,26 +108,46 @@ export async function fetchLibraryRoutine(link, { fetchImpl, unit = 'kg', author
   let res
   try {
     res = await fetchImpl(link.planUrl, { method: 'GET', headers: { accept: 'application/json' } })
-  } catch { throw libError('offline') }
+  } catch {
+    throw libError('offline')
+  }
   if (!res || !res.ok) throw libError(res && res.status >= 500 ? 'offline' : 'missing')
   let text
-  try { text = await res.text() } catch { throw libError('offline') }
+  try {
+    text = await res.text()
+  } catch {
+    throw libError('offline')
+  }
   if (typeof text !== 'string' || text.length > MAX_PLAN) throw libError('bad-file')
   let raw
-  try { raw = JSON.parse(text) } catch { throw libError('bad-file') }
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    throw libError('bad-file')
+  }
   let parsed
-  try { parsed = parsePlan(raw, unit) } catch { throw libError('bad-file') }
+  try {
+    parsed = parsePlan(raw, unit)
+  } catch {
+    throw libError('bad-file')
+  }
   if (!parsed.routines.length || !parsed.exerciseCount) throw libError('bad-file')
   let from = cleanFrom(raw?.from)
   // Plan files built before they carried the author: the library's index knows it.
   if (!from && typeof authorOf === 'function') {
-    try { from = cleanFrom(await authorOf(link)) } catch { /* no credit then, the routine still works */ }
+    try {
+      from = cleanFrom(await authorOf(link))
+    } catch {
+      /* no credit then, the routine still works */
+    }
   }
   return { ...parsed, from }
 }
 
 /** The author of a library routine from the index entries (lib/routine-library.js communityEntries). */
 export function authorFromEntries(entries, link, indexAddress = null) {
-  const e = (entries || []).find(x => typeof x?.url === 'string' && libraryLinkFromUrl(x.url, indexAddress)?.slug === link.slug)
+  const e = (entries || []).find(
+    (x) => typeof x?.url === 'string' && libraryLinkFromUrl(x.url, indexAddress)?.slug === link.slug,
+  )
   return e?.author || ''
 }

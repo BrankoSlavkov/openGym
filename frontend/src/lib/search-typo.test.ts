@@ -3,8 +3,12 @@ import { expect, it } from 'vitest'
 import { EXDB, matchExercise, normalizeStr, searchExercises, similarExercises } from './exercises.ts'
 
 const benchPress = {
-  n: 'dumbbell bench press', bp: 'chest', tg: 'pectorals', eq: 'dumbbell',
-  sm: ['triceps', 'deltoids'], desc: 'Classic chest exercise using a barbell on a flat bench.',
+  n: 'dumbbell bench press',
+  bp: 'chest',
+  tg: 'pectorals',
+  eq: 'dumbbell',
+  sm: ['triceps', 'deltoids'],
+  desc: 'Classic chest exercise using a barbell on a flat bench.',
 }
 
 it('allows one edit or adjacent transposition in long query tokens', () => {
@@ -15,10 +19,21 @@ it('allows one edit or adjacent transposition in long query tokens', () => {
 
 it('allows one typo from four letters and two from seven, none in shorter words', () => {
   const squat = { n: 'barbell squat', bp: 'legs', eq: 'barbell' }
-  for (const [exercise, query] of [[squat, 'sqat'], [squat, 'squta'], [benchPress, 'dunbell'], [benchPress, 'dumbelll prss']]) {
+  for (const [exercise, query] of [
+    [squat, 'sqat'],
+    [squat, 'squta'],
+    [benchPress, 'dunbell'],
+    [benchPress, 'dumbelll prss'],
+  ]) {
     expect(matchExercise(exercise, query), query).toBe(true)
   }
-  for (const [exercise, query] of [[squat, 'roww'], [squat, 'sqt'], [benchPress, 'dmbll'], [benchPress, 'dumbell unrelated'], [benchPress, 'bn ech']]) {
+  for (const [exercise, query] of [
+    [squat, 'roww'],
+    [squat, 'sqt'],
+    [benchPress, 'dmbll'],
+    [benchPress, 'dumbell unrelated'],
+    [benchPress, 'bn ech'],
+  ]) {
     expect(matchExercise(exercise, query), query).toBe(false)
   }
 })
@@ -42,7 +57,14 @@ it('keeps existing exact substring and all-token behavior', () => {
 // QA C26: a correctly spelled word one edit away from a body part / target / equipment word
 // used to pull in that whole body part ("wrist" ~ "waist" listed every abs exercise first).
 it('never fuzzy-matches body part, target, equipment or description words', () => {
-  const sitUp = { n: '3/4 sit-up', bp: 'waist', tg: 'abs', eq: 'body weight', sm: [], desc: 'Keep the lower back flat.' }
+  const sitUp = {
+    n: '3/4 sit-up',
+    bp: 'waist',
+    tg: 'abs',
+    eq: 'body weight',
+    sm: [],
+    desc: 'Keep the lower back flat.',
+  }
   for (const query of ['wrist', 'power', 'bodz weight']) {
     expect(matchExercise(sitUp, query), query).toBe(false)
   }
@@ -61,7 +83,7 @@ it('searchExercises takes a word literally when it hits anything exactly, and on
     { n: 'slide lunge', bp: 'upper legs', eq: 'body weight' },
     benchPress,
   ]
-  const names = q => searchExercises(list, q).map(e => e.n)
+  const names = (q) => searchExercises(list, q).map((e) => e.n)
   expect(names('wrist')).toEqual(['band wrist curl'])
   expect(names('squat')).toEqual(['barbell squat'])
   expect(names('slide')).toEqual(['slide lunge'])
@@ -77,20 +99,28 @@ it('searchExercises over the real catalogue returns only exact hits for correctl
   const plain = (e, q) => normalizeStr([e.n, e.tg, e.eq, e.bp, ...(e.sm || [])].join(' ')).includes(q)
   for (const q of ['wrist', 'power', 'slide', 'thigh', 'squat', 'clean']) {
     const got = searchExercises(EXDB, q)
-    expect(got.length, q).toBe(EXDB.filter(e => plain(e, q)).length)
-    expect(got.every(e => plain(e, q)), q).toBe(true)
+    expect(got.length, q).toBe(EXDB.filter((e) => plain(e, q)).length)
+    expect(
+      got.every((e) => plain(e, q)),
+      q,
+    ).toBe(true)
   }
   const wrist = searchExercises(EXDB, 'wrist')
-  expect(wrist.map(e => e.n)).toContain('band reverse wrist curl')
+  expect(wrist.map((e) => e.n)).toContain('band reverse wrist curl')
 })
 
 // QA 1.3.9: "pullup" found the pull-ups while "benchpress" found nothing — words typed together
 // (or hyphenated) match a name that spells them apart.
 it('finds a name typed with its words run together or hyphenated', () => {
-  const named = searchExercises(EXDB, 'bench press').filter(e => /bench press/.test(e.n)).map(e => e.id)
+  const named = searchExercises(EXDB, 'bench press')
+    .filter((e) => /bench press/.test(e.n))
+    .map((e) => e.id)
   expect(named.length).toBeGreaterThan(0)
   for (const q of ['benchpress', 'bench-press', 'Benchpress']) {
-    expect(searchExercises(EXDB, q).map(e => e.id), q).toEqual(expect.arrayContaining(named))
+    expect(
+      searchExercises(EXDB, q).map((e) => e.id),
+      q,
+    ).toEqual(expect.arrayContaining(named))
   }
   expect(matchExercise(benchPress, 'dumbbellbenchpress')).toBe(true)
   // Only the name is run together: a body part and equipment word do not fuse into one.
@@ -105,7 +135,7 @@ it('finds a name typed with its words run together or hyphenated', () => {
 
 // v1.4.0: results come best first, and what is close but not exact is offered separately.
 it('ranks the plain, common exercise first among the matches', () => {
-  const first = q => searchExercises(EXDB, q)[0]?.n
+  const first = (q) => searchExercises(EXDB, q)[0]?.n
   expect(first('bench press')).toBe('barbell bench press')
   expect(first('deadlift')).toBe('barbell deadlift')
   expect(first('benchpres')).toMatch(/bench press$/)
@@ -116,8 +146,8 @@ it('offers similar exercises under the results, never repeating one', () => {
   const exact = searchExercises(EXDB, 'machine shoulder press')
   const close = similarExercises(EXDB, 'machine shoulder press', exact)
   expect(close.length).toBeGreaterThan(0)
-  expect(close.some(e => exact.includes(e))).toBe(false)
-  expect(close.every(e => /shoulder|press/.test(e.n))).toBe(true)
+  expect(close.some((e) => exact.includes(e))).toBe(false)
+  expect(close.every((e) => /shoulder|press/.test(e.n))).toBe(true)
 })
 
 it('finds something close when nothing matches exactly', () => {
@@ -125,12 +155,12 @@ it('finds something close when nothing matches exactly', () => {
   expect(searchExercises(EXDB, 'dumbbellll bicepz curlz').length).toBeGreaterThan(0)
   expect(searchExercises(EXDB, 'dumbbell curl qwxz')).toEqual([])
   const close = similarExercises(EXDB, 'dumbbell curl qwxz')
-  expect(close.slice(0, 5).some(e => /dumbbell.*curl/.test(e.n))).toBe(true)
+  expect(close.slice(0, 5).some((e) => /dumbbell.*curl/.test(e.n))).toBe(true)
   expect(similarExercises(EXDB, '   ')).toEqual([])
 })
 
 it('puts the exercise named as typed first, typo or plural included', () => {
-  const first = q => searchExercises(EXDB, q)[0]?.n
+  const first = (q) => searchExercises(EXDB, q)[0]?.n
   expect(first('sqat')).toBe('squat')
   expect(first('pull ups')).toBe('pull-up')
   expect(first('push ups')).toBe('push-up')

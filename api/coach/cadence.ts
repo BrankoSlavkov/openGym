@@ -35,7 +35,7 @@ export function startCadence(deps) {
         if (S?.modules?.coach === false) continue;
         // A job still running, or a proposal nobody has answered, is not a reason for another:
         // a second review would only replace the first unread. status() also retires an
-        // expired proposal, which a phone that stays closed never polls for.
+        // expired proposal, which an app that stays closed never polls for.
         const st = jobs.status(user.id);
         if (st.job || st.pending) continue;
         // Reviewed means the model read those workouts and answered — with a proposal, with

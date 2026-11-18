@@ -12,10 +12,21 @@ import Home from './Home.tsx'
 const mocks = vi.hoisted(() => ({ charts: [] }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  bwSheet: vi.fn(),
+  goalSheet: vi.fn(),
+  dayOverrideSheet: vi.fn(),
+  calendarSheet: vi.fn(),
+  startFlow: vi.fn(),
+  bwDeltaColor: () => '',
+  weighInsSheet: vi.fn(),
 }))
-vi.mock('../components/LineChart.tsx', () => ({ default: props => { mocks.charts.push(props); return null } }))
+vi.mock('../components/LineChart.tsx', () => ({
+  default: (props) => {
+    mocks.charts.push(props)
+    return null
+  },
+}))
 
 let host, root
 beforeEach(() => {
@@ -24,29 +35,33 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+  mocks.charts = []
+})
 
-const noonOf = d => new Date(d + 'T12:00:00').getTime()
-const mountWith = bodyweight => {
-  useStore.setState(s => ({
+const noonOf = (d) => new Date(d + 'T12:00:00').getTime()
+const mountWith = (bodyweight) => {
+  useStore.setState((s) => ({
     S: { ...s.S, routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true },
     user: null,
   }))
-  act(() => root.render(<Home />))
+  void act(() => root.render(<Home />))
 }
 
 describe('Home body-weight card points', () => {
   it('places imported weigh-ins on their own days, not on the import moment', () => {
-    const stamp = Date.now()   // what the store's stampChange leaves on a fresh import
+    const stamp = Date.now() // what the store's stampChange leaves on a fresh import
     const imported = [
       { d: '2021-01-05', w: 90, t: stamp },
       { d: '2021-06-05', w: 89, t: stamp },
       { d: '2022-12-01', w: 76.3, t: stamp },
     ]
     mountWith(imported)
-    const chart = mocks.charts.find(c => c.h === 130)   // the weight card's chart
-    expect(chart.points.map(p => p.t)).toEqual(imported.map(b => noonOf(b.d)))
-    expect(chart.points.map(p => p.y)).toEqual([90, 89, 76.3])
-    expect(chart.points.map(p => p.d)).toEqual(imported.map(b => b.d))
+    const chart = mocks.charts.find((c) => c.h === 130) // the weight card's chart
+    expect(chart.points.map((p) => p.t)).toEqual(imported.map((b) => noonOf(b.d)))
+    expect(chart.points.map((p) => p.y)).toEqual([90, 89, 76.3])
+    expect(chart.points.map((p) => p.d)).toEqual(imported.map((b) => b.d))
   })
 })

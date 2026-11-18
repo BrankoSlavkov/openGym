@@ -5,9 +5,11 @@
 
 /** Where a srcW x srcH picture sits when shown whole in a boxW x boxH box: { x, y, w, h }. */
 export function containRect(srcW: number, srcH: number, boxW: number, boxH: number) {
-  if (!(srcW > 0 && srcH > 0 && boxW > 0 && boxH > 0)) return { x: 0, y: 0, w: Math.max(0, boxW || 0), h: Math.max(0, boxH || 0) }
+  if (!(srcW > 0 && srcH > 0 && boxW > 0 && boxH > 0))
+    return { x: 0, y: 0, w: Math.max(0, boxW || 0), h: Math.max(0, boxH || 0) }
   const s = Math.min(boxW / srcW, boxH / srcH)
-  const w = srcW * s, h = srcH * s
+  const w = srcW * s,
+    h = srcH * s
   return { x: (boxW - w) / 2, y: (boxH - h) / 2, w, h }
 }
 
@@ -19,7 +21,8 @@ export function captureSize(w: number, h: number, max = 1600) {
 }
 
 /** The overlay's opacity as kept: from 0.1 to 0.9, 0.4 when unknown. */
-export const overlayOpacity = (v: unknown) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Math.max(0.1, Math.min(0.9, Number(v))) : 0.4)
+export const overlayOpacity = (v: unknown) =>
+  Number.isFinite(Number(v)) && v !== '' && v != null ? Math.max(0.1, Math.min(0.9, Number(v))) : 0.4
 
 /** A file name for a captured photo, by its day. */
 export const captureName = (d: string) => `progress-${d}.jpg`

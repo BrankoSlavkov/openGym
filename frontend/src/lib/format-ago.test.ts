@@ -1,9 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { afterEach, describe, expect, it } from 'vitest'
 import { fmtAgo, fmtDaysAgo, changeCount, setsWorkCount, fmtDur, fmtDate } from './format.ts'
-import { _setLangState } from './i18n-core.ts'
-import ar from '../locales/ar.js'
-import uk from '../locales/uk.js'
 
 // "Last synced: …" in Settings — the platform words it, in the UI language (en-GB here).
 describe('fmtAgo', () => {
@@ -30,33 +27,29 @@ describe('changeCount', () => {
 
 // The finish summary of a one-set workout read "1 sets · 1 work" (Android QA, v1.3.9).
 describe('setsWorkCount', () => {
-  afterEach(() => _setLangState('en', {}, null, null))
-
   it('has a singular', () => {
     expect(setsWorkCount(1, 1)).toBe('1 set · 1 work')
     expect(setsWorkCount(1, 0)).toBe('1 set · 0 work')
     expect(setsWorkCount(4, 3)).toBe('4 sets · 3 work')
   })
-
 })
 
 // A session's length in the UI language. The units were Latin letters in every pack, so an
 // Arabic or Ukrainian History row read "34 min" and "1h 5m" in the middle of its own script.
 describe('fmtDur', () => {
-  afterEach(() => _setLangState('en', {}, null, null))
-
   it('reads minutes, and hours with minutes past the hour, in English as before', () => {
     expect(fmtDur(34 * 60000)).toBe('34 min')
     expect(fmtDur(175 * 60000)).toBe('2h 55m')
   })
-
 })
 
 // The "Last time (…)" line of a workout (#363): calendar days back from the session's own day.
 describe('fmtDaysAgo', () => {
-  afterEach(() => _setLangState('en', {}, null, null))
   const day = '2026-10-04'
-  const back = n => { const d = new Date(Date.UTC(2026, 9, 4 - n)); return d.toISOString().slice(0, 10) }
+  const back = (n) => {
+    const d = new Date(Date.UTC(2026, 9, 4 - n))
+    return d.toISOString().slice(0, 10)
+  }
 
   it('days for the first week, then weeks, then months', () => {
     expect(fmtDaysAgo(back(0), day)).toBe('today')
@@ -92,5 +85,4 @@ describe('fmtDaysAgo', () => {
   it('a day after the reference day (a clock set back) reads as today', () => {
     expect(fmtDaysAgo('2026-10-06', day)).toBe('today')
   })
-
 })

@@ -8,11 +8,19 @@ import { runBackup } from './webdav-run.ts'
 export function useDailyWebdav(enabled) {
   useEffect(() => {
     if (!enabled) return
-    const go = () => { if (typeof document === 'undefined' || !document.hidden) runBackup().catch(() => {}) }
+    const go = () => {
+      if (typeof document === 'undefined' || !document.hidden) runBackup().catch(() => {})
+    }
     const first = setTimeout(go, 15000)
     const every = setInterval(go, 3600000)
-    const vis = () => { if (!document.hidden) go() }
+    const vis = () => {
+      if (!document.hidden) go()
+    }
     document.addEventListener('visibilitychange', vis)
-    return () => { clearTimeout(first); clearInterval(every); document.removeEventListener('visibilitychange', vis) }
+    return () => {
+      clearTimeout(first)
+      clearInterval(every)
+      document.removeEventListener('visibilitychange', vis)
+    }
   }, [enabled])
 }

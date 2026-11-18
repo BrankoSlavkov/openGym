@@ -15,7 +15,7 @@ import { api } from '../lib/api.ts'
 import { useStore } from './useStore.ts'
 
 const bootSignedIn = async () => {
-  api.mockImplementation(async path => {
+  api.mockImplementation(async (path) => {
     if (path === '/api/config') return { oidc: { label: 'Authentik' } }
     if (path === '/api/me') return { user: { id: 'u1', name: 'Ana' } }
     if (path === '/api/data') return { state: null }
@@ -24,8 +24,16 @@ const bootSignedIn = async () => {
   await useStore.getState().boot()
 }
 
-beforeEach(() => { localStorage.clear(); api.mockReset(); useStore.setState({ user: null, ready: false, config: null }) })
-afterEach(() => { vi.restoreAllMocks(); history.replaceState({}, '', '/'); useStore.setState({ user: null, ready: false, config: null }) })
+beforeEach(() => {
+  localStorage.clear()
+  api.mockReset()
+  useStore.setState({ user: null, ready: false, config: null })
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  history.replaceState({}, '', '/')
+  useStore.setState({ user: null, ready: false, config: null })
+})
 
 describe('boot after a provider sign-in', { shuffle: false }, () => {
   // First: the store keeps module state between tests, and a finished adoption leaves some behind.
@@ -46,5 +54,4 @@ describe('boot after a provider sign-in', { shuffle: false }, () => {
     expect(useStore.getState().ready).toBe(true)
     expect(adopt).toHaveBeenCalled()
   })
-
 })

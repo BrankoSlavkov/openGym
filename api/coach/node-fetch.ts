@@ -9,8 +9,7 @@
  * after which the request is abandoned even if nothing else aborts it. The job's own
  * AbortController still wins, and it always fires first, since the budget is longer.
  *
- * Server-only by design: the phone's transport is capacitor-fetch.ts, and the core adapters
- * take whichever fetch they are given. */
+ * The core adapters take whichever fetch they are given. */
 
 const GRACE_MS = 15000;
 

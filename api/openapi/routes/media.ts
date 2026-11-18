@@ -26,7 +26,7 @@ JSON, with headers that keep a browser from ever treating it as a page:
 verified copy, and an HTTP-cache copy would outlive signing out.
 
 No \`Range\` and no \`ETag\`: the app downloads a file once, checks it against its hash and
-keeps it. A paired phone fetches with its bearer token; \`<img src>\` cannot carry one.
+keeps it.
 Not throttled.`,
   request: {
       params: z.object({
@@ -219,7 +219,7 @@ export const mediaMissing = {
   tags: ['media'],
   summary: 'Which of these files the server does not have',
   description: `The app sends every hash its state references and uploads only what comes back, so the
-same call moves a guest's files into a new account, a phone's into its pairing, a
+same call moves a guest's files into a new account, a
 backup's into the server, and re-sends a file the sweep removed while a device still
 had it. Answered from the caller's own folder only.
 

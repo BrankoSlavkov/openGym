@@ -21,19 +21,27 @@ beforeEach(() => {
   root = createRoot(host)
   onStart = vi.fn()
   router = createTestRouter(['/home'])
-  act(() => root.render(<TestRouter router={router}><TabBar onStart={onStart} /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter router={router}>
+        <TabBar onStart={onStart} />
+      </TestRouter>,
+    ),
+  )
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
 })
-const tap = async label => {
-  const button = [...host.querySelectorAll('button')].find(b => b.textContent === label)
+const tap = async (label) => {
+  const button = [...host.querySelectorAll('button')].find((b) => b.textContent === label)
   expect(button).toBeTruthy()
   await act(async () => button.click())
 }
-const go = async to => { await act(async () => locationStoreFor(router).navigate(to)) }
+const go = async (to) => {
+  await act(async () => locationStoreFor(router).navigate(to))
+}
 
 describe('root tab history', () => {
   it('does not accumulate a back stack when switching tabs repeatedly', async () => {

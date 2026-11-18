@@ -1,7 +1,6 @@
 /* One adapter shape for every provider that is just an HTTPS endpoint.
  *
- * Runs unchanged on the server (node's fetch) and on the phone (an injected fetch that goes
- * through the native HTTP layer, so the WebView's CORS rules never apply). It spawns nothing,
+ * Runs on the server with node's fetch (or an injected one in the tests). It spawns nothing,
  * so it needs no unprivileged user, no job directory and no AI runtime in the image — the
  * default api image has everything it needs.
  *

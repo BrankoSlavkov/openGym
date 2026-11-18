@@ -4,7 +4,7 @@ import { supersetMeta } from './superset-meta.ts'
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
 import { isWarmupRow } from './workout-model.ts'
 
-const hasWork = (entries, idx) => !!entries[idx]?.sets?.some(set => !set.done)
+const hasWork = (entries, idx) => !!entries[idx]?.sets?.some((set) => !set.done)
 
 /**
  * The unit Prev (`dir` -1) or Next (+1) lands on from unit `from` in Cards and Focus, or -1 at
@@ -16,7 +16,8 @@ export function stepUnitIndex(entries, units, from, dir, skipDone = false) {
   const n = from + dir
   if (!Array.isArray(units) || n < 0 || n >= units.length) return -1
   if (!skipDone) return n
-  for (let i = n; i >= 0 && i < units.length; i += dir) if ((units[i] || []).some(idx => hasWork(entries, idx))) return i
+  for (let i = n; i >= 0 && i < units.length; i += dir)
+    if ((units[i] || []).some((idx) => hasWork(entries, idx))) return i
   return n
 }
 
@@ -24,11 +25,9 @@ export function stepUnitIndex(entries, units, from, dir, skipDone = false) {
 // who completed units out of order is never offered workout completion while earlier work remains.
 export function nextUnfinishedUnit(entries, units, fromIdx) {
   if (!Array.isArray(entries) || !Array.isArray(units) || units.length === 0) return null
-  const current = units.findIndex(unit => unit.includes(fromIdx))
-  const ordered = current < 0
-    ? units
-    : [...units.slice(current + 1), ...units.slice(0, current)]
-  return ordered.find(unit => unit.some(idx => hasWork(entries, idx))) || null
+  const current = units.findIndex((unit) => unit.includes(fromIdx))
+  const ordered = current < 0 ? units : [...units.slice(current + 1), ...units.slice(0, current)]
+  return ordered.find((unit) => unit.some((idx) => hasWork(entries, idx))) || null
 }
 
 // The current exercise may be one member of a contiguous superset. Insert after that complete
@@ -36,7 +35,7 @@ export function nextUnfinishedUnit(entries, units, fromIdx) {
 export function insertionIndexAfterCurrentUnit(units, currentIndex, entryCount) {
   const length = Math.max(0, Number(entryCount) || 0)
   if (!Array.isArray(units) || units.length === 0) return length
-  const unit = units.find(candidate => candidate.includes(currentIndex))
+  const unit = units.find((candidate) => candidate.includes(currentIndex))
   if (!unit?.length) return length
   return Math.min(length, Math.max(...unit) + 1)
 }
@@ -109,7 +108,8 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
   return idxs.reduce((longest, idx) => {
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
-    const own = setRest && setRest.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
+    const own =
+      setRest && setRest.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
     return Math.max(longest, own ?? fallback)
   }, 0)
 }
@@ -144,7 +144,9 @@ export function transitionRestFor(entries, unit, profileSec) {
     else if (tg?.nextRestOff === true) own = Math.max(own ?? 0, 0)
   }
   if (own !== null) return own
-  return typeof profileSec === 'number' && Number.isFinite(profileSec) && profileSec >= 0 ? Math.round(profileSec) : null
+  return typeof profileSec === 'number' && Number.isFinite(profileSec) && profileSec >= 0
+    ? Math.round(profileSec)
+    : null
 }
 
 /**
@@ -161,7 +163,7 @@ export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   const set = sets[setIdx]
   if (!set || !isWarmupRow(set)) return workRestSec
-  const next = sets.slice(setIdx + 1).find(s => !s.done)
+  const next = sets.slice(setIdx + 1).find((s) => !s.done)
   if (!next || !isWarmupRow(next)) return workRestSec
   // "No timer" between ramp sets: an optional `warmupRestOff` (set in the exercise's settings).
   if (entry?.target?.warmupRestOff === true) return 0
@@ -193,7 +195,8 @@ export function ownSetRest(row) {
  * pause between its sides too (0 = none), before anything the exercise says (#853).
  */
 export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null }) {
-  if (typeof ownSec === 'number' && Number.isFinite(ownSec) && ownSec >= 0) return ownSec > 0 ? Math.round(ownSec) : null
+  if (typeof ownSec === 'number' && Number.isFinite(ownSec) && ownSec >= 0)
+    return ownSec > 0 ? Math.round(ownSec) : null
   if (target?.sideRestOff === true) return null
   const own = Math.round(Number(target?.sideRestSec)) || 0
   if (own > 0) return own
@@ -209,12 +212,12 @@ export function supersetFlowStep(entries, unit, fromIdx) {
   const pos = unit.indexOf(fromIdx)
   if (pos < 0) return null
 
-  const unitDone = !unit.some(idx => hasWork(entries, idx))
+  const unitDone = !unit.some((idx) => hasWork(entries, idx))
   if (unitDone) return { unitDone: true, roundDone: false, nextIdx: null }
 
   const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
-  const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
-  const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
+  const nextIdx = wrapped.find((idx) => hasWork(entries, idx)) ?? null
+  const roundDone = !unit.slice(pos + 1).some((idx) => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
 }
 
@@ -230,13 +233,12 @@ export function supersetFlowStep(entries, unit, fromIdx) {
  */
 export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {
   if (!Array.isArray(entries) || !Array.isArray(units) || !Number.isInteger(forIdx)) return null
-  const unit = units.find(u => u.includes(forIdx))
+  const unit = units.find((u) => u.includes(forIdx))
   if (!unit || !unit.includes(cur)) return null
-  if (!unit.every(idx => isTimed(idx) && (entries[idx]?.sets || []).length > 0 && !hasWork(entries, idx))) return null
+  if (!unit.every((idx) => isTimed(idx) && (entries[idx]?.sets || []).length > 0 && !hasWork(entries, idx))) return null
   const next = nextUnfinishedUnit(entries, units, forIdx)
   return next ? next[0] : null
 }
-
 
 /**
  * The kind of rest a ticked set starts (#165), for the sound at its end: 'exercise' once the unit

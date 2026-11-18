@@ -18,14 +18,32 @@ let root, container
 
 function mount(settings = {}) {
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
-  S.active = { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0,
-    entries: [{ id: BIKE, target: { sets: 1, min: 30, speed: 8 }, sets: [{ min: 30, speed: 8, done: false }] }] }
+  S.active = {
+    id: 'd',
+    d: '2026-11-03',
+    start: Date.now(),
+    name: 'Cardio',
+    bw: null,
+    cur: 0,
+    entries: [{ id: BIKE, target: { sets: 1, min: 30, speed: 8 }, sets: [{ min: 30, speed: 8, done: false }] }],
+  }
   useStore.setState({ S, user: null })
-  container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  container = document.createElement('div')
+  document.body.appendChild(container)
+  root = createRoot(container)
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
-afterEach(() => { act(() => root.unmount()); container.remove() })
-const cellAt = n => container.querySelector('.setrow').querySelectorAll('.stp')[n]
+afterEach(() => {
+  void act(() => root.unmount())
+  container.remove()
+})
+const cellAt = (n) => container.querySelector('.setrow').querySelectorAll('.stp')[n]
 const type = (n, value) => {
   const input = cellAt(n).querySelector('input')
   act(() => {
@@ -40,15 +58,15 @@ describe('cardio by distance (#887)', () => {
     mount()
     const swap = () => container.querySelector('.sethead .hd-swap')
     expect(swap().textContent).toBe('Speed (km/h)')
-    act(() => swap().click())
+    void act(() => swap().click())
     expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'distance' })
     expect(swap().textContent).toBe('Distance (km)')
-    expect(cellAt(1).querySelector('input').value).toBe('4')    // 8 km/h for 30 min
+    expect(cellAt(1).querySelector('input').value).toBe('4') // 8 km/h for 30 min
     type(1, '5')
     expect(row()).toMatchObject({ km: 5, speed: 10 })
     type(0, '25')
     expect(row()).toMatchObject({ min: 25, km: 5, speed: 12 })
-    act(() => swap().click())
+    void act(() => swap().click())
     expect(useStore.getState().S.cardioBy).toEqual({})
     expect(cellAt(1).querySelector('input').value).toBe('12')
   })

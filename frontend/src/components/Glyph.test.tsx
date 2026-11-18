@@ -3,6 +3,7 @@
 // Own icons instead of system emoji ("is there any plan to replace system emojis like 🔥, medals
 // and ❄️ with custom icons that match the rest of the app?"): every picture the app uses as UI is
 // openGym's icon, and Settings → Icons → Emoji brings the emoji back for those who want them.
+import appCss from 'virtual:opengym-selector-css'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +13,7 @@ import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
 import { Medal, StreakFlame, Freezes } from './Streak.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const render = el => {
+const render = (el) => {
   const host = document.createElement('div')
   const root = createRoot(host)
   act(() => root.render(el))
@@ -25,7 +26,7 @@ describe('Glyph', () => {
     expect(h.querySelector('.glyph svg[data-icon="flame"]')).toBeTruthy()
     expect(h.querySelector('.glyph .glyph-e').textContent).toBe('🔥')
     expect(h.querySelector('.glyph').getAttribute('aria-hidden')).toBe('true')
-    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const css = appCss
     expect(css).toMatch(/\.glyph-e\{display:none/)
     expect(css).toMatch(/:root\[data-icons="emoji"\] \.glyph-e\{display:inline\}/)
     expect(css).toMatch(/:root\[data-icons="emoji"\] \.glyph > svg\{display:none\}/)
@@ -37,7 +38,10 @@ describe('Glyph', () => {
   })
 
   it('takes an emoji off the end of a translated line', () => {
-    expect(splitEmoji('Your 2026 in openGym is ready 🎉')).toEqual({ text: 'Your 2026 in openGym is ready', emoji: '🎉' })
+    expect(splitEmoji('Your 2026 in openGym is ready 🎉')).toEqual({
+      text: 'Your 2026 in openGym is ready',
+      emoji: '🎉',
+    })
     expect(splitEmoji('No peeking 👀')).toEqual({ text: 'No peeking', emoji: '👀' })
     expect(splitEmoji('🎉 Congrats')).toEqual({ text: 'Congrats', emoji: '🎉' })
     expect(splitEmoji('Plain')).toEqual({ text: 'Plain', emoji: '' })
@@ -56,29 +60,42 @@ describe('Glyph', () => {
 })
 
 // No emoji drawn as UI in the app's own screens: notifications (the system draws those), share
-// text, and the words of a translation are left alone; a Glyph's emoji is the opt-in fallback.
-describe('no system emoji in the app\'s UI', () => {
+// text, and a line of words with an emoji at its end are left alone; a Glyph's emoji is the opt-in fallback.
+describe("no system emoji in the app's UI", () => {
   const SRC = resolve(process.cwd(), 'src')
   const files = (dir, out = []) => {
     for (const n of readdirSync(dir)) {
       const p = join(dir, n)
-      if (statSync(p).isDirectory()) { if (!['locales', 'exercise-names', 'exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out) } else if (/\.tsx$/.test(n) && !/\.test\./.test(n)) out.push(p)
+      if (statSync(p).isDirectory()) {
+        if (!['locales', 'exercise-names', 'exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out)
+      } else if (n.endsWith('.tsx') && !/\.test\./.test(n)) out.push(p)
     }
     return out
   }
   const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2744}\u{2B50}\u{2705}\u{21BB}]/u
-  // What may still hold one: a Glyph's emoji= fallback, a t('…') key (its words), a comment.
-  const allowed = line => /emoji=|glyph-e|svgEmoji\('|t\('[^']*[\u{1F300}-\u{1FAFF}]|MEDAL_EMOJI|\[\['\w+', '/u.test(line)
-  const code = line => line.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/.*$/, '').replace(/^\s*\*.*$/, '')
-  it('only as the emoji fallback of a Glyph, a translated line or a comment', () => {
+  // What may still hold one: a Glyph's emoji= fallback, a line of words in a string, a comment.
+  const allowed = (line) =>
+    /emoji=|glyph-e|svgEmoji\('|[`'"][A-Z][^`'"]* [\u{1F300}-\u{1FAFF}]|MEDAL_EMOJI|\[\['\w+', '/u.test(line)
+  const code = (line) =>
+    line
+      .replace(/\/\*.*?\*\//g, '')
+      .replace(/(^|\s)\/\/.*$/, '')
+      .replace(/^\s*\*.*$/, '')
+  it('only as the emoji fallback of a Glyph, a line of words or a comment', () => {
     const hits = []
     for (const f of files(SRC)) {
-      readFileSync(f, 'utf8').split('\n').forEach((l, i) => { if (EMOJI.test(code(l)) && !allowed(code(l))) hits.push(`${f.slice(SRC.length + 1)}:${i + 1}: ${l.trim().slice(0, 90)}`) })
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .forEach((l, i) => {
+          if (EMOJI.test(code(l)) && !allowed(code(l)))
+            hits.push(`${f.slice(SRC.length + 1)}:${i + 1}: ${l.trim().slice(0, 90)}`)
+        })
     }
     expect(hits).toEqual([])
   })
 
   it('the share cards draw their trophy instead of typing one', () => {
-    for (const f of ['lib/workout-card.ts', 'lib/wrapped-cards.ts']) expect(readFileSync(join(SRC, f), 'utf8')).not.toMatch(/🏆/u)
+    for (const f of ['lib/workout-card.ts', 'lib/wrapped-cards.ts'])
+      expect(readFileSync(join(SRC, f), 'utf8')).not.toMatch(/🏆/u)
   })
 })

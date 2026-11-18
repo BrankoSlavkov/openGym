@@ -23,7 +23,6 @@ const mint = uid => {
 };
 const ANA = 'u_av_ana', BO = 'u_av_bo', ADMIN = 'u_av_adm';
 const cookie = uid => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
-const bearer = uid => ({ Authorization: `Bearer ${mint(uid)}` });
 const avatarState = (hash, size) => ({
   unit: 'kg', routines: [], workouts: [],
   avatar: { m: { kind: 'image', hash, mime: 'image/webp', size, width: 256, height: 256, at: 1 } }
@@ -64,16 +63,15 @@ test('a profile picture is the account\'s alone: not another user\'s, not an adm
   assert.equal((await h.put(pic)).status, 201);
   assert.equal((await h.pushState(avatarState(hash, pic.length))).status, 200);
 
-  // The account itself, by cookie and by a paired phone's bearer token.
+  // The account itself.
   const own = await h.get(hash, cookie(ANA));
   assert.equal(own.status, 200);
   assert.equal(own.headers.get('cache-control'), 'private, no-store');
   assert.ok(Buffer.from(await own.arrayBuffer()).equals(pic));
-  assert.equal((await h.get(hash, bearer(ANA))).status, 200);
 
   // Anyone else who knows (or guesses) the hash gets exactly what a hash nobody uploaded gets.
   const nobody = await h.get('f'.repeat(64), cookie(BO));
-  for (const who of [cookie(BO), bearer(BO), cookie(ADMIN), bearer(ADMIN)]) {
+  for (const who of [cookie(BO), cookie(ADMIN)]) {
     const r = await h.get(hash, who);
     assert.equal(r.status, 404);
     assert.deepEqual(await r.json(), await (await h.get('f'.repeat(64), cookie(BO))).json());

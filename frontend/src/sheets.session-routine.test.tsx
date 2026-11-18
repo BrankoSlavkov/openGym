@@ -11,9 +11,21 @@ import { workoutOption } from './lib/workout-options.test-util.ts'
 
 const mounted = []
 const workout = () => ({
-  id: 'w-routine', d: '2026-09-10', start: 1, end: 2, name: 'Push', prs: [],
+  id: 'w-routine',
+  d: '2026-09-10',
+  start: 1,
+  end: 2,
+  name: 'Push',
+  prs: [],
   entries: [
-    { id: 'bench', target: { mode: 'reps', reps: 5, weight: 40, side: true, sg: 'source' }, sets: [{ phase: 'warmup', w: 20, r: 5 }, { w: 45, r: 8, done: true }] },
+    {
+      id: 'bench',
+      target: { mode: 'reps', reps: 5, weight: 40, side: true, sg: 'source' },
+      sets: [
+        { phase: 'warmup', w: 20, r: 5 },
+        { w: 45, r: 8, done: true },
+      ],
+    },
     { id: 'row', target: { mode: 'reps', reps: 8, weight: 30, sg: 'source' }, sets: [{ w: 35, r: 9, done: true }] },
   ],
 })
@@ -28,7 +40,7 @@ function renderTop() {
   return host
 }
 
-const button = (host, label) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === label)
+const button = (host, label) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 describe('WorkoutDetail — save as routine', () => {
   let navigated
@@ -36,31 +48,41 @@ describe('WorkoutDetail — save as routine', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     navigated = null
-    setNav(to => { navigated = to })
+    setNav((to) => {
+      navigated = to
+    })
     useUI.setState({ sheets: [], toastMsg: '' })
-    useStore.setState(s => ({ S: { ...s.S, workouts: [], routines: [], active: null } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [], routines: [], active: null } }))
     document.body.innerHTML = ''
   })
 
-  afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach((root) => root.unmount())
+    })
+  })
 
   it('requires an explicit confirmation, then creates a flat routine and keeps history unchanged', () => {
     const saved = workout()
-    useStore.setState(s => ({ S: { ...s.S, workouts: [saved] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [saved] } }))
     const host = (workoutDetailSheet(saved), renderTop())
     expect(workoutOption(host, 'Save as routine')).toBeTruthy()
 
     const option = workoutOption(host, 'Save as routine')
 
-    act(() => { option.click() })
+    act(() => {
+      option.click()
+    })
     const confirm = renderTop()
     expect(confirm.textContent).toContain('Create an independent routine')
     expect(useStore.getState().S.routines).toHaveLength(0)
 
-    act(() => { button(confirm, 'Save').click() })
+    act(() => {
+      button(confirm, 'Save').click()
+    })
     const routine = useStore.getState().S.routines[0]
     expect(routine).toMatchObject({ name: 'Push' })
-    expect(routine.ex.map(e => e.id)).toEqual(['bench', 'row'])
+    expect(routine.ex.map((e) => e.id)).toEqual(['bench', 'row'])
     expect(routine.ex[0].side).toBe(true)
     expect(routine.ex[0].warmupSets).toBe(1)
     expect(useStore.getState().S.workouts[0]).toEqual(saved)

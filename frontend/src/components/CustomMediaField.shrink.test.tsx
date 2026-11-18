@@ -10,19 +10,25 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const h = vi.hoisted(() => ({ toast: vi.fn(), seen: [], tooBig: false, labels: [] }))
 vi.mock('../lib/media-ingest.ts', () => ({
-  ingestMediaFile: async file => {
+  ingestMediaFile: async (file) => {
     h.seen.push(file)
     if (h.tooBig) throw Object.assign(new Error('too-large'), { code: 'too-large', mb: 100 })
     return { blobs: [], warnings: [], media: { kind: 'video', hash: 'h' } }
   },
 }))
 vi.mock('../lib/video-shrink.ts', () => ({
-  shouldShrink: f => f.size > 10,
-  shrinkVideo: async (f, { onProgress }) => { onProgress(0.5); await new Promise(r => setTimeout(r, 5)); return { size: 5, type: 'video/mp4', small: true } },
+  shouldShrink: (f) => f.size > 10,
+  shrinkVideo: async (f, { onProgress }) => {
+    onProgress(0.5)
+    await new Promise((r) => setTimeout(r, 5))
+    return { size: 5, type: 'video/mp4', small: true }
+  },
 }))
-vi.mock('../lib/media-store.ts', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
+vi.mock('../lib/media-store.ts', () => ({
+  mediaStore: { ready: async () => {}, persistent: true, put: async () => {} },
+}))
 vi.mock('../store/useUI.ts', () => {
-  const useUI = sel => sel({ toast: h.toast })
+  const useUI = (sel) => sel({ toast: h.toast })
   useUI.getState = () => ({ toast: h.toast })
   return { useUI }
 })
@@ -30,21 +36,32 @@ vi.mock('../store/useUI.ts', () => {
 const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMediaField.tsx')
 
 let host, root, picker
-function Probe() { picker = useMediaPicker(); return null }
+function Probe() {
+  picker = useMediaPicker()
+  return null
+}
 
 beforeEach(() => {
-  h.toast.mockReset(); h.seen = []; h.tooBig = false; h.labels = []
+  h.toast.mockReset()
+  h.seen = []
+  h.tooBig = false
+  h.labels = []
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Probe />))
+  void act(() => root.render(<Probe />))
 })
-afterEach(() => { act(() => root.render(null)); host.remove() })
+afterEach(() => {
+  void act(() => root.render(null))
+  host.remove()
+})
 
 describe('a big video', () => {
   it('goes to the ingest shrunk, with the percent on the busy button', async () => {
     let out
-    await act(async () => { out = await picker.pick({ size: 50, type: 'video/mp4', name: 'a.mp4', slice: () => new Blob() }) })
+    await act(async () => {
+      out = await picker.pick({ size: 50, type: 'video/mp4', name: 'a.mp4', slice: () => new Blob() })
+    })
     expect(out).toEqual({ kind: 'video', hash: 'h' })
     expect(h.seen[0]).toMatchObject({ small: true })
     expect(busyText(0.5)).toBe('Shrinking the video… 50%')
@@ -54,14 +71,20 @@ describe('a big video', () => {
 
   it('a small one is taken as it is', async () => {
     const f = { size: 5, type: 'video/mp4', name: 'a.mp4' }
-    await act(async () => { await picker.pick(f) })
+    await act(async () => {
+      await picker.pick(f)
+    })
     expect(h.seen[0]).toBe(f)
   })
 
   it('still too big after shrinking: says a shorter clip will fit', async () => {
     h.tooBig = true
-    await act(async () => { await picker.pick({ size: 500, type: 'video/mp4', name: 'a.mp4' }) })
-    expect(h.toast).toHaveBeenCalledWith('That video is still too big after squeezing it. Max 100 MB, so a shorter clip will fit.')
+    await act(async () => {
+      await picker.pick({ size: 500, type: 'video/mp4', name: 'a.mp4' })
+    })
+    expect(h.toast).toHaveBeenCalledWith(
+      'That video is still too big after squeezing it. Max 100 MB, so a shorter clip will fit.',
+    )
     expect(mediaErrorText({ code: 'too-large', mb: 2 })).toBe('That file is too big. Max 2 MB.')
   })
 })

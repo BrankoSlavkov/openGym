@@ -251,7 +251,7 @@ test('a proposal nobody has answered is not replaced by the next scheduled revie
   const first = await settle(uid);
   assert.equal(lastOutcome(uid).outcome, 'ready');
   assert.ok(first.pending, 'a proposal is waiting');
-  // Nobody asked for it, so the phone app (no web push) is told by the status it reads (Discord).
+  // Nobody asked for it, so the app is told by the status it reads (Discord).
   assert.equal(first.pending.trigger, 'scheduled');
   assert.equal(first.last.trigger, 'scheduled');
 

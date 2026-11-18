@@ -1,13 +1,23 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { dayPhotosOf, readDayPhoto, addDayPhoto, removeDayPhoto, restoreDayPhoto, serverTakesDayPhotos, fileProgressPhoto, workoutOn, moveProgressPhoto } from './day-photos.ts'
+import {
+  dayPhotosOf,
+  readDayPhoto,
+  addDayPhoto,
+  removeDayPhoto,
+  restoreDayPhoto,
+  serverTakesDayPhotos,
+  fileProgressPhoto,
+  workoutOn,
+  moveProgressPhoto,
+} from './day-photos.ts'
 import { referencedHashes, referencedFiles, WORKOUT_MEDIA_MAX } from './media-refs.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 
 /* Progress photos filed under a day (#557): an optional per-photo map beside the workouts, merged
    like day notes, its files kept like every other photo's. */
-const H = n => String(n).repeat(64).slice(0, 64)
-const photo = h => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, at: 1 })
+const H = (n) => String(n).repeat(64).slice(0, 64)
+const photo = (h) => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, at: 1 })
 const state = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], ...over })
 
 describe('filing and removing', () => {
@@ -39,13 +49,15 @@ describe('filing and removing', () => {
 })
 
 describe('where a new photo goes', () => {
-  it('onto the day\'s workout while it has room, else under the day', () => {
+  it("onto the day's workout while it has room, else under the day", () => {
     const w = { id: 'w', d: '2026-10-02', start: 1, entries: [] }
     const S = state({ workouts: [w] })
     expect(fileProgressPhoto(S, '2026-10-02', photo(H(1)), { now: 5 })).toBe('workout')
     expect(S.workouts[0].media).toHaveLength(1)
     expect(fileProgressPhoto(S, '2026-10-03', photo(H(2)), { now: 5 })).toBe('day')
-    const full = state({ workouts: [{ ...w, media: Array.from({ length: WORKOUT_MEDIA_MAX }, (_, i) => photo(H(i + 3))) }] })
+    const full = state({
+      workouts: [{ ...w, media: Array.from({ length: WORKOUT_MEDIA_MAX }, (_, i) => photo(H(i + 3))) }],
+    })
     expect(fileProgressPhoto(full, '2026-10-02', photo(H(1)), { now: 5 })).toBe('day')
   })
   it('a server that does not keep day photos: only onto workouts', () => {
@@ -54,7 +66,12 @@ describe('where a new photo goes', () => {
     expect(S.dayPhotos).toBeUndefined()
   })
   it('picks the latest workout of a day', () => {
-    const S = state({ workouts: [{ id: 'a', d: '2026-10-02', start: 1 }, { id: 'b', d: '2026-10-02', start: 9 }] })
+    const S = state({
+      workouts: [
+        { id: 'a', d: '2026-10-02', start: 1 },
+        { id: 'b', d: '2026-10-02', start: 9 },
+      ],
+    })
     expect(workoutOn(S, '2026-10-02').id).toBe('b')
     expect(workoutOn(S, '2026-10-05')).toBeNull()
   })
@@ -71,21 +88,27 @@ describe('kept, synced and merged like every other photo', () => {
     const S = state()
     addDayPhoto(S, '2026-10-02', photo(H(1)), 5)
     expect([...referencedHashes(S)]).toEqual([H(1)])
-    expect(referencedFiles(S).map(f => f.hash)).toEqual([H(1)])
+    expect(referencedFiles(S).map((f) => f.hash)).toEqual([H(1)])
     removeDayPhoto(S, H(1), 6)
     expect([...referencedHashes(S)]).toEqual([])
   })
   it('two devices each adding one keep both; a removal on one wins over the older add', () => {
     expect(STAMPED_MAPS).toContain('dayPhotos')
-    const a = state({ _ts: 10 }), b = state({ _ts: 20 })
+    const a = state({ _ts: 10 }),
+      b = state({ _ts: 20 })
     addDayPhoto(a, '2026-10-02', photo(H(1)), 10)
     addDayPhoto(b, '2026-10-03', photo(H(2)), 20)
     const m = mergeStates(a, b)
-    expect(dayPhotosOf(m).map(p => p.hash).sort()).toEqual([H(1), H(2)])
-    const c = structuredClone(m); c._ts = 30
+    expect(
+      dayPhotosOf(m)
+        .map((p) => p.hash)
+        .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([H(1), H(2)])
+    const c = structuredClone(m)
+    c._ts = 30
     removeDayPhoto(c, H(1), 30)
-    expect(dayPhotosOf(mergeStates(c, a)).map(p => p.hash)).toEqual([H(2)])
-    expect(dayPhotosOf(mergeStates(a, c)).map(p => p.hash)).toEqual([H(2)])
+    expect(dayPhotosOf(mergeStates(c, a)).map((p) => p.hash)).toEqual([H(2)])
+    expect(dayPhotosOf(mergeStates(a, c)).map((p) => p.hash)).toEqual([H(2)])
   })
   it('a profile without day photos merges exactly as before', () => {
     const a = state({ _ts: 10, workouts: [{ id: 'w', d: '2026-10-02', start: 1, entries: [], _ts: 10 }] })
@@ -109,26 +132,36 @@ describe('moving a photo to another day', () => {
     const S = state({ workouts: [wk('w1', '2026-09-30')] })
     addDayPhoto(S, '2026-10-02', photo(H(1)), 5)
     expect(moveProgressPhoto(S, entryOf(S, H(1)), '2026-09-30', { now: 8 })).toBe('workout')
-    expect(S.workouts[0].media.map(m => m.hash)).toEqual([H(1)])
+    expect(S.workouts[0].media.map((m) => m.hash)).toEqual([H(1)])
     expect(S.dayPhotos[H(1)]).toEqual({ _ts: 8 })
   })
   it('a workout photo to a quiet day is filed under it and comes off the workout', () => {
     const S = state({ workouts: [wk('w1', '2026-10-01', [photo(H(1)), photo(H(2))])] })
-    expect(moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(1)) }, '2026-09-20', { now: 9 })).toBe('day')
-    expect(S.workouts[0].media.map(m => m.hash)).toEqual([H(2)])
+    expect(moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(1)) }, '2026-09-20', { now: 9 })).toBe(
+      'day',
+    )
+    expect(S.workouts[0].media.map((m) => m.hash)).toEqual([H(2)])
     expect(S.dayPhotos[H(1)]).toMatchObject({ d: '2026-09-20', _ts: 9 })
   })
   it('a workout photo stays put where the server cannot keep day photos', () => {
     const S = state({ workouts: [wk('w1', '2026-10-01', [photo(H(1))])] })
-    expect(moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(1)) }, '2026-09-20', { canDay: false })).toBe('no-room')
-    expect(S.workouts[0].media.map(m => m.hash)).toEqual([H(1)])
+    expect(
+      moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(1)) }, '2026-09-20', { canDay: false }),
+    ).toBe('no-room')
+    expect(S.workouts[0].media.map((m) => m.hash)).toEqual([H(1)])
     expect(S.dayPhotos).toBeUndefined()
   })
   it('a workout photo to another workout with room moves across; a full one sends it under the day', () => {
     const full = Array.from({ length: WORKOUT_MEDIA_MAX }, (_, i) => photo(H(i + 3)))
-    const S = state({ workouts: [wk('w1', '2026-10-01', [photo(H(1)), photo(H(2))]), wk('w2', '2026-10-03'), wk('w3', '2026-10-04', full)] })
+    const S = state({
+      workouts: [
+        wk('w1', '2026-10-01', [photo(H(1)), photo(H(2))]),
+        wk('w2', '2026-10-03'),
+        wk('w3', '2026-10-04', full),
+      ],
+    })
     expect(moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(1)) }, '2026-10-03')).toBe('workout')
-    expect(S.workouts[1].media.map(m => m.hash)).toEqual([H(1)])
+    expect(S.workouts[1].media.map((m) => m.hash)).toEqual([H(1)])
     expect(moveProgressPhoto(S, { d: '2026-10-01', w: S.workouts[0], m: photo(H(2)) }, '2026-10-04')).toBe('day')
     expect(S.workouts[0].media || []).toEqual([])
     expect(S.workouts[2].media).toHaveLength(WORKOUT_MEDIA_MAX)

@@ -11,9 +11,12 @@ export const isFavRoutine = (r: Pick<RoutineFavourite, 'fav'> | null | undefined
 
 /** Flip the star on routine `id` in a state draft. Returns whether it is a favourite after. */
 export function toggleFavRoutine(s: { routines?: RoutineFavourite[] | null } | null | undefined, id: string) {
-  const r = (s?.routines || []).find(x => x.id === id)
+  const r = (s?.routines || []).find((x) => x.id === id)
   if (!r) return false
-  if (r.fav === true) { delete r.fav; return false }
+  if (r.fav === true) {
+    delete r.fav
+    return false
+  }
   r.fav = true
   return true
 }
@@ -21,5 +24,5 @@ export function toggleFavRoutine(s: { routines?: RoutineFavourite[] | null } | n
 /** The list with the favourites first, each half in its own order. */
 export function favRoutinesFirst<T extends RoutineFavourite>(list: readonly T[] | null | undefined): T[] {
   const all: readonly T[] = Array.isArray(list) ? list : []
-  return [...all.filter(isFavRoutine), ...all.filter(r => !isFavRoutine(r))]
+  return [...all.filter(isFavRoutine), ...all.filter((r) => !isFavRoutine(r))]
 }

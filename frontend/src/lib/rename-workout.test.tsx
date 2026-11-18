@@ -25,7 +25,10 @@ const type = (el, value) => {
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-const unmountAll = () => act(() => { mounted.splice(0).forEach(r => r.unmount()) })
+const unmountAll = () =>
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount())
+  })
 
 describe('rename workout', () => {
   beforeEach(() => {
@@ -36,7 +39,7 @@ describe('rename workout', () => {
   afterEach(unmountAll)
 
   it('renames an active workout and disables save on empty input', () => {
-    useStore.setState(s => ({
+    useStore.setState((s) => ({
       S: {
         ...s.S,
         active: { id: 'w1', d: '2026-08-25', start: 1, name: 'Leg Day', entries: [] },
@@ -45,19 +48,25 @@ describe('rename workout', () => {
 
     const host = render(() => renameWorkoutSheet())
     const input = host.querySelector('input')
-    const saveBtn = [...host.querySelectorAll('button')].find(b => /save/i.test(b.textContent))
+    const saveBtn = [...host.querySelectorAll('button')].find((b) => /save/i.test(b.textContent))
 
     expect(input.value).toBe('Leg Day')
     expect(saveBtn.disabled).toBe(false)
 
     // Type blank whitespace
-    act(() => { type(input, '   ') })
+    act(() => {
+      type(input, '   ')
+    })
     expect(saveBtn.disabled).toBe(true)
 
     // Type a new title and save
-    act(() => { type(input, 'Heavy Squats & Core') })
+    act(() => {
+      type(input, 'Heavy Squats & Core')
+    })
     expect(saveBtn.disabled).toBe(false)
-    act(() => { saveBtn.click() })
+    act(() => {
+      saveBtn.click()
+    })
 
     const active = useStore.getState().S.active
     expect(active.name).toBe('Heavy Squats & Core')
@@ -69,7 +78,7 @@ describe('rename workout', () => {
   })
 
   it('submits on Enter key press', () => {
-    useStore.setState(s => ({
+    useStore.setState((s) => ({
       S: {
         ...s.S,
         active: { id: 'w1', d: '2026-08-25', start: 1, name: 'Upper A', entries: [] },
@@ -79,7 +88,9 @@ describe('rename workout', () => {
     const host = render(() => renameWorkoutSheet())
     const input = host.querySelector('input')
 
-    act(() => { type(input, 'Upper Power') })
+    act(() => {
+      type(input, 'Upper Power')
+    })
     act(() => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
@@ -90,7 +101,7 @@ describe('rename workout', () => {
   })
 
   it('preserves custom renamed title when another routine is added to the session', () => {
-    useStore.setState(s => ({
+    useStore.setState((s) => ({
       S: {
         ...s.S,
         routines: [
@@ -111,9 +122,11 @@ describe('rename workout', () => {
 
     const host = render(() => addRoutineToSessionSheet())
     // Click on Routine 2
-    const items = [...host.querySelectorAll('.item')].filter(el => !el.classList.contains('disabled'))
+    const items = [...host.querySelectorAll('.item')].filter((el) => !el.classList.contains('disabled'))
     expect(items.length).toBeGreaterThan(0)
-    act(() => { items[0].click() })
+    act(() => {
+      items[0].click()
+    })
 
     const active = useStore.getState().S.active
     // The name should remain 'My Special Workout' instead of being overwritten with 'Routine 1 + Routine 2'

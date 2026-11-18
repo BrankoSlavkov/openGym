@@ -1,10 +1,30 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
-import { scheduleModeOf, queueRecovery, rotationIds, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from './rotation.ts'
+import {
+  scheduleModeOf,
+  queueRecovery,
+  startPass,
+  saveRotation,
+  startNewPass,
+  stopPass,
+  refillAfter,
+  refillIfComplete,
+  chooseRotation,
+  chooseFixedWeek,
+  segmentAt,
+  sequenceOf,
+  isSimpleSequence,
+  REST,
+} from './rotation.ts'
 import { queueNext, queueRemaining, queueView } from './queue.ts'
 import { effectiveRoutineIds } from './history.ts'
 
-const routines = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }, { id: 'own', name: 'Core' }]
+const routines = [
+  { id: 'a', name: 'A' },
+  { id: 'b', name: 'B' },
+  { id: 'c', name: 'C' },
+  { id: 'own', name: 'Core' },
+]
 const TODAY = '2026-09-12'
 const NOW = Date.parse(TODAY + 'T10:00:00')
 
@@ -14,7 +34,15 @@ const S = (over = {}) => ({ routines, workouts: [], week: {}, dayPlan: {}, queue
 // A finished workout on routine `id`, dated `d`. `start` defaults comfortably before NOW — not
 // equal to it — so a fixture accidentally sitting exactly on a new pass's `since` never masks a
 // real off-by-one in the boundary it's meant to test.
-const w = (id, d, start = NOW - 1000) => ({ id: 'w-' + id + d, d, start, routineIds: [id], routineId: id, name: routines.find(r => r.id === id).name, entries: [] })
+const w = (id, d, start = NOW - 1000) => ({
+  id: 'w-' + id + d,
+  d,
+  start,
+  routineIds: [id],
+  routineId: id,
+  name: routines.find((r) => r.id === id).name,
+  entries: [],
+})
 const pass = (ids, over = {}) => ({ ids, since: NOW - 86400000, startsOn: '2026-09-10', label: 'Rotation', ...over })
 
 describe('the selected mode is derived from the live queue', () => {
@@ -55,7 +83,13 @@ describe('editing the sequence', () => {
     const s = S()
     saveRotation(s, ['a', 'b', 'c'], 'My split', TODAY, NOW)
     expect(s.rotation.sequence).toEqual(['a', 'b', 'c'])
-    expect(s.queue).toEqual({ ids: ['a', 'b', 'c'], since: NOW, startsOn: TODAY, label: 'My split', rotationId: s.rotation.id })
+    expect(s.queue).toEqual({
+      ids: ['a', 'b', 'c'],
+      since: NOW,
+      startsOn: TODAY,
+      label: 'My split',
+      rotationId: s.rotation.id,
+    })
   })
 
   it('an ordinary edit keeps the pass, so logged progress survives', () => {
@@ -67,12 +101,12 @@ describe('editing the sequence', () => {
     saveRotation(s, ['c', 'b', 'a', 'own'], 'My split', TODAY, NOW)
     expect(s.queue.since).toBe(NOW - 86400000)
     expect(s.queue.startsOn).toBe('2026-09-10')
-    expect(queueRemaining(s, TODAY)).toEqual(['c', 'b', 'own'])   // 'a' is still done
+    expect(queueRemaining(s, TODAY)).toEqual(['c', 'b', 'own']) // 'a' is still done
     expect(s.rotation.id).toBe('r1')
   })
 
   it('saving an externally written queue adopts it: same pass, now carrying the rotation id', () => {
-    const s = S({ queue: pass(['a', 'b'], { label: 'US W1' }) })   // no rotationId
+    const s = S({ queue: pass(['a', 'b'], { label: 'US W1' }) }) // no rotationId
     saveRotation(s, ['a', 'b'], 'US W1', TODAY, NOW)
     expect(s.queue.since).toBe(NOW - 86400000)
     expect(s.queue.startsOn).toBe('2026-09-10')
@@ -83,7 +117,7 @@ describe('editing the sequence', () => {
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
       queue: pass(['a', 'b'], { rotationId: 'r1' }),
-      workouts: [w('a', '2026-09-11')],   // 'a' already done; removing 'b' would finish the pass
+      workouts: [w('a', '2026-09-11')], // 'a' already done; removing 'b' would finish the pass
     })
     saveRotation(s, ['a'], 'My split', TODAY, NOW)
     expect(s.rotation.sequence).toEqual(['a'])
@@ -103,10 +137,10 @@ describe('editing the sequence', () => {
     saveRotation(s, ['a', 'b', 'c'], 'My split', TODAY, NOW + 2000)
     expect(s.queue.strict).toBeUndefined()
     expect(s.queue.startsOn).toBe(TODAY)
-    expect(queueView(s, TODAY).items.map(i => i.state)).toEqual(['done', 'next', 'later'])
+    expect(queueView(s, TODAY).items.map((i) => i.state)).toEqual(['done', 'next', 'later'])
   })
 
-  it('a removal that completes the pass with today\'s workout starts the next one tomorrow, not strict', () => {
+  it("a removal that completes the pass with today's workout starts the next one tomorrow, not strict", () => {
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
       queue: pass(['a', 'b'], { rotationId: 'r1' }),
@@ -125,13 +159,17 @@ describe('editing the sequence', () => {
       queue: pass(['a', 'b', 'c'], { rotationId: 'r1' }),
       dayPlan: { '2026-09-11': 'b', '2026-09-12': 'c', '2026-09-14': 'a' },
     })
-    saveRotation(s, ['a', 'b'], 'My split', TODAY, NOW)   // drops 'c'
+    saveRotation(s, ['a', 'b'], 'My split', TODAY, NOW) // drops 'c'
     expect(s.dayPlan).toEqual({ '2026-09-11': 'b', '2026-09-14': 'a' })
   })
 
   it('Start new pass starts now: today is its first day, and nothing logged before counts', () => {
     const base = { rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' } }
-    const stale = S({ ...base, queue: pass(['a', 'b'], { rotationId: 'r1' }), workouts: [w('a', '2026-09-10'), w('b', '2026-09-10')] })
+    const stale = S({
+      ...base,
+      queue: pass(['a', 'b'], { rotationId: 'r1' }),
+      workouts: [w('a', '2026-09-10'), w('b', '2026-09-10')],
+    })
     startNewPass(stale, TODAY, NOW)
     expect(stale.queue).toMatchObject({ startsOn: TODAY, since: NOW, strict: true })
     // Android QA: A was logged today, then "Start new pass". The pass used to wait for tomorrow
@@ -142,45 +180,56 @@ describe('editing the sequence', () => {
     expect(fresh.queue.startsOn).toBe(TODAY)
     const v = queueView(fresh, TODAY)
     expect(v.waiting).toBe(false)
-    expect(v.items.map(i => i.state)).toEqual(['next', 'later'])
+    expect(v.items.map((i) => i.state)).toEqual(['next', 'later'])
     expect(queueNext(fresh, TODAY, TODAY)).toBe('a')
     expect(effectiveRoutineIds(fresh, TODAY, TODAY)).toEqual(['a'])
     // a session done after the start moment counts as usual
     fresh.workouts.push(w('a', TODAY, NOW + 60_000))
-    expect(queueView(fresh, TODAY).items.map(i => i.state)).toEqual(['done', 'next'])
+    expect(queueView(fresh, TODAY).items.map((i) => i.state)).toEqual(['done', 'next'])
     expect(effectiveRoutineIds(fresh, TODAY, TODAY)).toEqual(['b'])
   })
 
   it('Start the loop over during a running workout on a loop routine: that workout counts once finished', () => {
-    const s = S({ rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' }, queue: pass(['a', 'b', 'c'], { rotationId: 'r1' }) })
+    const s = S({
+      rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
+      queue: pass(['a', 'b', 'c'], { rotationId: 'r1' }),
+    })
     s.active = { id: 'live', d: TODAY, start: NOW - 600_000, routineIds: ['a'], name: 'A', entries: [] }
     startNewPass(s, TODAY, NOW)
     expect(s.queue.since).toBe(NOW - 600_000)
-    s.workouts.push({ ...s.active, end: NOW + 60_000 }); s.active = null
-    expect(queueView(s, TODAY).items.map(i => i.state)).toEqual(['done', 'next', 'later'])
+    s.workouts.push({ ...s.active, end: NOW + 60_000 })
+    s.active = null
+    expect(queueView(s, TODAY).items.map((i) => i.state)).toEqual(['done', 'next', 'later'])
     // a past-workout backfill is not a running session: the strict start stays now
-    const b = S({ rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' }, queue: pass(['a', 'b'], { rotationId: 'r1' }) })
+    const b = S({
+      rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
+      queue: pass(['a', 'b'], { rotationId: 'r1' }),
+    })
     b.active = { id: 'bf', d: '2026-09-11', start: NOW - 86400000, routineIds: ['a'], backfill: { durationMin: 60 } }
     startNewPass(b, TODAY, NOW)
     expect(b.queue.since).toBe(NOW)
   })
 
   it('an edit keeps a new pass strict', () => {
-    const s = S({ rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' }, queue: pass(['a', 'b'], { rotationId: 'r1' }), workouts: [w('a', TODAY)] })
+    const s = S({
+      rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
+      queue: pass(['a', 'b'], { rotationId: 'r1' }),
+      workouts: [w('a', TODAY)],
+    })
     startNewPass(s, TODAY, NOW)
     saveRotation(s, ['b', 'a'], 'My split', TODAY, NOW + 5000)
     expect(s.queue).toMatchObject({ strict: true, since: NOW, startsOn: TODAY })
     expect(queueRemaining(s, TODAY)).toEqual(['b', 'a'])
   })
 
-  it('Start new pass sweeps the old pass\'s future pins — a stale one would otherwise resurface as open on the new pass', () => {
+  it("Start new pass sweeps the old pass's future pins — a stale one would otherwise resurface as open on the new pass", () => {
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
       queue: pass(['a', 'b'], { rotationId: 'r1' }),
       dayPlan: { '2026-09-13': 'b', '2026-09-11': 'a' },
     })
     startNewPass(s, TODAY, NOW)
-    expect(s.dayPlan).toEqual({ '2026-09-11': 'a' })   // dated before today: left alone, already stale on its own
+    expect(s.dayPlan).toEqual({ '2026-09-11': 'a' }) // dated before today: left alone, already stale on its own
   })
 })
 
@@ -194,7 +243,7 @@ describe('stopPass', () => {
     stopPass(s, TODAY)
     expect(s.queue).toBe(null)
     expect(s.rotation).toEqual({ id: 'r1', sequence: ['a', 'b'], label: 'My split' })
-    expect(s.dayPlan).toEqual({ '2026-09-10': 'b' })   // dated before today: not this pass's business
+    expect(s.dayPlan).toEqual({ '2026-09-10': 'b' }) // dated before today: not this pass's business
   })
 
   it('does nothing to dayPlan when there is no queue to stop', () => {
@@ -206,17 +255,24 @@ describe('stopPass', () => {
 })
 
 describe('refilling a completed managed pass', () => {
-  const managed = (ids, workouts) => S({
-    rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
-    queue: pass(ids, { rotationId: 'r1' }),
-    workouts,
-  })
+  const managed = (ids, workouts) =>
+    S({
+      rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
+      queue: pass(ids, { rotationId: 'r1' }),
+      workouts,
+    })
 
   it('completed in order refills in the same order, starting tomorrow', () => {
     const last = w('c', TODAY)
     const s = managed(['a', 'b', 'c'], [w('a', '2026-09-10'), w('b', '2026-09-11'), last])
     expect(refillAfter(s, last, TODAY, NOW)).toBe(true)
-    expect(s.queue).toEqual({ ids: ['a', 'b', 'c'], since: NOW, startsOn: '2026-09-13', label: 'My split', rotationId: 'r1' })
+    expect(s.queue).toEqual({
+      ids: ['a', 'b', 'c'],
+      since: NOW,
+      startsOn: '2026-09-13',
+      label: 'My split',
+      rotationId: 'r1',
+    })
   })
 
   it('the routine that closed the pass is the one the next pass ends with', () => {
@@ -227,10 +283,18 @@ describe('refilling a completed managed pass', () => {
   })
 
   it('a merged session credits every matching item; the last one in slot order sets the next pass', () => {
-    const merged = { id: 'm', d: TODAY, start: NOW - 1000, routineIds: ['a', 'b'], routineId: 'a', name: 'A + B', entries: [] }
+    const merged = {
+      id: 'm',
+      d: TODAY,
+      start: NOW - 1000,
+      routineIds: ['a', 'b'],
+      routineId: 'a',
+      name: 'A + B',
+      entries: [],
+    }
     const s = managed(['c', 'a', 'b'], [w('c', '2026-09-10'), merged])
     expect(refillAfter(s, merged, TODAY, NOW)).toBe(true)
-    expect(s.queue.ids).toEqual(['c', 'a', 'b'])   // 'b' closed it, so the next pass ends on 'b'
+    expect(s.queue.ids).toEqual(['c', 'a', 'b']) // 'b' closed it, so the next pass ends on 'b'
   })
 
   it('an incomplete pass is left alone', () => {
@@ -244,7 +308,7 @@ describe('refilling a completed managed pass', () => {
     const last = w('b', TODAY)
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b'], label: 'My split' },
-      queue: pass(['a', 'b'], { label: 'US W1' }),          // an external planner's pass
+      queue: pass(['a', 'b'], { label: 'US W1' }), // an external planner's pass
       workouts: [w('a', '2026-09-11'), last],
     })
     expect(refillAfter(s, last, TODAY, NOW)).toBe(false)
@@ -257,8 +321,8 @@ describe('refilling a completed managed pass', () => {
     // never read as equal and let an unrelated pass rewrite over someone else's queue.
     const last = w('b', TODAY)
     const s = S({
-      rotation: { sequence: ['a', 'b'], label: 'My split' },   // no id
-      queue: pass(['a', 'b']),                                 // no rotationId
+      rotation: { sequence: ['a', 'b'], label: 'My split' }, // no id
+      queue: pass(['a', 'b']), // no rotationId
       workouts: [w('a', '2026-09-11'), last],
     })
     expect(refillAfter(s, last, TODAY, NOW)).toBe(false)
@@ -268,7 +332,7 @@ describe('refilling a completed managed pass', () => {
     const last = w('b', TODAY)
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
-      queue: pass(['a', 'b'], { rotationId: 'r1' }),        // not a circular ordering of a,b,c
+      queue: pass(['a', 'b'], { rotationId: 'r1' }), // not a circular ordering of a,b,c
       workouts: [w('a', '2026-09-11'), last],
     })
     expect(refillAfter(s, last, TODAY, NOW)).toBe(false)
@@ -285,19 +349,19 @@ describe('refilling a completed managed pass', () => {
     expect(s.queue.startsOn).toBe('2026-09-12')
   })
 
-  it("sweeps every future pin the closing pass left behind, so a fulfilled one does not reopen on the next pass", () => {
+  it('sweeps every future pin the closing pass left behind, so a fulfilled one does not reopen on the next pass', () => {
     const last = w('c', TODAY)
     const s = managed(['a', 'b', 'c'], [w('a', '2026-09-10'), w('b', '2026-09-11'), last])
     s.dayPlan = { '2026-09-13': 'a', '2026-09-14': 'c', '2026-09-09': 'b' }
     expect(refillAfter(s, last, TODAY, NOW)).toBe(true)
-    expect(s.dayPlan).toEqual({ '2026-09-09': 'b' })   // dated before today: already stale on its own
+    expect(s.dayPlan).toEqual({ '2026-09-09': 'b' }) // dated before today: already stale on its own
   })
 
   it("uses the rotation's own label, never the closing pass's — an adopted pass's planner name must not repeat on every pass after it", () => {
     const last = w('c', TODAY)
     const s = S({
       rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'Rotation' },
-      queue: pass(['a', 'b', 'c'], { rotationId: 'r1', label: 'US W1' }),   // this pass still carries the planner's name
+      queue: pass(['a', 'b', 'c'], { rotationId: 'r1', label: 'US W1' }), // this pass still carries the planner's name
       workouts: [w('a', '2026-09-10'), w('b', '2026-09-11'), last],
     })
     expect(refillAfter(s, last, TODAY, NOW)).toBe(true)
@@ -309,7 +373,7 @@ describe('refilling a completed managed pass', () => {
     // backfilled entry, or a device a few minutes fast) already reads later — that workout then
     // reads as done in the pass that has not even started yet.
     const last = w('c', TODAY, NOW - 1000)
-    const skewed = w('a', '2026-09-11', NOW + 5 * 60000)   // "logged" five minutes ahead of now
+    const skewed = w('a', '2026-09-11', NOW + 5 * 60000) // "logged" five minutes ahead of now
     const s = managed(['a', 'b', 'c'], [skewed, w('b', '2026-09-11'), last])
     expect(refillAfter(s, last, TODAY, NOW)).toBe(true)
     expect(queueRemaining(s, TODAY)).toEqual(['a', 'b', 'c'])
@@ -324,11 +388,11 @@ describe('refilling a completed managed pass', () => {
     const stray = w('a', '2099-01-01', Date.parse('2099-01-01T10:00:00'))
     const s = managed(['a', 'b', 'c'], [stray, w('b', '2026-09-11'), last])
     expect(refillAfter(s, last, TODAY, NOW)).toBe(true)
-    expect(s.queue.startsOn).toBe('2026-09-13')   // the day after today's finish, not 2099-01-02
+    expect(s.queue.startsOn).toBe('2026-09-13') // the day after today's finish, not 2099-01-02
     // …and it does not arrive credited either (the DONE RULE stops at today)
     expect(queueRemaining(s, TODAY)).toEqual(['a', 'b', 'c'])
     // with every crediting workout dated that far ahead, the next pass starts today, as an edit's does
-    const later = ['a', 'b', 'c'].map(id => w(id, '2099-01-01', Date.parse('2099-01-01T10:00:00')))
+    const later = ['a', 'b', 'c'].map((id) => w(id, '2099-01-01', Date.parse('2099-01-01T10:00:00')))
     const all = managed(['a', 'b', 'c'], later)
     expect(refillAfter(all, later[2], TODAY, NOW)).toBe(true)
     expect(all.queue.startsOn).toBe(TODAY)
@@ -348,7 +412,7 @@ describe('refilling a completed managed pass', () => {
     const merged = managed(['a', 'b', 'c'], [stray, w('b', '2026-09-11'), w('c', TODAY)])
     expect(refillIfComplete(merged, TODAY, NOW)).toBe(true)
     expect(merged.queue.startsOn).toBe('2026-09-13')
-    expect(merged.queue.ids).toEqual(['a', 'b', 'c'])   // closed by today's C, not by the stray A
+    expect(merged.queue.ids).toEqual(['a', 'b', 'c']) // closed by today's C, not by the stray A
     const edited = managed(['a', 'b', 'c'], [stray, w('b', '2026-09-11'), w('c', TODAY)])
     saveRotation(edited, ['a', 'b', 'c'], 'My split', TODAY, NOW)
     expect(edited.queue.startsOn).toBe('2026-09-13')
@@ -359,7 +423,11 @@ describe('the finished-workout boundary', () => {
   it('refills from the workout the finish screen actually writes', async () => {
     const { buildCompletedWorkout } = await import('./finish-workout.ts')
     const active = {
-      id: 'w1', d: TODAY, start: NOW, routineIds: ['b'], name: 'B',
+      id: 'w1',
+      d: TODAY,
+      start: NOW,
+      routineIds: ['b'],
+      name: 'B',
       entries: [{ id: '0025', sets: [{ w: 60, reps: 5, done: true }] }],
     }
     const done = buildCompletedWorkout(active)
@@ -370,7 +438,7 @@ describe('the finished-workout boundary', () => {
       // a pin on an adopted coach queue, dated after today — must not bleed into the next pass
       dayPlan: { '2026-09-13': 'a' },
     })
-    s.workouts.push(done)                       // what doFinishWorkout does, in order
+    s.workouts.push(done) // what doFinishWorkout does, in order
     expect(refillAfter(s, done, TODAY, NOW)).toBe(true)
     expect(s.queue.ids).toEqual(['a', 'b'])
     expect(s.queue.startsOn).toBe('2026-09-13')
@@ -407,7 +475,12 @@ describe('the How you train switch Plan and Settings share', () => {
   })
 
   it('Fixed week stops this app’s pass, keeps the sequence and the weekdays', () => {
-    const s = S({ rotation: saved, queue: pass(['a', 'b'], { rotationId: 'r1' }), week: { 1: ['own'] }, scheduleMode: 'rotation' })
+    const s = S({
+      rotation: saved,
+      queue: pass(['a', 'b'], { rotationId: 'r1' }),
+      week: { 1: ['own'] },
+      scheduleMode: 'rotation',
+    })
     chooseFixedWeek(s, TODAY)
     expect(s.queue).toBe(null)
     expect(s.scheduleMode).toBe('week')
@@ -424,24 +497,34 @@ describe('the How you train switch Plan and Settings share', () => {
 })
 
 describe('a complete managed pass left behind by a sync merge', () => {
-  const managed = (ids, workouts, over = {}) => S({
-    rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
-    queue: pass(ids, { rotationId: 'r1' }),
-    workouts, ...over,
-  })
+  const managed = (ids, workouts, over = {}) =>
+    S({
+      rotation: { id: 'r1', sequence: ['a', 'b', 'c'], label: 'My split' },
+      queue: pass(ids, { rotationId: 'r1' }),
+      workouts,
+      ...over,
+    })
 
   it('refills from the latest workout that credited it', () => {
     // the phone's refill lost to the desktop's older queue: the pass is complete, nothing refilled it
     const s = managed(['a', 'b', 'c'], [w('a', '2026-09-10'), w('c', '2026-09-11'), w('b', TODAY)])
     expect(refillIfComplete(s, TODAY, NOW)).toBe(true)
-    expect(s.queue).toEqual({ ids: ['c', 'a', 'b'], since: NOW, startsOn: '2026-09-13', label: 'My split', rotationId: 'r1' })
+    expect(s.queue).toEqual({
+      ids: ['c', 'a', 'b'],
+      since: NOW,
+      startsOn: '2026-09-13',
+      label: 'My split',
+      rotationId: 'r1',
+    })
   })
 
   it('leaves an incomplete pass, a planner queue and no queue alone', () => {
     const open = managed(['a', 'b', 'c'], [w('a', TODAY)])
     expect(refillIfComplete(open, TODAY, NOW)).toBe(false)
     expect(open.queue.ids).toEqual(['a', 'b', 'c'])
-    const planner = managed(['a', 'b', 'c'], [w('a', '2026-09-10'), w('b', '2026-09-11'), w('c', TODAY)], { queue: pass(['a', 'b', 'c']) })
+    const planner = managed(['a', 'b', 'c'], [w('a', '2026-09-10'), w('b', '2026-09-11'), w('c', TODAY)], {
+      queue: pass(['a', 'b', 'c']),
+    })
     expect(refillIfComplete(planner, TODAY, NOW)).toBe(false)
     expect(refillIfComplete(S(), TODAY, NOW)).toBe(false)
   })
@@ -451,7 +534,8 @@ describe('a complete managed pass left behind by a sync merge', () => {
 // queue as before (so queue.ts and the reminders' api/queue.js are untouched); a rest pushes the
 // next segment's start back by a day.
 describe('rest days and repeats (#536)', () => {
-  const loop = (sequence, { rotation, ...over } = {}) => S({ scheduleMode: 'rotation', ...over, rotation: { id: 'r1', sequence, label: 'Loop', ...rotation } })
+  const loop = (sequence, { rotation, ...over } = {}) =>
+    S({ scheduleMode: 'rotation', ...over, rotation: { id: 'r1', sequence, label: 'Loop', ...rotation } })
 
   it('splits a loop at rests and at a routine already in the segment, wrapping round the end', () => {
     const seq = ['a', 'b', 'c', REST, 'b', 'a', REST, REST]
@@ -488,7 +572,11 @@ describe('rest days and repeats (#536)', () => {
     const s = loop(['a', 'b', 'c', 'b', 'own'], { rotation: { at: 0 } })
     startPass(s, '2026-09-10', NOW - 3 * 86400000)
     const days = ['2026-09-10', '2026-09-11', '2026-09-12']
-    s.workouts = [w('a', days[0], NOW - 3 * 86400000 + 1000), w('b', days[1], NOW - 2 * 86400000), w('c', days[2], NOW - 1000)]
+    s.workouts = [
+      w('a', days[0], NOW - 3 * 86400000 + 1000),
+      w('b', days[1], NOW - 2 * 86400000),
+      w('c', days[2], NOW - 1000),
+    ]
     expect(refillAfter(s, s.workouts[2], TODAY, NOW)).toBe(true)
     expect(s.rotation.at).toBe(3)
     expect(s.queue).toMatchObject({ ids: ['b', 'own'], startsOn: '2026-09-13' })
@@ -531,7 +619,10 @@ describe('rest days and repeats (#536)', () => {
   })
 
   it('a refill only takes a pass that is the segment at `at`; a mismatch waits for the editor', () => {
-    const s = loop(['a', 'b', REST, 'c'], { rotation: { at: 0 }, queue: pass(['c'], { rotationId: 'r1', startsOn: TODAY, since: NOW - 1 }) })
+    const s = loop(['a', 'b', REST, 'c'], {
+      rotation: { at: 0 },
+      queue: pass(['c'], { rotationId: 'r1', startsOn: TODAY, since: NOW - 1 }),
+    })
     s.workouts = [w('c', TODAY, NOW)]
     expect(refillAfter(s, s.workouts[0], TODAY, NOW + 1)).toBe(false)
   })

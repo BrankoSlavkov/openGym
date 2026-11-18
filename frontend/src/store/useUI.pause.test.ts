@@ -12,7 +12,7 @@ import { api } from '../lib/api.ts'
 import { useUI } from './useUI.ts'
 import { useStore } from './useStore.ts'
 
-const posts = path => api.mock.calls.filter(([p]) => p === path).map(([, o]) => JSON.parse(o.body))
+const posts = (path) => api.mock.calls.filter(([p]) => p === path).map(([, o]) => JSON.parse(o.body))
 
 describe('pausing the rest timer', () => {
   let original
@@ -38,7 +38,7 @@ describe('pausing the rest timer', () => {
     useUI.getState().pauseRest()
     expect(useUI.getState().timer).toMatchObject({ left: 60, total: 90, paused: true, forIdx: 1 })
 
-    vi.advanceTimersByTime(10 * 60000)   // a phone call
+    vi.advanceTimersByTime(10 * 60000) // a phone call
     expect(useUI.getState().timer).toMatchObject({ left: 60, paused: true })
     expect(useUI.getState().timer.ready).toBeUndefined()
     expect(beep).not.toHaveBeenCalled()
@@ -51,19 +51,19 @@ describe('pausing the rest timer', () => {
     expect(useUI.getState().timer).toMatchObject({ left: 1 })
     vi.advanceTimersByTime(1000)
     expect(useUI.getState().timer).toMatchObject({ left: 0, ready: true, forIdx: 1 })
-    expect(useUI.getState().timerFlashId).toBe(1)   // ended on screen: the usual alert
+    expect(useUI.getState().timerFlashId).toBe(1) // ended on screen: the usual alert
     expect(chime).toHaveBeenCalledTimes(1)
   })
 
   it('cancels the push booked for the old end and books it again on resume', () => {
     useUI.getState().startRest(90)
-    expect(posts('/api/push/rest-timer').map(b => b.seconds)).toEqual([90])
+    expect(posts('/api/push/rest-timer').map((b) => b.seconds)).toEqual([90])
     vi.advanceTimersByTime(20000)
     useUI.getState().pauseRest()
     expect(posts('/api/push/rest-timer/cancel')).toHaveLength(1)
     vi.advanceTimersByTime(60000)
     useUI.getState().resumeRest()
-    expect(posts('/api/push/rest-timer').map(b => b.seconds)).toEqual([90, 70])
+    expect(posts('/api/push/rest-timer').map((b) => b.seconds)).toEqual([90, 70])
   })
 
   it('adds and takes off time while paused without booking anything', () => {
@@ -100,7 +100,7 @@ describe('pausing the rest timer', () => {
     expect(useUI.getState().timer.left).toBe(50)
   })
 
-  it('leaves the timed hold alone: pausing is the rest\'s alone, and a hold still ends a paused rest', () => {
+  it("leaves the timed hold alone: pausing is the rest's alone, and a hold still ends a paused rest", () => {
     const done = vi.fn()
     useUI.getState().startWork(45, 'Plank', done)
     useUI.getState().pauseRest()

@@ -19,13 +19,22 @@
 // An exercise that is not pinned, or pinned to the profile's own unit, gets the state itself back
 // from every helper here: nothing changes for it. Older apps do not know the map and show the
 // stored numbers in the profile unit, which is what they are.
-import { convertExact, convertStep, exUnitPin, mapEntryWeights, mapSetWeights, mapTargetWeights, EXACT_STORE, EXACT_VIEW } from './units.ts'
+import {
+  convertExact,
+  convertStep,
+  exUnitPin,
+  mapEntryWeights,
+  mapSetWeights,
+  mapTargetWeights,
+  EXACT_STORE,
+  EXACT_VIEW,
+} from './units.ts'
 
 export { exUnitPin }
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 /** The profile's unit. */
-export const profileUnit = S => (S?.unit === 'lb' ? 'lb' : 'kg')
+export const profileUnit = (S) => (S?.unit === 'lb' ? 'lb' : 'kg')
 /** The unit this exercise is shown and typed in: its pin, else the profile's. */
 export const exUnitOf = (S, exId) => exUnitPin(S, exId) || profileUnit(S)
 /** Whether this exercise reads its weights in a unit other than the profile's. */
@@ -35,8 +44,10 @@ export const exConverted = (S, exId) => exUnitOf(S, exId) !== profileUnit(S)
  * S.exUnit with the exercise pinned to `unit`, or back on the profile's (null). The way back is a
  * stamped null rather than a deleted key, so it wins a sync against the other device's pin.
  */
-export const withExUnit = (map, exId, unit, now = Date.now()) =>
-  ({ ...(isMap(map) ? map : {}), [exId]: { unit: unit === 'kg' || unit === 'lb' ? unit : null, _ts: now } })
+export const withExUnit = (map, exId, unit, now = Date.now()) => ({
+  ...(isMap(map) ? map : {}),
+  [exId]: { unit: unit === 'kg' || unit === 'lb' ? unit : null, _ts: now },
+})
 
 /** A stored weight (profile unit) as the exercise shows it. */
 export function shownWeight(S, exId, w) {
@@ -64,11 +75,13 @@ export function storedWeight(S, exId, v, old) {
 }
 
 const viewFns = (S, exId) => {
-  const from = profileUnit(S), to = exUnitOf(S, exId)
-  return [v => convertExact(v, from, to, EXACT_VIEW), v => convertStep(v, from, to, EXACT_VIEW)]
+  const from = profileUnit(S),
+    to = exUnitOf(S, exId)
+  return [(v) => convertExact(v, from, to, EXACT_VIEW), (v) => convertStep(v, from, to, EXACT_VIEW)]
 }
 const storeFns = (S, exId) => {
-  const from = exUnitOf(S, exId), to = profileUnit(S)
+  const from = exUnitOf(S, exId),
+    to = profileUnit(S)
   return [backOf(from, to), backIncOf(from, to)]
 }
 
@@ -96,7 +109,10 @@ const knownOf = (S, exId, prev, walk) => {
   const known = new Map()
   if (!prev) return known
   const [view] = viewFns(S, exId)
-  walk(prev, x => { if (x != null && Number.isFinite(Number(x))) known.set(view(x), x); return x })
+  walk(prev, (x) => {
+    if (x != null && Number.isFinite(Number(x))) known.set(view(x), x)
+    return x
+  })
   return known
 }
 const backKnown = (back, known) => (v, old) => {
@@ -121,7 +137,7 @@ export function viewEntry(S, entry) {
 export function storedEntry(S, entry, prev) {
   if (!entry || !exConverted(S, entry.id)) return entry
   const [c, inc] = storeFns(S, entry.id)
-  const known = knownOf(S, entry.id, prev, (e, k) => mapEntryWeights(e, k, null, x => x))
+  const known = knownOf(S, entry.id, prev, (e, k) => mapEntryWeights(e, k, null, (x) => x))
   return mapEntryWeights(entry, backKnown(c, known), prev, inc)
 }
 
@@ -141,13 +157,14 @@ const HISTORY_VIEWS = new WeakMap()
 export function exView(S, exId) {
   if (!S || typeof S !== 'object' || !exConverted(S, exId)) return S
   let byEx = VIEWS.get(S)
-  if (!byEx) VIEWS.set(S, byEx = new Map())
+  if (!byEx) VIEWS.set(S, (byEx = new Map()))
   if (byEx.has(exId)) return byEx.get(exId)
-  const from = profileUnit(S), to = exUnitOf(S, exId)
+  const from = profileUnit(S),
+    to = exUnitOf(S, exId)
   const [c] = viewFns(S, exId)
-  const session = w => {
-    if (!w || !Array.isArray(w.entries) || !w.entries.some(e => e?.id === exId)) return w
-    const out = { ...w, entries: w.entries.map(e => (e?.id === exId ? viewEntry(S, e) : e)) }
+  const session = (w) => {
+    if (!w || !Array.isArray(w.entries) || !w.entries.some((e) => e?.id === exId)) return w
+    const out = { ...w, entries: w.entries.map((e) => (e?.id === exId ? viewEntry(S, e) : e)) }
     if (Number.isFinite(Number(w.bw)) && w.bw != null) out.bw = convertExact(w.bw, from, to, EXACT_VIEW)
     return out
   }
@@ -157,20 +174,30 @@ export function exView(S, exId) {
     // converted copy is kept by that array and reused: every tap makes a new state, and each
     // pinned exercise on screen walked years of sessions again.
     let seen = HISTORY_VIEWS.get(S.workouts)
-    if (!seen) HISTORY_VIEWS.set(S.workouts, seen = new Map())
+    if (!seen) HISTORY_VIEWS.set(S.workouts, (seen = new Map()))
     const key = exId + '|' + from + '|' + to
     if (!seen.has(key)) seen.set(key, S.workouts.map(session))
     V.workouts = seen.get(key)
   }
   if (S.active) V.active = session(S.active)
   if (Array.isArray(S.routines)) {
-    V.routines = S.routines.map(r => (Array.isArray(r?.ex) && r.ex.some(x => x?.id === exId)
-      ? { ...r, ex: r.ex.map(x => (x?.id === exId ? viewTarget(S, exId, x) : x)) } : r))
+    V.routines = S.routines.map((r) =>
+      Array.isArray(r?.ex) && r.ex.some((x) => x?.id === exId)
+        ? { ...r, ex: r.ex.map((x) => (x?.id === exId ? viewTarget(S, exId, x) : x)) }
+        : r,
+    )
   }
   if (Array.isArray(S.bodyweight)) {
-    const cw = w => convertExact(w, from, to, EXACT_VIEW)
-    V.bodyweight = S.bodyweight.map(b => (b && b.w != null
-      ? { ...b, w: cw(b.w), ...(Array.isArray(b.ins) ? { ins: b.ins.map(r => (r && r.w != null ? { ...r, w: cw(r.w) } : r)) } : {}) } : b))
+    const cw = (w) => convertExact(w, from, to, EXACT_VIEW)
+    V.bodyweight = S.bodyweight.map((b) =>
+      b && b.w != null
+        ? {
+            ...b,
+            w: cw(b.w),
+            ...(Array.isArray(b.ins) ? { ins: b.ins.map((r) => (r && r.w != null ? { ...r, w: cw(r.w) } : r)) } : {}),
+          }
+        : b,
+    )
   }
   const kept = S.exWeights?.[exId]
   if (kept != null) V.exWeights = { ...S.exWeights, [exId]: isMap(kept) ? { ...kept, w: c(kept.w) } : c(kept) }

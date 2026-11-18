@@ -12,12 +12,15 @@ import { todayISO, weekKey } from '../lib/format.ts'
 import { StreakRuleSheet, StreakRuleWelcome } from './StreakRule.tsx'
 import { StreakHowTo, WeekNote } from './StreakCalendar.tsx'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const mounted = []
-const mount = node => {
-  const host = document.createElement('div'); document.body.appendChild(host)
-  const root = createRoot(host); mounted.push(root)
-  act(() => root.render(node)); return host
+const mount = (node) => {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  mounted.push(root)
+  act(() => root.render(node))
+  return host
 }
 const thisWeek = weekKey(todayISO(), 1)
 
@@ -27,25 +30,43 @@ beforeEach(() => {
   useStore.setState({ S: { ...clone(DEF), weekStart: 1 }, user: null })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount())
+  })
+})
 
 describe('Settings: the rule sheet', () => {
   it('shows the rule in force, says "From now on" for a new pick, and saves it from this week', () => {
     let closed = false
-    const el = mount(<StreakRuleSheet close={() => { closed = true }} />)
+    const el = mount(
+      <StreakRuleSheet
+        close={() => {
+          closed = true
+        }}
+      />,
+    )
     expect(el.querySelector('[data-rule="generous"]').getAttribute('aria-checked')).toBe('true')
     expect(el.querySelector('[data-rule-note]').textContent).toBe('Your rule right now: Generous.')
-    const save = [...el.querySelectorAll('button')].find(b => b.textContent === 'Save')
+    const save = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Save')
     expect(save.disabled).toBe(true)
-    act(() => el.querySelector('[data-rule="gentle"]').click())
-    expect(el.querySelector('[data-rule-note]').textContent).toBe('From now on: Gentle. Weeks already counted stay as they are.')
+    void act(() => el.querySelector('[data-rule="gentle"]').click())
+    expect(el.querySelector('[data-rule-note]').textContent).toBe(
+      'From now on: Gentle. Weeks already counted stay as they are.',
+    )
     act(() => save.click())
-    expect(useStore.getState().S.streakRule).toEqual({ rule: 'gentle', since: thisWeek, history: [{ rule: 'generous', since: null }] })
+    expect(useStore.getState().S.streakRule).toEqual({
+      rule: 'gentle',
+      since: thisWeek,
+      history: [{ rule: 'generous', since: null }],
+    })
     expect(closed).toBe(true)
   })
 
   it('after a switch it says since when', () => {
-    useStore.getState().update(s => { s.streakRule = { rule: 'off', since: thisWeek, history: [] } })
+    useStore.getState().update((s) => {
+      s.streakRule = { rule: 'off', since: thisWeek, history: [] }
+    })
     const el = mount(<StreakRuleSheet close={() => {}} />)
     expect(el.querySelector('[data-rule-note]').textContent).toMatch(/^No freezes since the week of /)
   })
@@ -59,12 +80,14 @@ describe('a new profile picks once', () => {
   })
 
   it('Gentle is ready, and the first pick judges every week', () => {
-    useStore.getState().update(s => { s.streakRuleAsk = true })
+    useStore.getState().update((s) => {
+      s.streakRuleAsk = true
+    })
     const el = mount(<StreakRuleWelcome />)
     expect(el.querySelector('[data-rule="gentle"]').getAttribute('aria-checked')).toBe('true')
     expect(el.querySelectorAll('[role="radio"]')).toHaveLength(3)
-    act(() => el.querySelector('[data-rule="off"]').click())
-    act(() => [...el.querySelectorAll('button')].find(b => b.textContent === 'Save').click())
+    void act(() => el.querySelector('[data-rule="off"]').click())
+    act(() => [...el.querySelectorAll('button')].find((b) => b.textContent === 'Save').click())
     const S = useStore.getState().S
     expect(S.streakRule).toEqual({ rule: 'off', since: null, history: [] })
     expect(S.streakRuleAsk).toBeUndefined()
@@ -74,14 +97,18 @@ describe('a new profile picks once', () => {
 describe('the words follow the rule', () => {
   it('the how-to per rule', () => {
     expect(mount(<StreakHowTo rule="generous" />).textContent).toMatch(/You can bank 2\./)
-    expect(mount(<StreakHowTo rule="gentle" />).textContent).toMatch(/You can bank 1\..*Two missed weeks in a row, and it starts over\./)
+    expect(mount(<StreakHowTo rule="gentle" />).textContent).toMatch(
+      /You can bank 1\..*Two missed weeks in a row, and it starts over\./,
+    )
     const off = mount(<StreakHowTo rule="off" />).textContent
     expect(off).toMatch(/No freezes on your rule/)
     expect(off).not.toMatch(/bank/)
   })
 
   it('a week judged by a later pick says from when', () => {
-    useStore.getState().update(s => { s.streakRule = { rule: 'gentle', since: thisWeek, history: [{ rule: 'generous', since: null }] } })
+    useStore.getState().update((s) => {
+      s.streakRule = { rule: 'gentle', since: thisWeek, history: [{ rule: 'generous', since: null }] }
+    })
     const after = mount(<WeekNote wk={thisWeek} entry={{ s: 'open', run: 3 }} />)
     expect(after.querySelector('.wk-note-r').textContent).toMatch(/From the week of .* on: Gentle\./)
     const before = mount(<WeekNote wk="2026-01-05" entry={{ s: 'on', run: 3 }} />)

@@ -1,8 +1,23 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.ts'
+import {
+  insertionIndexAfterCurrentUnit,
+  nextUnfinishedUnit,
+  setProgressHighWater,
+  supersetFlowStep,
+  restAfterSet,
+  restOnRecheck,
+  restSecFor,
+  warmupRestSecFor,
+  sideRestFor,
+  ownSetRest,
+  ownExerciseRest,
+  stepUnitIndex,
+  advanceAfterTimedRest,
+  transitionRestFor,
+} from './supersetFlow.ts'
 
-const entry = done => ({ sets: done.map(value => ({ done: value })) })
+const entry = (done) => ({ sets: done.map((value) => ({ done: value })) })
 
 describe('restAfterSet', () => {
   it('rests between the sets of an exercise', () => {
@@ -39,7 +54,7 @@ describe('supersetFlowStep', () => {
     expect(supersetFlowStep(entries, [0, 1], 0)).toEqual({
       unitDone: false,
       roundDone: true,
-      nextIdx: 0
+      nextIdx: 0,
     })
   })
 
@@ -48,7 +63,7 @@ describe('supersetFlowStep', () => {
     expect(supersetFlowStep(entries, [0, 1], 1)).toEqual({
       unitDone: false,
       roundDone: true,
-      nextIdx: 0
+      nextIdx: 0,
     })
   })
 })
@@ -140,15 +155,19 @@ describe('restSecFor', () => {
 })
 
 describe('set-specific rests (Discord: rest for warm-ups and between sides)', () => {
-  const ramp = target => ({ target, sets: [{ phase: 'warmup', done: false }, { phase: 'warmup', done: false }, { done: false }] })
+  const ramp = (target) => ({
+    target,
+    sets: [{ phase: 'warmup', done: false }, { phase: 'warmup', done: false }, { done: false }],
+  })
   it('"no timer" between ramp sets is 0; the last ramp set still rests the work rest', () => {
     expect(warmupRestSecFor(ramp({ warmupRestOff: true, warmupRestSec: 45 }), 0, 150)).toBe(0)
     expect(warmupRestSecFor(ramp({ warmupRestOff: true }), 1, 150)).toBe(150)
   })
   it('anything but true is not "no timer": the old behaviour', () => {
-    for (const v of [false, 'true', 1, null]) expect(warmupRestSecFor(ramp({ warmupRestOff: v }), 0, 150), String(v)).toBe(150)
+    for (const v of [false, 'true', 1, null])
+      expect(warmupRestSecFor(ramp({ warmupRestOff: v }), 0, 150), String(v)).toBe(150)
   })
-  it('between sides: the exercise\'s own break, else what it always was', () => {
+  it("between sides: the exercise's own break, else what it always was", () => {
     expect(sideRestFor({ sideRestSec: 20 }, { timed: false })).toBe(20)
     expect(sideRestFor({ sideRestSec: 20 }, { timed: true, restAfter: 0, switchSec: 10 })).toBe(20)
     // without one: reps has no break, a hold the switch pause capped at its rest, none with rest off
@@ -157,13 +176,13 @@ describe('set-specific rests (Discord: rest for warm-ups and between sides)', ()
     expect(sideRestFor({}, { timed: true, restAfter: 5, switchSec: 10 })).toBe(5)
     expect(sideRestFor({ sideRestSec: 0 }, { timed: true, restAfter: 0, switchSec: 10 })).toBeNull()
   })
-  it('a set\'s own rest: a number of 0 or more, anything else is none (#609)', () => {
+  it("a set's own rest: a number of 0 or more, anything else is none (#609)", () => {
     expect(ownSetRest({ restSec: 0 })).toBe(0)
     expect(ownSetRest({ restSec: 90.4 })).toBe(90)
     for (const v of [undefined, null, -5, '60', NaN]) expect(ownSetRest({ restSec: v }), String(v)).toBeNull()
     expect(ownSetRest(undefined)).toBeNull()
   })
-  it('a set\'s own rest is its pause between sides too, before the exercise\'s (#853)', () => {
+  it("a set's own rest is its pause between sides too, before the exercise's (#853)", () => {
     expect(sideRestFor({ sideRestSec: 20 }, { timed: false, ownSec: 45 })).toBe(45)
     expect(sideRestFor({}, { timed: false, ownSec: 30 })).toBe(30)
     expect(sideRestFor({ sideRestOff: true }, { timed: false, ownSec: 30 })).toBe(30)
@@ -172,8 +191,11 @@ describe('set-specific rests (Discord: rest for warm-ups and between sides)', ()
   })
   it('"no timer" between sides turns a hold\'s switch pause off, set rest or not (#636)', () => {
     expect(sideRestFor({ sideRestOff: true }, { timed: true, restAfter: 90, switchSec: 10 })).toBeNull()
-    expect(sideRestFor({ sideRestOff: true, sideRestSec: 20 }, { timed: true, restAfter: 90, switchSec: 10 })).toBeNull()
-    for (const v of [false, 'true', 1]) expect(sideRestFor({ sideRestOff: v }, { timed: true, restAfter: 90, switchSec: 10 })).toBe(10)
+    expect(
+      sideRestFor({ sideRestOff: true, sideRestSec: 20 }, { timed: true, restAfter: 90, switchSec: 10 }),
+    ).toBeNull()
+    for (const v of [false, 'true', 1])
+      expect(sideRestFor({ sideRestOff: v }, { timed: true, restAfter: 90, switchSec: 10 })).toBe(10)
   })
 })
 
@@ -211,7 +233,7 @@ describe('warmupRestSecFor', () => {
   })
 
   // Discord (seals187): one warm-up rest for the whole profile, S.warmupRestSec.
-  it('without its own, a ramp set rests the profile\'s warm-up rest; 0 is no timer', () => {
+  it("without its own, a ramp set rests the profile's warm-up rest; 0 is no timer", () => {
     expect(warmupRestSecFor(ramp(null), 0, 150, 30)).toBe(30)
     expect(warmupRestSecFor(ramp(null), 0, 150, 0)).toBe(0)
     for (const v of [undefined, null, '30', NaN]) expect(warmupRestSecFor(ramp(null), 0, 150, v), String(v)).toBe(150)
@@ -222,13 +244,16 @@ describe('warmupRestSecFor', () => {
     expect(warmupRestSecFor({ target: { warmupRestOff: true }, sets: ramp(null).sets }, 0, 150, 30)).toBe(0)
   })
 
-  it('the profile\'s never touches the last ramp set or a work set', () => {
+  it("the profile's never touches the last ramp set or a work set", () => {
     expect(warmupRestSecFor(ramp(null), 1, 150, 0)).toBe(150)
     expect(warmupRestSecFor(ramp(null), 2, 150, 30)).toBe(150)
   })
 
   it('is safe on a legacy warmup boolean and on missing entries', () => {
-    const legacy = { target: { warmupRestSec: 45 }, sets: [{ warmup: true, done: false }, { warmup: true, done: false }, { done: false }] }
+    const legacy = {
+      target: { warmupRestSec: 45 },
+      sets: [{ warmup: true, done: false }, { warmup: true, done: false }, { done: false }],
+    }
     expect(warmupRestSecFor(legacy, 0, 120)).toBe(45)
     expect(warmupRestSecFor(undefined, 0, 120)).toBe(120)
     expect(warmupRestSecFor({ target: {}, sets: [] }, 0, 120)).toBe(120)
@@ -251,7 +276,7 @@ describe('restSecFor with a pyramid set’s own rest', () => {
 })
 
 describe('stepUnitIndex (#523 skip completed exercises)', () => {
-  const ex = (...done) => ({ sets: done.map(d => ({ done: d })) })
+  const ex = (...done) => ({ sets: done.map((d) => ({ done: d })) })
   const entries = [ex(true), ex(true, true), ex(false), ex(true), ex(false, true)]
   const units = [[0], [1], [2], [3], [4]]
   it('without the setting, the neighbour, -1 past either end', () => {
@@ -274,8 +299,8 @@ describe('stepUnitIndex (#523 skip completed exercises)', () => {
 })
 
 describe('advanceAfterTimedRest (#532)', () => {
-  const ex = (...done) => ({ sets: done.map(d => ({ done: d })) })
-  const timed = set => idx => set.includes(idx)
+  const ex = (...done) => ({ sets: done.map((d) => ({ done: d })) })
+  const timed = (set) => (idx) => set.includes(idx)
   it('a finished timed exercise still on screen: the next with work left', () => {
     const entries = [ex(true, true), ex(true), ex(false)]
     expect(advanceAfterTimedRest(entries, [[0], [1], [2]], 0, 0, timed([0]))).toBe(2)
@@ -295,7 +320,7 @@ describe('advanceAfterTimedRest (#532)', () => {
     expect(advanceAfterTimedRest(entries, [[0, 1], [2]], 1, 0, timed([1]))).toBeNull()
   })
   it('moves weighted work on too when every exercise counts as ready to leave (#1017), a superset only after its round', () => {
-    const ex = sets => ({ id: 'x', sets: sets.map(done => ({ done, w: 50, r: 8 })) })
+    const ex = (sets) => ({ id: 'x', sets: sets.map((done) => ({ done, w: 50, r: 8 })) })
     const all = () => true
     expect(advanceAfterTimedRest([ex([true, true]), ex([false])], [[0], [1]], 0, 0, all)).toBe(1)
     // a superset: one member still has work, so the screen stays with the round
@@ -306,7 +331,6 @@ describe('advanceAfterTimedRest (#532)', () => {
     expect(advanceAfterTimedRest([ex([true]), ex([false]), ex([false])], [[0], [1], [2]], 0, 2, all)).toBe(null)
   })
 })
-
 
 // Discord (lajawi): an exercise can say "No timer" for itself (`restOff`), where a 0 rest has
 // always meant "the default".
@@ -339,7 +363,7 @@ describe('an exercise on "No timer"', () => {
 
 // D#487: a rest of its own between two exercises, to change machines.
 describe('transitionRestFor', () => {
-  const e = target => ({ target })
+  const e = (target) => ({ target })
   it('takes the exercise’s own, the longest across a superset, then the profile’s, else none', () => {
     expect(transitionRestFor([e({ nextRestSec: 180 })], [0], 60)).toBe(180)
     expect(transitionRestFor([e({ nextRestOff: true })], [0], 60)).toBe(0)

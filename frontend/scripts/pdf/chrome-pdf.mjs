@@ -1,5 +1,5 @@
 // Print HTML files to PDF with a headless Chrome over the DevTools protocol: the same engine
-// as Android's WebView print and desktop Chrome's "Save as PDF". One browser for the whole run,
+// as desktop Chrome's "Save as PDF". One browser for the whole run,
 // one tab at a time, nothing fetched from the network. Needs Node 22+ (global WebSocket).
 //
 //   const chrome = await launchChrome()

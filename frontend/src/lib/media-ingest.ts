@@ -30,11 +30,15 @@ import { playType } from './media-store.ts'
 /** A refusal the editor turns into a sentence: code 'type' | 'too-large' (mb) | 'too-long'
  *  (sec) | 'photo-too-big' | 'unreadable'. */
 export class MediaError extends Error {
-  constructor(code, extra = {}) { super(code); this.code = code; Object.assign(this, extra) }
+  constructor(code, extra = {}) {
+    super(code)
+    this.code = code
+    Object.assign(this, extra)
+  }
 }
 
-const WARN_CODEC = 'codec'   // the editor's "may not play on every device" line
-const round1 = n => Math.round(n * 10) / 10
+const WARN_CODEC = 'codec' // the editor's "may not play on every device" line
+const round1 = (n) => Math.round(n * 10) / 10
 
 /* ---------------------------------------------------------------- photos */
 
@@ -47,8 +51,21 @@ export async function decodeImage(blob, mime, { doc = globalThis.document } = {}
   if (typeof globalThis.createImageBitmap === 'function') {
     try {
       const bmp = await globalThis.createImageBitmap(blob, { imageOrientation: 'from-image' })
-      return { source: bmp, width: bmp.width, height: bmp.height, close: () => { try { bmp.close() } catch { /* gone */ } } }
-    } catch { /* the <img> path below */ }
+      return {
+        source: bmp,
+        width: bmp.width,
+        height: bmp.height,
+        close: () => {
+          try {
+            bmp.close()
+          } catch {
+            /* gone */
+          }
+        },
+      }
+    } catch {
+      /* the <img> path below */
+    }
   }
   if (!doc) throw new MediaError('unreadable')
   // Typed with the sniffed image type, never the file's own: see media-store.ts on blob: URLs.
@@ -65,10 +82,15 @@ export async function decodeImage(blob, mime, { doc = globalThis.document } = {}
   }
 }
 
-const toBlob = (canvas, type, q) => new Promise(resolve => {
-  try { canvas.toBlob(b => resolve(b), type, q) } catch { resolve(null) }
-})
-const isWebp = async blob => {
+const toBlob = (canvas, type, q) =>
+  new Promise((resolve) => {
+    try {
+      canvas.toBlob((b) => resolve(b), type, q)
+    } catch {
+      resolve(null)
+    }
+  })
+const isWebp = async (blob) => {
   if (!blob || blob.type !== 'image/webp') return false
   const h = new Uint8Array(await blob.slice(0, 16).arrayBuffer())
   return sniffKind(h)?.mime === 'image/webp'
@@ -111,7 +133,12 @@ export async function encodeImage(pic, edge, quality, { doc = globalThis.documen
 // so the quality steps down once and then the size, before the photo is refused.
 async function encodeMain(pic, limits, deps) {
   const cap = limits.imageMB * MB
-  for (const [edge, q] of [[IMAGE_MAX_EDGE, 0.85], [IMAGE_MAX_EDGE, 0.7], [1200, 0.7], [960, 0.6]]) {
+  for (const [edge, q] of [
+    [IMAGE_MAX_EDGE, 0.85],
+    [IMAGE_MAX_EDGE, 0.7],
+    [1200, 0.7],
+    [960, 0.6],
+  ]) {
     const out = await deps.encodeImage(pic, edge, q, deps)
     if (out.blob.size <= cap) return out
   }
@@ -126,7 +153,8 @@ async function photo(file, sniffed, limits, deps) {
     // A JPEG's frame header can sit behind APP segments bigger than that (a camera's maker notes,
     // an embedded preview); the check that comes after the decode would come too late to save
     // the memory, so the whole file — at most rawPhotoMB — is read for it instead.
-    if (!d && sniffed.mime === 'image/jpeg' && file.size > head.length) d = imageDims(new Uint8Array(await file.arrayBuffer()))
+    if (!d && sniffed.mime === 'image/jpeg' && file.size > head.length)
+      d = imageDims(new Uint8Array(await file.arrayBuffer()))
     if (d && d.width * d.height > MAX_PHOTO_MP * 1e6) throw new MediaError('photo-too-big')
   }
   const pic = await deps.decodeImage(file, sniffed.mime, deps)
@@ -135,7 +163,9 @@ async function photo(file, sniffed, limits, deps) {
     const main = await encodeMain(pic, limits, deps)
     const poster = await deps.encodeImage(pic, POSTER_EDGE, 0.8, deps)
     return { kind: 'image', main, poster }
-  } finally { pic.close() }
+  } finally {
+    pic.close()
+  }
 }
 
 /* ---------------------------------------------------------------- GIFs */
@@ -150,25 +180,44 @@ async function gif(file, limits, deps) {
   // before every device that shows it decodes the animation at full size.
   if (info.width * info.height > MAX_PHOTO_MP * 1e6) throw new MediaError('photo-too-big')
   let clean
-  try { clean = cleanGif(bytes) } catch { throw new MediaError('unreadable') }
-  const main = { blob: new Blob([clean], { type: 'image/gif' }), mime: 'image/gif', width: info.width, height: info.height }
+  try {
+    clean = cleanGif(bytes)
+  } catch {
+    throw new MediaError('unreadable')
+  }
+  const main = {
+    blob: new Blob([clean], { type: 'image/gif' }),
+    mime: 'image/gif',
+    width: info.width,
+    height: info.height,
+  }
   // The poster is the first frame: a decode of a GIF gives exactly that.
   let poster = null
   const pic = await deps.decodeImage(main.blob, 'image/gif', deps)
-  try { poster = await deps.encodeImage(pic, POSTER_EDGE, 0.8, deps) } finally { pic.close() }
+  try {
+    poster = await deps.encodeImage(pic, POSTER_EDGE, 0.8, deps)
+  } finally {
+    pic.close()
+  }
   return { kind: 'gif', main, poster, dur: round1(info.durMs / 1000) }
 }
 
 /* ---------------------------------------------------------------- videos */
 
-const once = (el, ok, ms) => new Promise((resolve, reject) => {
-  const done = v => { clearTimeout(t); el.removeEventListener(ok, onOk); el.removeEventListener('error', onErr); v instanceof Error ? reject(v) : resolve(v) }
-  const onOk = () => done(true)
-  const onErr = () => done(new Error('media error'))
-  const t = setTimeout(() => done(new Error('timeout')), ms)
-  el.addEventListener(ok, onOk)
-  el.addEventListener('error', onErr)
-})
+const once = (el, ok, ms) =>
+  new Promise((resolve, reject) => {
+    const done = (v) => {
+      clearTimeout(t)
+      el.removeEventListener(ok, onOk)
+      el.removeEventListener('error', onErr)
+      v instanceof Error ? reject(v) : resolve(v)
+    }
+    const onOk = () => done(true)
+    const onErr = () => done(new Error('media error'))
+    const t = setTimeout(() => done(new Error('timeout')), ms)
+    el.addEventListener(ok, onOk)
+    el.addEventListener('error', onErr)
+  })
 
 /**
  * Opens a video once in a detached, muted <video>: { width, height, duration, poster } — or
@@ -177,7 +226,11 @@ const once = (el, ok, ms) => new Promise((resolve, reject) => {
  * half-way through a shorter clip), drawn after a muted play/pause, since iOS may otherwise draw
  * black. Everything it made is taken down again before it returns.
  */
-export async function probeVideo(blob, mime, { doc = globalThis.document, timeoutMs = 8000, encode = encodeImage } = {}) {
+export async function probeVideo(
+  blob,
+  mime,
+  { doc = globalThis.document, timeoutMs = 8000, encode = encodeImage } = {},
+) {
   if (!doc) return null
   const video = doc.createElement('video')
   const url = URL.createObjectURL(new Blob([blob], { type: mime }))
@@ -195,9 +248,12 @@ export async function probeVideo(blob, mime, { doc = globalThis.document, timeou
         video.currentTime = 1e7
         await once(video, 'seeked', 3000)
         duration = video.duration
-      } catch { /* unknown, then */ }
+      } catch {
+        /* unknown, then */
+      }
     }
-    const width = video.videoWidth, height = video.videoHeight
+    const width = video.videoWidth,
+      height = video.videoHeight
     let poster = null
     try {
       await video.play().catch(() => {})
@@ -208,17 +264,30 @@ export async function probeVideo(blob, mime, { doc = globalThis.document, timeou
       // play that took as long: it gets the probe's whole budget. One that still has not landed
       // draws the frame the element holds, if it holds one — a poster a little off the half
       // second beats none, which no other device would ever make up for.
-      try { await once(video, 'seeked', timeoutMs) }
-      catch (e) { if (e?.message !== 'timeout' || !(video.readyState >= 2)) throw e }
+      try {
+        await once(video, 'seeked', timeoutMs)
+      } catch (e) {
+        if (e?.message !== 'timeout' || !(video.readyState >= 2)) throw e
+      }
       if (width && height) poster = await encode({ source: video, width, height }, POSTER_EDGE, 0.8, { doc })
-    } catch { poster = null }
+    } catch {
+      poster = null
+    }
     return { width, height, duration, poster }
   } catch {
     return null
   } finally {
-    try { video.pause() } catch { /* never played */ }
+    try {
+      video.pause()
+    } catch {
+      /* never played */
+    }
     video.removeAttribute('src')
-    try { video.load() } catch { /* nothing loaded */ }
+    try {
+      video.load()
+    } catch {
+      /* nothing loaded */
+    }
     URL.revokeObjectURL(url)
   }
 }
@@ -235,14 +304,24 @@ async function video(file, sniffed, limits, deps) {
     info = inspectMp4(bytes)
     if (!info) throw new MediaError('unreadable')
     // The same rule as the server: a length it says is checked, an unknown one passes.
-    if (info.durationSec != null && info.durationSec > limits.videoSec + 1) throw new MediaError('too-long', { sec: limits.videoSec })
-    try { bytes = scrubMp4(bytes) } catch { throw new MediaError('unreadable') }
+    if (info.durationSec != null && info.durationSec > limits.videoSec + 1)
+      throw new MediaError('too-long', { sec: limits.videoSec })
+    try {
+      bytes = scrubMp4(bytes)
+    } catch {
+      throw new MediaError('unreadable')
+    }
     mime = info.brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
   }
   const blob = new Blob([bytes], { type: mime })
   bytes = null
   const probe = await deps.probeVideo(blob, mime === 'video/quicktime' ? deps.playType(mime) : mime, deps)
-  let dur = info.durationSec > 0 ? info.durationSec : (probe && Number.isFinite(probe.duration) && probe.duration > 0 ? probe.duration : null)
+  let dur =
+    info.durationSec > 0
+      ? info.durationSec
+      : probe && Number.isFinite(probe.duration) && probe.duration > 0
+        ? probe.duration
+        : null
   if (dur != null && dur > limits.videoSec + 1) throw new MediaError('too-long', { sec: limits.videoSec })
   const width = info.width || probe?.width || 0
   const height = info.height || probe?.height || 0
@@ -255,13 +334,13 @@ async function video(file, sniffed, limits, deps) {
     poster: probe?.poster || null,
     dur: dur != null ? round1(dur) : null,
     codec,
-    warnings: warn ? [WARN_CODEC] : []
+    warnings: warn ? [WARN_CODEC] : [],
   }
 }
 
 /* ---------------------------------------------------------------- the whole ingest */
 
-const DEFAULT_DEPS = { decodeImage, encodeImage, probeVideo, playType: m => playType(m) }
+const DEFAULT_DEPS = { decodeImage, encodeImage, probeVideo, playType: (m) => playType(m) }
 
 /**
  * A picked File → { media, blobs: [{ hash, blob, mime }], warnings }. `media` is a MediaRef that
@@ -276,13 +355,16 @@ export async function ingestMediaFile(file, limits = DEFAULT_LIMITS, deps = {}) 
   const sniffed = sniffKind(head)
   // A sound is not an exercise's picture: it goes through lib/sound-ingest.js, never here.
   if (!sniffed || sniffed.kind === 'audio') throw new MediaError('type')
-  const out = sniffed.kind === 'video' ? await video(file, sniffed, lim, d)
-    : sniffed.kind === 'gif' ? await gif(file, lim, d)
-    : await photo(file, sniffed, lim, d)
+  const out =
+    sniffed.kind === 'video'
+      ? await video(file, sniffed, lim, d)
+      : sniffed.kind === 'gif'
+        ? await gif(file, lim, d)
+        : await photo(file, sniffed, lim, d)
   const blobs = []
-  const withHash = async part => {
+  const withHash = async (part) => {
     const hash = await sha256Hex(part.blob)
-    if (!blobs.some(b => b.hash === hash)) blobs.push({ hash, blob: part.blob, mime: part.mime })
+    if (!blobs.some((b) => b.hash === hash)) blobs.push({ hash, blob: part.blob, mime: part.mime })
     return hash
   }
   const ref = {
@@ -292,12 +374,18 @@ export async function ingestMediaFile(file, limits = DEFAULT_LIMITS, deps = {}) 
     size: out.main.blob.size,
     width: out.main.width,
     height: out.main.height,
-    at: Date.now()
+    at: Date.now(),
   }
   if (out.dur != null) ref.dur = out.dur
   if (out.codec) ref.codec = out.codec
   if (out.poster) {
-    ref.poster = { hash: await withHash(out.poster), mime: out.poster.mime, size: out.poster.blob.size, width: out.poster.width, height: out.poster.height }
+    ref.poster = {
+      hash: await withHash(out.poster),
+      mime: out.poster.mime,
+      size: out.poster.blob.size,
+      width: out.poster.width,
+      height: out.poster.height,
+    }
   }
   const media = normalizeMediaRef(ref)
   if (!media) throw new MediaError('unreadable')

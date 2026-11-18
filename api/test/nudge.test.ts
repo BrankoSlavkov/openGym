@@ -82,39 +82,32 @@ test('a malformed state reads as nothing to nudge about', () => {
   assert.equal(toneOf({ tone: 'drill' }), 'drill');
 });
 
-test('push text: by tone, one line per date, routine name filled in, localized', () => {
+test('push text: by tone, one line per date, routine name filled in', () => {
   const iso = '2026-09-07';
   const i = lineIndex(iso, 4);
-  const en = nudgePush('en', 'guilt', { name: 'Push Day' }, iso);
+  const en = nudgePush('guilt', { name: 'Push Day' }, iso);
   assert.equal(en.title, 'I miss you');
-  assert.equal(en.body, NUDGE_COPY.en.guilt.lines[i].replace('{0}', 'Push Day'));
+  assert.equal(en.body, NUDGE_COPY.guilt.lines[i].replace('{0}', 'Push Day'));
   assert.equal(en.tag, 'nudge');
   // the next day takes the next line
-  assert.notEqual(nudgePush('en', 'guilt', { name: 'Push Day' }, '2026-09-08').body, en.body);
-  // every tone, every language: a title and the routine's name where the line has a slot
-  for (const lang of Object.keys(NUDGE_COPY)) {
-    for (const tone of ['friendly', 'guilt', 'drill']) {
-      for (let d = 0; d < 4; d++) {
-        const p = nudgePush(lang, tone, { name: 'Ω' }, `2026-09-0${d + 1}`);
-        assert.ok(p.title && p.body && !p.body.includes('{0}'), `${lang}/${tone}`);
-      }
+  assert.notEqual(nudgePush('guilt', { name: 'Push Day' }, '2026-09-08').body, en.body);
+  // every tone: a title and the routine's name where the line has a slot
+  for (const tone of ['friendly', 'guilt', 'drill']) {
+    for (let d = 0; d < 4; d++) {
+      const p = nudgePush(tone, { name: 'Ω' }, `2026-09-0${d + 1}`);
+      assert.ok(p.title && p.body && !p.body.includes('{0}'), tone);
     }
   }
-  assert.equal(nudgePush('de', 'drill', null, iso).title, 'Achtung, Rekrut!');
-  assert.equal(nudgePush('pt-BR', 'friendly', null, iso).title, 'Está tudo bem?');
-  // unknown language and tone fall back to English and friendly; de-CH writes ss
-  assert.deepEqual(nudgePush('xx', 'mean', { name: 'A' }, iso), nudgePush('en', 'friendly', { name: 'A' }, iso));
-  for (const tone of ['friendly', 'guilt', 'drill']) {
-    for (let d = 0; d < 4; d++) assert.doesNotMatch(nudgePush('de-CH', tone, { name: 'A' }, `2026-09-0${d + 1}`).body, /ß/);
-  }
+  // an unknown tone falls back to friendly
+  assert.deepEqual(nudgePush('mean', { name: 'A' }, iso), nudgePush('friendly', { name: 'A' }, iso));
   // a name with $-patterns is inserted literally
-  assert.match(nudgePush('en', 'friendly', { name: '$& $1' }, '2026-09-04').body + nudgePush('en', 'friendly', { name: '$& $1' }, '2026-09-05').body, /\$& \$1/);
+  assert.match(nudgePush('friendly', { name: '$& $1' }, '2026-09-04').body + nudgePush('friendly', { name: '$& $1' }, '2026-09-05').body, /\$& \$1/);
 });
 
 // The nudge looks back over up to fifteen days, and every day asks the queue rules again. They
 // used to work the whole queue out on each question (a dedupe over every id, a Set of every
 // routine), so a crafted state the size a PUT allows held the server's one thread for seconds per
-// nudge, in the tick and on every GET /api/nudge-check. Now it is worked out once per state.
+// nudge, in the tick. Now it is worked out once per state.
 // These are under the 5 MB limit; each took several seconds before.
 test('nudge: a crafted state costs one pass, not one per day looked back on', () => {
   const today = '2026-10-23';

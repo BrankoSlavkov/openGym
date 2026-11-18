@@ -17,74 +17,195 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../sheets.tsx', async () => {
   const { useStore } = await import('../store/useStore.ts')
   return {
-    beginWorkout: vi.fn(ids => useStore.getState().update(s => {
-      s.active = { id: 'run-1', d: '2026-10-26', start: Date.now(), routineIds: ids, name: 'Practice run', cur: 0, entries: [] }
-    })),
+    beginWorkout: vi.fn((ids) =>
+      useStore.getState().update((s) => {
+        s.active = {
+          id: 'run-1',
+          d: '2026-10-26',
+          start: Date.now(),
+          routineIds: ids,
+          name: 'Practice run',
+          cur: 0,
+          entries: [],
+        }
+      }),
+    ),
   }
 })
 
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { beginWorkout } from '../sheets.tsx'
-import { openTour, closeTour, tourState, readTour, noteStep, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID } from '../lib/tour.ts'
+import {
+  openTour,
+  closeTour,
+  tourState,
+  readTour,
+  noteStep,
+  SAMPLE_ROUTINE_ID,
+  SAMPLE_WORKOUT_ID,
+} from '../lib/tour.ts'
 import Tour, { _setAnchorWait } from './Tour.tsx'
 
-const clone = o => JSON.parse(JSON.stringify(o))
-const ANCHORS = ['today', 'start', 'plan-mode', 'plan-views', 'plan-menu', 'lib-search', 'lib-filters', 'set', 'tick', 'swipe', 'workout-more', 'finish', 'stats-tiles',
-  'settings-look', 'settings-units', 'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
-const TABS = { 'tab-home': '/home', 'tab-plan': '/plan', 'tab-stats': '/stats', 'tab-library': '/library', 'settings-gear': '/settings' }
+const clone = (o) => JSON.parse(JSON.stringify(o))
+const ANCHORS = [
+  'today',
+  'start',
+  'plan-mode',
+  'plan-views',
+  'plan-menu',
+  'lib-search',
+  'lib-filters',
+  'set',
+  'tick',
+  'swipe',
+  'workout-more',
+  'finish',
+  'stats-tiles',
+  'settings-look',
+  'settings-units',
+  'settings-data',
+  'tab-home',
+  'tab-plan',
+  'tab-stats',
+  'tab-library',
+  'settings-gear',
+]
+const TABS = {
+  'tab-home': '/home',
+  'tab-plan': '/plan',
+  'tab-stats': '/stats',
+  'tab-library': '/library',
+  'settings-gear': '/settings',
+}
 let root, host, where, tapped, made
 function Screens({ skip = [] }) {
   const nav = useNavigate()
   where = useLocation().pathname
-  const S = useStore(s => s.S)
+  const S = useStore((s) => s.S)
   const rid = where.startsWith('/plan/r/') ? where.split('/').pop() : null
-  const r = rid && S.routines.find(x => x.id === rid)
+  const r = rid && S.routines.find((x) => x.id === rid)
   const newRoutine = () => {
-    const id = 'r' + (++made)
-    useStore.getState().update(s => { s.routines.push({ id, name: 'New routine', ex: [] }) })
+    const id = 'r' + ++made
+    useStore.getState().update((s) => {
+      s.routines.push({ id, name: 'New routine', ex: [] })
+    })
     nav('/plan/r/' + id)
   }
-  return <div>
-    {ANCHORS.filter(a => !skip.includes(a)).map(a => <button key={a} data-tour={a} aria-label={'the ' + a}
-      onClick={() => { tapped = a; if (TABS[a]) nav(TABS[a], { replace: true }) }}>{a}</button>)}
-    {where === '/plan' && <button data-tour="plan-new" onClick={newRoutine}>new routine</button>}
-    {where === '/library' && <button data-tour="lib-new" onClick={() => useUI.getState().openSheet(() => <ExForm />)}>create</button>}
-    {r && <>
-      <input data-tour="routine-name" aria-label="Routine name" />
-      <button data-tour="routine-add" onClick={() => useUI.getState().openSheet(() => <div>picker</div>)}>add exercise</button>
-      <button data-tour="routine-back" onClick={() => nav('/plan')}>back</button>
-      {r.ex.length > 0 && <div data-tour="routine-ex">{r.ex.length} exercises</div>}
-    </>}
-  </div>
+  return (
+    <div>
+      {ANCHORS.filter((a) => !skip.includes(a)).map((a) => (
+        <button
+          key={a}
+          data-tour={a}
+          aria-label={'the ' + a}
+          onClick={() => {
+            tapped = a
+            if (TABS[a]) nav(TABS[a], { replace: true })
+          }}
+        >
+          {a}
+        </button>
+      ))}
+      {where === '/plan' && (
+        <button data-tour="plan-new" onClick={newRoutine}>
+          new routine
+        </button>
+      )}
+      {where === '/library' && (
+        <button data-tour="lib-new" onClick={() => useUI.getState().openSheet(() => <ExForm />)}>
+          create
+        </button>
+      )}
+      {r && (
+        <>
+          <input data-tour="routine-name" aria-label="Routine name" />
+          <button data-tour="routine-add" onClick={() => useUI.getState().openSheet(() => <div>picker</div>)}>
+            add exercise
+          </button>
+          <button data-tour="routine-back" onClick={() => nav('/plan')}>
+            back
+          </button>
+          {r.ex.length > 0 && <div data-tour="routine-ex">{r.ex.length} exercises</div>}
+        </>
+      )}
+    </div>
+  )
 }
 function ExForm() {
-  return <div>
-    <input data-tour="cx-name" aria-label="Exercise name" />
-    <div data-tour="cx-bp">body parts</div>
-    <div data-tour="cx-eq">equipment</div>
-    <button data-tour="cx-save" onClick={() => useStore.getState().update(s => { (s.customEx = s.customEx || []).push({ id: 'cmine', n: 'Mine', bp: 'chest', eq: 'body weight', custom: true }) })}>Create exercise</button>
-  </div>
+  return (
+    <div>
+      <input data-tour="cx-name" aria-label="Exercise name" />
+      <div data-tour="cx-bp">body parts</div>
+      <div data-tour="cx-eq">equipment</div>
+      <button
+        data-tour="cx-save"
+        onClick={() =>
+          useStore.getState().update((s) => {
+            ;(s.customEx = s.customEx || []).push({
+              id: 'cmine',
+              n: 'Mine',
+              bp: 'chest',
+              eq: 'body weight',
+              custom: true,
+            })
+          })
+        }
+      >
+        Create exercise
+      </button>
+    </div>
+  )
 }
 function Sheets() {
-  const sheets = useUI(s => s.sheets)
-  return <>{sheets.map(x => <div key={x.id} className="sheet">{x.render(() => useUI.getState().closeSheet(x.id))}</div>)}</>
+  const sheets = useUI((s) => s.sheets)
+  return (
+    <>
+      {sheets.map((x) => (
+        <div key={x.id} className="sheet">
+          {x.render(() => useUI.getState().closeSheet(x.id))}
+        </div>
+      ))}
+    </>
+  )
 }
 const render = async (props = {}, at = '/home') => {
   await act(async () => {
-    root.render(<TestRouter initialEntries={[at]}><Screens {...props} /><Sheets /><Tour /></TestRouter>)
+    root.render(
+      <TestRouter initialEntries={[at]}>
+        <Screens {...props} />
+        <Sheets />
+        <Tour />
+      </TestRouter>,
+    )
   })
   await settle()
 }
-const settle = async (ms = 150) => { await act(async () => { await new Promise(r => setTimeout(r, ms)) }) }
+const settle = async (ms = 150) => {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms))
+  })
+}
 const card = () => document.querySelector('.tour-card')
 const step = () => document.querySelector('.tour')?.getAttribute('data-step')
-const btn = label => [...document.querySelectorAll('.tour-card button')].find(b => b.textContent === label)
-const anchor = name => document.querySelector(`[data-tour="${name}"]`)
-const click = async el => { await act(async () => { el.click() }); await settle() }
-const key = async (k, opts = {}) => { await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...opts })) }); await settle(30) }
+const btn = (label) => [...document.querySelectorAll('.tour-card button')].find((b) => b.textContent === label)
+const anchor = (name) => document.querySelector(`[data-tour="${name}"]`)
+const click = async (el) => {
+  await act(async () => {
+    el.click()
+  })
+  await settle()
+}
+const key = async (k, opts = {}) => {
+  await act(async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...opts }))
+  })
+  await settle(30)
+}
 const run = async (at, flow, path) => {
-  await act(async () => { openTour(flow ? { kind: 'run', at, flow } : { kind: 'run', at }) })
+  await act(async () => {
+    openTour(flow ? { kind: 'run', at, flow } : { kind: 'run', at })
+  })
   await render({}, path)
 }
 
@@ -95,7 +216,9 @@ beforeEach(() => {
   useUI.getState().closeAll()
   // Every stand-in anchor sits somewhere on screen; a test moves one by giving it a box of its own.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-    return this.dataset?.tour ? { top: 200, left: 20, width: 120, height: 40, bottom: 240, right: 140, x: 20, y: 200 } : { top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0, x: 0, y: 0 }
+    return this.dataset?.tour
+      ? { top: 200, left: 20, width: 120, height: 40, bottom: 240, right: 140, x: 20, y: 200 }
+      : { top: 0, left: 0, width: 0, height: 0, bottom: 0, right: 0, x: 0, y: 0 }
   })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -104,7 +227,9 @@ beforeEach(() => {
   made = 0
 })
 afterEach(async () => {
-  await act(async () => { closeTour() })
+  await act(async () => {
+    closeTour()
+  })
   await act(async () => root.unmount())
   host.remove()
   useStore.getState().leaveTourSandbox()
@@ -116,7 +241,9 @@ afterEach(async () => {
 
 describe('the first-run question', () => {
   it('asks once: the card takes focus, Skip closes it and it is never asked again', async () => {
-    await act(async () => { openTour({ kind: 'offer' }) })
+    await act(async () => {
+      openTour({ kind: 'offer' })
+    })
     await render()
     expect(card().textContent).toContain('Want a 1-minute tour?')
     expect(document.activeElement).toBe(card())
@@ -126,12 +253,18 @@ describe('the first-run question', () => {
     expect(card()).toBe(null)
   })
   it('also asks how much app this profile wants (Settings → Modules): Everything until a tap, a tap applies it', async () => {
-    useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
-    await act(async () => { openTour({ kind: 'offer' }) })
+    useStore.setState((st) => ({ S: { ...st.S, modules: undefined } }))
+    await act(async () => {
+      openTour({ kind: 'offer' })
+    })
     await render()
     const radios = [...card().querySelectorAll('[role="radio"]')]
-    expect(radios.map(r => r.querySelector('.tour-tut-t').textContent)).toEqual(['Just training', 'Training and body', 'Everything'])
-    expect(radios.map(r => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
+    expect(radios.map((r) => r.querySelector('.tour-tut-t').textContent)).toEqual([
+      'Just training',
+      'Training and body',
+      'Everything',
+    ])
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
     expect(card().textContent).toContain('Change it anytime in Settings → Modules.')
     await click(radios[0])
     expect(useStore.getState().S.modules.body).toBe(false)
@@ -140,28 +273,36 @@ describe('the first-run question', () => {
     // the choice holds whichever way the card closes, and the tour question is still there
     await click(btn('Skip'))
     expect(useStore.getState().S.modules.body).toBe(false)
-    useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
+    useStore.setState((st) => ({ S: { ...st.S, modules: undefined } }))
   })
   it('the halfway card does not ask about modules again', async () => {
     noteStep('lib-search')
-    await act(async () => { openTour({ kind: 'resume', at: 'lib-search' }) })
+    await act(async () => {
+      openTour({ kind: 'resume', at: 'lib-search' })
+    })
     await render()
     expect(card().querySelector('[role="radiogroup"]')).toBe(null)
   })
   it('Show me starts the tour on Home, and Escape is a no as well', async () => {
-    await act(async () => { openTour({ kind: 'offer' }) })
+    await act(async () => {
+      openTour({ kind: 'offer' })
+    })
     await render()
     await click(btn('Show me'))
     expect(step()).toBe('today')
     expect(where).toBe('/home')
-    await act(async () => { openTour({ kind: 'offer' }) })
+    await act(async () => {
+      openTour({ kind: 'offer' })
+    })
     await settle()
     await key('Escape')
     expect(tourState()).toBe(null)
   })
   it('a tour closed halfway is picked up where it was, once', async () => {
     noteStep('lib-search')
-    await act(async () => { openTour({ kind: 'resume', at: 'lib-search' }) })
+    await act(async () => {
+      openTour({ kind: 'resume', at: 'lib-search' })
+    })
     await render()
     expect(card().textContent).toContain('Finish the tour?')
     expect(readTour().resumeAsked).toBe(true)
@@ -207,25 +348,33 @@ describe('the stops', () => {
     // four panes around the hole plus one over it
     expect(document.querySelectorAll('.tour-block').length).toBe(5)
     const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 })
-    await act(async () => { document.querySelector('.tour-block').dispatchEvent(wheel) })
+    await act(async () => {
+      document.querySelector('.tour-block').dispatchEvent(wheel)
+    })
     expect(wheel.defaultPrevented).toBe(true)
     const touch = new Event('touchmove', { bubbles: true, cancelable: true })
-    await act(async () => { card().dispatchEvent(touch) })
+    await act(async () => {
+      card().dispatchEvent(touch)
+    })
     expect(touch.defaultPrevented).toBe(true)
   })
   it('a missing optional stop is passed over in the direction of travel', async () => {
     useStore.setState({ S: { ...clone(DEF), restSec: 90 } })
     await run('tick')
     expect(step()).toBe('tick')
-    await click(btn('Next'))   // no tick, so no rest timer: the rest stop has nothing to show
+    await click(btn('Next')) // no tick, so no rest timer: the rest stop has nothing to show
     await settle(300)
     expect(step()).toBe('swipe')
   })
   it('the closing card offers the tutorials, and Let’s go ends it and goes Home', async () => {
     await run('done', null, '/settings')
     expect(card().textContent).toContain('Want more?')
-    expect([...card().querySelectorAll('.tour-tut')].map(b => b.querySelector('.tour-tut-t').textContent))
-      .toEqual(['Build your first plan', 'Create your own exercise', 'Edit your data', 'Export & import'])
+    expect([...card().querySelectorAll('.tour-tut')].map((b) => b.querySelector('.tour-tut-t').textContent)).toEqual([
+      'Build your first plan',
+      'Create your own exercise',
+      'Edit your data',
+      'Export & import',
+    ])
     expect(document.querySelector('.tour-hole')).toBe(null)
     await click(btn('Let’s go'))
     expect(tourState()).toBe(null)
@@ -240,7 +389,12 @@ describe('the stops', () => {
     expect(card().textContent).toContain('This one is for real')
   })
   it('with reduced motion the spotlight jumps instead of gliding', async () => {
-    vi.stubGlobal('matchMedia', q => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }))
+    vi.stubGlobal('matchMedia', (q) => ({
+      matches: q.includes('reduce'),
+      media: q,
+      addEventListener(this: void) {},
+      removeEventListener(this: void) {},
+    }))
     await run('plan-mode')
     expect(document.querySelector('.tour-hole').style.transition).toBe('none')
   })
@@ -256,7 +410,7 @@ describe('the ways between screens', () => {
     // the hole lets the tap through: no pane over it
     expect(document.querySelectorAll('.tour-block').length).toBe(4)
     await settle(300)
-    expect(step()).toBe('go-plan')   // it waits
+    expect(step()).toBe('go-plan') // it waits
     await click(anchor('tab-plan'))
     expect(tapped).toBe('tab-plan')
     expect(where).toBe('/plan')
@@ -292,7 +446,16 @@ describe('the spotlight follows its element', () => {
     let top = 200
     await run('today')
     const el = anchor('today')
-    el.getBoundingClientRect = () => ({ top, left: 20, width: 200, height: 50, bottom: top + 50, right: 220, x: 20, y: top })
+    el.getBoundingClientRect = () => ({
+      top,
+      left: 20,
+      width: 200,
+      height: 50,
+      bottom: top + 50,
+      right: 220,
+      x: 20,
+      y: top,
+    })
     el.scrollIntoView = vi.fn()
     await settle(80)
     expect(parseFloat(document.querySelector('.tour-hole').style.top)).toBe(194)
@@ -304,8 +467,9 @@ describe('the spotlight follows its element', () => {
     await settle(100)
     expect(document.querySelector('.tour-hole')).toBe(null)
     expect(card().classList.contains('tour-center')).toBe(true)
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(el.scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }))
-    top = 300   // the scroll lands
+    top = 300 // the scroll lands
     await settle(100)
     expect(parseFloat(document.querySelector('.tour-hole').style.top)).toBe(294)
     expect(card().classList.contains('tour-center')).toBe(false)
@@ -314,33 +478,50 @@ describe('the spotlight follows its element', () => {
     let top = 5000
     await run('today')
     const el = anchor('today')
-    el.getBoundingClientRect = () => ({ top, left: 20, width: 200, height: 50, bottom: top + 50, right: 220, x: 20, y: top })
-    el.scrollIntoView = vi.fn(() => { top = 200 })
+    el.getBoundingClientRect = () => ({
+      top,
+      left: 20,
+      width: 200,
+      height: 50,
+      bottom: top + 50,
+      right: 220,
+      x: 20,
+      y: top,
+    })
+    el.scrollIntoView = vi.fn(() => {
+      top = 200
+    })
     for (let k = 0; k < 6; k++) {
-      await act(async () => { document.dispatchEvent(new Event('scroll')) })
+      await act(async () => {
+        document.dispatchEvent(new Event('scroll'))
+      })
       await settle(100)
     }
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(el.scrollIntoView).not.toHaveBeenCalled()
     await settle(800)
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(el.scrollIntoView).toHaveBeenCalled()
   })
 })
 
 describe('the practice workout', () => {
   it('the Start button is the tour’s: a practice session nothing saves, gone when the tour moves on', async () => {
-    useStore.getState().update(s => { s.routines = [{ id: 'mine', name: 'Mine', ex: [] }] }, false)
+    useStore.getState().update((s) => {
+      s.routines = [{ id: 'mine', name: 'Mine', ex: [] }]
+    }, false)
     const real = useStore.getState().S
     const saved = localStorage.getItem('gym_state_v1')
     await run('start', null, '/library')
     expect(card().textContent).toContain('Tap it for a practice run')
     await click(anchor('start'))
-    expect(tapped).toBe(null)   // the app's own Start never heard of it
+    expect(tapped).toBe(null) // the app's own Start never heard of it
     expect(step()).toBe('set')
     expect(beginWorkout).toHaveBeenCalledWith([SAMPLE_ROUTINE_ID], null)
     const st = useStore.getState()
     expect(st.tourSandbox).toBe(true)
     expect(st.S.active.tour).toBe(true)
-    expect(st.S.routines.map(r => r.id)).toEqual(['mine', SAMPLE_ROUTINE_ID])
+    expect(st.S.routines.map((r) => r.id)).toEqual(['mine', SAMPLE_ROUTINE_ID])
     expect(localStorage.getItem('gym_state_v1')).toBe(saved)
     // Back to the Library: the sample is thrown away
     await click(btn('Back'))
@@ -350,7 +531,9 @@ describe('the practice workout', () => {
   it('tapping the tick goes on, and skipping mid-workout drops the sample and leaves the workout', async () => {
     await run('tick')
     expect(useStore.getState().tourSandbox).toBe(true)
-    await act(async () => { anchor('tick').click() })
+    await act(async () => {
+      anchor('tick').click()
+    })
     expect(tapped).toBe('tick')
     await settle(600)
     expect(step()).not.toBe('tick')
@@ -393,7 +576,9 @@ describe('Build your first plan', () => {
     expect(document.querySelector('.tour-block')).toBe(null)
     expect(document.querySelector('.tour-bar')).toBeTruthy()
     await act(async () => {
-      useStore.getState().update(s => { s.routines.find(r => r.id === 'r1').ex.push({ id: '0025', sets: 3, reps: 8, weight: 20 }) })
+      useStore.getState().update((s) => {
+        s.routines.find((r) => r.id === 'r1').ex.push({ id: '0025', sets: 3, reps: 8, weight: 20 })
+      })
       useUI.getState().closeAll()
     })
     await settle(400)
@@ -402,7 +587,9 @@ describe('Build your first plan', () => {
     expect(step()).toBe('p-save')
   }
   it('builds the routine in a copy: quit before Save and nothing is left behind', async () => {
-    useStore.getState().update(s => { s.routines = [{ id: 'mine', name: 'Mine', ex: [] }] }, false)
+    useStore.getState().update((s) => {
+      s.routines = [{ id: 'mine', name: 'Mine', ex: [] }]
+    }, false)
     const real = useStore.getState().S
     const saved = localStorage.getItem('gym_state_v1')
     await toSave()
@@ -412,7 +599,7 @@ describe('Build your first plan', () => {
     expect(tourState()).toBe(null)
     expect(useStore.getState().tourSandbox).toBe(false)
     expect(useStore.getState().S).toBe(real)
-    expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['mine'])
+    expect(useStore.getState().S.routines.map((r) => r.id)).toEqual(['mine'])
     expect(localStorage.getItem('gym_state_v1')).toBe(saved)
     // the routine's screen had nothing left to show: back to Plan
     expect(where).toBe('/plan')
@@ -433,7 +620,7 @@ describe('Build your first plan', () => {
     await click(btn('Save plan'))
     const st = useStore.getState()
     expect(st.tourSandbox).toBe(false)
-    expect(st.S.routines.map(r => r.id)).toEqual(['r1'])
+    expect(st.S.routines.map((r) => r.id)).toEqual(['r1'])
     expect(st.S.routines[0].ex).toHaveLength(1)
     expect(step()).toBe('p-back')
     await click(anchor('routine-back'))
@@ -448,7 +635,9 @@ describe('Build your first plan', () => {
     await click(anchor('routine-add'))
     await settle(300)
     expect(step()).toBe('p-pick')
-    await act(async () => { useUI.getState().closeAll() })
+    await act(async () => {
+      useUI.getState().closeAll()
+    })
     await settle(500)
     expect(step()).toBe('p-add')
   })
@@ -456,21 +645,33 @@ describe('Build your first plan', () => {
 
 describe('Edit your data', () => {
   it('runs on a pretend copy: the real data is never written, and is back as it was', async () => {
-    useStore.getState().update(s => { s.workouts = [{ id: 'w-real', name: 'Real', d: '2026-10-01', entries: [] }] }, false)
+    useStore.getState().update((s) => {
+      s.workouts = [{ id: 'w-real', name: 'Real', d: '2026-10-01', entries: [] }]
+    }, false)
     const real = useStore.getState().S
     const saved = localStorage.getItem('gym_state_v1')
     await run(null, 'edit')
     expect(step()).toBe('e-intro')
     const st = useStore.getState()
     expect(st.tourSandbox).toBe(true)
-    expect(st.S.workouts.map(w => w.id)).toEqual(['w-real', SAMPLE_WORKOUT_ID])
+    expect(st.S.workouts.map((w) => w.id)).toEqual(['w-real', SAMPLE_WORKOUT_ID])
     expect(st.S.bodyweight).toHaveLength(1)
     // poking at the copy
-    await act(async () => { useStore.getState().update(s => { s.workouts = [] }) })
+    await act(async () => {
+      useStore.getState().update((s) => {
+        s.workouts = []
+      })
+    })
     await click(btn('Next'))
     // already Home, and no weigh-in card in this stand-in: on to Stats (polled: the skip past a
     // missing anchor takes longer than 400 ms on a slow CI runner)
-    await vi.waitFor(async () => { await settle(50); expect(step()).toBe('e-go-stats') }, { timeout: 5000 })
+    await vi.waitFor(
+      async () => {
+        await settle(50)
+        expect(step()).toBe('e-go-stats')
+      },
+      { timeout: 5000 },
+    )
     expect(localStorage.getItem('gym_state_v1')).toBe(saved)
     await click(document.querySelector('.tour-skip'))
     expect(useStore.getState().tourSandbox).toBe(false)
@@ -499,7 +700,8 @@ describe('Create your own exercise', () => {
   }
   it('walks the real form, and Next past Create makes nothing', async () => {
     await toForm()
-    for (const id of ['c-bp', 'c-eq', 'c-save']) {   // no media field in the stand-in: passed over
+    for (const id of ['c-bp', 'c-eq', 'c-save']) {
+      // no media field in the stand-in: passed over
       await click(btn('Next'))
       await settle(150)
       expect(step()).toBe(id)
@@ -516,12 +718,14 @@ describe('Create your own exercise', () => {
     expect(step()).toBe('c-save')
     await click(anchor('cx-save'))
     await settle(300)
-    expect(useStore.getState().S.customEx.map(c => c.id)).toEqual(['cmine'])
+    expect(useStore.getState().S.customEx.map((c) => c.id)).toEqual(['cmine'])
     expect(step()).not.toBe('c-save')
   })
   it('closing the form goes back to the row that opens it', async () => {
     await toForm()
-    await act(async () => { useUI.getState().closeAll() })
+    await act(async () => {
+      useUI.getState().closeAll()
+    })
     await settle(500)
     expect(step()).toBe('c-new')
   })

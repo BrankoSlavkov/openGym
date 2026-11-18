@@ -10,17 +10,19 @@ import { isSideSet } from './workout-model.ts'
 // plans them by default and the number is written into the saved workout for good.
 describe('warm-ups and volume', () => {
   const w = {
-    entries: [{
-      id: 'bench',
-      sets: [
-        { w: 50, r: 5, done: true, phase: 'warmup', warmup: true },
-        { w: 75, r: 5, done: true, phase: 'warmup', warmup: true },
-        { w: 87.5, r: 5, done: true, phase: 'warmup', warmup: true },
-        { w: 100, r: 5, done: true },
-        { w: 100, r: 5, done: true },
-        { w: 100, r: 5, done: true },
-      ],
-    }],
+    entries: [
+      {
+        id: 'bench',
+        sets: [
+          { w: 50, r: 5, done: true, phase: 'warmup', warmup: true },
+          { w: 75, r: 5, done: true, phase: 'warmup', warmup: true },
+          { w: 87.5, r: 5, done: true, phase: 'warmup', warmup: true },
+          { w: 100, r: 5, done: true },
+          { w: 100, r: 5, done: true },
+          { w: 100, r: 5, done: true },
+        ],
+      },
+    ],
   }
 
   it('counts only the work sets', () => {
@@ -41,16 +43,22 @@ describe('a warm-up never outweighs the work set', () => {
   // would be worse than leaving it. What must not happen is the NEW row inheriting it, which
   // is how one bad number used to spread through the whole warm-up block.
   it('does not copy a hand-edited warm-up that sits above the work weight', () => {
-    const rows = [{ warmup: true, phase: 'warmup', w: 120, r: 5 }, { w: 100, r: 5 }]
+    const rows = [
+      { warmup: true, phase: 'warmup', w: 120, r: 5 },
+      { w: 100, r: 5 },
+    ]
     const out = insertWarmupRow(rows, 'reps', { reps: 5 }, 2.5)
-    expect(out.map(r => r.w)).toEqual([120, 100, 100])
+    expect(out.map((r) => r.w)).toEqual([120, 100, 100])
     expect(out[1].phase).toBe('warmup')
   })
 
   it('still ramps normally when the previous warm-up is below the work weight', () => {
-    const rows = [{ warmup: true, phase: 'warmup', w: 50, r: 5 }, { w: 100, r: 5 }]
+    const rows = [
+      { warmup: true, phase: 'warmup', w: 50, r: 5 },
+      { w: 100, r: 5 },
+    ]
     const out = insertWarmupRow(rows, 'reps', { reps: 5 }, 2.5)
-    expect(out.filter(r => r.phase === 'warmup').map(r => r.w)).toEqual([50, 75])
+    expect(out.filter((r) => r.phase === 'warmup').map((r) => r.w)).toEqual([50, 75])
   })
 })
 
@@ -63,8 +71,8 @@ describe('the ramp follows the prescribed weight', () => {
 
   it('re-ramps after a deload instead of aiming at the old weight', () => {
     const rows = applyPrescription(buildSets(S, cfg, { step: 2.5 }), { kind: 'deload', weight: 50 })
-    const warm = rows.filter(r => r.phase === 'warmup').map(r => r.w)
-    const work = rows.filter(r => r.phase !== 'warmup').map(r => r.w)
+    const warm = rows.filter((r) => r.phase === 'warmup').map((r) => r.w)
+    const work = rows.filter((r) => r.phase !== 'warmup').map((r) => r.w)
     expect(work).toEqual([50, 50, 50])
     for (const x of warm) expect(x).toBeLessThanOrEqual(50)
     expect(warm).toEqual([25, 37.5])
@@ -72,8 +80,8 @@ describe('the ramp follows the prescribed weight', () => {
 
   it('re-ramps after a bump', () => {
     const rows = applyPrescription(buildSets(S, cfg, { step: 2.5 }), { kind: 'up', weight: 150 })
-    expect(rows.filter(r => r.phase !== 'warmup').map(r => r.w)).toEqual([150, 150, 150])
-    expect(rows.filter(r => r.phase === 'warmup').map(r => r.w)).toEqual([75, 112.5])
+    expect(rows.filter((r) => r.phase !== 'warmup').map((r) => r.w)).toEqual([150, 150, 150])
+    expect(rows.filter((r) => r.phase === 'warmup').map((r) => r.w)).toEqual([75, 112.5])
   })
 })
 
@@ -111,7 +119,7 @@ describe('a unilateral warm-up is logged per side', () => {
     const S = { workouts: [], exWeights: {}, routines: [] }
     const cfg = { id: 'curl', mode: 'reps', sets: 2, reps: 16, weight: 100, warmupSets: 2, side: true }
     const rows = buildSets(S, cfg, { step: 2.5 })
-    const warm = rows.filter(r => r.phase === 'warmup')
+    const warm = rows.filter((r) => r.phase === 'warmup')
     expect(warm).toHaveLength(2)
     for (const row of warm) {
       expect(isSideSet(row)).toBe(true)
@@ -120,9 +128,9 @@ describe('a unilateral warm-up is logged per side', () => {
       expect(row.sides.L.r + row.sides.R.r).toBe(16)
     }
     // the ramp itself is unchanged by the split: 50% then 75% of the 100 work weight
-    expect(warm.map(r => r.w)).toEqual([50, 75])
+    expect(warm.map((r) => r.w)).toEqual([50, 75])
     // and the per-side work sets follow (every row is a side set)
-    expect(rows.every(r => isSideSet(r))).toBe(true)
+    expect(rows.every((r) => isSideSet(r))).toBe(true)
   })
 
   it('re-ramps a per-side warm-up on both sides, keeping the aggregate in step', () => {
@@ -131,13 +139,13 @@ describe('a unilateral warm-up is logged per side', () => {
     // a deload rewrites the work rows to 50; rerampWarmups (end of applyPrescription) must bring
     // the warm-ups down with it, on BOTH sides, or the L/R rows would disagree with the row's w.
     const rows = applyPrescription(buildSets(S, cfg, { step: 2.5 }), { kind: 'deload', weight: 50 })
-    const warm = rows.filter(r => r.phase === 'warmup')
+    const warm = rows.filter((r) => r.phase === 'warmup')
     for (const row of warm) {
       expect(row.sides.L.w).toBe(row.w)
       expect(row.sides.R.w).toBe(row.w)
       expect(row.w).toBeLessThanOrEqual(50)
     }
-    expect(warm.map(r => r.w)).toEqual([25, 37.5])
+    expect(warm.map((r) => r.w)).toEqual([25, 37.5])
   })
 })
 
@@ -145,8 +153,14 @@ describe('a unilateral warm-up is logged per side', () => {
 // exercise the warm-up is per side too, the same as the work set below it.
 describe('a unilateral rest-pause warm-up is per side', () => {
   it('splits the activation warm-up across L and R', () => {
-    const sets = [{ w: 60, r: 8, done: false, sides: { L: { w: 60, r: 4, done: false }, R: { w: 60, r: 4, done: false } } }]
-    const out = applyIntensifierPlan(sets, { reps: 8, side: true, intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } })
+    const sets = [
+      { w: 60, r: 8, done: false, sides: { L: { w: 60, r: 4, done: false }, R: { w: 60, r: 4, done: false } } },
+    ]
+    const out = applyIntensifierPlan(sets, {
+      reps: 8,
+      side: true,
+      intensifier: { type: 'restpause', totalReps: 12, restSec: 15 },
+    })
     expect(out).toHaveLength(2)
     const warm = out[0]
     expect(warm.phase).toBe('warmup')

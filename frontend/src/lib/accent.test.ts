@@ -12,7 +12,6 @@ import {
   adjustedIn,
   customAccentVars,
   inkIn,
-  accentPair,
   applyAccent,
   applyTintFallback,
   THEMES,
@@ -45,7 +44,7 @@ describe('cleanHex', () => {
       '#000000}body{display:none',
       'var(--x)',
     ])
-      expect(cleanHex(bad), String(bad)).toBe(null)
+      expect(cleanHex(bad), String(bad as string)).toBe(null)
   })
 })
 
@@ -282,15 +281,6 @@ describe('the accent tints without color-mix()', () => {
     expect(el.style.getPropertyValue('--acc-soft')).toBe('rgba(48,209,88,0.16)')
     applyTintFallback(el, 'var(--green)', true)
     expect(el.style.getPropertyValue('--acc-soft')).toBe('')
-  })
-})
-
-describe('the native countdown colours', () => {
-  it('takes a preset key or the own colour', () => {
-    expect(accentPair('sky')).toEqual({ accent: ACCENTS.sky, ink: '#ffffff' })
-    expect(accentPair('#ffd60a')).toEqual({ accent: '#ffd60a', ink: '#000000' })
-    expect(accentPair('nonsense')).toEqual({ accent: ACCENTS.lime, ink: '#000000' })
-    expect(accentPair(undefined)).toEqual({ accent: ACCENTS.lime, ink: '#000000' })
   })
 })
 

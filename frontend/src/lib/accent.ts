@@ -93,7 +93,7 @@ const lin = (v: number) => {
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
 }
 
-export function luminance(hex: string) {
+function luminance(hex: string) {
   const [r, g, b] = rgb(hex)
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 }
@@ -132,7 +132,7 @@ export const THEMES = {
   light: { bgs: ['#f2f2f7', '#ffffff'], min: 3, toward: '#000000', label2: ['#85858b', '#8a8a8e'] },
 }
 // Below this HSL saturation a colour counts as a grey (white, black, #808080, near-whites).
-export const GREY_SAT = 0.25
+const GREY_SAT = 0.25
 export const GREY_TEXT = 4.5
 export const GREY_GAP = 2
 
@@ -209,7 +209,7 @@ export function readableIn(hex: string, theme: string, min?: number) {
 // needs the text bar, 4.5:1, where a fill or an icon gets by on 3:1. The presets carry a hand-picked
 // --acc-ink per theme (index.css); the user's own colour gets the same: its readable shade, taken
 // on in the same direction until it reaches 4.5:1 on both the page and a card (redesign 1.4.5, P12).
-export const INK_TEXT = 4.5
+const INK_TEXT = 4.5
 /** The text shade of the user's colour in `theme`: 4.5:1 or better on that theme's page and card. */
 export const inkIn = (hex: string, theme: string) => readableIn(readableIn(hex, theme), theme, INK_TEXT)
 
@@ -288,7 +288,7 @@ const TINTS = [
   ['--acc-soft', 0.16],
   ['--acc-line', 0.38],
 ] as const
-export function lacksColorMix() {
+function lacksColorMix() {
   try {
     return (
       typeof CSS !== 'undefined' &&

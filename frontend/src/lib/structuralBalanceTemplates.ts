@@ -24,7 +24,7 @@ export const BORDERLINE_BAND_PCT = 5
 
 // Role shape:
 //   id             stable string, unique within its template
-//   label          i18n key (english source string)
+//   label          the label shown
 //   evaluationMode 'load-ratio' | 'bodyweight-ratio' | 'rep-count'
 //   exerciseIds    curated whitelist, most-preferred variant first — resolveCurrent() picks the
 //                  user's best-data variant among these (overridable per-role via

@@ -33,9 +33,7 @@ export const NEEDS = list('bench, pull-up bar')
 // The app's cards (frontend/src/lib/machine-kinds.ts) hold the same list, a test compares them.
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
-export const LANGS = list('ar, bn, cs, da, de, es, fa, fr, hi, hu, it, ko, pl, pt, pt-BR, ru, sv, th, tr, uk, zh, zh-TW')
 const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
-const I18N_KEYS = ['name', 'description', 'instructions']
 
 export function validateCatalogue(dir) {
   const problems = []
@@ -102,25 +100,7 @@ export function validateCatalogue(dir) {
     else seen.set(e.name, e.id)
   }
 
-  const i18n = {}
-  const i18nDir = path.join(dir, 'i18n')
-  for (const f of fs.readdirSync(i18nDir).filter(f => f.endsWith('.json')).sort()) {
-    const lang = f.slice(0, -5)
-    const file = 'catalogue/i18n/' + f
-    if (!LANGS.includes(lang)) { say(file, `unknown language, expected one of: ${LANGS.join(', ')}`); continue }
-    let rows
-    try { rows = JSON.parse(fs.readFileSync(path.join(i18nDir, f), 'utf8')) } catch (err) { say(file, 'not valid JSON: ' + err.message); continue }
-    for (const [id, r] of Object.entries(rows)) {
-      const ex = ids.get(id)
-      if (!ex || ex.variantOf) { say(file, `"${id}" is not an exercise id`); continue }
-      for (const k of Object.keys(r)) if (!I18N_KEYS.includes(k)) say(file, `"${id}": unknown field "${k}" (use ${I18N_KEYS.join(', ')})`)
-      if (r.name != null && !isText(r.name)) say(file, `"${id}".name must be text`)
-      if (r.description != null && typeof r.description !== 'string') say(file, `"${id}".description must be text`)
-      if (r.instructions != null && (!Array.isArray(r.instructions) || r.instructions.some(s => !isText(s)))) say(file, `"${id}".instructions must be a list of steps`)
-    }
-    i18n[lang] = rows
-  }
-  return { exercises, i18n, problems }
+  return { exercises, problems }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -20,32 +20,51 @@ function renderTop() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const button = (host, label) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === label)
+const button = (host, label) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useUI.setState({ sheets: [] })
-  useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+  useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
 })
 
 describe('Replace exercise', () => {
   it('sits on the settings sheet of a routine exercise and closes it before handing over', () => {
     const onReplace = vi.fn()
-    exConfigSheet(EXIDX['0025'], { sets: 3, mode: 'reps', reps: 10, weight: 60 }, vi.fn(), vi.fn(), null, null, onReplace)
+    exConfigSheet(
+      EXIDX['0025'],
+      { sets: 3, mode: 'reps', reps: 10, weight: 60 },
+      vi.fn(),
+      vi.fn(),
+      null,
+      null,
+      onReplace,
+    )
     const host = renderTop()
     const replace = button(host, 'Replace exercise')
     expect(replace).toBeTruthy()
-    act(() => replace.click())
+    void act(() => replace.click())
     expect(onReplace).toHaveBeenCalledOnce()
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
   it('names its save button after what saving does, when the caller says', () => {
-    exConfigSheet(EXIDX['0289'], { sets: 3, mode: 'reps', reps: 10, weight: 30 }, vi.fn(), null, null, null, null, 'Replace')
+    exConfigSheet(
+      EXIDX['0289'],
+      { sets: 3, mode: 'reps', reps: 10, weight: 30 },
+      vi.fn(),
+      null,
+      null,
+      null,
+      null,
+      'Replace',
+    )
     const host = renderTop()
     expect(button(host, 'Replace')).toBeTruthy()
     expect(button(host, 'Save')).toBeUndefined()

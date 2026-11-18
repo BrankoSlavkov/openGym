@@ -8,12 +8,20 @@ import { todayISO } from '../lib/format.ts'
 // anything else, so the fixtures need real ones. A short label maps to a stable fake hash.
 let n = 0
 const labels = {}
-const hashOf = label => labels[label] || (labels[label] = (++n).toString(16).padStart(64, '0'))
+const hashOf = (label) => labels[label] || (labels[label] = (++n).toString(16).padStart(64, '0'))
 
-const img = label => ({ kind: 'image', hash: hashOf(label), mime: 'image/jpeg', size: 1000, width: 10, height: 10 })
-const gif = label => ({ kind: 'gif', hash: hashOf(label), mime: 'image/gif', size: 1000, width: 10, height: 10 })
-const video = label => ({ kind: 'video', hash: hashOf(label), mime: 'video/mp4', size: 1000, width: 10, height: 10, dur: 5 })
-const hashes = photos => photos.map(p => Object.keys(labels).find(l => labels[l] === p.m.hash))
+const img = (label) => ({ kind: 'image', hash: hashOf(label), mime: 'image/jpeg', size: 1000, width: 10, height: 10 })
+const gif = (label) => ({ kind: 'gif', hash: hashOf(label), mime: 'image/gif', size: 1000, width: 10, height: 10 })
+const video = (label) => ({
+  kind: 'video',
+  hash: hashOf(label),
+  mime: 'video/mp4',
+  size: 1000,
+  width: 10,
+  height: 10,
+  dur: 5,
+})
+const hashes = (photos) => photos.map((p) => Object.keys(labels).find((l) => labels[l] === p.m.hash))
 
 describe('progressPhotosOf', () => {
   it('collects every still across every workout, newest first', () => {
@@ -58,7 +66,8 @@ describe('progressPhotosOf', () => {
 describe('groupByDate', () => {
   it('runs consecutive same-date entries into one group, in the order given', () => {
     const photos = [
-      { d: '2026-02-01', m: { hash: hashOf('b') } }, { d: '2026-02-01', m: { hash: hashOf('c') } },
+      { d: '2026-02-01', m: { hash: hashOf('b') } },
+      { d: '2026-02-01', m: { hash: hashOf('c') } },
       { d: '2026-01-01', m: { hash: hashOf('a') } },
     ]
     expect(groupByDate(photos)).toEqual([
@@ -78,7 +87,7 @@ describe('todaysWorkout', () => {
     expect(todaysWorkout({ workouts: [] })).toBeNull()
   })
 
-  it('finds today\'s workout among others', () => {
+  it("finds today's workout among others", () => {
     const w = { id: 'today-one', d: todayISO(), start: 100 }
     expect(todaysWorkout({ workouts: [{ d: '2020-01-01', start: 0 }, w] })).toBe(w)
   })
@@ -105,8 +114,13 @@ describe('daysBetween', () => {
 describe('progressPhotosOf — one file on two workouts', () => {
   it('keeps them apart, so the grid and the comparison can tell them apart', () => {
     const m = img('shared')
-    const S = { workouts: [{ id: 'w1', d: '2026-09-01', start: 1, media: [m] }, { id: 'w2', d: '2026-09-08', start: 2, media: [m] }] }
-    const keys = progressPhotosOf(S).map(p => p.key)
+    const S = {
+      workouts: [
+        { id: 'w1', d: '2026-09-01', start: 1, media: [m] },
+        { id: 'w2', d: '2026-09-08', start: 2, media: [m] },
+      ],
+    }
+    const keys = progressPhotosOf(S).map((p) => p.key)
     expect(keys).toHaveLength(2)
     expect(new Set(keys).size).toBe(2)
   })

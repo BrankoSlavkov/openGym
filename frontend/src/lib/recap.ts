@@ -13,10 +13,14 @@ import { isoOf, todayISO, weekStartOf } from './format.ts'
 import { streakWeeks } from './streak.ts'
 import { isOn } from './modules.ts'
 
-const dateOf = iso => new Date(iso + 'T12:00:00')
-const addDays = (iso, n) => { const d = dateOf(iso); d.setDate(d.getDate() + n); return isoOf(d) }
+const dateOf = (iso) => new Date(iso + 'T12:00:00')
+const addDays = (iso, n) => {
+  const d = dateOf(iso)
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
 
-export const recapOn = S => S?.recap !== false && isOn(S, 'motivation')
+const recapOn = (S) => S?.recap !== false && isOn(S, 'motivation')
 
 /**
  * The stretch due today, or null: `{ kind: 'month' | 'week', from, to, key }`. The 1st looks back on

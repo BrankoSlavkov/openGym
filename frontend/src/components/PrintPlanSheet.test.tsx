@@ -7,7 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const env = vi.hoisted(() => ({ resolve: null }))
 vi.mock('../lib/plan-share.ts', () => ({
-  printPlan: vi.fn((S, owner, opts) => new Promise(res => { env.resolve = () => { opts.beforePrint?.(); res() } })),
+  printPlan: vi.fn(
+    (S, owner, opts) =>
+      new Promise((res) => {
+        env.resolve = () => {
+          opts.beforePrint?.()
+          res()
+        }
+      }),
+  ),
 }))
 
 import PrintPlanSheet from './PrintPlanSheet.tsx'
@@ -23,9 +31,9 @@ function mount(props = {}) {
   document.body.appendChild(host)
   root = createRoot(host)
   close = vi.fn()
-  act(() => root.render(<PrintPlanSheet {...props} close={close} />))
+  void act(() => root.render(<PrintPlanSheet {...props} close={close} />))
 }
-const button = label => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === label)
+const button = (label) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 const toggle = () => host.querySelector('[role="switch"]')
 
 beforeEach(() => {
@@ -34,7 +42,7 @@ beforeEach(() => {
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: { id: 'u1', name: 'Ana' } })
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
@@ -55,13 +63,13 @@ describe('PrintPlanSheet', () => {
 
   it('remembers "off" on this device and prints the plain list then', async () => {
     mount()
-    act(() => toggle().click())
+    void act(() => toggle().click())
     expect(localStorage.getItem(PRINT_PICTURES_KEY)).toBe('0')
     await act(async () => button('Print / Save as PDF').click())
     expect(printPlan.mock.calls[0][2]).toMatchObject({ withPictures: false })
     expect(printPlan.mock.calls[0][2].routineId).toBeUndefined()
     await act(async () => env.resolve())
-    act(() => root.unmount())
+    void act(() => root.unmount())
     host.remove()
     mount()
     expect(toggle().getAttribute('aria-checked')).toBe('false')

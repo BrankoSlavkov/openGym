@@ -4,10 +4,24 @@ import { policyFor, profileRule, nextPrescription } from './progression.ts'
 import { EXDB, isAssisted } from './exercises.ts'
 
 // A plainly loaded lift, as in progression.test.ts.
-const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id
-const clean = progDefault => ({
-  unit: 'kg', ...(progDefault ? { progDefault } : {}),
-  workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 60 }, sets: [5, 5, 5].map(r => ({ w: 60, r, done: true })) }] }],
+const LIFT = EXDB.find(
+  (e) =>
+    e.bp !== 'cardio' &&
+    !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) &&
+    !['body weight', 'band', 'resistance band'].includes(e.eq) &&
+    !isAssisted(e.id),
+).id
+const clean = (progDefault) => ({
+  unit: 'kg',
+  ...(progDefault ? { progDefault } : {}),
+  workouts: [
+    {
+      d: '2026-01-01',
+      entries: [
+        { id: LIFT, target: { sets: 3, reps: 5, weight: 60 }, sets: [5, 5, 5].map((r) => ({ w: 60, r, done: true })) },
+      ],
+    },
+  ],
 })
 const cfg = { id: LIFT, sets: 3, reps: 5, weight: 60 }
 

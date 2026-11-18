@@ -26,7 +26,6 @@ import { sha256Hex } from './sha256.ts'
 import { mediaStore } from './media-store.ts'
 import { setVideosOf } from './set-videos.ts'
 import { DEFAULT_LIMITS, MB } from './media-limits.ts'
-import { t } from './i18n-core.ts'
 import { sanitizeAvatar } from './avatar.ts'
 
 // The server's default cap for a sound of one's own (api/media.js MEDIA_AUDIO_MAX_MB).
@@ -55,8 +54,16 @@ Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
 export function sanitizeCustomMedia(state) {
   for (const c of Array.isArray(state?.customEx) ? state.customEx : []) {
     if (!c || typeof c !== 'object') continue
-    if ('media' in c) { const m = normalizeMediaRef(c.media); if (m) c.media = m; else delete c.media }
-    if ('url' in c) { const u = cleanUrl(c.url); if (u) c.url = u; else delete c.url }
+    if ('media' in c) {
+      const m = normalizeMediaRef(c.media)
+      if (m) c.media = m
+      else delete c.media
+    }
+    if ('url' in c) {
+      const u = cleanUrl(c.url)
+      if (u) c.url = u
+      else delete c.url
+    }
   }
   for (const w of Array.isArray(state?.workouts) ? state.workouts : []) {
     if (!w || typeof w !== 'object') continue
@@ -65,14 +72,16 @@ export function sanitizeCustomMedia(state) {
       for (const st of Array.isArray(e?.sets) ? e.sets : []) {
         if (!st || typeof st !== 'object' || !('media' in st)) continue
         const v = setVideosOf(st)
-        if (v.length) st.media = v; else delete st.media
+        if (v.length) st.media = v
+        else delete st.media
       }
     }
     if (!('media' in w)) continue
     // Every ref that passes, not only the ones shown: a file with more than the cap keeps them
     // all, and the workout shows the first WORKOUT_MEDIA_MAX as it would anywhere else.
     const list = workoutMediaOf(w, Infinity)
-    if (list.length) w.media = list; else delete w.media
+    if (list.length) w.media = list
+    else delete w.media
   }
   // The profile picture (lib/avatar.js): a well-formed image ref or a known preset, else none.
   sanitizeAvatar(state)
@@ -90,9 +99,17 @@ export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, 
   for (const f of referencedFiles(S)) {
     let rec = await media.get(f.hash)
     if (!rec && fetchOne) {
-      try { await fetchOne(f.hash, f); rec = await media.get(f.hash) } catch { /* counted below */ }
+      try {
+        await fetchOne(f.hash, f)
+        rec = await media.get(f.hash)
+      } catch {
+        /* counted below */
+      }
     }
-    if (!rec || !MEDIA_MIMES[rec.mime]) { missing++; continue }
+    if (!rec || !MEDIA_MIMES[rec.mime]) {
+      missing++
+      continue
+    }
     entries.push({ name: `media/${f.hash}.${MEDIA_MIMES[rec.mime].ext}`, blob: rec.blob })
   }
   entries.push({ name: 'README.txt', blob: new Blob([README], { type: 'text/plain' }) })
@@ -100,7 +117,8 @@ export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, 
   return { blob, included: entries.length - 2, missing }
 }
 
-const isBackup = d => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.workouts) && Array.isArray(d.routines)
+const isBackup = (d) =>
+  !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.workouts) && Array.isArray(d.routines)
 
 const notBackup = () => Object.assign(new Error('not an openGym backup'), { code: 'not-backup' })
 
@@ -109,9 +127,10 @@ const notBackup = () => Object.assign(new Error('not an openGym backup'), { code
  * a developer ('not-zip', a JSON.parse complaint) and used to be toasted as they were.
  */
 export function backupImportError(e) {
-  if (e?.code === 'compressed') return t('That zip was repacked. Import the original backup file.')
-  if (e?.code === 'not-backup' || e?.code === 'not-zip' || e?.code === 'encrypted' || e instanceof SyntaxError) return t('That file isn’t an openGym backup.')
-  return t('Couldn’t read that file.')
+  if (e?.code === 'compressed') return 'That zip was repacked. Import the original backup file.'
+  if (e?.code === 'not-backup' || e?.code === 'not-zip' || e?.code === 'encrypted' || e instanceof SyntaxError)
+    return 'That file isn’t an openGym backup.'
+  return 'Couldn’t read that file.'
 }
 
 /**
@@ -121,15 +140,16 @@ export function backupImportError(e) {
  * Throws on anything that is not an openGym backup.
  */
 export async function readBackupFile(file) {
-  let state, files = []
+  let state,
+    files = []
   const zip = await looksLikeZip(file)
   if (zip) {
     const entries = await readZip(file)
-    const json = entries.find(e => e.name === BACKUP_JSON)
+    const json = entries.find((e) => e.name === BACKUP_JSON)
     if (!json) throw notBackup()
     state = JSON.parse(await json.blob.text())
     if (!isBackup(state)) throw notBackup()
-    const wanted = new Set(referencedFiles(state).map(f => f.hash))
+    const wanted = new Set(referencedFiles(state).map((f) => f.hash))
     const seen = new Set()
     for (const e of entries) {
       const m = MEDIA_ENTRY.exec(e.name)
@@ -151,7 +171,8 @@ export async function readBackupFile(file) {
  * device. Resolves { stored, skipped }.
  */
 export async function storeBackupMedia(files, { media = mediaStore, limits = DEFAULT_LIMITS } = {}) {
-  let stored = 0, skipped = 0
+  let stored = 0,
+    skipped = 0
   const cap = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
   for (const { hash, entry } of files) {
     try {
@@ -162,7 +183,9 @@ export async function storeBackupMedia(files, { media = mediaStore, limits = DEF
       if ((await sha256Hex(bytes)) !== hash) throw new Error('tampered')
       await media.put(hash, new Blob([bytes], { type: s.mime }), { mime: s.mime, pending: true })
       stored++
-    } catch { skipped++ }
+    } catch {
+      skipped++
+    }
   }
   return { stored, skipped }
 }

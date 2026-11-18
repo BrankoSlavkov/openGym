@@ -10,7 +10,15 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
 import { draftOf, useStore } from './useStore.ts'
 
-const base = () => ({ unit: 'kg', n: 3, gone: undefined, bad: NaN, workouts: [{ id: 'w1', sets: [1, 2] }], active: { cur: 0, entries: [{ id: 'a', sets: [] }] }, week: { 1: 'r1' } })
+const base = () => ({
+  unit: 'kg',
+  n: 3,
+  gone: undefined,
+  bad: NaN,
+  workouts: [{ id: 'w1', sets: [1, 2] }],
+  active: { cur: 0, entries: [{ id: 'a', sets: [] }] },
+  week: { 1: 'r1' },
+})
 
 describe('draftOf', () => {
   it('shares untouched fields, copies touched ones, and leaves the previous state alone', () => {
@@ -32,7 +40,9 @@ describe('draftOf', () => {
     d.S.unit = 'lb'
     d.S.workouts.push({ id: 'w2' })
     const S = d.done()
-    const full = JSON.parse(JSON.stringify(prev)); full.unit = 'lb'; full.workouts.push({ id: 'w2' })
+    const full = JSON.parse(JSON.stringify(prev))
+    full.unit = 'lb'
+    full.workouts.push({ id: 'w2' })
     expect(JSON.stringify(S)).toBe(JSON.stringify(full))
     expect(prev.workouts).toHaveLength(1)
     expect('gone' in S).toBe(false)
@@ -54,9 +64,14 @@ describe('draftOf', () => {
   })
 
   it('keeps the history of a ticked set the same object through update()', () => {
-    useStore.getState().update(s => { s.workouts = [{ id: 'w1', d: '2026-10-01', exercises: [] }]; s.active = { cur: 0, entries: [] } }, false)
+    useStore.getState().update((s) => {
+      s.workouts = [{ id: 'w1', d: '2026-10-01', exercises: [] }]
+      s.active = { cur: 0, entries: [] }
+    }, false)
     const before = useStore.getState().S
-    useStore.getState().update(s => { s.active.cur = 1 }, false)
+    useStore.getState().update((s) => {
+      s.active.cur = 1
+    }, false)
     const after = useStore.getState().S
     expect(after).not.toBe(before)
     expect(after.workouts).toBe(before.workouts)

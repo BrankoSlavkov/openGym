@@ -8,10 +8,14 @@ import { bestWeightFor, bestWeightForEntry } from './history.ts'
 import { readSession, nextPrescription } from './progression.ts'
 import { bestSetOf, e1rmSeries, is1RMRecord } from './onerm.ts'
 
-const ASSISTED = '0017'          // assisted pull-up, leverage machine
-const PLAIN = '0025'             // barbell bench press
+const ASSISTED = '0017' // assisted pull-up, leverage machine
+const PLAIN = '0025' // barbell bench press
 const set = (w, r, done = true) => ({ w, r, done })
-const workout = (d, id, sets) => ({ d, start: Date.parse(d + 'T10:00:00Z'), entries: [{ id, target: { mode: 'reps', sets: 1, reps: 8, weight: sets[0].w }, sets }] })
+const workout = (d, id, sets) => ({
+  d,
+  start: Date.parse(d + 'T10:00:00Z'),
+  entries: [{ id, target: { mode: 'reps', sets: 1, reps: 8, weight: sets[0].w }, sets }],
+})
 
 describe('which exercises count as assisted', () => {
   it('takes the leverage machine whose name says assisted, and nothing else', () => {
@@ -34,13 +38,16 @@ describe('which exercises count as assisted', () => {
     expect(betterWeight(PLAIN, 30, 20)).toBe(30)
     expect(beatsWeight(ASSISTED, 20, 30)).toBe(true)
     expect(beatsWeight(ASSISTED, 40, 30)).toBe(false)
-    expect(beatsWeight(ASSISTED, 30, 0)).toBe(true)   // nothing logged yet
-    expect(beatsWeight(ASSISTED, 0, 30)).toBe(false)  // no load logged is not a record
+    expect(beatsWeight(ASSISTED, 30, 0)).toBe(true) // nothing logged yet
+    expect(beatsWeight(ASSISTED, 0, 30)).toBe(false) // no load logged is not a record
   })
 })
 
 describe('the record is the lightest assistance', () => {
-  const S = { unit: 'kg', workouts: [workout('2026-09-01', ASSISTED, [set(30, 8)]), workout('2026-09-08', ASSISTED, [set(20, 8)])] }
+  const S = {
+    unit: 'kg',
+    workouts: [workout('2026-09-01', ASSISTED, [set(30, 8)]), workout('2026-09-08', ASSISTED, [set(20, 8)])],
+  }
 
   it('reports the smallest load as the best, across history and within a session', () => {
     expect(bestWeightFor(S, ASSISTED)).toBe(20)
@@ -49,10 +56,19 @@ describe('the record is the lightest assistance', () => {
   })
 
   it('folds repeated occurrences in one workout with the assisted ordering', () => {
-    const repeated = { unit: 'kg', workouts: [{ d: '2026-09-08', start: 1, entries: [
-      { id: ASSISTED, sets: [set(30, 8)] },
-      { id: ASSISTED, sets: [set(20, 8)] },
-    ] }] }
+    const repeated = {
+      unit: 'kg',
+      workouts: [
+        {
+          d: '2026-09-08',
+          start: 1,
+          entries: [
+            { id: ASSISTED, sets: [set(30, 8)] },
+            { id: ASSISTED, sets: [set(20, 8)] },
+          ],
+        },
+      ],
+    }
     expect(bestWeightFor(repeated, ASSISTED)).toBe(20)
   })
 
@@ -63,7 +79,12 @@ describe('the record is the lightest assistance', () => {
 
 describe('progression asks for less help', () => {
   const cfg = { id: ASSISTED, sets: 1, reps: 8, weight: 30, prog: 'linear', inc: 5 }
-  const hist = w => ({ unit: 'kg', workouts: [{ d: '2026-09-08', start: 1, entries: [{ id: ASSISTED, target: { ...cfg, weight: w }, sets: [set(w, 8)] }] }] })
+  const hist = (w) => ({
+    unit: 'kg',
+    workouts: [
+      { d: '2026-09-08', start: 1, entries: [{ id: ASSISTED, target: { ...cfg, weight: w }, sets: [set(w, 8)] }] },
+    ],
+  })
 
   it('takes assistance away after a clean session', () => {
     const p = nextPrescription(hist(30), cfg)
@@ -78,7 +99,11 @@ describe('progression asks for less help', () => {
   })
 
   it('reads the lightest completed set as the session load', () => {
-    const read = readSession({ id: ASSISTED, target: { mode: 'reps', sets: 2, reps: 8 }, sets: [set(30, 8), set(20, 8)] })
+    const read = readSession({
+      id: ASSISTED,
+      target: { mode: 'reps', sets: 2, reps: 8 },
+      sets: [set(30, 8), set(20, 8)],
+    })
     expect(read.weight).toBe(20)
   })
 
@@ -92,7 +117,10 @@ describe('progression asks for less help', () => {
 
   it('still adds weight on an ordinary lift', () => {
     const plain = { id: PLAIN, sets: 1, reps: 8, weight: 60, prog: 'linear', inc: 5 }
-    const S = { unit: 'kg', workouts: [{ d: '2026-09-08', start: 1, entries: [{ id: PLAIN, target: plain, sets: [set(60, 8)] }] }] }
+    const S = {
+      unit: 'kg',
+      workouts: [{ d: '2026-09-08', start: 1, entries: [{ id: PLAIN, target: plain, sets: [set(60, 8)] }] }],
+    }
     expect(nextPrescription(S, plain).weight).toBe(65)
   })
 })
@@ -101,10 +129,19 @@ describe('no one-rep max for an assistance machine', () => {
   it('leaves it out of the estimate, the curve and the record check', () => {
     const entry = { id: ASSISTED, sets: [set(30, 8)] }
     expect(bestSetOf(entry)).toBe(null)
-    const S = { unit: 'kg', workouts: [{ d: '2026-09-01', start: 1, entries: [
-      { id: ASSISTED, sets: [set(30, 8)] },
-      { id: ASSISTED, sets: [set(20, 8)] },
-    ] }] }
+    const S = {
+      unit: 'kg',
+      workouts: [
+        {
+          d: '2026-09-01',
+          start: 1,
+          entries: [
+            { id: ASSISTED, sets: [set(30, 8)] },
+            { id: ASSISTED, sets: [set(20, 8)] },
+          ],
+        },
+      ],
+    }
     expect(e1rmSeries(S, ASSISTED)).toEqual([])
     expect(is1RMRecord(S, ASSISTED, entry)).toBe(null)
     // the ordinary lift still gets one
@@ -115,8 +152,14 @@ describe('no one-rep max for an assistance machine', () => {
 describe('a sync does not hand the help back', () => {
   it('keeps the smaller assistance and the larger ordinary load', async () => {
     const { mergeStates } = await import('./sync-merge.ts')
-    const phone = { _ts: 2000, exWeights: { [ASSISTED]: { w: 20, d: '2026-09-08' }, [PLAIN]: { w: 100, d: '2026-09-08' } } }
-    const server = { _ts: 1000, exWeights: { [ASSISTED]: { w: 30, d: '2026-09-01' }, [PLAIN]: { w: 90, d: '2026-09-01' } } }
+    const phone = {
+      _ts: 2000,
+      exWeights: { [ASSISTED]: { w: 20, d: '2026-09-08' }, [PLAIN]: { w: 100, d: '2026-09-08' } },
+    }
+    const server = {
+      _ts: 1000,
+      exWeights: { [ASSISTED]: { w: 30, d: '2026-09-01' }, [PLAIN]: { w: 90, d: '2026-09-01' } },
+    }
     expect(mergeStates(phone, server).exWeights[ASSISTED].w).toBe(20)
     expect(mergeStates(phone, server).exWeights[PLAIN].w).toBe(100)
     // and the other way round, so it does not depend on which copy is newer

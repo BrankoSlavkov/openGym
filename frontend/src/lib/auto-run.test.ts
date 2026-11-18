@@ -3,7 +3,11 @@ import { describe, it, expect } from 'vitest'
 import { AUTO_RUN_REST_SEC, autoRunOn, autoRunRestSec, unitOwnRest } from './auto-run.ts'
 import { autoHoldsFor } from './auto-holds.ts'
 
-const plank = (target = {}) => ({ id: 'plank', target: { mode: 'time', sec: 45, ...target }, sets: [{ sec: 45 }, { sec: 45 }] })
+const plank = (target = {}) => ({
+  id: 'plank',
+  target: { mode: 'time', sec: 45, ...target },
+  sets: [{ sec: 45 }, { sec: 45 }],
+})
 const state = (active = {}, entries = [plank()]) => ({ autoHolds: false, active: { entries, cur: 0, ...active } })
 const next = { idx: 0, i: 1, id: 'plank', plan: 45 }
 

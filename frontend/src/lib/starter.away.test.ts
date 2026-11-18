@@ -9,7 +9,7 @@ const NEEDS = { 'home-bw': [], hotel: [], dumbbells: ['dumbbell'], bands: ['band
 
 describe('away-from-the-gym starter plans', () => {
   it('are offered, every exercise is in the catalogue', () => {
-    const ids = starterPlanOptions().map(o => o.id)
+    const ids = starterPlanOptions().map((o) => o.id)
     for (const id of AWAY_PLANS) {
       expect(ids).toContain(id)
       for (const r of buildStarterPlan(id).routines) for (const e of r.ex) expect(EXIDX[e.id], e.id).toBeTruthy()
@@ -19,11 +19,12 @@ describe('away-from-the-gym starter plans', () => {
     for (const id of AWAY_PLANS) {
       const plan = buildStarterPlan(id, NEEDS[id])
       expect(plan.fit, id).toEqual({ swapped: 0, dropped: 0 })
-      for (const r of plan.routines) for (const e of r.ex) expect(eqAvailable(NEEDS[id], EXIDX[e.id]), EXIDX[e.id].n).toBe(true)
+      for (const r of plan.routines)
+        for (const e of r.ex) expect(eqAvailable(NEEDS[id], EXIDX[e.id]), EXIDX[e.id].n).toBe(true)
     }
   })
   it('plans holds as timed sets', () => {
-    const plank = buildStarterPlan('hotel').routines[0].ex.find(e => e.id === '0463')
+    const plank = buildStarterPlan('hotel').routines[0].ex.find((e) => e.id === '0463')
     expect(plank).toMatchObject({ mode: 'time', sec: 45 })
   })
 })

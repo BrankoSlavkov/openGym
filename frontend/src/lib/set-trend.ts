@@ -23,17 +23,16 @@ import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
 import { isAssisted } from './exercises.ts'
 import { estimate1RM } from './onerm.ts'
-import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
 import { fmtSec } from './history.ts'
 
 const EPS = 1e-6
-const num = v => Number(v) || 0
-const sign = n => (n > EPS ? 1 : n < -EPS ? -1 : 0)
-const doneOf = s => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
+const num = (v) => Number(v) || 0
+const sign = (n) => (n > EPS ? 1 : n < -EPS ? -1 : 0)
+const doneOf = (s) => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
 
 /** Whether the arrows are shown (Settings → Workout → Compare sets with last time). On unless switched off. */
-export const setTrendOn = S => S?.setTrend !== false
+export const setTrendOn = (S) => S?.setTrend !== false
 
 /**
  * One set against its counterpart: `{ dir, by, delta }` or null when there is nothing honest to
@@ -44,22 +43,28 @@ export const setTrendOn = S => S?.setTrend !== false
 export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula } = {}) {
   if (!cur || !prev || isWarmupRow(cur) || isWarmupRow(prev)) return null
   if (mode === 'time') {
-    const a = num(cur.sec), b = num(prev.sec)
+    const a = num(cur.sec),
+      b = num(prev.sec)
     if (!(a > 0) || !(b > 0)) return null
     const d = a - b
     return { dir: sign(d), by: 'sec', delta: d }
   }
   if (mode === 'cardio') {
-    const a = num(cur.min), b = num(prev.min)
+    const a = num(cur.min),
+      b = num(prev.min)
     if (!(a > 0) || !(b > 0)) return null
     const d = a - b
     if (sign(d)) return { dir: sign(d), by: 'min', delta: d }
     const ds = num(cur.speed) - num(prev.speed)
-    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0 ? { dir: sign(ds), by: 'speed', delta: ds } : { dir: 0, by: 'min', delta: 0 }
+    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0
+      ? { dir: sign(ds), by: 'speed', delta: ds }
+      : { dir: 0, by: 'min', delta: 0 }
   }
-  const r = num(cur.r), pr = num(prev.r)
+  const r = num(cur.r),
+    pr = num(prev.r)
   if (!(r > 0) || !(pr > 0)) return null
-  const w = num(cur.w), pw = num(prev.w)
+  const w = num(cur.w),
+    pw = num(prev.w)
   const rawW = w - pw
   const dw = sign(assisted ? -rawW : rawW)
   const dr = sign(r - pr)
@@ -69,7 +74,8 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
   // Heavier for fewer reps, or lighter for more: the estimated 1RM decides. Not on an assisted
   // machine (the load is the help, there is no max to estimate): there the help decides.
   if (assisted || !(w > 0) || !(pw > 0)) return { dir: dw, by: 'w', delta: rawW }
-  const a = estimate1RM(w, r, formula), b = estimate1RM(pw, pr, formula)
+  const a = estimate1RM(w, r, formula),
+    b = estimate1RM(pw, pr, formula)
   if (a == null || b == null) return { dir: dw, by: 'w', delta: rawW }
   const de = a - b
   return { dir: Math.abs(de) < 0.05 ? 0 : Math.sign(de), by: 'e1rm', delta: de }
@@ -82,7 +88,7 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  */
 export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
-  const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s)) : []
+  const prev = Array.isArray(last?.sets) ? last.sets.filter((s) => s && !isWarmupRow(s)) : []
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const m = mode || modeOf(cfg)
@@ -91,7 +97,7 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   if (lastMode !== m) return rows.map(() => null)
   const helped = assisted ?? isAssisted(entry)
   let n = -1
-  return rows.map(s => {
+  return rows.map((s) => {
     if (!s || isWarmupRow(s)) return null
     n++
     if (!doneOf(s) || !hasCompletedWork(s)) return null
@@ -105,12 +111,14 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
  */
 export function lastTimeBefore(S, w, entry) {
   const at = workoutAt(w)
-  const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
+  const before = (S?.workouts || []).filter(
+    (x) => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at,
+  )
   return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry))
 }
 
 /** The glyph for a trend. */
-export const trendGlyph = tr => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '=')
+export const trendGlyph = (tr) => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '↓' : '=')
 
 /**
  * What a trend says out loud, for the screen reader and the tooltip: "2.5 kg more than last
@@ -118,23 +126,33 @@ export const trendGlyph = tr => (!tr ? '' : tr.dir > 0 ? '↑' : tr.dir < 0 ? '�
  */
 export function trendLabel(tr, unit = 'kg') {
   if (!tr) return ''
-  if (tr.dir === 0) return t('Same as last time')
+  if (tr.dir === 0) return 'Same as last time'
   const up = tr.dir > 0
   const d = Math.abs(tr.delta)
   if (tr.by === 'w') {
     const amount = fmtNum(Math.round(d * 100) / 100) + ' ' + unit
     // On an assisted machine the weight is the help: less of it is the better set.
-    if (tr.delta < 0 && up) return t('{0} less help than last time', amount)
-    if (tr.delta > 0 && !up) return t('{0} more help than last time', amount)
-    return t(up ? '{0} more than last time' : '{0} less than last time', amount)
+    if (tr.delta < 0 && up) return `${amount} less help than last time`
+    if (tr.delta > 0 && !up) return `${amount} more help than last time`
+    return up ? `${amount} more than last time` : `${amount} less than last time`
   }
   if (tr.by === 'r') {
     const n = Math.round(d)
-    return up ? tn('{0} more rep than last time', '{0} more reps than last time', n) : tn('{0} rep fewer than last time', '{0} reps fewer than last time', n)
+    return up
+      ? n === 1
+        ? `${n} more rep than last time`
+        : `${n} more reps than last time`
+      : n === 1
+        ? `${n} rep fewer than last time`
+        : `${n} reps fewer than last time`
   }
-  if (tr.by === 'e1rm') return t(up ? 'Better estimated 1RM than last time' : 'Lower estimated 1RM than last time')
-  if (tr.by === 'sec') return t(up ? '{0} longer than last time' : '{0} shorter than last time', fmtSec(Math.round(d)))
-  if (tr.by === 'min') return t(up ? '{0} longer than last time' : '{0} shorter than last time', fmtNum(Math.round(d * 10) / 10) + ' min')
-  if (tr.by === 'speed') return t(up ? 'Faster than last time' : 'Slower than last time')
+  if (tr.by === 'e1rm') return up ? 'Better estimated 1RM than last time' : 'Lower estimated 1RM than last time'
+  if (tr.by === 'sec')
+    return up ? `${fmtSec(Math.round(d))} longer than last time` : `${fmtSec(Math.round(d))} shorter than last time`
+  if (tr.by === 'min')
+    return up
+      ? `${fmtNum(Math.round(d * 10) / 10) + ' min'} longer than last time`
+      : `${fmtNum(Math.round(d * 10) / 10) + ' min'} shorter than last time`
+  if (tr.by === 'speed') return up ? 'Faster than last time' : 'Slower than last time'
   return ''
 }

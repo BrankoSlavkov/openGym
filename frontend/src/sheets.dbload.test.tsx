@@ -12,8 +12,8 @@ import { useUI } from './store/useUI.ts'
 import { exConfigSheet, exerciseDetailSheet } from './sheets.tsx'
 import { withDbLoad } from './lib/dumbbells.ts'
 
-const BENCH = EXIDX['0289']   // dumbbell bench press
-const SQUAT = EXIDX['0043']   // barbell
+const BENCH = EXIDX['0289'] // dumbbell bench press
+const SQUAT = EXIDX['0043'] // barbell
 const mounted = []
 function render(sheet) {
   const host = document.createElement('div')
@@ -24,8 +24,8 @@ function render(sheet) {
   return host
 }
 const S = () => useStore.getState().S
-const segButton = (host, text) => [...host.querySelectorAll('.seg button')].find(b => b.textContent.trim() === text)
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+const segButton = (host, text) => [...host.querySelectorAll('.seg button')].find((b) => b.textContent.trim() === text)
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 describe('weight means', () => {
   beforeEach(() => {
@@ -34,7 +34,14 @@ describe('weight means', () => {
     useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), unit: 'kg' }, user: null })
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach(([root, host]) => {
+        root.unmount()
+        host.remove()
+      })
+    })
+  })
 
   it('the detail sheet sets the exercise default, stamped, and shows As entered until then', () => {
     exerciseDetailSheet(BENCH)
@@ -42,10 +49,10 @@ describe('weight means', () => {
     expect(host.textContent).toContain('Weight means')
     expect(segButton(host, 'As entered').classList.contains('on')).toBe(true)
     expect(host.textContent).toContain('Counted as you type it, the way it always was.')
-    act(() => segButton(host, 'Each').click())
+    void act(() => segButton(host, 'Each').click())
     expect(S().dbLoad[BENCH.id]).toEqual({ mode: 'each', _ts: expect.any(Number) })
     expect(host.textContent).toContain('Volume counts both.')
-    act(() => segButton(host, 'As entered').click())
+    void act(() => segButton(host, 'As entered').click())
     expect(S().dbLoad[BENCH.id]).toEqual({ mode: null, _ts: expect.any(Number) })
   })
 
@@ -59,30 +66,30 @@ describe('weight means', () => {
     const onSave = vi.fn()
     exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 20, mode: 'reps' }, onSave)
     let host = render(useUI.getState().sheets.at(-1))
-    act(() => button(host, 'Save').click())
+    void act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('dbLoad')
 
     exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 20, mode: 'reps' }, onSave)
     host = render(useUI.getState().sheets.at(-1))
-    act(() => segButton(host, 'Both').click())
-    act(() => button(host, 'Save').click())
+    void act(() => segButton(host, 'Both').click())
+    void act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[1][0].dbLoad).toBe('total')
   })
 
   it('a slot whose exercise means per bell can still say as entered, and repeating the default drops the key', () => {
-    useStore.setState(s => ({ S: { ...s.S, dbLoad: withDbLoad({}, BENCH.id, 'each', 1) } }))
+    useStore.setState((s) => ({ S: { ...s.S, dbLoad: withDbLoad({}, BENCH.id, 'each', 1) } }))
     const onSave = vi.fn()
     // A session target stamped with the exercise's own meaning is not the slot's choice.
     exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 20, mode: 'reps', dbLoad: 'each' }, onSave)
     let host = render(useUI.getState().sheets.at(-1))
     expect(segButton(host, 'Each').classList.contains('on')).toBe(true)
-    act(() => button(host, 'Save').click())
+    void act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('dbLoad')
 
     exConfigSheet(BENCH, { sets: 3, reps: 10, weight: 20, mode: 'reps' }, onSave)
     host = render(useUI.getState().sheets.at(-1))
-    act(() => segButton(host, 'As entered').click())
-    act(() => button(host, 'Save').click())
+    void act(() => segButton(host, 'As entered').click())
+    void act(() => button(host, 'Save').click())
     expect(onSave.mock.calls[1][0].dbLoad).toBe('as')
   })
 })

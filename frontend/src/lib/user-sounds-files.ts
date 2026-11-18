@@ -16,7 +16,9 @@ export async function ensureSoundFiles(S, { store = mediaStore, fetch = fetchToS
       if (await store.has(e.m.hash)) continue
       await fetch(e.m.hash, { mime: e.m.mime, size: e.m.size })
       got.push(e.m.hash)
-    } catch { /* not now */ }
+    } catch {
+      /* not now */
+    }
   }
   return got
 }

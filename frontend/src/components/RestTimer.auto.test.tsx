@@ -15,12 +15,20 @@ vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.f
 
 let host, root, saved
 const spies = () => ({
-  pauseAuto: vi.fn(), resumeAuto: vi.fn(), restartHold: vi.fn(), stopAuto: vi.fn(), goNow: vi.fn(),
-  finishWorkEarly: vi.fn(), stopWork: vi.fn(), skipRest: vi.fn(),
+  pauseAuto: vi.fn(),
+  resumeAuto: vi.fn(),
+  restartHold: vi.fn(),
+  stopAuto: vi.fn(),
+  goNow: vi.fn(),
+  finishWorkEarly: vi.fn(),
+  stopWork: vi.fn(),
+  skipRest: vi.fn(),
 })
 const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
-const buttons = () => [...host.querySelectorAll('#timer button')].map(b => b.textContent.trim() || b.getAttribute('aria-label'))
-const press = label => act(() => [...host.querySelectorAll('#timer button')].find(b => b.textContent.trim() === label).click())
+const buttons = () =>
+  [...host.querySelectorAll('#timer button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label'))
+const press = (label) =>
+  act(() => [...host.querySelectorAll('#timer button')].find((b) => b.textContent.trim() === label).click())
 
 beforeEach(() => {
   saved = useUI.getState()
@@ -29,15 +37,15 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.render(null))
+  void act(() => root.render(null))
   useUI.setState(saved, true)
   host.remove()
 })
 
-const show = state => {
+const show = (state) => {
   const s = spies()
   useUI.setState({ timer: null, work: null, countIn: null, autoSay: '', ...s, ...state })
-  act(() => root.render(<RestTimer />))
+  void act(() => root.render(<RestTimer />))
   return s
 }
 
@@ -50,7 +58,10 @@ describe('the count-in', () => {
   })
   it('wires each button to its action', () => {
     const s = show({ countIn: { owner, left: 3, total: 3, endsAt: Date.now() + 3000 } })
-    press('Go now'); press('Pause'); press('Restart'); press('Stop auto')
+    void press('Go now')
+    void press('Pause')
+    void press('Restart')
+    void press('Stop auto')
     expect(s.goNow).toHaveBeenCalledOnce()
     expect(s.pauseAuto).toHaveBeenCalledOnce()
     expect(s.restartHold).toHaveBeenCalledOnce()
@@ -62,7 +73,7 @@ describe('the count-in', () => {
     const resume = [...host.querySelectorAll('#timer .autorow button')][0]
     expect(resume.textContent.trim()).toBe('Resume')
     expect(resume.getAttribute('aria-pressed')).toBe('true')
-    press('Resume')
+    void press('Resume')
     expect(s.resumeAuto).toHaveBeenCalledOnce()
   })
 })
@@ -71,7 +82,7 @@ describe('a hold that runs itself', () => {
   it('has Done and the chain’s row instead of Cancel', () => {
     const s = show({ work: { left: 20, total: 30, endsAt: Date.now() + 20_000, label: 'Plank', owner, auto: true } })
     expect(buttons()).toEqual(['Done', 'Pause', 'Restart', 'Stop auto'])
-    press('Done')
+    void press('Done')
     expect(s.finishWorkEarly).toHaveBeenCalledOnce()
   })
   it('reads Paused beside the name while held', () => {
@@ -89,9 +100,9 @@ describe('the rest before a hold that starts by itself', () => {
   it('names the hold and offers Stop auto under the rest’s own buttons, Skip still skipping', () => {
     const s = show({ timer: { left: 40, total: 60, endsAt: Date.now() + 40_000, autoNext: 'Plank' } })
     expect(host.querySelector('#timer .autorow .up').textContent).toBe('Up next: Plank, starts by itself')
-    press('Stop auto')
+    void press('Stop auto')
     expect(s.stopAuto).toHaveBeenCalledOnce()
-    act(() => host.querySelector('#timer .skip').click())
+    void act(() => host.querySelector('#timer .skip').click())
     expect(s.skipRest).toHaveBeenCalledOnce()
   })
   it('shows no such row for an ordinary rest', () => {
@@ -105,7 +116,13 @@ describe('for a screen reader', () => {
     show({ countIn: { owner, left: 1, total: 3, endsAt: Date.now() + 1000 }, autoSay: '1' })
     const region = host.querySelector('[aria-live="polite"]')
     expect(region.textContent).toBe('1')
-    act(() => useUI.setState({ countIn: null, work: { left: 30, total: 30, endsAt: Date.now() + 30_000, label: 'Plank', owner, auto: true }, autoSay: 'Go!' }))
+    act(() =>
+      useUI.setState({
+        countIn: null,
+        work: { left: 30, total: 30, endsAt: Date.now() + 30_000, label: 'Plank', owner, auto: true },
+        autoSay: 'Go!',
+      }),
+    )
     expect(host.querySelector('[aria-live="polite"]')).toBe(region)
     expect(region.textContent).toBe('Go!')
     act(() => useUI.setState({ work: null, autoSay: '' }))

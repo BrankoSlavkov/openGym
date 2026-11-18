@@ -17,21 +17,23 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, nav: vi.fn(), toast: vi.fn(), openSheet: vi.fn(), refresh: vi.fn() }
   state.storeSnapshot = () => ({
-    S: state.S, user: { id: 'u1' }, ready: true,
-    config: { coach: { enabled: true } }, coachLocal: null,
-    update: mut => mut(state.S),
+    S: state.S,
+    user: { id: 'u1' },
+    ready: true,
+    config: { coach: { enabled: true } },
+    update: (mut) => mut(state.S),
   })
   state.uiSnapshot = () => ({ toast: state.toast, openSheet: state.openSheet })
   return state
 })
 
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector(mocks.storeSnapshot())
+  const useStore = (selector) => selector(mocks.storeSnapshot())
   useStore.getState = mocks.storeSnapshot
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const useUI = selector => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
+  const useUI = (selector) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
   useUI.getState = mocks.uiSnapshot
   return { useUI }
 })
@@ -39,7 +41,16 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../lib/coach-api.ts', () => ({
   awaitedJob: () => null,
   settleAwaited: vi.fn(),
-  useCoachStatus: () => ({ pending: null, job: null, cap: null, loading: false, lastError: null, last: null, refresh: mocks.refresh, maxMessageLen: 2200 }),
+  useCoachStatus: () => ({
+    pending: null,
+    job: null,
+    cap: null,
+    loading: false,
+    lastError: null,
+    last: null,
+    refresh: mocks.refresh,
+    maxMessageLen: 2200,
+  }),
   resolvePending: vi.fn(() => Promise.resolve({})),
   refinePlan: vi.fn(() => Promise.resolve({})),
   requestReview: vi.fn(() => Promise.resolve({})),
@@ -51,13 +62,15 @@ vi.mock('../lib/coach-api.ts', () => ({
   jobErrorText: () => 'err',
   JOB_ERRORS: { busy: 'the app’s busy line' },
   ensureAiConsent: vi.fn(() => Promise.resolve(true)),
-  isDeclined: e => e?.code === 'declined',
+  isDeclined: (e) => e?.code === 'declined',
 }))
 vi.mock('../sheets.tsx', () => ({ startFlow: vi.fn(), confirmSheet: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(() => Promise.resolve({})), IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
+  api: vi.fn(() => Promise.resolve({})),
+  IS_APPLE: false,
+  IS_ANDROID: false,
+  BIO: 'biometrics',
 }))
-vi.mock('../coach.css', () => ({}))
 
 // Setting el.value directly does not notify React's value tracker, so the native prototype
 // setter has to be called first.
@@ -67,12 +80,29 @@ function type(el, value) {
 }
 
 const state = () => ({
-  unit: 'kg', lang: 'en', customEx: [], workouts: [], bodyweight: [], exWeights: {},
-  dayPlan: {}, routines: [{ id: 'r1', name: 'Full body', ex: [] }], week: {},
+  unit: 'kg',
+  lang: 'en',
+  customEx: [],
+  workouts: [],
+  bodyweight: [],
+  exWeights: {},
+  dayPlan: {},
+  routines: [{ id: 'r1', name: 'Full body', ex: [] }],
+  week: {},
   coach: {
     consent: { agreedAt: '2026-07-01T00:00:00Z', version: CONSENT_VERSION },
-    profile: { goal: 'muscle', experience: 'new', daysPerWeek: 3, sessionMin: 60, preferredDays: [1, 3, 5], equipment: [] },
-    log: [], snapshots: [], chat: [{ id: 'c1', role: 'user', kind: 'intake', at: 1 }], timings: []
+    profile: {
+      goal: 'muscle',
+      experience: 'new',
+      daysPerWeek: 3,
+      sessionMin: 60,
+      preferredDays: [1, 3, 5],
+      equipment: [],
+    },
+    log: [],
+    snapshots: [],
+    chat: [{ id: 'c1', role: 'user', kind: 'intake', at: 1 }],
+    timings: [],
   },
 })
 // What api.js throws for a refusal: the server's words as the message, its body on `data`.
@@ -87,16 +117,26 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => { root.unmount() })
+  act(() => {
+    root.unmount()
+  })
   host.remove()
 })
 
-const mount = () => act(() => { root.render(<CoachChat />) })
-const send = async text => {
-  act(() => { type(host.querySelector('.composer textarea'), text) })
-  await act(async () => { host.querySelector('.composer .send').dispatchEvent(new Event('click', { bubbles: true })); await Promise.resolve() })
+const mount = () =>
+  act(() => {
+    root.render(<CoachChat />)
+  })
+const send = async (text) => {
+  act(() => {
+    type(host.querySelector('.composer textarea'), text)
+  })
+  await act(async () => {
+    host.querySelector('.composer .send').dispatchEvent(new Event('click', { bubbles: true }))
+    await Promise.resolve()
+  })
 }
-const chip = re => [...host.querySelectorAll('button')].find(b => re.test(b.textContent || ''))
+const chip = (re) => [...host.querySelectorAll('button')].find((b) => re.test(b.textContent || ''))
 
 describe('a typed message', () => {
   it('is a question for the Coach, answered in words, not a review of the whole plan', async () => {
@@ -108,24 +148,27 @@ describe('a typed message', () => {
 })
 
 describe('a request the server refuses', () => {
-  it('from the composer, toasts the app\'s line for its class, not the server\'s English', async () => {
+  it("from the composer, toasts the app's line for its class, not the server's English", async () => {
     vi.mocked(askCoach).mockRejectedValueOnce(refusal('the Coach is already thinking about your training', 'busy'))
     mount()
     await send('x')
     expect(mocks.toast).toHaveBeenCalledWith('the app’s busy line')
   })
 
-  it('whose class has no line of its own keeps the server\'s words', async () => {
+  it("whose class has no line of its own keeps the server's words", async () => {
     vi.mocked(askCoach).mockRejectedValueOnce(refusal('this Coach account is shared; ask the owner', 'shared'))
     mount()
     await send('x')
     expect(mocks.toast).toHaveBeenCalledWith('this Coach account is shared; ask the owner')
   })
 
-  it('from a quick action, toasts the app\'s line for its class too', async () => {
+  it("from a quick action, toasts the app's line for its class too", async () => {
     vi.mocked(requestReview).mockRejectedValueOnce(refusal('the Coach is already thinking about your training', 'busy'))
     mount()
-    await act(async () => { chip(/Review my training/).dispatchEvent(new Event('click', { bubbles: true })); await Promise.resolve() })
+    await act(async () => {
+      chip(/Review my training/).dispatchEvent(new Event('click', { bubbles: true }))
+      await Promise.resolve()
+    })
     expect(mocks.toast).toHaveBeenCalledWith('the app’s busy line')
   })
 
@@ -138,7 +181,13 @@ describe('a request the server refuses', () => {
 
   it('"Not now" on the data-sharing question is an answer: no toast, no chat line, the text stays', async () => {
     const before = mocks.S.coach.chat.length
-    vi.mocked(askCoach).mockRejectedValueOnce(Object.assign(new Error('Okay, nothing was sent.'), { code: 'declined', quiet: true, data: { code: 'declined' } }))
+    vi.mocked(askCoach).mockRejectedValueOnce(
+      Object.assign(new Error('Okay, nothing was sent.'), {
+        code: 'declined',
+        quiet: true,
+        data: { code: 'declined' },
+      }),
+    )
     mount()
     await send('look at my squats')
     expect(mocks.toast).not.toHaveBeenCalled()

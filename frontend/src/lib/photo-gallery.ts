@@ -8,7 +8,9 @@ import { daysApart } from './photo-compare.ts'
  * { kind: 'ago', days } since the newest one. A photo dated after today (a clock that was off)
  * counts as today.
  */
-interface PhotoDate { d?: string }
+interface PhotoDate {
+  d?: string
+}
 export type PhotoNudge = { kind: 'today' | 'yesterday' } | { kind: 'ago'; days: number }
 
 export function photoNudge(photos: (PhotoDate | null)[] | null | undefined, today: string): PhotoNudge | null {

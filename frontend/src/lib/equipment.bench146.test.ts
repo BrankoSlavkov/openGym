@@ -1,11 +1,22 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
-import { accessoriesOf, exAvailable, activeProfile, benchKindOf, benchIn, withBench, profileEquipment, ACC_V, ALL_EQUIPMENT, ACCESSORIES } from './equipment.ts'
+import {
+  accessoriesOf,
+  exAvailable,
+  activeProfile,
+  benchKindOf,
+  benchIn,
+  withBench,
+  profileEquipment,
+  ACC_V,
+  ALL_EQUIPMENT,
+  ACCESSORIES,
+} from './equipment.ts'
 import { EXDB } from './exercises-data.ts'
 import { benchKind, benchAllows, benchNeedOf } from '../../../api/coach/core/library.ts'
 
 // Flat vs adjustable bench (1.4.5): incline and decline work needs a bench that tilts.
-const ex = n => EXDB.find(e => e.n === n)
+const ex = (n) => EXDB.find((e) => e.n === n)
 const incline = ex('dumbbell incline bench press')
 const flat = ex('dumbbell bench press')
 const declineSitUp = ex('decline sit-up')
@@ -22,13 +33,15 @@ describe('what an exercise needs', () => {
 
   it('an incline push-up, a wall push-up or a pushdown needs no bench at all (they did before)', () => {
     expect(accessoriesOf(inclinePushUp)).toEqual([])
-    for (const e of EXDB.filter(x => /incline|decline/.test(x.n) && /push[- ]?up|pushdown|plank|wall|box/.test(x.n) && !/\bbench\b/.test(x.n))) {
+    for (const e of EXDB.filter(
+      (x) => /incline|decline/.test(x.n) && /push[- ]?up|pushdown|plank|wall|box/.test(x.n) && !/\bbench\b/.test(x.n),
+    )) {
       expect(accessoriesOf(e)).not.toContain('adjustable bench')
     }
   })
 
   it('a machine with its own seat needs nothing', () => {
-    const lever = EXDB.find(e => e.eq === 'leverage machine' && /incline/.test(e.n))
+    const lever = EXDB.find((e) => e.eq === 'leverage machine' && /incline/.test(e.n))
     expect(accessoriesOf(lever)).toEqual([])
   })
 })
@@ -66,7 +79,7 @@ describe('the Bench switch without a profile', () => {
 })
 
 describe('a gym profile says it with its own ticks', () => {
-  const prof = equipment => ({ id: 'g', name: 'Home', equipment, accV: ACC_V })
+  const prof = (equipment) => ({ id: 'g', name: 'Home', equipment, accV: ACC_V })
   it('reads and writes the bench in its equipment list', () => {
     expect(benchIn(['dumbbell'])).toBe('none')
     expect(benchIn(['bench'])).toBe('flat')
@@ -83,7 +96,12 @@ describe('a gym profile says it with its own ticks', () => {
   })
 
   it('the filtering profile decides, over the switch', () => {
-    const S = { equipFilterOn: true, activeEquipId: 'g', equipProfiles: [prof(['dumbbell', 'bench'])], bench: 'adjustable' }
+    const S = {
+      equipFilterOn: true,
+      activeEquipId: 'g',
+      equipProfiles: [prof(['dumbbell', 'bench'])],
+      bench: 'adjustable',
+    }
     expect(benchKindOf(S)).toBe('flat')
     expect(exAvailable(S, incline)).toBe(false)
     expect(exAvailable(S, flat)).toBe(true)
@@ -94,12 +112,24 @@ describe('the Coach reads the same bench', () => {
   it('from the switch and from the filtering profile', () => {
     expect(benchKind({})).toBe('adjustable')
     expect(benchKind({ bench: 'flat' })).toBe('flat')
-    expect(benchKind({ equipFilterOn: true, activeEquipId: 'g', equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 3 }] })).toBe('flat')
-    expect(benchKind({ equipFilterOn: true, activeEquipId: 'g', equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 2 }] })).toBe('adjustable')
+    expect(
+      benchKind({
+        equipFilterOn: true,
+        activeEquipId: 'g',
+        equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 3 }],
+      }),
+    ).toBe('flat')
+    expect(
+      benchKind({
+        equipFilterOn: true,
+        activeEquipId: 'g',
+        equipProfiles: [{ id: 'g', equipment: ['bench'], accV: 2 }],
+      }),
+    ).toBe('adjustable')
   })
 
   it('agrees with the app on what needs a tilting bench', () => {
-    for (const e of EXDB.filter(x => /incline|decline|bench/.test(x.n))) {
+    for (const e of EXDB.filter((x) => /incline|decline|bench/.test(x.n))) {
       const app = accessoriesOf(e)
       const coach = benchNeedOf(e.id)
       if (coach === null && !app.includes('bench')) continue

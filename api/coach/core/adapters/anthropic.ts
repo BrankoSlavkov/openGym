@@ -37,8 +37,8 @@ export const anthropicSpec: HttpSpec = {
   headers: key => ({
     'x-api-key': key ?? '',
     'anthropic-version': ANTHROPIC_VERSION,
-    // Required for a call made from a browser context. Harmless from a server, and the phone's
-    // native HTTP path does not need it either — it is here so a plain-browser dev run works.
+    // Required for a call made from a browser context. Harmless from a server; it is here so a
+    // plain-browser dev run works.
     'anthropic-dangerous-direct-browser-access': 'true'
   }),
   // The rules block is marked cacheable: identical for every job of a task, so subsequent

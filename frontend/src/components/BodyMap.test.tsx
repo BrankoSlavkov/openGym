@@ -25,7 +25,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   container.remove()
 })
 
@@ -52,12 +52,12 @@ describe('BodyMap interaction semantics', () => {
     expect(path.getAttribute('aria-pressed')).toBe('true')
   })
 
-  it.each(['Enter', ' '])('activates a muscle once with %s', async key => {
+  it.each(['Enter', ' '])('activates a muscle once with %s', async (key) => {
     const onMuscle = vi.fn()
     const path = await renderMap({ onMuscle })
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
 
-    act(() => path.dispatchEvent(event))
+    void act(() => path.dispatchEvent(event))
 
     expect(onMuscle).toHaveBeenCalledTimes(1)
     expect(onMuscle).toHaveBeenCalledWith('chest')
@@ -70,20 +70,20 @@ describe('BodyMap interaction semantics', () => {
     const onMuscle = vi.fn()
     await renderMap({ onMuscle })
     const buttons = [...container.querySelectorAll('[role="button"]')]
-    const names = buttons.map(b => b.getAttribute('aria-label'))
+    const names = buttons.map((b) => b.getAttribute('aria-label'))
     expect(names.length).toBeGreaterThan(10)
     expect(new Set(names).size).toBe(names.length)
     const shapes = [...container.querySelectorAll('.bm-m')]
     expect(shapes.length).toBeGreaterThan(buttons.length)
-    const extra = shapes.find(p => !p.hasAttribute('role'))
+    const extra = shapes.find((p) => !p.hasAttribute('role'))
     expect(extra.getAttribute('aria-hidden')).toBe('true')
     expect(extra.hasAttribute('tabindex')).toBe(false)
-    act(() => extra.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    void act(() => extra.dispatchEvent(new MouseEvent('click', { bubbles: true })))
     expect(onMuscle).toHaveBeenCalledTimes(1)
   })
 
   it('labels the existing legend direction for assistive technology', () => {
-    act(() => root.render(<BodyMapLegend />))
+    void act(() => root.render(<BodyMapLegend />))
     expect(container.querySelector('.hm-legend').getAttribute('aria-label')).toBe('Less More')
   })
 })

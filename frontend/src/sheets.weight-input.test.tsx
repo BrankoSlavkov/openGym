@@ -30,7 +30,8 @@ function renderBw() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   const input = host.querySelector('.bw-read input')
   const slider = host.querySelector('.sld')
-  const button = label => [...host.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || b.textContent.trim()) === label)
+  const button = (label) =>
+    [...host.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || b.textContent.trim()) === label)
   return { host, input, slider, button }
 }
 
@@ -38,12 +39,14 @@ describe('weight read-out is a typable field', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', bodyweight: [], targetW: null } }))
+    useStore.setState((s) => ({ S: { ...s.S, unit: 'kg', bodyweight: [], targetW: null } }))
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
-    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+    act(() => {
+      mounted.splice(0).forEach((root) => root.unmount())
+    })
   })
 
   it('shows the current weight in a decimal field with the unit beside it', () => {
@@ -114,7 +117,7 @@ describe('weight read-out is a typable field', () => {
     mounted.push(root)
     act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     act(() => type(host.querySelector('.bw-read input'), '9999'))
-    act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save goal').click())
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save goal').click())
     expect(useStore.getState().S.targetW ?? null).toBe(null)
     expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
   })

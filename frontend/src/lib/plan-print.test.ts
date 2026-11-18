@@ -6,22 +6,29 @@ import { PLACEHOLDER_PICTURE, MEDIA_CREDIT } from './print-pictures.ts'
 import { EXIDX, registerCustom } from './exercises.ts'
 import { printDocument } from './print-doc.ts'
 
-vi.mock('./print-doc.ts', async orig => ({ ...await orig(), printDocument: vi.fn(() => Promise.resolve()) }))
-import { CASED_NAME_LANGS, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.ts'
+vi.mock('./print-doc.ts', async (orig) => ({ ...(await orig()), printDocument: vi.fn(() => Promise.resolve()) }))
 
 const S = {
   unit: 'kg',
   week: { 1: ['push'], 3: ['pull'] },
   routines: [
-    { id: 'push', name: 'Push day', ex: [
-      { id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80, note: 'pause on the chest' },
-      { id: '0289', sets: 3, mode: 'reps', reps: 10, weight: 24, sg: 'g' },
-      { id: '0662', sets: 3, mode: 'reps', reps: 12, weight: 0, sg: 'g' },
-    ] },
+    {
+      id: 'push',
+      name: 'Push day',
+      ex: [
+        { id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80, note: 'pause on the chest' },
+        { id: '0289', sets: 3, mode: 'reps', reps: 10, weight: 24, sg: 'g' },
+        { id: '0662', sets: 3, mode: 'reps', reps: 12, weight: 0, sg: 'g' },
+      ],
+    },
     { id: 'pull', name: 'Pull day', ex: [{ id: '0027', sets: 4, mode: 'reps', reps: 8, weight: 60 }] },
   ],
 }
-const text = html => html.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+const text = (html) =>
+  html
+    .replace(/<style>[\s\S]*?<\/style>/, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
 
 describe('planPrintHTML', () => {
   it('prints the week and every routine by default', () => {
@@ -52,7 +59,7 @@ describe('planPrintHTML', () => {
     // The superset is printed as one, as in the weekly printout.
     expect(html.match(/class="ss"/g)).toHaveLength(1)
     // The name is the page heading; the routine's block does not repeat it.
-    expect(html.match(/Push day/g)).toHaveLength(2)   // <title> and <h1>
+    expect(html.match(/Push day/g)).toHaveLength(2) // <title> and <h1>
   })
 
   it('prints nothing it does not have for a routine that is gone', () => {
@@ -62,53 +69,74 @@ describe('planPrintHTML', () => {
   })
 })
 
-// The printout title-cases a name with the same class the screen uses (exerciseNameClass): the
-// lower-case packs get it back, German keeps its own casing.
-describe('planPrintHTML exercise-name casing per language', () => {
-  const packs = import.meta.glob('../exercise-names/*.ts', { eager: true, import: 'default' })
-  const nameClass = html => html.match(/<div class="ex-n ([^"]*)">/)?.[1].trim()
-  afterEach(() => _setLangState('en', {}, null, null))
-
-  for (const lang of EXERCISE_NAME_LANGS.filter(lang => !["cs","de"].includes(lang))) {
-    it(`${lang}: ${CASED_NAME_LANGS.includes(lang) ? 'no title-casing on the translated name' : 'the translated name is title-cased'}`, () => {
-      _setLangState(lang, {}, null, packs[`../exercise-names/${lang}.ts`])
-      const html = planPrintHTML(S, 'Ana', { routineId: 'pull' })
-      expect(nameClass(html)).toBe(CASED_NAME_LANGS.includes(lang) ? '' : 'capitalize')
-      expect(html).toContain('.ex-n.capitalize { text-transform: capitalize; }')
-    })
-  }
-})
-
 // QA 1.3.9: the printout read "3 × 12" for an 8–12 range, left the drop-set out, and glued an
 // untranslated body part onto the name ("…Curlupper Legs").
 describe('planPrintHTML prints the exercise as it is prescribed', () => {
   const S2 = {
-    unit: 'kg', week: {},
-    routines: [{ id: 'r', name: 'Legs', ex: [
-      { id: '0025', sets: 3, mode: 'reps', reps: 12, repsMin: 8, weight: 60, intensifier: { type: 'dropset', count: 2, pct: 20 } },
-      { id: '0027', sets: 1, mode: 'reps', reps: 8, weight: 40, intensifier: { type: 'restpause', totalReps: 20, restSec: 15 } },
-    ] }],
+    unit: 'kg',
+    week: {},
+    routines: [
+      {
+        id: 'r',
+        name: 'Legs',
+        ex: [
+          {
+            id: '0025',
+            sets: 3,
+            mode: 'reps',
+            reps: 12,
+            repsMin: 8,
+            weight: 60,
+            intensifier: { type: 'dropset', count: 2, pct: 20 },
+          },
+          {
+            id: '0027',
+            sets: 1,
+            mode: 'reps',
+            reps: 8,
+            weight: 40,
+            intensifier: { type: 'restpause', totalReps: 20, restSec: 15 },
+          },
+        ],
+      },
+    ],
   }
-  afterEach(() => _setLangState('en', {}, null, null))
-
   it('keeps the rep range and names the intensifier', () => {
     const body = text(planPrintHTML(S2, '', { routineId: 'r' }))
     expect(body).toContain('3 × 8–12 · 60 kg · Drop-set 2× −20%')
     expect(body).toContain('1 × 8 · 40 kg · Rest-pause 20 reps')
   })
-
 })
 
 // The redesign (v1.4.3): what keeps a printout readable across pages.
 describe('planPrintHTML page breaks', () => {
-  const many = { unit: 'kg', week: { 1: ['r'] }, routines: [{ id: 'r', name: 'Long day', ex: Array.from({ length: 6 }, (_, i) => ({ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 60 + i, ...(i === 2 || i === 3 ? { sg: 's' } : {}) })) }] }
+  const many = {
+    unit: 'kg',
+    week: { 1: ['r'] },
+    routines: [
+      {
+        id: 'r',
+        name: 'Long day',
+        ex: Array.from({ length: 6 }, (_, i) => ({
+          id: '0025',
+          sets: 3,
+          mode: 'reps',
+          reps: 5,
+          weight: 60 + i,
+          ...(i === 2 || i === 3 ? { sg: 's' } : {}),
+        })),
+      },
+    ],
+  }
 
   it('keeps every exercise and superset in a block of its own, and the routine heading with the first one', () => {
     const html = planPrintHTML(many, '')
     // 6 exercises, two of them a superset: 5 blocks, plus the week table.
     expect(html.match(/<div class="keep">/g)).toHaveLength(6)
     // The routine heading is inside the first exercise block, never on its own.
-    expect(html).toMatch(/<div class="keep"><h3 class="sec-h">Routines<\/h3><div class="r-head"><h2>Long day<\/h2>[^]*?<div class="ex">/)
+    expect(html).toMatch(
+      /<div class="keep"><h3 class="sec-h">Routines<\/h3><div class="r-head"><h2>Long day<\/h2>[^]*?<div class="ex">/,
+    )
     // The whole routine is not one unbreakable block any more (it left pages blank).
     expect(html).not.toMatch(/\.routine \{[^}]*break-inside: avoid/)
   })
@@ -119,24 +147,30 @@ describe('planPrintHTML page breaks', () => {
     expect(html.match(/<div class="ticks">(<i><\/i>){3}<\/div>/g)).toHaveLength(6)
     expect(planPrintHTML(many, '')).not.toContain('class="ticks"')
   })
-
 })
 
 // #817: the plan as a grid of cells with a picture each, like a paper plan from the gym.
 describe('planPrintHTML with pictures', () => {
   const P = PLACEHOLDER_PICTURE
   const S3 = {
-    unit: 'kg', week: { 1: ['r'] },
-    routines: [{ id: 'r', name: 'Mixed', ex: [
-      { id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80, restSec: 90, note: 'pause on the chest' },
-      { id: '0289', sets: 3, mode: 'reps', reps: 10, weight: 24, sg: 'g' },
-      { id: '0662', sets: 3, mode: 'reps', reps: 12, weight: 0, sg: 'g' },
-      { id: '0027', sets: 4, mode: 'reps', reps: 8, weight: 60, side: true },
-      { id: '0027', sets: 1, mode: 'reps', reps: 8, weight: 60 },
-    ] }],
+    unit: 'kg',
+    week: { 1: ['r'] },
+    routines: [
+      {
+        id: 'r',
+        name: 'Mixed',
+        ex: [
+          { id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80, restSec: 90, note: 'pause on the chest' },
+          { id: '0289', sets: 3, mode: 'reps', reps: 10, weight: 24, sg: 'g' },
+          { id: '0662', sets: 3, mode: 'reps', reps: 12, weight: 0, sg: 'g' },
+          { id: '0027', sets: 4, mode: 'reps', reps: 8, weight: 60, side: true },
+          { id: '0027', sets: 1, mode: 'reps', reps: 8, weight: 60 },
+        ],
+      },
+    ],
   }
-  const cardioId = Object.keys(EXIDX).find(k => EXIDX[k].bp === 'cardio')
-  const cells = html => html.match(/<div class="gc">/g) || []
+  const cardioId = Object.keys(EXIDX).find((k) => EXIDX[k].bp === 'cardio')
+  const cells = (html) => html.match(/<div class="gc">/g) || []
 
   it('without pictures is the plain list, with no credit line', () => {
     for (const pictures of [undefined, null, {}, { '0025': 'exercise-media/still/x.webp' }]) {
@@ -156,7 +190,9 @@ describe('planPrintHTML with pictures', () => {
     // A row of one (the first exercise; the superset closes it), the superset, then the last two.
     expect(html.match(/<div class="g-row">/g)).toHaveLength(3)
     expect(html).toContain('<div class="gc gc-empty"></div>')
-    expect(html).toMatch(/<div class="keep"><h3 class="sec-h">Routines<\/h3><div class="r-head"><h2>Mixed<\/h2>[^]*?<div class="g-row"><div class="gc">/)
+    expect(html).toMatch(
+      /<div class="keep"><h3 class="sec-h">Routines<\/h3><div class="r-head"><h2>Mixed<\/h2>[^]*?<div class="g-row"><div class="gc">/,
+    )
     const ss = html.match(/<div class="keep"><div class="ss"><div class="ss-tag">Superset<\/div>([^]*?)<\/section>/)[1]
     expect(cells(ss.split('<div class="keep">')[0])).toHaveLength(2)
     expect(html).toContain('.g-row { display: table;')
@@ -180,7 +216,11 @@ describe('planPrintHTML with pictures', () => {
   })
 
   it('a cardio entry still reads as time and speed', () => {
-    const S4 = { unit: 'kg', week: {}, routines: [{ id: 'c', name: 'Run', ex: [{ id: cardioId, sets: 1, mode: 'cardio', min: 25, speed: 10 }] }] }
+    const S4 = {
+      unit: 'kg',
+      week: {},
+      routines: [{ id: 'c', name: 'Run', ex: [{ id: cardioId, sets: 1, mode: 'cardio', min: 25, speed: 10 }] }],
+    }
     const body = text(planPrintHTML(S4, '', { routineId: 'c', pictures: { [cardioId]: P } }))
     expect(body).toContain('25 min @ 10 km/h')
     expect(body).not.toContain('Rest ')
@@ -194,26 +234,30 @@ describe('planPrintHTML with pictures', () => {
     expect(planPrintHTML(S3, '', { pictures: { '0001': P } })).not.toContain('Makatserchyk')
   })
 
-  it('a custom exercise\'s own photo prints without the catalogue credit', () => {
+  it("a custom exercise's own photo prints without the catalogue credit", () => {
     registerCustom([{ id: 'c_mine', n: 'my move', custom: true, bp: 'chest' }])
     try {
-      const S5 = { unit: 'kg', week: {}, routines: [{ id: 'm', name: 'Mine', ex: [{ id: 'c_mine', sets: 3, reps: 8 }, { id: '0025', sets: 3, reps: 5 }] }] }
+      const S5 = {
+        unit: 'kg',
+        week: {},
+        routines: [
+          {
+            id: 'm',
+            name: 'Mine',
+            ex: [
+              { id: 'c_mine', sets: 3, reps: 8 },
+              { id: '0025', sets: 3, reps: 5 },
+            ],
+          },
+        ],
+      }
       const html = planPrintHTML(S5, '', { routineId: 'm', pictures: { c_mine: 'data:image/jpeg;base64,AAAA' } })
       expect(html).toContain('<img src="data:image/jpeg;base64,AAAA"')
       expect(html).not.toContain('Makatserchyk')
       expect(planPrintHTML(S5, '', { routineId: 'm', pictures: { c_mine: P, '0025': P } })).toContain('Makatserchyk')
-    } finally { registerCustom([]) }
-  })
-
-  it('reads right to left in Arabic, and never inverts a picture on paper', () => {
-    _setLangState('ar', {}, null, null)
-    try {
-      const html = planPrintHTML(S3, '', { pictures: { '0025': P } })
-      expect(html).toContain('dir="rtl"')
-      expect(html).toContain('padding-inline-start')
-      expect(html).toContain('filter: none !important')
-      expect(html).toContain('color-scheme: light')
-    } finally { _setLangState('en', {}, null, null) }
+    } finally {
+      registerCustom([])
+    }
   })
 
   it('carries probe marks on every row for the layout check', () => {
@@ -244,7 +288,12 @@ describe('printPlan', () => {
 
   it('prints without pictures when loading them fails, and nothing when the sheet went away', async () => {
     printDocument.mockClear()
-    await printPlan(S, '', { withPictures: true, loadPictures: async () => { throw new Error('x') } })
+    await printPlan(S, '', {
+      withPictures: true,
+      loadPictures: async () => {
+        throw new Error('x')
+      },
+    })
     expect(printDocument).toHaveBeenCalledOnce()
     expect(printDocument.mock.calls[0][0]).toContain('<div class="ex">')
     await printPlan(S, '', { beforePrint: () => false })

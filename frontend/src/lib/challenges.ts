@@ -37,28 +37,37 @@ import { LB_KG } from './units.ts'
 import { isOn } from './modules.ts'
 
 export const PICKS = 3
-export const LOOKBACK = 3
+const LOOKBACK = 3
 export const MONTHS_KEPT = 24
 // A week counts for the "every week" challenge when at least this many of its days are in the month.
-export const WEEK_DAYS_IN = 4
+const WEEK_DAYS_IN = 4
 // Weeks in a month, on average: 365.25 / 12 / 7.
 const WEEKS_PER_MONTH = 4.348
 
-const pad = n => String(n).padStart(2, '0')
+const pad = (n) => String(n).padStart(2, '0')
 const ID = /^[a-z][a-z0-9-]{0,31}$/
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
-export const isMonthKey = k => typeof k === 'string' && MONTH.test(k)
+const isMonthKey = (k) => typeof k === 'string' && MONTH.test(k)
 /** 'YYYY-MM' of a local date. */
 export const monthKeyOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
-const monthIndex = key => { const [y, m] = key.split('-').map(Number); return y * 12 + (m - 1) }
+const monthIndex = (key) => {
+  const [y, m] = key.split('-').map(Number)
+  return y * 12 + (m - 1)
+}
 /** The month `n` months after `key` (before, for a negative n). */
-export const shiftMonth = (key, n) => { const i = monthIndex(key) + n; return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}` }
-const daysIn = key => { const [y, m] = key.split('-').map(Number); return new Date(y, m, 0).getDate() }
+export const shiftMonth = (key, n) => {
+  const i = monthIndex(key) + n
+  return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`
+}
+const daysIn = (key) => {
+  const [y, m] = key.split('-').map(Number)
+  return new Date(y, m, 0).getDate()
+}
 
 /* ---------- muscle groups ---------- */
 
 // "Every muscle group at least once": six groups a person would name, from the map's muscles.
-export const GROUPS = {
+const GROUPS = {
   chest: ['chest', 'serratus'],
   back: ['lats', 'upper-back', 'trapezius', 'lower-back'],
   shoulders: ['front-delts', 'side-delts', 'rear-delts'],
@@ -67,29 +76,39 @@ export const GROUPS = {
   core: ['abs', 'obliques'],
 }
 export const GROUP_IDS = Object.keys(GROUPS)
-const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ms]) => ms.map(m => [m, g])))
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ms]) => ms.map((m) => [m, g])))
 // A group counts as trained from one done work set whose main muscle is in it (lib/muscles.js:
 // weight 1, a helper weighs less): squats train legs, not core, however many sets of them.
-const mainGroupsOf = e => {
+const mainGroupsOf = (e) => {
   const historical = e?.exercise || e?.ex
-  const source = historical?.muscleWeights ? historical : (EXIDX[e?.id] || historical || e)
+  const source = historical?.muscleWeights ? historical : EXIDX[e?.id] || historical || e
   let m = {}
-  try { m = musclesOf(source) || {} } catch { m = {} }
-  return Object.entries(m).filter(([, w]) => w >= 1).map(([k]) => GROUP_OF[k]).filter(Boolean)
+  try {
+    m = musclesOf(source) || {}
+  } catch {
+    m = {}
+  }
+  return Object.entries(m)
+    .filter(([, w]) => w >= 1)
+    .map(([k]) => GROUP_OF[k])
+    .filter(Boolean)
 }
 
 /* ---------- reading a month back ---------- */
 
-const nameOf = e => {
+const nameOf = (e) => {
   const ex = EXIDX[e?.id]
   return String(ex?.n || e?.exercise?.n || e?.ex?.n || e?.name || '').toLowerCase()
 }
 // The name saved with the entry (a custom exercise, or one since removed), for showing it back.
-const savedName = e => { const n = e?.exercise?.n || e?.ex?.n || e?.name; return typeof n === 'string' && n ? n : null }
+const savedName = (e) => {
+  const n = e?.exercise?.n || e?.ex?.n || e?.name
+  return typeof n === 'string' && n ? n : null
+}
 const PULLUP = /\b(pull|chin)[\s-]?ups?\b/
 const PUSHUP = /\bpush[\s-]?ups?\b/
-const workRows = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
-const repsOf = e => workRows(e).reduce((n, s) => n + completedRepsOf(s), 0)
+const workRows = (e) => (Array.isArray(e?.sets) ? e.sets : []).filter((s) => s && !isWarmupRow(s))
+const repsOf = (e) => workRows(e).reduce((n, s) => n + completedRepsOf(s), 0)
 // Cardio minutes of one entry: a cardio row's `min`, or a timed row's `sec` on a cardio exercise.
 export function cardioMinOf(e) {
   const cardio = isCardio(e?.id)
@@ -101,7 +120,7 @@ export function cardioMinOf(e) {
   }
   return m
 }
-const exKey = id => (typeof id === 'string' ? canonicalExId(id) : null)
+const exKey = (id) => (typeof id === 'string' ? canonicalExId(id) : null)
 
 // The weeks that count for a month: the profile's weeks with at least WEEK_DAYS_IN days inside it.
 export function weeksOfMonth(key, ws = 1) {
@@ -125,14 +144,22 @@ function monthFacts(S, key, ws, months, firstSeen) {
   const trainedWeeks = new Set()
   const exDone = new Map()
   const groups = new Set()
-  let volume = 0, prs = 0, pullups = 0, pushups = 0, cardio = 0
+  let volume = 0,
+    prs = 0,
+    pullups = 0,
+    pushups = 0,
+    cardio = 0
   for (const w of list) {
     const day = workoutDay(w)
     trainedWeeks.add(weekKey(day, ws))
     let v = 0
-    try { v = sessionVolume(w, S) } catch { v = 0 }
+    try {
+      v = sessionVolume(w, S)
+    } catch {
+      v = 0
+    }
     volume += v
-    prs += new Set(Array.isArray(w.prs) ? w.prs.filter(id => typeof id === 'string') : []).size
+    prs += new Set(Array.isArray(w.prs) ? w.prs.filter((id) => typeof id === 'string') : []).size
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
       if (!e) continue
       const name = nameOf(e)
@@ -140,22 +167,29 @@ function monthFacts(S, key, ws, months, firstSeen) {
       else if (PUSHUP.test(name)) pushups += repsOf(e)
       cardio += cardioMinOf(e)
       const k = exKey(e.id)
-      if (!workRows(e).some(s => doneUnits(s) > 0)) continue
+      if (!workRows(e).some((s) => doneUnits(s) > 0)) continue
       if (k && !exDone.has(k)) exDone.set(k, savedName(e))
       for (const g of mainGroupsOf(e)) groups.add(g)
     }
   }
-  const from = key + '-01', to = key + '-' + pad(daysIn(key))
+  const from = key + '-01',
+    to = key + '-' + pad(daysIn(key))
   // The new ones themselves, in the order they were first done: the challenge's list (newExList).
   const newExList = []
-  for (const [k, name] of exDone) { const f = firstSeen.get(k); if (f && f >= from && f <= to) newExList.push({ id: k, d: f, name }) }
+  for (const [k, name] of exDone) {
+    const f = firstSeen.get(k)
+    if (f && f >= from && f <= to) newExList.push({ id: k, d: f, name })
+  }
   newExList.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
-  const weighDays = new Set((Array.isArray(S?.bodyweight) ? S.bodyweight : [])
-    .filter(b => b && typeof b.d === 'string' && b.d.startsWith(key + '-') && Number(b.w) > 0).map(b => b.d)).size
+  const weighDays = new Set(
+    (Array.isArray(S?.bodyweight) ? S.bodyweight : [])
+      .filter((b) => b && typeof b.d === 'string' && b.d.startsWith(key + '-') && Number(b.w) > 0)
+      .map((b) => b.d),
+  ).size
   return {
     workouts: list.length,
     weeks: weeks.length,
-    weeksTrained: weeks.filter(k => trainedWeeks.has(k)).length,
+    weeksTrained: weeks.filter((k) => trainedWeeks.has(k)).length,
     volumeKg: lb ? volume * LB_KG : volume,
     prs,
     pullups,
@@ -179,10 +213,13 @@ export function factsFor(S, keys) {
     const day = workoutDay(w)
     if (!day) continue
     const key = day.slice(0, 7)
-    if (want.has(key)) { if (!months.has(key)) months.set(key, []); months.get(key).push(w) }
+    if (want.has(key)) {
+      if (!months.has(key)) months.set(key, [])
+      months.get(key).push(w)
+    }
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
       const k = exKey(e?.id)
-      if (!k || !workRows(e).some(s => doneUnits(s) > 0)) continue
+      if (!k || !workRows(e).some((s) => doneUnits(s) > 0)) continue
       const f = firstSeen.get(k)
       if (!f || day < f) firstSeen.set(k, day)
     }
@@ -211,23 +248,36 @@ export function levelOf(S, key) {
     const k = shiftMonth(key, -i)
     if (firstMonth && k >= firstMonth) keys.push(k)
   }
-  const base = { fresh: !keys.length, months: keys.length, workouts: 0, perWeek: 0, weekRate: 0, volumeKg: 0, prs: 0, pullups: 0, pushups: 0, cardioMin: 0, weighDays: 0, groups: 0 }
+  const base = {
+    fresh: !keys.length,
+    months: keys.length,
+    workouts: 0,
+    perWeek: 0,
+    weekRate: 0,
+    volumeKg: 0,
+    prs: 0,
+    pullups: 0,
+    pushups: 0,
+    cardioMin: 0,
+    weighDays: 0,
+    groups: 0,
+  }
   if (!keys.length) return base
   const facts = factsFor(S, keys)
-  const avg = f => keys.reduce((n, k) => n + f(facts[k]), 0) / keys.length
-  const workouts = avg(f => f.workouts)
+  const avg = (f) => keys.reduce((n, k) => n + f(facts[k]), 0) / keys.length
+  const workouts = avg((f) => f.workouts)
   return {
     ...base,
     workouts,
     perWeek: workouts / WEEKS_PER_MONTH,
-    weekRate: avg(f => (f.weeks ? f.weeksTrained / f.weeks : 0)),
-    volumeKg: avg(f => f.volumeKg),
-    prs: avg(f => f.prs),
-    pullups: avg(f => f.pullups),
-    pushups: avg(f => f.pushups),
-    cardioMin: avg(f => f.cardioMin),
-    weighDays: avg(f => f.weighDays),
-    groups: avg(f => f.groups),
+    weekRate: avg((f) => (f.weeks ? f.weeksTrained / f.weeks : 0)),
+    volumeKg: avg((f) => f.volumeKg),
+    prs: avg((f) => f.prs),
+    pullups: avg((f) => f.pullups),
+    pushups: avg((f) => f.pushups),
+    cardioMin: avg((f) => f.cardioMin),
+    weighDays: avg((f) => f.weighDays),
+    groups: avg((f) => f.groups),
   }
 }
 
@@ -235,7 +285,7 @@ export function levelOf(S, key) {
  * The target for something done `usual` times a month: FACTOR more, at least `bump` more, rounded
  * up to `step`, kept between `min` and `max`. With nothing usual yet it is `min`.
  */
-export const FACTOR = 1.15
+const FACTOR = 1.15
 export function stretch(usual, { min, max, step = 1, bump = step, factor = FACTOR }) {
   const u = Number(usual) > 0 ? Number(usual) : 0
   const raw = u > 0 ? Math.max(u * factor, u + bump) : min
@@ -263,35 +313,95 @@ function volumeTarget(L, unit) {
  * the month's facts are. Add one here and it takes part in the rotation.
  */
 export const CHALLENGES = [
-  { id: 'workouts', kind: 'habit', icon: 'dumbbell', fits: () => true,
-    target: L => ({ n: stretch(L.workouts, { min: 4, max: 28 }) }), have: F => F.workouts },
+  {
+    id: 'workouts',
+    kind: 'habit',
+    icon: 'dumbbell',
+    fits: () => true,
+    target: (L) => ({ n: stretch(L.workouts, { min: 4, max: 28 }) }),
+    have: (F) => F.workouts,
+  },
   // Someone who already trains every single week gets nothing out of this one.
-  { id: 'weeks', kind: 'habit', icon: 'calendar', fits: L => L.fresh || L.weekRate < 0.99,
-    target: (L, c) => ({ n: c.weeks }), have: F => F.weeksTrained },
-  { id: 'volume', kind: 'effort', icon: 'plate', fits: L => L.volumeKg > 0,
-    target: (L, c) => volumeTarget(L, c.unit), have: (F, p) => (p.u === 'lb' ? F.volumeKg / LB_KG : F.volumeKg) },
-  { id: 'prs', kind: 'effort', icon: 'trophy', fits: L => L.prs > 0,
-    target: L => ({ n: stretch(L.prs, { min: 2, max: 12 }) }), have: F => F.prs },
-  { id: 'pullups', kind: 'effort', icon: 'pullup', fits: L => L.pullups > 0,
-    target: L => ({ n: stretch(L.pullups, { min: 20, max: 3000, step: 10 }) }), have: F => F.pullups },
-  { id: 'pushups', kind: 'effort', icon: 'arm', fits: L => L.pushups > 0,
-    target: L => ({ n: stretch(L.pushups, { min: 30, max: 5000, step: 10 }) }), have: F => F.pushups },
-  { id: 'cardio', kind: 'effort', icon: 'figureRun', fits: L => L.cardioMin > 0,
-    target: L => ({ n: stretch(L.cardioMin, { min: 30, max: 3000, step: 15 }) }), have: F => Math.floor(F.cardioMin) },
-  { id: 'newex', kind: 'explore', icon: 'sparkles', fits: () => true,
-    target: L => ({ n: L.fresh ? 3 : L.perWeek < 2 ? 2 : L.perWeek < 4 ? 3 : 4 }), have: F => F.newEx,
+  {
+    id: 'weeks',
+    kind: 'habit',
+    icon: 'calendar',
+    fits: (L) => L.fresh || L.weekRate < 0.99,
+    target: (L, c) => ({ n: c.weeks }),
+    have: (F) => F.weeksTrained,
+  },
+  {
+    id: 'volume',
+    kind: 'effort',
+    icon: 'plate',
+    fits: (L) => L.volumeKg > 0,
+    target: (L, c) => volumeTarget(L, c.unit),
+    have: (F, p) => (p.u === 'lb' ? F.volumeKg / LB_KG : F.volumeKg),
+  },
+  {
+    id: 'prs',
+    kind: 'effort',
+    icon: 'trophy',
+    fits: (L) => L.prs > 0,
+    target: (L) => ({ n: stretch(L.prs, { min: 2, max: 12 }) }),
+    have: (F) => F.prs,
+  },
+  {
+    id: 'pullups',
+    kind: 'effort',
+    icon: 'pullup',
+    fits: (L) => L.pullups > 0,
+    target: (L) => ({ n: stretch(L.pullups, { min: 20, max: 3000, step: 10 }) }),
+    have: (F) => F.pullups,
+  },
+  {
+    id: 'pushups',
+    kind: 'effort',
+    icon: 'arm',
+    fits: (L) => L.pushups > 0,
+    target: (L) => ({ n: stretch(L.pushups, { min: 30, max: 5000, step: 10 }) }),
+    have: (F) => F.pushups,
+  },
+  {
+    id: 'cardio',
+    kind: 'effort',
+    icon: 'figureRun',
+    fits: (L) => L.cardioMin > 0,
+    target: (L) => ({ n: stretch(L.cardioMin, { min: 30, max: 3000, step: 15 }) }),
+    have: (F) => Math.floor(F.cardioMin),
+  },
+  {
+    id: 'newex',
+    kind: 'explore',
+    icon: 'sparkles',
+    fits: () => true,
+    target: (L) => ({ n: L.fresh ? 3 : L.perWeek < 2 ? 2 : L.perWeek < 4 ? 3 : 4 }),
+    have: (F) => F.newEx,
     // What counted, to open from the card: [{ id, d, name }], first done first.
-    items: F => F.newExList },
-  { id: 'muscles', kind: 'explore', icon: 'figureStrength', fits: L => L.fresh || L.groups < GROUP_IDS.length - 0.01,
-    target: () => ({ n: GROUP_IDS.length }), have: F => F.groups },
+    items: (F) => F.newExList,
+  },
+  {
+    id: 'muscles',
+    kind: 'explore',
+    icon: 'figureStrength',
+    fits: (L) => L.fresh || L.groups < GROUP_IDS.length - 0.01,
+    target: () => ({ n: GROUP_IDS.length }),
+    have: (F) => F.groups,
+  },
   // Daily weighers have nothing to stretch here.
-  { id: 'weighins', kind: 'explore', icon: 'scale', fits: L => L.weighDays > 0 && L.weighDays < 24,
-    target: L => ({ n: stretch(L.weighDays, { min: 4, max: 25, bump: 2 }) }), have: F => F.weighDays },
+  {
+    id: 'weighins',
+    kind: 'explore',
+    icon: 'scale',
+    fits: (L) => L.weighDays > 0 && L.weighDays < 24,
+    target: (L) => ({ n: stretch(L.weighDays, { min: 4, max: 25, bump: 2 }) }),
+    have: (F) => F.weighDays,
+  },
 ]
-export const CHALLENGE_IDS = CHALLENGES.map(c => c.id)
-const BY_ID = Object.fromEntries(CHALLENGES.map(c => [c.id, c]))
-export const challengeOf = id => BY_ID[id] || null
-export const KINDS = ['habit', 'effort', 'explore']
+export const CHALLENGE_IDS = CHALLENGES.map((c) => c.id)
+const BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]))
+const challengeOf = (id) => BY_ID[id] || null
+const KINDS = ['habit', 'effort', 'explore']
 
 /**
  * The month's three, fresh: one per kind in KINDS order, the one at the month's place in the
@@ -301,36 +411,44 @@ export const KINDS = ['habit', 'effort', 'explore']
 export function pickChallenges(S, key, L = levelOf(S, key)) {
   const ctx = { unit: S?.unit === 'lb' ? 'lb' : 'kg', weeks: weeksOfMonth(key, weekStartOf(S)).length }
   const at = monthIndex(key)
-  const fitting = CHALLENGES.filter(c => { try { return c.fits(L) } catch { return false } })
+  const fitting = CHALLENGES.filter((c) => {
+    try {
+      return c.fits(L)
+    } catch {
+      return false
+    }
+  })
   const picked = []
   KINDS.forEach((kind, i) => {
-    const pool = fitting.filter(c => c.kind === kind)
+    const pool = fitting.filter((c) => c.kind === kind)
     if (pool.length) picked.push(pool[(at + i) % pool.length])
   })
-  const rest = fitting.filter(c => !picked.includes(c))
+  const rest = fitting.filter((c) => !picked.includes(c))
   for (let i = 0; picked.length < PICKS && rest.length; i++) picked.push(rest.splice((at + i) % rest.length, 1)[0])
-  return picked.slice(0, PICKS).map(c => ({ id: c.id, ...c.target(L, ctx) }))
+  return picked.slice(0, PICKS).map((c) => ({ id: c.id, ...c.target(L, ctx) }))
 }
 
 /* ---------- what is stored ---------- */
 
-const cleanPick = p => {
+const cleanPick = (p) => {
   if (!p || typeof p !== 'object' || !ID.test(p.id)) return null
   const n = Number(p.n)
   if (!Number.isFinite(n) || n <= 0 || n > 1e7) return null
   return p.u === 'kg' || p.u === 'lb' ? { id: p.id, n, u: p.u } : { id: p.id, n }
 }
-const cleanMonth = v => {
+const cleanMonth = (v) => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const picked = []
   for (const p of Array.isArray(v.picked) ? v.picked : []) {
     const c = cleanPick(p)
-    if (c && !picked.some(x => x.id === c.id)) picked.push(c)
+    if (c && !picked.some((x) => x.id === c.id)) picked.push(c)
     if (picked.length >= PICKS) break
   }
-  const ids = picked.map(p => p.id)
-  const done = [...new Set((Array.isArray(v.done) ? v.done : []).filter(id => typeof id === 'string' && ID.test(id)))]
-    .filter(id => !ids.length || ids.includes(id)).slice(0, PICKS).sort()
+  const ids = picked.map((p) => p.id)
+  const done = [...new Set((Array.isArray(v.done) ? v.done : []).filter((id) => typeof id === 'string' && ID.test(id)))]
+    .filter((id) => !ids.length || ids.includes(id))
+    .slice(0, PICKS)
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   const at = Number(v.at)
   if (!picked.length && !done.length) return null
   return { picked, done, at: Number.isFinite(at) && at > 0 ? at : 0 }
@@ -340,7 +458,10 @@ const cleanMonth = v => {
 export function cleanChallenges(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out = {}
-  for (const k of Object.keys(v).filter(isMonthKey).sort().slice(-MONTHS_KEPT)) {
+  for (const k of Object.keys(v)
+    .filter(isMonthKey)
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .slice(-MONTHS_KEPT)) {
     const m = cleanMonth(v[k])
     if (m) out[k] = m
   }
@@ -353,15 +474,28 @@ export function cleanChallenges(v) {
  * completed of them. Undefined when neither has any.
  */
 export function mergeChallenges(a, b) {
-  const x = cleanChallenges(a), y = cleanChallenges(b)
+  const x = cleanChallenges(a),
+    y = cleanChallenges(b)
   if (!x || !y) return x || y || undefined
   const out = {}
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
-    const p = x[k], q = y[k]
-    if (!p || !q) { out[k] = p || q; continue }
-    const first = !q.picked.length ? p : !p.picked.length ? q
-      : (p.at || Infinity) < (q.at || Infinity) ? p : (q.at || Infinity) < (p.at || Infinity) ? q
-        : JSON.stringify(p.picked) <= JSON.stringify(q.picked) ? p : q
+    const p = x[k],
+      q = y[k]
+    if (!p || !q) {
+      out[k] = p || q
+      continue
+    }
+    const first = !q.picked.length
+      ? p
+      : !p.picked.length
+        ? q
+        : (p.at || Infinity) < (q.at || Infinity)
+          ? p
+          : (q.at || Infinity) < (p.at || Infinity)
+            ? q
+            : JSON.stringify(p.picked) <= JSON.stringify(q.picked)
+              ? p
+              : q
     out[k] = { picked: first.picked, done: [...p.done, ...q.done], at: first.at }
   }
   return cleanChallenges(out) || undefined
@@ -409,35 +543,47 @@ export function markDone(s, key, ids, picked, now = Date.now()) {
  * `facts` can be handed in when the caller has them already.
  */
 export function progressOf(S, month, facts = factsFor(S, [month.key])[month.key]) {
-  return month.picked.map(p => {
+  return month.picked.map((p) => {
     const c = challengeOf(p.id)
     const have = c ? Math.max(0, Number(c.have(facts, p)) || 0) : 0
     const reached = have >= p.n
     const done = reached || month.done.includes(p.id)
-    const out = { id: p.id, icon: c?.icon || 'star', n: p.n, u: p.u, have, pct: done ? 1 : Math.min(1, have / p.n), done, known: !!c }
+    const out = {
+      id: p.id,
+      icon: c?.icon || 'star',
+      n: p.n,
+      u: p.u,
+      have,
+      pct: done ? 1 : Math.min(1, have / p.n),
+      done,
+      known: !!c,
+    }
     if (c?.items) out.items = Array.isArray(c.items(facts)) ? c.items(facts) : []
     return out
   })
 }
 
 /** The ids reached now but not yet stored as done. */
-export const newlyDone = (month, progress) => progress.filter(p => p.known && p.have >= p.n && !month.done.includes(p.id)).map(p => p.id)
+export const newlyDone = (month, progress) =>
+  progress.filter((p) => p.known && p.have >= p.n && !month.done.includes(p.id)).map((p) => p.id)
 
 /** Whether every challenge of the month is done: a gold month. */
-export const isGold = m => !!m && m.picked.length > 0 && m.picked.every(p => m.done.includes(p.id))
+export const isGold = (m) => !!m && m.picked.length > 0 && m.picked.every((p) => m.done.includes(p.id))
 
 /** The trophy shelf: every month with a badge, newest first: [{ key, done, total, gold }]. */
 export function shelfOf(S) {
   const all = cleanChallenges(S?.challenges) || {}
-  return Object.keys(all).sort().reverse()
-    .map(k => ({ key: k, done: all[k].done.length, total: all[k].picked.length || PICKS, gold: isGold(all[k]) }))
-    .filter(m => m.done > 0)
+  return Object.keys(all)
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .reverse()
+    .map((k) => ({ key: k, done: all[k].done.length, total: all[k].picked.length || PICKS, gold: isGold(all[k]) }))
+    .filter((m) => m.done > 0)
 }
 
 /* ---------- settings ---------- */
 
 /** Off in Settings → Look & Home → Monthly challenges. */
 // Off in Look & Home, or with the Motivation module (Settings → Modules); the shelf is kept.
-export const challengesOn = S => S?.monthlyChallenges !== false && isOn(S, 'motivation')
+export const challengesOn = (S) => S?.monthlyChallenges !== false && isOn(S, 'motivation')
 /** Whether the card is put away for `key` (its ×: until next month). */
 export const hiddenFor = (S, key) => S?.challengesHidden === key

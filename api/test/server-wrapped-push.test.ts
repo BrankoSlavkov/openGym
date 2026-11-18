@@ -24,7 +24,6 @@ const PEOPLE: Record<string, any> = {
   u_owed: { state: { workouts: workouts('2026-03-04'), lang: 'de' } },
   u_off: { state: { workouts: workouts('2026-03-04'), wrappedNotify: false } },
   u_lastyear: { state: { workouts: workouts('2025-11-04') } },
-  u_phone: { state: { workouts: workouts('2026-05-04'), wrapped: { phone: 2026 } } },
   u_disabled: { state: { workouts: workouts('2026-05-04') }, user: { disabled: true } },
   u_nosub: { state: { workouts: workouts('2026-05-04') }, nosub: true },
 };
@@ -78,7 +77,7 @@ test('Dec 1 from 18:00: one push per user and year, only to whoever is owed one,
   while (Date.now() < deadline && !firings(h.log, 'u_owed')) await wait(100);
   await wait(800);
   assert.equal(firings(h.log, 'u_owed'), 1, h.log);
-  for (const uid of ['u_off', 'u_lastyear', 'u_phone', 'u_disabled', 'u_nosub']) assert.equal(firings(h.log, uid), 0, uid + '\n' + h.log);
+  for (const uid of ['u_off', 'u_lastyear', 'u_disabled', 'u_nosub']) assert.equal(firings(h.log, uid), 0, uid + '\n' + h.log);
   const db = JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
   assert.equal(db.users.find(u => u.id === 'u_owed').wrappedPush, 2026, 'the year it went out for is on record');
   assert.equal(db.users.find(u => u.id === 'u_off').wrappedPush, undefined);

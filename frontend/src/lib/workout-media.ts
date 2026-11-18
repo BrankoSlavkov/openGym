@@ -22,9 +22,10 @@ import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-re
 import { sameWorkout } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
 
-const recordOf = (state, w) => (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
+const recordOf = (state, w) =>
+  (Array.isArray(state?.workouts) ? state.workouts.find((x) => x && sameWorkout(x, w)) : null) || null
 
-const rawOf = rec => (Array.isArray(rec.media) ? rec.media : [])
+const rawOf = (rec) => (Array.isArray(rec.media) ? rec.media : [])
 
 function write(rec, list, now) {
   if (list.length) rec.media = list
@@ -44,7 +45,7 @@ export function addWorkoutMedia(state, w, ref, now = Date.now()) {
   const m = normalizeMediaRef(ref)
   if (!m) return 'invalid'
   const raw = rawOf(rec)
-  if (raw.some(x => x && x.hash === m.hash)) return 'dup'
+  if (raw.some((x) => x && x.hash === m.hash)) return 'dup'
   if (workoutMediaOf(rec).length >= WORKOUT_MEDIA_MAX) return 'full'
   write(rec, [...raw, m], now)
   return 'added'
@@ -59,7 +60,7 @@ export function removeWorkoutMedia(state, w, hash, now = Date.now()) {
   const rec = recordOf(state, w)
   if (!rec) return false
   const raw = rawOf(rec)
-  const left = raw.filter(x => !(x && x.hash === hash))
+  const left = raw.filter((x) => !(x && x.hash === hash))
   if (left.length === raw.length) return false
   write(rec, left, now)
   return true
@@ -74,10 +75,9 @@ export function restoreWorkoutMedia(state, w, ref, index, now = Date.now()) {
   const rec = recordOf(state, w)
   if (!rec || !ref || !ref.hash) return false
   const raw = rawOf(rec)
-  if (raw.some(x => x && x.hash === ref.hash)) return false
+  if (raw.some((x) => x && x.hash === ref.hash)) return false
   const list = raw.slice()
   list.splice(Math.max(0, Math.min(Number.isInteger(index) ? index : list.length, list.length)), 0, ref)
   write(rec, list, now)
   return true
 }
-

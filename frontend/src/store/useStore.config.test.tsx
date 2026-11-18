@@ -12,16 +12,28 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 import { api } from '../lib/api.ts'
 import { useStore } from './useStore.ts'
 
-beforeEach(() => { api.mockReset(); useStore.setState({ config: null }) })
-afterEach(() => { useStore.setState({ config: null }) })
+beforeEach(() => {
+  api.mockReset()
+  useStore.setState({ config: null })
+})
+afterEach(() => {
+  useStore.setState({ config: null })
+})
 
 describe('server config', () => {
   it('loadConfig fetches once and then answers from the cache', async () => {
     api.mockResolvedValue({ invite_only: true, allow_guest: false, coach: { enabled: true } })
-    expect(await useStore.getState().loadConfig()).toEqual({ invite_only: true, allow_guest: false, coach: { enabled: true } })
+    expect(await useStore.getState().loadConfig()).toEqual({
+      invite_only: true,
+      allow_guest: false,
+      coach: { enabled: true },
+    })
     expect(await useStore.getState().loadConfig()).toMatchObject({ coach: { enabled: true } })
     expect(api).toHaveBeenCalledTimes(1)
-    expect(api).toHaveBeenCalledWith('/api/config', expect.objectContaining({ method: 'GET', signal: expect.any(AbortSignal) }))
+    expect(api).toHaveBeenCalledWith(
+      '/api/config',
+      expect.objectContaining({ method: 'GET', signal: expect.any(AbortSignal) }),
+    )
   })
 
   it('refreshConfig always asks the server, so a Coach switched on after boot is seen', async () => {
@@ -29,7 +41,11 @@ describe('server config', () => {
     await useStore.getState().loadConfig()
     expect(useStore.getState().config.coach).toBeUndefined()
 
-    api.mockResolvedValueOnce({ invite_only: true, allow_guest: false, coach: { enabled: true, provider: 'anthropic' } })
+    api.mockResolvedValueOnce({
+      invite_only: true,
+      allow_guest: false,
+      coach: { enabled: true, provider: 'anthropic' },
+    })
     await useStore.getState().refreshConfig()
     expect(useStore.getState().config.coach.enabled).toBe(true)
     expect(api).toHaveBeenCalledTimes(2)
@@ -44,7 +60,11 @@ describe('server config', () => {
     await useStore.getState().loadConfig()
     expect(useStore.getState().config.coach).toBeUndefined()
 
-    api.mockResolvedValueOnce({ invite_only: false, allow_guest: true, coach: { enabled: true, provider: 'compatible' } })
+    api.mockResolvedValueOnce({
+      invite_only: false,
+      allow_guest: true,
+      coach: { enabled: true, provider: 'compatible' },
+    })
     useStore.getState().setUser({ id: 'u1', name: 'A' })
     await vi.waitFor(() => expect(useStore.getState().config.coach.enabled).toBe(true))
     expect(api).toHaveBeenCalledTimes(2)
@@ -66,7 +86,12 @@ describe('server config', () => {
     localStorage.clear()
     useStore.setState({ user: { id: 'previous', name: 'Previous' }, config: { coach: null } })
     let finishOld
-    api.mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve }))
+    api.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishOld = resolve
+        }),
+    )
     const oldRequest = useStore.getState().refreshConfig()
     api.mockResolvedValueOnce({ coach: null, trainers: { on: true, roles: { trainer: false, lead: false } } })
     useStore.getState().setUser({ id: 'next', name: 'Next' })

@@ -10,13 +10,19 @@ import { useUI, nextBeatMs } from './useUI.ts'
 const T0 = 1_800_000_000_000
 
 describe('a timed hold ends on time', () => {
-  beforeEach(() => { vi.useFakeTimers({ now: T0 }); useUI.setState({ timer: null, work: null, countIn: null }) })
-  afterEach(() => { useUI.getState().stopWork(); vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers({ now: T0 })
+    useUI.setState({ timer: null, work: null, countIn: null })
+  })
+  afterEach(() => {
+    useUI.getState().stopWork()
+    vi.useRealTimers()
+  })
 
   it('the next beat is the next whole second before the end', () => {
     expect(nextBeatMs(T0 + 7000, T0)).toBe(1000)
     expect(nextBeatMs(T0 + 6400, T0)).toBe(400)
-    expect(nextBeatMs(T0 + 7000, T0 + 7300)).toBe(700)   // overtime: on the second past the end
+    expect(nextBeatMs(T0 + 7000, T0 + 7300)).toBe(700) // overtime: on the second past the end
   })
 
   it('a hold whose clock started 0.6 s ago (the count-in, a locked phone) ends at its end, not up to half a second off', () => {
@@ -36,7 +42,7 @@ describe('a timed hold ends on time', () => {
     expect(done.mock.calls[0][0]).toBe(7)
     // the 3, 2 and 1 change on their second
     for (const n of [3, 2, 1]) {
-      const at = lefts.find(x => x.left === n)?.at
+      const at = lefts.find((x) => x.left === n)?.at
       expect(Math.abs(at - (7 - n) * 1000)).toBeLessThanOrEqual(20)
     }
   })
@@ -50,7 +56,10 @@ describe('a timed hold ends on time', () => {
     vi.advanceTimersByTime(1)
     // from here the beats are on the second again
     let t = 0
-    while (!done.mock.calls.length && t < 6000) { vi.advanceTimersByTime(10); t += 10 }
+    while (!done.mock.calls.length && t < 6000) {
+      vi.advanceTimersByTime(10)
+      t += 10
+    }
     expect(done).toHaveBeenCalledTimes(1)
     expect(Math.abs(Date.now() - (T0 + 7000))).toBeLessThanOrEqual(20)
   })

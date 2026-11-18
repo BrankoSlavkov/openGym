@@ -20,12 +20,11 @@ type PickerProps = {
 // The value stays an ISO 'YYYY-MM-DD' string, exactly what the native input gave, so callers and
 // saved data do not change. `min` and `max` are ISO strings too; days outside them are disabled.
 //
-//   <DateField value={date} max={todayISO()} onChange={setDate} label={t('Date')} />
+//   <DateField value={date} max={todayISO()} onChange={setDate} label="Date" />
 //   <DateField compact ... />   inside a Row, in place of <input type="date" className="timef">
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -48,7 +47,7 @@ const addMonths = (iso: string, n: number) => {
 }
 const clamp = (iso: string, min?: string, max?: string) => (min && iso < min ? min : max && iso > max ? max : iso)
 
-export function DatePicker({ value, min, max, label, onPick, close }: PickerProps) {
+function DatePicker({ value, min, max, label, onPick, close }: PickerProps) {
   const ws = weekStartOf(useStore((s) => s.S))
   const today = todayISO()
   const start = clamp(value && ISO.test(value) ? value : today, min, max)
@@ -141,20 +140,25 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
     body = (
       <>
         {head(
-          t('Previous year'),
-          t('Next year'),
+          'Previous year',
+          'Next year',
           () => setCur({ y: y - 1, m }),
           () => setCur({ y: y + 1, m }),
           !!minM && String(y - 1) < minM.slice(0, 4),
           !!maxM && String(y + 1) > maxM.slice(0, 4),
           String(y),
-          t('Pick a day'),
+          'Pick a day',
           () => {
             moveFocus.current = true
             setView('days')
           },
         )}
-        <div className={'datep-months ' + stylex.props(styles.datepMonths).className} role="group" aria-label={String(y)} data-year={y}>
+        <div
+          className={'datep-months ' + stylex.props(styles.datepMonths).className}
+          role="group"
+          aria-label={String(y)}
+          data-year={y}
+        >
           {MONTHS.map((short, i) => (
             <button
               type="button"
@@ -164,7 +168,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
                 'cal-d datep-m' + (i === m ? ' sel' : '') + (monthKey(y, i) === today.slice(0, 7) ? ' today' : '')
               }
               disabled={outM(y, i)}
-              aria-label={t(MONTHS_LONG[i]) + ' ' + y}
+              aria-label={MONTHS_LONG[i] + ' ' + y}
               aria-pressed={i === m}
               onClick={() => {
                 moveFocus.current = true
@@ -172,7 +176,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
                 setView('days')
               }}
             >
-              {t(short)}
+              {short}
             </button>
           ))}
         </div>
@@ -207,8 +211,8 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
     body = (
       <>
         {head(
-          t('Previous month'),
-          t('Next month'),
+          'Previous month',
+          'Next month',
           () => {
             moveFocus.current = false
             showMonth(y, m - 1)
@@ -219,20 +223,20 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
           },
           outM(y, m - 1),
           outM(y, m + 1),
-          t(MONTHS_LONG[m]) + ' ' + y,
-          t('Pick a month'),
+          MONTHS_LONG[m] + ' ' + y,
+          'Pick a month',
           () => setView('months'),
         )}
         <div
           className="cal-grid datep-grid"
           role="group"
-          aria-label={t(MONTHS_LONG[m]) + ' ' + y}
+          aria-label={MONTHS_LONG[m] + ' ' + y}
           ref={grid}
           onKeyDown={onKey}
         >
           {weekOrder(ws).map((d) => (
             <div key={d} className="cal-h" aria-hidden="true">
-              {t(DAYS[d])}
+              {DAYS[d]}
             </div>
           ))}
           {cells}
@@ -245,8 +249,12 @@ export function DatePicker({ value, min, max, label, onPick, close }: PickerProp
       {label && <div className="small muted datep-label">{label}</div>}
       {body}
       {!outD(today) && (
-        <Button variant="ghost" className={'datep-today ' + stylex.props(styles.datepToday).className} onClick={() => pick(today)}>
-          {t('Today')}
+        <Button
+          variant="ghost"
+          className={'datep-today ' + stylex.props(styles.datepToday).className}
+          onClick={() => pick(today)}
+        >
+          Today
         </Button>
       )}
     </div>
@@ -271,7 +279,7 @@ export default function DateField({
   className?: string
 }) {
   useStore((s) => s.S.weekStart) // re-render with the profile, like every other date on screen
-  const text = ISO.test(value || '') ? fmtDate(value, !compact, true) : t('Pick a day')
+  const text = ISO.test(value || '') ? fmtDate(value, !compact, true) : 'Pick a day'
   return (
     <button
       type="button"

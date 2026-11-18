@@ -12,8 +12,10 @@ import { workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
 
-const lifts = EXDB.filter(e => e.bp !== 'cardio' && e.eq === 'barbell').slice(0, 3).map(e => e.id)
-const clone = v => JSON.parse(JSON.stringify(v))
+const lifts = EXDB.filter((e) => e.bp !== 'cardio' && e.eq === 'barbell')
+  .slice(0, 3)
+  .map((e) => e.id)
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const mounted = []
 
 function mountTopSheet() {
@@ -25,11 +27,18 @@ function mountTopSheet() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 
 const workout = (entries, extra = {}) => ({
-  id: 'w1', d: '2026-09-15', start: new Date(2026, 8, 15, 17).getTime(), end: new Date(2026, 8, 15, 18).getTime(), name: 'Push',
-  vol: 0, prs: [], routineIds: [], entries, ...extra,
+  id: 'w1',
+  d: '2026-09-15',
+  start: new Date(2026, 8, 15, 17).getTime(),
+  end: new Date(2026, 8, 15, 18).getTime(),
+  name: 'Push',
+  vol: 0,
+  prs: [],
+  routineIds: [],
+  entries,
+  ...extra,
 })
 const done = (w, r, more = {}) => ({ w, r, done: true, ...more })
 
@@ -44,17 +53,45 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
   vi.unstubAllGlobals()
 })
 
 describe('workout detail', () => {
-  it('lists a drop-set\'s drops and a rest-pause set\'s bursts', () => {
-    workoutDetailSheet(workout([
-      { id: lifts[0], target: { mode: 'reps' }, sets: [done(100, 8, { type: 'dropset', drops: [{ w: 80, r: 6 }, { w: 60, r: 5 }] })] },
-      { id: lifts[1], target: { mode: 'reps' }, sets: [done(60, 16, { type: 'restpause', clusters: [{ r: 4, restSec: 15 }, { r: 2, restSec: 15 }] })] },
-    ]))
-    const rows = [...mountTopSheet().querySelectorAll('.wd-ex .ss')].map(el => el.textContent)
+  it("lists a drop-set's drops and a rest-pause set's bursts", () => {
+    workoutDetailSheet(
+      workout([
+        {
+          id: lifts[0],
+          target: { mode: 'reps' },
+          sets: [
+            done(100, 8, {
+              type: 'dropset',
+              drops: [
+                { w: 80, r: 6 },
+                { w: 60, r: 5 },
+              ],
+            }),
+          ],
+        },
+        {
+          id: lifts[1],
+          target: { mode: 'reps' },
+          sets: [
+            done(60, 16, {
+              type: 'restpause',
+              clusters: [
+                { r: 4, restSec: 15 },
+                { r: 2, restSec: 15 },
+              ],
+            }),
+          ],
+        },
+      ]),
+    )
+    const rows = [...mountTopSheet().querySelectorAll('.wd-ex .ss')].map((el) => el.textContent)
     expect(rows).toEqual(['100×8 ↘ 80×6 ↘ 60×5', '60×10+4+2'])
   })
 
@@ -76,39 +113,45 @@ describe('workout detail', () => {
     const combined = entries.map((e, i) => ({ ...e, rid: i < 2 ? 'A' : 'B' }))
     workoutDetailSheet(workout(combined, { routineIds: ['A', 'B'] }))
     host = mountTopSheet()
-    expect(host.textContent).toContain('Freestyle')           // routines since deleted
+    expect(host.textContent).toContain('Freestyle') // routines since deleted
     expect(host.querySelectorAll('.wd-ss .wd-ex')).toHaveLength(2)
   })
 
   it('shows an unpaired exercise without a superset label', () => {
-    workoutDetailSheet(workout([
-      { id: lifts[0], sg: 'sg1', target: { mode: 'reps' }, sets: [done(40, 10)] },
-      { id: lifts[1], target: { mode: 'reps' }, sets: [done(20, 12)] },
-    ]))
+    workoutDetailSheet(
+      workout([
+        { id: lifts[0], sg: 'sg1', target: { mode: 'reps' }, sets: [done(40, 10)] },
+        { id: lifts[1], target: { mode: 'reps' }, sets: [done(20, 12)] },
+      ]),
+    )
     expect(mountTopSheet().querySelector('.wd-ss')).toBeNull()
   })
 
-  it('opens the exercise\'s history from its row', () => {
+  it("opens the exercise's history from its row", () => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const row = mountTopSheet().querySelector('.wd-ex')
     // the row is no button (it holds the picture's own button): its text is, stretched over it
     expect(row.getAttribute('role')).toBeNull()
-    act(() => { row.querySelector('.tap-main').click() })
+    act(() => {
+      row.querySelector('.tap-main').click()
+    })
     expect(useUI.getState().sheets).toHaveLength(2)
     const history = mountTopSheet()
     expect(history.textContent).toContain('Exercise history')
     expect(history.textContent).toContain('60×5')
   })
 
-  it('opens the exercise\'s description from its thumbnail, not the history (#805)', () => {
+  it("opens the exercise's description from its thumbnail, not the history (#805)", () => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const thumb = mountTopSheet().querySelector('.wd-ex .wd-thumb')
     expect(thumb.tagName).toBe('BUTTON')
-    act(() => { thumb.click() })
+    act(() => {
+      thumb.click()
+    })
     expect(useUI.getState().sheets).toHaveLength(2)
     const detail = mountTopSheet()
     expect(detail.querySelector('.exdetail-name')).not.toBeNull()
@@ -117,9 +160,12 @@ describe('workout detail', () => {
 
   it('copies the workout as text, with the note as it stands in the box', async () => {
     const writeText = vi.fn(() => Promise.resolve())
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
-    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5, { phase: 'warmup' }), done(80, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    // oxlint-disable-next-line typescript/no-misused-spread -- The fixture copies enumerable overrides, not browser prototypes.
+    vi.stubGlobal('navigator', { ...Object.assign({}, navigator), clipboard: { writeText } })
+    const w = workout([
+      { id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5, { phase: 'warmup' }), done(80, 5)] },
+    ])
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
     const note = host.querySelector('textarea')
@@ -128,7 +174,9 @@ describe('workout detail', () => {
       note.dispatchEvent(new Event('input', { bubbles: true }))
     })
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => { option.click() })
+    await act(async () => {
+      option.click()
+    })
     expect(writeText).toHaveBeenCalledTimes(1)
     const text = writeText.mock.calls[0][0]
     expect(text.split('\n')[0]).toMatch(/^Push · /)
@@ -140,31 +188,43 @@ describe('workout detail', () => {
 
   // One rule for both: a superset paired across two routines of a combined session is shown apart
   // in the sheet, each under its own routine, and the copied text does not call it a superset.
-  it('groups a combined session\'s supersets the same way in the sheet and in the copied text', async () => {
+  it("groups a combined session's supersets the same way in the sheet and in the copied text", async () => {
     const writeText = vi.fn(() => Promise.resolve())
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
-    const w = workout([
-      { id: lifts[0], rid: 'A', sg: 'x', target: { mode: 'reps' }, sets: [done(40, 10)] },
-      { id: lifts[1], rid: 'B', sg: 'x', target: { mode: 'reps' }, sets: [done(20, 12)] },
-      { id: lifts[2], rid: 'B', target: { mode: 'reps' }, sets: [done(60, 5)] },
-    ], { routineIds: ['A', 'B'] })
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    // oxlint-disable-next-line typescript/no-misused-spread -- The fixture copies enumerable overrides, not browser prototypes.
+    vi.stubGlobal('navigator', { ...Object.assign({}, navigator), clipboard: { writeText } })
+    const w = workout(
+      [
+        { id: lifts[0], rid: 'A', sg: 'x', target: { mode: 'reps' }, sets: [done(40, 10)] },
+        { id: lifts[1], rid: 'B', sg: 'x', target: { mode: 'reps' }, sets: [done(20, 12)] },
+        { id: lifts[2], rid: 'B', target: { mode: 'reps' }, sets: [done(60, 5)] },
+      ],
+      { routineIds: ['A', 'B'] },
+    )
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
     expect(host.querySelector('.wd-ss')).toBeNull()
     expect(host.querySelectorAll('.wd-ex')).toHaveLength(3)
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => { option.click() })
+    await act(async () => {
+      option.click()
+    })
     expect(writeText.mock.calls[0][0]).not.toContain('Superset')
   })
 
   it('says so when the clipboard refuses', async () => {
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: () => Promise.reject(new Error('denied')) } })
+    vi.stubGlobal('navigator', {
+      // oxlint-disable-next-line typescript/no-misused-spread -- The fixture copies enumerable overrides, not browser prototypes.
+      ...Object.assign({}, navigator),
+      clipboard: { writeText: () => Promise.reject(new Error('denied')) },
+    })
     document.execCommand = () => false
     workoutDetailSheet(workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }]))
     const host = mountTopSheet()
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => { option.click() })
+    await act(async () => {
+      option.click()
+    })
     expect(toast).toHaveBeenCalledWith('Could not copy')
     delete document.execCommand
   })
@@ -174,16 +234,23 @@ describe('workout detail', () => {
 describe('export as .fit', () => {
   it('saves the saved record as a .fit file named after its day and time', async () => {
     const blobs = []
-    const createObjectURL = vi.fn(blob => { blobs.push(blob); return 'blob:fit' })
+    const createObjectURL = vi.fn((blob) => {
+      blobs.push(blob)
+      return 'blob:fit'
+    })
     vi.stubGlobal('URL', Object.assign(Object.create(URL), { createObjectURL, revokeObjectURL: vi.fn() }))
     const clicked = []
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { clicked.push(this.download) })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+      clicked.push(this.download)
+    })
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5), done(60, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
     const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => { option.click() })
+    await act(async () => {
+      option.click()
+    })
     expect(clicked).toHaveLength(1)
     expect(clicked[0]).toMatch(/^opengym-2026-09-15-\d{4}\.fit$/)
     const bytes = new Uint8Array(await blobs[0].arrayBuffer())
@@ -196,20 +263,24 @@ describe('export as .fit', () => {
     workoutDetailSheet({ id: 'x', name: 'Nowhen', entries: [], prs: [] })
     const host = mountTopSheet()
     const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => { option.click() })
+    await act(async () => {
+      option.click()
+    })
     expect(toast).toHaveBeenCalledWith('Could not create the file')
   })
 })
 
 describe('workout detail: time per exercise', () => {
-  const T0 = workout([]).start   // the fixture's own clock, so the ticks fall inside it in any time zone
-  const at = min => T0 + min * 60000
+  const T0 = workout([]).start // the fixture's own clock, so the ticks fall inside it in any time zone
+  const at = (min) => T0 + min * 60000
   it('shows how long each exercise took, from its ticks', () => {
-    workoutDetailSheet(workout([
-      { id: lifts[0], target: { mode: 'reps' }, sets: [done(100, 5, { at: at(4) }), done(100, 5, { at: at(8) })] },
-      { id: lifts[1], target: { mode: 'reps' }, sets: [done(60, 8, { at: at(20) })] },
-    ]))
-    const lines = [...mountTopSheet().querySelectorAll('.wd-ex .grow')].map(el => el.textContent)
+    workoutDetailSheet(
+      workout([
+        { id: lifts[0], target: { mode: 'reps' }, sets: [done(100, 5, { at: at(4) }), done(100, 5, { at: at(8) })] },
+        { id: lifts[1], target: { mode: 'reps' }, sets: [done(60, 8, { at: at(20) })] },
+      ]),
+    )
+    const lines = [...mountTopSheet().querySelectorAll('.wd-ex .grow')].map((el) => el.textContent)
     expect(lines[0]).toContain('8 min')
     expect(lines[1]).toContain('12 min')
   })
@@ -225,15 +296,26 @@ describe('workout detail: time per exercise', () => {
 describe('workout detail: one options row instead of a column of buttons', () => {
   it('shows Edit workout, Repeat today and Workout options, and the tour anchors it points at', () => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
-    const buttons = [...host.querySelectorAll('button')].map(b => b.textContent.trim())
+    const buttons = [...host.querySelectorAll('button')].map((b) => b.textContent.trim())
     expect(buttons).toContain('Edit workout')
     expect(buttons).toContain('Repeat today')
-    for (const label of ['Change date & time', 'Change duration', 'Save as routine', 'Copy as text', 'Share with a friend', 'Share as image', 'Save as PDF', 'Export as .fit file', 'Delete workout'])
+    for (const label of [
+      'Change date & time',
+      'Change duration',
+      'Save as routine',
+      'Copy as text',
+      'Share with a friend',
+      'Share as image',
+      'Save as PDF',
+      'Export as .fit file',
+      'Delete workout',
+    ])
       expect(host.textContent, label).not.toContain(label)
-    for (const anchor of ['wd-edit', 'wd-note', 'wd-options']) expect(host.querySelector(`[data-tour="${anchor}"]`), anchor).toBeTruthy()
+    for (const anchor of ['wd-edit', 'wd-note', 'wd-options'])
+      expect(host.querySelector(`[data-tour="${anchor}"]`), anchor).toBeTruthy()
     const row = host.querySelector('[data-tour="wd-options"]')
     expect(row.getAttribute('role')).toBe('button')
     expect(row.getAttribute('tabindex')).toBe('0')
@@ -242,13 +324,15 @@ describe('workout detail: one options row instead of a column of buttons', () =>
 
   it('opens the options as one menu over the sheet: when, keep, share, and Delete last on its own', () => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
-    act(() => host.querySelector('[data-tour="wd-options"]').click())
+    void act(() => host.querySelector('[data-tour="wd-options"]').click())
     expect(useUI.getState().sheets.length).toBe(2)
     const menu = mountTopSheet()
-    const groups = [...menu.querySelectorAll('.menu-group')].map(g => [...g.querySelectorAll('.menu-item .tt')].map(e => e.textContent))
+    const groups = [...menu.querySelectorAll('.menu-group')].map((g) =>
+      [...g.querySelectorAll('.menu-item .tt')].map((e) => e.textContent),
+    )
     expect(groups).toEqual([
       ['Change date & time', 'Change duration', 'Save as routine'],
       ['Share with a friend', 'Share as image', 'Copy as text', 'Save as PDF', 'Export as .fit file'],

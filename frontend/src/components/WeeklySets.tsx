@@ -7,7 +7,6 @@ import type { AppState } from '../lib/domain-types.ts'
 // (Stats.tsx MusclesCard), the bars beside the map.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
@@ -25,8 +24,8 @@ export function WeeklySetsHomeLine({ S, onOpen }: { S: AppState; onOpen: () => v
       <Icon name="figureStrength" />
       <span>
         {room
-          ? t('Most room this week: {0}, {1} of {2}–{3} sets', t(room.name), fmtNum(room.sets), room.lo, room.hi)
-          : t('Every main muscle is in range this week. Tidy.')}
+          ? `Most room this week: ${room.name}, ${fmtNum(room.sets)} of ${room.lo}–${room.hi} sets`
+          : 'Every main muscle is in range this week. Tidy.'}
       </span>
       <Icon name="chevronRight" className="chev" />
     </button>
@@ -45,11 +44,10 @@ function TargetsEditor() {
   const own = S.muscleTargets && Object.keys(S.muscleTargets).length > 0
   return (
     <>
-      <h3>{t('Weekly sets per muscle')}</h3>
+      <h3>Weekly sets per muscle</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {t(
-          'Starting points from hypertrophy research: below the low end is room for more, past the high end extra sets stop paying. Tweak them to fit you.',
-        )}
+        Starting points from hypertrophy research: below the low end is room for more, past the high end extra sets stop
+        paying. Tweak them to fit you.
       </div>
       {TARGET_MUSCLES.map((slug) => {
         const range = targetOf(S, slug)
@@ -57,10 +55,12 @@ function TargetsEditor() {
         const [lo = 0, hi = 0] = range
         return (
           <div key={slug} className="wsets-edit">
-            <div className={'wsets-edit-n ' + stylex.props(styles.wsetsEditN).className}>{t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME])}</div>
+            <div className={'wsets-edit-n ' + stylex.props(styles.wsetsEditN).className}>
+              {MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]}
+            </div>
             <div className={'wsets-edit-r ' + stylex.props(componentStyles.wsetsEditR).className}>
               <Stepper
-                ariaLabel={t('{0}: low end', t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]))}
+                ariaLabel={`${MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]}: low end`}
                 value={lo}
                 step={1}
                 min={0}
@@ -72,7 +72,7 @@ function TargetsEditor() {
                 –
               </span>
               <Stepper
-                ariaLabel={t('{0}: high end', t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]))}
+                ariaLabel={`${MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]}: high end`}
                 value={hi}
                 step={1}
                 min={0}
@@ -96,7 +96,7 @@ function TargetsEditor() {
               })
             }
           >
-            {t('Back to the defaults')}
+            Back to the defaults
           </Button>
         </>
       )}

@@ -2,18 +2,14 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './YouTubeVideo.styles.ts'
 import type { MouseEvent } from 'react'
 import { useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
-import { platformNow } from '../lib/platform-now.ts'
 
 // No iframe, thumbnail or YouTube request until the user chooses to watch. The card says where the
 // video comes from, because that tap is the moment Google sees the phone's address
 // (website/privacy.html). The player is youtube-nocookie.com, the only frame host the web image's
 // CSP allows (web/Dockerfile). It asks for the origin as its referrer itself: the instance's page
 // policy is same-origin, and YouTube's embed refuses to play without one (Error 153).
-//
-// The iPhone app opens the video in YouTube instead: its page origin is capacitor://localhost,
-// which can't send a referrer at all.
+
 export default function YouTubeVideo({
   videoId,
   compact,
@@ -24,7 +20,7 @@ export default function YouTubeVideo({
   mini?: boolean
 }) {
   const [playing, setPlaying] = useState(false)
-  const inline = platformNow() !== 'ios'
+  const inline = true
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     window.open('https://www.youtube.com/watch?v=' + videoId, '_blank', 'noopener,noreferrer')
@@ -34,7 +30,7 @@ export default function YouTubeVideo({
       {playing ? (
         <>
           <iframe
-            title={t('Watch video') + ' · YouTube'}
+            title={'Watch video' + ' · YouTube'}
             src={'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&playsinline=1'}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
@@ -49,10 +45,10 @@ export default function YouTubeVideo({
                 setPlaying(false)
               }}
             >
-              {t('Close')}
+              Close
             </button>
             <button type="button" className="btn sm" onClick={open}>
-              {t('Open link')} · YouTube
+              Open link · YouTube
             </button>
           </div>
         </>
@@ -71,10 +67,10 @@ export default function YouTubeVideo({
             <Icon name="play" />
           </span>
           <span className="exlink-meta">
-            <span className="exlink-title">{t('Watch video')}</span>
+            <span className="exlink-title">Watch video</span>
             {!mini && (
               <span className="exlink-sub">
-                {inline ? t('Plays from YouTube, and only once you tap') : t('Opens in YouTube')}
+                {inline ? 'Plays from YouTube, and only once you tap' : 'Opens in YouTube'}
               </span>
             )}
           </span>

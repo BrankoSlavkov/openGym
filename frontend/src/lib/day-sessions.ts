@@ -9,7 +9,7 @@ import { effectiveRoutineIds } from './history.ts'
 import { queueOf } from './queue.ts'
 import { todayISO } from './format.ts'
 
-const weekdayOf = iso => new Date(iso + 'T12:00:00').getDay()
+const weekdayOf = (iso) => new Date(iso + 'T12:00:00').getDay()
 
 /** Whether the weekday of `iso` trains its routines one at a time. */
 export const dayApart = (S, iso) => !!(S?.weekApart && S.weekApart[weekdayOf(iso)] === true)
@@ -30,7 +30,7 @@ export function withDayApart(map, day, apart) {
 export function daySessions(S, iso, today = todayISO()) {
   const ids = effectiveRoutineIds(S, iso, today)
   if (!ids.length) return []
-  return dayApart(S, iso) ? ids.map(id => [id]) : [ids]
+  return dayApart(S, iso) ? ids.map((id) => [id]) : [ids]
 }
 
 /**
@@ -39,18 +39,25 @@ export function daySessions(S, iso, today = todayISO()) {
  * covered by an earlier workout (the queue only names one it does not count as done yet).
  */
 export function daySessionsStatus(S, iso = todayISO()) {
-  const logged = (S.workouts || []).filter(w => w.d === iso)
+  const logged = (S.workouts || []).filter((w) => w.d === iso)
   const queueIds = queueOf(S)?.ids || []
-  const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
-  return daySessions(S, iso).map(ids => {
-    const routines = ids.map(id => (S.routines || []).find(r => r.id === id)).filter(Boolean)
-    const doneW = routines.length && routines.every(r => covered(r.id)) ? logged.filter(w => ids.some(id => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))).at(-1) || null : null
+  const covered = (id) =>
+    !queueIds.includes(id) &&
+    logged.some((w) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
+  return daySessions(S, iso).map((ids) => {
+    const routines = ids.map((id) => (S.routines || []).find((r) => r.id === id)).filter(Boolean)
+    const doneW =
+      routines.length && routines.every((r) => covered(r.id))
+        ? logged
+            .filter((w) => ids.some((id) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id)))
+            .at(-1) || null
+        : null
     return { ids, routines, done: doneW }
   })
 }
 
 /** The session the Start button begins today: the first one not done yet with exercises in it, else null. */
 export function nextSessionIds(S, iso = todayISO()) {
-  const s = daySessionsStatus(S, iso).find(x => !x.done && x.routines.some(r => (r.ex || []).length))
+  const s = daySessionsStatus(S, iso).find((x) => !x.done && x.routines.some((r) => (r.ex || []).length))
   return s ? s.ids : null
 }

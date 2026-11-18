@@ -1,8 +1,15 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { FATIGUE_STATES, fatigueHalfLifeOf, fatigueOf, strengthOf } from './recovery.ts'
-import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from './recovery-view.ts'
-import { MUSCLES, levelsOf } from './muscles.ts'
+import {
+  fatigueStateOf,
+  fatigueRecoveryMs,
+  fmtRecoveryIn,
+  recoveryEtas,
+  fmtRecoveryShort,
+  fmtReadyAt,
+} from './recovery-view.ts'
+import { levelsOf } from './muscles.ts'
 
 const FATIGUE_BANDS = [
   { at: 0, level: 4 },
@@ -32,11 +39,14 @@ describe('production recovery view selectors', () => {
   })
 
   it('renders fatigue bands on a fixed absolute scale rather than relative to the map maximum', () => {
-    const levels = levelsOf({
-      chest: 0.25,
-      biceps: 0.6,
-      triceps: 0.1,
-    }, FATIGUE_BANDS)
+    const levels = levelsOf(
+      {
+        chest: 0.25,
+        biceps: 0.6,
+        triceps: 0.1,
+      },
+      FATIGUE_BANDS,
+    )
     expect(levels.chest).toBe(2)
     expect(levels.biceps).toBe(0)
     expect(levels.triceps).toBe(4)
@@ -82,8 +92,7 @@ describe('fatigue recovery forecast', () => {
   })
 
   it('gives longer recoveries to 48h legs than to 24h arms at the same value', () => {
-    expect(fatigueRecoveryMs(0.6, 'quadriceps').toReadyMs)
-      .toBeGreaterThan(fatigueRecoveryMs(0.6, 'biceps').toReadyMs)
+    expect(fatigueRecoveryMs(0.6, 'quadriceps').toReadyMs).toBeGreaterThan(fatigueRecoveryMs(0.6, 'biceps').toReadyMs)
   })
 
   it('formats durations without locale-pack words', () => {
@@ -97,9 +106,12 @@ describe('recovery in hours per muscle', () => {
   const now = Date.parse('2026-11-05T09:00:00')
   it('lists the tired muscles, soonest ready first, with the moment they are ready', () => {
     const etas = recoveryEtas({ chest: 0.7, quadriceps: 0.7, biceps: 0.1, 'front-delts': 0.4 }, now)
-    expect(etas.map(e => e.slug)).toEqual(['front-delts', 'chest', 'quadriceps'])
+    expect(etas.map((e) => e.slug)).toEqual(['front-delts', 'chest', 'quadriceps'])
     for (const e of etas) {
-      expect(e.ms).toBeCloseTo(fatigueRecoveryMs({ chest: 0.7, quadriceps: 0.7, 'front-delts': 0.4 }[e.slug], e.slug).toReadyMs, 6)
+      expect(e.ms).toBeCloseTo(
+        fatigueRecoveryMs({ chest: 0.7, quadriceps: 0.7, 'front-delts': 0.4 }[e.slug], e.slug).toReadyMs,
+        6,
+      )
       expect(e.at).toBe(now + e.ms)
     }
     // Lower body has the 48 h half-life, the chest 30 h: same fatigue, later ready.
@@ -107,8 +119,13 @@ describe('recovery in hours per muscle', () => {
   })
   it('knows the split shoulder and the lats', () => {
     const etas = recoveryEtas({ 'side-delts': 0.6, 'rear-delts': 0.6, lats: 0.6 }, now)
-    expect(etas.map(e => e.slug).sort()).toEqual(['lats', 'rear-delts', 'side-delts'])
-    expect(etas.find(e => e.slug === 'lats').ms / etas.find(e => e.slug === 'side-delts').ms).toBeCloseTo(30 / 24, 6)
+    expect(
+      etas.map((e) => e.slug).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual(['lats', 'rear-delts', 'side-delts'])
+    expect(etas.find((e) => e.slug === 'lats').ms / etas.find((e) => e.slug === 'side-delts').ms).toBeCloseTo(
+      30 / 24,
+      6,
+    )
   })
   it('is empty when everything is rested', () => {
     expect(recoveryEtas({ chest: 0.1, lats: 0 }, now)).toEqual([])

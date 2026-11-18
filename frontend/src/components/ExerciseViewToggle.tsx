@@ -1,5 +1,4 @@
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 
 // The button beside the search field that switches the exercise lists (Library, picker, muscle
@@ -12,7 +11,7 @@ export default function ExerciseViewToggle() {
   return (
     <button
       className={'iconbtn ex-view-btn' + (cards ? ' on' : '')}
-      aria-label={t('Cards')}
+      aria-label="Cards"
       aria-pressed={cards}
       onClick={() =>
         update((s: { exerciseView?: 'list' | 'cards' }) => {

@@ -12,13 +12,19 @@ let histRef: unknown[] | null = null
 let histJson: string | null = null
 
 export function stateJson(S: unknown): string | undefined {
-  const state = S && typeof S === 'object' ? S as Record<string, unknown> : null
+  const state = S && typeof S === 'object' ? (S as Record<string, unknown>) : null
   const w = state?.workouts
-  if (!S || typeof S !== 'object' || Array.isArray(S) || typeof state?.toJSON === 'function' || !Array.isArray(w)) return JSON.stringify(S)
+  if (!S || typeof S !== 'object' || Array.isArray(S) || typeof state?.toJSON === 'function' || !Array.isArray(w))
+    return JSON.stringify(S)
   let wj
   if (w === histRef) wj = histJson
-  else { wj = JSON.stringify(w); histRef = w; histJson = wj }
-  if (import.meta.env?.MODE === 'test' && wj !== JSON.stringify(w)) throw new Error('state-json: the saved workout history was changed in place')
+  else {
+    wj = JSON.stringify(w)
+    histRef = w
+    histJson = wj
+  }
+  if (import.meta.env?.MODE === 'test' && wj !== JSON.stringify(w))
+    throw new Error('state-json: the saved workout history was changed in place')
   const parts = []
   for (const k of Object.keys(S)) {
     const v = k === 'workouts' ? wj : JSON.stringify(state?.[k])

@@ -14,9 +14,11 @@ vi.mock('../lib/media-ingest.ts', () => {
   if (h.offline) throw new TypeError('Failed to fetch dynamically imported module')
   return { ingestMediaFile: async () => ({ blobs: [], warnings: [], media: { kind: 'image', hash: 'h' } }) }
 })
-vi.mock('../lib/media-store.ts', () => ({ mediaStore: { ready: async () => {}, persistent: true, put: async () => {} } }))
+vi.mock('../lib/media-store.ts', () => ({
+  mediaStore: { ready: async () => {}, persistent: true, put: async () => {} },
+}))
 vi.mock('../store/useUI.ts', () => {
-  const useUI = sel => sel({ toast: h.toast })
+  const useUI = (sel) => sel({ toast: h.toast })
   useUI.getState = () => ({ toast: h.toast })
   return { useUI }
 })
@@ -24,7 +26,10 @@ vi.mock('../store/useUI.ts', () => {
 const { useMediaPicker, mediaErrorText } = await import('./CustomMediaField.tsx')
 
 let host, root, picker
-function Probe() { picker = useMediaPicker(); return null }
+function Probe() {
+  picker = useMediaPicker()
+  return null
+}
 
 beforeEach(() => {
   h.offline = true
@@ -32,25 +37,34 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Probe />))
+  void act(() => root.render(<Probe />))
 })
-afterEach(() => { act(() => root.render(null)); host.remove() })
+afterEach(() => {
+  void act(() => root.render(null))
+  host.remove()
+})
 
 // In order: once the second test loads the ingest it stays loaded, so the first could not be offline after it.
 describe('picking a photo with the ingest not loaded', { shuffle: false }, () => {
   it('says the device is offline, not that the file is bad', async () => {
     let out
-    await act(async () => { out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' })) })
+    await act(async () => {
+      out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
+    })
     expect(out).toBeNull()
     expect(h.toast).toHaveBeenCalledWith('You’re offline. Try again once you’re back online.')
     expect(mediaErrorText({ code: 'offline' })).toBe('You’re offline. Try again once you’re back online.')
   })
 
   it('loads it on the next pick once the network is back', async () => {
-    await act(async () => { await picker.pick(new Blob(['x'], { type: 'image/jpeg' })) })
+    await act(async () => {
+      await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
+    })
     h.offline = false
     let out
-    await act(async () => { out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' })) })
+    await act(async () => {
+      out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
+    })
     expect(out).toEqual({ kind: 'image', hash: 'h' })
   })
 })

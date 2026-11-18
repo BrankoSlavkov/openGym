@@ -35,7 +35,6 @@ export type ViewName =
   | 'Settings'
   | 'CoachChat'
   | 'CoachIntake'
-  | 'CoachSetup'
   | 'Admin'
   | 'Trainer'
 
@@ -54,7 +53,7 @@ const rootRoute = createRootRoute()
 const route = <P extends string>(path: P, view: ViewName, gate?: RouteGate) =>
   createRoute({ getParentRoute: () => rootRoute, path, staticData: { view, gate } })
 
-export const routeTree = rootRoute.addChildren([
+const routeTree = rootRoute.addChildren([
   route('/home', 'Home'),
   route('/plan', 'Plan'),
   route('/plan/r/$id', 'RoutineEdit'),
@@ -86,7 +85,6 @@ export const routeTree = rootRoute.addChildren([
     path: '/coach/proposal',
     staticData: { gate: 'coach', redirect: '/coach' },
   }),
-  route('/coach/setup', 'CoachSetup', 'coach'),
   route('/admin', 'Admin', 'admin'),
   // The trainer dashboard decides for itself once the config is in, so a deep link survives the boot.
   route('/trainer', 'Trainer', 'user'),

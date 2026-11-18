@@ -7,16 +7,21 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')
-const files = dir => readdirSync(dir).flatMap(n => {
-  const p = join(dir, n)
-  if (statSync(p).isDirectory()) return ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
-  return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : []
-})
+const files = (dir) =>
+  readdirSync(dir).flatMap((n) => {
+    const p = join(dir, n)
+    if (statSync(p).isDirectory()) return ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
+    return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : []
+  })
 
 describe('empty-value placeholders', () => {
   it('are an en dash in every source file', () => {
-    const offenders = files(SRC).flatMap(p => readFileSync(p, 'utf8').split('\n')
-      .map((line, i) => (/(['"`])—\1/.test(line) ? `${p.slice(SRC.length + 1)}:${i + 1}` : null)).filter(Boolean))
+    const offenders = files(SRC).flatMap((p) =>
+      readFileSync(p, 'utf8')
+        .split('\n')
+        .map((line, i) => (/(['"`])—\1/.test(line) ? `${p.slice(SRC.length + 1)}:${i + 1}` : null))
+        .filter(Boolean),
+    )
     expect(offenders).toEqual([])
   })
 })

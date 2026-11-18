@@ -21,14 +21,17 @@ const byS = new WeakMap()
  */
 export function countedWorkouts(workouts, routines = []) {
   if (!Array.isArray(workouts)) return []
-  const deloads = new Set((routines || []).filter(r => r?.excludeFromProgression === true).map(r => r.id))
+  const deloads = new Set((routines || []).filter((r) => r?.excludeFromProgression === true).map((r) => r.id))
   const kept = (w, e) => !entryExcluded(w, e) || deloads.has(entryRoutineId(w, e))
   let changed = false
   const out = []
   for (const w of workouts) {
     const entries = Array.isArray(w?.entries) ? w.entries : []
-    const left = entries.filter(e => kept(w, e))
-    if (left.length === entries.length) { out.push(w); continue }
+    const left = entries.filter((e) => kept(w, e))
+    if (left.length === entries.length) {
+      out.push(w)
+      continue
+    }
     changed = true
     if (!left.length) continue
     out.push({ ...w, entries: left, ...(Number.isFinite(w.vol) ? { vol: workoutVolume({ entries: left }) } : {}) })

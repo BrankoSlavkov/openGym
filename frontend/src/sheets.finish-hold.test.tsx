@@ -11,7 +11,7 @@ import { useUI } from './store/useUI.ts'
 import { finishWorkout, finishWorkoutSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted = []
 
@@ -23,22 +23,35 @@ function tapInTopSheet(text) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const target = [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+  const target = [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
   expect(target, text).toBeTruthy()
-  act(() => { target.click() })
+  act(() => {
+    target.click()
+  })
 }
 
 function install(sets) {
   const st = clone(DEF)
   st.active = {
-    id: 'fin', d: '2026-09-28', start: Date.now() - 20 * 60000, routineId: null, name: 'Core', bw: null, cur: 0,
-    entries: [{ id: EXDB[0].id, target: { mode: 'reps', sets: sets.length, reps: 5, weight: 40 }, sets }]
+    id: 'fin',
+    d: '2026-09-28',
+    start: Date.now() - 20 * 60000,
+    routineId: null,
+    name: 'Core',
+    bw: null,
+    cur: 0,
+    entries: [{ id: EXDB[0].id, target: { mode: 'reps', sets: sets.length, reps: 5, weight: 40 }, sets }],
   }
   useStore.setState({ S: st, user: null })
 }
 
 // Shaped like the row's own callback in views/Workout.tsx: it writes what was held into the set.
-const holdInto = set => vi.fn(elapsed => useStore.getState().update(s => { s.active.entries[0].sets[set].sec = elapsed }))
+const holdInto = (set) =>
+  vi.fn((elapsed) =>
+    useStore.getState().update((s) => {
+      s.active.entries[0].sets[set].sec = elapsed
+    }),
+  )
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -49,7 +62,7 @@ beforeEach(() => {
   useUI.setState({ sheets: [], timer: null, work: null })
 })
 afterEach(() => {
-  mounted.splice(0).forEach(r => act(() => r.unmount()))
+  mounted.splice(0).forEach((r) => act(() => r.unmount()))
   document.body.innerHTML = ''
   useUI.getState().stopWork()
   vi.useRealTimers()
@@ -71,7 +84,10 @@ describe('finishing while a timed hold runs', () => {
   })
 
   it('stops it too when the hold is the set left unchecked and Finish early is confirmed', () => {
-    install([{ w: 40, r: 5, done: true }, { w: 40, r: 5 }])
+    install([
+      { w: 40, r: 5, done: true },
+      { w: 40, r: 5 },
+    ])
     const held = holdInto(1)
     useUI.getState().startWork(45, 'Plank', held)
 
@@ -97,22 +113,32 @@ describe('the Finish sheet', () => {
     act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     return host
   }
-  const tapItem = (host, text) => act(() => { [...host.querySelectorAll('.menu-item')].find(el => el.textContent.includes(text)).click() })
+  const tapItem = (host, text) =>
+    act(() => {
+      ;[...host.querySelectorAll('.menu-item')].find((el) => el.textContent.includes(text)).click()
+    })
 
   it('all sets done: Finish workout? and a save that needs no confirm', () => {
     install([{ w: 40, r: 5, done: true }])
     act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
     const host = sheetText()
     expect(host.querySelector('h3').textContent).toBe('Finish workout?')
-    expect([...host.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toEqual(['Finish and save', 'Discard workout'])
+    expect([...host.querySelectorAll('.menu-item .tt')].map((e) => e.textContent)).toEqual([
+      'Finish and save',
+      'Discard workout',
+    ])
     expect(host.querySelector('.menu-item.danger').textContent).toContain('Discard workout')
     tapItem(host, 'Finish and save')
     expect(S().active).toBeNull()
     expect(S().workouts).toHaveLength(1)
   })
 
-  it('keeps the early-finish wording as its message, and Discard calls the screen\'s own discard', () => {
-    install([{ w: 40, r: 5, done: true }, { w: 40, r: 5 }, { w: 40, r: 5 }])
+  it("keeps the early-finish wording as its message, and Discard calls the screen's own discard", () => {
+    install([
+      { w: 40, r: 5, done: true },
+      { w: 40, r: 5 },
+      { w: 40, r: 5 },
+    ])
     const onDiscard = vi.fn()
     act(() => finishWorkoutSheet({ onDiscard }))
     const host = sheetText()

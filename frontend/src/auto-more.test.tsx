@@ -18,13 +18,26 @@ vi.mock('./router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 
 const observers = []
 class FakeIntersectionObserver {
-  constructor(cb) { this.cb = cb; this.els = new Set(); observers.push(this) }
-  observe(el) { this.els.add(el) }
-  unobserve(el) { this.els.delete(el) }
-  disconnect() { this.els.clear() }
+  constructor(cb) {
+    this.cb = cb
+    this.els = new Set()
+    observers.push(this)
+  }
+  observe(el) {
+    this.els.add(el)
+  }
+  unobserve(el) {
+    this.els.delete(el)
+  }
+  disconnect() {
+    this.els.clear()
+  }
 }
 // The button scrolls into the observed band: every live observer reports what it watches.
-const comeIntoView = () => act(() => observers.forEach(o => o.els.size && o.cb([...o.els].map(target => ({ target, isIntersecting: true })))))
+const comeIntoView = () =>
+  act(() =>
+    observers.forEach((o) => o.els.size && o.cb([...o.els].map((target) => ({ target, isIntersecting: true })))),
+  )
 
 const mounted = []
 function render(node) {
@@ -39,8 +52,8 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
-const rows = host => host.querySelectorAll('.list > .item').length - 1   // drop "Create your own"
-const showMore = host => [...host.querySelectorAll('button')].find(b => b.textContent === 'Show more')
+const rows = (host) => host.querySelectorAll('.list > .item').length - 1 // drop "Create your own"
+const showMore = (host) => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show more')
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -51,7 +64,9 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
   vi.unstubAllGlobals()
 })
 
@@ -76,9 +91,11 @@ describe('lists load their next page as you scroll', () => {
   it('muscle explorer: the results of a muscle load on too', () => {
     const host = render(<MuscleExplorer onDetail={vi.fn()} onPlan={vi.fn()} />)
     // the muscle with the most exercises, so there is a second page to load
-    const chips = [...host.querySelectorAll('.chip[aria-pressed]')].filter(c => c.querySelector('.dim'))
-    const biggest = chips.reduce((a, b) => (+b.querySelector('.dim').textContent > +a.querySelector('.dim').textContent ? b : a))
-    act(() => biggest.click())
+    const chips = [...host.querySelectorAll('.chip[aria-pressed]')].filter((c) => c.querySelector('.dim'))
+    const biggest = chips.reduce((a, b) =>
+      +b.querySelector('.dim').textContent > +a.querySelector('.dim').textContent ? b : a,
+    )
+    void act(() => biggest.click())
     const before = host.querySelectorAll('.list > .item').length
     expect(before).toBe(40)
     comeIntoView()
@@ -87,21 +104,21 @@ describe('lists load their next page as you scroll', () => {
 
   it('stops watching once everything is shown', () => {
     // a body part with a few pages, not the whole catalogue
-    const count = bp => EXDB.filter(e => e.bp === bp).length
-    const bp = BODYPARTS.filter(b => count(b) > 40).sort((a, b) => count(a) - count(b))[0]
+    const count = (bp) => EXDB.filter((e) => e.bp === bp).length
+    const bp = BODYPARTS.filter((b) => count(b) > 40).sort((a, b) => count(a) - count(b))[0]
     const host = render(<Library />)
-    act(() => [...host.querySelectorAll('.chips .chip')].find(c => c.textContent === bp).click())
+    void act(() => [...host.querySelectorAll('.chips .chip')].find((c) => c.textContent === bp).click())
     for (let i = 0; i < 10 && showMore(host); i++) comeIntoView()
     expect(rows(host)).toBe(count(bp))
     expect(showMore(host)).toBeUndefined()
-    expect(observers.every(o => o.els.size === 0)).toBe(true)
+    expect(observers.every((o) => o.els.size === 0)).toBe(true)
   })
 
   it('without IntersectionObserver the button still loads more, and nothing breaks', () => {
     vi.stubGlobal('IntersectionObserver', undefined)
     const host = render(<Library />)
     expect(rows(host)).toBe(40)
-    act(() => showMore(host).click())
+    void act(() => showMore(host).click())
     expect(rows(host)).toBe(80)
   })
 })

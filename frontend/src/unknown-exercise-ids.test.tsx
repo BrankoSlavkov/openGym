@@ -15,7 +15,13 @@ import { useUI } from './store/useUI.ts'
 import { EXIDX, exOr } from './lib/exercises.ts'
 import { mergeStates } from './lib/sync-merge.ts'
 import { todayISO } from './lib/format.ts'
-import { beginWorkout, exerciseDetailSheet, exerciseHistorySheet, workoutDetailSheet, finishWorkout } from './sheets.tsx'
+import {
+  beginWorkout,
+  exerciseDetailSheet,
+  exerciseHistorySheet,
+  workoutDetailSheet,
+  finishWorkout,
+} from './sheets.tsx'
 import Home from './views/Home.tsx'
 import Plan from './views/Plan.tsx'
 import RoutineEdit from './views/RoutineEdit.tsx'
@@ -25,42 +31,92 @@ import Stats from './views/Stats.tsx'
 import Library from './views/Library.tsx'
 import StructuralBalance from './views/StructuralBalance.tsx'
 
-vi.mock('./lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
-vi.mock('./lib/api.ts', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
+vi.mock('./lib/sound.ts', () => ({
+  beep: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+  restOver: vi.fn(),
+}))
+vi.mock('./lib/api.ts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  api: vi.fn(() => Promise.resolve({})),
+  beacon: vi.fn(),
+}))
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 // An id no catalogue of this build knows: v1.3.11 shipped this test with '4321', which v1.4.0 made a
 // real exercise, so it has to be one past every id the pack can have.
 const UNK = '99999'
-const SQUAT = '0043'   // barbell full squat, one this build does know
+const SQUAT = '0043' // barbell full squat, one this build does know
 const DAY = 86400000
 
 const done = (w, r) => ({ w, r, done: true })
 const past = (n, entries) => ({
-  id: 'w' + n, d: new Date(Date.now() - n * 7 * DAY).toISOString().slice(0, 10),
-  start: Date.now() - n * 7 * DAY, end: Date.now() - n * 7 * DAY + 3600000,
-  name: 'Push', vol: 0, prs: n === 1 ? [UNK] : [], routineIds: ['r1'], entries,
+  id: 'w' + n,
+  d: new Date(Date.now() - n * 7 * DAY).toISOString().slice(0, 10),
+  start: Date.now() - n * 7 * DAY,
+  end: Date.now() - n * 7 * DAY + 3600000,
+  name: 'Push',
+  vol: 0,
+  prs: n === 1 ? [UNK] : [],
+  routineIds: ['r1'],
+  entries,
 })
-const pastEntries = w => [
+const pastEntries = (w) => [
   { id: UNK, target: { id: UNK, mode: 'reps', sets: 2, reps: 8 }, sets: [done(w, 8), done(w, 8)] },
   { id: SQUAT, target: { id: SQUAT, mode: 'reps', sets: 2, reps: 5 }, sets: [done(100, 5), done(100, 5)] },
 ]
 const activeEntries = () => [
-  { id: UNK, target: { id: UNK, mode: 'reps', sets: 2, reps: 8, weight: 50 }, sets: [{ w: 50, r: 8, done: true }, { w: 50, r: 8, done: false }] },
-  { id: SQUAT, target: { id: SQUAT, mode: 'reps', sets: 1, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: false }] },
+  {
+    id: UNK,
+    target: { id: UNK, mode: 'reps', sets: 2, reps: 8, weight: 50 },
+    sets: [
+      { w: 50, r: 8, done: true },
+      { w: 50, r: 8, done: false },
+    ],
+  },
+  {
+    id: SQUAT,
+    target: { id: SQUAT, mode: 'reps', sets: 1, reps: 5, weight: 100 },
+    sets: [{ w: 100, r: 5, done: false }],
+  },
 ]
 
 function seed(view = 'cards', extra = {}) {
   const S = clone(DEF)
   Object.assign(S, {
-    unit: 'kg', weighIn: false,
-    routines: [{ id: 'r1', name: 'Push', emoji: null, ex: [{ id: UNK, mode: 'reps', sets: 3, reps: 8, weight: 50 }, { id: SQUAT, mode: 'reps', sets: 3, reps: 5, weight: 100 }] }],
+    unit: 'kg',
+    weighIn: false,
+    routines: [
+      {
+        id: 'r1',
+        name: 'Push',
+        emoji: null,
+        ex: [
+          { id: UNK, mode: 'reps', sets: 3, reps: 8, weight: 50 },
+          { id: SQUAT, mode: 'reps', sets: 3, reps: 5, weight: 100 },
+        ],
+      },
+    ],
     week: { 0: ['r1'], 1: ['r1'], 2: ['r1'], 3: ['r1'], 4: ['r1'], 5: ['r1'], 6: ['r1'] },
     dayPlan: { [todayISO()]: 'r1' },
     workouts: [past(1, pastEntries(55)), past(2, pastEntries(50))],
     favEx: [UNK, SQUAT],
-    exWeights: { [UNK]: { w: 55, d: '2026-09-01' } }, exNotes: { [UNK]: 'seat 4' }, barWeights: { [UNK]: 15 },
-    active: { id: 'a1', d: todayISO(), start: Date.now(), routineIds: ['r1'], name: 'Push', bw: null, cur: 0, entries: activeEntries(), workoutView: view },
+    exWeights: { [UNK]: { w: 55, d: '2026-09-01' } },
+    exNotes: { [UNK]: 'seat 4' },
+    barWeights: { [UNK]: 15 },
+    active: {
+      id: 'a1',
+      d: todayISO(),
+      start: Date.now(),
+      routineIds: ['r1'],
+      name: 'Push',
+      bw: null,
+      cur: 0,
+      entries: activeEntries(),
+      workoutView: view,
+    },
     ...extra,
   })
   useStore.setState({ S, user: null })
@@ -68,15 +124,16 @@ function seed(view = 'cards', extra = {}) {
 
 // Every place the seed put the id, read back from whatever copy is handed in.
 function expectKept(S, { active = true } = {}) {
-  expect(S.routines.find(r => r.id === 'r1').ex.map(e => e.id)).toEqual([UNK, SQUAT])
+  expect(S.routines.find((r) => r.id === 'r1').ex.map((e) => e.id)).toEqual([UNK, SQUAT])
   expect(S.week[1]).toEqual(['r1'])
   expect(S.favEx).toEqual([UNK, SQUAT])
-  expect(S.exWeights[UNK]?.w).toBeGreaterThan(0)   // finishing a session moves it on, never away
+  expect(S.exWeights[UNK]?.w).toBeGreaterThan(0) // finishing a session moves it on, never away
   expect(S.exNotes[UNK]).toBe('seat 4')
   expect(S.barWeights[UNK]).toBe(15)
-  for (const id of ['w1', 'w2']) expect(S.workouts.find(w => w.id === id).entries.map(e => e.id)).toEqual([UNK, SQUAT])
-  expect(S.workouts.find(w => w.id === 'w1').prs).toEqual([UNK])
-  if (active) expect(S.active.entries.map(e => e.id)).toEqual([UNK, SQUAT])
+  for (const id of ['w1', 'w2'])
+    expect(S.workouts.find((w) => w.id === id).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
+  expect(S.workouts.find((w) => w.id === 'w1').prs).toEqual([UNK])
+  if (active) expect(S.active.entries.map((e) => e.id)).toEqual([UNK, SQUAT])
 }
 
 const mounted = []
@@ -98,7 +155,11 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toasts: [], timer: null, work: null })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('exercise ids this build does not know', () => {
   it('the id really is unknown here, and exOr stands in for it', () => {
@@ -141,7 +202,7 @@ describe('exercise ids this build does not know', () => {
     seed()
     render(<History />)
     workoutDetailSheet(useStore.getState().S.workouts[0])
-    expect(mountTopSheet().textContent).toContain(UNK)   // a past record names it by its id
+    expect(mountTopSheet().textContent).toContain(UNK) // a past record names it by its id
     exerciseHistorySheet(UNK)
     mountTopSheet()
     exerciseDetailSheet(exOr(UNK))
@@ -162,23 +223,36 @@ describe('exercise ids this build does not know', () => {
     seed('cards', { active: null })
     act(() => beginWorkout(['r1'], null))
     const A = useStore.getState().S.active
-    expect(A.entries.map(e => e.id)).toEqual([UNK, SQUAT])
+    expect(A.entries.map((e) => e.id)).toEqual([UNK, SQUAT])
     render(<Workout />)
-    act(() => useStore.getState().update(s => { s.active.entries.forEach(e => e.sets.forEach(set => { set.done = true })) }))
+    act(() =>
+      useStore.getState().update((s) => {
+        s.active.entries.forEach((e) =>
+          e.sets.forEach((set) => {
+            set.done = true
+          }),
+        )
+      }),
+    )
     act(() => finishWorkout())
     const S = useStore.getState().S
     expect(S.active).toBeNull()
-    expect(S.workouts.find(w => w.id === A.id).entries.map(e => e.id)).toEqual([UNK, SQUAT])
+    expect(S.workouts.find((w) => w.id === A.id).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
     expectKept(S, { active: false })
   })
 
   it('a save, a sync merge and an adopted server copy carry it through untouched', () => {
     seed()
-    act(() => useStore.getState().update(s => { s.restSec = 120 }))
+    act(() =>
+      useStore.getState().update((s) => {
+        s.restSec = 120
+      }),
+    )
     const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
     expectKept(saved)
     // The server's copy names the id; this device's older copy does not have it yet.
-    const server = clone(saved); delete server.active
+    const server = clone(saved)
+    delete server.active
     const local = clone(DEF)
     expectKept(mergeStates(server, local), { active: false })
     expectKept(mergeStates(local, server), { active: false })

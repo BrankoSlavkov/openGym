@@ -8,25 +8,30 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { coachAvailable } from './coach.ts'
 import { DEMO } from './demo.ts'
-import { MOBILE } from './mobile.ts'
+
 import { isOn } from './modules.ts'
 
 /** `{ known, ok }`: `ok` the Coach is available; `known` the answer is final for this session. */
 export function useCoachGate() {
-  const config = useStore(s => s.config)
-  const user = useStore(s => s.user)
-  const coachMode = useStore(s => s.coachLocal?.mode)
-  const ready = useStore(s => s.ready)
+  const config = useStore((s) => s.config)
+  const user = useStore((s) => s.user)
+  const ready = useStore((s) => s.ready)
   // Settings → Modules: the AI Coach switched off is no Coach anywhere, as if it were not set up.
-  const coachOn = useStore(s => isOn(s.S, 'coach'))
-  const ok = coachOn && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
+  const coachOn = useStore((s) => isOn(s.S, 'coach'))
+  const ok = coachOn && coachAvailable(config, user, { demo: DEMO })
   const fresh = !user || !!(config && 'coach' in config)
   const [asked, setAsked] = useState(false)
   useEffect(() => {
     if (!ready || ok || fresh || asked) return
     let gone = false
-    Promise.resolve(useStore.getState().refreshConfig?.()).catch(() => {}).finally(() => { if (!gone) setAsked(true) })
-    return () => { gone = true }
+    Promise.resolve(useStore.getState().refreshConfig?.())
+      .catch(() => {})
+      .finally(() => {
+        if (!gone) setAsked(true)
+      })
+    return () => {
+      gone = true
+    }
   }, [ready, ok, fresh, asked])
   return { known: ok || (ready && (fresh || asked)), ok }
 }

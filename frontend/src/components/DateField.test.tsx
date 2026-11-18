@@ -8,7 +8,6 @@ import React, { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { setLang } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'
 import DateField from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.ts'
@@ -24,26 +23,42 @@ function mount(el) {
 }
 // The picker the field opened, mounted like Modals would.
 function openPicker(host, i = 0) {
-  act(() => { host.querySelectorAll('[data-datefield]')[i].click() })
+  act(() => {
+    host.querySelectorAll('[data-datefield]')[i].click()
+  })
   const sheet = useUI.getState().sheets.at(-1)
   return mount(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
 function Harness({ initial, onChange = () => {}, ...rest }) {
   const [v, setV] = useState(initial)
-  return <DateField value={v} onChange={x => { setV(x); onChange(x) }} label="Date" {...rest} />
+  return (
+    <DateField
+      value={v}
+      onChange={(x) => {
+        setV(x)
+        onChange(x)
+      }}
+      label="Date"
+      {...rest}
+    />
+  )
 }
-const days = p => [...p.querySelectorAll('[data-iso]')]
-const title = p => p.querySelector('[data-datep-title] .datep-t').textContent
+const days = (p) => [...p.querySelectorAll('[data-iso]')]
+const title = (p) => p.querySelector('[data-datep-title] .datep-t').textContent
 
 describe('DateField', () => {
   beforeEach(async () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
-    await setLang('en')
     useUI.setState({ sheets: [], toasts: [], toast: vi.fn() })
-    useStore.setState(s => ({ S: { ...s.S, weekStart: 1 } }))
+    useStore.setState((s) => ({ S: { ...s.S, weekStart: 1 } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }); vi.useRealTimers() })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach((r) => r.unmount())
+    })
+    vi.useRealTimers()
+  })
 
   it('shows the date the way the app writes it and keeps the ISO value', () => {
     const host = mount(<Harness initial="2026-08-25" />)
@@ -64,7 +79,9 @@ describe('DateField', () => {
     expect(days(p)).toHaveLength(31)
     expect(p.querySelector('[data-iso="2026-08-25"]').getAttribute('aria-pressed')).toBe('true')
     expect(p.querySelector('[data-iso="2026-08-25"]').getAttribute('aria-label')).toMatch(/25 Aug 2026/)
-    act(() => { p.querySelector('[data-iso="2026-08-03"]').click() })
+    act(() => {
+      p.querySelector('[data-iso="2026-08-03"]').click()
+    })
     expect(onChange).toHaveBeenCalledWith('2026-08-03')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(dateValue(host)).toBe('2026-08-03')
@@ -79,7 +96,9 @@ describe('DateField', () => {
     expect(p.querySelector('[data-iso="2026-08-21"]').disabled).toBe(true)
     expect(p.querySelector('[aria-label="Previous month"]').disabled).toBe(true)
     expect(p.querySelector('[aria-label="Next month"]').disabled).toBe(true)
-    act(() => { p.querySelector('[data-iso="2026-08-25"]').click() })
+    act(() => {
+      p.querySelector('[data-iso="2026-08-25"]').click()
+    })
     expect(dateValue(host)).toBe('2026-08-10')
   })
 
@@ -89,7 +108,9 @@ describe('DateField', () => {
     expect(pickDate(host.querySelector('[data-datefield]'), '2099-01-01')).toBe(false)
     expect(dateValue(host)).toBe('2020-01-02')
     const p = openPicker(host)
-    act(() => { [...p.querySelectorAll('button')].find(b => b.textContent === 'Today').click() })
+    act(() => {
+      ;[...p.querySelectorAll('button')].find((b) => b.textContent === 'Today').click()
+    })
     expect(dateValue(host)).toBe(today)
     // Opened again, it sits on this month with today ringed and picked.
     const again = openPicker(host)
@@ -100,17 +121,23 @@ describe('DateField', () => {
   it('hides Today when today is outside the range', () => {
     const host = mount(<Harness initial="2020-01-02" max="2020-12-31" />)
     const p = openPicker(host)
-    expect([...p.querySelectorAll('button')].some(b => b.textContent === 'Today')).toBe(false)
+    expect([...p.querySelectorAll('button')].some((b) => b.textContent === 'Today')).toBe(false)
   })
 
   it('steps months with the arrows, across the year', () => {
     const host = mount(<Harness initial="2026-01-15" />)
     const p = openPicker(host)
-    act(() => { p.querySelector('[aria-label="Previous month"]').click() })
+    act(() => {
+      p.querySelector('[aria-label="Previous month"]').click()
+    })
     expect(title(p)).toBe('December 2025')
     expect(days(p)).toHaveLength(31)
-    act(() => { p.querySelector('[aria-label="Next month"]').click() })
-    act(() => { p.querySelector('[aria-label="Next month"]').click() })
+    act(() => {
+      p.querySelector('[aria-label="Next month"]').click()
+    })
+    act(() => {
+      p.querySelector('[aria-label="Next month"]').click()
+    })
     expect(title(p)).toBe('February 2026')
     expect(days(p)).toHaveLength(28)
   })
@@ -121,9 +148,16 @@ describe('DateField', () => {
     expect(dateValue(host)).toBe('2019-03-07')
     // A month after max is not offered.
     const p = openPicker(host)
-    act(() => { p.querySelector('[data-datep-title]').click() })
-    act(() => { p.querySelector('[aria-label="Next year"]').click() })
-    for (let i = 0; i < 7; i++) act(() => { p.querySelector('[aria-label="Next year"]').click() })
+    act(() => {
+      p.querySelector('[data-datep-title]').click()
+    })
+    act(() => {
+      p.querySelector('[aria-label="Next year"]').click()
+    })
+    for (let i = 0; i < 7; i++)
+      act(() => {
+        p.querySelector('[aria-label="Next year"]').click()
+      })
     expect(p.querySelector('[data-year]').dataset.year).toBe('2026')
     expect(p.querySelector('[aria-label="Next year"]').disabled).toBe(true)
     expect(p.querySelector('[data-month="8"]').disabled).toBe(false)
@@ -134,12 +168,17 @@ describe('DateField', () => {
     // 1 Sep 2026 is a Tuesday.
     const host = mount(<Harness initial="2026-09-10" />)
     let p = openPicker(host)
-    const heads = () => [...p.querySelectorAll('.cal-h')].map(h => h.textContent)
-    const blanks = () => [...p.querySelector('.cal-grid').children].filter(c => !c.classList.contains('cal-h') && !c.dataset.iso).length
+    const heads = () => [...p.querySelectorAll('.cal-h')].map((h) => h.textContent)
+    const blanks = () =>
+      [...p.querySelector('.cal-grid').children].filter((c) => !c.classList.contains('cal-h') && !c.dataset.iso).length
     expect(heads()[0]).toBe('Mo')
     expect(blanks()).toBe(1)
-    act(() => { useUI.getState().closeAll() })
-    act(() => { useStore.setState(s => ({ S: { ...s.S, weekStart: 0 } })) })
+    act(() => {
+      useUI.getState().closeAll()
+    })
+    act(() => {
+      useStore.setState((s) => ({ S: { ...s.S, weekStart: 0 } }))
+    })
     p = openPicker(host)
     expect(heads()[0]).toBe('Su')
     expect(blanks()).toBe(2)
@@ -149,15 +188,21 @@ describe('DateField', () => {
     const host = mount(<Harness initial="2026-08-25" max="2026-09-02" />)
     const p = openPicker(host)
     const grid = p.querySelector('.cal-grid')
-    const key = k => act(() => { grid.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })) })
+    const key = (k) =>
+      act(() => {
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+      })
     const focused = () => p.querySelector('[data-iso][tabindex="0"]').dataset.iso
     expect(focused()).toBe('2026-08-25')
-    key('ArrowRight'); expect(focused()).toBe('2026-08-26')
-    key('ArrowUp'); expect(focused()).toBe('2026-08-19')
+    key('ArrowRight')
+    expect(focused()).toBe('2026-08-26')
+    key('ArrowUp')
+    expect(focused()).toBe('2026-08-19')
     key('PageDown')
     expect(title(p)).toBe('September 2026')
     expect(focused()).toBe('2026-09-02')
-    key('ArrowLeft'); key('ArrowLeft')
+    key('ArrowLeft')
+    key('ArrowLeft')
     expect(title(p)).toBe('August 2026')
     expect(focused()).toBe('2026-08-31')
   })

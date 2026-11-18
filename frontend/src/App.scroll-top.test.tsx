@@ -10,8 +10,14 @@ import App from './App.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 
-vi.mock('./lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
-vi.mock('./lib/api.ts', async importOriginal => {
+vi.mock('./lib/sound.ts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  setPlayOnSilent: vi.fn(),
+  setVibrate: vi.fn(),
+  setAlarmBuzzer: vi.fn(),
+  setNativeBuzzer: vi.fn(),
+}))
+vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
@@ -19,28 +25,45 @@ vi.mock('./lib/api.ts', async importOriginal => {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let host, root, originalS, scrolls
-const scrolledTo = async y => {
+const scrolledTo = async (y) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => { window.dispatchEvent(new Event('scroll')) })
+  await act(async () => {
+    window.dispatchEvent(new Event('scroll'))
+  })
 }
-const frame = () => act(async () => { await new Promise(r => requestAnimationFrame(() => r())) })
-const tap = async el => { await act(async () => { el.click() }); await frame() }
-const appear = async find => {
+const frame = () =>
+  act(async () => {
+    await new Promise((r) => requestAnimationFrame(() => r()))
+  })
+const tap = async (el) => {
+  await act(async () => {
+    el.click()
+  })
+  await frame()
+}
+const appear = async (find) => {
   const get = typeof find === 'string' ? () => document.querySelector(find) : find
-  for (let i = 0; i < 500 && !get(); i++) await act(async () => { await new Promise(r => setTimeout(r, 10)) })
+  for (let i = 0; i < 500 && !get(); i++)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10))
+    })
   return get()
 }
 const start = async (hash, S = JSON.parse(JSON.stringify(DEF))) => {
   useStore.setState({ S })
   window.location.hash = hash
-  await act(async () => { root.render(<App />) })
+  await act(async () => {
+    root.render(<App />)
+  })
 }
 
 beforeEach(() => {
   originalS = useStore.getState().S
   localStorage.setItem('gym_guest', '1')
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
   scrolls = []
   // window.scrollTo(x, y) from the route restore, window.scrollTo({ top }) from the way back up.
   window.scrollTo = vi.fn((x, y) => {
@@ -51,7 +74,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cancelGlideCheck()
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   useUI.getState().stopRest?.()
   useStore.setState({ S: originalS })
@@ -73,7 +96,9 @@ describe('on a long page', () => {
   // TestFlight 11-08: from the very bottom the tap did nothing on the iPhone. Taking the bottom
   // room away with the button shortened the page under the glide, and WebKit dropped it.
   it('keeps the bottom room while the page glides up, and lets it go near the top', async () => {
-    window.scrollTo = vi.fn(x => { scrolls.push(x) })   // a glide: nothing moves yet
+    window.scrollTo = vi.fn((x) => {
+      scrolls.push(x)
+    }) // a glide: nothing moves yet
     await start('#/stats')
     await appear('#app .hdr button[aria-label="History"]')
     await scrolledTo(2400)
@@ -89,7 +114,7 @@ describe('on a long page', () => {
     await start('#/stats')
     await appear('#app .hdr button[aria-label="History"]')
     await scrolledTo(1500)
-    await tap([...document.querySelectorAll('#tabbar button')].find(b => b.textContent === 'Stats'))
+    await tap([...document.querySelectorAll('#tabbar button')].find((b) => b.textContent === 'Stats'))
     expect(window.location.hash).toBe('#/stats')
     expect(scrolls.at(-1)).toEqual({ top: 0, left: 0, behavior: 'smooth' })
   })
@@ -110,9 +135,13 @@ describe('on a long page', () => {
 it('never shows inside a workout', async () => {
   const S = JSON.parse(JSON.stringify(DEF))
   S.sound = false
-  S.active = { id: 'test', name: 'Test', start: Date.now(), cur: 0, entries: [
-    { id: '1001', target: { mode: 'reps' }, sets: [{ w: 10, r: 5, done: false }] },
-  ] }
+  S.active = {
+    id: 'test',
+    name: 'Test',
+    start: Date.now(),
+    cur: 0,
+    entries: [{ id: '1001', target: { mode: 'reps' }, sets: [{ w: 10, r: 5, done: false }] }],
+  }
   await start('#/workout', S)
   await scrolledTo(6000)
   expect(document.querySelector('#totop')).toBeNull()

@@ -1,5 +1,4 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-import { t } from './i18n-core.ts'
 import { EXDB } from './exercises-data.ts'
 import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
@@ -18,7 +17,8 @@ const SELF_CONTAINED = new Set(['leverage machine', 'sled machine', 'assisted'])
 // "Incline" and "decline" in a name that is not about lying or sitting on a bench: a push-up with
 // the hands up on something (a box, a wall, a Smith bar, a chair), a plank, a pushdown, a push press,
 // a jump. A flat bench or any step does those, or nothing at all does.
-const NO_TILT_BENCH = /push[- ]?ups?\b|pushups?\b|plank|pushdown|push press|jump|against (the |a )?wall|on (a )?box|chair|smith bar|suspender|stability ball|step[- ]?up|treadmill|walk|run\b|sprint|bike|cycl/
+const NO_TILT_BENCH =
+  /push[- ]?ups?\b|pushups?\b|plank|pushdown|push press|jump|against (the |a )?wall|on (a )?box|chair|smith bar|suspender|stability ball|step[- ]?up|treadmill|walk|run\b|sprint|bike|cycl/
 
 // Which accessories an exercise needs, e.g. ['bench', 'adjustable bench'] for "dumbbell incline
 // bench press" and ['bench'] for "dumbbell bench press". Incline and decline work on a bench needs
@@ -39,7 +39,9 @@ export function accessoriesOf(ex) {
 // this becomes the checklist Settings shows when you build a profile.
 export const ALL_EQUIPMENT = (() => {
   const c = {}
-  EXDB.forEach(e => { if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1 })
+  EXDB.forEach((e) => {
+    if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1
+  })
   const ranked = Object.keys(c).sort((a, b) => c[b] - c[a] || (a < b ? -1 : 1))
   // Clubbell and macebell have no catalogue entries yet (issue #393). They still belong on the
   // profile checklist and the custom-exercise chips, after everything the catalogue already uses.
@@ -59,8 +61,8 @@ const ALWAYS_AVAILABLE = 'body weight'
 // The bench without a profile (Settings → Equipment → Bench, `S.bench`): 'adjustable' (the default,
 // so nothing changes for anyone who never says), 'flat' or 'none'. Like the dumbbell switch it
 // stands in as the active profile when no profile filters, everything but what it rules out.
-export const BENCH_KINDS = ['adjustable', 'flat', 'none']
-export const benchSetting = S => (S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable')
+
+const benchSetting = (S) => (S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable')
 /** The bench an equipment list has: 'adjustable', 'flat' or 'none'. */
 export function benchIn(equipment) {
   const have = equipment || []
@@ -68,7 +70,7 @@ export function benchIn(equipment) {
 }
 /** An equipment list with its bench set to `kind`. */
 export function withBench(equipment, kind) {
-  const rest = (equipment || []).filter(e => e !== 'bench' && e !== 'adjustable bench')
+  const rest = (equipment || []).filter((e) => e !== 'bench' && e !== 'adjustable bench')
   return kind === 'none' ? rest : kind === 'flat' ? [...rest, 'bench'] : [...rest, 'bench', 'adjustable bench']
 }
 /** What the Bench row shows and edits: the profile that filters, else the profile-free setting. */
@@ -77,17 +79,32 @@ export function benchKindOf(S) {
   return p ? benchIn(profileEquipment(p)) : benchSetting(S)
 }
 
-const filteringProfile = S => (S.equipFilterOn ? S.equipProfiles || [] : []).find(p => p.id === S.activeEquipId) || null
+const filteringProfile = (S) =>
+  (S.equipFilterOn ? S.equipProfiles || [] : []).find((p) => p.id === S.activeEquipId) || null
 
-const homeKitProfile = S => {
+const homeKitProfile = (S) => {
   const noBells = ownsNoDumbbells(S)
   const bench = benchSetting(S)
-  const name = noBells && bench === 'adjustable' ? t('Everything but dumbbells')
-    : !noBells && bench === 'flat' ? t('Everything, flat bench only')
-      : !noBells && bench === 'none' ? t('Everything but a bench')
-        : t('Your equipment')
-  const equipment = withBench(ALL_EQUIPMENT.filter(e => !(noBells && e === 'dumbbell')), bench)
-  return { id: '', name, equipment, accV: ACC_V, ...(noBells ? { noDumbbells: true } : {}), ...(bench !== 'adjustable' ? { bench } : {}) }
+  const name =
+    noBells && bench === 'adjustable'
+      ? 'Everything but dumbbells'
+      : !noBells && bench === 'flat'
+        ? 'Everything, flat bench only'
+        : !noBells && bench === 'none'
+          ? 'Everything but a bench'
+          : 'Your equipment'
+  const equipment = withBench(
+    ALL_EQUIPMENT.filter((e) => !(noBells && e === 'dumbbell')),
+    bench,
+  )
+  return {
+    id: '',
+    name,
+    equipment,
+    accV: ACC_V,
+    ...(noBells ? { noDumbbells: true } : {}),
+    ...(bench !== 'adjustable' ? { bench } : {}),
+  }
 }
 
 export function activeProfile(S) {
@@ -116,26 +133,35 @@ export function exAvailable(S, ex) {
 // (lib/sync-merge.js), and an older app keeps them as it keeps any key it does not know.
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
-export const cleanKitName = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, KIT_NAME_MAX)
-const kitKey = v => cleanKitName(v).toLowerCase()
+export const cleanKitName = (v) =>
+  String(v ?? '')
+    // oxlint-disable-next-line no-control-regex -- Control characters must be matched explicitly when sanitizing imported text.
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, KIT_NAME_MAX)
+const kitKey = (v) => cleanKitName(v).toLowerCase()
 /** A kit list cleaned: names, no repeats (by key), at most KIT_MAX. */
 export function cleanKit(list) {
-  const out = [], seen = new Set()
+  const out = [],
+    seen = new Set()
   for (const v of Array.isArray(list) ? list : []) {
-    const n = cleanKitName(v), k = n.toLowerCase()
+    const n = cleanKitName(v),
+      k = n.toLowerCase()
     if (!n || seen.has(k)) continue
-    seen.add(k); out.push(n)
+    seen.add(k)
+    out.push(n)
     if (out.length >= KIT_MAX) break
   }
   return out
 }
-export const kitOf = x => cleanKit(x?.kit)
+export const kitOf = (x) => cleanKit(x?.kit)
 /** Whether profile `p` has every piece of your own kit `ex` needs. */
 export function kitAvailable(p, ex) {
   const need = kitOf(ex)
   if (!need.length) return true
   const have = new Set(kitOf(p).map(kitKey))
-  return need.every(n => have.has(kitKey(n)))
+  return need.every((n) => have.has(kitKey(n)))
 }
 /** Every kit name in use, on any profile or exercise, in the order first seen. */
 export function knownKit(S) {
@@ -175,9 +201,14 @@ export function eqAvailable(equipment, ex, machines) {
     if (!ALL_EQUIPMENT.includes(ex.eq)) return true
     if (!have.includes(ex.eq)) return false
   }
-  return accessoriesOf(ex).every(a => have.includes(a))
+  return accessoriesOf(ex).every((a) => have.includes(a))
 }
 
 export function newProfile(name) {
-  return { id: 'eq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, equipment: [], accV: ACC_V }
+  return {
+    id: 'eq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name,
+    equipment: [],
+    accV: ACC_V,
+  }
 }

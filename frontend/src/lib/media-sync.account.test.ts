@@ -10,20 +10,58 @@ import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed } from './media-owed.ts'
 import { jpeg } from './media-samples.test-util.ts'
 
-const hex = c => c.repeat(64)
-const refOf = hash => ({ kind: 'image', hash, mime: 'image/webp', size: 10, width: 8, height: 6, at: 1 })
-const deferred = () => { let resolve; const p = new Promise(r => { resolve = r }); return { p, resolve } }
-const tick = () => new Promise(r => setTimeout(r, 0))
+const hex = (c) => c.repeat(64)
+const refOf = (hash) => ({ kind: 'image', hash, mime: 'image/webp', size: 10, width: 8, height: 6, at: 1 })
+const deferred = () => {
+  let resolve
+  const p = new Promise((r) => {
+    resolve = r
+  })
+  return { p, resolve }
+}
+const tick = () => new Promise((r) => setTimeout(r, 0))
 
 function appStore(init) {
-  let st = { ready: true, user: { id: 'A' }, config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } }, sync: { lastSynced: 0 }, S: { customEx: [] }, stashedMediaHashes: async () => new Set(), ...init }
-  return { getState: () => st, setState: patch => { st = { ...st, ...patch } }, subscribe: () => () => {} }
+  let st = {
+    ready: true,
+    user: { id: 'A' },
+    config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } },
+    sync: { lastSynced: 0 },
+    S: { customEx: [] },
+    stashedMediaHashes: async () => new Set(),
+    ...init,
+  }
+  return {
+    getState: () => st,
+    setState: (patch) => {
+      st = { ...st, ...patch }
+    },
+    subscribe: () => () => {},
+  }
 }
 
 let media, api, apiUpload, apiBlob
-const make = (store, over = {}) => createMediaSync({ store, media, api, apiUpload, apiBlob, toast: vi.fn(), allowed: () => true, now: () => Date.now(), locks: null, storage: null, ...over })
-const put = hash => media.put(hash, new Blob([new Uint8Array(10)]), { mime: 'image/webp', pending: true })
-const twoFiles = () => ({ customEx: [{ id: 'a', media: refOf(hex('a')) }, { id: 'b', media: refOf(hex('b')) }] })
+const make = (store, over = {}) =>
+  createMediaSync({
+    store,
+    media,
+    api,
+    apiUpload,
+    apiBlob,
+    toast: vi.fn(),
+    allowed: () => true,
+    now: () => Date.now(),
+    locks: null,
+    storage: null,
+    ...over,
+  })
+const put = (hash) => media.put(hash, new Blob([new Uint8Array(10)]), { mime: 'image/webp', pending: true })
+const twoFiles = () => ({
+  customEx: [
+    { id: 'a', media: refOf(hex('a')) },
+    { id: 'b', media: refOf(hex('b')) },
+  ],
+})
 
 beforeEach(() => {
   _resetMediaOwed()
@@ -35,14 +73,19 @@ beforeEach(() => {
 
 describe('a media sync bound to its account', () => {
   it('names the account on every request', async () => {
-    await put(hex('a')); await put(hex('b'))
+    await put(hex('a'))
+    await put(hex('b'))
     await make(appStore({ S: twoFiles() })).syncMedia()
     expect(api.mock.calls[0][1].headers).toEqual({ 'X-OpenGym-Account': 'A' })
-    expect(apiUpload.mock.calls.map(c => c[3])).toEqual([{ headers: { 'X-OpenGym-Account': 'A' } }, { headers: { 'X-OpenGym-Account': 'A' } }])
+    expect(apiUpload.mock.calls.map((c) => c[3])).toEqual([
+      { headers: { 'X-OpenGym-Account': 'A' } },
+      { headers: { 'X-OpenGym-Account': 'A' } },
+    ])
   })
 
   it('sends nothing once another account signed in while it asked what is missing', async () => {
-    await put(hex('a')); await put(hex('b'))
+    await put(hex('a'))
+    await put(hex('b'))
     const store = appStore({ S: twoFiles() })
     const answer = deferred()
     api.mockImplementationOnce(() => answer.p)
@@ -52,11 +95,14 @@ describe('a media sync bound to its account', () => {
     answer.resolve({ missing: [hex('a'), hex('b')] })
     await run
     expect(apiUpload).not.toHaveBeenCalled()
-    expect([...media.pendingNow()].sort()).toEqual([hex('a'), hex('b')])
+    expect(
+      [...media.pendingNow()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([hex('a'), hex('b')])
   })
 
   it('stops between uploads when the account changes during one', async () => {
-    await put(hex('a')); await put(hex('b'))
+    await put(hex('a'))
+    await put(hex('b'))
     const store = appStore({ S: twoFiles() })
     const first = deferred()
     apiUpload.mockImplementationOnce(() => first.p)
@@ -67,11 +113,14 @@ describe('a media sync bound to its account', () => {
     await run
     expect(apiUpload).toHaveBeenCalledTimes(1)
     // Not marked as synced for whoever is here now either.
-    expect([...media.pendingNow()].sort()).toEqual([hex('a'), hex('b')])
+    expect(
+      [...media.pendingNow()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([hex('a'), hex('b')])
   })
 
-  it('stops at the server\'s 409 for another account, without backing off the file', async () => {
-    await put(hex('a')); await put(hex('b'))
+  it("stops at the server's 409 for another account, without backing off the file", async () => {
+    await put(hex('a'))
+    await put(hex('b'))
     apiUpload.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 409, code: 'account-mismatch' }))
     const sync = make(appStore({ S: twoFiles() }))
     await sync.syncMedia()
@@ -112,7 +161,9 @@ describe('signing out', () => {
     while (!apiBlob.mock.calls.length) await tick()
     for (let i = 0; i < 5; i++) await tick()
     let settled = false
-    const s = sync.settle().then(() => { settled = true })
+    const s = sync.settle().then(() => {
+      settled = true
+    })
     await tick()
     expect(settled).toBe(false)
     write.resolve()

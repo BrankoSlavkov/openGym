@@ -13,26 +13,47 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { webauthn: true, config: null, sheets: [] }
   state.snapshot = () => ({
-    config: state.config, S: {}, user: null, linkCode: null,
-    setUser: vi.fn(), adoptProfile: vi.fn(), setGuest: vi.fn(), loadConfig: vi.fn(async () => state.config),
-    pushState: vi.fn(), pullState: vi.fn(),
+    config: state.config,
+    S: {},
+    user: null,
+    linkCode: null,
+    setUser: vi.fn(),
+    adoptProfile: vi.fn(),
+    setGuest: vi.fn(),
+    loadConfig: vi.fn(async () => state.config),
+    pushState: vi.fn(),
+    pullState: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: render => { mocks.sheets.push(render); return {} } })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const snap = () => ({
+    toast: vi.fn(),
+    openSheet: (render) => {
+      mocks.sheets.push(render)
+      return {}
+    },
+  })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../lib/api.ts', () => ({
-  webauthnOK: () => mocks.webauthn, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), BIO: 'your fingerprint', bio: () => 'your fingerprint',
-  api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  webauthnOK: () => mocks.webauthn,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  BIO: 'your fingerprint',
+  bio: () => 'your fingerprint',
+  api: vi.fn(),
+  passkeyAssertion: vi.fn(),
+  passwordLogin: vi.fn(),
+  passwordRegister: vi.fn(),
+  passwordResetRedeem: vi.fn(),
   createPasskey: vi.fn(),
 }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
@@ -47,11 +68,22 @@ function mount(el) {
   act(() => root.render(el))
   return host
 }
-const buttons = host => [...host.querySelectorAll('button')].map(b => b.textContent)
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
+const buttons = (host) => [...host.querySelectorAll('button')].map((b) => b.textContent)
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 
-beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.sheets.length = 0 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+beforeEach(() => {
+  mocks.webauthn = true
+  mocks.config = null
+  mocks.sheets.length = 0
+})
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('Login: a code from another device', () => {
   it('sits under the ways in where passkeys work, and opens the sheet that redeems a code', () => {
@@ -59,7 +91,7 @@ describe('Login: a code from another device', () => {
     const page = mount(<Login />)
     const all = buttons(page)
     expect(all.indexOf('Use a code from your other device')).toBe(all.indexOf('Create new profile') + 1)
-    act(() => button(page, 'Use a code from your other device').click())
+    void act(() => button(page, 'Use a code from your other device').click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(sheet.querySelector('h3').textContent).toBe('Add this device')
     expect(sheet.querySelector('input[placeholder="Code from your other device"]')).toBeTruthy()

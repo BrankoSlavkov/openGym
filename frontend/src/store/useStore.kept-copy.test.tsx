@@ -10,24 +10,43 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
-vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
+vi.mock('./useUI.ts', () => ({
+  useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) },
+}))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
-const ids = xs => (xs || []).map(x => x.id).sort()
+const ids = (xs) =>
+  (xs || []).map((x) => x.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
 
-beforeEach(() => { localStorage.clear(); api.mockReset() })
-afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
+beforeEach(() => {
+  localStorage.clear()
+  api.mockReset()
+})
+afterEach(() => {
+  localStorage.clear()
+  useStore.setState({ S: clone(DEF), user: null, ready: false })
+})
 
 // Olga's copy, in step with her server, whose session has ended (boot's 401 leaves it so)
 const olgasCopy = (extra = {}) => {
   localStorage.setItem('gym_owner', 'olga')
   localStorage.setItem('gym_owner_name', 'Olga')
   localStorage.setItem('gym_sync', JSON.stringify({ rev: 9, ts: 500 }))
-  useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('o1'), w('o2', '2026-09-02')], routines: [{ id: 'r1', name: 'Push', ex: [] }], ...extra }, user: null, ready: true })
+  useStore.setState({
+    S: {
+      ...clone(DEF),
+      _ts: 500,
+      workouts: [w('o1'), w('o2', '2026-09-02')],
+      routines: [{ id: 'r1', name: 'Push', ex: [] }],
+      ...extra,
+    },
+    user: null,
+    ready: true,
+  })
 }
 
 describe('another account on a copy whose session ended', () => {
@@ -36,10 +55,10 @@ describe('another account on a copy whose session ended', () => {
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
     expect(useStore.getState().S.workouts).toEqual([])
     const kept = await useStore.getState().keptChanges()
-    expect(kept.map(k => k.uid)).toEqual(['olga'])
+    expect(kept.map((k) => k.uid)).toEqual(['olga'])
     const state = await useStore.getState().keptState(kept[0].server, 'olga')
     expect(ids(state.workouts)).toEqual(['o1', 'o2'])
-    expect(state.routines.map(r => r.id)).toEqual(['r1'])
+    expect(state.routines.map((r) => r.id)).toEqual(['r1'])
   })
 
   it('a running workout comes back when that account signs in here again', async () => {
@@ -50,7 +69,9 @@ describe('another account on a copy whose session ended', () => {
     useStore.setState({ user: null })
     localStorage.removeItem('gym_owner')
     const server = { ...clone(DEF), _ts: 500, workouts: [w('o1'), w('o2', '2026-09-02')], _rev: 9 }
-    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 10 } : { state: clone(server), rev: 9 }))
+    api.mockImplementation(async (p, o) =>
+      o?.method === 'PUT' ? { ok: true, rev: 10 } : { state: clone(server), rev: 9 },
+    )
     useStore.getState().setUser({ id: 'olga', name: 'Olga' }, { adopt: true })
     await useStore.getState().adoptProfile(async () => false)
     expect(useStore.getState().S.active?.id).toBe('run')

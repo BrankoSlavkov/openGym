@@ -13,8 +13,8 @@ import { markAllSetsDone } from './lib/backfill.ts'
 import { EXDB } from './lib/exercises-data.ts'
 
 const BENCH = '0025'
-const ROW = EXDB.find(e => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell').id
-const clone = v => JSON.parse(JSON.stringify(v))
+const ROW = EXDB.find((e) => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell').id
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted = []
 
@@ -27,24 +27,34 @@ function mountTopSheet() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 // Mounted before the click's own act(): a render nested inside it lands only once it is over.
 function tapInTopSheet(text) {
   const target = button(mountTopSheet(), text)
   expect(target, text).toBeTruthy()
-  act(() => { target.click() })
+  act(() => {
+    target.click()
+  })
 }
 
 function install(extra = {}) {
   const st = clone(DEF)
-  Object.assign(st, {
-    routines: [
-      { id: 'A', name: 'Push', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] },
-      { id: 'B', name: 'Pull', emoji: 'dumbbell', ex: [{ id: ROW, sets: 3, reps: 8, weight: 40, mode: 'reps' }] },
-    ],
-    // Monday trains both routines as one session, Friday just the first.
-    week: { 1: ['A', 'B'], 5: ['A'] }, dayPlan: {}, active: null, workouts: [], weighIn: false,
-  }, extra)
+  Object.assign(
+    st,
+    {
+      routines: [
+        { id: 'A', name: 'Push', emoji: 'dumbbell', ex: [{ id: BENCH, sets: 2, reps: 10, weight: 50, mode: 'reps' }] },
+        { id: 'B', name: 'Pull', emoji: 'dumbbell', ex: [{ id: ROW, sets: 3, reps: 8, weight: 40, mode: 'reps' }] },
+      ],
+      // Monday trains both routines as one session, Friday just the first.
+      week: { 1: ['A', 'B'], 5: ['A'] },
+      dayPlan: {},
+      active: null,
+      workouts: [],
+      weighIn: false,
+    },
+    extra,
+  )
   useStore.setState({ S: st, user: null })
 }
 
@@ -59,25 +69,27 @@ beforeEach(() => {
   install()
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
   vi.useRealTimers()
 })
 
 describe('logging a missed planned day', () => {
   it('is offered on a past planned day with nothing logged, and nowhere else', () => {
-    const offered = iso => {
+    const offered = (iso) => {
       useUI.setState({ sheets: [] })
       dayOverrideSheet(iso)
       return !!button(mountTopSheet(), 'Log this workout')
     }
-    expect(offered('2026-09-14')).toBe(true)                 // Monday, missed
-    expect(offered('2026-09-15')).toBe(false)                // Tuesday, a rest day
-    expect(offered('2026-09-16')).toBe(false)                // today: that is still a Start
-    expect(offered('2026-09-18')).toBe(false)                // Friday, still to come
+    expect(offered('2026-09-14')).toBe(true) // Monday, missed
+    expect(offered('2026-09-15')).toBe(false) // Tuesday, a rest day
+    expect(offered('2026-09-16')).toBe(false) // today: that is still a Start
+    expect(offered('2026-09-18')).toBe(false) // Friday, still to come
     install({ workouts: [{ id: 'w', d: '2026-09-11', start: 1, end: 2, name: 'Push', entries: [], prs: [] }] })
-    expect(offered('2026-09-11')).toBe(false)                // last Friday, logged
+    expect(offered('2026-09-11')).toBe(false) // last Friday, logged
     install({ dayPlan: { '2026-09-14': 'rest' } })
-    expect(offered('2026-09-14')).toBe(false)                // Monday moved to rest
+    expect(offered('2026-09-14')).toBe(false) // Monday moved to rest
   })
 
   it('opens "Log a past workout" on that day with the day\'s routines, as one session', () => {
@@ -89,12 +101,22 @@ describe('logging a missed planned day', () => {
     expect(host.querySelector('h3').textContent).toBe('Log a past workout')
     expect(host.querySelector('[data-datefield]').value).toBe('2026-09-14')
     expect(host.textContent).toContain('Push + Pull')
-    act(() => { button(host, 'Continue').click() })
+    act(() => {
+      button(host, 'Continue').click()
+    })
 
     const A = S().active
-    expect(A).toMatchObject({ d: '2026-09-14', name: 'Push + Pull', routineIds: ['A', 'B'], backfill: { durationMin: 60, replaceId: null } })
+    expect(A).toMatchObject({
+      d: '2026-09-14',
+      name: 'Push + Pull',
+      routineIds: ['A', 'B'],
+      backfill: { durationMin: 60, replaceId: null },
+    })
     // built the way a live session of that plan is: each entry stamped with its routine and plan
-    expect(A.entries.map(e => [e.id, e.rid, e.planned?.sets, e.planned?.reps])).toEqual([[BENCH, 'A', 2, 10], [ROW, 'B', 3, 8]])
+    expect(A.entries.map((e) => [e.id, e.rid, e.planned?.sets, e.planned?.reps])).toEqual([
+      [BENCH, 'A', 2, 10],
+      [ROW, 'B', 3, 8],
+    ])
   })
 
   it('offers a single planned routine as the routine itself', () => {
@@ -108,16 +130,23 @@ describe('logging a missed planned day', () => {
     dayOverrideSheet('2026-09-14')
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
-    act(() => { useStore.getState().update(s => { s.active.entries = markAllSetsDone(s.active.entries) }) })
+    act(() => {
+      useStore.getState().update((s) => {
+        s.active.entries = markAllSetsDone(s.active.entries)
+      })
+    })
     act(() => finishWorkout())
     expect(S().active).toBeNull()
     const [w] = S().workouts
     expect(w).toMatchObject({ d: '2026-09-14', routineIds: ['A', 'B'] })
     // Nothing logged before it: every loaded lift in it leads, and gets its badge the way Save in
     // the editor would give it one (QA 1.3.9 — a backfilled finish used to award none).
-    expect(w.prs).toEqual(w.entries.filter(e => e.sets.some(x => x.w > 0)).map(e => e.id))
+    expect(w.prs).toEqual(w.entries.filter((e) => e.sets.some((x) => x.w > 0)).map((e) => e.id))
     expect(new Date(w.start).getHours()).toBe(18)
-    expect(w.entries.map(e => [e.rid, e.sets.every(s => s.done)])).toEqual([['A', true], ['B', true]])
+    expect(w.entries.map((e) => [e.rid, e.sets.every((s) => s.done)])).toEqual([
+      ['A', true],
+      ['B', true],
+    ])
     expect(w.entries[0].planned).toMatchObject({ sets: 2, reps: 10 })
   })
 
@@ -126,16 +155,32 @@ describe('logging a missed planned day', () => {
   // was saved with it, filed ahead of Tuesday: a spike on the chart and a best set dated a day early.
   it('builds a missed day from the sessions before it, not from one logged after it', () => {
     const pushed = (id, d, w) => ({
-      id, d, start: new Date(d + 'T18:00:00').getTime(), end: new Date(d + 'T19:00:00').getTime(), name: 'Push',
-      routineIds: ['A'], prs: [], entries: [{ id: BENCH, rid: 'A', target: { sets: 2, reps: 10, weight: w, mode: 'reps' },
-        planned: { sets: 2, reps: 10, weight: 50 }, sets: [{ w, r: 10, done: true }, { w, r: 10, done: true }] }],
+      id,
+      d,
+      start: new Date(d + 'T18:00:00').getTime(),
+      end: new Date(d + 'T19:00:00').getTime(),
+      name: 'Push',
+      routineIds: ['A'],
+      prs: [],
+      entries: [
+        {
+          id: BENCH,
+          rid: 'A',
+          target: { sets: 2, reps: 10, weight: w, mode: 'reps' },
+          planned: { sets: 2, reps: 10, weight: 50 },
+          sets: [
+            { w, r: 10, done: true },
+            { w, r: 10, done: true },
+          ],
+        },
+      ],
     })
     install({ workouts: [pushed('fri', '2026-09-11', 50), pushed('tue', '2026-09-15', 52.5)] })
     dayOverrideSheet('2026-09-14')
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
-    const bench = S().active.entries.find(e => e.id === BENCH)
-    expect(bench.sets.filter(s => s.phase !== 'warmup').map(s => s.w)).toEqual([52.5, 52.5])
+    const bench = S().active.entries.find((e) => e.id === BENCH)
+    expect(bench.sets.filter((s) => s.phase !== 'warmup').map((s) => s.w)).toEqual([52.5, 52.5])
     expect(bench.target.weight).toBe(52.5)
   })
 
@@ -162,24 +207,33 @@ describe('logging a missed planned day', () => {
 // against what came before it, and a later session it outdoes loses its own.
 describe('badges on a workout logged into the past', () => {
   const pushed = (id, d, w, prs = []) => ({
-    id, d, start: new Date(d + 'T18:00:00').getTime(), end: new Date(d + 'T19:00:00').getTime(), name: 'Push',
-    routineIds: ['A'], prs, entries: [{ id: BENCH, rid: 'A', target: { sets: 1, reps: 10, weight: w, mode: 'reps' },
-      sets: [{ w, r: 10, done: true }] }],
+    id,
+    d,
+    start: new Date(d + 'T18:00:00').getTime(),
+    end: new Date(d + 'T19:00:00').getTime(),
+    name: 'Push',
+    routineIds: ['A'],
+    prs,
+    entries: [
+      { id: BENCH, rid: 'A', target: { sets: 1, reps: 10, weight: w, mode: 'reps' }, sets: [{ w, r: 10, done: true }] },
+    ],
   })
   it('awards what the day leads with and takes the badge from a later session it outdoes', () => {
     install({ workouts: [pushed('fri', '2026-09-11', 50, [BENCH]), pushed('tue', '2026-09-15', 52.5, [BENCH])] })
     dayOverrideSheet('2026-09-14')
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
-    act(() => { useStore.getState().update(s => {
-      s.active.entries = markAllSetsDone(s.active.entries).map(e => e.id === BENCH
-        ? { ...e, sets: e.sets.map(x => (x.phase === 'warmup' ? x : { ...x, w: 60 })) }
-        : e)
-    }) })
+    act(() => {
+      useStore.getState().update((s) => {
+        s.active.entries = markAllSetsDone(s.active.entries).map((e) =>
+          e.id === BENCH ? { ...e, sets: e.sets.map((x) => (x.phase === 'warmup' ? x : { ...x, w: 60 })) } : e,
+        )
+      })
+    })
     act(() => finishWorkout())
-    const byDay = Object.fromEntries(S().workouts.map(w => [w.d, w.prs]))
+    const byDay = Object.fromEntries(S().workouts.map((w) => [w.d, w.prs]))
     expect(byDay['2026-09-14']).toContain(BENCH)
-    expect(byDay['2026-09-15']).not.toContain(BENCH)   // 52.5 no longer leads what came before it
+    expect(byDay['2026-09-15']).not.toContain(BENCH) // 52.5 no longer leads what came before it
     expect(byDay['2026-09-11']).toContain(BENCH)
     // The summary names it.
     expect(mountTopSheet().textContent).toContain('New PR:')

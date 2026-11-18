@@ -12,19 +12,45 @@ const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'
 // The issue's synthetic example: three working sets, double progression over 6-10, one day's
 // target of 3 × 60 kg × 8 with three warm-ups of its own.
-const routine = { id: 'r1', name: 'Upper', prog: 'double', ex: [
-  { id: '0025', sets: 3, reps: 10, repsMin: 6, weight: 55, prog: 'double', inc: 2.5 },
-  { id: '0098', sets: 3, reps: 12, weight: 20 },
-] }
-const target = over => ({
-  rid: 'r1', d: DAY, unit: 'kg', by: 'Coach Ana', _ts: 5,
-  ex: [{ id: '0025', rows: [
-    { w: 20, r: 5, warmup: true }, { w: 30, r: 3, warmup: true }, { w: 40, r: 3, warmup: true },
-    { w: 60, r: 8, rest: 180 }, { w: 60, r: 8, rest: 180 }, { w: 60, r: 8, rest: 180 },
-  ] }],
+const routine = {
+  id: 'r1',
+  name: 'Upper',
+  prog: 'double',
+  ex: [
+    { id: '0025', sets: 3, reps: 10, repsMin: 6, weight: 55, prog: 'double', inc: 2.5 },
+    { id: '0098', sets: 3, reps: 12, weight: 20 },
+  ],
+}
+const target = (over) => ({
+  rid: 'r1',
+  d: DAY,
+  unit: 'kg',
+  by: 'Coach Ana',
+  _ts: 5,
+  ex: [
+    {
+      id: '0025',
+      rows: [
+        { w: 20, r: 5, warmup: true },
+        { w: 30, r: 3, warmup: true },
+        { w: 40, r: 3, warmup: true },
+        { w: 60, r: 8, rest: 180 },
+        { w: 60, r: 8, rest: 180 },
+        { w: 60, r: 8, rest: 180 },
+      ],
+    },
+  ],
   ...over,
 })
-const state = (targets, over) => ({ unit: 'kg', routines: [routine], workouts: [], week: {}, sessionTargets: targets, active: { d: DAY }, ...over })
+const state = (targets, over) => ({
+  unit: 'kg',
+  routines: [routine],
+  workouts: [],
+  week: {},
+  sessionTargets: targets,
+  active: { d: DAY },
+  ...over,
+})
 
 describe('session targets (#972)', () => {
   it('rest cap matches the app', () => expect(REST_MAX).toBe(APP_REST_MAX))
@@ -34,9 +60,17 @@ describe('session targets (#972)', () => {
     const entries = buildSessionEntries(S, routine)
     const bench = entries[0]
     expect(bench.sets).toHaveLength(6)
-    expect(bench.sets.slice(0, 3).every(s => s.warmup === true && s.phase === 'warmup')).toBe(true)
-    expect(bench.sets.slice(0, 3).map(s => [s.w, s.r])).toEqual([[20, 5], [30, 3], [40, 3]])
-    expect(bench.sets.slice(3).map(s => [s.w, s.r, s.restSec, !!s.warmup])).toEqual([[60, 8, 180, false], [60, 8, 180, false], [60, 8, 180, false]])
+    expect(bench.sets.slice(0, 3).every((s) => s.warmup === true && s.phase === 'warmup')).toBe(true)
+    expect(bench.sets.slice(0, 3).map((s) => [s.w, s.r])).toEqual([
+      [20, 5],
+      [30, 3],
+      [40, 3],
+    ])
+    expect(bench.sets.slice(3).map((s) => [s.w, s.r, s.restSec, !!s.warmup])).toEqual([
+      [60, 8, 180, false],
+      [60, 8, 180, false],
+      [60, 8, 180, false],
+    ])
     expect(bench.sessionTarget).toEqual({ id: 't1', by: 'Coach Ana' })
     // The routine's band is untouched: its target still holds the 6-10 range.
     expect(bench.target.repsMin).toBe(6)
@@ -44,7 +78,7 @@ describe('session targets (#972)', () => {
     expect(routine.ex[0].reps).toBe(10)
     // The other exercise builds as the routine says.
     expect(entries[1].sessionTarget).toBeUndefined()
-    expect(entries[1].sets.filter(s => !s.warmup).length).toBe(3)
+    expect(entries[1].sets.filter((s) => !s.warmup).length).toBe(3)
   })
 
   it('does nothing on another day, for another routine or once used', () => {
@@ -77,7 +111,9 @@ describe('session targets (#972)', () => {
     // Refused whole: not even the rows that were fine are applied.
     const S = state({ t1: target({ ex: [...target().ex, { id: '9999', rows: [{ w: 1, r: 1 }] }] }) })
     expect(buildSessionEntries(S, routine)[0].sessionTarget).toBeUndefined()
-    expect(refusalsFor(S, [routine], DAY, helpers)).toEqual([{ id: 't1', routine: 'Upper', errors: ['9999 is not in this routine'] }])
+    expect(refusalsFor(S, [routine], DAY, helpers)).toEqual([
+      { id: 't1', routine: 'Upper', errors: ['9999 is not in this routine'] },
+    ])
     expect(refusalsFor(S, [routine], '2026-11-10', helpers)).toEqual([])
   })
 
@@ -88,7 +124,7 @@ describe('session targets (#972)', () => {
 
   it('the newest unused target for the day wins', () => {
     const S = { sessionTargets: { a: target({ _ts: 1 }), b: target({ _ts: 9 }), c: target({ _ts: 20, used: 'w' }) } }
-    expect(targetsFor(S, 'r1', DAY).map(x => x.id)).toEqual(['b', 'a'])
+    expect(targetsFor(S, 'r1', DAY).map((x) => x.id)).toEqual(['b', 'a'])
   })
 
   it('leaves entries alone without a routine or targets', () => {
@@ -111,7 +147,10 @@ describe('session targets (#972)', () => {
   it('syncs per target on both sides', () => {
     expect(STAMPED_MAPS).toContain('sessionTargets')
     expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
-    const m = mergeStates({ _ts: 1, sessionTargets: { t1: target({ _ts: 9, used: 'w1' }) } }, { _ts: 2, sessionTargets: { t1: target({ _ts: 3 }), t2: target({ _ts: 4 }) } })
+    const m = mergeStates(
+      { _ts: 1, sessionTargets: { t1: target({ _ts: 9, used: 'w1' }) } },
+      { _ts: 2, sessionTargets: { t1: target({ _ts: 3 }), t2: target({ _ts: 4 }) } },
+    )
     expect(m.sessionTargets.t1.used).toBe('w1')
     expect(m.sessionTargets.t2).toBeTruthy()
   })

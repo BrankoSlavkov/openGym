@@ -45,8 +45,8 @@ test('settings keep their defaults and drop junk', () => {
     { on: true, time: '07:30', items: { hips: { every: 90 } } });
 });
 
-test('the push speaks the profile language, de-CH without ß', () => {
-  assert.equal(checkinPush('en', 'photos').tag, 'checkin');
-  assert.ok(checkinPush('xx', 'both').body.length > 0);
-  assert.ok(!/ß/.test(checkinPush('de-CH', 'measure').body + checkinPush('de-CH', 'measure').title));
+test('the push', () => {
+  assert.equal(checkinPush('photos').tag, 'checkin');
+  assert.ok(checkinPush('both').body.length > 0);
+  assert.equal(checkinPush('nope').body, checkinPush('measure').body);
 });

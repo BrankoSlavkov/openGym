@@ -21,7 +21,7 @@
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
 import { addWorkoutMedia, removeWorkoutMedia } from './workout-media.ts'
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** One stored entry read back: { d, m } or null for a cleared or malformed one. */
@@ -43,7 +43,8 @@ export function dayPhotosOf(S) {
 }
 
 /** Whether a server keeps photos filed under a day: none at all (local), or one that says so. */
-export const serverTakesDayPhotos = (user, config) => !user || (!!config && !!config.media && config.media.days === true)
+export const serverTakesDayPhotos = (user, config) =>
+  !user || (!!config && !!config.media && config.media.days === true)
 
 /**
  * Files `ref` under day `d`. 'added', or why not: 'invalid' (no valid date or MediaRef), 'dup'
@@ -79,7 +80,7 @@ export function restoreDayPhoto(state, hash, entry, now = Date.now()) {
 
 /** The latest workout logged on day `d`, or null. */
 export function workoutOn(S, d) {
-  const day = (Array.isArray(S?.workouts) ? S.workouts : []).filter(w => w && w.d === d)
+  const day = (Array.isArray(S?.workouts) ? S.workouts : []).filter((w) => w && w.d === d)
   return day.length ? day.reduce((a, b) => ((b.start || 0) > (a.start || 0) ? b : a)) : null
 }
 
@@ -101,7 +102,6 @@ export function fileProgressPhoto(state, d, ref, { canDay = true, now = Date.now
   return r === 'added' ? 'day' : r
 }
 
-
 /**
  * Moves the progress photo `p` (a ProgressPhotos progressPhotosOf() entry: { d, m, w } or
  * { d, m, day: true }) to day `d` (#940), by the same rule a new photo goes by: onto that day's
@@ -119,7 +119,10 @@ export function moveProgressPhoto(state, p, d, { canDay = true, now = Date.now()
   const w = workoutOn(state, d)
   if (w && workoutMediaOf(w).length < WORKOUT_MEDIA_MAX) {
     const r = addWorkoutMedia(state, w, m, now)
-    if (r === 'added' || r === 'dup') { letGo(); return 'workout' }
+    if (r === 'added' || r === 'dup') {
+      letGo()
+      return 'workout'
+    }
   }
   if (p.day) {
     // Filed under a day already: the same entry, under the new day.
@@ -129,7 +132,7 @@ export function moveProgressPhoto(state, p, d, { canDay = true, now = Date.now()
   }
   if (!canDay) return 'no-room'
   const there = readDayPhoto(map()[m.hash])
-  if (there && there.d !== d) return 'invalid'          // the same file filed under another day
+  if (there && there.d !== d) return 'invalid' // the same file filed under another day
   if (!there) state.dayPhotos = { ...map(), [m.hash]: { d, m, _ts: now } }
   letGo()
   return 'day'

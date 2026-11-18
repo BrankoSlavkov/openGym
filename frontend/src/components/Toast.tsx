@@ -1,6 +1,5 @@
 import { useUI } from '../store/useUI.ts'
 import Icon from './Icon.tsx'
-import { t } from '../lib/i18n.ts'
 
 // The one toast. Mostly text; with an action (the Undo after a set is removed) it carries a button
 // at its end, stays longer and holds still while a finger or the mouse rests on it. Its × sends it
@@ -29,7 +28,7 @@ export default function Toast() {
       }
     >
       {live && (
-        <button type="button" className="toast-x" aria-label={t('Close')} onClick={dismissToast}>
+        <button type="button" className="toast-x" aria-label="Close" onClick={dismissToast}>
           <Icon name="xmark" />
         </button>
       )}

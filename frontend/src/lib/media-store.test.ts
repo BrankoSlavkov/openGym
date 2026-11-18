@@ -11,9 +11,17 @@ function objectURLs() {
   const live = new Set()
   const made = []
   return {
-    live, made,
-    createObjectURL: blob => { const u = 'blob:test/' + (++n); live.add(u); made.push({ u, type: blob.type }); return u },
-    revokeObjectURL: u => { live.delete(u) }
+    live,
+    made,
+    createObjectURL: (blob) => {
+      const u = 'blob:test/' + ++n
+      live.add(u)
+      made.push({ u, type: blob.type })
+      return u
+    },
+    revokeObjectURL: (u) => {
+      live.delete(u)
+    },
   }
 }
 
@@ -29,7 +37,9 @@ describe('media store (memory backend)', () => {
 
   it('keeps a file as pending, and a second put of the same hash only updates the record', async () => {
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp' })
-    expect(await store.list()).toEqual([{ hash: H1, mime: 'image/webp', size: 3, putAt: clock, shownAt: 0, pending: true, rejected: false }])
+    expect(await store.list()).toEqual([
+      { hash: H1, mime: 'image/webp', size: 3, putAt: clock, shownAt: 0, pending: true, rejected: false },
+    ])
     clock += 5
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp', pending: false })
     expect((await store.get(H1)).pending).toBe(false)
@@ -50,11 +60,11 @@ describe('media store (memory backend)', () => {
     expect(urls.made).toEqual([{ u: a, type: 'image/gif' }])
     store.release(H1)
     vi.advanceTimersByTime(60000)
-    expect(urls.live.has(a)).toBe(true)          // one holder left
+    expect(urls.live.has(a)).toBe(true) // one holder left
     store.release(H1)
     vi.advanceTimersByTime(29000)
     expect(urls.live.has(a)).toBe(true)
-    const again = await store.url(H1)             // taken again within the 30 s: kept
+    const again = await store.url(H1) // taken again within the 30 s: kept
     expect(again).toBe(a)
     store.release(H1)
     vi.advanceTimersByTime(30001)
@@ -67,7 +77,8 @@ describe('media store (memory backend)', () => {
     const [a, b] = await Promise.all([store.url(H1), store.url(H1)])
     expect(a).toBe(b)
     expect(urls.made).toHaveLength(1)
-    store.release(H1); store.release(H1)
+    store.release(H1)
+    store.release(H1)
     vi.advanceTimersByTime(30001)
     expect(urls.live.size).toBe(0)
   })
@@ -82,16 +93,19 @@ describe('media store (memory backend)', () => {
 
   it('writes when a file was shown at most once an hour', async () => {
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp' })
-    await store.url(H1); store.release(H1)
+    await store.url(H1)
+    store.release(H1)
     const first = (await store.list())[0].shownAt
     expect(first).toBe(clock)
-    vi.advanceTimersByTime(30001)                 // revoked, so the next url() makes a new one
+    vi.advanceTimersByTime(30001) // revoked, so the next url() makes a new one
     clock += 10 * 60000
-    await store.url(H1); store.release(H1)
+    await store.url(H1)
+    store.release(H1)
     expect((await store.list())[0].shownAt).toBe(first)
     vi.advanceTimersByTime(30001)
     clock += 60 * 60000
-    await store.url(H1); store.release(H1)
+    await store.url(H1)
+    store.release(H1)
     expect((await store.list())[0].shownAt).toBe(clock)
   })
 
@@ -103,13 +117,19 @@ describe('media store (memory backend)', () => {
     await store.put(H3, new Blob(['3']), { mime: 'image/webp' })
     const removed = await store.retainOnly(new Set([H1]), { keepPutAfter: since + 1 })
     expect(removed).toBe(1)
-    expect((await store.list()).map(r => r.hash).sort()).toEqual([H1, H3])
+    expect(
+      (await store.list())
+        .map((r) => r.hash)
+        .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([H1, H3])
   })
 
   it('marks synced and rejected, and lists what is pending', async () => {
     await store.put(H1, new Blob(['1']), { mime: 'image/webp' })
     await store.put(H2, new Blob(['2']), { mime: 'image/webp' })
-    expect([...await store.pendingHashes()].sort()).toEqual([H1, H2])
+    expect(
+      [...(await store.pendingHashes())].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([H1, H2])
     await store.markSynced(H1)
     await store.markRejected(H2)
     expect([...store.pendingNow()]).toEqual([H2])
@@ -118,7 +138,7 @@ describe('media store (memory backend)', () => {
     // A rejected file put again (the user picked it anew) is still refused until the server
     // says otherwise; one the server sends is simply synced.
     await store.put(H2, new Blob(['2']), { mime: 'image/webp', pending: false })
-    expect((await store.get(H2))).toMatchObject({ pending: false, rejected: false })
+    expect(await store.get(H2)).toMatchObject({ pending: false, rejected: false })
   })
 
   it('tells its listeners about every change, and clearAll empties it', async () => {

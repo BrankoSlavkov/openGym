@@ -12,7 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 // reaches every device that syncs with it — and the Coach's own files have to go too: the
 // per-profile one on the server, and the device one when the Coach runs with the phone's own key.
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, coachLocal: null }
+  const state = { S: null, user: null }
   state.replaceState = vi.fn()
   state.resetEverything = vi.fn()
   state.confirmSheet = vi.fn()
@@ -22,40 +22,56 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     user: state.user,
-    coachLocal: state.coachLocal,
-    update: mut => {
+    update: (mut) => {
       const next = structuredClone(state.S)
       mut(next)
       state.S = next
     },
-    replaceState: state.replaceState, resetEverything: state.resetEverything, setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
-    signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
+    replaceState: state.replaceState,
+    resetEverything: state.resetEverything,
+    setUser: vi.fn(),
+    pullState: vi.fn(),
+    pushState: vi.fn(),
+    signOut: vi.fn(),
+    signOutAll: vi.fn(),
+    resetDemo: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' }, workouts: [] }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: (...a) => mocks.toast(...a), openSheet: vi.fn() })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
-  api: (...a) => mocks.api(...a), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  api: (...a) => mocks.api(...a),
+  webauthnOK: () => false,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  IS_ANDROID: false,
 }))
-vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
+vi.mock('../lib/push.ts', () => ({
+  pushSupported: () => false,
+  enablePush: vi.fn(),
+  disablePush: vi.fn(),
+  sendTestPush: vi.fn(),
+}))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('../lib/coach-api.ts', () => ({ forgetCoach: (...a) => mocks.forgetCoach(...a) }))
-vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), confirmSheet: (...a) => mocks.confirmSheet(...a), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  confirmSheet: (...a) => mocks.confirmSheet(...a),
+  importFromApp: vi.fn(),
+  importFromHevy: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
+  menuSheet: vi.fn(),
 }))
 
 globalThis.__APP_VERSION__ ??= 'test'
@@ -63,11 +79,17 @@ globalThis.__APP_VERSION__ ??= 'test'
 let host, root
 beforeEach(() => {
   mocks.S = {
-    unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    unit: 'kg',
+    restSec: 90,
+    restPauseSec: 15,
+    sound: false,
+    effort: 'none',
+    gifSize: 'full',
+    workouts: [],
+    routines: [],
+    exWeights: {},
   }
   mocks.user = null
-  mocks.coachLocal = null
   mocks.replaceState.mockClear()
   mocks.resetEverything.mockClear()
   mocks.confirmSheet.mockClear()
@@ -79,14 +101,16 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
 const mount = () => act(() => root.render(<Settings page="data" />))
-const resetRow = () => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Reset everything'))
+const resetRow = () => [...host.querySelectorAll('.lrow')].find((r) => r.textContent.includes('Reset everything'))
 const openDialog = () => {
-  act(() => { resetRow().click() })
+  act(() => {
+    resetRow().click()
+  })
   expect(mocks.confirmSheet).toHaveBeenCalledTimes(1)
   return mocks.confirmSheet.mock.calls[0][0]
 }
@@ -94,11 +118,15 @@ const serverForgetCalls = () => mocks.api.mock.calls.filter(([path]) => path ===
 
 describe('Settings — reset everything', () => {
   it('guest: says the wipe is local, resets to the defaults, never calls the Coach', () => {
-    mount()
+    void mount()
     const dialog = openDialog()
     expect(dialog.title).toBe('Reset everything?')
-    expect(dialog.message).toBe('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.')
-    act(() => { dialog.onConfirm() })
+    expect(dialog.message).toBe(
+      'Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.',
+    )
+    act(() => {
+      dialog.onConfirm()
+    })
     // the store's reset: the empty copy, stamped (useStore resetEverything)
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(serverForgetCalls()).toHaveLength(0)
@@ -108,13 +136,17 @@ describe('Settings — reset everything', () => {
 
   it('signed in: says the wipe reaches the server and every device, and forgets the Coach on the server too', () => {
     mocks.user = { uid: 'u1', name: 'Ana' }
-    mount()
+    void mount()
     const dialog = openDialog()
-    expect(dialog.message).toBe('Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.')
-    act(() => { dialog.onConfirm() })
+    expect(dialog.message).toBe(
+      'Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.',
+    )
+    act(() => {
+      dialog.onConfirm()
+    })
     expect(serverForgetCalls()).toHaveLength(1)
     expect(serverForgetCalls()[0][1]).toEqual({ method: 'POST', body: '{}' })
-    expect(mocks.forgetCoach).not.toHaveBeenCalled()   // no device Coach here
+    expect(mocks.forgetCoach).not.toHaveBeenCalled() // no device Coach here
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
   })
@@ -122,42 +154,22 @@ describe('Settings — reset everything', () => {
   it('signed in: a failing Coach call does not block the reset', async () => {
     mocks.user = { uid: 'u1', name: 'Ana' }
     mocks.api.mockRejectedValueOnce(new Error('offline'))
-    mount()
+    void mount()
     const dialog = openDialog()
-    await act(async () => { dialog.onConfirm(); await Promise.resolve() })
+    await act(async () => {
+      dialog.onConfirm()
+      await Promise.resolve()
+    })
     expect(serverForgetCalls()).toHaveLength(1)
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
-  })
-
-  // A paired phone running the Coach with its own key has Coach data in both homes.
-  it('paired phone with its own key: clears the Coach on the server and on the device', () => {
-    mocks.user = { uid: 'u1', name: 'Ana' }
-    mocks.coachLocal = { mode: 'byok', provider: 'anthropic' }
-    mount()
-    const dialog = openDialog()
-    act(() => { dialog.onConfirm() })
-    expect(serverForgetCalls()).toHaveLength(1)
-    expect(mocks.forgetCoach).toHaveBeenCalledTimes(1)
-    expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
-    expect(mocks.toast).toHaveBeenCalledWith('All data reset')
-  })
-
-  it('own key, no server: clears the device Coach without touching the server', () => {
-    mocks.coachLocal = { mode: 'byok', provider: 'anthropic' }
-    mount()
-    const dialog = openDialog()
-    act(() => { dialog.onConfirm() })
-    expect(serverForgetCalls()).toHaveLength(0)
-    expect(mocks.forgetCoach).toHaveBeenCalledTimes(1)
-    expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('Settings — footer', () => {
   it('links the source code to its home on GitHub, on About & updates', () => {
-    act(() => root.render(<Settings page="about" />))
-    const link = [...host.querySelectorAll('a')].find(a => a.textContent === 'Source code')
+    void act(() => root.render(<Settings page="about" />))
+    const link = [...host.querySelectorAll('a')].find((a) => a.textContent === 'Source code')
     expect(link.getAttribute('href')).toBe('https://github.com/DuarteSantos8/openGym')
   })
 })

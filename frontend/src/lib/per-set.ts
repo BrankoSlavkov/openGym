@@ -13,8 +13,9 @@ import { estimate1RM } from './onerm.ts'
 
 export const PER_SET_MAX = 5
 
-const doneSides = set => [set.sides.L, set.sides.R].filter(side => side?.done === true)
-const weightOf = set => (isSideSet(set) ? Math.max(0, ...doneSides(set).map(side => Number(side.w) || 0)) : Number(set.w) || 0)
+const doneSides = (set) => [set.sides.L, set.sides.R].filter((side) => side?.done === true)
+const weightOf = (set) =>
+  isSideSet(set) ? Math.max(0, ...doneSides(set).map((side) => Number(side.w) || 0)) : Number(set.w) || 0
 
 /** Each session with plottable sets: [{ t, d, sets: [{ n, y, w, r }] }], in workout order.
  *  `metric`: 'weight' (default), 'reps', or 'e1rm' — the estimated 1RM of the set itself, which
@@ -33,9 +34,11 @@ export function perSetSessions(workouts, exId, { metric = 'weight', formula } = 
         if (phaseForSet(set) !== 'work' || modeForSet(set, target) !== 'reps') continue
         n++
         if (!hasCompletedWork(set)) continue
-        const wt = weightOf(set), r = completedRepsOf(set)
+        const wt = weightOf(set),
+          r = completedRepsOf(set)
         const perSide = isSideSet(set) ? r / doneSides(set).length : r
-        const y = metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, perSide, formula, set.rir ?? null) || 0 : wt
+        const y =
+          metric === 'reps' ? r : metric === 'e1rm' ? estimate1RM(wt, perSide, formula, set.rir ?? null) || 0 : wt
         if (y > 0) sets.push({ n, y, w: wt, r })
       }
     }
@@ -54,7 +57,7 @@ export function perSetLines(sessions) {
       byN.get(set.n).push({ t: s.t, y: set.y, d: s.d })
     }
   }
-  const all = [...byN.keys()].sort((a, b) => a - b).map(n => ({ n, points: byN.get(n) }))
+  const all = [...byN.keys()].sort((a, b) => a - b).map((n) => ({ n, points: byN.get(n) }))
   const lines = all.slice(0, PER_SET_MAX)
   return { lines, hidden: all.length - lines.length }
 }
@@ -63,12 +66,12 @@ export function perSetLines(sessions) {
  *  the sessions with a set 1 and at least one more. Null with fewer than three such sessions (too
  *  few to call it a pattern) or when no session dropped. Ties go to the earlier set. */
 export function dropOffSet(sessions) {
-  const multi = sessions.filter(s => s.sets.length >= 2 && s.sets[0].n === 1)
+  const multi = sessions.filter((s) => s.sets.length >= 2 && s.sets[0].n === 1)
   if (multi.length < 3) return null
   const counts = new Map()
   for (const s of multi) {
     const first = s.sets[0].y
-    const drop = s.sets.slice(1).find(set => set.y < first)
+    const drop = s.sets.slice(1).find((set) => set.y < first)
     if (drop) counts.set(drop.n, (counts.get(drop.n) || 0) + 1)
   }
   let best = null

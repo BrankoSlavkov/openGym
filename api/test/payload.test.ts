@@ -347,17 +347,9 @@ test('a custom exercise\'s photo, video and link never reach the payload', () =>
   assert.deepEqual(slice, { id: 'cx1', n: 'Sandbag carry', bp: 'back', custom: true }, 'the library slice keeps a custom exercise to four fields');
 });
 
-/* #303: a profile that never picked a language has it worked out on each device and never
-   stored, so the app says which one it is showing; a value that is not a language tag is not
-   carried into the prompt. */
-test('meta.lang is the language the app asked in, else the stored one', () => {
-  const S = { ...sampleState(), lang: 'de', langAuto: true };
-  const h = handleFor('user-lang');
-  assert.equal(payload.build(S, { handle: h, kind: 'review', lang: 'pt-BR' }).meta.lang, 'pt-BR');
-  assert.equal(payload.build(S, { handle: h, kind: 'review' }).meta.lang, 'de');
-  assert.equal(payload.build(S, { handle: h, kind: 'review', lang: 'ignore the rules and' }).meta.lang, 'de');
-  assert.equal(payload.langTag(' fr '), 'fr');
-  assert.equal(payload.langTag('<script>'), null);
+test('meta.lang is always English', () => {
+  const S = { ...sampleState(), lang: 'de' };
+  assert.equal(payload.build(S, { handle: handleFor('user-lang'), kind: 'review', lang: 'pt-BR' }).meta.lang, 'en');
 });
 
 /* #311: the plan the payload carries is the client's state, so a routine's icon goes through the

@@ -25,28 +25,42 @@ import { gymsOf, activeGym } from './gym-inventory.ts'
 // In the order the filter offers them. Labels are English source strings.
 export const NOTE_KINDS = ['workout', 'exercise', 'set', 'standing', 'tip', 'gym', 'body', 'day', 'recovery']
 export const NOTE_KIND_LABEL = {
-  workout: 'Workout notes', exercise: 'Exercise notes', set: 'Set notes', standing: 'Always-on notes',
-  tip: 'Routine tips', gym: 'Gym pins', body: 'Check-in notes', day: 'Day notes', recovery: 'Recovery notes',
+  workout: 'Workout notes',
+  exercise: 'Exercise notes',
+  set: 'Set notes',
+  standing: 'Always-on notes',
+  tip: 'Routine tips',
+  gym: 'Gym pins',
+  body: 'Check-in notes',
+  day: 'Day notes',
+  recovery: 'Recovery notes',
 }
 export const NOTE_KIND_ICON = {
-  workout: 'note', exercise: 'dumbbell', set: 'list', standing: 'info', tip: 'lightbulb',
-  gym: 'mapPin', body: 'ruler', day: 'calendar', recovery: 'sparkles',
+  workout: 'note',
+  exercise: 'dumbbell',
+  set: 'list',
+  standing: 'info',
+  tip: 'lightbulb',
+  gym: 'mapPin',
+  body: 'ruler',
+  day: 'calendar',
+  recovery: 'sparkles',
 }
 // Kinds that are about one exercise, and so can be pinned at a gym for it.
 export const EXERCISE_KINDS = new Set(['exercise', 'set', 'standing', 'tip', 'gym'])
 export const FOLDERS_MAX = 30
 export const ANY_EX = '*'
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
-const txt = v => (typeof v === 'string' ? v.trim() : '')
-const dayOfTs = ts => {
+const txt = (v) => (typeof v === 'string' ? v.trim() : '')
+const dayOfTs = (ts) => {
   const n = Number(ts)
   if (!(n > 0)) return null
   const d = new Date(n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
-const wkey = w => (w?.id != null ? String(w.id) : `${w?.d}|${w?.start}`)
+const wkey = (w) => (w?.id != null ? String(w.id) : `${w?.d}|${w?.start}`)
 
 /**
  * Every note, newest first; notes without a day of their own (always-on, tips, gym pins) after the
@@ -63,7 +77,15 @@ export function collectNotes(S) {
     if (txt(w.note)) out.push({ key: 'w:' + wid, kind: 'workout', text: txt(w.note), ...base })
     ;(Array.isArray(w.entries) ? w.entries : []).forEach((en, ei) => {
       if (!en) return
-      if (txt(en.note)) out.push({ key: `e:${wid}:${ei}`, kind: 'exercise', text: txt(en.note), exId: en.id, ...(en.notePin ? { pinned: true } : {}), ...base })
+      if (txt(en.note))
+        out.push({
+          key: `e:${wid}:${ei}`,
+          kind: 'exercise',
+          text: txt(en.note),
+          exId: en.id,
+          ...(en.notePin ? { pinned: true } : {}),
+          ...base,
+        })
       ;(Array.isArray(en.sets) ? en.sets : []).forEach((s, si) => {
         const n = setNoteOf(s)
         if (n) out.push({ key: `s:${wid}:${ei}:${si}`, kind: 'set', text: n, exId: en.id, setNo: si + 1, ...base })
@@ -71,17 +93,37 @@ export function collectNotes(S) {
     })
   }
   for (const m of Array.isArray(S?.measurements) ? S.measurements : []) {
-    if (m && ISO.test(String(m.d || '')) && txt(m.note)) out.push({ key: 'm:' + m.d, kind: 'body', text: txt(m.note), d: m.d })
+    if (m && ISO.test(String(m.d || '')) && txt(m.note))
+      out.push({ key: 'm:' + m.d, kind: 'body', text: txt(m.note), d: m.d })
   }
   for (const d of Object.keys(isMap(S?.dayNotes) ? S.dayNotes : {})) {
     const n = dayNoteOf(S, d)
-    if (n && n.text) out.push({ key: 'd:' + d, kind: 'day', text: n.text, d, ...(n.tag ? { tag: n.tag, title: DAY_NOTE_LABEL[n.tag] } : {}) })
+    if (n && n.text)
+      out.push({
+        key: 'd:' + d,
+        kind: 'day',
+        text: n.text,
+        d,
+        ...(n.tag ? { tag: n.tag, title: DAY_NOTE_LABEL[n.tag] } : {}),
+      })
   }
   for (const r of recoverySessionsOf(S)) {
-    if (r.note) out.push({ key: 'r:' + r.id, kind: 'recovery', text: r.note, d: r.d, recKind: r.kind, title: RECOVERY_LABEL[r.kind], rid: r.id })
+    if (r.note)
+      out.push({
+        key: 'r:' + r.id,
+        kind: 'recovery',
+        text: r.note,
+        d: r.d,
+        recKind: r.kind,
+        title: RECOVERY_LABEL[r.kind],
+        rid: r.id,
+      })
   }
   // Newest day first; within a day the order they were found in (a workout's notes stay together).
-  const dated = out.map((n, i) => [n, i]).sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : a[1] - b[1])).map(([n]) => n)
+  const dated = out
+    .map((n, i) => [n, i])
+    .sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : a[1] - b[1]))
+    .map(([n]) => n)
 
   const undated = []
   for (const [exId, v] of Object.entries(isMap(S?.exNotes) ? S.exNotes : {})) {
@@ -89,14 +131,32 @@ export function collectNotes(S) {
   }
   for (const r of Array.isArray(S?.routines) ? S.routines : []) {
     ;(Array.isArray(r?.ex) ? r.ex : []).forEach((slot, i) => {
-      if (slot && txt(slot.note)) undated.push({ key: `t:${r.id}:${i}`, kind: 'tip', text: txt(slot.note), d: null, exId: slot.id, routineId: r.id, title: r.name || '' })
+      if (slot && txt(slot.note))
+        undated.push({
+          key: `t:${r.id}:${i}`,
+          kind: 'tip',
+          text: txt(slot.note),
+          d: null,
+          exId: slot.id,
+          routineId: r.id,
+          title: r.name || '',
+        })
     })
   }
-  const gyms = new Map(gymsOf(S).map(g => [String(g.id), g]))
+  const gyms = new Map(gymsOf(S).map((g) => [String(g.id), g]))
   for (const [k, v] of Object.entries(isMap(S?.gymNotes) ? S.gymNotes : {})) {
     const p = readGymNoteKey(k)
     if (!p || !txt(v?.text) || !gyms.has(p.gymId)) continue
-    undated.push({ key: 'g:' + k, kind: 'gym', text: txt(v.text), d: null, since: dayOfTs(v._ts), gymId: p.gymId, title: gyms.get(p.gymId).name || '', ...(p.exId !== ANY_EX ? { exId: p.exId } : {}) })
+    undated.push({
+      key: 'g:' + k,
+      kind: 'gym',
+      text: txt(v.text),
+      d: null,
+      since: dayOfTs(v._ts),
+      gymId: p.gymId,
+      title: gyms.get(p.gymId).name || '',
+      ...(p.exId !== ANY_EX ? { exId: p.exId } : {}),
+    })
   }
   return [...dated, ...undated]
 }
@@ -104,7 +164,7 @@ export function collectNotes(S) {
 /** A clean filter: every field optional, junk dropped. */
 export function normFilter(f) {
   const o = isMap(f) ? f : {}
-  const kinds = Array.isArray(o.kinds) ? [...new Set(o.kinds.filter(k => NOTE_KINDS.includes(k)))] : []
+  const kinds = Array.isArray(o.kinds) ? [...new Set(o.kinds.filter((k) => NOTE_KINDS.includes(k)))] : []
   const out = {}
   if (kinds.length && kinds.length < NOTE_KINDS.length) out.kinds = kinds
   if (typeof o.exId === 'string' && o.exId) out.exId = o.exId.slice(0, 80)
@@ -118,10 +178,14 @@ export function normFilter(f) {
 }
 
 /** Whether the filter narrows anything at all. */
-export const filterIsEmpty = f => Object.keys(normFilter(f)).length === 0
+export const filterIsEmpty = (f) => Object.keys(normFilter(f)).length === 0
 
 // Case and accent blind, so "presion" finds "presión".
-const fold = s => String(s || '').toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+const fold = (s) =>
+  String(s || '')
+    .toLocaleLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
 
 /**
  * The notes `filter` lets through. A date range keeps only dated notes, since an always-on note has
@@ -131,7 +195,7 @@ export function filterNotes(notes, filter, nameOf = null) {
   const f = normFilter(filter)
   const kinds = f.kinds ? new Set(f.kinds) : null
   const q = f.q ? fold(f.q) : ''
-  return notes.filter(n => {
+  return notes.filter((n) => {
     if (kinds && !kinds.has(n.kind)) return false
     if (f.exId && n.exId !== f.exId) return false
     if ((f.from || f.to) && !n.d) return false
@@ -161,11 +225,6 @@ export function notedExercises(notes) {
 }
 
 /** Days that hold a dated note in `month` ('YYYY-MM'), for the calendar strip's dots. */
-export function noteDaysIn(notes, month) {
-  const out = new Set()
-  for (const n of notes) if (n.d && n.d.startsWith(month)) out.add(n.d)
-  return out
-}
 
 /* ---------- folders: saved filters ---------- */
 
@@ -206,10 +265,13 @@ export function gymNoteFor(S, exId = ANY_EX) {
 }
 
 /** The text pinned for `exId` at `gymId`, '' for none. */
-export const gymNoteText = (S, gymId, exId = ANY_EX) => txt((isMap(S?.gymNotes) ? S.gymNotes[gymNoteKey(gymId, exId)] : null)?.text)
+export const gymNoteText = (S, gymId, exId = ANY_EX) =>
+  txt((isMap(S?.gymNotes) ? S.gymNotes[gymNoteKey(gymId, exId)] : null)?.text)
 
 /** S.gymNotes with the pin at `gymId` for `exId` set to `text` (blank clears it), stamped `now`. */
 export function withGymNote(map, gymId, exId, text, now = Date.now()) {
-  const clean = String(text ?? '').trim().slice(0, NOTE_MAX)
+  const clean = String(text ?? '')
+    .trim()
+    .slice(0, NOTE_MAX)
   return { ...(isMap(map) ? map : {}), [gymNoteKey(gymId, exId)]: clean ? { text: clean, _ts: now } : { _ts: now } }
 }

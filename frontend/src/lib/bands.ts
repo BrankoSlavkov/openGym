@@ -9,7 +9,6 @@
 // Which exercises get the band chips: S.bandEx[exId] when the lifter said (true or false), else
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
-import { t } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 
 export const MAX_BANDS = 12
@@ -26,17 +25,17 @@ export const BAND_COLORS = ['#f2c94c', '#f2994a', '#eb5757', '#27ae60', '#2f80ed
 /** The usual set of five, light to heavy, with typical resistances; names in the app's language. */
 export function starterBands() {
   return [
-    { id: 'b-yellow', name: t('Yellow'), color: '#f2c94c', kg: 5 },
-    { id: 'b-red', name: t('Red'), color: '#eb5757', kg: 10 },
-    { id: 'b-green', name: t('Green'), color: '#27ae60', kg: 15 },
-    { id: 'b-blue', name: t('Blue'), color: '#2f80ed', kg: 20 },
-    { id: 'b-black', name: t('Black'), color: '#333333', kg: 30 },
+    { id: 'b-yellow', name: 'Yellow', color: '#f2c94c', kg: 5 },
+    { id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 },
+    { id: 'b-green', name: 'Green', color: '#27ae60', kg: 15 },
+    { id: 'b-blue', name: 'Blue', color: '#2f80ed', kg: 20 },
+    { id: 'b-black', name: 'Black', color: '#333333', kg: 30 },
   ]
 }
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const okId = v => typeof v === 'string' && /^[\w.-]{1,40}$/.test(v) && !(v in Object.prototype)
-const okColor = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const okId = (v) => typeof v === 'string' && /^[\w.-]{1,40}$/.test(v) && !(v in Object.prototype)
+const okColor = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
 
 /** One band as stored, or null for something that is not one (a synced or imported list is data). */
 export function cleanBand(b) {
@@ -52,7 +51,7 @@ export function cleanBand(b) {
 }
 
 /** What a chip says for a band: "Red · Heavy", or just the name. */
-export const bandLabel = b => (b?.level ? `${b.name} · ${b.level}` : b?.name || '')
+export const bandLabel = (b) => (b?.level ? `${b.name} · ${b.level}` : b?.name || '')
 
 /** A list of bands, each id once, at most MAX_BANDS. */
 export function cleanBands(list) {
@@ -69,11 +68,11 @@ export function cleanBands(list) {
 }
 
 /** The profile's bands, lightest first. */
-export const bandsOf = S => cleanBands(S?.bands)
+export const bandsOf = (S) => cleanBands(S?.bands)
 
 /** A fresh id for a new band that none of `list` has. */
 export function newBandId(list, now = Date.now()) {
-  const have = new Set((list || []).map(b => b.id))
+  const have = new Set((list || []).map((b) => b.id))
   let n = now
   while (have.has('b-' + n.toString(36))) n++
   return 'b-' + n.toString(36)
@@ -90,7 +89,7 @@ export function setBandsOf(set) {
 export function toggleSetBand(set, id) {
   if (!okId(id)) return set
   const cur = setBandsOf(set)
-  const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(0, MAX_SET_BANDS)
+  const next = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id].slice(0, MAX_SET_BANDS)
   const out = { ...(isMap(set) ? set : {}) }
   if (next.length) out.bands = next
   else delete out.bands
@@ -115,14 +114,13 @@ export function setKnownBands(list) {
   knownFrom = list
   known = cleanBands(list)
 }
-export const knownBands = () => known
 
-const byId = list => new Map((list || []).map(b => [b.id, b]))
+const byId = (list) => new Map((list || []).map((b) => [b.id, b]))
 
 /** "Red + Yellow": the set's bands by name, a band since deleted as "band". */
 export function bandText(ids, list = known) {
   const m = byId(list)
-  return (ids || []).map(id => m.get(id)?.name || t('band')).join(' + ')
+  return (ids || []).map((id) => m.get(id)?.name || 'band').join(' + ')
 }
 
 /** The bands' resistance together, in kg, or null when any of them has none set. */
@@ -164,11 +162,15 @@ export function nextBandsUp(ids, list = known) {
     combos.push([a.id])
     for (const b of bands.slice(i + 1)) combos.push([b.id, a.id])
   })
-  let best = null, bestRank = Infinity
+  let best = null,
+    bestRank = Infinity
   for (const c of combos) {
     const r = bandRank(c, bands)
     // A single band beats a pair of the same rank: fewer bands to clip on.
-    if (r > cur && (r < bestRank || (r === bestRank && c.length < best.length))) { best = c; bestRank = r }
+    if (r > cur && (r < bestRank || (r === bestRank && c.length < best.length))) {
+      best = c
+      bestRank = r
+    }
   }
   return best
 }
@@ -202,13 +204,22 @@ export function bandsCell(set, list = known) {
  */
 export function bandsFromCell(text, list, now = Date.now()) {
   const bands = cleanBands(list)
-  const names = String(text || '').split('+').map(s => s.trim()).filter(Boolean).slice(0, MAX_SET_BANDS)
-  const ids = [], added = []
-  const key = s => s.toLocaleLowerCase().replace(/\s+/g, ' ')
+  const names = String(text || '')
+    .split('+')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, MAX_SET_BANDS)
+  const ids = [],
+    added = []
+  const key = (s) => s.toLocaleLowerCase().replace(/\s+/g, ' ')
   for (const name of names) {
-    let b = [...bands, ...added].find(x => key(x.name) === key(name))
+    let b = [...bands, ...added].find((x) => key(x.name) === key(name))
     if (!b && bands.length + added.length < MAX_BANDS) {
-      b = cleanBand({ id: newBandId([...bands, ...added], now + added.length), name, color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length] })
+      b = cleanBand({
+        id: newBandId([...bands, ...added], now + added.length),
+        name,
+        color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length],
+      })
       if (b) added.push(b)
     }
     if (b && !ids.includes(b.id)) ids.push(b.id)

@@ -15,39 +15,56 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     user: null,
-    update: mut => {
+    update: (mut) => {
       const next = structuredClone(state.S)
       mut(next)
       state.S = next
     },
-    replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
-    signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
+    replaceState: vi.fn(),
+    setUser: vi.fn(),
+    pullState: vi.fn(),
+    pushState: vi.fn(),
+    signOut: vi.fn(),
+    signOutAll: vi.fn(),
+    resetDemo: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: vi.fn(), openSheet: vi.fn() })
-  const useUI = selector => (selector ? selector(snap()) : snap())
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  api: vi.fn(),
+  webauthnOK: () => false,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  IS_ANDROID: false,
 }))
-vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
+vi.mock('../lib/push.ts', () => ({
+  pushSupported: () => false,
+  enablePush: vi.fn(),
+  disablePush: vi.fn(),
+  sendTestPush: vi.fn(),
+}))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
-  dayAssignSheet: vi.fn(), dayAddRoutineSheet: vi.fn(), planToolsSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  confirmSheet: vi.fn(),
+  importFromApp: vi.fn(),
+  importFromHevy: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
+  dayAssignSheet: vi.fn(),
+  dayAddRoutineSheet: vi.fn(),
+  planToolsSheet: vi.fn(),
 }))
 
 globalThis.__APP_VERSION__ ??= 'test'
@@ -55,38 +72,50 @@ globalThis.__APP_VERSION__ ??= 'test'
 let host, root
 beforeEach(() => {
   mocks.S = {
-    unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {}, week: {}, dayPlan: {},
+    unit: 'kg',
+    restSec: 90,
+    restPauseSec: 15,
+    sound: false,
+    effort: 'none',
+    gifSize: 'full',
+    workouts: [],
+    routines: [],
+    exWeights: {},
+    week: {},
+    dayPlan: {},
   }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
-const segButton = label => [...host.querySelectorAll('.seg button')].find(b => b.textContent === label)
-const dayRows = () => [...host.querySelectorAll('.item .tt')].map(e => e.textContent)
+const segButton = (label) => [...host.querySelectorAll('.seg button')].find((b) => b.textContent === label)
 
 describe('Settings — week starts on', () => {
   const mount = () => act(() => root.render(<Settings page="plan" />))
 
   it('offers Monday and Sunday and writes the getDay() index', () => {
-    mount()
+    void mount()
     expect(segButton('Monday').getAttribute('aria-pressed')).toBe('true')
-    act(() => { segButton('Sunday').click() })
+    act(() => {
+      segButton('Sunday').click()
+    })
     expect(mocks.S.weekStart).toBe(0)
-    mount()
+    void mount()
     expect(segButton('Sunday').getAttribute('aria-pressed')).toBe('true')
-    act(() => { segButton('Monday').click() })
+    act(() => {
+      segButton('Monday').click()
+    })
     expect(mocks.S.weekStart).toBe(1)
   })
 
   it('shows a profile written before the setting existed as Monday', () => {
     delete mocks.S.weekStart
-    mount()
+    void mount()
     expect(segButton('Monday').getAttribute('aria-pressed')).toBe('true')
     expect(segButton('Sunday').getAttribute('aria-pressed')).toBe('false')
   })
@@ -94,24 +123,24 @@ describe('Settings — week starts on', () => {
 
 describe('Plan — the week schedule follows the setting', () => {
   const mount = () => act(() => root.render(<Plan />))
-  const planDays = () => [...host.querySelectorAll('.plan-day')].map(e => e.getAttribute('aria-label'))
+  const planDays = () => [...host.querySelectorAll('.plan-day')].map((e) => e.getAttribute('aria-label'))
 
   it('runs Monday to Sunday by default', () => {
-    mount()
+    void mount()
     expect(planDays()).toEqual(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
   })
 
   it('runs Sunday to Saturday for a Sunday profile', () => {
     mocks.S.weekStart = 0
-    mount()
+    void mount()
     expect(planDays()).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'])
   })
 
   it('keeps a routine attached to its day, not to its position in the list', () => {
     mocks.S.routines = [{ id: 'r1', name: 'Push', emoji: null, ex: [] }]
-    mocks.S.week = { 0: 'r1' }        // Sunday
+    mocks.S.week = { 0: 'r1' } // Sunday
     mocks.S.weekStart = 0
-    mount()
+    void mount()
     const rows = [...host.querySelectorAll('.plan-day')]
     expect(rows[0].getAttribute('aria-label')).toBe('Sunday')
     expect(rows[0].querySelector('.tt').textContent).toBe('Push')
@@ -121,7 +150,7 @@ describe('Plan — the week schedule follows the setting', () => {
 
 describe('Plan — a combined day (combine routines)', () => {
   const mount = () => act(() => root.render(<Plan />))
-  const day = name => [...host.querySelectorAll('.plan-day')].find(el => el.getAttribute('aria-label') === name)
+  const day = (name) => [...host.querySelectorAll('.plan-day')].find((el) => el.getAttribute('aria-label') === name)
 
   beforeEach(() => {
     mocks.S.routines = [
@@ -132,7 +161,7 @@ describe('Plan — a combined day (combine routines)', () => {
 
   it('reads as one session with both names and the routine count', () => {
     mocks.S.week = { 1: ['r1', 'r2'] }
-    mount()
+    void mount()
     const mon = day('Monday')
     expect(mon.querySelector('.tt').textContent).toBe('Push + Core')
     expect(mon.querySelector('.ss').textContent).toBe('2 routines')
@@ -140,7 +169,7 @@ describe('Plan — a combined day (combine routines)', () => {
 
   it('an empty day is a rest day, one tappable row', () => {
     mocks.S.week = {}
-    mount()
+    void mount()
     const tue = day('Tuesday')
     expect(tue.querySelector('.tt').textContent).toBe('Rest day')
     expect(tue.getAttribute('role')).toBe('button')

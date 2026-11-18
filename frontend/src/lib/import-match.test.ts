@@ -46,7 +46,7 @@ describe('foreign exercise names resolve to the catalogue', () => {
   for (const [name, id] of Object.entries(MAPS)) {
     it(`maps "${name}" to ${id}`, () => {
       expect(matchExercise(name)).toBe(id)
-      expect(EXIDX[id]).toBeTruthy()   // an alias pointing at a dropped id is worse than no alias
+      expect(EXIDX[id]).toBeTruthy() // an alias pointing at a dropped id is worse than no alias
     })
   }
 
@@ -97,9 +97,10 @@ describe('foreign exercise names resolve to the catalogue', () => {
 // and a third of an imported history was attributed to the legs in the muscle map. With no
 // category to read, the body part comes off the name instead.
 describe('invented exercises get a body part from their name', () => {
-  const HEAD = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe'
-  const row = name => `W,"09 Oct 2025, 19:22","09 Oct 2025, 20:22",,"${name}",,,0,normal,40,10,,,`
-  const bpOf = name => {
+  const HEAD =
+    'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe'
+  const row = (name) => `W,"09 Oct 2025, 19:22","09 Oct 2025, 20:22",,"${name}",,,0,normal,40,10,,,`
+  const bpOf = (name) => {
     const r = parseWorkoutCSV([HEAD, row(name)].join('\n'), { unit: 'kg' })
     return r.customEx[0] && r.customEx[0].bp
   }
@@ -152,9 +153,13 @@ describe('Hevy CSV uses the generated title map', () => {
     const parsed = parseWorkoutCSV(HEVY_CSV, { unit: 'kg' })
     expect(parsed.source).toBe('Hevy')
     expect(parsed.created).toBe(0)
-    const ids = parsed.workouts[0].entries.map(e => e.id).sort()
-    expect(ids).toEqual(['0410', '0381', '6392'].sort())
-    const pull = parsed.workouts[0].entries.find(e => e.id === '6392')
+    const ids = parsed.workouts[0].entries
+      .map((e) => e.id)
+      .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    expect(ids).toEqual(
+      ['0410', '0381', '6392'].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    )
+    const pull = parsed.workouts[0].entries.find((e) => e.id === '6392')
     expect(pull.sets[0]).toMatchObject({ w: 25, r: 15, phase: 'warmup' })
     expect(pull.sets[1]).toMatchObject({ w: 52, r: 12, rpe: 8 })
   })
@@ -164,13 +169,13 @@ describe('Hevy titles land on the exercise Hevy shows', () => {
   // Each Hevy template's thumbnail names its animation ("Lever-Seated-Leg-Curl"); these titles
   // went to a different exercise, or to none.
   it('corrects titles the map sent to a different exercise', () => {
-    expect(matchHevyTitle('Seated Leg Curl (Machine)')).toBe('0599')       // not the lying curl
-    expect(matchHevyTitle('Plank')).toBe('0463')                           // not the weighted plank
-    expect(matchHevyTitle('Air Bike')).toBe('3893')                        // the fan bike, not the crunch
-    expect(matchHevyTitle('Walking')).toBe('2258')                         // not the walking lunge
-    expect(matchHevyTitle('Triceps Dip')).toBe('0814')                     // body weight, not the machine
-    expect(matchHevyTitle('Overhead Press (Barbell)')).toBe('1165')        // standing, not seated
-    expect(matchHevyTitle('Crunch')).toBe('0274')                          // not the weighted crunch
+    expect(matchHevyTitle('Seated Leg Curl (Machine)')).toBe('0599') // not the lying curl
+    expect(matchHevyTitle('Plank')).toBe('0463') // not the weighted plank
+    expect(matchHevyTitle('Air Bike')).toBe('3893') // the fan bike, not the crunch
+    expect(matchHevyTitle('Walking')).toBe('2258') // not the walking lunge
+    expect(matchHevyTitle('Triceps Dip')).toBe('0814') // body weight, not the machine
+    expect(matchHevyTitle('Overhead Press (Barbell)')).toBe('1165') // standing, not seated
+    expect(matchHevyTitle('Crunch')).toBe('0274') // not the weighted crunch
   })
 
   it('matches titles the map left out', () => {
@@ -180,20 +185,21 @@ describe('Hevy titles land on the exercise Hevy shows', () => {
     expect(matchHevyTitle('Seated Cable Row - Bar Wide Grip')).toBe('0218')
   })
 
-  it('follows Hevy\'s artwork for common lifts too', () => {
+  it("follows Hevy's artwork for common lifts too", () => {
     expect(matchHevyTitle('Lat Pulldown (Cable)')).toBe('0150')
     expect(matchHevyTitle('Face Pull')).toBe('7744')
     expect(matchHevyTitle('Butterfly (Pec Deck)')).toBe('1030')
     expect(matchHevyTitle('Triceps Pushdown')).toBe('0201')
     expect(matchHevyTitle('Chest Dip (Weighted)')).toBe('1755')
-    expect(matchHevyTitle('Single Arm Curl (Cable)')).toBe('0190')    // was left unmatched
+    expect(matchHevyTitle('Single Arm Curl (Cable)')).toBe('0190') // was left unmatched
   })
 
   it('gives a title and its weighted twin their own match in one file', () => {
-    const head = 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe'
-    const row = title => `Push,2026-08-01 10:00:00,2026-08-01 11:00:00,,${title},,,0,normal,10,8,0,,`
+    const head =
+      'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe'
+    const row = (title) => `Push,2026-08-01 10:00:00,2026-08-01 11:00:00,,${title},,,0,normal,10,8,0,,`
     const parsed = parseWorkoutCSV([head, row('Triceps Dip'), row('Triceps Dip (Weighted)')].join('\n'), { unit: 'kg' })
-    expect(parsed.workouts[0].entries.map(e => e.id)).toEqual(['0814', '1755'])
+    expect(parsed.workouts[0].entries.map((e) => e.id)).toEqual(['0814', '1755'])
   })
 })
 
@@ -211,7 +217,7 @@ describe('exerciseCandidates: what a name could mean, for a caller that must not
     const r = exerciseCandidates('good morning')
     expect(r).toMatchObject({ id: null, kind: 'near' })
     expect(r.candidates.length).toBeGreaterThan(1)
-    expect(r.candidates.every(id => EXIDX[id].n.includes('good morning'))).toBe(true)
+    expect(r.candidates.every((id) => EXIDX[id].n.includes('good morning'))).toBe(true)
   })
   it('nothing near: the entries sharing the most words, at most the limit; nothing at all for no words', () => {
     const r = exerciseCandidates('zercher frobnicate curl', 3)

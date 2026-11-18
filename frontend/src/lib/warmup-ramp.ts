@@ -24,29 +24,30 @@ import { modeOf, isBw, isPerSide } from './history.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { exerciseOf, isAssisted } from './exercises.ts'
 import { rungWeight } from './warmup-snap.ts'
-import { isoRun } from './bidi.ts'
 
-export const WARMUP_AUTO = ['off', 'compounds', 'all']
-export const WARMUP_MODES = ['auto', 'own', 'none']
+const WARMUP_MODES = ['auto', 'own', 'none']
 /** The most rows a block of your own may hold, the same ceiling as the ramp-set stepper. */
 export const MAX_OWN_WARMUPS = 5
-export const OWN_PCT_MIN = 5
+const OWN_PCT_MIN = 5
 export const OWN_PCT_MAX = 95
-export const OWN_REPS_MAX = 30
+const OWN_REPS_MAX = 30
 
 const LB_KG = 0.45359237
 
 /** Settings → Workout → Warm-ups, read safely: anything unknown is off. */
 // Settings → Modules: Plates and warm-ups off is no generated warm-ups (the planned ones stay).
-export const warmupAutoOf = S => (!isOn(S, 'plates') ? 'off' : S?.warmupAuto === 'compounds' || S?.warmupAuto === 'all' ? S.warmupAuto : 'off')
+export const warmupAutoOf = (S) =>
+  !isOn(S, 'plates') ? 'off' : S?.warmupAuto === 'compounds' || S?.warmupAuto === 'all' ? S.warmupAuto : 'off'
 
 /** The slot's own choice, or null when it follows the setting. */
-export const warmupModeOf = cfg => (WARMUP_MODES.includes(cfg?.warmup) ? cfg.warmup : null)
+export const warmupModeOf = (cfg) => (WARMUP_MODES.includes(cfg?.warmup) ? cfg.warmup : null)
 
 // Lifts that move several joints under load. Read off the name, because the catalogue has no
 // such field; the isolation words win, so a "leg extension" or a "calf press" is not a squat.
-const COMPOUND = /squat|deadlift|\bpress\b|\brow\b|rowing|pull-?up|chin-?up|\bdips?\b|lunge|clean|snatch|jerk|thrust|good ?morning|step-?up|push-?up|leg press|hack|rack pull|pulldown|pull-down|swing|carry|floor press|landmine/i
-const ISOLATION = /curl|extension|raise|\bfly\b|flye|kickback|shrug|calf|crunch|pullover|pushdown|push-down|face pull|wrist|adduct|abduct|lateral|stretch|twist|\bsit-?up/i
+const COMPOUND =
+  /squat|deadlift|\bpress\b|\brow\b|rowing|pull-?up|chin-?up|\bdips?\b|lunge|clean|snatch|jerk|thrust|good ?morning|step-?up|push-?up|leg press|hack|rack pull|pulldown|pull-down|swing|carry|floor press|landmine/i
+const ISOLATION =
+  /curl|extension|raise|\bfly\b|flye|kickback|shrug|calf|crunch|pullover|pushdown|push-down|face pull|wrist|adduct|abduct|lateral|stretch|twist|\bsit-?up/i
 const SOFT_CATS = new Set(['stretching', 'mobility', 'yoga', 'pilates', 'cardio', 'rehab'])
 
 /** Whether an exercise is a compound lift, for "Auto for compounds". */
@@ -78,8 +79,8 @@ export function cleanOwnRow(row) {
 }
 
 /** A slot's saved block, cleaned and in order. */
-export const ownRowsOf = cfg => (Array.isArray(cfg?.warmupRows) ? cfg.warmupRows : [])
-  .map(cleanOwnRow).filter(Boolean).slice(0, MAX_OWN_WARMUPS)
+export const ownRowsOf = (cfg) =>
+  (Array.isArray(cfg?.warmupRows) ? cfg.warmupRows : []).map(cleanOwnRow).filter(Boolean).slice(0, MAX_OWN_WARMUPS)
 
 /**
  * Where an exercise's warm-ups come from: `{ kind: 'auto' | 'own' | 'count' | 'none', rows? }`.
@@ -119,14 +120,45 @@ export function warmupSource(S, cfg) {
  */
 export function autoRungs({ work, kg, bar = 0, compound = false, bw = false, assisted = false }) {
   if (!(work > 0) || assisted) return []
-  if (bw) return kg >= 10 ? [{ wp: 0, r: 5 }, { wp: 60, r: 3 }] : [{ wp: 0, r: 5 }]
+  if (bw)
+    return kg >= 10
+      ? [
+          { wp: 0, r: 5 },
+          { wp: 60, r: 3 },
+        ]
+      : [{ wp: 0, r: 5 }]
   const hasBar = bar > 0 && bar < work
   if (compound) {
-    if (kg >= 60) return hasBar ? [{ wb: true, r: 10 }, { wp: 40, r: 5 }, { wp: 60, r: 3 }, { wp: 80, r: 1 }] : [{ wp: 40, r: 8 }, { wp: 60, r: 4 }, { wp: 80, r: 1 }]
-    if (kg >= 30) return hasBar ? [{ wb: true, r: 10 }, { wp: 70, r: 3 }] : [{ wp: 50, r: 8 }, { wp: 75, r: 3 }]
+    if (kg >= 60)
+      return hasBar
+        ? [
+            { wb: true, r: 10 },
+            { wp: 40, r: 5 },
+            { wp: 60, r: 3 },
+            { wp: 80, r: 1 },
+          ]
+        : [
+            { wp: 40, r: 8 },
+            { wp: 60, r: 4 },
+            { wp: 80, r: 1 },
+          ]
+    if (kg >= 30)
+      return hasBar
+        ? [
+            { wb: true, r: 10 },
+            { wp: 70, r: 3 },
+          ]
+        : [
+            { wp: 50, r: 8 },
+            { wp: 75, r: 3 },
+          ]
     return hasBar ? [{ wb: true, r: 10 }] : [{ wp: 50, r: 8 }]
   }
-  if (kg >= 40) return [{ wp: 50, r: 10 }, { wp: 75, r: 4 }]
+  if (kg >= 40)
+    return [
+      { wp: 50, r: 10 },
+      { wp: 75, r: 4 },
+    ]
   if (kg >= 10) return [{ wp: 50, r: 10 }]
   return []
 }
@@ -146,15 +178,22 @@ export function rungRows(rungs, { work, grid, floor = 0, perSide = false }) {
     if (!body && (!(w > 0) || w >= work)) continue
     if (w <= last) continue
     last = w
-    const row = { w, r: rung.r, done: false, phase: 'warmup', warmup: true, ...(rung.wb ? { wb: true } : { wp: rung.wp }) }
+    const row = {
+      w,
+      r: rung.r,
+      done: false,
+      phase: 'warmup',
+      warmup: true,
+      ...(rung.wb ? { wb: true } : { wp: rung.wp }),
+    }
     out.push(perSide ? makeSideSet({ ...row, r: rung.r * 2 }) : row)
   }
   return out
 }
 
 /** The first work row's load: the heavier side on a per-side row. */
-export const workLoadOf = rows => {
-  const row = (rows || []).find(r => !isWarmupRow(r))
+const workLoadOf = (rows) => {
+  const row = (rows || []).find((r) => !isWarmupRow(r))
   return row ? Number(row.w) || 0 : 0
 }
 
@@ -185,7 +224,7 @@ export function warmupBlock(S, cfg, rows, { grid, floor = 0, unit = 'kg' } = {})
 export function withWarmupBlock(S, cfg, rows, opts) {
   const block = warmupBlock(S, cfg, rows, opts)
   if (block == null) return rows
-  return [...block, ...rows.filter(r => !isWarmupRow(r))]
+  return [...block, ...rows.filter((r) => !isWarmupRow(r))]
 }
 
 /**
@@ -197,18 +236,25 @@ export function ownRowsFromSession(rows, floor = 0) {
   const work = workLoadOf(rows)
   const warm = (rows || []).filter(isWarmupRow)
   if (!(work > 0) || !warm.length) return null
-  const out = warm.slice(0, MAX_OWN_WARMUPS).map(row => {
-    const r = isSideSetRow(row) ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0) : Number(row.r) || 0
-    const w = Number(row.w) || 0
-    if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
-    return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
-  }).filter(Boolean)
+  const out = warm
+    .slice(0, MAX_OWN_WARMUPS)
+    .map((row) => {
+      const r = isSideSetRow(row)
+        ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0)
+        : Number(row.r) || 0
+      const w = Number(row.w) || 0
+      if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
+      return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
+    })
+    .filter(Boolean)
   return out.length ? out : null
 }
-const isSideSetRow = row => !!row?.sides && typeof row.sides === 'object'
+const isSideSetRow = (row) => !!row?.sides && typeof row.sides === 'object'
 
 /** Two saved blocks hold the same rows. */
-export const sameOwnRows = (a, b) => JSON.stringify((a || []).map(cleanOwnRow)) === JSON.stringify((b || []).map(cleanOwnRow))
+export const sameOwnRows = (a, b) =>
+  JSON.stringify((a || []).map(cleanOwnRow)) === JSON.stringify((b || []).map(cleanOwnRow))
 
 /** A block as one short line: "Bar × 10 · 40% × 5 · 60% × 3". `bar` is the translated word. */
-export const ownRowsLine = (rows, bar = 'Bar') => (rows || []).map(r => isoRun((r.wb ? bar : r.wp === 0 ? '0' : r.wp + '%') + ' × ' + r.r)).join(' · ')
+export const ownRowsLine = (rows, bar = 'Bar') =>
+  (rows || []).map((r) => (r.wb ? bar : r.wp === 0 ? '0' : r.wp + '%') + ' × ' + r.r).join(' · ')

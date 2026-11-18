@@ -11,53 +11,89 @@ const mocks = vi.hoisted(() => {
   const state = { S: null, sheets: [], navs: [], confirm: null, toasts: [], params: {} }
   state.snapshot = () => ({
     S: state.S,
-    update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
+    update: (mut) => {
+      const next = structuredClone(state.S)
+      mut(next)
+      state.S = next
+    },
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const api = { openSheet: render => { mocks.sheets.push(render) }, toast: m => mocks.toasts.push(m) }
-  const useUI = sel => (sel ? sel(api) : api)
+  const api = {
+    openSheet: (render) => {
+      mocks.sheets.push(render)
+    },
+    toast: (m) => mocks.toasts.push(m),
+  }
+  const useUI = (sel) => (sel ? sel(api) : api)
   useUI.getState = () => api
   return { useUI }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => to => mocks.navs.push(to), useParams: () => mocks.params }))
-vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn() }))
+vi.mock('../router/hooks.tsx', () => ({
+  useNavigate: () => (to) => mocks.navs.push(to),
+  useParams: () => mocks.params,
+}))
+vi.mock('../sheets.tsx', () => ({
+  confirmSheet: (o) => {
+    mocks.confirm = o
+  },
+  exportProgrammeFile: vi.fn(),
+}))
 
 const { default: Programmes, ProgrammeEdit } = await import('./Programmes.tsx')
 
 // A fixed clock (only Date is faked): Monday 00:30 local, the first minutes of a week, right after
 // the EU clock change, where a UTC date would still say Sunday.
-beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 9, 26, 0, 30)) })
-afterAll(() => { vi.useRealTimers() })
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 9, 26, 0, 30))
+})
+afterAll(() => {
+  vi.useRealTimers()
+})
 
 let host, root
 beforeEach(() => {
   mocks.S = {
-    unit: 'kg', weekStart: 1, workouts: [], exWeights: {}, dayPlan: {}, programmes: {}, programme: null,
-    week: { 1: ['r1'] }, routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60 }] }],
+    unit: 'kg',
+    weekStart: 1,
+    workouts: [],
+    exWeights: {},
+    dayPlan: {},
+    programmes: {},
+    programme: null,
+    week: { 1: ['r1'] },
+    routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60 }] }],
   }
-  mocks.sheets = []; mocks.navs = []; mocks.confirm = null; mocks.toasts = []; mocks.params = {}
+  mocks.sheets = []
+  mocks.navs = []
+  mocks.confirm = null
+  mocks.toasts = []
+  mocks.params = {}
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
-const render = el => act(() => root.render(el))
-const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text))
-const click = el => act(() => el.click())
+const render = (el) => act(() => root.render(el))
+const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(text))
+const click = (el) => act(() => el.click())
 
 describe('the programme list', () => {
   it('adds a starter programme with its own routines and opens it', () => {
-    render(<Programmes />)
+    void render(<Programmes />)
     expect(host.textContent).toContain('No programmes yet.')
-    click(button('Strength block, 4 weeks'))
+    void click(button('Strength block, 4 weeks'))
     const [p] = Object.values(mocks.S.programmes)
     expect(p).toMatchObject({ src: 'strength-4', name: 'Strength block, 4 weeks' })
     expect(p.weeks).toHaveLength(4)
@@ -67,8 +103,8 @@ describe('the programme list', () => {
   })
 
   it('makes a new one from the plan you have', () => {
-    render(<Programmes />)
-    click(button('New programme'))
+    void render(<Programmes />)
+    void click(button('New programme'))
     const [p] = Object.values(mocks.S.programmes)
     expect(p.days).toEqual({ 1: ['r1'] })
     expect(p.weeks).toHaveLength(4)
@@ -84,52 +120,58 @@ describe('a programme', () => {
 
   it('starts after a confirm, shows where it stands, and ends with the plan back', () => {
     seed()
-    render(<ProgrammeEdit />)
+    void render(<ProgrammeEdit />)
     expect(host.textContent).toContain('We Legs')
-    click(button('Start programme'))
-    act(() => mocks.confirm.onConfirm())
+    void click(button('Start programme'))
+    void act(() => mocks.confirm.onConfirm())
     expect(mocks.S.week).toEqual({ 3: ['r2'] })
-    render(<ProgrammeEdit />)
+    void render(<ProgrammeEdit />)
     expect(host.textContent).toContain('Week 1 of 2')
-    click(button('End programme'))
-    act(() => mocks.confirm.onConfirm())
+    void click(button('End programme'))
+    void act(() => mocks.confirm.onConfirm())
     expect(mocks.S.week).toEqual({ 1: ['r1'] })
     expect(mocks.S.programme).toBeNull()
   })
 
   it('changes its length with the stepper', () => {
     seed()
-    render(<ProgrammeEdit />)
-    click(host.querySelector('.prog-weeks button[aria-label="Increase Weeks"]'))
+    void render(<ProgrammeEdit />)
+    void click(host.querySelector('.prog-weeks button[aria-label="Increase Weeks"]'))
     expect(mocks.S.programmes.P.weeks).toEqual([{ rpe: 7 }, {}, {}])
   })
 
   it('the week sheet sets a deload and an RPE', () => {
     seed()
     mocks.S.programmes.P.days = { 1: ['r1'] }
-    render(<ProgrammeEdit />)
-    click([...host.querySelectorAll('.lrow.tap')].find(r => r.textContent.startsWith('Week 2')))
+    void render(<ProgrammeEdit />)
+    void click([...host.querySelectorAll('.lrow.tap')].find((r) => r.textContent.startsWith('Week 2')))
     const sheet = mocks.sheets.at(-1)
     const close = vi.fn()
-    render(sheet(close))
-    click(host.querySelector('[role="switch"]'))
+    void render(sheet(close))
+    void click(host.querySelector('[role="switch"]'))
     expect(mocks.S.programmes.P.weeks[1]).toEqual({ deload: true })
-    render(sheet(close))
-    click(button('RPE 8.5'))
+    void render(sheet(close))
+    void click(button('RPE 8.5'))
     expect(mocks.S.programmes.P.weeks[1]).toEqual({ deload: true, rpe: 8.5 })
     // The lift of its routine is there to get a %1RM.
     expect(host.querySelector('.prog-pct input')).not.toBeNull()
-    render(sheet(close))
-    click(button('Same as last week, a bit heavier'))
+    void render(sheet(close))
+    void click(button('Same as last week, a bit heavier'))
     expect(mocks.S.programmes.P.weeks[1]).toEqual({ rpe: 7 })
   })
 
   it('delete asks first, and ends it when running', () => {
     seed()
-    mocks.S.programme = { id: 'P', startedOn: '2026-10-19', cycle: 1, bump: 0, saved: { week: { 1: ['r1'] }, scheduleMode: null, rotation: null, pass: false } }
-    render(<ProgrammeEdit />)
-    click(button('Delete programme'))
-    act(() => mocks.confirm.onConfirm())
+    mocks.S.programme = {
+      id: 'P',
+      startedOn: '2026-10-19',
+      cycle: 1,
+      bump: 0,
+      saved: { week: { 1: ['r1'] }, scheduleMode: null, rotation: null, pass: false },
+    }
+    void render(<ProgrammeEdit />)
+    void click(button('Delete programme'))
+    void act(() => mocks.confirm.onConfirm())
     expect(mocks.S.programmes).toEqual({})
     expect(mocks.S.programme).toBeNull()
     expect(mocks.S.week).toEqual({ 1: ['r1'] })

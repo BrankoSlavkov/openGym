@@ -43,7 +43,14 @@ const isMediaPath = (p: string) => p.includes('/exercise-media/') || p.includes(
 // listed by the build (vite.config.ts, scripts/sw-stamp.mjs). Without it the first photo added
 // offline after an update had no ingest to run. Unstamped (a dev server, a test) it is empty.
 const LAZY = '__LAZY__'
-const lazyAssets = (): string[] => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
+const lazyAssets = (): string[] => {
+  try {
+    const a = JSON.parse(LAZY)
+    return Array.isArray(a) ? a : []
+  } catch {
+    return []
+  }
+}
 
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
 // references. Read from the served index.html so the list follows the build, not a hand-kept
@@ -56,63 +63,82 @@ async function precache() {
   // Cloudflare Access; docs/SELF_HOSTING.md) sends its login page once the session there expires.
   // Throwing fails the install, which is the only thing that keeps the build already
   // on this device, and its cache, in place; a returned-quietly install activates and sweeps.
-  if (!res.ok || res.redirected) throw new Error('precache: index.html ' + res.status + (res.redirected ? ' redirected' : ''))
+  if (!res.ok || res.redirected)
+    throw new Error('precache: index.html ' + res.status + (res.redirected ? ' redirected' : ''))
   const html = await res.text()
-  const refs = [...new Set([...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]!)
-    .filter(u => /\.(?:js|css|png|svg|webmanifest|json)(?:\?|$)/.test(u) && !/^(?:https?:)?\/\//.test(u)))]
+  const refs = [
+    ...new Set(
+      [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+        .map((m) => m[1]!)
+        .filter((u) => /\.(?:js|css|png|svg|webmanifest|json)(?:\?|$)/.test(u) && !/^(?:https?:)?\/\//.test(u)),
+    ),
+  ]
   // The scripts and the stylesheets ARE the app. Every sub-resource used to be best-effort, so an
   // install that got index.html and lost one chunk to a flaky connection still activated, still
   // swept the build this device came from, and the next offline open was a shell with no code:
   // a blank page. A chunk that will not cache fails the install instead, which keeps the working
   // build and its cache exactly where they are. Images, icons and the manifest stay best-effort —
   // a missing icon is not a broken app.
-  const code = refs.filter(u => /\.(?:js|css)(?:\?|$)/.test(u))
+  const code = refs.filter((u) => /\.(?:js|css)(?:\?|$)/.test(u))
   // Fetched by hand rather than with `cache.add`, for the same reason index.html is: `add` takes
   // a REDIRECT for an answer, and an auth proxy in front answers every request with its login
   // page once the session there expires. A 200 of HTML stored under the main bundle's URL is
   // worse than nothing cached at all —
   // the install would report success and then sweep the build that still worked.
-  await Promise.all(code.map(async u => {
-    const r = await fetch(u, { cache: 'no-cache' }).catch(e => { throw new Error('precache: ' + u + ' — ' + (e?.message || e)) })
-    if (!r.ok || r.redirected) throw new Error('precache: ' + u + ' ' + r.status + (r.redirected ? ' redirected' : ''))
-    await c.put(u, r)
-  }))
-  await Promise.all(refs.filter(u => !code.includes(u)).map(u => c.add(u).catch(() => {})))
+  await Promise.all(
+    code.map(async (u) => {
+      const r = await fetch(u, { cache: 'no-cache' }).catch((e) => {
+        throw new Error('precache: ' + u + ' — ' + (e?.message || e))
+      })
+      if (!r.ok || r.redirected)
+        throw new Error('precache: ' + u + ' ' + r.status + (r.redirected ? ' redirected' : ''))
+      await c.put(u, r)
+    }),
+  )
+  await Promise.all(refs.filter((u) => !code.includes(u)).map((u) => c.add(u).catch(() => {})))
   // Best effort, like the icons: a chunk missing here is fetched when it is needed, as before, and
   // must not keep a working build from installing. Fetched by hand for the same redirect reason.
-  await Promise.all(lazyAssets().filter(u => !code.includes(u)).map(async u => {
-    try {
-      const r = await fetch(u, { cache: 'no-cache' })
-      if (r.ok && !r.redirected) await c.put(u, r)
-    } catch { /* fetched on demand instead */ }
-  }))
+  await Promise.all(
+    lazyAssets()
+      .filter((u) => !code.includes(u))
+      .map(async (u) => {
+        try {
+          const r = await fetch(u, { cache: 'no-cache' })
+          if (r.ok && !r.redirected) await c.put(u, r)
+        } catch {
+          /* fetched on demand instead */
+        }
+      }),
+  )
   // The shell goes in last, so activate's guard — an index.html in THIS build's cache — means the
   // whole shell is there rather than just its first file.
   await c.put('index.html', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }))
 }
 
-worker.addEventListener('install', e => {
+worker.addEventListener('install', (e) => {
   e.waitUntil(precache().then(() => worker.skipWaiting()))
 })
-worker.addEventListener('activate', e => {
-  e.waitUntil((async () => {
-    // The previous build's files are what a reopen without a network comes back from, so they go
-    // only once this build's shell is really in its own cache. An install that never got the
-    // shell used to take them anyway, and the app opened on the browser's error page until the
-    // next load with a network.
-    const c = await caches.open(CACHE)
-    if (await c.match('index.html')) {
-      // DEVICE_CACHE holds this browser's device id (the push re-register below needs it): not a
-      // build, so an update never sweeps it.
-      const old = (await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
-      // A build from before MEDIA existed kept its media in its own cache: move it across first,
-      // so the first update to this worker does not cost what the device already had offline.
-      await Promise.all(old.map(k => adoptMedia(k).catch(() => {})))
-      await Promise.all(old.map(k => caches.delete(k)))
-      await trimMedia().catch(() => {})
-    }
-    await worker.clients.claim()
-  })())
+worker.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      // The previous build's files are what a reopen without a network comes back from, so they go
+      // only once this build's shell is really in its own cache. An install that never got the
+      // shell used to take them anyway, and the app opened on the browser's error page until the
+      // next load with a network.
+      const c = await caches.open(CACHE)
+      if (await c.match('index.html')) {
+        // DEVICE_CACHE holds this browser's device id (the push re-register below needs it): not a
+        // build, so an update never sweeps it.
+        const old = (await caches.keys()).filter((k) => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
+        // A build from before MEDIA existed kept its media in its own cache: move it across first,
+        // so the first update to this worker does not cost what the device already had offline.
+        await Promise.all(old.map((k) => adoptMedia(k).catch(() => {})))
+        await Promise.all(old.map((k) => caches.delete(k)))
+        await trimMedia().catch(() => {})
+      }
+      await worker.clients.claim()
+    })(),
+  )
 })
 
 // Only a real answer is kept. A gated instance answers a lapsed session with 401, and an auth
@@ -125,7 +151,13 @@ const realMedia = (res: Response) => {
 
 async function adoptMedia(name: string) {
   const from = await caches.open(name)
-  const media = (await from.keys()).filter(r => { try { return isMediaPath(new URL(r.url || (r as unknown as string), location.href).pathname) } catch { return false } })
+  const media = (await from.keys()).filter((r) => {
+    try {
+      return isMediaPath(new URL(r.url || (r as unknown as string), location.href).pathname)
+    } catch {
+      return false
+    }
+  })
   if (!media.length) return
   const to = await caches.open(MEDIA)
   for (const r of media) {
@@ -143,12 +175,20 @@ async function trimMedia() {
   if (!(await caches.keys()).includes(MEDIA)) return
   const c = await caches.open(MEDIA)
   const keys = await c.keys()
-  const sizes = await Promise.all(keys.map(k => c.match(k).then(r => Number(r && r.headers && r.headers.get('content-length')) || MEDIA_GUESS_BYTES, () => MEDIA_GUESS_BYTES)))
+  const sizes = await Promise.all(
+    keys.map((k) =>
+      c.match(k).then(
+        (r) => Number(r && r.headers && r.headers.get('content-length')) || MEDIA_GUESS_BYTES,
+        () => MEDIA_GUESS_BYTES,
+      ),
+    ),
+  )
   let bytes = sizes.reduce((a, b) => a + b, 0)
   let items = keys.length
   for (let i = 0; i < keys.length && (bytes > MEDIA_MAX_BYTES || items > MEDIA_MAX_ITEMS); i++) {
     await c.delete(keys[i]!)
-    bytes -= sizes[i]!; items--
+    bytes -= sizes[i]!
+    items--
   }
 }
 
@@ -157,7 +197,8 @@ async function trimMedia() {
 // is a clip iOS Safari will not play. So the cache holds the whole file, fetched without a Range,
 // and a range request is answered with a 206 cut from it. One range, the only kind a player asks
 // for; anything else gets the whole file.
-const rangeOf = (req: Request) => (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) || ''
+const rangeOf = (req: Request) =>
+  (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) || ''
 async function slice(res: Response, range: string) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim())
   const type = res.headers.get('content-type') || 'application/octet-stream'
@@ -165,14 +206,27 @@ async function slice(res: Response, range: string) {
   const size = body.byteLength
   let start = m && m[1] !== '' ? Number(m[1]) : NaN
   let end = m && m[2] !== '' ? Number(m[2]) : size - 1
-  if (m && m[1] === '' && m[2] !== '') { start = Math.max(0, size - Number(m[2])); end = size - 1 }
-  if (!m || !Number.isFinite(start)) return new Response(body, { status: 200, headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' } })
-  if (start >= size || end < start) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } })
+  if (m && m[1] === '' && m[2] !== '') {
+    start = Math.max(0, size - Number(m[2]))
+    end = size - 1
+  }
+  if (!m || !Number.isFinite(start))
+    return new Response(body, {
+      status: 200,
+      headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' },
+    })
+  if (start >= size || end < start)
+    return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } })
   end = Math.min(end, size - 1)
   return new Response(body.slice(start, end + 1), {
     status: 206,
     statusText: 'Partial Content',
-    headers: { 'content-type': type, 'content-length': String(end - start + 1), 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes' }
+    headers: {
+      'content-type': type,
+      'content-length': String(end - start + 1),
+      'content-range': `bytes ${start}-${end}/${size}`,
+      'accept-ranges': 'bytes',
+    },
   })
 }
 
@@ -180,72 +234,114 @@ async function slice(res: Response, range: string) {
 const touched = new Set()
 function media(e: FetchEvent) {
   const range = rangeOf(e.request)
-  return caches.open(MEDIA).then(c => c.match(e.request).then(hit => {
-    if (hit) {
-      if (!touched.has(e.request.url)) {
-        touched.add(e.request.url)
-        const copy = hit.clone()
-        e.waitUntil(c.put(e.request, copy).catch(() => {}))
+  return caches.open(MEDIA).then((c) =>
+    c.match(e.request).then((hit) => {
+      if (hit) {
+        if (!touched.has(e.request.url)) {
+          touched.add(e.request.url)
+          const copy = hit.clone()
+          e.waitUntil(c.put(e.request, copy).catch(() => {}))
+        }
+        return range ? slice(hit, range) : hit
       }
-      return range ? slice(hit, range) : hit
-    }
-    // The whole file for a range request: the one answer that can be kept.
-    return fetch(range ? e.request.url : e.request).then(res => {
-      const whole = range ? res.status === 200 : true
-      if (whole && realMedia(res)) {
-        touched.add(e.request.url)
-        const copy = res.clone()
-        e.waitUntil(c.put(e.request.url, copy).then(() => { if (++mediaPuts >= MEDIA_TRIM_EVERY) { mediaPuts = 0; return trimMedia() } }).catch(() => {}))
-        if (range) return slice(res, range)
-      }
-      return res
-    })
-  }))
+      // The whole file for a range request: the one answer that can be kept.
+      return fetch(range ? e.request.url : e.request).then((res) => {
+        const whole = range ? res.status === 200 : true
+        if (whole && realMedia(res)) {
+          touched.add(e.request.url)
+          const copy = res.clone()
+          e.waitUntil(
+            c
+              .put(e.request.url, copy)
+              .then(() => {
+                if (++mediaPuts >= MEDIA_TRIM_EVERY) {
+                  mediaPuts = 0
+                  return trimMedia()
+                }
+              })
+              .catch(() => {}),
+          )
+          if (range) return slice(res, range)
+        }
+        return res
+      })
+    }),
+  )
 }
 
 // The payload is parsed inside waitUntil: a push whose handler throws before showing anything is
 // a "silent push", which Chrome counts against the site and eventually revokes. A body that is
 // not JSON still shows a notification.
-worker.addEventListener('push', e => {
-  e.waitUntil((async () => {
-    let data: { tag?: string; title?: string; body?: string } = {}
-    try { data = e.data ? e.data.json() : {} } catch { data = { body: (() => { try { return e.data?.text() || '' } catch { return '' } })() } }
-    // One alert per kind: a new rest-timer push replaces the last one instead of stacking
-    // up in the tray (issue #172). `tag` alone should do that, but iOS keeps every one, so
-    // the previous notification with the same tag is closed by hand first.
-    const tag = data.tag || 'opengym'
-    try { for (const n of await worker.registration.getNotifications({ tag })) n.close() } catch {}
-    await worker.registration.showNotification(data.title || 'openGym', {
-      body: data.body || '',
-      icon: 'icon-512.png',
-      // The status bar draws the badge as a mask: the mark in white on clear, not the square icon.
-      badge: 'badge-96.png',
-      tag,
-      renotify: true
-    } as NotificationOptions & { renotify: boolean })
-  })())
+worker.addEventListener('push', (e) => {
+  e.waitUntil(
+    (async () => {
+      let data: { tag?: string; title?: string; body?: string } = {}
+      try {
+        data = e.data ? e.data.json() : {}
+      } catch {
+        data = {
+          body: (() => {
+            try {
+              return e.data?.text() || ''
+            } catch {
+              return ''
+            }
+          })(),
+        }
+      }
+      // One alert per kind: a new rest-timer push replaces the last one instead of stacking
+      // up in the tray (issue #172). `tag` alone should do that, but iOS keeps every one, so
+      // the previous notification with the same tag is closed by hand first.
+      const tag = data.tag || 'opengym'
+      try {
+        for (const n of await worker.registration.getNotifications({ tag })) n.close()
+      } catch {}
+      await worker.registration.showNotification(data.title || 'openGym', {
+        body: data.body || '',
+        icon: 'icon-512.png',
+        // The status bar draws the badge as a mask: the mark in white on clear, not the square icon.
+        badge: 'badge-96.png',
+        tag,
+        renotify: true,
+      } as NotificationOptions & { renotify: boolean })
+    })(),
+  )
 })
-worker.addEventListener('notificationclick', e => {
+worker.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  e.waitUntil(worker.clients.matchAll({ type: 'window' }).then(clients => {
-    const c = clients.find(c => 'focus' in c)
-    return c ? c.focus() : worker.clients.openWindow('./')
-  }))
+  e.waitUntil(
+    worker.clients.matchAll({ type: 'window' }).then((clients) => {
+      const c = clients.find((c) => 'focus' in c)
+      return c ? c.focus() : worker.clients.openWindow('./')
+    }),
+  )
 })
 // The push service rotated the subscription (key change, expiry): subscribe again with the same
 // server key and tell the server, so the row it holds keeps pointing at this browser. With the
 // device id the page registers with: without one, this browser's rest-timer alert goes to every
 // device of the account until the page's next boot sync sees the missing id and sends it again.
-worker.addEventListener('pushsubscriptionchange', event => {
+worker.addEventListener('pushsubscriptionchange', (event) => {
   const e = event as ExtendableEvent & { oldSubscription?: PushSubscription; newSubscription?: PushSubscription }
-  e.waitUntil((async () => {
-    const old = e.oldSubscription || (await worker.registration.pushManager.getSubscription())
-    const key = e.newSubscription?.options?.applicationServerKey || old?.options?.applicationServerKey
-    if (!key) return
-    const sub = e.newSubscription || await worker.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-    const deviceId = await caches.open(DEVICE_CACHE).then(c => c.match(DEVICE_URL)).then(r => r ? r.text() : undefined).catch(() => undefined)
-    await fetch('api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
-  })())
+  e.waitUntil(
+    (async () => {
+      const old = e.oldSubscription || (await worker.registration.pushManager.getSubscription())
+      const key = e.newSubscription?.options?.applicationServerKey || old?.options?.applicationServerKey
+      if (!key) return
+      const sub =
+        e.newSubscription ||
+        (await worker.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }))
+      const deviceId = await caches
+        .open(DEVICE_CACHE)
+        .then((c) => c.match(DEVICE_URL))
+        .then((r) => (r ? r.text() : undefined))
+        .catch(() => undefined)
+      await fetch('api/push/subscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ subscription: sub.toJSON(), deviceId }),
+      }).catch(() => {})
+    })(),
+  )
 })
 
 // The API sits next to the app, wherever the app is served: /api/ at the site root, /myGym/api/
@@ -253,7 +349,13 @@ worker.addEventListener('pushsubscriptionchange', event => {
 // the network-first branch below, which cached them and handed an old document back as a 200
 // once the network was gone — the page then took it for the server's word. The Cache API ignores
 // the API's own `Cache-Control: no-store`, so the worker has to know to stay out of the way.
-const API = (() => { try { return new URL('api/', location.href).pathname } catch { return '/api/' } })()
+const API = (() => {
+  try {
+    return new URL('api/', location.href).pathname
+  } catch {
+    return '/api/'
+  }
+})()
 
 // How long a request for the app itself waits on the network before a cached copy answers it.
 const NET_WAIT_MS = 3000
@@ -262,17 +364,28 @@ const NET_WAIT_MS = 3000
 // the content does, so a copy in this build's cache is the file, and a start serves them from
 // here instead of asking the network about each of them again (40-odd round trips before Home).
 const isHashedAsset = (p: string) => /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(p)
-const cacheFirst = (e: FetchEvent) => caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
-  // Only a real answer is kept: an auth proxy's login page would otherwise stand in for the chunk
-  // for the rest of this build.
-  if (res.ok && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
-  return res
-}))
+const cacheFirst = (e: FetchEvent) =>
+  caches.match(e.request, { ignoreSearch: true }).then(
+    (hit) =>
+      hit ||
+      fetch(e.request).then((res) => {
+        // Only a real answer is kept: an auth proxy's login page would otherwise stand in for the chunk
+        // for the rest of this build.
+        if (res.ok && !res.redirected) {
+          const copy = res.clone()
+          caches
+            .open(CACHE)
+            .then((c) => c.put(e.request, copy))
+            .catch(() => {})
+        }
+        return res
+      }),
+  )
 
-worker.addEventListener('fetch', e => {
+worker.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return // never cache auth/data
 
   if (isMediaPath(url.pathname)) {
     e.respondWith(media(e))
@@ -290,23 +403,45 @@ worker.addEventListener('fetch', e => {
   // never getting a chance to run (issue #274). So a request the network has not answered within
   // NET_WAIT_MS is answered from the cache, when the cache has it. Nothing is aborted: an abort
   // that fires once the headers are in errors the body the page is still reading, and on a slow
-  // connection a locale pack or a chunk that was on its way failed outright, every start again,
+  // connection a chunk that was on its way failed outright, every start again,
   // since a body that never finishes is never cached either (and AbortSignal.timeout, which the
   // abort used, does not exist before iOS 16: the handler threw before it answered at all, the
   // cache fallback with it). A request the cache cannot answer keeps waiting for the network, as
   // it always did; and the network's answer, whenever it comes, still refreshes the cache.
-  const fromCache = () => caches.match(e.request, { ignoreSearch: true }).then(hit =>
-    hit || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined))
-  e.respondWith(new Promise<Response>(resolve => {
-    const slow = setTimeout(() => fromCache().then(hit => { if (hit) resolve(hit) }, () => {}), NET_WAIT_MS)
-    fetch(e.request).then(res => {
-      clearTimeout(slow)
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
-      resolve(res)
-    }, () => {
-      clearTimeout(slow)
-      // A cache miss leaves the request without a response, so the browser reports a network error.
-      resolve(fromCache() as Promise<Response>)
-    })
-  }))
+  const fromCache = () =>
+    caches
+      .match(e.request, { ignoreSearch: true })
+      .then((hit) => hit || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined))
+  e.respondWith(
+    new Promise<Response>((resolve) => {
+      const slow = setTimeout(
+        () =>
+          fromCache().then(
+            (hit) => {
+              if (hit) resolve(hit)
+            },
+            () => {},
+          ),
+        NET_WAIT_MS,
+      )
+      fetch(e.request).then(
+        (res) => {
+          clearTimeout(slow)
+          if (res.ok) {
+            const copy = res.clone()
+            caches
+              .open(CACHE)
+              .then((c) => c.put(e.request, copy))
+              .catch(() => {})
+          }
+          resolve(res)
+        },
+        () => {
+          clearTimeout(slow)
+          // A cache miss leaves the request without a response, so the browser reports a network error.
+          resolve(fromCache() as Promise<Response>)
+        },
+      )
+    }),
+  )
 })

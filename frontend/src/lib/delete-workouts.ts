@@ -10,7 +10,7 @@
 // workout it removed and the other devices drop them on their next sync; the Undo puts the very same
 // records back, which stamps them as added back.
 // The same key lib/sync-merge.js names a workout by.
-const workoutKey = w => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
+const workoutKey = (w) => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const byDay = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (Number(a.start) || 0) - (Number(b.start) || 0))
@@ -18,7 +18,10 @@ const byDay = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (Number(a.start) || 0)
 /** The workouts that would go, oldest first. `before`: only days before it (an ISO date). */
 export function workoutsToDelete(S, { before = null } = {}) {
   const cut = ISO.test(String(before || '')) ? before : null
-  return (Array.isArray(S?.workouts) ? S.workouts : []).filter(w => w && (!cut || String(w.d) < cut)).slice().sort(byDay)
+  return (Array.isArray(S?.workouts) ? S.workouts : [])
+    .filter((w) => w && (!cut || String(w.d) < cut))
+    .slice()
+    .sort(byDay)
 }
 
 /** Takes them out of `state` (made for useStore's update). Returns the removed records. */
@@ -26,14 +29,14 @@ export function deleteWorkoutsOnly(state, opts = {}) {
   const going = workoutsToDelete(state, opts)
   if (!going.length) return []
   const gone = new Set(going)
-  state.workouts = (state.workouts || []).filter(w => !gone.has(w))
-  return going.map(w => JSON.parse(JSON.stringify(w)))
+  state.workouts = (state.workouts || []).filter((w) => !gone.has(w))
+  return going.map((w) => JSON.parse(JSON.stringify(w)))
 }
 
 /** The Undo: puts `removed` back where they belong in the log (any already there are left alone). */
 export function restoreWorkouts(state, removed = []) {
-  const have = new Set((state.workouts || []).map(w => String(workoutKey(w))))
-  const back = removed.filter(w => w && !have.has(String(workoutKey(w))))
+  const have = new Set((state.workouts || []).map((w) => String(workoutKey(w))))
+  const back = removed.filter((w) => w && !have.has(String(workoutKey(w))))
   if (!back.length) return 0
   state.workouts = [...(state.workouts || []), ...back].sort(byDay)
   return back.length

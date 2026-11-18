@@ -4,13 +4,12 @@
 // and the phone's print sheet in the app.
 //
 // "With pictures" is on unless this device turned it off: the pictures are the 180 px stills the
-// app already has (built into the phone app, served next to the web app and kept by its service
+// app already has (served next to the web app and kept by its service
 // worker), so they are there offline, and they are small enough on paper (27 mm) that a page is
 // mostly white. Loading them takes a moment; the button says so, and after a few seconds the plan
 // prints with whatever loaded (lib/print-pictures.js).
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import { printPlan } from '../lib/plan-share.ts'
 import { readPrintPictures, writePrintPictures } from '../lib/print-pictures.ts'
 import { Button, Row, Switch } from './ui.tsx'
@@ -67,22 +66,22 @@ export default function PrintPlanSheet({
   }
   return (
     <>
-      <h3 style={{ marginBottom: 10 }}>{name || t('Weekly Training Plan')}</h3>
+      <h3 style={{ marginBottom: 10 }}>{name || 'Weekly Training Plan'}</h3>
       <div className="list menu-list" style={{ marginBottom: 12 }}>
         <Row
           icon="image"
-          title={t('With pictures')}
-          subtitle={t('A small picture next to each exercise, like a plan from the gym.')}
+          title="With pictures"
+          subtitle="A small picture next to each exercise, like a plan from the gym."
         >
-          <Switch checked={pictures} onChange={toggle} aria-label={t('With pictures')} />
+          <Switch checked={pictures} onChange={toggle} aria-label="With pictures" />
         </Row>
       </div>
       <Button variant="primary" disabled={busy} onClick={go}>
-        {busy ? t('Loading…') : t('Print / Save as PDF')}
+        {busy ? 'Loading…' : 'Print / Save as PDF'}
       </Button>
       <div style={{ height: 8 }} />
       <Button variant="ghost" className="dim" onClick={close}>
-        {t('Cancel')}
+        Cancel
       </Button>
     </>
   )

@@ -13,12 +13,21 @@ import { restSecFor } from './supersetFlow.ts'
    still follows the default. A profile with it keeps it through loading, merging, backups and plan
    files; an app from before it reads such an exercise as following the default, as it always did. */
 const OLD = () => ({
-  _ts: 1760000000000, unit: 'kg',
-  routines: [{ id: 'r1', name: 'Upper', _ts: 7, ex: [
-    { id: '0025', sets: 3, reps: 8, weight: 60, restSec: 150 },
-    { id: '0098', sets: 3, reps: 10, weight: 20 },
-  ] }],
-  week: { 1: ['r1'] }, workouts: [],
+  _ts: 1760000000000,
+  unit: 'kg',
+  routines: [
+    {
+      id: 'r1',
+      name: 'Upper',
+      _ts: 7,
+      ex: [
+        { id: '0025', sets: 3, reps: 8, weight: 60, restSec: 150 },
+        { id: '0098', sets: 3, reps: 10, weight: 20 },
+      ],
+    },
+  ],
+  week: { 1: ['r1'] },
+  workouts: [],
 })
 const NEW = () => {
   const S = OLD()

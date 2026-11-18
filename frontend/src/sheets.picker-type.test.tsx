@@ -24,12 +24,11 @@ function renderTop() {
   return host
 }
 
-const chipByText = (host, text) =>
-  [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
-const isOn = el => el.className.split(/\s+/).includes('on')
+const chipByText = (host, text) => [...host.querySelectorAll('.chips .chip')].find((b) => b.textContent.trim() === text)
+const isOn = (el) => el.className.split(/\s+/).includes('on')
 // Every row's add button carries the exercise's name, so it tells which exercises are listed.
-const listed = host => [...host.querySelectorAll('.list .item button[aria-label]')]
-  .map(b => b.getAttribute('aria-label'))
+const listed = (host) =>
+  [...host.querySelectorAll('.list .item button[aria-label]')].map((b) => b.getAttribute('aria-label'))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -39,7 +38,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
 })
 
 describe('exercise picker type filter', () => {
@@ -57,23 +58,23 @@ describe('exercise picker type filter', () => {
   it('narrows the list to the picked type', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => chipByText(host, 'stretching').click())
+    void act(() => chipByText(host, 'stretching').click())
     expect(isOn(chipByText(host, 'stretching'))).toBe(true)
     const names = listed(host)
     expect(names.length).toBeGreaterThan(0)
-    const catOf = new Map(EXDB.map(e => [`Add “${exerciseNameText(e)}”`, e.cat]))
-    expect(names.filter(n => catOf.get(n) !== 'stretching')).toEqual([])
+    const catOf = new Map(EXDB.map((e) => [`Add “${exerciseNameText(e)}”`, e.cat]))
+    expect(names.filter((n) => catOf.get(n) !== 'stretching')).toEqual([])
   })
 
   it('keeps the type across a muscle group that has none of it, and picks it back up', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => chipByText(host, 'yoga').click())
+    void act(() => chipByText(host, 'yoga').click())
     // Lower arms have no yoga: the row drops the choice for this view instead of listing nothing.
-    act(() => chipByText(host, 'lower arms').click())
+    void act(() => chipByText(host, 'lower arms').click())
     expect(chipByText(host, 'yoga')).toBeFalsy()
     expect(listed(host).length).toBeGreaterThan(0)
-    act(() => chipByText(host, 'back').click())
+    void act(() => chipByText(host, 'back').click())
     expect(isOn(chipByText(host, 'yoga'))).toBe(true)
   })
 })

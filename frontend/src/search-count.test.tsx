@@ -32,11 +32,11 @@ function type(el, value) {
   Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-const chip = (host, text) => [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
+const chip = (host, text) => [...host.querySelectorAll('.chips .chip')].find((b) => b.textContent.trim() === text)
 // Every body part again: the picker's "All" chip, or in the Library (one filter row since 1.4.5,
 // P7) a second tap on the chosen body part.
-const allParts = host => chip(host, 'All') || host.querySelector('.lib-filters .chip.on[aria-pressed="true"]')
-const count = host => host.querySelector('.search .search-count')
+const allParts = (host) => chip(host, 'All') || host.querySelector('.lib-filters .chip.on[aria-pressed="true"]')
+const count = (host) => host.querySelector('.search .search-count')
 
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
@@ -44,23 +44,50 @@ beforeEach(() => {
   registerExerciseAliases({})
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 // The screens run the same search over the same catalogue, so the expected numbers come from it.
-const matches = q => searchExercises(EXDB, q).length
+const matches = (q) => searchExercises(EXDB, q).length
 
 describe('exercise search result count', () => {
   for (const [where, open] of [
-    ['Library', () => mount(<TestRouter><Library /></TestRouter>)],
-    ['exercise picker', () => { exercisePicker(vi.fn()); return renderTopSheet() }],
+    [
+      'Library',
+      () =>
+        mount(
+          <TestRouter>
+            <Library />
+          </TestRouter>,
+        ),
+    ],
+    [
+      'exercise picker',
+      () => {
+        exercisePicker(vi.fn())
+        return renderTopSheet()
+      },
+    ],
   ]) {
-    it(`${where}: finds aliases, follows edits and clears, and keeps filters`, () => {
+    it(`${String(where as string | number | boolean | null | undefined)}: finds aliases, follows edits and clears, and keeps filters`, () => {
       const host = open()
       const input = host.querySelector('.search input')
-      const update = fn => act(() => useStore.getState().update(fn))
-      update(s => {
+      const update = (fn) => act(() => useStore.getState().update(fn))
+      update((s) => {
         s.exAliases = { '1162': ['Zentara lift'] }
-        s.customEx = [{ id: 'calias', n: 'Custom shoulder press', bp: 'shoulders', eq: 'barbell', custom: true, aliases: ['Harbour lift'] }]
+        s.customEx = [
+          {
+            id: 'calias',
+            n: 'Custom shoulder press',
+            bp: 'shoulders',
+            eq: 'barbell',
+            custom: true,
+            aliases: ['Harbour lift'],
+          },
+        ]
       })
       for (const query of ['Zentara lift', 'ZENTARA LIFT', 'zentara', 'lift zentara', 'zentara barbell']) {
         act(() => type(input, query))
@@ -71,21 +98,25 @@ describe('exercise search result count', () => {
       expect(count(host).textContent).toBe('1')
       expect(host.textContent).toContain('Custom shoulder press')
       act(() => type(input, 'Zentara lift'))
-      act(() => chip(host, 'neck').click())
+      void act(() => chip(host, 'neck').click())
       expect(count(host).textContent).toBe('0')
-      act(() => allParts(host).click())
+      void act(() => allParts(host).click())
       expect(count(host).textContent).toBe('1')
-      update(s => { s.exAliases['1162'] = ['Summit lift'] })
+      update((s) => {
+        s.exAliases['1162'] = ['Summit lift']
+      })
       expect(count(host).textContent).toBe('0')
       act(() => type(input, 'Summit lift'))
       expect(count(host).textContent).toBe('1')
-      update(s => { s.exAliases['1162'] = [] })
+      update((s) => {
+        s.exAliases['1162'] = []
+      })
       expect(count(host).textContent).toBe('0')
       act(() => type(input, 'barbell standing military press'))
       expect(Number(count(host).textContent)).toBeGreaterThan(0)
     })
 
-    it(`${where}: appears with a search, follows it, and goes when the search is cleared`, () => {
+    it(`${String(where as string | number | boolean | null | undefined)}: appears with a search, follows it, and goes when the search is cleared`, () => {
       const host = open()
       const input = host.querySelector('.search input')
       expect(count(host)).toBeNull()
@@ -105,13 +136,13 @@ describe('exercise search result count', () => {
       expect(count(host)).toBeNull()
     })
 
-    it(`${where}: counts a body-part filter too, and reads "1 exercise" for one`, () => {
+    it(`${String(where as string | number | boolean | null | undefined)}: counts a body-part filter too, and reads "1 exercise" for one`, () => {
       const host = open()
-      act(() => chip(host, 'neck').click())
-      const neck = EXDB.filter(e => e.bp === 'neck').length
+      void act(() => chip(host, 'neck').click())
+      const neck = EXDB.filter((e) => e.bp === 'neck').length
       expect(Number(count(host).textContent)).toBe(neck)
-      const one = EXDB.find(e => searchExercises(EXDB, e.n).length === 1)
-      act(() => allParts(host).click())
+      const one = EXDB.find((e) => searchExercises(EXDB, e.n).length === 1)
+      void act(() => allParts(host).click())
       act(() => type(host.querySelector('.search input'), one.n))
       expect(count(host).textContent).toBe('1')
       expect(count(host).getAttribute('aria-label')).toBe('1 exercise')

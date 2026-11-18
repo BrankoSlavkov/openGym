@@ -1,6 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// Workouts left this week (#753, thanks @unabomberlive): "2 of 4 left this week" on Home and in
-// the widget snapshot, so the week's plan reads as a countdown and not only as a tally.
+// Workouts left this week (#753, thanks @unabomberlive): "2 of 4 left this week" on Home, so the week's plan reads as a countdown and not only as a tally.
 //
 //  - Fixed week (and a planner's coach week): the streak card's own fraction (queue.ts
 //    weekTally), planned minus done, so the two lines never disagree.
@@ -20,7 +19,7 @@ import { scheduleModeOf } from './rotation.ts'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 
-export const WEEK_TARGET_MAX = 7
+const WEEK_TARGET_MAX = 7
 
 /** The rotation's weekly target, 1 to 7, or null when none is set. */
 export function weekTargetOf(S) {
@@ -39,11 +38,15 @@ export function workoutsLeft(S, today = todayISO()) {
     if (!of) return null
     const ws = weekStartOf(st)
     const wk = weekKey(today, ws)
-    const done = st.workouts.filter(w => w && weekKey(w.d, ws) === wk).length
+    const done = st.workouts.filter((w) => w && weekKey(w.d, ws) === wk).length
     return { left: Math.max(0, of - done), of, done }
   }
   let tally
-  try { tally = weekTally(st, today) } catch { return null }
+  try {
+    tally = weekTally(st, today)
+  } catch {
+    return null
+  }
   if (!(tally?.planned > 0)) return null
   const left = Math.max(0, tally.planned - tally.done, todayOpen(st, today) ? 1 : 0)
   return { left, of: tally.planned, done: tally.done }
@@ -53,10 +56,16 @@ export function workoutsLeft(S, today = todayISO()) {
 // is never covered by another workout (the queue only names one it does not count as done yet).
 function todayOpen(S, today) {
   let ids
-  try { ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today) } catch { return false }
+  try {
+    ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today)
+  } catch {
+    return false
+  }
   if (!ids.length) return false
   const queueIds = queueOf(S)?.ids || []
-  const logged = S.workouts.filter(w => w && w.d === today)
-  const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
+  const logged = S.workouts.filter((w) => w && w.d === today)
+  const covered = (id) =>
+    !queueIds.includes(id) &&
+    logged.some((w) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)
 }

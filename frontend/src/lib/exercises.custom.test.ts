@@ -12,7 +12,7 @@ describe('isCustomEx', () => {
     expect(isCustomEx(c)).toBe(false)
     registerCustom([c])
     expect(isCustomEx(c)).toBe(true)
-    expect(isCustomEx({ ...c })).toBe(true)   // a copy of the stored entry (a store clone)
+    expect(isCustomEx({ ...c })).toBe(true) // a copy of the stored entry (a store clone)
     expect(isCustomEx(EXIDX.cx1)).toBe(true)
   })
 
@@ -40,12 +40,15 @@ describe('isCustomEx', () => {
 
 describe('healCustomEx', () => {
   it('puts the flag back on entries that lost it, keeping their stamp', () => {
-    const list = [{ id: 'a', n: 'A', bp: 'back', _ts: 5 }, { id: 'b', n: 'B', bp: 'chest', eq: 'custom', custom: true }]
+    const list = [
+      { id: 'a', n: 'A', bp: 'back', _ts: 5 },
+      { id: 'b', n: 'B', bp: 'chest', eq: 'custom', custom: true },
+    ]
     const out = healCustomEx(list)
     expect(out).not.toBe(list)
     expect(out[0]).toEqual({ id: 'a', n: 'A', bp: 'back', _ts: 5, custom: true, eq: '' })
     expect(out[1]).toBe(list[1])
-    expect(list[0].custom).toBeUndefined()   // the input is not mutated
+    expect(list[0].custom).toBeUndefined() // the input is not mutated
   })
 
   it('is idempotent and keeps identity when nothing is missing', () => {

@@ -1,6 +1,17 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
-import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.ts'
+import {
+  isGymSplit,
+  brandAt,
+  withExGym,
+  gymSplitView,
+  matchesContext,
+  splitLabel,
+  placesOf,
+  onlyPlace,
+  cleanBrand,
+  currentGymId,
+} from './gym-split.ts'
 import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
@@ -11,14 +22,33 @@ import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.ts'
 const EX = '0160'
 const set = (w, r = 10) => ({ w, r, done: true })
 const workout = (id, d, gym, w, brand) => ({
-  id, d, start: Date.parse(d + 'T10:00:00Z'), end: Date.parse(d + 'T11:00:00Z'),
+  id,
+  d,
+  start: Date.parse(d + 'T10:00:00Z'),
+  end: Date.parse(d + 'T11:00:00Z'),
   ...(gym ? { gym: { id: gym, name: gym === 'a' ? 'Gym A' : 'Gym B' } } : {}),
-  entries: [{ id: EX, sets: [set(w), set(w), set(w)], target: { id: EX, sets: 3, reps: 10, weight: w }, ...(brand ? { brand } : {}) }, { id: '0025', sets: [set(60, 5)] }],
+  entries: [
+    {
+      id: EX,
+      sets: [set(w), set(w), set(w)],
+      target: { id: EX, sets: 3, reps: 10, weight: w },
+      ...(brand ? { brand } : {}),
+    },
+    { id: '0025', sets: [set(60, 5)] },
+  ],
 })
-const base = over => ({
-  unit: 'kg', activeEquipId: 'a',
-  equipProfiles: [{ id: 'a', name: 'Gym A', equipment: [] }, { id: 'b', name: 'Gym B', equipment: [] }],
-  workouts: [workout('w0', '2026-10-01', null, 12), workout('w1', '2026-10-05', 'a', 15), workout('w2', '2026-10-07', 'b', 10)],
+const base = (over) => ({
+  unit: 'kg',
+  activeEquipId: 'a',
+  equipProfiles: [
+    { id: 'a', name: 'Gym A', equipment: [] },
+    { id: 'b', name: 'Gym B', equipment: [] },
+  ],
+  workouts: [
+    workout('w0', '2026-10-01', null, 12),
+    workout('w1', '2026-10-05', 'a', 15),
+    workout('w2', '2026-10-07', 'b', 10),
+  ],
   ...over,
 })
 const split = (brands) => ({ [EX]: { split: true, ...(brands ? { brands } : {}), _ts: 1 } })
@@ -53,7 +83,10 @@ describe('gym split (#988)', () => {
     expect(matchesContext({ gym: 'a', brand: '' }, { gym: 'a', brand: 'Life Fitness' })).toBe(true)
     expect(matchesContext({ gym: 'a', brand: 'Matrix' }, { gym: 'a', brand: '' })).toBe(true)
     expect(matchesContext({ gym: 'b', brand: '' }, { gym: 'a', brand: '' })).toBe(false)
-    const S = base({ exGym: split({ a: 'Life Fitness' }), workouts: [...base().workouts, workout('w3', '2026-10-09', 'b', 14, 'Life Fitness')] })
+    const S = base({
+      exGym: split({ a: 'Life Fitness' }),
+      workouts: [...base().workouts, workout('w3', '2026-10-09', 'b', 14, 'Life Fitness')],
+    })
     expect(lastEntryFor(S, EX).sets[0].w).toBe(14)
   })
 
@@ -86,20 +119,36 @@ describe('gym split (#988)', () => {
   })
 
   it('a finished workout keeps the brand an entry was done on', () => {
-    const active = { id: 'x', d: '2026-11-01', start: 1, entries: [{ id: EX, sets: [set(15)] }, { id: '0025', sets: [set(60)] }], gym: { id: 'a', name: 'Gym A' } }
-    const w = buildCompletedWorkout(active, { end: 2, brandFor: id => (id === EX ? 'Matrix' : '') })
+    const active = {
+      id: 'x',
+      d: '2026-11-01',
+      start: 1,
+      entries: [
+        { id: EX, sets: [set(15)] },
+        { id: '0025', sets: [set(60)] },
+      ],
+      gym: { id: 'a', name: 'Gym A' },
+    }
+    const w = buildCompletedWorkout(active, { end: 2, brandFor: (id) => (id === EX ? 'Matrix' : '') })
     expect(w.entries[0].brand).toBe('Matrix')
     expect('brand' in w.entries[1]).toBe(false)
     // One already on the entry (an edited workout) is kept.
-    const again = buildCompletedWorkout({ ...active, entries: [{ ...active.entries[0], brand: 'Old' }] }, { end: 2, brandFor: () => 'New' })
+    const again = buildCompletedWorkout(
+      { ...active, entries: [{ ...active.entries[0], brand: 'Old' }] },
+      { end: 2, brandFor: () => 'New' },
+    )
     expect(again.entries[0].brand).toBe('Old')
   })
 
   it('history lists the places and shows one at a time', () => {
     const S = base({ workouts: [...base().workouts, workout('w3', '2026-10-09', 'b', 14, 'Matrix')] })
-    expect(placesOf(S, EX).map(p => [p.key, p.label, p.n])).toEqual([['b:matrix', 'Matrix', 1], ['g:b', 'Gym B', 1], ['g:a', 'Gym A', 1]])
+    expect(placesOf(S, EX).map((p) => [p.key, p.label, p.n])).toEqual([
+      ['b:matrix', 'Matrix', 1],
+      ['g:b', 'Gym B', 1],
+      ['g:a', 'Gym A', 1],
+    ])
     const onlyA = onlyPlace(S, EX, 'g:a')
-    expect(onlyA.workouts.filter(w => w.entries.some(e => e.id === EX)).map(w => w.id)).toEqual(['w1'])
+    expect(onlyA.workouts.filter((w) => w.entries.some((e) => e.id === EX)).map((w) => w.id)).toEqual(['w1'])
     expect(onlyPlace(S, EX, '')).toBe(S)
   })
 

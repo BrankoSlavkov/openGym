@@ -10,10 +10,13 @@ const kgOf = (n, unit) => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
 
 // Mirrors the Stats.tsx `MuscleBalance` bodyweight read exactly (sort by date string, `.at(-1)`,
 // convert lb -> kg) rather than the unsorted-assuming `lastBW()` in history.ts.
-export function bodyweightKgOf(S) {
+function bodyweightKgOf(S) {
   const entries = S.bodyweight || []
   if (!entries.length) return null
-  const last = entries.slice().sort((a, b) => String(a.d).localeCompare(String(b.d))).at(-1)
+  const last = entries
+    .slice()
+    .sort((a, b) => String(a.d).localeCompare(String(b.d)))
+    .at(-1)
   if (!last || !(last.w > 0)) return null
   return kgOf(last.w, S.unit)
 }
@@ -21,7 +24,7 @@ export function bodyweightKgOf(S) {
 // An assistance machine (exercises.ts isAssisted, issue #232), read the way onerm.js and
 // history.ts read a logged entry — by the exercise, so the same machine counts the same way on
 // every screen.
-const isAssistedEntry = entry => isAssisted(entry?.id ? { id: entry.id } : entry)
+const isAssistedEntry = (entry) => isAssisted(entry?.id ? { id: entry.id } : entry)
 
 // The catalogue's belt-and-vest variants of the hanging and supported movements ("weighted
 // pull-up", "weighted straight bar dip"): 'weighted' equipment rather than body weight, so
@@ -33,7 +36,7 @@ const LIFTER_MOVEMENT = /\b(pull[- ]?ups?|chin[- ]?ups?|muscle[- ]?ups?|dips?)\b
 // Bench dips whose name does not say so: "weighted tricep dips" (1755) is done seated off the
 // edge of a bench, legs out in front, by its own instructions.
 const BENCH_DIP_IDS = new Set(['1755'])
-const beltOnLifter = id => {
+const beltOnLifter = (id) => {
   const ex = EXIDX[id]
   return ex?.eq === 'weighted' && LIFTER_MOVEMENT.test(ex.n) && !/\bbench/i.test(ex.n) && !BENCH_DIP_IDS.has(id)
 }
@@ -50,7 +53,7 @@ const beltOnLifter = id => {
 // body when the entry is flagged bodyweight — would score more help as a stronger lift. A 0
 // there is a row with no help entered, not a set done without any (history.ts), and help at or
 // above body mass moved nothing: both are left unscored.
-export const onLifter = entry => {
+export const onLifter = (entry) => {
   const bodyweight = entry.target?.bodyweight ?? entry.bodyweight
   return bodyweight == null ? isBw({ id: entry.id }) || beltOnLifter(entry.id) : !!bodyweight
 }
@@ -74,9 +77,18 @@ function setLoadKg(S, workout, entry, set, bodyweightKg) {
 function waitsOnBodyweight(S, role, exerciseIds, current, bodyweightKg) {
   if (bodyweightKg > 0 || role.evaluationMode === EVALUATION_MODES.REP_COUNT) return false
   if (current) return role.evaluationMode === EVALUATION_MODES.BODYWEIGHT_RATIO
-  return (S.workouts || []).some(workout => !(workout?.bw > 0) && (workout.entries || []).some(entry =>
-    exerciseIds.includes(entry.id) && (isAssistedEntry(entry) || onLifter(entry)) &&
-    (entry.sets || []).some(set => set.done && !isWarmupRow(set) && (!isAssistedEntry(entry) || kgOf(set.w || 0, S.unit) > 0))))
+  return (S.workouts || []).some(
+    (workout) =>
+      !(workout?.bw > 0) &&
+      (workout.entries || []).some(
+        (entry) =>
+          exerciseIds.includes(entry.id) &&
+          (isAssistedEntry(entry) || onLifter(entry)) &&
+          (entry.sets || []).some(
+            (set) => set.done && !isWarmupRow(set) && (!isAssistedEntry(entry) || kgOf(set.w || 0, S.unit) > 0),
+          ),
+      ),
+  )
 }
 
 // The lifts one logged row stands for, each as the { w, r } it is read from. A unilateral row's
@@ -84,7 +96,7 @@ function waitsOnBodyweight(S, role, exerciseIds, current, bodyweightKg) {
 // its two sides instead, the better one counting — as bestRepsOf() does below and progression.ts
 // halves the total for: 20 kg for 6 a leg is 20 kg for 6, not for 12, which would overstate it,
 // and a 15-a-leg step-up would read as 30 reps and fall outside every estimate.
-const liftsOf = set => (isSideSet(set) ? [set.sides.L, set.sides.R] : [set])
+const liftsOf = (set) => (isSideSet(set) ? [set.sides.L, set.sides.R] : [set])
 
 // Epley run the other way: the load a one-rep max shows for `reps` reps.
 export const loadForReps = (oneRmKg, reps) => (reps > 1 ? oneRmKg / (1 + reps / 30) : oneRmKg)
@@ -125,7 +137,7 @@ export function resolveCurrent(S, exerciseIds, bodyweightKg, reps = null) {
   let best = null
   for (const exId of exerciseIds) {
     for (const workout of S.workouts || []) {
-      const entry = (workout.entries || []).find(e => e.id === exId)
+      const entry = (workout.entries || []).find((e) => e.id === exId)
       if (!entry) continue
       for (const set of entry.sets || []) {
         if (!set.done || isWarmupRow(set)) continue
@@ -135,7 +147,14 @@ export function resolveCurrent(S, exerciseIds, bodyweightKg, reps = null) {
           const kg = reps > 1 ? loadAtReps(loadKg, lift.r, reps) : unrounded1RM(loadKg, lift.r)
           if (kg === null) continue
           if (!best || kg > best[key]) {
-            best = { [key]: kg, w: Number(lift.w) || 0, r: Math.round(Number(lift.r)), d: workout.d, t: workout.start, exId }
+            best = {
+              [key]: kg,
+              w: Number(lift.w) || 0,
+              r: Math.round(Number(lift.r)),
+              d: workout.d,
+              t: workout.start,
+              exId,
+            }
           }
         }
       }
@@ -156,9 +175,9 @@ function bestRepsOf(entry) {
     if (!set.done || isWarmupRow(set)) continue
     // A unilateral row's `r` is the both-sides total (workout-model.ts), but a rep target like
     // "10 pull-ups" is per limb, so the better side is what it should be read against.
-    const reps = Math.round(isSideSet(set)
-      ? Math.max(Number(set.sides.L?.r) || 0, Number(set.sides.R?.r) || 0)
-      : Number(set.r))
+    const reps = Math.round(
+      isSideSet(set) ? Math.max(Number(set.sides.L?.r) || 0, Number(set.sides.R?.r) || 0) : Number(set.r),
+    )
     if (!isFinite(reps) || reps < 1) continue
     if (!best || reps > best.r) best = { r: reps, w: Number(set.w) || 0 }
   }
@@ -171,7 +190,7 @@ export function resolveCurrentReps(S, exerciseIds) {
   let best = null
   for (const exId of exerciseIds) {
     for (const workout of S.workouts || []) {
-      const entry = (workout.entries || []).find(e => e.id === exId)
+      const entry = (workout.entries || []).find((e) => e.id === exId)
       const found = entry && !isAssistedEntry(entry) && bestRepsOf(entry)
       if (found && (!best || found.r > best.r)) best = { ...found, d: workout.d, t: workout.start, exId }
     }
@@ -217,7 +236,7 @@ const overrideFor = (S, template, role) => {
 
 // The exercise ids to resolve "current" from: the user's chosen override if one exists for this
 // role, otherwise the role's curated whitelist.
-export function exerciseIdsFor(S, template, role) {
+function exerciseIdsFor(S, template, role) {
   const override = overrideFor(S, template, role)
   return override ? [override] : role.exerciseIds
 }
@@ -267,28 +286,51 @@ function evaluateRole(template, role, currentByRoleId, bodyweightKg, S) {
   const base = { roleId: role.id, configuredExerciseId, targetPct, isOverridden: Boolean(override) }
   const needsBodyweight = waitsOnBodyweight(S, role, exerciseIdsFor(S, template, role), current, bodyweightKg)
   if (!current) {
-    return { ...base, mappedExerciseId: null, current: null, actualPct: null, status: BALANCE_STATUSES.NO_DATA, needsBodyweight, needsAnchor: false }
+    return {
+      ...base,
+      mappedExerciseId: null,
+      current: null,
+      actualPct: null,
+      status: BALANCE_STATUSES.NO_DATA,
+      needsBodyweight,
+      needsAnchor: false,
+    }
   }
   // An anchor role (no anchorRoleId) is compared against itself — always 100% when it has data.
   const anchorCurrent = role.anchorRoleId ? currentByRoleId.get(role.anchorRoleId) : current
   const actualPct = ratioFor(role, current, { anchorCurrent, bodyweightKg, targetPct })
   // Logged, but nothing to hold it against: the anchor never was. Still no score, but the view
   // must not say there is no data for a lift with months of sets — it says what is missing.
-  const needsAnchor = !!role.anchorRoleId && role.evaluationMode === EVALUATION_MODES.LOAD_RATIO && !(anchorCurrent?.estKg > 0)
-  return { ...base, mappedExerciseId: current.exId, current, actualPct, status: classify(actualPct, classifyTarget), needsBodyweight, needsAnchor }
+  const needsAnchor =
+    !!role.anchorRoleId && role.evaluationMode === EVALUATION_MODES.LOAD_RATIO && !(anchorCurrent?.estKg > 0)
+  return {
+    ...base,
+    mappedExerciseId: current.exId,
+    current,
+    actualPct,
+    status: classify(actualPct, classifyTarget),
+    needsBodyweight,
+    needsAnchor,
+  }
 }
 
 // Pure ratio-computation engine entry point.
 export function computeBalance(S, template) {
   const bodyweightKg = bodyweightKgOf(S)
   const currentByRoleId = new Map(
-    template.roles.map(role => {
+    template.roles.map((role) => {
       const ids = exerciseIdsFor(S, template, role)
-      const current = role.evaluationMode === EVALUATION_MODES.REP_COUNT
-        ? resolveCurrentReps(S, ids)
-        : resolveCurrent(S, ids, bodyweightKg, role.evaluationMode === EVALUATION_MODES.BODYWEIGHT_RATIO ? role.reps : null)
+      const current =
+        role.evaluationMode === EVALUATION_MODES.REP_COUNT
+          ? resolveCurrentReps(S, ids)
+          : resolveCurrent(
+              S,
+              ids,
+              bodyweightKg,
+              role.evaluationMode === EVALUATION_MODES.BODYWEIGHT_RATIO ? role.reps : null,
+            )
       return [role.id, current]
-    })
+    }),
   )
-  return template.roles.map(role => evaluateRole(template, role, currentByRoleId, bodyweightKg, S))
+  return template.roles.map((role) => evaluateRole(template, role, currentByRoleId, bodyweightKg, S))
 }

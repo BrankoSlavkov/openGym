@@ -21,11 +21,18 @@ export function weeklyWeights(bodyweight, ws) {
     if (!byWeek.has(key)) byWeek.set(key, [])
     byWeek.get(key).push(b)
   }
-  const weeks = [...byWeek.keys()].sort().map(key => {
-    const entries = byWeek.get(key).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
-    return { key, n: entries.length, avg: entries.reduce((sum, b) => sum + Number(b.w), 0) / entries.length, entries }
+  const weeks = [...byWeek.keys((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))]
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .map((key) => {
+      const entries = byWeek
+        .get(key)
+        .slice()
+        .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
+      return { key, n: entries.length, avg: entries.reduce((sum, b) => sum + Number(b.w), 0) / entries.length, entries }
+    })
+  weeks.forEach((week, i) => {
+    week.delta = i ? week.avg - weeks[i - 1].avg : null
   })
-  weeks.forEach((week, i) => { week.delta = i ? week.avg - weeks[i - 1].avg : null })
   return weeks.reverse()
 }
 
@@ -34,7 +41,7 @@ export function weeklyWeights(bodyweight, ws) {
 // One value per day, and always the day's first reading (the morning's, before food and water
 // move it), whatever the "Daily value" setting picks for the charts: ten weigh-ins on one day
 // still count once, and as the first of them.
-export const RECENT_AVG_DAYS = 5
+const RECENT_AVG_DAYS = 5
 
 /**
  * The mean of the first weigh-in of each of the last `n` days that have one. Days with no
@@ -45,7 +52,12 @@ export const RECENT_AVG_DAYS = 5
 export function recentAverage(bodyweight, n = RECENT_AVG_DAYS) {
   const days = firstOfDays(bodyweight).slice(-Math.max(1, n))
   if (days.length < 2) return null
-  return { avg: days.reduce((s, b) => s + b.w, 0) / days.length, n: days.length, from: days[0].d, to: days[days.length - 1].d }
+  return {
+    avg: days.reduce((s, b) => s + b.w, 0) / days.length,
+    n: days.length,
+    from: days[0].d,
+    to: days[days.length - 1].d,
+  }
 }
 
 /**
@@ -54,7 +66,9 @@ export function recentAverage(bodyweight, n = RECENT_AVG_DAYS) {
  * and is left out, as recentAverage leaves out a single day. Returns [{ d, avg, n }], oldest first.
  */
 export function rollingAverage(bodyweight, n = RECENT_AVG_DAYS) {
-  const days = firstOfDays(bodyweight), size = Math.max(1, n), out = []
+  const days = firstOfDays(bodyweight),
+    size = Math.max(1, n),
+    out = []
   for (let i = 1; i < days.length; i++) {
     const win = days.slice(Math.max(0, i - size + 1), i + 1)
     out.push({ d: days[i].d, avg: win.reduce((s, b) => s + b.w, 0) / win.length, n: win.length })
@@ -65,9 +79,9 @@ export function rollingAverage(bodyweight, n = RECENT_AVG_DAYS) {
 // One { d, w } per day with a weigh-in, `w` its first reading, sorted by day.
 function firstOfDays(bodyweight) {
   return (Array.isArray(bodyweight) ? bodyweight : [])
-    .filter(b => b?.d)
-    .map(b => ({ d: b.d, w: dailyValue(readingsOf(b), 'first') }))
-    .filter(b => b.w > 0)
+    .filter((b) => b?.d)
+    .map((b) => ({ d: b.d, w: dailyValue(readingsOf(b), 'first') }))
+    .filter((b) => b.w > 0)
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 }
 
@@ -79,7 +93,7 @@ function firstOfDays(bodyweight) {
  */
 export function weighInAt(b) {
   if (Array.isArray(b?.ins)) {
-    const r = readingsOf(b).find(x => x.at && Number(x.w) === Number(b.w))
+    const r = readingsOf(b).find((x) => x.at && Number(x.w) === Number(b.w))
     return readingAt(b.d, r ? r.at : null)
   }
   const t = Number(b?.t)
@@ -102,9 +116,9 @@ export function logWeighIn(s, w, at = Date.now()) {
 // week's: water and salt swing a morning by more than a lean bulk moves in a week. A straight
 // line through every weigh-in of the last three weeks (least squares) lets no one morning flip
 // it, and it needs enough of them, spread far enough apart, to say anything at all.
-export const RATE_WINDOW_DAYS = 21
-export const RATE_MIN_WEIGHINS = 6
-export const RATE_MIN_SPAN_DAYS = 10
+const RATE_WINDOW_DAYS = 21
+const RATE_MIN_WEIGHINS = 6
+const RATE_MIN_SPAN_DAYS = 10
 const DAY = 86400000
 
 /**
@@ -114,17 +128,19 @@ const DAY = 86400000
  * of its day, so a correction typed later does not move it along the line.
  */
 export function weightRate(bodyweight, { now = Date.now(), days = RATE_WINDOW_DAYS } = {}) {
-  const from = isoOf(new Date(now - (days - 1) * DAY)), to = isoOf(new Date(now))
+  const from = isoOf(new Date(now - (days - 1) * DAY)),
+    to = isoOf(new Date(now))
   const pts = (Array.isArray(bodyweight) ? bodyweight : [])
-    .filter(b => b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
-    .map(b => ({ x: new Date(b.d + 'T12:00:00').getTime() / DAY, y: Number(b.w) }))
+    .filter((b) => b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
+    .map((b) => ({ x: new Date(b.d + 'T12:00:00').getTime() / DAY, y: Number(b.w) }))
   const n = pts.length
-  const span = n ? Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) : 0
+  const span = n ? Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x)) : 0
   if (n < RATE_MIN_WEIGHINS || span < RATE_MIN_SPAN_DAYS - 0.5) return { enough: false, n }
-  const mx = pts.reduce((s, p) => s + p.x, 0) / n, my = pts.reduce((s, p) => s + p.y, 0) / n
+  const mx = pts.reduce((s, p) => s + p.x, 0) / n,
+    my = pts.reduce((s, p) => s + p.y, 0) / n
   const slope = pts.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / pts.reduce((s, p) => s + (p.x - mx) ** 2, 0)
   const perWeek = slope * 7
-  return { enough: true, n, perWeek, pct: perWeek / my * 100, mean: my }
+  return { enough: true, n, perWeek, pct: (perWeek / my) * 100, mean: my }
 }
 
 /**
@@ -134,7 +150,8 @@ export function weightRate(bodyweight, { now = Date.now(), days = RATE_WINDOW_DA
  */
 export function rateCorridor(goal) {
   if (!goal || !['lose', 'gain', 'hold'].includes(goal.dir)) return null
-  const lo = Math.abs(Number(goal.lo) || 0), hi = Math.abs(Number(goal.hi) || 0)
+  const lo = Math.abs(Number(goal.lo) || 0),
+    hi = Math.abs(Number(goal.hi) || 0)
   const [a, b] = lo <= hi ? [lo, hi] : [hi, lo]
   if (!(b > 0)) return null
   const by = goal.by === 'w' ? 'w' : '%'

@@ -7,11 +7,16 @@
 export const SET_NOTE_MAX = 140
 
 /** The set's note, trimmed, or '' when it has none. */
-export const setNoteOf = (s: { note?: unknown } | null | undefined) => (s && typeof s.note === 'string' ? s.note.trim() : '')
+export const setNoteOf = (s: { note?: unknown } | null | undefined) =>
+  s && typeof s.note === 'string' ? s.note.trim() : ''
 
 /** `row` with `text` as its note (cut to SET_NOTE_MAX), or without one when `text` is blank. */
 export function withSetNote<T extends { note?: unknown }>(row: T | null | undefined, text: unknown) {
-  const note = String(text ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, SET_NOTE_MAX)
+  const note = String((text ?? '') as string)
+    // oxlint-disable-next-line no-control-regex -- Control characters must be matched explicitly when sanitizing imported text.
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .trim()
+    .slice(0, SET_NOTE_MAX)
   const { note: _old, ...rest } = row || {}
   return note ? { ...rest, note } : rest
 }

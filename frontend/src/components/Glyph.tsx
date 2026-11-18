@@ -7,7 +7,7 @@ import Icon from './Icon.tsx'
 // openGym's own icon by default, so it takes the accent or the colour around it and looks the
 // same on every phone, or the system's emoji for those who like them (Settings → Look & Home →
 // Icons, `S.icons === 'emoji'`). Both are in the page; App.tsx sets data-icons on <html> and the
-// stylesheet shows one (index.css .glyph), so nothing re-renders when the choice changes.
+// compiled selector styles show one, so nothing re-renders when the choice changes.
 //
 // `icon` may be null where the emoji is extra (the Wrapped card's 🎉 next to its own icon): with
 // openGym icons it is then just left out. Decorative either way: what it means is in the text
@@ -36,7 +36,7 @@ export default function Glyph({
 const EDGE = /^([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)\s*|\s*([\p{Extended_Pictographic}\u{FE0F}\u{200D}]+)$/gu
 export function splitEmoji(text: unknown) {
   let emoji = ''
-  const rest = String(text ?? '').replace(EDGE, (m, a, b) => {
+  const rest = String((text ?? '') as string).replace(EDGE, (m, a, b) => {
     emoji += a || b || ''
     return ''
   })

@@ -45,15 +45,18 @@ vi.mock('../lib/api.ts', () => ({
     if (route === undefined) return Promise.reject(new Error('no route for ' + path))
     const answer = typeof route === 'function' ? route(body) : route
     return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
-  }
+  },
 }))
 
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: (...a) => mocks.toast(...a),
-    openSheet: render => { mocks.sheets.push(render); return { id: 's', close: () => {}, lock: () => {} } },
+    openSheet: (render) => {
+      mocks.sheets.push(render)
+      return { id: 's', close: () => {}, lock: () => {} }
+    },
   })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
@@ -62,11 +65,76 @@ vi.mock('../store/useUI.ts', () => {
 
 // Shaped exactly like GET /api/admin/coach in api/coach/routes.js.
 const PROVIDERS = [
-  { id: 'anthropic', label: 'Claude', runtime: false, setupToken: true, deviceLogin: false, apiKey: true, http: true, baseUrl: false, keyOptional: false, keyPlaceholder: 'sk-ant-…', defaultModel: 'claude-sonnet-4', connected: true },
-  { id: 'openai', label: 'OpenAI', runtime: false, setupToken: false, deviceLogin: false, apiKey: true, http: true, baseUrl: false, keyOptional: false, keyPlaceholder: 'sk-…', defaultModel: 'gpt-4o', connected: false },
-  { id: 'compatible', label: 'OpenAI-compatible', runtime: false, setupToken: false, deviceLogin: false, apiKey: true, http: true, baseUrl: true, keyOptional: true, keyPlaceholder: null, defaultModel: null, connected: false },
-  { id: 'claude', label: 'Claude Code', runtime: true, setupToken: true, deviceLogin: false, apiKey: false, http: false, baseUrl: false, keyOptional: false, keyPlaceholder: null, defaultModel: null, connected: false },
-  { id: 'fixture', label: 'Built-in fixture', runtime: false, setupToken: false, deviceLogin: false, apiKey: false, http: false, baseUrl: false, keyOptional: false, keyPlaceholder: null, defaultModel: null, connected: false },
+  {
+    id: 'anthropic',
+    label: 'Claude',
+    runtime: false,
+    setupToken: true,
+    deviceLogin: false,
+    apiKey: true,
+    http: true,
+    baseUrl: false,
+    keyOptional: false,
+    keyPlaceholder: 'sk-ant-…',
+    defaultModel: 'claude-sonnet-4',
+    connected: true,
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    runtime: false,
+    setupToken: false,
+    deviceLogin: false,
+    apiKey: true,
+    http: true,
+    baseUrl: false,
+    keyOptional: false,
+    keyPlaceholder: 'sk-…',
+    defaultModel: 'gpt-4o',
+    connected: false,
+  },
+  {
+    id: 'compatible',
+    label: 'OpenAI-compatible',
+    runtime: false,
+    setupToken: false,
+    deviceLogin: false,
+    apiKey: true,
+    http: true,
+    baseUrl: true,
+    keyOptional: true,
+    keyPlaceholder: null,
+    defaultModel: null,
+    connected: false,
+  },
+  {
+    id: 'claude',
+    label: 'Claude Code',
+    runtime: true,
+    setupToken: true,
+    deviceLogin: false,
+    apiKey: false,
+    http: false,
+    baseUrl: false,
+    keyOptional: false,
+    keyPlaceholder: null,
+    defaultModel: null,
+    connected: false,
+  },
+  {
+    id: 'fixture',
+    label: 'Built-in fixture',
+    runtime: false,
+    setupToken: false,
+    deviceLogin: false,
+    apiKey: false,
+    http: false,
+    baseUrl: false,
+    keyOptional: false,
+    keyPlaceholder: null,
+    defaultModel: null,
+    connected: false,
+  },
 ]
 
 const status = (over = {}) => ({
@@ -109,29 +177,50 @@ beforeEach(() => {
     '/api/admin/coach/models': { ok: true, models: ['a', 'b'] },
     '/api/admin/coach/test': { ok: true },
   }
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  sheetHost = document.createElement('div'); document.body.appendChild(sheetHost); sheetRoot = createRoot(sheetHost)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  sheetHost = document.createElement('div')
+  document.body.appendChild(sheetHost)
+  sheetRoot = createRoot(sheetHost)
 })
 afterEach(() => {
-  act(() => root.unmount()); host.remove()
-  act(() => sheetRoot.unmount()); sheetHost.remove()
+  void act(() => root.unmount())
+  host.remove()
+  void act(() => sheetRoot.unmount())
+  sheetHost.remove()
 })
 
-const settle = () => act(async () => { await new Promise(r => setTimeout(r, 0)) })
-const mount = async () => { act(() => { root.render(<AdminCoach />) }); await settle() }
-const tap = async el => { await act(async () => { el.click(); await new Promise(r => setTimeout(r, 0)) }) }
+const settle = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0))
+  })
+const mount = async () => {
+  act(() => {
+    root.render(<AdminCoach />)
+  })
+  await settle()
+}
+const tap = async (el) => {
+  await act(async () => {
+    el.click()
+    await new Promise((r) => setTimeout(r, 0))
+  })
+}
 
-const btn = label => [...host.querySelectorAll('button')].find(b => b.textContent === label)
+const btn = (label) => [...host.querySelectorAll('button')].find((b) => b.textContent === label)
 // Remove asks first (2026-09-22). Tap it, then press the dialog's own confirm.
 const removeConfirmed = async () => {
   await tap(btn('Remove'))
   const ask = mocks.confirmSheet.mock.calls.at(-1)?.[0]
   expect(ask, 'Remove should have opened a confirm').toBeTruthy()
-  await act(async () => { await ask.onConfirm() })
+  await act(async () => {
+    await ask.onConfirm()
+  })
 }
-const chip = label => [...host.querySelectorAll('button.chip')].find(b => b.textContent.startsWith(label))
+const chip = (label) => [...host.querySelectorAll('button.chip')].find((b) => b.textContent.startsWith(label))
 const master = () => host.querySelector('[role="switch"]')
-const sent = path => mocks.calls.filter(c => c.path === path)
+const sent = (path) => mocks.calls.filter((c) => c.path === path)
 
 // React's onBlur is `focusout`. The value goes in through the native prototype setter so React's
 // value tracker sees it, exactly as the repo's other input tests do.
@@ -140,14 +229,14 @@ const blurWith = async (el, value) => {
     Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
     el.dispatchEvent(new Event('focusout', { bubbles: true }))
-    await new Promise(r => setTimeout(r, 0))
+    await new Promise((r) => setTimeout(r, 0))
   })
 }
 const pick = async (el, value) => {
   await act(async () => {
     Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
     el.dispatchEvent(new Event('change', { bubbles: true }))
-    await new Promise(r => setTimeout(r, 0))
+    await new Promise((r) => setTimeout(r, 0))
   })
 }
 
@@ -155,11 +244,13 @@ const pick = async (el, value) => {
 const openLastSheet = async () => {
   expect(mocks.sheets.length).toBeGreaterThan(0)
   const close = vi.fn()
-  act(() => { sheetRoot.render(mocks.sheets.at(-1)(close)) })
+  act(() => {
+    sheetRoot.render(mocks.sheets.at(-1)(close))
+  })
   await settle()
   return { close }
 }
-const sheetBtn = label => [...sheetHost.querySelectorAll('button')].find(b => b.textContent === label)
+const sheetBtn = (label) => [...sheetHost.querySelectorAll('button')].find((b) => b.textContent === label)
 const sheetFields = () => [...sheetHost.querySelectorAll('input')]
 
 /* ================================ tests ================================ */
@@ -188,12 +279,12 @@ describe('AdminCoach — the master switch (the only way the Coach is off for ev
   it('"Set up the Coach" turns it on and re-reads the status, and is the only button on the off screen', async () => {
     mocks.routes['/api/admin/coach'] = status({ enabled: false })
     await mount()
-    expect([...host.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Set up the Coach'])
+    expect([...host.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Set up the Coach'])
 
     mocks.routes['/api/admin/coach'] = status({ enabled: true })
     await tap(btn('Set up the Coach'))
     expect(sent('/api/admin/coach/config')).toEqual([
-      { path: '/api/admin/coach/config', method: 'POST', body: { enabled: true } }
+      { path: '/api/admin/coach/config', method: 'POST', body: { enabled: true } },
     ])
     // The screen re-reads rather than trusting its own optimism.
     expect(sent('/api/admin/coach')).toHaveLength(2)
@@ -227,7 +318,7 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
     mocks.routes['/api/admin/coach'] = status({ auth: { state: 'none' } })
     await removeConfirmed()
     expect(sent('/api/admin/coach/disconnect')).toEqual([
-      { path: '/api/admin/coach/disconnect', method: 'POST', body: { provider: 'anthropic' } }
+      { path: '/api/admin/coach/disconnect', method: 'POST', body: { provider: 'anthropic' } },
     ])
     expect(mocks.toast).toHaveBeenCalledWith('Credential removed')
     expect(sent('/api/admin/coach')).toHaveLength(2)
@@ -241,7 +332,7 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
     expect(sent('/api/admin/coach/disconnect')[0].body).toEqual({ provider: 'openai' })
   })
 
-  it('a failed removal reports the server\'s reason and never claims the credential is gone', async () => {
+  it("a failed removal reports the server's reason and never claims the credential is gone", async () => {
     await mount()
     mocks.routes['/api/admin/coach/disconnect'] = new Error('data directory is read-only')
     await removeConfirmed()
@@ -260,14 +351,16 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
     await mount()
     const before = sent('/api/admin/coach/disconnect').length
     await tap(btn('Remove'))
-    expect(sent('/api/admin/coach/disconnect')).toHaveLength(before)      // not yet
+    expect(sent('/api/admin/coach/disconnect')).toHaveLength(before) // not yet
     expect(mocks.confirmSheet).toHaveBeenCalledTimes(1)
     const ask = mocks.confirmSheet.mock.calls[0][0]
     expect(ask.title).toBe('Remove this credential?')
     expect(ask.danger).toBe(true)
     expect(ask.confirmText).toBe('Remove')
     expect(ask.message).toContain('cannot be recovered')
-    await act(async () => { await ask.onConfirm() })
+    await act(async () => {
+      await ask.onConfirm()
+    })
     expect(sent('/api/admin/coach/disconnect')).toHaveLength(before + 1)
     expect(mocks.toast).toHaveBeenCalledWith('Credential removed')
   })
@@ -282,7 +375,7 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
 })
 
 describe('AdminCoach — switching provider', () => {
-  it('posts the chip\'s provider id and drops the previous test result with it', async () => {
+  it("posts the chip's provider id and drops the previous test result with it", async () => {
     await mount()
     await tap(btn('Test the Coach'))
     expect(host.textContent).toContain('Passed')
@@ -304,11 +397,19 @@ describe('AdminCoach — switching provider', () => {
 describe('AdminCoach — the connection test', () => {
   it('shows "Asking the provider…" while the round trip is in flight, then the result', async () => {
     let release
-    mocks.routes['/api/admin/coach/test'] = () => new Promise(r => { release = () => r({ ok: true, version: 'claude-sonnet-4' }) })
+    mocks.routes['/api/admin/coach/test'] = () =>
+      new Promise((r) => {
+        release = () => r({ ok: true, version: 'claude-sonnet-4' })
+      })
     await mount()
-    await act(async () => { btn('Test the Coach').click() })
+    await act(async () => {
+      btn('Test the Coach').click()
+    })
     expect(host.textContent).toContain('Asking the provider…')
-    await act(async () => { release(); await new Promise(r => setTimeout(r, 0)) })
+    await act(async () => {
+      release()
+      await new Promise((r) => setTimeout(r, 0))
+    })
     expect(host.textContent).toContain('Passed')
     expect(mocks.toast).toHaveBeenCalledWith('Coach test passed')
   })
@@ -343,7 +444,12 @@ describe('AdminCoach — the connection test', () => {
   })
 
   it('a compatible endpoint with no base URL blocks the test on the endpoint, not the credential', async () => {
-    mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', baseUrl: null, model: null, auth: { state: 'optional' } })
+    mocks.routes['/api/admin/coach'] = status({
+      provider: 'compatible',
+      baseUrl: null,
+      model: null,
+      auth: { state: 'optional' },
+    })
     await mount()
     expect(btn('Test the Coach').disabled).toBe(true)
     expect(host.textContent).toContain('Finish the Endpoint step first.')
@@ -353,7 +459,12 @@ describe('AdminCoach — the connection test', () => {
 
 describe('AdminCoach — endpoint', () => {
   it('a changed base URL is written on blur; an unchanged one writes nothing', async () => {
-    mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', baseUrl: 'http://ollama:11434', model: null, auth: { state: 'optional' } })
+    mocks.routes['/api/admin/coach'] = status({
+      provider: 'compatible',
+      baseUrl: 'http://ollama:11434',
+      model: null,
+      auth: { state: 'optional' },
+    })
     await mount()
     const field = [...host.querySelectorAll('input.field')][0]
     expect(field.value).toBe('http://ollama:11434')
@@ -363,12 +474,17 @@ describe('AdminCoach — endpoint', () => {
 
     await blurWith(field, 'http://lan-gpu:8000')
     expect(sent('/api/admin/coach/config')).toEqual([
-      { path: '/api/admin/coach/config', method: 'POST', body: { baseUrl: 'http://lan-gpu:8000' } }
+      { path: '/api/admin/coach/config', method: 'POST', body: { baseUrl: 'http://lan-gpu:8000' } },
     ])
   })
 
   it('a server-refused endpoint is reported and the card keeps showing the endpoint still in force', async () => {
-    mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', baseUrl: 'http://ollama:11434', model: null, auth: { state: 'optional' } })
+    mocks.routes['/api/admin/coach'] = status({
+      provider: 'compatible',
+      baseUrl: 'http://ollama:11434',
+      model: null,
+      auth: { state: 'optional' },
+    })
     mocks.routes['/api/admin/coach/config'] = new Error('endpoint must not contain a path')
     await mount()
     await blurWith([...host.querySelectorAll('input.field')][0], 'http://ollama:11434/v1')
@@ -378,7 +494,7 @@ describe('AdminCoach — endpoint', () => {
 
   it('a provider with a fixed endpoint shows no Endpoint step at all', async () => {
     await mount()
-    const steps = [...host.querySelectorAll('.adm-step-t b')].map(e => e.textContent)
+    const steps = [...host.querySelectorAll('.adm-step-t b')].map((e) => e.textContent)
     expect(steps).toEqual(['Provider', 'Credential', 'Model', 'Test'])
   })
 })
@@ -390,12 +506,16 @@ describe('AdminCoach — model', () => {
     const select = host.querySelector('select.adm-select')
     await pick(select, 'claude-haiku-4')
     expect(sent('/api/admin/coach/config')).toEqual([
-      { path: '/api/admin/coach/config', method: 'POST', body: { model: 'claude-haiku-4' } }
+      { path: '/api/admin/coach/config', method: 'POST', body: { model: 'claude-haiku-4' } },
     ])
   })
 
   it('picking the blank "Default" row clears the model rather than writing an empty string as a name', async () => {
-    mocks.routes['/api/admin/coach'] = status({ knownModels: ['claude-haiku-4', 'claude-sonnet-4'], models: { anthropic: 'claude-haiku-4' }, model: 'claude-haiku-4' })
+    mocks.routes['/api/admin/coach'] = status({
+      knownModels: ['claude-haiku-4', 'claude-sonnet-4'],
+      models: { anthropic: 'claude-haiku-4' },
+      model: 'claude-haiku-4',
+    })
     await mount()
     await pick(host.querySelector('select.adm-select'), '')
     expect(sent('/api/admin/coach/config')[0].body).toEqual({ model: '' })
@@ -417,10 +537,10 @@ describe('AdminCoach — model', () => {
     })
     await mount()
     const select = host.querySelector('select.adm-select')
-    expect([...select.options].map(o => o.value)).toContain('claude-3-opus')
+    expect([...select.options].map((o) => o.value)).toContain('claude-3-opus')
     expect(select.value).toBe('claude-3-opus')
     // …and the summary line and the control must not disagree with each other.
-    const hint = [...host.querySelectorAll('.adm-step-t')].find(e => e.textContent.startsWith('Model'))
+    const hint = [...host.querySelectorAll('.adm-step-t')].find((e) => e.textContent.startsWith('Model'))
     expect(hint.textContent).toContain('claude-3-opus')
   })
 
@@ -440,14 +560,12 @@ describe('AdminCoach — model', () => {
     await mount()
     expect(host.querySelector('select.adm-select')).toBeFalsy()
     await tap(btn('List models'))
-    expect(sent('/api/admin/coach/models')).toEqual([
-      { path: '/api/admin/coach/models', method: 'POST', body: {} }
-    ])
+    expect(sent('/api/admin/coach/models')).toEqual([{ path: '/api/admin/coach/models', method: 'POST', body: {} }])
     expect(mocks.toast).toHaveBeenCalledWith('3 models')
-    expect([...host.querySelector('select.adm-select').options].map(o => o.value)).toEqual(['', 'm1', 'm2', 'm3'])
+    expect([...host.querySelector('select.adm-select').options].map((o) => o.value)).toEqual(['', 'm1', 'm2', 'm3'])
   })
 
-  it('a refused list keeps the free-text box and shows the provider\'s reason, never an empty dropdown', async () => {
+  it("a refused list keeps the free-text box and shows the provider's reason, never an empty dropdown", async () => {
     mocks.routes['/api/admin/coach/models'] = { ok: false, error: '401 invalid x-api-key', models: [] }
     await mount()
     await tap(btn('List models'))
@@ -472,14 +590,14 @@ describe('AdminCoach — model', () => {
   })
 })
 
-describe('AdminCoach — daily caps (what bounds the spend on the operator\'s account)', () => {
+describe("AdminCoach — daily caps (what bounds the spend on the operator's account)", () => {
   const capFields = () => [...host.querySelectorAll('input.num')]
 
   it('changing the per-user cap sends BOTH caps, so the other one is not dropped by the merge', async () => {
     await mount()
     await blurWith(capFields()[0], '12')
     expect(sent('/api/admin/coach/config')).toEqual([
-      { path: '/api/admin/coach/config', method: 'POST', body: { caps: { perProfileDaily: 12, instanceDaily: 50 } } }
+      { path: '/api/admin/coach/config', method: 'POST', body: { caps: { perProfileDaily: 12, instanceDaily: 50 } } },
     ])
   })
 
@@ -547,10 +665,13 @@ describe('AdminCoach — Claude Code setup token sheet', () => {
     await blurWith(token, '  sk-ant-oat-secret  ')
     await blurWith(account, '  ops@example.com  ')
     await tap(sheetBtn('Save token'))
-    expect(sent('/api/admin/coach/connect')).toEqual([{
-      path: '/api/admin/coach/connect', method: 'POST',
-      body: { type: 'cli-token', token: 'sk-ant-oat-secret', account: 'ops@example.com' }
-    }])
+    expect(sent('/api/admin/coach/connect')).toEqual([
+      {
+        path: '/api/admin/coach/connect',
+        method: 'POST',
+        body: { type: 'cli-token', token: 'sk-ant-oat-secret', account: 'ops@example.com' },
+      },
+    ])
     expect(close).toHaveBeenCalledTimes(1)
     expect(sent('/api/admin/coach')).toHaveLength(2)
   })
@@ -571,7 +692,7 @@ describe('AdminCoach — Claude Code setup token sheet', () => {
     expect(mocks.toast).toHaveBeenCalledWith('anthropic does not take a credential of type "cli-token"')
     expect(close).not.toHaveBeenCalled()
     expect(sheetFields()[0].value).toBe('sk-ant-oat-secret')
-    expect(sheetBtn('Save token').disabled).toBe(false)   // retryable
+    expect(sheetBtn('Save token').disabled).toBe(false) // retryable
   })
 
   it('the token box is a password field — a pasted subscription token is not left on screen', async () => {
@@ -619,7 +740,7 @@ describe('AdminCoach — API key sheet', () => {
     await blurWith(sheetFields()[0], '  sk-ant-api03-xyz  ')
     await tap(sheetBtn('Save key'))
     expect(sent('/api/admin/coach/connect')).toEqual([
-      { path: '/api/admin/coach/connect', method: 'POST', body: { type: 'apikey', token: 'sk-ant-api03-xyz' } }
+      { path: '/api/admin/coach/connect', method: 'POST', body: { type: 'apikey', token: 'sk-ant-api03-xyz' } },
     ])
     expect(close).toHaveBeenCalledTimes(1)
   })
@@ -681,14 +802,19 @@ describe('AdminCoach — what the card refuses to show', () => {
 
   it('caps the log at ten rows however many the server sends', async () => {
     mocks.routes['/api/admin/coach'] = status({
-      recent: Array.from({ length: 20 }, (_, i) => ({ at: '2026-09-21T08:00:00Z', kind: 'create', outcome: 'ready', ms: 1000 + i })),
+      recent: Array.from({ length: 20 }, (_, i) => ({
+        at: '2026-09-21T08:00:00Z',
+        kind: 'create',
+        outcome: 'ready',
+        ms: 1000 + i,
+      })),
     })
     await mount()
     expect(host.querySelectorAll('.adm-log-row')).toHaveLength(10)
   })
 
   it('ages every timestamp it shows, and says "never" rather than a blank when there is none', async () => {
-    const ago = ms => new Date(Date.now() - ms).toISOString()
+    const ago = (ms) => new Date(Date.now() - ms).toISOString()
     mocks.routes['/api/admin/coach'] = status({
       lastSuccess: { at: ago(30 * 1000) },
       auth: { state: 'connected', type: 'apikey', account: 'ops@example.com', connectedAt: ago(3 * 86400 * 1000) },
@@ -700,13 +826,15 @@ describe('AdminCoach — what the card refuses to show', () => {
     await mount()
     expect(host.textContent).toContain('just now')
     expect(host.textContent).toContain('added 3 d ago')
-    const rows = [...host.querySelectorAll('.adm-log-row')].map(r => r.textContent)
+    const rows = [...host.querySelectorAll('.adm-log-row')].map((r) => r.textContent)
     expect(rows[0]).toContain('5 min ago')
     expect(rows[1]).toContain('3 h ago')
-    expect(rows[1]).not.toContain(' s')    // ms: 0 must not print "0 s"
+    expect(rows[1]).not.toContain(' s') // ms: 0 must not print "0 s"
 
     mocks.routes['/api/admin/coach'] = status({ lastSuccess: null })
-    act(() => { root.render(<AdminCoach key="again" />) })
+    act(() => {
+      root.render(<AdminCoach key="again" />)
+    })
     await settle()
     expect(host.textContent).toContain('never')
   })
@@ -728,7 +856,7 @@ describe('AdminCoach — what the card refuses to show', () => {
     })
     await mount()
     expect(host.textContent).toContain('already in use by one profile')
-    expect(host.textContent).toContain('nobody spends somebody else\'s subscription')
+    expect(host.textContent).toContain("nobody spends somebody else's subscription")
   })
 
   it('says when jobs do run as a separate unprivileged user', async () => {
@@ -776,7 +904,9 @@ describe('AdminCoach — readiness and the step count', () => {
   })
 
   it('an unreachable runtime reads not ready and points at the Test step', async () => {
-    mocks.routes['/api/admin/coach'] = status({ runtime: { ok: false, version: null, error: 'connect ECONNREFUSED', needsKey: false } })
+    mocks.routes['/api/admin/coach'] = status({
+      runtime: { ok: false, version: null, error: 'connect ECONNREFUSED', needsKey: false },
+    })
     await mount()
     expect(host.querySelector('.adm-pill').textContent).toBe('not ready')
     expect(host.textContent).toContain('the provider can’t be reached')
@@ -785,19 +915,38 @@ describe('AdminCoach — readiness and the step count', () => {
 
   it('counts and numbers only the steps this provider actually shows', async () => {
     // compatible: provider + endpoint + credential + model + test = 5.
-    mocks.routes['/api/admin/coach'] = status({ provider: 'compatible', baseUrl: null, model: null, auth: { state: 'optional' }, lastSuccess: null })
+    mocks.routes['/api/admin/coach'] = status({
+      provider: 'compatible',
+      baseUrl: null,
+      model: null,
+      auth: { state: 'optional' },
+      lastSuccess: null,
+    })
     await mount()
-    expect([...host.querySelectorAll('.adm-step-t b')].map(e => e.textContent))
-      .toEqual(['Provider', 'Endpoint', 'Credential', 'Model', 'Test'])
+    expect([...host.querySelectorAll('.adm-step-t b')].map((e) => e.textContent)).toEqual([
+      'Provider',
+      'Endpoint',
+      'Credential',
+      'Model',
+      'Test',
+    ])
     expect(host.textContent).toContain('of 5 steps done')
 
     // fixture: nothing to point at and nothing to paste — provider + model + test.
-    mocks.routes['/api/admin/coach'] = status({ provider: 'fixture', model: null, auth: { state: 'not-required' }, lastSuccess: null, runtime: { ok: true, version: 'fixture', error: null, needsKey: false } })
-    act(() => { root.render(<AdminCoach key="second" />) })
+    mocks.routes['/api/admin/coach'] = status({
+      provider: 'fixture',
+      model: null,
+      auth: { state: 'not-required' },
+      lastSuccess: null,
+      runtime: { ok: true, version: 'fixture', error: null, needsKey: false },
+    })
+    act(() => {
+      root.render(<AdminCoach key="second" />)
+    })
     await settle()
-    expect([...host.querySelectorAll('.adm-step-t b')].map(e => e.textContent)).toEqual(['Provider', 'Model', 'Test'])
+    expect([...host.querySelectorAll('.adm-step-t b')].map((e) => e.textContent)).toEqual(['Provider', 'Model', 'Test'])
     // The numbers renumber with them: no gap where the skipped steps were.
-    expect([...host.querySelectorAll('.adm-num')].map(e => e.textContent)).toEqual(['', '2', '3'])
+    expect([...host.querySelectorAll('.adm-num')].map((e) => e.textContent)).toEqual(['', '2', '3'])
   })
 
   it('an undecryptable stored key gets its own state and its own fix, not "not connected"', async () => {

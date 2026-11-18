@@ -35,16 +35,20 @@ export function copyRoutine(routine, suffix = 'Copy') {
  * them back.
  */
 export function deleteRoutine(s, id) {
-  s.routines = s.routines.filter(r => r.id !== id)
-  Object.keys(s.week || {}).forEach(d => {
+  s.routines = s.routines.filter((r) => r.id !== id)
+  Object.keys(s.week || {}).forEach((d) => {
     const ids = [].concat(s.week[d])
     if (!ids.includes(id)) return
-    const next = ids.filter(rid => rid !== id)
-    if (next.length) s.week[d] = next; else delete s.week[d]
+    const next = ids.filter((rid) => rid !== id)
+    if (next.length) s.week[d] = next
+    else delete s.week[d]
   })
   const dropped = {}
-  Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (s.dayPlan[iso] === id) { dropped[iso] = id; delete s.dayPlan[iso] }
+  Object.keys(s.dayPlan || {}).forEach((iso) => {
+    if (s.dayPlan[iso] === id) {
+      dropped[iso] = id
+      delete s.dayPlan[iso]
+    }
   })
   return dropped
 }
@@ -58,15 +62,17 @@ export function deleteRoutine(s, id) {
  * Null when there is no such routine.
  */
 export function routineSnapshot(S, id) {
-  const index = (S.routines || []).findIndex(r => r.id === id)
+  const index = (S.routines || []).findIndex((r) => r.id === id)
   if (index < 0) return null
   const week = {}
-  Object.keys(S.week || {}).forEach(d => {
+  Object.keys(S.week || {}).forEach((d) => {
     const at = [].concat(S.week[d]).indexOf(id)
     if (at >= 0) week[d] = at
   })
   const dayPlan = {}
-  Object.keys(S.dayPlan || {}).forEach(iso => { if (S.dayPlan[iso] === id) dayPlan[iso] = id })
+  Object.keys(S.dayPlan || {}).forEach((iso) => {
+    if (S.dayPlan[iso] === id) dayPlan[iso] = id
+  })
   const seqAt = Array.isArray(S.rotation?.sequence) ? S.rotation.sequence.indexOf(id) : -1
   const queueAt = Array.isArray(S.queue?.ids) ? S.queue.ids.indexOf(id) : -1
   return { routine: structuredClone(S.routines[index]), index, week, dayPlan, seqAt, queueAt }
@@ -88,18 +94,21 @@ const putBack = (list, at, id) => {
 export function restoreRoutine(s, snap) {
   if (!snap?.routine || !Array.isArray(s.routines)) return false
   const id = snap.routine.id
-  if (s.routines.some(r => r.id === id)) return false
+  if (s.routines.some((r) => r.id === id)) return false
   s.routines.splice(Math.min(snap.index, s.routines.length), 0, structuredClone(snap.routine))
   if (Object.keys(snap.week).length) s.week = s.week || {}
   Object.entries(snap.week).forEach(([d, at]) => {
     s.week[d] = putBack(s.week[d] == null ? [] : [].concat(s.week[d]), at, id)
   })
   if (Object.keys(snap.dayPlan).length) s.dayPlan = s.dayPlan || {}
-  Object.keys(snap.dayPlan).forEach(iso => { if (s.dayPlan[iso] == null) s.dayPlan[iso] = id })
+  Object.keys(snap.dayPlan).forEach((iso) => {
+    if (s.dayPlan[iso] == null) s.dayPlan[iso] = id
+  })
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }
-  if (snap.queueAt >= 0 && Array.isArray(s.queue?.ids)) s.queue = { ...s.queue, ids: putBack(s.queue.ids, snap.queueAt, id) }
+  if (snap.queueAt >= 0 && Array.isArray(s.queue?.ids))
+    s.queue = { ...s.queue, ids: putBack(s.queue.ids, snap.queueAt, id) }
   return true
 }
 
@@ -136,8 +145,11 @@ export function restoreRoutine(s, snap) {
 // The slot's planned substitutes stay with the slot (lib/routine-backups.js), less the exercise
 // that now fills it: a backup of itself means nothing.
 function dropSelfBackup(out) {
-  if (!Array.isArray(out.subs)) { delete out.subCfg; return out }
-  const subs = out.subs.filter(x => x !== out.id)
+  if (!Array.isArray(out.subs)) {
+    delete out.subCfg
+    return out
+  }
+  const subs = out.subs.filter((x) => x !== out.id)
   if (subs.length) out.subs = subs
   else delete out.subs
   // A backup's own plan (#978) goes with it: none for the exercise now in the slot.
@@ -153,9 +165,13 @@ export function replaceSlotExercise(slot, id, S, rid) {
   const old = slot || {}
   if (old.id === id) return { ...old }
   if ((modeOf(old) === 'cardio') !== isCardio(id)) {
-    const kept = ['sg', 'note', 'restSec', 'restOff', 'subs', 'subCfg'].filter(key => old[key] != null)
+    const kept = ['sg', 'note', 'restSec', 'restOff', 'subs', 'subCfg'].filter((key) => old[key] != null)
     // With the profile: a walk swapped in opens at a round 3 mph where speeds read in mph (lib/cardio-kind.js).
-    return dropSelfBackup({ id, ...defaultConfig(id, undefined, S), ...Object.fromEntries(kept.map(key => [key, old[key]])) })
+    return dropSelfBackup({
+      id,
+      ...defaultConfig(id, undefined, S),
+      ...Object.fromEntries(kept.map((key) => [key, old[key]])),
+    })
   }
   const { id: _replaced, bodyweight: _flag, assisted: _assisted, side: _side, ...carried } = old
   const out = dropSelfBackup({ id, ...carried })
@@ -171,7 +187,11 @@ export function replaceSlotExercise(slot, id, S, rid) {
   // holds at what was lifted, or the plan carries on from it. A session saved before plans were
   // stamped has no planned weight, and what was lifted in it is the nearest thing.
   const mode = modeOf(out)
-  const last = S ? sessionsFor(S, id, out, rid).filter(s => s.mode === mode).at(-1) : null
+  const last = S
+    ? sessionsFor(S, id, out, rid)
+        .filter((s) => s.mode === mode)
+        .at(-1)
+    : null
   if (last) out.weight = last.planned?.weight ?? last.weight ?? 0
   return out
 }
@@ -188,7 +208,7 @@ export function replaceSlotExercise(slot, id, S, rid) {
 export function routineSlotIndex(routine, entries, idx) {
   const entry = entries?.[idx]
   if (!entry || !routine || !Array.isArray(routine.ex) || entry.rid !== routine.id) return -1
-  const twinsBefore = entries.slice(0, idx).filter(e => e && e.rid === routine.id && e.id === entry.id).length
+  const twinsBefore = entries.slice(0, idx).filter((e) => e && e.rid === routine.id && e.id === entry.id).length
   let seen = 0
   for (let i = 0; i < routine.ex.length; i++) {
     if (routine.ex[i]?.id === entry.id && seen++ === twinsBefore) return i
@@ -202,20 +222,26 @@ export function routineSlotIndex(routine, entries, idx) {
 // a cardio interval has no warm-ups, and rest-pause builds its own warm-up row (ExConfig hides
 // the stepper for both).
 // A rest reads as one number: its own seconds, 0 for the default, and -1 for "No timer" (restOff).
-const restOf = x => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
+const restOf = (x) => {
+  const own = ownExerciseRest(x)
+  return own === 0 ? -1 : own || 0
+}
 
 function setupOf(entry, slot, floor) {
   const target = entry.target || {}
   const out = {
     restSec: restOf(target),
-    note: String(target.note || '').trim().slice(0, NOTE_MAX),
+    note: String(target.note || '')
+      .trim()
+      .slice(0, NOTE_MAX),
   }
   if (modeOf({ ...target, id: entry.id }) !== 'cardio' && target.intensifier?.type !== 'restpause') {
     // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.js),
     // keeps them as a block of rows; only the older ramp-set slots count them.
     const rows = ownWarmupsChange(slot, entry, floor)
-    if (rows !== undefined) { if (rows) out.warmupRows = rows }
-    else out.warmupSets = Math.min(MAX_PLANNED_WARMUPS, (entry.sets || []).filter(isWarmupRow).length)
+    if (rows !== undefined) {
+      if (rows) out.warmupRows = rows
+    } else out.warmupSets = Math.min(MAX_PLANNED_WARMUPS, (entry.sets || []).filter(isWarmupRow).length)
   }
   return out
 }
@@ -231,7 +257,7 @@ export function ownWarmupsChange(slot, entry, floor = 0, { force = false } = {})
   const chose = warmupModeOf(slot)
   if (!force && !chose && !warm.some(isRungRow)) return undefined
   const saved = chose === 'own' ? ownRowsOf(slot) : []
-  const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
+  const touched = warm.some((r) => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
   const own = ownRowsFromSession(entry?.sets || [], floor)
   if (!own) return null
@@ -255,10 +281,16 @@ export function routineChangesFromEntry(routine, entries, idx, floor = 0) {
   const slot = routine.ex[at]
   const now = setupOf(entries[idx], slot, floor)
   const changes = []
-  if (now.warmupRows) changes.push({ key: 'warmupRows', from: warmupModeOf(slot) === 'own' ? ownRowsOf(slot) : null, to: now.warmupRows })
+  if (now.warmupRows)
+    changes.push({ key: 'warmupRows', from: warmupModeOf(slot) === 'own' ? ownRowsOf(slot) : null, to: now.warmupRows })
   for (const key of ['warmupSets', 'restSec', 'note']) {
     if (now[key] === undefined) continue
-    const from = key === 'note' ? String(slot.note || '').trim() : key === 'restSec' ? restOf(slot) : Math.max(0, Math.round(Number(slot[key])) || 0)
+    const from =
+      key === 'note'
+        ? String(slot.note || '').trim()
+        : key === 'restSec'
+          ? restOf(slot)
+          : Math.max(0, Math.round(Number(slot[key])) || 0)
     if (from !== now[key]) changes.push({ key, from, to: now[key] })
   }
   return changes.length ? { at, changes } : null
@@ -275,11 +307,16 @@ export function updateRoutineFromEntry(routine, entries, idx, floor = 0) {
   const slot = routine.ex[found.at]
   for (const { key, to } of found.changes) {
     // A block of your own replaces whatever the slot warmed up with before.
-    if (key === 'warmupRows') { keepOwnWarmups(slot, to); continue }
+    if (key === 'warmupRows') {
+      keepOwnWarmups(slot, to)
+      continue
+    }
     // "No timer" is stored as restOff, never as a negative rest an older app would misread.
     if (key === 'restSec') delete slot.restOff
-    if (key === 'restSec' && to < 0) { delete slot.restSec; slot.restOff = true }
-    else if (to) slot[key] = to
+    if (key === 'restSec' && to < 0) {
+      delete slot.restSec
+      slot.restOff = true
+    } else if (to) slot[key] = to
     else delete slot[key]
   }
   return found.changes

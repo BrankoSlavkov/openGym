@@ -17,17 +17,17 @@ vi.mock('../lib/api.ts', () => ({
     if (init?.method === 'POST') mocks.posts.push({ path, body: JSON.parse(init.body) })
     const key = path.split('?')[0]
     return key in mocks.answers ? Promise.resolve(mocks.answers[key]) : Promise.reject(new Error('not found'))
-  }
+  },
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ user: { id: 'adm', name: 'Admin', admin: true }, S: {} })
-  const useStore = selector => selector ? selector(snap()) : snap()
+  const useStore = (selector) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: () => {}, openSheet: (render, opts) => mocks.sheets.push({ render, opts }) })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
@@ -44,17 +44,21 @@ function render(el) {
   act(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
+const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 
-const detail = extra => ({
+const detail = (extra) => ({
   user: { id: 'u1', name: 'Mallory', created: '2026-09-01T00:00:00Z', disabled: false, admin: false, ...extra },
-  unit: 'kg', lastSync: null, routines: [], bodyweight: [], workouts: []
+  unit: 'kg',
+  lastSync: null,
+  routines: [],
+  bodyweight: [],
+  workouts: [],
 })
 async function openMallory() {
   const page = render(<Admin />)
   await settle()
-  act(() => [...page.querySelectorAll('.item')].find(el => el.textContent.includes('Mallory')).click())
+  void act(() => [...page.querySelectorAll('.item')].find((el) => el.textContent.includes('Mallory')).click())
   const sheet = render(mocks.sheets.at(-1).render(() => {}))
   await settle()
   return sheet
@@ -66,13 +70,25 @@ beforeEach(() => {
   mocks.posts.length = 0
   mocks.confirm.mockClear()
   mocks.answers = {
-    '/api/admin/users': { users: [{ id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false }], invite_only: false },
+    '/api/admin/users': {
+      users: [{ id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false }],
+      invite_only: false,
+    },
     '/api/admin/invites': { invites: [] },
     '/api/admin/audit': { events: [], total: 0, enabled: true, retention: { days: 90 }, ip_mode: 'off' },
-    '/api/admin/user/password-reset': { ok: true, name: 'Mallory', code: 'K7WQ-2MZP-4HXA', expires: Date.now() + 86400000 },
+    '/api/admin/user/password-reset': {
+      ok: true,
+      name: 'Mallory',
+      code: 'K7WQ-2MZP-4HXA',
+      expires: Date.now() + 86400000,
+    },
   }
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('Admin → Reset password', () => {
   it('is not there on an instance without password sign-in', async () => {
@@ -85,19 +101,21 @@ describe('Admin → Reset password', () => {
   it('asks first, then shows the one-time code once, on a sheet that stays until "Done"', async () => {
     mocks.answers['/api/admin/user'] = detail({ password: true, resetUntil: null })
     const sheet = await openMallory()
-    expect([...sheet.querySelectorAll('.adm-pill')].map(p => p.textContent)).toContain('password')
-    act(() => button(sheet, 'Reset password').click())
+    expect([...sheet.querySelectorAll('.adm-pill')].map((p) => p.textContent)).toContain('password')
+    void act(() => button(sheet, 'Reset password').click())
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     const opts = mocks.confirm.mock.calls[0][0]
     expect(opts.confirmText).toBe('Create reset code')
     expect(opts.message).toMatch(/current password stops working/)
-    expect(mocks.posts).toEqual([])            // nothing happens before the confirm
+    expect(mocks.posts).toEqual([]) // nothing happens before the confirm
 
     const before = mocks.sheets.length
-    await act(async () => { await opts.onConfirm() })
+    await act(async () => {
+      await opts.onConfirm()
+    })
     await settle()
     expect(mocks.posts).toEqual([{ path: '/api/admin/user/password-reset', body: { id: 'u1' } }])
-    const shown = mocks.sheets.slice(before).find(s => s.opts?.locked)
+    const shown = mocks.sheets.slice(before).find((s) => s.opts?.locked)
     expect(shown).toBeTruthy()
     const code = render(shown.render(() => {}))
     expect(code.textContent).toContain('K7WQ-2MZP-4HXA')
@@ -116,18 +134,41 @@ describe('Admin → Reset password', () => {
 
 describe('Admin → sign-in e-mail', () => {
   it('shows the address in the list and on the profile, and names it on the reset code sheet', async () => {
-    mocks.answers['/api/admin/users'] = { users: [{ id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false, password: true, email: 'mallory@example.com' }], invite_only: false, password_login: true }
+    mocks.answers['/api/admin/users'] = {
+      users: [
+        {
+          id: 'u1',
+          name: 'Mallory',
+          workouts: 0,
+          lastSync: null,
+          disabled: false,
+          password: true,
+          email: 'mallory@example.com',
+        },
+      ],
+      invite_only: false,
+      password_login: true,
+    }
     mocks.answers['/api/admin/user'] = detail({ password: true, email: 'mallory@example.com', resetUntil: null })
     const page = render(<Admin />)
     await settle()
-    expect([...page.querySelectorAll('.item')].find(el => el.textContent.includes('Mallory')).textContent).toContain('mallory@example.com')
+    expect([...page.querySelectorAll('.item')].find((el) => el.textContent.includes('Mallory')).textContent).toContain(
+      'mallory@example.com',
+    )
     const sheet = await openMallory()
-    expect([...sheet.querySelectorAll('.adm-pill')].map(p => p.textContent)).toContain('mallory@example.com')
-    act(() => button(sheet, 'Reset password').click())
+    expect([...sheet.querySelectorAll('.adm-pill')].map((p) => p.textContent)).toContain('mallory@example.com')
+    void act(() => button(sheet, 'Reset password').click())
     const before = mocks.sheets.length
-    await act(async () => { await mocks.confirm.mock.calls[0][0].onConfirm() })
+    await act(async () => {
+      await mocks.confirm.mock.calls[0][0].onConfirm()
+    })
     await settle()
-    const code = render(mocks.sheets.slice(before).find(s => s.opts?.locked).render(() => {}))
+    const code = render(
+      mocks.sheets
+        .slice(before)
+        .find((s) => s.opts?.locked)
+        .render(() => {}),
+    )
     expect(code.textContent).toContain('or their sign-in e-mail mallory@example.com')
   })
 

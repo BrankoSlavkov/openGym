@@ -10,23 +10,29 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 /* "Recovery code" in a user's drill-down (#584): on every instance, for a profile that is not an
    admin; for an admin only when the viewer is the owner; never for the owner (whose way back is
    the server command) or oneself. Asks first, then shows the code exactly once, locked. */
-const mocks = vi.hoisted(() => ({ answers: {}, sheets: [], posts: [], confirm: vi.fn(), me: { id: 'adm', name: 'Admin', admin: true } }))
+const mocks = vi.hoisted(() => ({
+  answers: {},
+  sheets: [],
+  posts: [],
+  confirm: vi.fn(),
+  me: { id: 'adm', name: 'Admin', admin: true },
+}))
 vi.mock('../lib/api.ts', () => ({
   api: (path, init) => {
     if (init?.method === 'POST') mocks.posts.push({ path, body: JSON.parse(init.body) })
     const key = path.split('?')[0]
     return key in mocks.answers ? Promise.resolve(mocks.answers[key]) : Promise.reject(new Error('not found'))
-  }
+  },
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ user: mocks.me, S: {} })
-  const useStore = selector => selector ? selector(snap()) : snap()
+  const useStore = (selector) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: () => {}, openSheet: (render, opts) => mocks.sheets.push({ render, opts }) })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
@@ -43,17 +49,21 @@ function render(el) {
   act(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
+const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 
-const detail = extra => ({
+const detail = (extra) => ({
   user: { id: 'u1', name: 'Mallory', created: '2026-09-01T00:00:00Z', disabled: false, admin: false, ...extra },
-  unit: 'kg', lastSync: null, routines: [], bodyweight: [], workouts: []
+  unit: 'kg',
+  lastSync: null,
+  routines: [],
+  bodyweight: [],
+  workouts: [],
 })
 async function openMallory() {
   const page = render(<Admin />)
   await settle()
-  act(() => [...page.querySelectorAll('.item')].find(el => el.textContent.includes('Mallory')).click())
+  void act(() => [...page.querySelectorAll('.item')].find((el) => el.textContent.includes('Mallory')).click())
   const sheet = render(mocks.sheets.at(-1).render(() => {}))
   await settle()
   return sheet
@@ -66,24 +76,33 @@ beforeEach(() => {
   mocks.confirm.mockClear()
   mocks.me = { id: 'adm', name: 'Admin', admin: true }
   mocks.answers = {
-    '/api/admin/users': { users: [{ id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false }], invite_only: false },
+    '/api/admin/users': {
+      users: [{ id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false }],
+      invite_only: false,
+    },
     '/api/admin/invites': { invites: [] },
     '/api/admin/audit': { events: [], total: 0, enabled: true, retention: { days: 90 }, ip_mode: 'off' },
     '/api/admin/user/recovery': { ok: true, name: 'Mallory', code: 'K7WQ-2MZP-4HXA', expires: Date.now() + 86400000 },
   }
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('Admin → Recovery code', () => {
   it('is there for a plain profile on an instance without password sign-in, asks, then shows the code once, locked', async () => {
     mocks.answers['/api/admin/user'] = detail()
     const sheet = await openMallory()
-    act(() => button(sheet, 'Recovery code').click())
+    void act(() => button(sheet, 'Recovery code').click())
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     const ask = mocks.confirm.mock.calls[0][0]
     expect(ask.title).toBe('Recovery code for Mallory?')
     expect(ask.message).not.toMatch(/—/)
-    await act(async () => { await ask.onConfirm() })
+    await act(async () => {
+      await ask.onConfirm()
+    })
     expect(mocks.posts).toEqual([{ path: '/api/admin/user/recovery', body: { id: 'u1' } }])
     const shown = mocks.sheets.at(-1)
     expect(shown.opts).toEqual({ locked: true })
@@ -101,7 +120,13 @@ describe('Admin → Recovery code', () => {
     expect(button(await openMallory(), 'Recovery code')).toBeUndefined()
   })
   it('the owner may make one for an admin', async () => {
-    mocks.answers['/api/admin/users'] = { users: [{ id: 'adm', name: 'Admin', owner: true, admin: true, workouts: 0 }, { id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false }], invite_only: false }
+    mocks.answers['/api/admin/users'] = {
+      users: [
+        { id: 'adm', name: 'Admin', owner: true, admin: true, workouts: 0 },
+        { id: 'u1', name: 'Mallory', workouts: 0, lastSync: null, disabled: false },
+      ],
+      invite_only: false,
+    }
     mocks.answers['/api/admin/user'] = detail({ admin: true })
     expect(button(await openMallory(), 'Recovery code')).toBeTruthy()
   })

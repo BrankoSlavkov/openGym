@@ -1,12 +1,31 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { normalizeMediaRef, referencedHashes, referencedFiles, cleanUrl, linkKind, mediaOf, fmtClip, HASH_RE } from './media-refs.ts'
+import {
+  normalizeMediaRef,
+  referencedHashes,
+  referencedFiles,
+  cleanUrl,
+  linkKind,
+  mediaOf,
+  fmtClip,
+  HASH_RE,
+} from './media-refs.ts'
 
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
 const C = 'c'.repeat(64)
-const ref = over => ({ kind: 'image', hash: A, mime: 'image/webp', size: 1000, width: 800, height: 600, poster: { hash: B, mime: 'image/webp', size: 100, width: 480, height: 360 }, at: 1, ...over })
+const ref = (over) => ({
+  kind: 'image',
+  hash: A,
+  mime: 'image/webp',
+  size: 1000,
+  width: 800,
+  height: 600,
+  poster: { hash: B, mime: 'image/webp', size: 100, width: 480, height: 360 },
+  at: 1,
+  ...over,
+})
 
 describe('normalizeMediaRef', () => {
   it('keeps a well-formed ref and nothing else of it', () => {
@@ -61,29 +80,42 @@ describe('normalizeMediaRef', () => {
 describe('referencedHashes', () => {
   // The same answers as api/media.js referencedHashes: the server keeps and the client keeps the
   // same set. The fixture is the api tests' own.
-  const fixture = JSON.parse(readFileSync(new URL('../../../api/test/fixtures/media-refs.json', import.meta.url), 'utf8'))
+  const fixture = JSON.parse(
+    readFileSync(new URL('../../../api/test/fixtures/media-refs.json', import.meta.url), 'utf8'),
+  )
   for (const c of fixture.referencedHashes) {
     it(`parity: ${c.name}`, () => {
-      expect([...referencedHashes(c.state)].sort()).toEqual([...c.expect].sort())
+      expect(
+        [...referencedHashes(c.state)].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+      ).toEqual([...c.expect].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
     })
   }
 
   it('lists the files posters first, each once, with what the state says of them', () => {
-    const S = { customEx: [
-      { id: 'x', media: ref() },
-      { id: 'y', media: ref({ hash: C, poster: { hash: B, mime: 'image/webp', size: 100, width: 480, height: 360 } }) },
-      { id: 'z', media: { hash: 'nope' } }
-    ] }
+    const S = {
+      customEx: [
+        { id: 'x', media: ref() },
+        {
+          id: 'y',
+          media: ref({ hash: C, poster: { hash: B, mime: 'image/webp', size: 100, width: 480, height: 360 } }),
+        },
+        { id: 'z', media: { hash: 'nope' } },
+      ],
+    }
     expect(referencedFiles(S)).toEqual([
       { hash: B, mime: 'image/webp', size: 100, poster: true },
       { hash: A, mime: 'image/webp', size: 1000, poster: false },
-      { hash: C, mime: 'image/webp', size: 1000, poster: false }
+      { hash: C, mime: 'image/webp', size: 1000, poster: false },
     ])
   })
 
   it('a small photo whose poster is the file itself is listed once', () => {
-    const S = { customEx: [{ id: 'x', media: ref({ poster: { hash: A, mime: 'image/webp', size: 1000, width: 400, height: 300 } }) }] }
-    expect(referencedFiles(S).map(f => f.hash)).toEqual([A])
+    const S = {
+      customEx: [
+        { id: 'x', media: ref({ poster: { hash: A, mime: 'image/webp', size: 1000, width: 400, height: 300 } }) },
+      ],
+    }
+    expect(referencedFiles(S).map((f) => f.hash)).toEqual([A])
   })
 })
 
@@ -99,7 +131,16 @@ describe('cleanUrl', () => {
     expect(cleanUrl('  youtu.be/abc  ')).toBe('https://youtu.be/abc')
   })
   it('refuses other schemes, whatever the case', () => {
-    for (const u of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,<h1>hi</h1>', 'vbscript:msgbox(1)', 'file:///etc/passwd', 'mailto:a@b.c', 'intent://x#Intent;end', 'blob:https://x/y']) {
+    for (const u of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      'data:text/html,<h1>hi</h1>',
+      'vbscript:msgbox(1)',
+      'file:///etc/passwd',
+      'mailto:a@b.c',
+      'intent://x#Intent;end',
+      'blob:https://x/y',
+    ]) {
       expect(cleanUrl(u), u).toBeNull()
     }
   })
@@ -117,10 +158,22 @@ describe('cleanUrl', () => {
   // The host check once used a regex lookbehind, which Safari before 16.4 cannot parse: same
   // rules without it, a label up to 63 characters that neither starts nor ends with a hyphen.
   it('checks each part of the host name for hyphens at either end and its length', () => {
-    for (const u of ['https://my-gym.com', 'https://a-b-c.example.org', 'https://x.co', 'https://xn--bcher-kva.ch', `https://${'a'.repeat(63)}.com`]) {
+    for (const u of [
+      'https://my-gym.com',
+      'https://a-b-c.example.org',
+      'https://x.co',
+      'https://xn--bcher-kva.ch',
+      `https://${'a'.repeat(63)}.com`,
+    ]) {
       expect(cleanUrl(u), u).not.toBeNull()
     }
-    for (const u of ['https://x-.com', 'https://-.com', 'https://my-gym-.com', 'https://a.b-', `https://${'a'.repeat(64)}.com`]) {
+    for (const u of [
+      'https://x-.com',
+      'https://-.com',
+      'https://my-gym-.com',
+      'https://a.b-',
+      `https://${'a'.repeat(64)}.com`,
+    ]) {
       expect(cleanUrl(u), u).toBeNull()
     }
   })
@@ -131,7 +184,15 @@ describe('cleanUrl', () => {
   // QA 1.3.9: Chrome parses "https://not a url" (the spaces go into the host as %20), so a
   // sentence typed into the link field was saved as a link.
   it('wants a host a browser could reach: no spaces, a dotted name, localhost or an IP', () => {
-    for (const u of ['not a url', 'https://not a url', 'hello', 'https://hello', 'http://a..b', 'https://-x.com', 'https://x%20y.com']) {
+    for (const u of [
+      'not a url',
+      'https://not a url',
+      'hello',
+      'https://hello',
+      'http://a..b',
+      'https://-x.com',
+      'https://x%20y.com',
+    ]) {
       expect(cleanUrl(u), u).toBeNull()
     }
     expect(cleanUrl('http://localhost:8080/x')).toBe('http://localhost:8080/x')
@@ -144,7 +205,14 @@ describe('cleanUrl', () => {
 
 describe('linkKind', () => {
   it('calls the big video sites video, their subdomains included, and everything else a link', () => {
-    for (const u of ['https://www.youtube.com/watch?v=x', 'youtu.be/x', 'https://m.youtube.com/shorts/x', 'https://vimeo.com/1', 'https://www.tiktok.com/@a/video/1', 'https://www.instagram.com/reel/x']) {
+    for (const u of [
+      'https://www.youtube.com/watch?v=x',
+      'youtu.be/x',
+      'https://m.youtube.com/shorts/x',
+      'https://vimeo.com/1',
+      'https://www.tiktok.com/@a/video/1',
+      'https://www.instagram.com/reel/x',
+    ]) {
       expect(linkKind(u), u).toBe('video')
     }
     expect(linkKind('https://exrx.net/WeightExercises')).toBe('link')

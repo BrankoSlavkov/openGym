@@ -8,7 +8,10 @@ const W = (id, sets) => ({ entries: [{ id, sets }] })
 describe('typo check', () => {
   it('reads the best weight and reps over every set, both sides of a per-side set too', () => {
     const workouts = [
-      W('a', [{ w: 30, r: 8, done: true }, { w: 25, r: 12, done: true }]),
+      W('a', [
+        { w: 30, r: 8, done: true },
+        { w: 25, r: 12, done: true },
+      ]),
       W('b', [{ w: 200, r: 50, done: true }]),
       W('a', [makeSideSet({ w: 32, r: 20 })]),
     ]
@@ -17,8 +20,17 @@ describe('typo check', () => {
   })
 
   it('pairs a set with the same work set or warm-up last time', () => {
-    const last = [{ w: 20, r: 10, warmup: true, phase: 'warmup' }, { w: 60, r: 8 }, { w: 60, r: 7 }]
-    const now = [{ w: 20, r: 10, warmup: true, phase: 'warmup' }, { w: 60, r: 8 }, { w: 6, r: 7 }, { w: 60, r: 6 }]
+    const last = [
+      { w: 20, r: 10, warmup: true, phase: 'warmup' },
+      { w: 60, r: 8 },
+      { w: 60, r: 7 },
+    ]
+    const now = [
+      { w: 20, r: 10, warmup: true, phase: 'warmup' },
+      { w: 60, r: 8 },
+      { w: 6, r: 7 },
+      { w: 60, r: 6 },
+    ]
     expect(lastRowFor(last, now, 2, null)).toEqual({ w: 60, r: 7 })
     expect(lastRowFor(last, now, 0, null)).toMatchObject({ w: 20 })
     expect(lastRowFor(last, now, 3, null)).toBeNull()
@@ -40,8 +52,12 @@ describe('typo check', () => {
 
   it('flags a weight or rep count under a third of last time’s same set', () => {
     const best = { w: 100, r: 10 }
-    expect(oddValues({ w: 6, r: 8 }, best, { last: { w: 60, r: 8 } })).toEqual([{ f: 'w', typed: 6, ref: 60, low: true }])
-    expect(oddValues({ w: 60, r: 1 }, best, { last: { w: 60, r: 10 } })).toEqual([{ f: 'r', typed: 1, ref: 10, low: true }])
+    expect(oddValues({ w: 6, r: 8 }, best, { last: { w: 60, r: 8 } })).toEqual([
+      { f: 'w', typed: 6, ref: 60, low: true },
+    ])
+    expect(oddValues({ w: 60, r: 1 }, best, { last: { w: 60, r: 10 } })).toEqual([
+      { f: 'r', typed: 1, ref: 10, low: true },
+    ])
     expect(oddValues({ w: 25, r: 4 }, best, { last: { w: 60, r: 8 } })).toEqual([])
     // A third of a small number is a small gap: 1 rep after 3 is a hard set, not a typo.
     expect(oddValues({ w: 60, r: 1 }, best, { last: { w: 60, r: 3 } })).toEqual([])

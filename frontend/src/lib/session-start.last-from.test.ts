@@ -9,16 +9,29 @@ import { buildCompletedWorkout } from './finish-workout.ts'
 import { lastEntryFor, lastAcrossRoutines } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 
-const BENCH = '0025'   // barbell bench press, 2.5 kg step
-const work = e => e.sets.filter(s => !isWarmupRow(s))
-const clone = v => JSON.parse(JSON.stringify(v))
-const state = (routines, extra = {}) => ({ unit: 'kg', exWeights: {}, routines: clone(routines), workouts: [], week: {}, dayPlan: {}, ...extra })
+const BENCH = '0025' // barbell bench press, 2.5 kg step
+const work = (e) => e.sets.filter((s) => !isWarmupRow(s))
+const clone = (v) => JSON.parse(JSON.stringify(v))
+const state = (routines, extra = {}) => ({
+  unit: 'kg',
+  exWeights: {},
+  routines: clone(routines),
+  workouts: [],
+  week: {},
+  dayPlan: {},
+  ...extra,
+})
 const start = (st, rids) => buildCombinedEntries(st, rids).entries
 
 let day = 1
-beforeEach(() => { day = 1 })   // each test's dates start on 1 August, whatever ran before
+beforeEach(() => {
+  day = 1
+}) // each test's dates start on 1 August, whatever ran before
 function train(st, rids, typed) {
-  const entries = start(st, rids).map(e => ({ ...e, sets: e.sets.map(s => (isWarmupRow(s) ? { ...s, done: true } : { ...s, ...(typed || {}), done: true })) }))
+  const entries = start(st, rids).map((e) => ({
+    ...e,
+    sets: e.sets.map((s) => (isWarmupRow(s) ? { ...s, done: true } : { ...s, ...(typed || {}), done: true })),
+  }))
   const d = `2026-08-${String(day).padStart(2, '0')}`
   const active = { id: 'w' + day, d, start: day * 1000, routineIds: rids, name: 'x', entries }
   day++
@@ -31,7 +44,7 @@ const twoDays = (a = {}, b = {}) => [
 ]
 
 describe('"Last time means"', () => {
-  it('is the routine\'s own last session by default, and for a profile that never chose', () => {
+  it("is the routine's own last session by default, and for a profile that never chose", () => {
     expect(lastAcrossRoutines({})).toBe(false)
     expect(lastAcrossRoutines({ lastFrom: 'routine' })).toBe(false)
     expect(lastAcrossRoutines({ lastFrom: 'any' })).toBe(true)
@@ -41,9 +54,9 @@ describe('"Last time means"', () => {
     const st = state(twoDays())
     train(st, ['THU'])
     train(st, ['MON'])
-    train(st, ['MON'])   // Monday is up to 102.5 now
+    train(st, ['MON']) // Monday is up to 102.5 now
     const [thu] = start(st, ['THU'])
-    expect(work(thu).map(s => s.w)).toEqual([102.5, 102.5])
+    expect(work(thu).map((s) => s.w)).toEqual([102.5, 102.5])
     expect(lastEntryFor(st, BENCH, 'THU').d).toBe('2026-08-01')
   })
 
@@ -51,27 +64,27 @@ describe('"Last time means"', () => {
     const st = state(twoDays(), { lastFrom: 'any' })
     train(st, ['THU'])
     train(st, ['MON'])
-    train(st, ['MON'])   // one line now: 100 Thursday, 102.5 and 105 on Monday
+    train(st, ['MON']) // one line now: 100 Thursday, 102.5 and 105 on Monday
     const [thu] = start(st, ['THU'])
     expect(thu.plan.kind).toBe('up')
-    expect(work(thu).map(s => s.w)).toEqual([107.5, 107.5])
+    expect(work(thu).map((s) => s.w)).toEqual([107.5, 107.5])
     // The "Your last session" line reads the same session the rows came from.
     const last = lastEntryFor(st, BENCH, 'THU')
     expect(last.rid).toBe('MON')
-    expect(last.sets.map(s => s.w)).toEqual([105, 105])
+    expect(last.sets.map((s) => s.w)).toEqual([105, 105])
   })
 
-  it('across workouts, another routine\'s different plan is no reason to restart', () => {
+  it("across workouts, another routine's different plan is no reason to restart", () => {
     const st = state(twoDays({}, { reps: 8, weight: 80 }), { lastFrom: 'any' })
     train(st, ['THU'])
     train(st, ['MON'])
     const [thu] = start(st, ['THU'])
     expect(thu.plan.why[0]).not.toBe('Plan changed, so starting from your new target.')
     expect(thu.plan.why[0]).not.toBe('First time in this routine, so starting from its own target.')
-    expect(work(thu).map(s => s.r)).toEqual([8, 8])
+    expect(work(thu).map((s) => s.r)).toEqual([8, 8])
   })
 
-  it('across workouts, editing this routine\'s own plan still restarts it', () => {
+  it("across workouts, editing this routine's own plan still restarts it", () => {
     const st = state(twoDays(), { lastFrom: 'any' })
     train(st, ['THU'])
     st.routines[1].ex[0].reps = 8
@@ -84,14 +97,26 @@ describe('"Last time means"', () => {
     train(st, ['THU'], { w: 90, r: 6 })
     train(st, ['MON'], { w: 110, r: 4 })
     const [thu] = start(st, ['THU'])
-    expect(work(thu).map(s => [s.w, s.r])).toEqual([[110, 4], [110, 4]])
+    expect(work(thu).map((s) => [s.w, s.r])).toEqual([
+      [110, 4],
+      [110, 4],
+    ])
     st.lastFrom = 'routine'
     const [own] = start(st, ['THU'])
-    expect(work(own).map(s => [s.w, s.r])).toEqual([[90, 6], [90, 6]])
+    expect(work(own).map((s) => [s.w, s.r])).toEqual([
+      [90, 6],
+      [90, 6],
+    ])
   })
 
   it('still skips a deload session, wherever it was', () => {
-    const st = state([...twoDays(), { id: 'DL', name: 'Deload', excludeFromProgression: true, ex: [{ id: BENCH, sets: 2, reps: 5, weight: 60 }] }], { lastFrom: 'any' })
+    const st = state(
+      [
+        ...twoDays(),
+        { id: 'DL', name: 'Deload', excludeFromProgression: true, ex: [{ id: BENCH, sets: 2, reps: 5, weight: 60 }] },
+      ],
+      { lastFrom: 'any' },
+    )
     train(st, ['MON'])
     train(st, ['DL'])
     expect(lastEntryFor(st, BENCH, 'THU').rid).toBe('MON')

@@ -12,8 +12,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { MOBILE } from '../lib/mobile.ts'
+
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.ts'
@@ -175,7 +174,7 @@ export default function Assistants() {
   const reach = reachability(address)
 
   useEffect(() => {
-    if (user) refreshConfig?.()
+    if (user) void refreshConfig?.()
   }, [user])
   const load = useCallback(
     () =>
@@ -188,7 +187,7 @@ export default function Assistants() {
     [],
   )
   useEffect(() => {
-    if (mcp) load()
+    if (mcp) void load()
   }, [mcp, load])
 
   // While a card is open and that assistant has not called yet, look again every few seconds: the
@@ -199,10 +198,10 @@ export default function Assistants() {
   useEffect(() => {
     if (!waiting) return
     const id = setInterval(() => {
-      if (document.visibilityState === 'visible') load()
+      if (document.visibilityState === 'visible') void load()
     }, POLL_MS)
     const back = () => {
-      if (document.visibilityState === 'visible') load()
+      if (document.visibilityState === 'visible') void load()
     }
     document.addEventListener('visibilitychange', back)
     return () => {
@@ -212,33 +211,29 @@ export default function Assistants() {
   }, [waiting, load])
 
   const copy = async () => {
-    if (await copyText(address)) toast(t('Copied'))
+    if (await copyText(address)) toast('Copied')
   }
   const check = async () => {
     setChecking(true)
     const list = await load()
     setChecking(false)
     const c = list && picked ? connectionOf(list, picked.id) : null
-    if (!c || !picked) toast(t('Not connected yet. Finish the steps above, then try again.'))
-    else if (!c.used)
-      toast(t('Signed in, but {0} hasn’t called yet. Ask it something about your training.', picked.name))
+    if (!c || !picked) toast('Not connected yet. Finish the steps above, then try again.')
+    else if (!c.used) toast(`Signed in, but ${picked.name} hasn’t called yet. Ask it something about your training.`)
   }
   const revoke = (tok: ConnectorToken) =>
     confirmSheet({
-      title: t(
-        'Disconnect {0}?',
-        assistantById(tok.connector.assistant)?.name || tok.connector.client || t('this assistant'),
-      ),
-      message: t('It loses access right away. You can connect it again any time.'),
-      confirmText: t('Disconnect'),
+      title: `Disconnect ${assistantById(tok.connector.assistant)?.name || tok.connector.client || 'this assistant'}?`,
+      message: 'It loses access right away. You can connect it again any time.',
+      confirmText: 'Disconnect',
       danger: true,
       onConfirm: () =>
         revokeToken(tok.id)
           .then((d) => {
             setTokens(d.tokens || [])
-            toast(t('Disconnected'))
+            toast('Disconnected')
           })
-          .catch((e) => toast(e?.message || t('Something went wrong'))),
+          .catch((e) => toast(e?.message || 'Something went wrong')),
     })
 
   const connected = connectorsOf(tokens)
@@ -246,17 +241,16 @@ export default function Assistants() {
   return (
     <div className="narrow as-page">
       <div className="hdr">
-        <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label={t('Back')}>
+        <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label="Back">
           <Icon name="chevronLeft" />
         </button>
         <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Use your subscription')}</h1>
+          <h1>Use your subscription</h1>
         </div>
       </div>
       <p {...stylex.props(x.lead)}>
-        {t(
-          'Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.',
-        )}
+        Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and
+        writes routines, on the plan you already have. No API key, no second bill.
       </p>
 
       {!mcp ? (
@@ -264,19 +258,15 @@ export default function Assistants() {
       ) : (
         <>
           <Section
-            title={t('Your server address')}
+            title="Your server address"
             footer={
               reach === 'public' ? (
-                t('Paste it where the app asks for a connector or MCP server URL.')
+                'Paste it where the app asks for a connector or MCP server URL.'
               ) : (
                 <span {...stylex.props(x.warn)}>
                   {reach === 'http'
-                    ? t(
-                        'This address is plain http. The assistants only connect over https, so put openGym behind https first.',
-                      )
-                    : t(
-                        'This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.',
-                      )}
+                    ? 'This address is plain http. The assistants only connect over https, so put openGym behind https first.'
+                    : 'This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.'}
                 </span>
               )
             }
@@ -287,13 +277,13 @@ export default function Assistants() {
               </code>
               <div {...stylex.props(x.addrBtns)}>
                 <Button size="sm" variant="tinted" icon="copy" onClick={copy}>
-                  {t('Copy server address')}
+                  Copy server address
                 </Button>
               </div>
             </div>
           </Section>
 
-          <Section title={t('Pick your assistant')}>
+          <Section title="Pick your assistant">
             <div {...stylex.props(x.cards)} role="list">
               {ASSISTANTS.map((a) => {
                 const c = tokens ? connectionOf(tokens, a.id) : null
@@ -313,12 +303,12 @@ export default function Assistants() {
                     <span {...stylex.props(x.cardSub)}>
                       {c?.used ? (
                         <span {...sx('as-ok', x.ok)}>
-                          <Icon name="checkCircle" /> {t('Connected')}
+                          <Icon name="checkCircle" /> Connected
                         </span>
                       ) : a.limited ? (
-                        t('Where available')
+                        'Where available'
                       ) : (
-                        t('Connector')
+                        'Connector'
                       )}
                     </span>
                   </button>
@@ -330,7 +320,7 @@ export default function Assistants() {
           {picked && (
             <div {...stylex.props(x.detail)} key={picked.id}>
               <p {...stylex.props(x.plan)}>
-                <b {...stylex.props(x.planTitle)}>{t('What you need')}</b> {picked.plan()}
+                <b {...stylex.props(x.planTitle)}>What you need</b> {picked.plan()}
               </p>
               <ol {...sx('as-steps', x.steps)}>
                 {picked.steps().map((s, i) => (
@@ -344,10 +334,10 @@ export default function Assistants() {
               </ol>
               <div {...stylex.props(x.btns)}>
                 <Button variant="primary" icon="link" onClick={() => open(picked.settingsUrl)}>
-                  {t('Open {0}', picked.name)}
+                  {`Open ${picked.name}`}
                 </Button>
                 <Button variant="tinted" icon="copy" onClick={copy}>
-                  {t('Copy server address')}
+                  Copy server address
                 </Button>
               </div>
               <div
@@ -359,24 +349,24 @@ export default function Assistants() {
                   <>
                     <Icon name="checkCircle" {...stylex.props(x.statusIcon, x.statusIconOk)} />
                     <span>
-                      <b {...stylex.props(x.statusTitle)}>{t('Connected via {0}', picked.name)}</b>
-                      {t('Last used {0}', fmtAgo(conn.used))}
+                      <b {...stylex.props(x.statusTitle)}>{`Connected via ${picked.name}`}</b>
+                      {`Last used ${fmtAgo(conn.used)}`}
                     </span>
                   </>
                 ) : conn ? (
                   <>
                     <Icon name="hourglass" {...stylex.props(x.statusIcon)} />
                     <span>
-                      <b {...stylex.props(x.statusTitle)}>{t('Signed in')}</b>
-                      {t('Waiting for {0} to call. Ask it something about your training.', picked.name)}
+                      <b {...stylex.props(x.statusTitle)}>Signed in</b>
+                      {`Waiting for ${picked.name} to call. Ask it something about your training.`}
                     </span>
                   </>
                 ) : (
                   <>
                     <Icon name="hourglass" {...stylex.props(x.statusIcon)} />
                     <span>
-                      <b {...stylex.props(x.statusTitle)}>{t('Not connected yet')}</b>
-                      {t('This turns green by itself once {0} has signed in and used openGym.', picked.name)}
+                      <b {...stylex.props(x.statusTitle)}>Not connected yet</b>
+                      {`This turns green by itself once ${picked.name} has signed in and used openGym.`}
                     </span>
                   </>
                 )}
@@ -385,18 +375,18 @@ export default function Assistants() {
                 <p {...stylex.props(x.try)}>{picked.tryIt()}</p>
               ) : (
                 <Button size="sm" icon="reset" disabled={checking} onClick={check}>
-                  {checking ? t('Checking…') : t('Test the connection')}
+                  {checking ? 'Checking…' : 'Test the connection'}
                 </Button>
               )}
             </div>
           )}
 
           <Section
-            title={t('Connected assistants')}
+            title="Connected assistants"
             footer={
               connected.length
-                ? t('Each one sees and changes only what you allowed when it signed in.')
-                : t('None yet. The steps above take about a minute.')
+                ? 'Each one sees and changes only what you allowed when it signed in.'
+                : 'None yet. The steps above take about a minute.'
             }
           >
             {connected.map((tok) => {
@@ -407,10 +397,8 @@ export default function Assistants() {
                   icon="chat"
                   iconTint={a?.tint || 'var(--grey)'}
                   title={a?.name || tok.connector.client || tok.name}
-                  subtitle={[tokenLine(tok.scopes), tok.used ? t('Used {0}', fmtAgo(tok.used)) : t('Never used')].join(
-                    ' · ',
-                  )}
-                  value={t('Disconnect')}
+                  subtitle={[tokenLine(tok.scopes), tok.used ? `Used ${fmtAgo(tok.used)}` : 'Never used'].join(' · ')}
+                  value="Disconnect"
                   accessory="none"
                   onClick={() => revoke(tok)}
                 />
@@ -418,7 +406,7 @@ export default function Assistants() {
             })}
           </Section>
           <p className="sect-f">
-            {t('How it works and what each app needs:')}{' '}
+            How it works and what each app needs:{' '}
             <a href={MCP_REMOTE_DOCS} target="_blank" rel="noopener noreferrer">
               docs/MCP_REMOTE.md
             </a>
@@ -440,17 +428,11 @@ function Unavailable({
   nav: NavigateFn
 }) {
   const why = !user
-    ? MOBILE
-      ? t(
-          'Claude, ChatGPT and Gemini reach openGym over the internet, so they need an openGym server to talk to. This phone keeps your data to itself, so there is nothing for them to connect to yet.',
-        )
-      : t('Sign in first: the assistant connects to your profile on this server.')
+    ? 'Sign in first: the assistant connects to your profile on this server.'
     : config == null
-      ? t('Loading…')
-      : t(
-          'Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.',
-        )
-  const setup = () => nav(MOBILE ? '/coach/setup' : '/coach')
+      ? 'Loading…'
+      : 'Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.'
+  const setup = () => nav('/coach')
   return (
     <>
       <div {...stylex.props(x.none)} role="note">
@@ -458,38 +440,38 @@ function Unavailable({
         <p {...stylex.props(x.noneText)}>{why}</p>
       </div>
       <Section
-        title={t('What works right now')}
-        footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}
+        title="What works right now"
+        footer="These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours."
       >
         <Row
           icon="sparkles"
           iconTint="var(--indigo)"
-          title={t('Sign in with OpenRouter')}
-          subtitle={t('One sign-in for Claude, GPT, Gemini and more')}
+          title="Sign in with OpenRouter"
+          subtitle="One sign-in for Claude, GPT, Gemini and more"
           accessory="chevron"
           onClick={setup}
         />
         <Row
           icon="key"
           iconTint="var(--orange)"
-          title={t('Use an API key')}
-          subtitle={t('Got Claude Max? Your plan includes monthly API credits for a key.')}
+          title="Use an API key"
+          subtitle="Got Claude Max? Your plan includes monthly API credits for a key."
           accessory="chevron"
           onClick={setup}
         />
         <Row
           icon="house"
           iconTint="var(--teal)"
-          title={t('A model on your network')}
-          subtitle={t('Ollama or LM Studio at home, nothing leaves your Wi-Fi')}
+          title="A model on your network"
+          subtitle="Ollama or LM Studio at home, nothing leaves your Wi-Fi"
           accessory="chevron"
           onClick={setup}
         />
         <Row
           icon="rocket"
           iconTint="var(--purple)"
-          title={t('Run your own openGym server')}
-          subtitle={t('Then the connectors work too. About ten minutes with Docker.')}
+          title="Run your own openGym server"
+          subtitle="Then the connectors work too. About ten minutes with Docker."
           accessory="chevron"
           onClick={() => open(SELF_HOSTING_DOCS)}
         />

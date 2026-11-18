@@ -27,6 +27,7 @@ const PROBE = 'http://base.invalid'
 export function appBase(loc: { pathname?: string } | null = typeof location !== 'undefined' ? location : null) {
   const path = ((loc && loc.pathname) || '/').replace(/[\\/]+/g, '/')
   const base = path.slice(0, path.lastIndexOf('/') + 1) || '/'
-  if (new URL(base, PROBE).origin !== PROBE) throw new Error('Refusing an API base that points at another site: ' + JSON.stringify(base))
+  if (new URL(base, PROBE).origin !== PROBE)
+    throw new Error('Refusing an API base that points at another site: ' + JSON.stringify(base))
   return base
 }

@@ -16,26 +16,33 @@
 
 // "2026:09:14 07:31:02" as EXIF writes it; some tools write dashes or slashes instead.
 const DATE = /^(\d{4})[:\-/](\d{2})[:\-/](\d{2})/
-const EXIF_MARK = [0x45, 0x78, 0x69, 0x66, 0, 0]   // "Exif\0\0"
+const EXIF_MARK = [0x45, 0x78, 0x69, 0x66, 0, 0] // "Exif\0\0"
 
 const at = (b, p, bytes) => bytes.every((x, i) => b[p + i] === x)
 const ascii = (b, p, s) => [...s].every((c, i) => b[p + i] === c.charCodeAt(0))
-const isTiff = (b, p) => (b[p] === 0x49 && b[p + 1] === 0x49 && b[p + 2] === 0x2a && b[p + 3] === 0) ||
+const isTiff = (b, p) =>
+  (b[p] === 0x49 && b[p + 1] === 0x49 && b[p + 2] === 0x2a && b[p + 3] === 0) ||
   (b[p] === 0x4d && b[p + 1] === 0x4d && b[p + 2] === 0 && b[p + 3] === 0x2a)
 
 /** A real calendar day as 'YYYY-MM-DD', or null. */
 export function isoDay(y, mo, d) {
-  y = +y; mo = +mo; d = +d
+  y = +y
+  mo = +mo
+  d = +d
   if (!(y >= 1900 && y <= 9999) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return null
   const dt = new Date(Date.UTC(y, mo - 1, d))
-  if (dt.getUTCMonth() !== mo - 1) return null                       // 31 February
+  if (dt.getUTCMonth() !== mo - 1) return null // 31 February
   return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 
 /** 'YYYY-MM-DD' from a photo's bytes (ArrayBuffer or Uint8Array), or null. */
 export function exifDateOf(input) {
   let b
-  try { b = input instanceof Uint8Array ? input : new Uint8Array(input || []) } catch { return null }
+  try {
+    b = input instanceof Uint8Array ? input : new Uint8Array(input || [])
+  } catch {
+    return null
+  }
   if (b.length < 12) return null
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
   let tiff = -1
@@ -56,10 +63,13 @@ function jpegTiff(b, v) {
   let p = 2
   while (p + 4 <= b.length) {
     if (b[p] !== 0xff) return -1
-    while (b[p + 1] === 0xff && p + 2 < b.length) p++                 // fill bytes
+    while (b[p + 1] === 0xff && p + 2 < b.length) p++ // fill bytes
     const marker = b[p + 1]
-    if (marker === 0xda || marker === 0xd9) return -1                // the image data: no EXIF
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { p += 2; continue }  // no length
+    if (marker === 0xda || marker === 0xd9) return -1 // the image data: no EXIF
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      p += 2
+      continue
+    } // no length
     if (p + 4 > b.length) return -1
     const len = v.getUint16(p + 2)
     if (len < 2) return -1
@@ -107,8 +117,8 @@ function markedTiff(b, from) {
 function fromTiff(b, v, start, end) {
   if (start + 8 > end) return null
   const le = b[start] === 0x49
-  const u16 = o => (o >= 0 && o + 2 <= end ? v.getUint16(o, le) : null)
-  const u32 = o => (o >= 0 && o + 4 <= end ? v.getUint32(o, le) : null)
+  const u16 = (o) => (o >= 0 && o + 2 <= end ? v.getUint16(o, le) : null)
+  const u32 = (o) => (o >= 0 && o + 4 <= end ? v.getUint32(o, le) : null)
   const tag = (ifd, want) => {
     if (ifd == null) return null
     const base = start + ifd
@@ -122,7 +132,7 @@ function fromTiff(b, v, start, end) {
     }
     return null
   }
-  const dateOf = entry => {
+  const dateOf = (entry) => {
     if (!entry || entry.type !== 2 || !(entry.count >= 10)) return null
     const off = entry.count > 4 ? start + u32(entry.value) : entry.value
     if (!(off >= 0) || off + 10 > end) return null
@@ -144,5 +154,7 @@ export async function exifDateOfFile(file) {
     if (!file || typeof file.slice !== 'function') return null
     const head = await file.slice(0, 512 * 1024).arrayBuffer()
     return exifDateOf(head)
-  } catch { return null }
+  } catch {
+    return null
+  }
 }

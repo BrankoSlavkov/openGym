@@ -9,7 +9,6 @@ import { doneUnits, workoutDuration } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { cardioWeekTotals } from './cardio-goals.ts'
 import { todayISO, fmtNum } from './format.ts'
-import { t } from './i18n-core.ts'
 
 // A session longer than this is a timer left running, not training: it would add a day to the hours.
 const LONGEST_MS = 6 * 3600e3
@@ -17,7 +16,8 @@ const LONGEST_MS = 6 * 3600e3
 /** { workouts, sets, hours } over the whole history. Imported sessions without a clock add no hours. */
 export function lifetimeTotals(S) {
   const list = Array.isArray(S?.workouts) ? S.workouts : []
-  let sets = 0, ms = 0
+  let sets = 0,
+    ms = 0
   for (const w of list) {
     for (const e of w?.entries || []) for (const s of e?.sets || []) if (s && !isWarmupRow(s)) sets += doneUnits(s)
     const d = workoutDuration(w)
@@ -28,11 +28,17 @@ export function lifetimeTotals(S) {
 
 // Things of a known weight, heaviest first, in kg: the line names the first one the total
 // reaches. Written without plurals ("12×"), so every language reads it the same way.
-export const LIKENESS = [
-  { kg: 150000, line: n => (n === 1 ? t('About as heavy as a blue whale.') : t('About {0}× a blue whale.', fmtNum(n))) },
-  { kg: 6000, line: n => (n === 1 ? t('About as heavy as an elephant.') : t('About {0}× an elephant.', fmtNum(n))) },
-  { kg: 1500, line: n => (n === 1 ? t('About as heavy as a car.') : t('About {0}× a car.', fmtNum(n))) },
-  { kg: 400, line: n => (n === 1 ? t('About as heavy as a grand piano.') : t('About {0}× a grand piano.', fmtNum(n))) },
+const LIKENESS = [
+  {
+    kg: 150000,
+    line: (n) => (n === 1 ? 'About as heavy as a blue whale.' : `About ${fmtNum(n)}× a blue whale.`),
+  },
+  { kg: 6000, line: (n) => (n === 1 ? 'About as heavy as an elephant.' : `About ${fmtNum(n)}× an elephant.`) },
+  { kg: 1500, line: (n) => (n === 1 ? 'About as heavy as a car.' : `About ${fmtNum(n)}× a car.`) },
+  {
+    kg: 400,
+    line: (n) => (n === 1 ? 'About as heavy as a grand piano.' : `About ${fmtNum(n)}× a grand piano.`),
+  },
 ]
 /** The line for a total in kg, or '' below a grand piano. */
 export function likenessOf(kg) {
@@ -49,11 +55,11 @@ export function likenessOf(kg) {
  * activity counts too since 1.4.5 (lib/cardio-goals.js cardioWeekTotals, which this reads).
  */
 export function cardioWeeks(S, { weeks = 8, today = todayISO() } = {}) {
-  return cardioWeekTotals(S, { weeks, today }).map(w => ({ week: w.week, min: Math.round(w.by.any?.min || 0) }))
+  return cardioWeekTotals(S, { weeks, today }).map((w) => ({ week: w.week, min: Math.round(w.by.any?.min || 0) }))
 }
 
 /** The any-cardio goal in minutes, or 0 for none (all the goals: lib/cardio-goals.js cardioGoalsOf). */
-export const cardioGoalOf = S => {
+export const cardioGoalOf = (S) => {
   const n = Math.round(Number(S?.cardioGoal))
   return Number.isFinite(n) && n > 0 && n <= 3000 ? n : 0
 }

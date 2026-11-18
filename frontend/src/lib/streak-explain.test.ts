@@ -7,9 +7,16 @@ import { streakInfo } from './streak.ts'
 import { isoOf } from './format.ts'
 import { streakWeeks, explainWeek, freezeLine } from './streak-explain.ts'
 
-const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
-const wk = k => day('2026-08-17', 7 * k)
-const S = { workouts: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map(k => ({ d: day('2026-08-18', 7 * k), entries: [] })), weekStart: 1 }
+const day = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
+const wk = (k) => day('2026-08-17', 7 * k)
+const S = {
+  workouts: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11].map((k) => ({ d: day('2026-08-18', 7 * k), entries: [] })),
+  weekStart: 1,
+}
 
 describe('the walk, week by week', () => {
   it('records what streakInfo decided and changes none of its numbers', () => {
@@ -27,7 +34,7 @@ describe('the walk, week by week', () => {
   })
 
   it('tells a week that broke the streak from one with nothing to break, and leaves this week open', () => {
-    const two = { ...S, workouts: S.workouts.filter(w => w.d !== day('2026-08-18', 42)) }
+    const two = { ...S, workouts: S.workouts.filter((w) => w.d !== day('2026-08-18', 42)) }
     const { log } = streakWeeks(two, '2026-11-17')
     expect(log.get(wk(5)).s).toBe('frozen')
     expect(log.get(wk(6)).s).toBe('broke')
@@ -43,7 +50,9 @@ describe('the walk, week by week', () => {
 describe('the words', () => {
   it('says why each kind of week counted', () => {
     expect(explainWeek({ s: 'on', run: 7 })).toBe('You trained, so this week counts. Streak: 7.')
-    expect(explainWeek({ s: 'on', run: 4, earned: true })).toBe('You trained, so this week counts. Streak: 4. It also earned a freeze.')
+    expect(explainWeek({ s: 'on', run: 4, earned: true })).toBe(
+      'You trained, so this week counts. Streak: 4. It also earned a freeze.',
+    )
     expect(explainWeek({ s: 'frozen' })).toMatch(/freeze covered it.*adds nothing to the count/)
     expect(explainWeek({ s: 'broke' })).toMatch(/started over/)
     expect(explainWeek({ s: 'missed' })).toBe('No workout this week.')

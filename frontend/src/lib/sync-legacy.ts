@@ -30,14 +30,18 @@ const MAX_KEYS = 12
 
 const FNV0 = 0x811c9dc5
 const fnv = (h, s) => {
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
   return h
 }
 
 /** v1.3.9's `s` hash of a copy: the rest of it, keys sorted, FNV-1a over the JSON. */
 export function restHash139(S) {
   const rest = {}
-  for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT_139.has(f)) rest[f] = S[f]
+  for (const f of Object.keys(S || {}).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
+    if (!NOT_CONTENT_139.has(f)) rest[f] = S[f]
   return fnv(FNV0, JSON.stringify(rest) ?? '').toString(36)
 }
 
@@ -48,15 +52,24 @@ export function restHash139(S) {
  */
 export function legacyBase(local, server, fpS) {
   if (typeof fpS !== 'string' || !local || !server) return null
-  const keys = [...new Set([...Object.keys(local), ...Object.keys(server)])].filter(k => !NOT_CONTENT_139.has(k)).sort()
+  const keys = [...new Set([...Object.keys(local), ...Object.keys(server)])]
+    .filter((k) => !NOT_CONTENT_139.has(k))
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   // Per key: the candidates for its value in the start copy, as [value, JSON] (JSON undefined: absent).
-  const opts = keys.map(k => {
-    const l = local[k], lj = JSON.stringify(l)
+  const opts = keys.map((k) => {
+    const l = local[k],
+      lj = JSON.stringify(l)
     if (KEEP_LOCAL.has(k)) return [[l, lj]]
-    const s = server[k], sj = JSON.stringify(s)
-    return lj === sj ? [[l, lj]] : [[l, lj], [s, sj]]
+    const s = server[k],
+      sj = JSON.stringify(s)
+    return lj === sj
+      ? [[l, lj]]
+      : [
+          [l, lj],
+          [s, sj],
+        ]
   })
-  if (opts.filter(o => o.length > 1).length > MAX_KEYS) return null
+  if (opts.filter((o) => o.length > 1).length > MAX_KEYS) return null
   const found = []
   const pick = []
   const walk = (i, h, first) => {
@@ -74,7 +87,9 @@ export function legacyBase(local, server, fpS) {
   walk(0, fnv(FNV0, '{'), true)
   if (found.length !== 1) return null
   const base = {}
-  keys.forEach((k, i) => { if (found[0][i] !== undefined) base[k] = found[0][i] })
+  keys.forEach((k, i) => {
+    if (found[0][i] !== undefined) base[k] = found[0][i]
+  })
   return base
 }
 

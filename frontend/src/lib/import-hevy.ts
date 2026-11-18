@@ -15,7 +15,7 @@ import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey, inRange } from './import-choices.ts'
 
 export { HEVY_ID_MAP, HEVY_TITLE_MAP }
-export const HEVY_API = 'https://api.hevyapp.com'
+const HEVY_API = 'https://api.hevyapp.com'
 export const HEVY_DEV_SETTINGS = 'https://hevy.com/settings?developer'
 
 const LB_TO_KG = 0.45359237
@@ -33,7 +33,7 @@ class HevyApiError extends Error {
 async function hevyGet(path, apiKey, params = {}) {
   const url = new URL(path, HEVY_API)
   for (const [k, v] of Object.entries(params)) {
-    if (v != null && v !== '') url.searchParams.set(k, String(v))
+    if (v != null && v !== '') url.searchParams.set(k, String(v as string))
   }
   // Hevy publishes no rate limit, but a large account is 100+ sequential page requests; a 429
   // gets a short back-off and one more try before it surfaces as its own error kind.
@@ -44,7 +44,7 @@ async function hevyGet(path, apiKey, params = {}) {
     }
     if (res.status === 429 && attempt < 2) {
       const after = Number(res.headers?.get?.('retry-after'))
-      await new Promise(r => setTimeout(r, (after > 0 && after <= 30 ? after : 2 * (attempt + 1)) * 1000))
+      await new Promise((r) => setTimeout(r, (after > 0 && after <= 30 ? after : 2 * (attempt + 1)) * 1000))
       continue
     }
     if (res.status === 429) throw new HevyApiError(res.status, 'rate-limit')
@@ -54,11 +54,7 @@ async function hevyGet(path, apiKey, params = {}) {
 }
 
 /** Page through a Hevy list endpoint. `pageSize` caps differ per resource. */
-export async function fetchHevyPages(path, apiKey, {
-  resultKey,
-  pageSize = 10,
-  onProgress,
-} = {}) {
+export async function fetchHevyPages(path, apiKey, { resultKey, pageSize = 10, onProgress } = {}) {
   const items = []
   let page = 1
   let pageCount = 1
@@ -74,27 +70,31 @@ export async function fetchHevyPages(path, apiKey, {
   return items
 }
 
-export async function fetchHevyAccount(apiKey, { onProgress } = {}) {
+async function fetchHevyAccount(apiKey, { onProgress } = {}) {
   const key = String(apiKey || '').trim()
   if (!key) throw new HevyApiError(0, 'empty')
 
   const templates = await fetchHevyPages('/v1/exercise_templates', key, {
-    resultKey: 'exercise_templates', pageSize: 100,
-    onProgress: p => onProgress && onProgress({ stage: 'templates', ...p }),
+    resultKey: 'exercise_templates',
+    pageSize: 100,
+    onProgress: (p) => onProgress && onProgress({ stage: 'templates', ...p }),
   })
   const workouts = await fetchHevyPages('/v1/workouts', key, {
-    resultKey: 'workouts', pageSize: 10,
-    onProgress: p => onProgress && onProgress({ stage: 'workouts', ...p }),
+    resultKey: 'workouts',
+    pageSize: 10,
+    onProgress: (p) => onProgress && onProgress({ stage: 'workouts', ...p }),
   })
   const routines = await fetchHevyPages('/v1/routines', key, {
-    resultKey: 'routines', pageSize: 10,
-    onProgress: p => onProgress && onProgress({ stage: 'routines', ...p }),
+    resultKey: 'routines',
+    pageSize: 10,
+    onProgress: (p) => onProgress && onProgress({ stage: 'routines', ...p }),
   })
   let bodyMeasurements = []
   try {
     bodyMeasurements = await fetchHevyPages('/v1/body_measurements', key, {
-      resultKey: 'body_measurements', pageSize: 10,
-      onProgress: p => onProgress && onProgress({ stage: 'body', ...p }),
+      resultKey: 'body_measurements',
+      pageSize: 10,
+      onProgress: (p) => onProgress && onProgress({ stage: 'body', ...p }),
     })
   } catch (e) {
     // Older keys / accounts may lack measurements — workouts still import.
@@ -109,13 +109,28 @@ export async function fetchHevyAccount(apiKey, { onProgress } = {}) {
 // the API's text, so it has no prototype: a plain object answers "constructor" and "__proto__"
 // with Object's own machinery, and that would ride into the store as a body part.
 const HEVY_BP = Object.assign(Object.create(null), {
-  biceps: 'upper arms', triceps: 'upper arms', forearms: 'lower arms',
-  chest: 'chest', lats: 'back', upper_back: 'back', lower_back: 'back',
-  traps: 'back', shoulders: 'shoulders',
-  abdominals: 'waist', abs: 'waist', obliques: 'waist',
-  quadriceps: 'upper legs', hamstrings: 'upper legs', glutes: 'upper legs',
-  abductors: 'upper legs', adductors: 'upper legs', calves: 'lower legs',
-  cardio: 'cardio', full_body: 'upper legs', other: 'upper legs', neck: 'neck',
+  biceps: 'upper arms',
+  triceps: 'upper arms',
+  forearms: 'lower arms',
+  chest: 'chest',
+  lats: 'back',
+  upper_back: 'back',
+  lower_back: 'back',
+  traps: 'back',
+  shoulders: 'shoulders',
+  abdominals: 'waist',
+  abs: 'waist',
+  obliques: 'waist',
+  quadriceps: 'upper legs',
+  hamstrings: 'upper legs',
+  glutes: 'upper legs',
+  abductors: 'upper legs',
+  adductors: 'upper legs',
+  calves: 'lower legs',
+  cardio: 'cardio',
+  full_body: 'upper legs',
+  other: 'upper legs',
+  neck: 'neck',
 })
 
 /**
@@ -142,7 +157,7 @@ export function buildHevyExerciseMap(templates) {
 
 /* --------------------------------------------------------------- parse ---- */
 
-const p2 = n => String(n).padStart(2, '0')
+const p2 = (n) => String(n).padStart(2, '0')
 
 /** Hevy ISO timestamps → local calendar date + ms-since-midnight (matches CSV import). */
 export function localWhen(iso) {
@@ -167,11 +182,11 @@ function bpOfTemplate(t) {
  * exercise per Hevy template id. `customEx`: the custom exercises already in state.
  */
 function makeResolver(templates, customEx, matches) {
-  const byId = new Map((templates || []).map(t => [t.id, t]))
+  const byId = new Map((templates || []).map((t) => [t.id, t]))
   const created = new Map()
-  const titleOf = new Map()      // custom id → the name Hevy showed for it
+  const titleOf = new Map() // custom id → the name Hevy showed for it
   const matchedIds = new Set()
-  const names = new Map()        // template → { key, name, id, auto } for the summary's choices
+  const names = new Map() // template → { key, name, id, auto } for the summary's choices
 
   const resolve = (templateId, fallbackTitle) => {
     const key = templateId || String(fallbackTitle || '').toLowerCase()
@@ -186,7 +201,8 @@ function makeResolver(templates, customEx, matches) {
     // still finds the one an earlier import made.
     const pick = pickFor(matches, title, customEx)
     const id = pick === undefined ? auto : pick === null ? (own ? own.id : null) : pick
-    if (!names.has(key) && title) names.set(key, { key: nameKey(title), name: title, id: id || ownId, auto: auto || ownId })
+    if (!names.has(key) && title)
+      names.set(key, { key: nameKey(title), name: title, id: id || ownId, auto: auto || ownId })
     if (id) {
       if (EXIDX[id] && !EXIDX[id].custom) matchedIds.add(id)
       return id
@@ -195,9 +211,16 @@ function makeResolver(templates, customEx, matches) {
     if (!c) {
       const name = (t?.title || fallbackTitle || 'exercise').toLowerCase()
       c = {
-        id: importId('im', 'Hevy|' + key), n: name, custom: true, eq: 'custom', tg: '', desc: '',
-        bp: bpOfTemplate(t) || (t?.type === 'distance_duration' || t?.type === 'duration' ? 'cardio' : null)
-          || 'upper legs',
+        id: importId('im', 'Hevy|' + key),
+        n: name,
+        custom: true,
+        eq: 'custom',
+        tg: '',
+        desc: '',
+        bp:
+          bpOfTemplate(t) ||
+          (t?.type === 'distance_duration' || t?.type === 'duration' ? 'cardio' : null) ||
+          'upper legs',
       }
       created.set(key, c)
       titleOf.set(c.id, t?.title || fallbackTitle || name)
@@ -209,17 +232,26 @@ function makeResolver(templates, customEx, matches) {
   // exercise's sets are read, so one whose sets all had nothing measured has been resolved and
   // invented but points at nothing — and would otherwise be counted, listed under "added as your
   // own", and (mergeHevyRoutines takes every custom it is given) put in the library on its own.
-  const kept = used => [...created.values()].filter(c => used.has(c.id))
+  const kept = (used) => [...created.values()].filter((c) => used.has(c.id))
   return {
     resolve,
-    names: (used, stats) => [...names.entries()].filter(([, x]) => used.has(x.id) || stats?.has(x.key))
-      .map(([k, x]) => ({ ...x, sets: stats?.get(x.key)?.sets || 0, workouts: stats?.get(x.key)?.sessions.size || 0 })),
+    names: (used, stats) =>
+      [...names.entries()]
+        .filter(([, x]) => used.has(x.id) || stats?.has(x.key))
+        .map(([, x]) => ({
+          ...x,
+          sets: stats?.get(x.key)?.sets || 0,
+          workouts: stats?.get(x.key)?.sessions.size || 0,
+        })),
     byId,
-    customEx: used => kept(used),
-    unmatchedNames: used => [...new Set(kept(used).map(c => titleOf.get(c.id)))].sort(),
-    matchedIds: used => [...matchedIds].filter(id => used.has(id)),
-    matchedCount: used => [...matchedIds].filter(id => used.has(id)).length,
-    createdCount: used => kept(used).length,
+    customEx: (used) => kept(used),
+    unmatchedNames: (used) =>
+      [...new Set(kept(used).map((c) => titleOf.get(c.id)))].sort((a, b) =>
+        String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+      ),
+    matchedIds: (used) => [...matchedIds].filter((id) => used.has(id)),
+    matchedCount: (used) => [...matchedIds].filter((id) => used.has(id)).length,
+    createdCount: (used) => kept(used).length,
   }
 }
 
@@ -231,8 +263,8 @@ function makeResolver(templates, customEx, matches) {
 export function hevySummaryCounts(w, r, { workouts = true, routines = true } = {}) {
   const parts = [workouts && w, routines && r].filter(Boolean)
   return {
-    matched: new Set(parts.flatMap(p => p.matchedIds || [])).size,
-    created: new Set(parts.flatMap(p => (p.customEx || []).map(c => c.id))).size,
+    matched: new Set(parts.flatMap((p) => p.matchedIds || [])).size,
+    created: new Set(parts.flatMap((p) => (p.customEx || []).map((c) => c.id))).size,
   }
 }
 
@@ -248,19 +280,32 @@ const toProfileWeight = (wKg, unit) => {
  * titles on each set are never used to pick a catalogue entry.
  */
 // Hevy's text fields as a note: only text, trimmed, at most NOTE_MAX.
-const noteOf = v => (typeof v === 'string' ? v.trim().slice(0, NOTE_MAX) : '')
+const noteOf = (v) => (typeof v === 'string' ? v.trim().slice(0, NOTE_MAX) : '')
 
-export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx = [], matches, skip, from, to, notes: keepNotes = true, effort: keepEffort = true } = {}) {
+export function parseHevyWorkouts(
+  workouts,
+  templates,
+  { unit = 'kg', customEx = [], matches, skip, from, to, notes: keepNotes = true, effort: keepEffort = true } = {},
+) {
   const R = makeResolver(templates, customEx, matches)
-  const byDate = new Map()           // Hevy workout -> the session being built
-  const stats = new Map()            // name key -> { sets, sessions }, for the summary's choices
-  let sets = 0, skipped = 0, matched = 0, warmups = 0, rpeSets = 0
-  let excluded = 0, notesSeen = 0, effortSeen = 0
+  const byDate = new Map() // Hevy workout -> the session being built
+  const stats = new Map() // name key -> { sets, sessions }, for the summary's choices
+  let sets = 0,
+    skipped = 0,
+    matched = 0,
+    warmups = 0,
+    rpeSets = 0
+  let excluded = 0,
+    notesSeen = 0,
+    effortSeen = 0
 
   for (const w of workouts || []) {
     const start = localWhen(w.start_time)
     const end = localWhen(w.end_time)
-    if (!start) { skipped++; continue }
+    if (!start) {
+      skipped++
+      continue
+    }
     // Sessions outside the days you chose stay in Hevy.
     if (!inRange(start.d, from, to)) {
       excluded += (w.exercises || []).reduce((n, ex) => n + (Array.isArray(ex?.sets) ? ex.sets.length : 0), 0)
@@ -285,14 +330,20 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
 
     for (const ex of w.exercises || []) {
       const id = R.resolve(ex.exercise_template_id, ex.title)
-      if (!id) { skipped++; continue }
+      if (!id) {
+        skipped++
+        continue
+      }
       const nk = nameKey(R.byId.get(ex.exercise_template_id)?.title || ex.title)
       let st = stats.get(nk)
-      if (!st) stats.set(nk, st = { sets: 0, sessions: new Set() })
+      if (!st) stats.set(nk, (st = { sets: 0, sessions: new Set() }))
       st.sets += Array.isArray(ex.sets) ? ex.sets.length : 0
       st.sessions.add(key)
       // An exercise you unticked stays out, and so does the exercise of your own it would make.
-      if (skip && skip.has(nk)) { excluded += Array.isArray(ex.sets) ? ex.sets.length : 0; continue }
+      if (skip && skip.has(nk)) {
+        excluded += Array.isArray(ex.sets) ? ex.sets.length : 0
+        continue
+      }
       if (EXIDX[id] && !String(id).startsWith('im')) matched++
       const exNote = noteOf(ex.notes)
       if (exNote) notesSeen++
@@ -310,12 +361,20 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
         // A distance that is not a number would otherwise divide into a NaN speed.
         const dist = Number(s.distance_meters)
         const km = isFinite(dist) ? dist / 1000 : 0
-        if (!wgt && !reps && !secs && !km) { skipped++; continue }
+        if (!wgt && !reps && !secs && !km) {
+          skipped++
+          continue
+        }
 
         const isCardio = (km > 0 || secs > 0) && !reps
-        const mins = secs > 0 ? Math.round(secs / 60 * 10) / 10 : 0
+        const mins = secs > 0 ? Math.round((secs / 60) * 10) / 10 : 0
         const set = isCardio
-          ? { min: mins, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+          ? {
+              min: mins,
+              speed: mins > 0 ? Math.round((km / (mins / 60)) * 10) / 10 : 0,
+              done: true,
+              ...(warmup ? { phase: 'warmup' } : {}),
+            }
           : { w: wgt, r: reps || 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
         // Hevy's "failure" set type is the app's set taken to failure (workout-model isFailureSet).
         if (!isCardio && !warmup && /fail/i.test(String(s.type || ''))) set.failure = true
@@ -342,13 +401,14 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
 
   // A session in which nothing measurable landed is not a workout — and imported, it would block
   // the real one from a later export, since existing days win in mergeImport.
-  const days = [...byDate.values()].filter(day => day.ex.size)
+  const days = [...byDate.values()]
+    .filter((day) => day.ex.size)
     .sort((a, b) => (a.d === b.d ? (a.start ?? 0) - (b.start ?? 0) : a.d < b.d ? -1 : 1))
-  const dates = days.map(day => day.d)
-  const outWorkouts = days.map(day => {
+  const dates = days.map((day) => day.d)
+  const outWorkouts = days.map((day) => {
     const d = day.d
     const entries = [...day.ex.entries()].map(([id, ss]) => {
-      const mx = Math.max(0, ...ss.filter(s => !isWarmupRow(s)).map(s => s.w || 0))
+      const mx = Math.max(0, ...ss.filter((s) => !isWarmupRow(s)).map((s) => s.w || 0))
       const note = (day.notes.get(id) || []).join(' · ').slice(0, NOTE_MAX)
       return { id, sets: ss, topW: mx || null, ...(note ? { note } : {}) }
     })
@@ -357,15 +417,24 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
     const endMs = day.end != null ? base + day.end : startMs
     const workout = {
       // From what it is (importId), so the same import on two devices merges into one.
-      id: importId('iw', JSON.stringify(['Hevy', d, startMs, day.name || '', entries.map(e => [e.id, e.sets])])), d, start: startMs, end: endMs > startMs ? endMs : startMs,
-      routineId: null, name: day.name || 'Imported', entries, prs: [],
+      id: importId('iw', JSON.stringify(['Hevy', d, startMs, day.name || '', entries.map((e) => [e.id, e.sets])])),
+      d,
+      start: startMs,
+      end: endMs > startMs ? endMs : startMs,
+      routineId: null,
+      name: day.name || 'Imported',
+      entries,
+      prs: [],
       ...(day.note ? { note: day.note } : {}),
     }
     // Work sets only, the number `workoutVolume` gives a workout finished in the app; it is stored for good.
-    workout.vol = entries.reduce((a, e) => a + e.sets.reduce((b, s) => b + (isWarmupRow(s) ? 0 : (s.w || 0) * (s.r || 0)), 0), 0)
+    workout.vol = entries.reduce(
+      (a, e) => a + e.sets.reduce((b, s) => b + (isWarmupRow(s) ? 0 : (s.w || 0) * (s.r || 0)), 0),
+      0,
+    )
     return workout
   })
-  const used = new Set(outWorkouts.flatMap(w => w.entries.map(e => e.id)))
+  const used = new Set(outWorkouts.flatMap((w) => w.entries.map((e) => e.id)))
 
   return {
     kind: 'workouts',
@@ -377,14 +446,20 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
     matchedSets: matched,
     created: R.createdCount(used),
     unmatchedNames: R.unmatchedNames(used),
-    sets, skipped, warmups,
+    sets,
+    skipped,
+    warmups,
     fileUnit: 'kg',
     mixedUnits: false,
     converted: unit === 'lb',
-    rpeSets, rirSets: 0,
+    rpeSets,
+    rirSets: 0,
     from: dates[0] || null,
     to: dates[dates.length - 1] || null,
-    names: R.names(used, stats), excluded, notesSeen, effortSeen,
+    names: R.names(used, stats),
+    excluded,
+    notesSeen,
+    effortSeen,
   }
 }
 
@@ -397,10 +472,14 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
 function repRangeOf(set) {
   const rr = set?.rep_range
   if (!rr || typeof rr !== 'object') return null
-  const a = Math.round(Number(rr.start)), b = Math.round(Number(rr.end))
-  const ok = n => Number.isFinite(n) && n > 0 && n <= 100
+  const a = Math.round(Number(rr.start)),
+    b = Math.round(Number(rr.end))
+  const ok = (n) => Number.isFinite(n) && n > 0 && n <= 100
   if (ok(a) && ok(b)) return { lo: Math.min(a, b), hi: Math.max(a, b) }
-  if (ok(a) || ok(b)) { const n = ok(a) ? a : b; return { lo: n, hi: n } }
+  if (ok(a) || ok(b)) {
+    const n = ok(a) ? a : b
+    return { lo: n, hi: n }
+  }
   return null
 }
 
@@ -417,8 +496,8 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
       if (!id) continue
 
       const allSets = he.sets || []
-      const warm = allSets.filter(s => /warm/i.test(String(s.type || ''))).length
-      const work = allSets.filter(s => !/warm/i.test(String(s.type || '')))
+      const warm = allSets.filter((s) => /warm/i.test(String(s.type || ''))).length
+      const work = allSets.filter((s) => !/warm/i.test(String(s.type || '')))
       if (!work.length && !warm) continue
 
       const sample = work[0] || allSets[0]
@@ -433,10 +512,12 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
 
       let cfg
       if (km > 0 && !reps) {
-        const mins = secs > 0 ? Math.round(secs / 60 * 10) / 10 : 20
+        const mins = secs > 0 ? Math.round((secs / 60) * 10) / 10 : 20
         cfg = {
-          id, sets: nWork, min: mins || 20,
-          speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0,
+          id,
+          sets: nWork,
+          min: mins || 20,
+          speed: mins > 0 ? Math.round((km / (mins / 60)) * 10) / 10 : 0,
         }
       } else if (secs > 0 && !reps && !wgt) {
         cfg = { id, sets: nWork, sec: Math.round(secs), weight: 0, mode: 'time' }
@@ -474,7 +555,7 @@ export function parseHevyRoutines(routines, templates, { unit = 'kg', customEx =
     })
   }
 
-  const used = new Set(out.flatMap(r => r.ex.map(e => e.id)))
+  const used = new Set(out.flatMap((r) => r.ex.map((e) => e.id)))
   return {
     kind: 'routines',
     source: 'Hevy',
@@ -495,18 +576,22 @@ export function mergeHevyRoutines(S, parsed) {
   S.customEx = S.customEx || []
   S.routines = S.routines || []
   const exIdMap = {}
-  ;(parsed.customEx || []).forEach(c => {
-    const same = S.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
-    if (same) { exIdMap[c.id] = same.id; return }
+  ;(parsed.customEx || []).forEach((c) => {
+    const same = S.customEx.find((x) => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    if (same) {
+      exIdMap[c.id] = same.id
+      return
+    }
     // Keep the pre-assigned id from parse so routine configs already point at it.
-    if (!S.customEx.some(x => x.id === c.id)) S.customEx.push(c)
+    if (!S.customEx.some((x) => x.id === c.id)) S.customEx.push(c)
   })
   // A second import must not double every plan: a routine that already carries the same Hevy
   // id is replaced in place (its exercises re-read from Hevy), everything else is appended.
-  let added = 0, updated = 0
+  let added = 0,
+    updated = 0
   for (const r of parsed.routines || []) {
-    const ex = (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || e.id }))
-    const existing = r.hevyId ? S.routines.find(x => x.hevyId === r.hevyId) : null
+    const ex = (r.ex || []).map((e) => ({ ...e, id: exIdMap[e.id] || e.id }))
+    const existing = r.hevyId ? S.routines.find((x) => x.hevyId === r.hevyId) : null
     if (existing) {
       existing.name = r.name
       existing.ex = ex
@@ -537,11 +622,11 @@ export function parseHevyBodyweight(measurements, { unit = 'kg' } = {}) {
     const t = m.created_at ? new Date(m.created_at).getTime() : new Date(d + 'T12:00:00').getTime()
     out.set(d, { d, w, t: isFinite(t) ? t : new Date(d + 'T12:00:00').getTime() })
   }
-  const dates = [...out.keys()].sort()
+  const dates = [...out.keys()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   return {
     kind: 'bodyweight',
     source: 'Hevy',
-    bodyweight: dates.map(d => out.get(d)),
+    bodyweight: dates.map((d) => out.get(d)),
     fileUnit: 'kg',
     converted: unit === 'lb',
     from: dates[0] || null,

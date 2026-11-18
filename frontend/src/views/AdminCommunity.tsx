@@ -50,7 +50,7 @@ export default function AdminCommunity({ tick }: { tick: number }) {
       .then(setD)
       .catch((e) => toast(e.message))
   useEffect(() => {
-    if (on) load()
+    if (on) void load()
   }, [tab, tick, on]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return null
   const act = (item: AdminItem, action: AdminModerateSharedBodyAction) =>
@@ -73,7 +73,7 @@ export default function AdminCommunity({ tick }: { tick: number }) {
             .then((r) => {
               toast(action === 'remove' ? `Removed, ${r.copiesRemoved || 0} copies too` : 'Done')
               close()
-              load()
+              void load()
             })
             .catch((e) => toast(e.message))
         }
@@ -101,7 +101,7 @@ export default function AdminCommunity({ tick }: { tick: number }) {
             .then((r) => {
               toast(`${r.items} item(s) changed`)
               close()
-              load()
+              void load()
             })
             .catch((e) => toast(e.message))
         }

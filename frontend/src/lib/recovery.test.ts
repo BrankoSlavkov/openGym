@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   BODYWEIGHT_REF_LOAD,
   CARDIO_MINUTES_PER_SET,
-  FATIGUE_CHRONIC_WINDOW_MS,
   FATIGUE_MAX_SETS_PER_SESSION,
   FATIGUE_NOVICE_WEEKLY_SETS,
   FATIGUE_RATIO_MAX,
@@ -38,12 +37,12 @@ const NOW = Date.UTC(2026, 0, 1, 12)
 // Keep fixtures tied to the shipped catalogue while making the expected stimulus explicit.
 // Drawable only: a cardio drill's primary is the "cardiovascular system" pseudo-muscle, which
 // carries no fatigue, and since v1.4 such drills also sit outside the cardio body part.
-const drawable = ex => ex.bp !== 'cardio' && Object.keys(musclesOf(ex)).every(slug => MUSCLES.includes(slug))
-const SINGLE = EXDB.find(ex => {
+const drawable = (ex) => ex.bp !== 'cardio' && Object.keys(musclesOf(ex)).every((slug) => MUSCLES.includes(slug))
+const SINGLE = EXDB.find((ex) => {
   const weights = musclesOf(ex)
   return drawable(ex) && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
 })
-const WEIGHTED = EXDB.find(ex => {
+const WEIGHTED = EXDB.find((ex) => {
   const weights = musclesOf(ex)
   return drawable(ex) && Object.values(weights).includes(0.4)
 })
@@ -52,37 +51,43 @@ if (!SINGLE || !WEIGHTED) throw new Error('recovery tests require single- and se
 const SINGLE_WEIGHTS = musclesOf(SINGLE)
 const WEIGHTED_WEIGHTS = musclesOf(WEIGHTED)
 const SINGLE_SLUG = Object.keys(SINGLE_WEIGHTS)[0]
-const WEIGHTED_PRIMARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find(slug => WEIGHTED_WEIGHTS[slug] === 1)
-const SECONDARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find(slug => WEIGHTED_WEIGHTS[slug] === 0.4)
-if (!WEIGHTED_PRIMARY_SLUG || !SECONDARY_SLUG) throw new Error('recovery tests require weighted primary and secondary fixtures')
+const WEIGHTED_PRIMARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find((slug) => WEIGHTED_WEIGHTS[slug] === 1)
+const SECONDARY_SLUG = Object.keys(WEIGHTED_WEIGHTS).find((slug) => WEIGHTED_WEIGHTS[slug] === 0.4)
+if (!WEIGHTED_PRIMARY_SLUG || !SECONDARY_SLUG)
+  throw new Error('recovery tests require weighted primary and secondary fixtures')
 
 const workoutAt = (id, start, sets = [{ done: true }]) => ({
   d: new Date(start).toISOString(),
   start,
-  entries: [{ id, sets: sets.map(set => ({ ...set })) }],
+  entries: [{ id, sets: sets.map((set) => ({ ...set })) }],
 })
 // One completed set at the entry's own best load scores exactly 1 effective set;
 // a full session of FATIGUE_SETS_PER_UNIT such sets is the 1.0 raw unit.
 const doneWorkoutAt = (id, start, count = 1) =>
-  workoutAt(id, start, Array.from({ length: count }, () => ({ done: true, w: 80, r: 8 })))
-const zeroFatigue = () => Object.fromEntries(MUSCLES.map(slug => [slug, 0]))
-const floorStrength = () => Object.fromEntries(MUSCLES.map(slug => [slug, STRENGTH_FLOOR]))
+  workoutAt(
+    id,
+    start,
+    Array.from({ length: count }, () => ({ done: true, w: 80, r: 8 })),
+  )
+const zeroFatigue = () => Object.fromEntries(MUSCLES.map((slug) => [slug, 0]))
+const floorStrength = () => Object.fromEntries(MUSCLES.map((slug) => [slug, STRENGTH_FLOOR]))
 
 // Numeric fatigue remains the math API; the UI boundary selector is imported from production.
-const stableFloat = value => Number(value.toFixed(12))
+const stableFloat = (value) => Number(value.toFixed(12))
 
 // Expected saturated fatigue for uniform-load sessions (every set its entry's best,
 // so RIR is 0 and sets count full). Mirrors the production gain: the acute:chronic
 // ratio over the same session list, novice prior included, clamped like production.
-const effGain = eff => Math.min(
-  FATIGUE_RATIO_MAX,
-  Math.max(FATIGUE_RATIO_MIN, (eff + FATIGUE_NOVICE_WEEKLY_SETS) / (eff / 4 + FATIGUE_NOVICE_WEEKLY_SETS)),
-);
+const effGain = (eff) =>
+  Math.min(
+    FATIGUE_RATIO_MAX,
+    Math.max(FATIGUE_RATIO_MIN, (eff + FATIGUE_NOVICE_WEEKLY_SETS) / (eff / 4 + FATIGUE_NOVICE_WEEKLY_SETS)),
+  )
 const expectedSets = (sets, weight, slug, age = 0, gainEff = null) => {
   const eff = Math.min(sets * weight, FATIGUE_MAX_SETS_PER_SESSION)
   const gain = gainEff === null ? effGain(eff) : gainEff
-  return 1 - Math.exp(-eff / FATIGUE_SETS_PER_UNIT * gain * halfLifeDecay(age, fatigueHalfLifeOf(slug)))
-};
+  return 1 - Math.exp((-eff / FATIGUE_SETS_PER_UNIT) * gain * halfLifeDecay(age, fatigueHalfLifeOf(slug)))
+}
 
 describe('recovery constants', () => {
   it('exports the pinned windows, half-lives, floor, and state labels', () => {
@@ -116,9 +121,7 @@ describe('fatigueOf and strengthOf', () => {
 
     expect(Object.keys(fatigue)).toEqual(MUSCLES)
     expect(fatigue).toEqual(zeroFatigue())
-    expect(Object.values(fatigue).map(fatigueStateOf)).toEqual(
-      MUSCLES.map(() => FATIGUE_STATES.READY),
-    )
+    expect(Object.values(fatigue).map(fatigueStateOf)).toEqual(MUSCLES.map(() => FATIGUE_STATES.READY))
     expect(Object.keys(strength)).toEqual(MUSCLES)
     expect(strength).toEqual(floorStrength())
     expect(fatiguedMuscles([], NOW)).toEqual([])
@@ -151,12 +154,12 @@ describe('fatigueOf and strengthOf', () => {
   })
 
   it('scales cardio fatigue by duration and preserves the one-row fallback for old logs', () => {
-    const run = min => ({
+    const run = (min) => ({
       d: new Date(NOW).toISOString(),
       start: NOW,
       entries: [{ id: '0685', target: { mode: 'cardio' }, sets: [{ min, speed: 10, done: true }] }],
     })
-    const muscles = musclesOf(EXDB.find(ex => ex.id === '0685'))
+    const muscles = musclesOf(EXDB.find((ex) => ex.id === '0685'))
     const halfHour = fatigueOf([run(30)], NOW)
     const hour = fatigueOf([run(60)], NOW)
     const legacy = fatigueOf([run(undefined)], NOW)
@@ -168,7 +171,7 @@ describe('fatigueOf and strengthOf', () => {
   })
 
   it('uses imported cardio RPE to adjust the duration-weighted stimulus', () => {
-    const run = rpe => ({
+    const run = (rpe) => ({
       d: new Date(NOW).toISOString(),
       start: NOW,
       entries: [{ id: '0685', target: { mode: 'cardio' }, sets: [{ min: 30, speed: 10, rpe, done: true }] }],
@@ -181,11 +184,13 @@ describe('fatigueOf and strengthOf', () => {
     const resolved = doneWorkoutAt(WEIGHTED.id, NOW)
     const deleted = {
       ...resolved,
-      entries: [{
-        ...resolved.entries[0],
-        id: 'deleted-weighted-exercise',
-        muscleSnapshot: exerciseMuscleSnapshot(WEIGHTED),
-      }],
+      entries: [
+        {
+          ...resolved.entries[0],
+          id: 'deleted-weighted-exercise',
+          muscleSnapshot: exerciseMuscleSnapshot(WEIGHTED),
+        },
+      ],
     }
 
     expect(fatigueOf([deleted], NOW)).toEqual(fatigueOf([resolved], NOW))
@@ -198,13 +203,15 @@ describe('fatigueOf and strengthOf', () => {
     const resolved = doneWorkoutAt(WEIGHTED.id, start)
     const deleted = {
       ...resolved,
-      entries: [{
-        ...resolved.entries[0],
-        id: 'deleted-weighted-exercise',
-        muscleSnapshot: exerciseMuscleSnapshot(WEIGHTED),
-      }],
+      entries: [
+        {
+          ...resolved.entries[0],
+          id: 'deleted-weighted-exercise',
+          muscleSnapshot: exerciseMuscleSnapshot(WEIGHTED),
+        },
+      ],
     }
-    const untouchedSlug = MUSCLES.find(slug => !WEIGHTED_WEIGHTS[slug])
+    const untouchedSlug = MUSCLES.find((slug) => !WEIGHTED_WEIGHTS[slug])
     const strength = strengthOf([deleted], NOW)
 
     expect(strength).toEqual(strengthOf([resolved], NOW))
@@ -214,7 +221,7 @@ describe('fatigueOf and strengthOf', () => {
   })
 
   it('raises starting fatigue with sets, never pins, and fades without a cliff', () => {
-    const at0 = count => fatigueOf([doneWorkoutAt(SINGLE.id, NOW, count)], NOW)[SINGLE_SLUG]
+    const at0 = (count) => fatigueOf([doneWorkoutAt(SINGLE.id, NOW, count)], NOW)[SINGLE_SLUG]
     expect(at0(1)).toBeCloseTo(expectedSets(1, 1, SINGLE_SLUG), 10)
     expect(at0(5)).toBeCloseTo(expectedSets(5, 1, SINGLE_SLUG), 10)
     expect(at0(12)).toBeCloseTo(expectedSets(12, 1, SINGLE_SLUG), 10)
@@ -269,7 +276,8 @@ describe('fatigueOf and strengthOf', () => {
   it('gives explicit zero snapshot weights no fatigue or retained-strength stimulus', () => {
     const workouts = [workoutAt('deleted-zero-mapped', NOW, [{ done: true, w: 80, r: 8 }])]
     workouts[0].entries[0].muscleSnapshot = {
-      n: 'Zero mapped', muscleWeights: { chest: 1, biceps: 0 },
+      n: 'Zero mapped',
+      muscleWeights: { chest: 1, biceps: 0 },
     }
 
     const fatigue = fatigueOf(workouts, NOW)
@@ -298,7 +306,7 @@ describe('fatigueOf and strengthOf', () => {
 
 describe('fatigue state boundaries', () => {
   // Inverse of the saturation curve: normalised stimulus needed for a target level.
-  const rawAt = target => -Math.log(1 - target)
+  const rawAt = (target) => -Math.log(1 - target)
 
   it('classifies exactly .25 as recovering and .2499 as ready', () => {
     const halfLife = fatigueHalfLifeOf(SECONDARY_SLUG)
@@ -306,8 +314,8 @@ describe('fatigue state boundaries', () => {
     const sets = 8
     const eff = sets * weight
     const gain = effGain(eff)
-    const valueAt = target => {
-      const age = halfLife * Math.log2(eff / FATIGUE_SETS_PER_UNIT * gain / rawAt(target))
+    const valueAt = (target) => {
+      const age = halfLife * Math.log2(((eff / FATIGUE_SETS_PER_UNIT) * gain) / rawAt(target))
       const value = fatigueOf([doneWorkoutAt(WEIGHTED.id, NOW - age, sets)], NOW)[SECONDARY_SLUG]
       expect(value).toBeCloseTo(target, 10)
       return stableFloat(value)
@@ -321,15 +329,17 @@ describe('fatigue state boundaries', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
     const sets = 8
     const gain = effGain(sets)
-    const atHalf = [doneWorkoutAt(
-      SINGLE.id,
-      NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT * gain / rawAt(0.4999)),
-      sets,
-    )]
+    const atHalf = [
+      doneWorkoutAt(
+        SINGLE.id,
+        NOW - halfLife * Math.log2(((sets / FATIGUE_SETS_PER_UNIT) * gain) / rawAt(0.4999)),
+        sets,
+      ),
+    ]
     const aboveHalf = [
       doneWorkoutAt(
         SINGLE.id,
-        NOW - halfLife * Math.log2(sets / FATIGUE_SETS_PER_UNIT * gain / rawAt(0.5001)),
+        NOW - halfLife * Math.log2(((sets / FATIGUE_SETS_PER_UNIT) * gain) / rawAt(0.5001)),
         sets,
       ),
     ]
@@ -345,13 +355,13 @@ describe('fatigue state boundaries', () => {
   })
 })
 
-
 describe('causal session scoring', () => {
-  const loadedWorkout = (start, weight, count = 8) => workoutAt(
-    '1254',
-    start,
-    Array.from({ length: count }, () => ({ done: true, w: weight, r: 8 })),
-  )
+  const loadedWorkout = (start, weight, count = 8) =>
+    workoutAt(
+      '1254',
+      start,
+      Array.from({ length: count }, () => ({ done: true, w: weight, r: 8 })),
+    )
 
   it('adds each session on top of decayed earlier ones, each with its own acute:chronic gain', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
@@ -361,10 +371,14 @@ describe('causal session scoring', () => {
     // sets in its acute window, hence the higher gain: adaptation is history-dependent.
     const oldGain = effGain(1)
     const todayGain = (2 + FATIGUE_NOVICE_WEEKLY_SETS) / (0.5 + FATIGUE_NOVICE_WEEKLY_SETS)
-    const expected = 1 - Math.exp(-(
-      1 / FATIGUE_SETS_PER_UNIT * oldGain * halfLifeDecay(DAY, halfLife)
-      + 1 / FATIGUE_SETS_PER_UNIT * todayGain
-    ))
+    const expected =
+      1 -
+      Math.exp(
+        -(
+          (1 / FATIGUE_SETS_PER_UNIT) * oldGain * halfLifeDecay(DAY, halfLife) +
+          (1 / FATIGUE_SETS_PER_UNIT) * todayGain
+        ),
+      )
 
     expect(fatigueOf([old, today], NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 10)
     expect(fatigueOf([today], NOW)[SINGLE_SLUG]).toBeCloseTo(expectedSets(1, 1, SINGLE_SLUG), 10)
@@ -372,11 +386,8 @@ describe('causal session scoring', () => {
 
   it('keeps the 8x100x8 ten-day reproduction non-increasing as sessions leave the scan', () => {
     const base = Date.UTC(2026, 0, 31, 12)
-    const workouts = [-20, -10, 0].map(days => loadedWorkout(base + days * DAY, 100))
-    const observed = Array.from(
-      { length: 31 * 24 + 1 },
-      (_, hour) => fatigueOf(workouts, base + hour * HOUR).chest,
-    )
+    const workouts = [-20, -10, 0].map((days) => loadedWorkout(base + days * DAY, 100))
+    const observed = Array.from({ length: 31 * 24 + 1 }, (_, hour) => fatigueOf(workouts, base + hour * HOUR).chest)
 
     expect(observed[0]).toBeGreaterThan(0.5)
     expect(observed.at(-1)).toBe(0)
@@ -436,14 +447,18 @@ describe('causal session scoring', () => {
     ])
     const repeated = doneWorkoutAt(SINGLE.id, NOW, 8)
     // doneWorkoutAt uses w:80 for every set, so each set is its entry's best.
-    const fullLoad = workoutAt(SINGLE.id, NOW, Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })))
+    const fullLoad = workoutAt(
+      SINGLE.id,
+      NOW,
+      Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })),
+    )
 
     expect(fatigueOf([backOff], NOW)[SINGLE_SLUG]).toBeLessThan(fatigueOf([fullLoad], NOW)[SINGLE_SLUG])
     expect(fatigueOf([repeated], NOW)[SINGLE_SLUG]).toBeCloseTo(fatigueOf([fullLoad], NOW)[SINGLE_SLUG], 10)
   })
 
   it('rates a lighter current week below repeating the established load', () => {
-    const prior = [-21, -14, -7].map(days => loadedWorkout(NOW + days * DAY, 100))
+    const prior = [-21, -14, -7].map((days) => loadedWorkout(NOW + days * DAY, 100))
     const lighter = fatigueOf([...prior, loadedWorkout(NOW, 50)], NOW).chest
     const repeated = fatigueOf([...prior, loadedWorkout(NOW, 100)], NOW).chest
 
@@ -488,27 +503,36 @@ describe('RIR quality weighting', () => {
   it('prefers a logged RIR over any estimate', () => {
     // A grinder logged at RIR 5 counts 0.53 even with a low anchor that would estimate 0.
     const logged = workoutAt(SINGLE.id, NOW, [{ done: true, w: 80, r: 8, rir: 5 }])
-    expect(fatigueOf([logged], NOW)[SINGLE_SLUG]).toBeCloseTo(
-      expectedSets(rirWeightFor(5), 1, SINGLE_SLUG), 10,
-    )
+    expect(fatigueOf([logged], NOW)[SINGLE_SLUG]).toBeCloseTo(expectedSets(rirWeightFor(5), 1, SINGLE_SLUG), 10)
   })
 
   it('scores a deload week below the work weeks that anchor it', () => {
     // Three weeks of 8x100 anchor at ~127 kg; the 8x50 deload then reads RIR 10
     // (floor weight) instead of 8 full sets - the case session-local intensity
     // could never see, since every deload set is its own session's best.
-    const work = [-21, -14, -7].map(days => workoutAt(
-      SINGLE.id, NOW + days * DAY, Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })),
-    ))
-    const deload = workoutAt(SINGLE.id, NOW, Array.from({ length: 8 }, () => ({ done: true, w: 50, r: 8 })))
-    const repeat = workoutAt(SINGLE.id, NOW, Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })))
-    expect(fatigueOf([...work, deload], NOW)[SINGLE_SLUG])
-      .toBeLessThan(fatigueOf([...work, repeat], NOW)[SINGLE_SLUG])
+    const work = [-21, -14, -7].map((days) =>
+      workoutAt(
+        SINGLE.id,
+        NOW + days * DAY,
+        Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })),
+      ),
+    )
+    const deload = workoutAt(
+      SINGLE.id,
+      NOW,
+      Array.from({ length: 8 }, () => ({ done: true, w: 50, r: 8 })),
+    )
+    const repeat = workoutAt(
+      SINGLE.id,
+      NOW,
+      Array.from({ length: 8 }, () => ({ done: true, w: 100, r: 8 })),
+    )
+    expect(fatigueOf([...work, deload], NOW)[SINGLE_SLUG]).toBeLessThan(fatigueOf([...work, repeat], NOW)[SINGLE_SLUG])
   })
 })
 
 describe('strengthOf', () => {
-  const strengthAt = age => strengthOf([doneWorkoutAt(SINGLE.id, NOW - age)], NOW)[SINGLE_SLUG]
+  const strengthAt = (age) => strengthOf([doneWorkoutAt(SINGLE.id, NOW - age)], NOW)[SINGLE_SLUG]
 
   it('stays at full retention through 14 days and decays from 15 days by the 28-day half-life', () => {
     expect(strengthAt(STRENGTH_FULL_MS)).toBe(1)
@@ -521,10 +545,7 @@ describe('strengthOf', () => {
   })
 
   it('resets retained strength when a later completed session retrains the muscle', () => {
-    const workouts = [
-      doneWorkoutAt(SINGLE.id, NOW - 20 * DAY),
-      doneWorkoutAt(SINGLE.id, NOW),
-    ]
+    const workouts = [doneWorkoutAt(SINGLE.id, NOW - 20 * DAY), doneWorkoutAt(SINGLE.id, NOW)]
     expect(strengthOf(workouts, NOW)[SINGLE_SLUG]).toBe(1)
   })
 })
@@ -533,12 +554,13 @@ describe('accumulation and purity', () => {
   it('matches the saturated sum of independently decayed stimuli in chronological order', () => {
     const halfLife = fatigueHalfLifeOf(SINGLE_SLUG)
     const ages = [64 * HOUR, 40 * HOUR]
-    const workouts = ages.map(age => doneWorkoutAt(SINGLE.id, NOW - age))
+    const workouts = ages.map((age) => doneWorkoutAt(SINGLE.id, NOW - age))
     // The older session trained alone; the newer one sees both sets in its windows.
     const firstGain = effGain(1)
     const secondGain = (2 + FATIGUE_NOVICE_WEEKLY_SETS) / (0.5 + FATIGUE_NOVICE_WEEKLY_SETS)
-    const raw = 1 / FATIGUE_SETS_PER_UNIT * firstGain * halfLifeDecay(ages[0], halfLife)
-      + 1 / FATIGUE_SETS_PER_UNIT * secondGain * halfLifeDecay(ages[1], halfLife)
+    const raw =
+      (1 / FATIGUE_SETS_PER_UNIT) * firstGain * halfLifeDecay(ages[0], halfLife) +
+      (1 / FATIGUE_SETS_PER_UNIT) * secondGain * halfLifeDecay(ages[1], halfLife)
     const expected = 1 - Math.exp(-raw)
 
     expect(fatigueOf(workouts, NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 10)
@@ -550,10 +572,7 @@ describe('accumulation and purity', () => {
     expect(fatigueOf(saturated, NOW)[SINGLE_SLUG]).toBeCloseTo(expectedSets(2, 1, SINGLE_SLUG), 10)
     expect(fatigueOf(saturated, NOW)[SINGLE_SLUG]).toBeLessThan(1)
 
-    const workouts = [
-      doneWorkoutAt(SINGLE.id, NOW - 64 * HOUR),
-      doneWorkoutAt(SINGLE.id, NOW - 40 * HOUR),
-    ]
+    const workouts = [doneWorkoutAt(SINGLE.id, NOW - 64 * HOUR), doneWorkoutAt(SINGLE.id, NOW - 40 * HOUR)]
     const before = JSON.parse(JSON.stringify(workouts))
     const firstFatigue = fatigueOf(workouts, NOW)
     const firstStrength = strengthOf(workouts, NOW)
@@ -566,14 +585,23 @@ describe('accumulation and purity', () => {
   })
 })
 
-
 describe('warm-up flag in strength and fatigue', () => {
   it('a warm-up set does not reset strength but still adds fatigue volume', () => {
     const now = Date.UTC(2026, 7, 1, 12)
-    const oldWork = { id: 'w1', d: '2026-07-10', start: now - 20 * 86400000, unit: 'kg',
-      entries: [{ id: '1254', sets: [{ done: true, w: 80, r: 8 }] }] }
-    const warm = { id: 'w2', d: '2026-08-01', start: now - 3600000, unit: 'kg',
-      entries: [{ id: '1254', sets: [{ done: true, warmup: true, w: 20, r: 8 }] }] }
+    const oldWork = {
+      id: 'w1',
+      d: '2026-07-10',
+      start: now - 20 * 86400000,
+      unit: 'kg',
+      entries: [{ id: '1254', sets: [{ done: true, w: 80, r: 8 }] }],
+    }
+    const warm = {
+      id: 'w2',
+      d: '2026-08-01',
+      start: now - 3600000,
+      unit: 'kg',
+      entries: [{ id: '1254', sets: [{ done: true, warmup: true, w: 20, r: 8 }] }],
+    }
     const workouts = [oldWork, warm]
     const strength = strengthOf(workouts, now)
     // the strength edge is 20 days old: the fresh warm-up must NOT be the latest training event
@@ -590,8 +618,10 @@ describe('warm-up flag in strength and fatigue', () => {
       { done: true, warmup: true, w: 0, r: 10 },
       { done: true, w: 80, r: 8 },
     ])
-    expect(fatigueOf([warm], NOW)[SINGLE_SLUG])
-      .toBeCloseTo(expectedSets(1 + FATIGUE_RIR_FLOOR_WEIGHT, 1, SINGLE_SLUG), 10)
+    expect(fatigueOf([warm], NOW)[SINGLE_SLUG]).toBeCloseTo(
+      expectedSets(1 + FATIGUE_RIR_FLOOR_WEIGHT, 1, SINGLE_SLUG),
+      10,
+    )
     // A logged effort on the warm-up row still wins over the flag.
     const rated = workoutAt(SINGLE.id, NOW, [{ done: true, warmup: true, w: 0, r: 10, rir: 2 }])
     expect(fatigueOf([rated], NOW)[SINGLE_SLUG]).toBeCloseTo(expectedSets(1, 1, SINGLE_SLUG), 10)
@@ -609,47 +639,70 @@ describe('drop-set drops add discounted fatigue sets on top of the main set', ()
 
     expect(fatigueOf([workoutAt(SINGLE.id, NOW, [dropRow])], NOW)[SINGLE_SLUG]).toBeCloseTo(expected, 8)
     // strictly more than the plain 80x8 set alone — the drop is real extra work
-    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [dropRow])], NOW)[SINGLE_SLUG])
-      .toBeGreaterThan(fatigueOf([doneWorkoutAt(SINGLE.id, NOW)], NOW)[SINGLE_SLUG])
+    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [dropRow])], NOW)[SINGLE_SLUG]).toBeGreaterThan(
+      fatigueOf([doneWorkoutAt(SINGLE.id, NOW)], NOW)[SINGLE_SLUG],
+    )
   })
 
   it('leaves fatigue unchanged for a straight set with no drops', () => {
     const plain = { done: true, w: 80, r: 8 }
-    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [plain])], NOW)[SINGLE_SLUG])
-      .toBeCloseTo(expectedSets(1, 1, SINGLE_SLUG), 8)
+    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [plain])], NOW)[SINGLE_SLUG]).toBeCloseTo(
+      expectedSets(1, 1, SINGLE_SLUG),
+      8,
+    )
   })
 })
 
-describe('a rest-pause row\'s clusters add no extra fatigue sets', () => {
+describe("a rest-pause row's clusters add no extra fatigue sets", () => {
   // Its own r is already the total across every burst (see applyIntensifierPlan/history.js),
   // so the main set term already covers all of it — clusters are a breakdown only.
   it('matches a plain set of the same w/r exactly, regardless of how the clusters break it down', () => {
     const burstRow = { done: true, type: 'restpause', w: 80, r: 8, clusters: [{ r: 4, restSec: 15 }] }
     const plainRow = { done: true, w: 80, r: 8 }
-    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [burstRow])], NOW)[SINGLE_SLUG])
-      .toBeCloseTo(fatigueOf([workoutAt(SINGLE.id, NOW, [plainRow])], NOW)[SINGLE_SLUG], 10)
+    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [burstRow])], NOW)[SINGLE_SLUG]).toBeCloseTo(
+      fatigueOf([workoutAt(SINGLE.id, NOW, [plainRow])], NOW)[SINGLE_SLUG],
+      10,
+    )
   })
 
-  it('holds for a realistic planned total too — a full descending split adds nothing beyond the row\'s own r', () => {
-    const burstRow = { done: true, type: 'restpause', w: 80, r: 20, clusters: [{ r: 10, restSec: 15 }, { r: 5, restSec: 15 }, { r: 3, restSec: 15 }, { r: 1, restSec: 15 }, { r: 1, restSec: 15 }] }
+  it("holds for a realistic planned total too — a full descending split adds nothing beyond the row's own r", () => {
+    const burstRow = {
+      done: true,
+      type: 'restpause',
+      w: 80,
+      r: 20,
+      clusters: [
+        { r: 10, restSec: 15 },
+        { r: 5, restSec: 15 },
+        { r: 3, restSec: 15 },
+        { r: 1, restSec: 15 },
+        { r: 1, restSec: 15 },
+      ],
+    }
     const plainRow = { done: true, w: 80, r: 20 }
-    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [burstRow])], NOW)[SINGLE_SLUG])
-      .toBeCloseTo(fatigueOf([workoutAt(SINGLE.id, NOW, [plainRow])], NOW)[SINGLE_SLUG], 10)
+    expect(fatigueOf([workoutAt(SINGLE.id, NOW, [burstRow])], NOW)[SINGLE_SLUG]).toBeCloseTo(
+      fatigueOf([workoutAt(SINGLE.id, NOW, [plainRow])], NOW)[SINGLE_SLUG],
+      10,
+    )
   })
 })
 
 describe('loads are relative, units are irrelevant', () => {
-  const loaded = EXDB.find(ex => {
+  const loaded = EXDB.find((ex) => {
     const weights = musclesOf(ex)
-    return drawable(ex) && ex.eq !== 'body weight'
-      && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
+    return (
+      drawable(ex) && ex.eq !== 'body weight' && Object.keys(weights).length === 1 && Object.values(weights)[0] === 1
+    )
   })
-  const bodyweight = EXDB.find(ex => drawable(ex) && ex.eq === 'body weight')
+  const bodyweight = EXDB.find((ex) => drawable(ex) && ex.eq === 'body weight')
   if (!loaded || !bodyweight) throw new Error('recovery tests require loaded and bodyweight fixtures')
   const loadedSlug = Object.keys(musclesOf(loaded))[0]
   const bodyweightSlug = Object.keys(musclesOf(bodyweight))[0]
   const stampedWorkout = ({ id, start, unit, weight, target, bw }) => ({
-    d: new Date(start).toISOString(), start, unit, bw,
+    d: new Date(start).toISOString(),
+    start,
+    unit,
+    bw,
     entries: [{ id, target, sets: [{ done: true, w: weight, r: 8 }] }],
   })
 
@@ -657,35 +710,54 @@ describe('loads are relative, units are irrelevant', () => {
     const kg = stampedWorkout({ id: loaded.id, start: NOW, unit: 'kg', weight: 80 })
     const lb = stampedWorkout({ id: loaded.id, start: NOW, unit: 'lb', weight: 176.3696 })
 
-    expect(fatigueOf([lb], NOW, { unit: 'kg' })[loadedSlug])
-      .toBeCloseTo(fatigueOf([kg], NOW, { unit: 'kg' })[loadedSlug], 6)
+    expect(fatigueOf([lb], NOW, { unit: 'kg' })[loadedSlug]).toBeCloseTo(
+      fatigueOf([kg], NOW, { unit: 'kg' })[loadedSlug],
+      6,
+    )
   })
 
   it('normalizes mixed stamped units before scoring', () => {
     const starts = [NOW - 3 * DAY, NOW - 2 * DAY, NOW - DAY, NOW]
-    const kg = starts.map(start => stampedWorkout({ id: loaded.id, start, unit: 'kg', weight: 80 }))
-    const mixed = starts.map((start, i) => stampedWorkout({
-      id: loaded.id, start, unit: i % 2 ? 'lb' : 'kg', weight: i % 2 ? 176.3696 : 80,
-    }))
+    const kg = starts.map((start) => stampedWorkout({ id: loaded.id, start, unit: 'kg', weight: 80 }))
+    const mixed = starts.map((start, i) =>
+      stampedWorkout({
+        id: loaded.id,
+        start,
+        unit: i % 2 ? 'lb' : 'kg',
+        weight: i % 2 ? 176.3696 : 80,
+      }),
+    )
 
-    expect(fatigueOf(mixed, NOW, { unit: 'kg' })[loadedSlug])
-      .toBeCloseTo(fatigueOf(kg, NOW, { unit: 'kg' })[loadedSlug], 6)
+    expect(fatigueOf(mixed, NOW, { unit: 'kg' })[loadedSlug]).toBeCloseTo(
+      fatigueOf(kg, NOW, { unit: 'kg' })[loadedSlug],
+      6,
+    )
   })
 
   it('treats an unstamped legacy history as one hard set', () => {
     const kg = stampedWorkout({ id: loaded.id, start: NOW, unit: 'kg', weight: 80 })
-    const legacyLb = { ...kg, unit: undefined, entries: [{ ...kg.entries[0], sets: [{ done: true, w: 176.3696, r: 8 }] }] }
+    const legacyLb = {
+      ...kg,
+      unit: undefined,
+      entries: [{ ...kg.entries[0], sets: [{ done: true, w: 176.3696, r: 8 }] }],
+    }
 
-    expect(fatigueOf([legacyLb], NOW, { unit: 'lb' })[loadedSlug])
-      .toBeCloseTo(fatigueOf([kg], NOW, { unit: 'kg' })[loadedSlug], 6)
+    expect(fatigueOf([legacyLb], NOW, { unit: 'lb' })[loadedSlug]).toBeCloseTo(
+      fatigueOf([kg], NOW, { unit: 'kg' })[loadedSlug],
+      6,
+    )
   })
 
   it('scores heavier and lighter bodyweight sessions by their relative intensity', () => {
     // Both sessions are single-set histories, so each set is its entry's best and
     // scores full: relative intensity is session-local by design (body mass cancels).
     const workout = stampedWorkout({
-      id: loaded.id, start: NOW, unit: 'kg', weight: 0,
-      target: { bodyweight: true }, bw: 80,
+      id: loaded.id,
+      start: NOW,
+      unit: 'kg',
+      weight: 0,
+      target: { bodyweight: true },
+      bw: 80,
     })
 
     expect(fatigueOf([workout], NOW, { unit: 'kg' })[loadedSlug]).toBeGreaterThan(0)
@@ -697,8 +769,10 @@ describe('loads are relative, units are irrelevant', () => {
     const loadedSet = { done: true, w: 10, r: 8 }
     const added = { ...unloaded, entries: [{ ...unloaded.entries[0], sets: [loadedSet] }] }
 
-    expect(fatigueOf([added], NOW, { unit: 'kg' })[bodyweightSlug])
-      .toBeCloseTo(fatigueOf([unloaded], NOW, { unit: 'kg' })[bodyweightSlug], 10)
+    expect(fatigueOf([added], NOW, { unit: 'kg' })[bodyweightSlug]).toBeCloseTo(
+      fatigueOf([unloaded], NOW, { unit: 'kg' })[bodyweightSlug],
+      10,
+    )
   })
 
   // Relative intensity needs the load the body actually moved: for bodyweight work that is body
@@ -706,8 +780,19 @@ describe('loads are relative, units are irrelevant', () => {
   it('estimates a weighted bodyweight back-off against the body-mass-inclusive anchor', () => {
     const weight = musclesOf(bodyweight)[bodyweightSlug]
     const workout = {
-      d: new Date(NOW).toISOString(), start: NOW, unit: 'kg', bw: 80,
-      entries: [{ id: bodyweight.id, sets: [{ done: true, w: 20, r: 8 }, { done: true, w: 10, r: 8 }] }],
+      d: new Date(NOW).toISOString(),
+      start: NOW,
+      unit: 'kg',
+      bw: 80,
+      entries: [
+        {
+          id: bodyweight.id,
+          sets: [
+            { done: true, w: 20, r: 8 },
+            { done: true, w: 10, r: 8 },
+          ],
+        },
+      ],
     }
     // 100 kg x 8 anchors the session; the 90 kg back-off is RIR ~4.2, not RIR 10 against a
     // "20 kg max" that would only see the plates.
@@ -715,24 +800,35 @@ describe('loads are relative, units are irrelevant', () => {
     const backOffRir = 30 * (anchor / 90 - 1) - 8
     expect(backOffRir).toBeGreaterThan(4)
     expect(backOffRir).toBeLessThan(5)
-    expect(fatigueOf([workout], NOW, { unit: 'kg' })[bodyweightSlug])
-      .toBeCloseTo(expectedSets(1 + rirWeightFor(backOffRir), weight, bodyweightSlug), 10)
+    expect(fatigueOf([workout], NOW, { unit: 'kg' })[bodyweightSlug]).toBeCloseTo(
+      expectedSets(1 + rirWeightFor(backOffRir), weight, bodyweightSlug),
+      10,
+    )
     expect(rirWeightFor(backOffRir)).toBeGreaterThan(FATIGUE_RIR_FLOOR_WEIGHT)
   })
 
   it('anchors bodyweight work on the stamped, then profile, then reference body mass', () => {
     const at = (bw) => ({
-      d: new Date(NOW).toISOString(), start: NOW, unit: 'kg', bw,
+      d: new Date(NOW).toISOString(),
+      start: NOW,
+      unit: 'kg',
+      bw,
       entries: [{ id: bodyweight.id, sets: [{ done: true, w: 0, r: 10 }] }],
     })
     const stamped = at(90)
     const unstamped = at(undefined)
-    expect(anchorsByWorkout([stamped], { bodyweightKg: 70 }).get(stamped).get(bodyweight.id))
-      .toBeCloseTo(estimate1RM(90, 10), 6)
-    expect(anchorsByWorkout([unstamped], { bodyweightKg: 70 }).get(unstamped).get(bodyweight.id))
-      .toBeCloseTo(estimate1RM(70, 10), 6)
-    expect(anchorsByWorkout([unstamped]).get(unstamped).get(bodyweight.id))
-      .toBeCloseTo(estimate1RM(BODYWEIGHT_REF_LOAD, 10), 6)
+    expect(anchorsByWorkout([stamped], { bodyweightKg: 70 }).get(stamped).get(bodyweight.id)).toBeCloseTo(
+      estimate1RM(90, 10),
+      6,
+    )
+    expect(anchorsByWorkout([unstamped], { bodyweightKg: 70 }).get(unstamped).get(bodyweight.id)).toBeCloseTo(
+      estimate1RM(70, 10),
+      6,
+    )
+    expect(anchorsByWorkout([unstamped]).get(unstamped).get(bodyweight.id)).toBeCloseTo(
+      estimate1RM(BODYWEIGHT_REF_LOAD, 10),
+      6,
+    )
     // A pound-stamped bodyweight is canonicalised like any other load.
     const lb = { ...at(176.3696), unit: 'lb' }
     expect(anchorsByWorkout([lb]).get(lb).get(bodyweight.id)).toBeCloseTo(estimate1RM(80, 10), 1)
@@ -781,7 +877,9 @@ describe('loads are relative, units are irrelevant', () => {
 
 describe('anchorsByWorkout and resolveSetRir', () => {
   const at = (id, start, sets) => ({
-    d: new Date(start).toISOString(), start, entries: [{ id, sets }],
+    d: new Date(start).toISOString(),
+    start,
+    entries: [{ id, sets }],
   })
 
   it('anchors each workout at the 90-day rolling best, never from the future', () => {
@@ -804,12 +902,17 @@ describe('anchorsByWorkout and resolveSetRir', () => {
     expect(anchorsByWorkout([rated]).get(rated).get(SINGLE.id)).toBeCloseTo(80 * (1 + 10 / 30), 1)
     expect(anchorsByWorkout([plain]).get(plain).get(SINGLE.id)).toBeCloseTo(80 * (1 + 8 / 30), 1)
     // A set taken to failure adds nothing - it anchors exactly like an unrated set.
-    expect(anchorsByWorkout([failed]).get(failed).get(SINGLE.id))
-      .toBeCloseTo(anchorsByWorkout([plain]).get(plain).get(SINGLE.id), 5)
+    expect(anchorsByWorkout([failed]).get(failed).get(SINGLE.id)).toBeCloseTo(
+      anchorsByWorkout([plain]).get(plain).get(SINGLE.id),
+      5,
+    )
   })
 
   it('reads an unrated twin of a rated set back at the same RIR', () => {
-    const w = at(SINGLE.id, NOW, [{ done: true, w: 80, r: 8, rir: 2 }, { done: true, w: 80, r: 8 }])
+    const w = at(SINGLE.id, NOW, [
+      { done: true, w: 80, r: 8, rir: 2 },
+      { done: true, w: 80, r: 8 },
+    ])
     const anchors = anchorsByWorkout([w])
     const twin = resolveSetRir({ done: true, w: 80, r: 8 }, null, { id: SINGLE.id }, w, anchors.get(w), {})
     expect(twin.source).toBe('estimated')
@@ -823,10 +926,15 @@ describe('anchorsByWorkout and resolveSetRir', () => {
   })
 
   it('falls back to the shared rating for unrated sides of a side set', () => {
-    const w = at(SINGLE.id, NOW, [{
-      w: 20, r: 16, done: true, rir: 2,
-      sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: true } },
-    }])
+    const w = at(SINGLE.id, NOW, [
+      {
+        w: 20,
+        r: 16,
+        done: true,
+        rir: 2,
+        sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: true } },
+      },
+    ])
     expect(anchorsByWorkout([w]).get(w).get(SINGLE.id)).toBeCloseTo(20 * (1 + 10 / 30), 1)
   })
 
@@ -834,10 +942,11 @@ describe('anchorsByWorkout and resolveSetRir', () => {
     const anchors = new Map([['e1', 110]])
     const entry = { id: 'e1' }
     const workout = {}
-    expect(resolveSetRir({ done: true, w: 40, r: 8, rir: 7 }, null, entry, workout, anchors, {}))
-      .toEqual({ rir: 7, source: 'logged' })
+    expect(resolveSetRir({ done: true, w: 40, r: 8, rir: 7 }, null, entry, workout, anchors, {})).toEqual({
+      rir: 7,
+      source: 'logged',
+    })
     expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, entry, workout, anchors, {}).source).toBe('estimated')
-    expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, { id: 'unknown' }, workout, anchors, {}))
-      .toBeNull()
+    expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, { id: 'unknown' }, workout, anchors, {})).toBeNull()
   })
 })

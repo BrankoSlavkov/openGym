@@ -8,7 +8,7 @@ import { explainWeek, excuseLabel, excuseLine } from './streak-explain.ts'
 import { streakWeeks } from './streak-explain.ts'
 import { streakWeeks as serverStreak } from '../../../api/trainers/projections.ts'
 
-const mondays = list => list.map(d => ({ d }))
+const mondays = (list) => list.map((d) => ({ d }))
 // Weekly workouts on Mondays of Sep/Oct 2026, with the weeks of 5 and 12 Oct missed.
 const base = () => ({
   weekStart: 1,
@@ -22,7 +22,10 @@ describe('sick and travel weeks', () => {
   })
 
   it('a sick note on any day of the missed weeks carries the streak and spends nothing', () => {
-    const S = { ...base(), dayNotes: { '2026-10-07': { tag: 'sick', _ts: 1 }, '2026-10-15': { tag: 'travel', text: 'Lisbon', _ts: 2 } } }
+    const S = {
+      ...base(),
+      dayNotes: { '2026-10-07': { tag: 'sick', _ts: 1 }, '2026-10-15': { tag: 'travel', text: 'Lisbon', _ts: 2 } },
+    }
     const info = streakInfo(S, '2026-10-28')
     expect(info.current).toBe(6)
     expect(info.excused).toEqual(['2026-10-05', '2026-10-12'])
@@ -37,7 +40,11 @@ describe('sick and travel weeks', () => {
   })
 
   it('keeps the freezes in the bank when a note covers the week', () => {
-    const S = { ...base(), streakRule: { rule: 'generous', since: null, history: [] }, dayNotes: { '2026-10-06': { tag: 'injured', _ts: 1 } } }
+    const S = {
+      ...base(),
+      streakRule: { rule: 'generous', since: null, history: [] },
+      dayNotes: { '2026-10-06': { tag: 'injured', _ts: 1 } },
+    }
     S.workouts = mondays(['2026-09-07', '2026-09-14', '2026-09-21', '2026-09-28', '2026-10-12', '2026-10-19'])
     const info = streakInfo(S, '2026-10-21')
     expect(info.current).toBe(6)

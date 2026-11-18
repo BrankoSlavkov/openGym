@@ -8,14 +8,37 @@ import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
 import { workoutVolume, sessionVolume, lifetimeVolume } from './history.ts'
 import { exerciseHistory } from './exercise-history.ts'
 
-const PULLUP = '0652', DIP = '0251', PUSHUP = '0662', KNEE_PUSHUP = '1182', INCLINE = '0493', DECLINE = '0279'
-const ASSISTED_PULLUP = '0017', WEIGHTED_PULLUP = '0841', BENCH_DIP = '0129', BAND_PULLUP = '0970', BENCH = '0025'
+const PULLUP = '0652',
+  DIP = '0251',
+  PUSHUP = '0662',
+  KNEE_PUSHUP = '1182',
+  INCLINE = '0493',
+  DECLINE = '0279'
+const ASSISTED_PULLUP = '0017',
+  WEIGHTED_PULLUP = '0841',
+  BENCH_DIP = '0129',
+  BAND_PULLUP = '0970',
+  BENCH = '0025'
 const done = (w, r) => ({ w, r, done: true })
 const session = (d, entries, extra = {}) => ({
-  id: d, d, name: 'Pull', start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries, vol: 0, prs: [], ...extra,
+  id: d,
+  d,
+  name: 'Pull',
+  start: Date.parse(d + 'T10:00:00'),
+  end: Date.parse(d + 'T11:00:00'),
+  entries,
+  vol: 0,
+  prs: [],
+  ...extra,
 })
-const profile = (on, workouts, bodyweight = [{ d: '2026-10-01', w: 80 }]) =>
-  ({ unit: 'kg', volumeBodyweight: on, workouts, bodyweight, routines: [], exWeights: {} })
+const profile = (on, workouts, bodyweight = [{ d: '2026-10-01', w: 80 }]) => ({
+  unit: 'kg',
+  volumeBodyweight: on,
+  workouts,
+  bodyweight,
+  routines: [],
+  exWeights: {},
+})
 
 describe('bodyLoadOf: the share of body weight a rep moves', () => {
   it('hanging and dipping carry all of it, push-ups what Ebben et al. measured', () => {
@@ -41,7 +64,13 @@ describe('bodyLoadOf: the share of body weight a rep moves', () => {
 })
 
 describe('bodyweightFor: the weigh-in a session was done at', () => {
-  const S = { bodyweight: [{ d: '2026-10-10', w: 82 }, { d: '2026-10-01', w: 80 }, { d: '2026-10-20', w: 84 }] }
+  const S = {
+    bodyweight: [
+      { d: '2026-10-10', w: 82 },
+      { d: '2026-10-01', w: 80 },
+      { d: '2026-10-20', w: 84 },
+    ],
+  }
   it('takes the check-in of the session first', () => {
     expect(bodyweightFor(session('2026-10-02', [], { bw: 79 }), S)).toBe(79)
   })
@@ -59,7 +88,9 @@ describe('bodyweightFor: the weigh-in a session was done at', () => {
 })
 
 describe('volume with the switch', () => {
-  const pullups = session('2026-10-01', [{ id: PULLUP, target: { sets: 2, reps: 8 }, sets: [done(0, 8), done(10, 5), { w: 0, r: 8, done: false }] }])
+  const pullups = session('2026-10-01', [
+    { id: PULLUP, target: { sets: 2, reps: 8 }, sets: [done(0, 8), done(10, 5), { w: 0, r: 8, done: false }] },
+  ])
 
   it('is off unless chosen, and off changes nothing', () => {
     expect(countsBodyweight({})).toBe(false)
@@ -80,19 +111,37 @@ describe('volume with the switch', () => {
   })
 
   it('an assistance machine counts body weight less its help, never below 0', () => {
-    const w = session('2026-10-01', [{ id: ASSISTED_PULLUP, target: { sets: 2, reps: 8 }, sets: [done(30, 8), done(100, 5)] }])
+    const w = session('2026-10-01', [
+      { id: ASSISTED_PULLUP, target: { sets: 2, reps: 8 }, sets: [done(30, 8), done(100, 5)] },
+    ])
     expect(sessionVolume(w, profile(false, [w]))).toBe(740)
     expect(sessionVolume(w, profile(true, [w]))).toBe(8 * 50)
   })
 
   it('warm-ups still follow their own switch, and a hold gets nothing', () => {
-    const w = session('2026-10-01', [{ id: DIP, target: { sets: 1, reps: 5 }, sets: [{ ...done(0, 5), phase: 'warmup', warmup: true }, done(0, 5), { w: 0, r: 0, sec: 30, mode: 'time', done: true }] }])
+    const w = session('2026-10-01', [
+      {
+        id: DIP,
+        target: { sets: 1, reps: 5 },
+        sets: [
+          { ...done(0, 5), phase: 'warmup', warmup: true },
+          done(0, 5),
+          { w: 0, r: 0, sec: 30, mode: 'time', done: true },
+        ],
+      },
+    ])
     expect(sessionVolume(w, profile(true, [w]))).toBe(400)
     expect(sessionVolume(w, { ...profile(true, [w]), volumeWarmups: true })).toBe(800)
   })
 
   it('a drop on a weighted set drops to the body weight plus what is left', () => {
-    const w = session('2026-10-01', [{ id: WEIGHTED_PULLUP, target: { sets: 1, reps: 5 }, sets: [{ ...done(20, 5), type: 'dropset', drops: [{ w: 0, r: 4 }] }] }])
+    const w = session('2026-10-01', [
+      {
+        id: WEIGHTED_PULLUP,
+        target: { sets: 1, reps: 5 },
+        sets: [{ ...done(20, 5), type: 'dropset', drops: [{ w: 0, r: 4 }] }],
+      },
+    ])
     expect(sessionVolume(w, profile(true, [w]))).toBe(5 * 100 + 4 * 80)
   })
 

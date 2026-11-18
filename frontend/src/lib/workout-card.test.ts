@@ -1,6 +1,16 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { workoutCardModel, layoutWorkoutCard, wrapText, parseColor, mixColor, mapColors, viewAspect, MAX_RECORDS, CARD_WIDTH } from './workout-card.ts'
+import {
+  workoutCardModel,
+  layoutWorkoutCard,
+  wrapText,
+  parseColor,
+  mixColor,
+  mapColors,
+  viewAspect,
+  MAX_RECORDS,
+  CARD_WIDTH,
+} from './workout-card.ts'
 import { cardPalette, FORMATS } from './card-draw.ts'
 import { fmtDate } from './format.ts'
 
@@ -10,25 +20,36 @@ const measure = (text, weight, size) => String(text).length * size * 0.5
 
 describe('workoutCardModel', () => {
   const names = { bench: 'barbell bench press', curl: 'dumbbell curl', lunge: 'dumbbell lunge' }
-  const nameOf = e => names[e.id] || e.id
+  const nameOf = (e) => names[e.id] || e.id
   const w = {
-    id: 'w1', d: '2026-09-03', start: 0, end: 58 * 60000, name: 'Push', vol: 1790,
+    id: 'w1',
+    d: '2026-09-03',
+    start: 0,
+    end: 58 * 60000,
+    name: 'Push',
+    vol: 1790,
     prs: ['curl', 'bench', 'curl'],
     entries: [
-      { id: 'bench', target: { mode: 'reps' }, sets: [
-        { w: 40, r: 8, done: true, phase: 'warmup' },
-        { w: 60, r: 8, done: true },
-        { w: 60, r: 6, done: true },
-        { w: 60, r: 8, done: false },
-      ] },
+      {
+        id: 'bench',
+        target: { mode: 'reps' },
+        sets: [
+          { w: 40, r: 8, done: true, phase: 'warmup' },
+          { w: 60, r: 8, done: true },
+          { w: 60, r: 6, done: true },
+          { w: 60, r: 8, done: false },
+        ],
+      },
       { id: 'curl', target: { mode: 'reps' }, sets: [{ w: 12, r: 10, done: true }] },
-      { id: 'lunge', target: { mode: 'reps', side: true }, sets: [
-        { w: 10, r: 16, done: true, sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 8, done: true } } },
-      ] },
+      {
+        id: 'lunge',
+        target: { mode: 'reps', side: true },
+        sets: [{ w: 10, r: 16, done: true, sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 8, done: true } } }],
+      },
     ],
   }
 
-  const stat = m => m.stats.map(s => s.label + ' ' + s.value)
+  const stat = (m) => m.stats.map((s) => s.label + ' ' + s.value)
 
   it('says the name, the dated day, duration, work sets and volume', () => {
     const m = workoutCardModel(w, { unit: 'kg', nameOf })
@@ -51,10 +72,21 @@ describe('workoutCardModel', () => {
     expect(m.records).toEqual([])
   })
 
-  it('carries the session\'s muscle map, shaded against its own hardest-worked muscle', () => {
-    const bench = { ...w, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [
-      { w: 40, r: 8, done: true, phase: 'warmup' }, { w: 60, r: 8, done: true }, { w: 60, r: 8, done: false },
-    ] }] }
+  it("carries the session's muscle map, shaded against its own hardest-worked muscle", () => {
+    const bench = {
+      ...w,
+      entries: [
+        {
+          id: '0025',
+          target: { mode: 'reps' },
+          sets: [
+            { w: 40, r: 8, done: true, phase: 'warmup' },
+            { w: 60, r: 8, done: true },
+            { w: 60, r: 8, done: false },
+          ],
+        },
+      ],
+    }
     const { levels } = workoutCardModel(bench, { unit: 'kg', nameOf })
     expect(levels.chest).toBe(4)
     expect(levels.triceps).toBeGreaterThan(0)
@@ -74,7 +106,7 @@ describe('workoutCardModel', () => {
 
 describe('wrapText', () => {
   const width = 100
-  const m = s => s.length * 10
+  const m = (s) => s.length * 10
 
   it('keeps a line that fits as it is', () => {
     expect(wrapText('Leg day', width, m, 2)).toEqual(['Leg day'])
@@ -97,16 +129,22 @@ describe('wrapText', () => {
 
 describe('layoutWorkoutCard', () => {
   const model = {
-    title: 'Push', date: 'Thu, 3 Sep 2026',
-    stats: [{ label: 'Duration', value: '58 min' }, { label: 'Volume', value: '1,790 kg' }, { label: 'Sets', value: '5' }, { label: 'PRs', value: '1', icon: 'trophy' }],
+    title: 'Push',
+    date: 'Thu, 3 Sep 2026',
+    stats: [
+      { label: 'Duration', value: '58 min' },
+      { label: 'Volume', value: '1,790 kg' },
+      { label: 'Sets', value: '5' },
+      { label: 'PRs', value: '1', icon: 'trophy' },
+    ],
     records: ['Barbell Bench Press'],
     streak: 6,
     levels: { chest: 4 },
   }
-  const texts = layout => layout.items.filter(i => i.kind === 'text').map(i => i.text)
-  const kinds = (layout, kind) => layout.items.filter(i => i.kind === kind)
+  const texts = (layout) => layout.items.filter((i) => i.kind === 'text').map((i) => i.text)
+  const kinds = (layout, kind) => layout.items.filter((i) => i.kind === kind)
   const map = { aspect: 1280 / 727 }
-  const inside = layout => {
+  const inside = (layout) => {
     for (const item of layout.items) {
       if (item.kind === 'text' && item.anchor !== 'left') {
         const w = measure(item.text, item.weight, item.size)
@@ -123,17 +161,34 @@ describe('layoutWorkoutCard', () => {
 
   it('makes a 9:16 story by default and a 1:1 square when asked', () => {
     expect(layoutWorkoutCard(model, { measure })).toMatchObject({ ...FORMATS.story, format: 'story' })
-    expect(layoutWorkoutCard(model, { measure, format: 'square' })).toMatchObject({ ...FORMATS.square, format: 'square' })
+    expect(layoutWorkoutCard(model, { measure, format: 'square' })).toMatchObject({
+      ...FORMATS.square,
+      format: 'square',
+    })
     expect(CARD_WIDTH).toBe(FORMATS.story.width)
   })
 
   it('stacks the title, date, stat tiles, records, the streak and the logo, top to bottom', () => {
     const layout = layoutWorkoutCard(model, { measure })
-    expect(texts(layout)).toEqual(['Push', 'Thu, 3 Sep 2026', 'Duration', '58 min', 'Volume', '1,790 kg', 'Sets', '5', 'PRs', '1', 'New personal records', 'Barbell Bench Press', '6 week streak'])
+    expect(texts(layout)).toEqual([
+      'Push',
+      'Thu, 3 Sep 2026',
+      'Duration',
+      '58 min',
+      'Volume',
+      '1,790 kg',
+      'Sets',
+      '5',
+      'PRs',
+      '1',
+      'New personal records',
+      'Barbell Bench Press',
+      '6 week streak',
+    ])
     expect(kinds(layout, 'tile')).toHaveLength(4)
     expect(kinds(layout, 'trophy')).toHaveLength(1)
     // Beside the PRs number, a drawn trophy, not the system's 🏆.
-    const prs = layout.items.find(i => i.kind === 'text' && i.text === '1')
+    const prs = layout.items.find((i) => i.kind === 'text' && i.text === '1')
     const [cup] = kinds(layout, 'statIcon')
     expect(cup.icon).toBe('trophy')
     expect(cup.x).toBeLessThan(prs.x)
@@ -141,7 +196,7 @@ describe('layoutWorkoutCard', () => {
     expect(kinds(layout, 'flame')).toHaveLength(1)
     const [brand] = kinds(layout, 'brand')
     const flame = kinds(layout, 'flame')[0]
-    const records = layout.items.find(i => i.text === 'New personal records')
+    const records = layout.items.find((i) => i.text === 'New personal records')
     expect(records.y).toBeLessThan(flame.y)
     expect(flame.y + flame.size).toBeLessThan(brand.y)
     inside(layout)
@@ -149,28 +204,39 @@ describe('layoutWorkoutCard', () => {
 
   it('lays the tiles out two by two on a story and in one row on a square, equal and inside the card', () => {
     const story = kinds(layoutWorkoutCard(model, { measure }), 'tile')
-    expect(new Set(story.map(t => t.w)).size).toBe(1)
-    expect(new Set(story.map(t => t.y)).size).toBe(2)
+    expect(new Set(story.map((t) => t.w)).size).toBe(1)
+    expect(new Set(story.map((t) => t.y)).size).toBe(2)
     const square = kinds(layoutWorkoutCard(model, { measure, format: 'square' }), 'tile')
-    expect(new Set(square.map(t => t.y)).size).toBe(1)
+    expect(new Set(square.map((t) => t.y)).size).toBe(1)
     for (let i = 1; i < square.length; i++) expect(square[i].x).toBeGreaterThan(square[i - 1].x + square[i - 1].w)
     expect(square[3].x + square[3].w).toBeLessThanOrEqual(FORMATS.square.width)
   })
 
   it('shrinks a number too wide for its tile instead of running into the next one', () => {
-    const big = { ...model, stats: [model.stats[0], { label: 'Volume', value: '123,456,789.5 kg' }, ...model.stats.slice(2)] }
+    const big = {
+      ...model,
+      stats: [model.stats[0], { label: 'Volume', value: '123,456,789.5 kg' }, ...model.stats.slice(2)],
+    }
     for (const format of ['story', 'square']) {
       const layout = layoutWorkoutCard(big, { measure, format })
       const tile = kinds(layout, 'tile')[1]
-      const value = layout.items.find(i => String(i.text).startsWith('123,'))
+      const value = layout.items.find((i) => String(i.text).startsWith('123,'))
       expect(value.size).toBeLessThan(64)
       expect(value.x + measure(value.text, value.weight, value.size)).toBeLessThanOrEqual(tile.x + tile.w)
     }
   })
 
   it('keeps everything inside the picture, whatever the names, in both formats and both directions', () => {
-    const long = { ...model, title: 'A very long routine name that will never fit on one line of the card at all', records: Array.from({ length: 9 }, (_, i) => 'an exercise with a name far too long to fit on one line of the card ' + i) }
-    for (const format of ['story', 'square']) for (const rtl of [false, true]) inside(layoutWorkoutCard(long, { measure, map, format, rtl }))
+    const long = {
+      ...model,
+      title: 'A very long routine name that will never fit on one line of the card at all',
+      records: Array.from(
+        { length: 9 },
+        (_, i) => 'an exercise with a name far too long to fit on one line of the card ' + i,
+      ),
+    }
+    for (const format of ['story', 'square'])
+      for (const rtl of [false, true]) inside(layoutWorkoutCard(long, { measure, map, format, rtl }))
   })
 
   it('adds the front and back of the body, centred, with a less-to-more legend, when there is room', () => {
@@ -181,11 +247,11 @@ describe('layoutWorkoutCard', () => {
     expect([front.view, back.view]).toEqual(['front', 'back'])
     expect(front.h / front.w).toBeCloseTo(map.aspect)
     expect(front.x - 0).toBeCloseTo(CARD_WIDTH - (back.x + back.w))
-    expect(kinds(layout, 'swatch').map(s => s.level)).toEqual([0, 1, 2, 3, 4])
+    expect(kinds(layout, 'swatch').map((s) => s.level)).toEqual([0, 1, 2, 3, 4])
     expect(texts(layout)).toEqual(expect.arrayContaining(['Less', 'More']))
     // The map sits between the tiles and the records.
-    const tilesEnd = Math.max(...kinds(layout, 'tile').map(t => t.y + t.h))
-    const records = layout.items.find(i => i.text === 'New personal records')
+    const tilesEnd = Math.max(...kinds(layout, 'tile').map((t) => t.y + t.h))
+    const records = layout.items.find((i) => i.text === 'New personal records')
     expect(front.y).toBeGreaterThan(tilesEnd)
     expect(records.y).toBeGreaterThan(front.y + front.h)
     // A square has a smaller one, still inside.
@@ -214,20 +280,20 @@ describe('layoutWorkoutCard', () => {
   it('leaves the records and the streak out when there are none', () => {
     const layout = layoutWorkoutCard({ ...model, records: [], streak: 0 }, { measure })
     expect(texts(layout)).not.toContain('New personal records')
-    expect(layout.items.some(i => i.kind === 'trophy' || i.kind === 'flame')).toBe(false)
+    expect(layout.items.some((i) => i.kind === 'trophy' || i.kind === 'flame')).toBe(false)
   })
 
   it('mirrors for a right-to-left language: lines start at the right edge, tiles run right to left', () => {
     const ltr = layoutWorkoutCard(model, { measure, map })
     const rtl = layoutWorkoutCard(model, { measure, map, rtl: true })
     expect(rtl.rtl).toBe(true)
-    const title = l => l.items.find(i => i.text === 'Push')
+    const title = (l) => l.items.find((i) => i.text === 'Push')
     expect(title(rtl).x).toBe(rtl.width - title(ltr).x)
     expect(kinds(rtl, 'trophy')[0].x).toBeGreaterThan(rtl.width / 2)
     expect(kinds(rtl, 'flame')[0].x).toBeGreaterThan(rtl.width / 2)
-    const first = l => kinds(l, 'tile')[0]
+    const first = (l) => kinds(l, 'tile')[0]
     expect(first(rtl).x + first(rtl).w).toBeCloseTo(rtl.width - first(ltr).x)
-    expect(kinds(rtl, 'swatch').map(s => s.level)).toEqual([4, 3, 2, 1, 0])
+    expect(kinds(rtl, 'swatch').map((s) => s.level)).toEqual([4, 3, 2, 1, 0])
     // The logo is a logo: it does not mirror.
     expect(kinds(rtl, 'brand')[0].x).toBe(kinds(ltr, 'brand')[0].x)
   })
@@ -237,7 +303,13 @@ describe('cardPalette', () => {
   it('is the app’s dark or light look with the accent, darker accent text on light paper', () => {
     const dark = cardPalette('dark', '#30d158')
     const light = cardPalette('light', '#30d158')
-    expect(dark).toMatchObject({ bg: '#000000', surface: '#1c1c1e', label: '#ffffff', acc: '#30d158', accText: '#30d158' })
+    expect(dark).toMatchObject({
+      bg: '#000000',
+      surface: '#1c1c1e',
+      label: '#ffffff',
+      acc: '#30d158',
+      accText: '#30d158',
+    })
     expect(light).toMatchObject({ bg: '#f2f2f7', surface: '#ffffff', label: '#000000', acc: '#30d158' })
     expect(light.accText).not.toBe('#30d158')
     expect(parseColor(light.accText)[1]).toBeLessThan(parseColor('#30d158')[1])
@@ -246,8 +318,17 @@ describe('cardPalette', () => {
   })
   it('accent text on light paper reads at 4.5:1, also for the brand’s light green', () => {
     const ratio = (a, b) => {
-      const L = c => { const [r, g, bl] = parseColor(c).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl }
-      const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05)
+      const L = (c) => {
+        const [r, g, bl] = parseColor(c)
+          .slice(0, 3)
+          .map((v) => {
+            v /= 255
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+          })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+      }
+      const [x, y] = [L(a), L(b)].sort((p, q) => q - p)
+      return (x + 0.05) / (y + 0.05)
     }
     for (const acc of ['#a3e635', '#84cc16', '#30d158', '#ffd60a', '#0a84ff']) {
       const { accText } = cardPalette('light', acc)
@@ -277,7 +358,7 @@ describe('card colours', () => {
     expect(sil).toBe('rgb(46, 46, 46)')
     expect(levels[0]).toBe('rgb(28, 28, 28)')
     expect(levels[4]).toBe('#ff0000')
-    const reds = levels.slice(0, 4).map(c => parseColor(c)[0])
+    const reds = levels.slice(0, 4).map((c) => parseColor(c)[0])
     expect([...reds].sort((a, b) => a - b)).toEqual(reds)
   })
 
@@ -287,7 +368,7 @@ describe('card colours', () => {
     expect(levels[0]).toBe('rgb(241, 241, 241)')
   })
 
-  it('reads a body view\'s height over its width from its viewBox', () => {
+  it("reads a body view's height over its width from its viewBox", () => {
     expect(viewAspect({ vb: '0 95 727 1280' })).toBeCloseTo(1280 / 727)
     expect(viewAspect({})).toBeGreaterThan(1)
   })

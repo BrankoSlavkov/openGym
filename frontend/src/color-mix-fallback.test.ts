@@ -7,6 +7,7 @@
 // and property inside an `@supports not (color: color-mix(...))` block. The check runs on the
 // sources and on what lightningcss (Vite's CSS minifier, same targets) makes of them, since a
 // fallback the minifier drops is no fallback.
+import appCss from 'virtual:opengym-selector-css'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -16,8 +17,9 @@ const SRC = resolve(process.cwd(), 'src')
 const cssFiles = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) { if (name !== 'locales' && name !== 'node_modules') cssFiles(p, out) }
-    else if (name.endsWith('.css')) out.push(p)
+    if (statSync(p).isDirectory()) {
+      if (name !== 'locales' && name !== 'node_modules') cssFiles(p, out)
+    } else if (name.endsWith('.css')) out.push(p)
   }
   return out
 }
@@ -30,15 +32,25 @@ function rulesOf(css) {
   const stack = []
   let buf = ''
   for (const ch of text) {
-    if (ch === '{') { stack.push(buf.trim()); buf = '' }
-    else if (ch === '}') {
+    if (ch === '{') {
+      stack.push(buf.trim())
+      buf = ''
+    } else if (ch === '}') {
       const sel = stack.pop()
       if (buf.trim() && sel != null) {
-        const decls = buf.split(';').map(d => d.trim()).filter(Boolean).map(d => {
-          const i = d.indexOf(':')
-          return [d.slice(0, i).trim(), d.slice(i + 1).trim()]
+        const decls = buf
+          .split(';')
+          .map((d) => d.trim())
+          .filter(Boolean)
+          .map((d) => {
+            const i = d.indexOf(':')
+            return [d.slice(0, i).trim(), d.slice(i + 1).trim()]
+          })
+        rules.push({
+          sel,
+          decls,
+          fallbackBlock: stack.some((s) => /^@supports\s+not\s*\(\s*color\s*:\s*color-mix\(/.test(s)),
         })
-        rules.push({ sel, decls, fallbackBlock: stack.some(s => /^@supports\s+not\s*\(\s*color\s*:\s*color-mix\(/.test(s)) })
       }
       buf = ''
     } else buf += ch
@@ -47,14 +59,18 @@ function rulesOf(css) {
 }
 
 const DEDUPED = new Set(['color', 'fill', 'stroke', '-webkit-text-fill-color'])
-const norm = s => s.replace(/\s+/g, ' ').trim()
-const selectorsOf = sel => {
+const norm = (s) => s.replace(/\s+/g, ' ').trim()
+const selectorsOf = (sel) => {
   const out = []
-  let depth = 0, cur = ''
+  let depth = 0,
+    cur = ''
   for (const ch of sel) {
     if (ch === '(') depth++
     if (ch === ')') depth--
-    if (ch === ',' && depth === 0) { out.push(norm(cur)); cur = '' } else cur += ch
+    if (ch === ',' && depth === 0) {
+      out.push(norm(cur))
+      cur = ''
+    } else cur += ch
   }
   out.push(norm(cur))
   return out
@@ -63,8 +79,15 @@ const selectorsOf = sel => {
 export function missingFallbacks(css) {
   const rules = rulesOf(css)
   // Per selector of a list: the minifier merges rules with the same body into one list.
-  const blockHas = (sel, prop) => selectorsOf(sel).every(one => rules.some(r => r.fallbackBlock
-    && selectorsOf(r.sel).includes(one) && r.decls.some(([p, v]) => p === prop && !v.includes('color-mix('))))
+  const blockHas = (sel, prop) =>
+    selectorsOf(sel).every((one) =>
+      rules.some(
+        (r) =>
+          r.fallbackBlock &&
+          selectorsOf(r.sel).includes(one) &&
+          r.decls.some(([p, v]) => p === prop && !v.includes('color-mix(')),
+      ),
+    )
   const missing = []
   for (const r of rules) {
     if (r.fallbackBlock) continue
@@ -84,12 +107,14 @@ const TARGETS = { safari: v(15), chrome: v(100), firefox: v(100), edge: v(100) }
 describe('color-mix() has a fallback for Safari before 16.2', () => {
   const files = cssFiles(SRC)
   it('finds the CSS', () => {
-    expect(files.map(f => relative(SRC, f))).toEqual(expect.arrayContaining(['index.css']))
+    expect(files.map((f) => relative(SRC, f))).toEqual(expect.arrayContaining(['index.css']))
   })
   for (const file of files) {
-    const css = readFileSync(file, 'utf8')
+    const css = file === join(SRC, 'index.css') ? appCss : readFileSync(file, 'utf8')
     if (!css.includes('color-mix(')) continue
-    it(`${relative(SRC, file)}: in the source`, () => { expect(missingFallbacks(css)).toEqual([]) })
+    it(`${relative(SRC, file)}: in the source`, () => {
+      expect(missingFallbacks(css)).toEqual([])
+    })
     it(`${relative(SRC, file)}: after the minifier`, () => {
       const min = transform({ filename: file, code: Buffer.from(css), minify: true, targets: TARGETS }).code.toString()
       expect(missingFallbacks(min)).toEqual([])
@@ -101,8 +126,16 @@ describe('color-mix() has a fallback for Safari before 16.2', () => {
     expect(missingFallbacks('.a{background:red;background:color-mix(in srgb,red 10%,blue)}')).toEqual([])
     expect(missingFallbacks('.a{fill:red;fill:color-mix(in srgb,red 10%,blue)}')).toEqual(['.a { fill }'])
     expect(missingFallbacks(':root{--x:color-mix(in srgb,red 10%,blue)}')).toEqual([':root { --x }'])
-    expect(missingFallbacks(':root{--x:color-mix(in srgb,red 10%,blue)}@supports not (color: color-mix(in srgb, red 50%, blue)){:root{--x:red}}')).toEqual([])
-    expect(missingFallbacks('.a{fill:color-mix(in srgb,red 1%,blue)}.b{fill:color-mix(in srgb,red 1%,blue)}@supports not (color: color-mix(in srgb, red 50%, blue)){.a,.b{fill:red}}')).toEqual([])
+    expect(
+      missingFallbacks(
+        ':root{--x:color-mix(in srgb,red 10%,blue)}@supports not (color: color-mix(in srgb, red 50%, blue)){:root{--x:red}}',
+      ),
+    ).toEqual([])
+    expect(
+      missingFallbacks(
+        '.a{fill:color-mix(in srgb,red 1%,blue)}.b{fill:color-mix(in srgb,red 1%,blue)}@supports not (color: color-mix(in srgb, red 50%, blue)){.a,.b{fill:red}}',
+      ),
+    ).toEqual([])
   })
 })
 

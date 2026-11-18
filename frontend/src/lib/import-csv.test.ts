@@ -79,8 +79,16 @@ describe('imported volume', () => {
 const hevyDay = (title, day, name, w, r) =>
   `"${title}","${day} Mar 2025, 18:00","${day} Mar 2025, 19:00","","${name}",,"",0,normal,${w},${r},,,`
 const HEVY_HEAD = HEVY_WARMUPS.split('\n')[0]
-const EXPORT_A = [HEVY_HEAD, hevyDay('Day A', '02', 'Zorb Roller', 49, 8), hevyDay('Day A', '02', 'Bench Press (Barbell)', 80, 5)].join('\n')
-const EXPORT_B = [HEVY_HEAD, hevyDay('Day A', '02', 'Zorb Roller', 49, 8), hevyDay('Day B', '09', 'Zorb Roller', 30, 15)].join('\n')
+const EXPORT_A = [
+  HEVY_HEAD,
+  hevyDay('Day A', '02', 'Zorb Roller', 49, 8),
+  hevyDay('Day A', '02', 'Bench Press (Barbell)', 80, 5),
+].join('\n')
+const EXPORT_B = [
+  HEVY_HEAD,
+  hevyDay('Day A', '02', 'Zorb Roller', 49, 8),
+  hevyDay('Day B', '09', 'Zorb Roller', 30, 15),
+].join('\n')
 
 // Hevy's CSV writes a line break inside a note as the two characters `\n`, and a weight read
 // from another unit kept only a tenth, so 45 lb came in as 20.4 kg (44.97 lb).
@@ -88,14 +96,18 @@ describe('Hevy notes and converted weights', () => {
   const note = (desc, exNote) =>
     `"Legs","03 Mar 2025, 18:00","03 Mar 2025, 19:00","${desc}","Squat (Barbell)",,"${exNote}",0,normal,100,5,,,`
 
-  it('turns Hevy\'s escaped line breaks back into line breaks', () => {
-    const [w] = parseWorkoutCSV([HEVY_HEAD, note('Felt slow.\\nKnee ok', 'Belt on\\r\\nLast set hard')].join('\n'), { unit: 'kg' }).workouts
+  it("turns Hevy's escaped line breaks back into line breaks", () => {
+    const [w] = parseWorkoutCSV([HEVY_HEAD, note('Felt slow.\\nKnee ok', 'Belt on\\r\\nLast set hard')].join('\n'), {
+      unit: 'kg',
+    }).workouts
     expect(w.note).toBe('Felt slow.\nKnee ok')
     expect(w.entries[0].note).toBe('Belt on\nLast set hard')
   })
 
-  it('leaves another app\'s notes as they are', () => {
-    const [w] = parseWorkoutCSV('Date,Exercise,Weight,Reps,Notes\n2025-03-03,Squat,100,5,a\\nb', { unit: 'kg' }).workouts
+  it("leaves another app's notes as they are", () => {
+    const [w] = parseWorkoutCSV('Date,Exercise,Weight,Reps,Notes\n2025-03-03,Squat,100,5,a\\nb', {
+      unit: 'kg',
+    }).workouts
     expect(w.entries[0].note).toBe('a\\nb')
   })
 
@@ -119,7 +131,7 @@ describe('mergeImport and custom exercises', () => {
     expect(mergeImport(S, parseWorkoutCSV(EXPORT_B, { unit: 'kg' }))).toEqual({ added: 1, skipped: 1 })
     expect(S.customEx).toHaveLength(1)
     // The new day points at the existing exercise, so its history is one line, not two.
-    expect(S.workouts.map(w => w.entries[0].id)).toEqual([zorb.id, zorb.id])
+    expect(S.workouts.map((w) => w.entries[0].id)).toEqual([zorb.id, zorb.id])
     expect(S.exWeights[zorb.id]).toEqual({ w: 30, d: '2025-03-09' })
   })
 
@@ -128,7 +140,7 @@ describe('mergeImport and custom exercises', () => {
     S.customEx.push({ id: 'mine', n: 'Zorb  Roller ', bp: 'waist', custom: true })
     mergeImport(S, parseWorkoutCSV(EXPORT_A, { unit: 'kg' }))
     expect(S.customEx).toHaveLength(1)
-    expect(S.workouts[0].entries.map(e => e.id)).toEqual(['mine', '0025'])
+    expect(S.workouts[0].entries.map((e) => e.id)).toEqual(['mine', '0025'])
   })
 })
 
@@ -170,7 +182,20 @@ describe('localized month names', () => {
   // Dutch writes March as "maart" (short "mrt."), which none of the prefixes above reach: every
   // March row of a Dutch export was skipped. The rest of the Dutch year shares its keys with others.
   it('reads all twelve Dutch months, written out and shortened', () => {
-    const long = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
+    const long = [
+      'januari',
+      'februari',
+      'maart',
+      'april',
+      'mei',
+      'juni',
+      'juli',
+      'augustus',
+      'september',
+      'oktober',
+      'november',
+      'december',
+    ]
     const short = ['jan.', 'feb.', 'mrt.', 'apr.', 'mei', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.']
     for (const names of [long, short]) {
       names.forEach((name, i) => {
@@ -200,15 +225,14 @@ describe('localized month names', () => {
   it('imports a French Hevy export whole', () => {
     const csv = [
       'title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
-      ...FR_MONTHS.map(([when], i) =>
-        `Séance,"${when}","${when}",Bench Press,${i + 1},normal,80,5`),
+      ...FR_MONTHS.map(([when], i) => `Séance,"${when}","${when}",Bench Press,${i + 1},normal,80,5`),
     ].join('\n')
     const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
 
     expect(parsed.source).toBe('Hevy')
     expect(parsed.skipped).toBe(0)
     expect(parsed.sets).toBe(12)
-    expect(parsed.workouts).toHaveLength(12)   // one per month, none dropped
+    expect(parsed.workouts).toHaveLength(12) // one per month, none dropped
     expect(parsed.from).toBe('2024-01-20')
     expect(parsed.to).toBe('2024-12-23')
   })
@@ -232,7 +256,7 @@ describe('Strong semicolon export', () => {
     const [push, legs] = parsed.workouts
     expect(push.name).toBe('Push')
     expect((push.end - push.start) / 60000).toBe(62)
-    expect(push.entries[0].sets.map(s => s.w)).toEqual([60, 62.5])
+    expect(push.entries[0].sets.map((s) => s.w)).toEqual([60, 62.5])
     expect(push.entries[1].sets[0].sec).toBe(60)
     expect(legs.name).toBe('Legs')
     expect((legs.end - legs.start) / 60000).toBe(30)
@@ -243,15 +267,15 @@ describe('Strong semicolon export', () => {
 
 describe('cardio effort imports', () => {
   it('keeps RPE on a run row so fatigue can account for duration and effort', () => {
-    const csv = [
-      'Date,Workout Name,Exercise,Distance km,Seconds,RPE',
-      '2026-09-10,Tempo Run,Run,5,1500,8',
-    ].join('\n')
+    const csv = ['Date,Workout Name,Exercise,Distance km,Seconds,RPE', '2026-09-10,Tempo Run,Run,5,1500,8'].join('\n')
     const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
 
     expect(parsed.rpeSets).toBe(1)
     expect(parsed.workouts[0].entries[0].sets[0]).toMatchObject({
-      min: 25, speed: 12, rpe: 8, done: true,
+      min: 25,
+      speed: 12,
+      rpe: 8,
+      done: true,
     })
   })
 })
@@ -291,11 +315,13 @@ describe('impossible dates and numbers', () => {
     const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
     expect(parsed.skipped).toBe(7)
     expect(parsed.workouts).toHaveLength(1)
-    expect(parsed.workouts[0].entries.flatMap(e => e.sets)).toEqual([{ w: 100, r: 5, done: true }])
+    expect(parsed.workouts[0].entries.flatMap((e) => e.sets)).toEqual([{ w: 100, r: 5, done: true }])
   })
 
   it('body weight drops future days and impossible weights', () => {
-    const parsed = parseBodyweight('Date,Weight (kg)\n2026-01-01,70\n2026-01-02,-70\n2026-01-03,9000\n2099-01-01,70', { unit: 'kg' })
-    expect(parsed.bodyweight.map(b => b.d)).toEqual(['2026-01-01'])
+    const parsed = parseBodyweight('Date,Weight (kg)\n2026-01-01,70\n2026-01-02,-70\n2026-01-03,9000\n2099-01-01,70', {
+      unit: 'kg',
+    })
+    expect(parsed.bodyweight.map((b) => b.d)).toEqual(['2026-01-01'])
   })
 })

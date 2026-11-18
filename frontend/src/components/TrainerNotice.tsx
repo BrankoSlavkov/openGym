@@ -8,7 +8,6 @@ import type { SharingInbox200 } from '../generated/models/sharingInbox200.ts'
 import { useEffect, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import { getInbox, getOverview, showsDashboard, trainerRoles } from '../lib/trainer-api.ts'
 import { noticeText } from '../lib/trainer-notice-text.ts'
 import Icon from './Icon.tsx'
@@ -36,9 +35,9 @@ function isNotice(value: unknown): value is Notice {
 
 function lineFor(i: Notice) {
   const who = i.from?.name || ''
-  if (i.kind === 'suggest') return t('{0} has an idea for you', who)
-  if (i.kind === 'comment') return t('{0} left you a note', who)
-  if (i.kind === 'offer') return t('{0} left {1}', i.names?.[0] || who, i.names?.[1] || '')
+  if (i.kind === 'suggest') return `${who} has an idea for you`
+  if (i.kind === 'comment') return `${who} left you a note`
+  if (i.kind === 'offer') return `${i.names?.[0] || who} left ${i.names?.[1] || ''}`
   return noticeText(i.notice, i.names || []).title
 }
 
@@ -74,8 +73,8 @@ export default function TrainerNotice() {
   if (!fresh.length && !(reqs && showsDashboard(config))) return null
   const go = fresh.length ? () => nav('/settings/trainer') : () => nav('/trainer')
   const text = fresh.length
-    ? lineFor(fresh[0]!) + (fresh.length > 1 ? ' ' + t('and {0} more', fresh.length - 1) : '')
-    : t('{0} want to connect with you', reqs)
+    ? lineFor(fresh[0]!) + (fresh.length > 1 ? ' ' + `and ${fresh.length - 1} more` : '')
+    : `${reqs} want to connect with you`
   return (
     <button className={'tr-notice ' + stylex.props(styles.trNotice).className} onClick={go}>
       <span

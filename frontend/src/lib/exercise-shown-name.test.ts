@@ -3,13 +3,13 @@
 // everywhere it is named, while ids, exports and the catalogue title stay what they were.
 import { afterEach, expect, it } from 'vitest'
 import { registerExerciseAliases, shownNameOf } from './exercise-aliases.ts'
-import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.ts'
+import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './exercise-name.ts'
 import { exerciseNameText } from './format.ts'
 import { CATALOGUE } from './exercises.ts'
 import { stampEdits, mergeStates, sinceReset } from './sync-merge.ts'
 
 afterEach(() => registerExerciseAliases({}))
-const ex = CATALOGUE.find(e => e.id === '1162')
+const ex = CATALOGUE.find((e) => e.id === '1162')
 
 it('shows the picked other name as typed, and the own name again once it leaves the list', () => {
   registerExerciseAliases({ [ex.id]: ['Pec deck', 'Fly'] }, { [ex.id]: 'pec DECK' })
@@ -37,6 +37,10 @@ it('syncs one exercise at a time, keeps a pick put back, and a reset clears it',
   const laptop = { _ts: 3, exShownName: { a: 'A1', b: 'B1' } }
   stampEdits(before, phone, 20)
   stampEdits(before, laptop, 30)
-  for (const [l, r] of [[phone, laptop], [laptop, phone]]) expect(mergeStates(l, r).exShownName).toEqual({ a: null, b: 'B1' })
+  for (const [l, r] of [
+    [phone, laptop],
+    [laptop, phone],
+  ])
+    expect(mergeStates(l, r).exShownName).toEqual({ a: null, b: 'B1' })
   expect(sinceReset(phone, 100).exShownName).toEqual({})
 })

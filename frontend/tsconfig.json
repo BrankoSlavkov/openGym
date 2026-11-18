@@ -20,7 +20,6 @@
   },
   "include": [
     "src",
-    "web-only",
     "vite.config.ts",
     "orval.config.ts"
   ],

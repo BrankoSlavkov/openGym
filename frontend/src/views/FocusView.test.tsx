@@ -12,7 +12,7 @@ vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), unlock: vi.
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const SQUAT = '0043'
 
 let root, container, sheetRoot, sheetContainer
@@ -22,25 +22,42 @@ function mount(entry, over = {}) {
   S.unit = 'lb'
   Object.assign(S, over)
   S.active = {
-    id: 'focus-test', d: '2026-09-28', start: Date.now(), routineId: null,
-    name: 'Focus', bw: null, cur: 0, workoutView: 'focus', entries: [entry],
+    id: 'focus-test',
+    d: '2026-09-28',
+    start: Date.now(),
+    routineId: null,
+    name: 'Focus',
+    bw: null,
+    cur: 0,
+    workoutView: 'focus',
+    entries: [entry],
   }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
 
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
-const unfold = c => { const m = c.querySelector('.menu-more'); if (m) act(() => m.click()); return c }
+const unfold = (c) => {
+  const m = c.querySelector('.menu-more')
+  if (m) void act(() => m.click())
+  return c
+}
 function openMenu() {
-  act(() => container.querySelector('button[aria-label="More"]').click())
+  void act(() => container.querySelector('button[aria-label="More"]').click())
   const sheet = useUI.getState().sheets.at(-1)
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = createRoot(sheetContainer)
-  act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  void act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return unfold(sheetContainer)
 }
 
@@ -49,9 +66,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (sheetRoot) act(() => sheetRoot.unmount())
+  if (sheetRoot) void act(() => sheetRoot.unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
   sheetRoot = sheetContainer = root = container = null
   useUI.getState().stopRest()
@@ -60,20 +77,31 @@ afterEach(() => {
 describe('Focus workout view', () => {
   // TestFlight 11-08: the band chips were on the set list only.
   it('picks the bands of the set on screen, as the list does', () => {
-    mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] }, {
-      bands: [{ id: 'b-red', name: 'Red', color: '#eb5757', level: 'Heavy' }], bandEx: { [SQUAT]: true },
-    })
-    const chip = [...container.querySelectorAll('.focus-bands .chip.band')].find(b => b.textContent.includes('Red'))
+    mount(
+      { id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] },
+      {
+        bands: [{ id: 'b-red', name: 'Red', color: '#eb5757', level: 'Heavy' }],
+        bandEx: { [SQUAT]: true },
+      },
+    )
+    const chip = [...container.querySelectorAll('.focus-bands .chip.band')].find((b) => b.textContent.includes('Red'))
     expect(chip).toBeTruthy()
     expect(chip.textContent).toContain('Heavy')
-    act(() => chip.click())
+    void act(() => chip.click())
     expect(useStore.getState().S.active.entries[0].sets[0].bands).toEqual(['b-red'])
   })
 
   // FocusView.css spaces the steppers and greys a finished set's numbers through .focus-set,
   // which the set's wrapper had lost: the label sat closer to the stepper above it than to its own.
   it('gives the set its focus-set class, with complete once it is done', () => {
-    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [{ w: 95, r: 5, done: true }, { w: 95, r: 5, done: false }] })
+    mount({
+      id: SQUAT,
+      target: { sets: 2, reps: 5 },
+      sets: [
+        { w: 95, r: 5, done: true },
+        { w: 95, r: 5, done: false },
+      ],
+    })
     const set = container.querySelector('[data-testid="focus-set"]')
     expect(set.classList.contains('focus-set')).toBe(true)
   })
@@ -115,10 +143,11 @@ describe('Focus workout view', () => {
   it('offers the per-exercise progression switch and marks the current exercise', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [{ w: 95, r: 5, done: false }] })
 
-    const item = [...openMenu().querySelectorAll('.menu-item')]
-      .find(el => el.querySelector('.tt')?.textContent === 'Don’t count for progression')
+    const item = [...openMenu().querySelectorAll('.menu-item')].find(
+      (el) => el.querySelector('.tt')?.textContent === 'Don’t count for progression',
+    )
     expect(item).toBeTruthy()
-    act(() => item.click())
+    void act(() => item.click())
 
     expect(useStore.getState().S.active.entries[0].noProg).toBe(true)
     const status = container.querySelector('.focus-prescription .focus-badge.warning')
@@ -130,12 +159,23 @@ describe('Focus workout view', () => {
   // Discord: "In Focus mode, how do I add an extra set?" The ⋯ menu has it now, with the warm-up,
   // like the Cards layout's buttons; the new set is the one on screen when the others are done.
   it('adds a set and a warm-up set from the exercise menu', () => {
-    mount({ id: SQUAT, target: { sets: 2, reps: 5, weight: 95 }, sets: [{ w: 95, r: 5, done: true }, { w: 95, r: 5, done: true }] })
-    const pick = label => {
-      const item = [...openMenu().querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === label)
+    mount({
+      id: SQUAT,
+      target: { sets: 2, reps: 5, weight: 95 },
+      sets: [
+        { w: 95, r: 5, done: true },
+        { w: 95, r: 5, done: true },
+      ],
+    })
+    const pick = (label) => {
+      const item = [...openMenu().querySelectorAll('.menu-item')].find(
+        (el) => el.querySelector('.tt')?.textContent === label,
+      )
       expect(item, label).toBeTruthy()
-      act(() => item.click())
-      act(() => sheetRoot.unmount()); sheetContainer.remove(); sheetRoot = sheetContainer = null
+      void act(() => item.click())
+      void act(() => sheetRoot.unmount())
+      sheetContainer.remove()
+      sheetRoot = sheetContainer = null
     }
     pick('Add set')
     const sets = () => useStore.getState().S.active.entries[0].sets
@@ -145,10 +185,10 @@ describe('Focus workout view', () => {
     expect(container.querySelector('.focus-dots button.active').getAttribute('aria-label')).toBe('Set 3')
     pick('Add warm-up set')
     expect(sets()).toHaveLength(4)
-    expect(sets().filter(row => row.phase === 'warmup' || row.warmup)).toHaveLength(1)
+    expect(sets().filter((row) => row.phase === 'warmup' || row.warmup)).toHaveLength(1)
   })
 
-  it('title-cases the exercise menu\'s heading like the Cards layout does', () => {
+  it("title-cases the exercise menu's heading like the Cards layout does", () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [{ w: 95, r: 5, done: false }] })
     expect(openMenu().querySelector('h3').className).toBe('capitalize')
   })
@@ -160,15 +200,16 @@ describe('Focus workout view', () => {
       sets: [{ w: 95, r: 5, done: false }],
     })
 
-    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    void act(() => container.querySelector('button[aria-label="Set menu"]').click())
     const sheet = useUI.getState().sheets.at(-1)
     sheetContainer = document.createElement('div')
     document.body.appendChild(sheetContainer)
     sheetRoot = createRoot(sheetContainer)
-    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-    const item = [...sheetContainer.querySelectorAll('.menu-item')]
-      .find(el => el.querySelector('.tt')?.textContent === 'Add burst')
-    act(() => item.click())
+    void act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const item = [...sheetContainer.querySelectorAll('.menu-item')].find(
+      (el) => el.querySelector('.tt')?.textContent === 'Add burst',
+    )
+    void act(() => item.click())
 
     expect(useStore.getState().S.active.entries[0].sets[0].clusters[0].restSec).toBe(7)
   })
@@ -177,11 +218,11 @@ describe('Focus workout view', () => {
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,
 // stepped and typed in mph, stored in km/h. It used to say km/h whatever the setting.
 describe('Focus view cardio speed', () => {
-  const BIKE = '2138'   // stationary bike, cardio
+  const BIKE = '2138' // stationary bike, cardio
   const bike = () => ({ id: BIKE, target: { sets: 1, min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] })
   const cell = () => container.querySelector('button[aria-label="Increase speed"]').closest('.stp-w')
   const stored = () => useStore.getState().S.active.entries[0].sets[0].speed
-  const type = value => {
+  const type = (value) => {
     const input = cell().querySelector('input')
     act(() => {
       Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, value)
@@ -192,8 +233,8 @@ describe('Focus view cardio speed', () => {
   it('reads, steps and takes typing in mph for a profile in pounds, and stores km/h', () => {
     mount(bike())
     expect(cell().querySelector('.stp-l').textContent).toBe('Speed (mph)')
-    expect(cell().querySelector('input').value).toBe('4.97')   // 8 km/h
-    act(() => container.querySelector('button[aria-label="Increase speed"]').click())
+    expect(cell().querySelector('input').value).toBe('4.97') // 8 km/h
+    void act(() => container.querySelector('button[aria-label="Increase speed"]').click())
     expect(stored()).toBe(8.8)
     type('6')
     expect(stored()).toBe(9.66)
@@ -202,11 +243,12 @@ describe('Focus view cardio speed', () => {
   it('follows a chosen unit over the weight unit, and leaves km/h as it was', () => {
     mount(bike(), { unit: 'kg', speedUnit: 'mph' })
     expect(cell().querySelector('.stp-l').textContent).toBe('Speed (mph)')
-    act(() => root.unmount()); container.remove()
+    void act(() => root.unmount())
+    container.remove()
     mount(bike(), { speedUnit: 'kmh' })
     expect(cell().querySelector('.stp-l').textContent).toBe('Speed (km/h)')
     expect(cell().querySelector('input').value).toBe('8')
-    act(() => container.querySelector('button[aria-label="Increase speed"]').click())
+    void act(() => container.querySelector('button[aria-label="Increase speed"]').click())
     expect(stored()).toBe(8.5)
   })
 })

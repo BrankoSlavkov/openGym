@@ -25,9 +25,8 @@ function renderTop() {
 
 // The two chip strips render in order: body parts first, then equipment. Grab a chip by its
 // visible label out of the whole picker.
-const chipByText = (host, text) =>
-  [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
-const isOn = el => el.className.split(/\s+/).includes('on')
+const chipByText = (host, text) => [...host.querySelectorAll('.chips .chip')].find((b) => b.textContent.trim() === text)
+const isOn = (el) => el.className.split(/\s+/).includes('on')
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -37,7 +36,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
 })
 
 describe('exercise picker equipment filter', () => {
@@ -48,14 +49,14 @@ describe('exercise picker equipment filter', () => {
     const host = renderTop()
 
     // lower arms → dumbbell
-    act(() => chipByText(host, 'lower arms').click())
+    void act(() => chipByText(host, 'lower arms').click())
     const eqChip = chipByText(host, 'dumbbell')
     expect(eqChip, 'dumbbell chip should be offered under lower arms').toBeTruthy()
-    act(() => eqChip.click())
+    void act(() => eqChip.click())
     expect(isOn(chipByText(host, 'dumbbell'))).toBe(true)
 
     // switch to upper arms — dumbbell is still valid there, so it must remain selected
-    act(() => chipByText(host, 'upper arms').click())
+    void act(() => chipByText(host, 'upper arms').click())
     expect(isOn(chipByText(host, 'upper arms'))).toBe(true)
     const eqAfter = chipByText(host, 'dumbbell')
     expect(eqAfter, 'dumbbell chip should still be present under upper arms').toBeTruthy()

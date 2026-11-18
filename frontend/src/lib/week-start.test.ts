@@ -33,8 +33,8 @@ describe('weekOrder', () => {
 
 describe('weekDayOffset', () => {
   it('is the column a weekday sits in', () => {
-    expect(weekDayOffset(1, MONDAY)).toBe(0)    // Monday, Monday-first
-    expect(weekDayOffset(0, MONDAY)).toBe(6)    // Sunday closes a Monday-first week
+    expect(weekDayOffset(1, MONDAY)).toBe(0) // Monday, Monday-first
+    expect(weekDayOffset(0, MONDAY)).toBe(6) // Sunday closes a Monday-first week
     expect(weekDayOffset(0, SUNDAY)).toBe(0)
     expect(weekDayOffset(1, SUNDAY)).toBe(1)
   })
@@ -82,7 +82,9 @@ describe('weekKey', () => {
       expect(parsed).toBeGreaterThan(0)
       expect(weekKey('2031-02-12', SUNDAY)).toBe(first)
       expect(spy.mock.calls.length).toBe(parsed)
-    } finally { spy.mockRestore() }
+    } finally {
+      spy.mockRestore()
+    }
     for (let i = 0; i < 800; i += 1) {
       const iso = isoOf(new Date(2024, 0, 1 + i, 12))
       for (const ws of [MONDAY, SUNDAY]) {
@@ -97,7 +99,7 @@ describe('the week streak counts the profile’s own weeks', () => {
   // Two sessions on the Sunday and the Monday that straddle a Monday-first boundary. To a
   // Monday profile that is a session in each of two consecutive weeks; to a Sunday profile
   // both fall in the same week and there is only one.
-  const iso = d => isoOf(new Date(Date.now() - d * 86400000))
+  const iso = (d) => isoOf(new Date(Date.now() - d * 86400000))
   const sundayBack = () => {
     // The most recent Sunday that is not today, so both dates are in the past.
     const d = new Date()
@@ -107,7 +109,8 @@ describe('the week streak counts the profile’s own weeks', () => {
 
   it('splits a Sun/Mon pair into two weeks for a Monday profile, one for a Sunday profile', () => {
     const sun = sundayBack()
-    const mon = new Date(sun); mon.setDate(sun.getDate() + 1)
+    const mon = new Date(sun)
+    mon.setDate(sun.getDate() + 1)
     const workouts = [{ d: isoOf(sun) }, { d: isoOf(mon) }]
     expect(weekKey(isoOf(sun), MONDAY)).not.toBe(weekKey(isoOf(mon), MONDAY))
     expect(weekKey(isoOf(sun), SUNDAY)).toBe(weekKey(isoOf(mon), SUNDAY))
@@ -121,29 +124,33 @@ describe('the week streak counts the profile’s own weeks', () => {
 })
 
 describe('“this week” ranges follow the setting', () => {
-  const workouts = [{ d: '2026-08-16' }, { d: WED }]   // Sunday, then Wednesday
+  const workouts = [{ d: '2026-08-16' }, { d: WED }] // Sunday, then Wednesday
 
   it('muscle balance: the 7-day window is a week, not the last seven days', () => {
     const mon = muscleBalanceWindow(workouts, 7, Date.now(), WED, MONDAY)
-    expect(mon.map(w => w.d)).toEqual([WED])
+    expect(mon.map((w) => w.d)).toEqual([WED])
     const sun = muscleBalanceWindow(workouts, 7, Date.now(), WED, SUNDAY)
-    expect(sun.map(w => w.d)).toEqual(['2026-08-16', WED])
+    expect(sun.map((w) => w.d)).toEqual(['2026-08-16', WED])
   })
 
   it('muscle balance defaults to Monday when no start is passed', () => {
-    expect(muscleBalanceWindow(workouts, 7, Date.now(), WED).map(w => w.d)).toEqual([WED])
+    expect(muscleBalanceWindow(workouts, 7, Date.now(), WED).map((w) => w.d)).toEqual([WED])
   })
 
   it('the effort chart groups and positions its points by the same week', () => {
     // Four rated sets: two on the Sunday, two on the Wednesday. Monday-first that is two
     // points (one per week, each with its two rated sets); Sunday-first it is one point.
-    const set = r => ({ done: true, w: 60, r: 8, rir: r })
-    const workout = d => ({ d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id: '0025', sets: [set(2), set(3)] }] })
+    const set = (r) => ({ done: true, w: 60, r: 8, rir: r })
+    const workout = (d) => ({
+      d,
+      start: new Date(d + 'T10:00:00').getTime(),
+      entries: [{ id: '0025', sets: [set(2), set(3)] }],
+    })
     const S = { effort: 'rir', workouts: [workout('2026-08-16'), workout(WED)] }
 
     const mon = effortWeeks({ ...S, weekStart: MONDAY }, 0)
     expect(mon).toHaveLength(2)
-    expect(mon.map(p => isoOf(new Date(p.t)))).toEqual(['2026-08-10', '2026-08-17'])
+    expect(mon.map((p) => isoOf(new Date(p.t)))).toEqual(['2026-08-10', '2026-08-17'])
 
     const sun = effortWeeks({ ...S, weekStart: SUNDAY }, 0)
     expect(sun).toHaveLength(1)

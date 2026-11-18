@@ -22,7 +22,7 @@ import { isBackoff } from './backoff.ts'
 import { dbLoadOf } from './dumbbells.ts'
 import { MAX_TRIPLE_SETS } from './progression.ts'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
-import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { exerciseNameFor, exerciseNameClass } from './exercise-name.ts'
 import { convertStep, convertWeight } from './units.ts'
 import { exUnitPin, withExUnit, viewTarget, exUnitOf } from './ex-unit.ts'
 import { fmtSpeed, speedUnitOf } from './speed.ts'
@@ -32,20 +32,29 @@ import { SG_NAME_MAX } from './superset-meta.ts'
 import { esc, printShell, printDocument, probeMarks } from './print-doc.ts'
 import { MEDIA_CREDIT, isPrintPicture, loadPrintPictures } from './print-pictures.ts'
 import { normalizeAliases } from './exercise-aliases.ts'
-import { bundleProgramme, importedProgramme, programmeById, programmeRoutineIds, programmesOf, IMPORT_MAX_PROGRAMMES } from './programmes.ts'
+import {
+  bundleProgramme,
+  importedProgramme,
+  programmeById,
+  programmeRoutineIds,
+  programmesOf,
+  IMPORT_MAX_PROGRAMMES,
+} from './programmes.ts'
 
 const PLAN_FMT = 1
 // Programmes (#159) ride in a plan file as `programmes`, versioned on their own (`programme_fmt`)
 // so the file stays a format-1 plan: an older app reads its routines and weekdays and skips them.
 const PROGRAMME_FMT = 1
-const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0]   // every getDay() index; only the reader's own
-                                          // screen puts them in an order (see weekOrder)
+const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0] // every getDay() index; only the reader's own
+// screen puts them in an order (see weekOrder)
 const PLAN_UNITS = new Set(['kg', 'lb'])
 
 // A plan's numbers are in the unit that wrote it. Missing unit is deliberately legacy-compatible:
 // old files were read as already being in the recipient's unit, so keep their values unchanged.
-const planUnit = value => value === 'lbs' ? 'lb' : PLAN_UNITS.has(value) ? value : null
-const unitError = () => { throw new Error(t('this isn’t an openGym plan file')) }
+const planUnit = (value) => (value === 'lbs' ? 'lb' : PLAN_UNITS.has(value) ? value : null)
+const unitError = () => {
+  throw new Error('this isn’t an openGym plan file')
+}
 
 function declaredPlanUnit(data) {
   let declared = null
@@ -64,7 +73,8 @@ function convertedExercise(e, sourceUnit, destinationUnit) {
   if (out.weight != null) out.weight = convertWeight(out.weight, sourceUnit, destinationUnit)
   // A timed increment is seconds, not a load. Rep-mode increments are load overrides.
   if (modeOf(out) === 'reps' && out.inc > 0) out.inc = convertStep(out.inc, sourceUnit, destinationUnit, 2)
-  if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map(w => (w > 0 ? convertWeight(w, sourceUnit, destinationUnit) : w))
+  if (Array.isArray(out.pyramidWeight))
+    out.pyramidWeight = out.pyramidWeight.map((w) => (w > 0 ? convertWeight(w, sourceUnit, destinationUnit) : w))
   return out
 }
 
@@ -74,10 +84,10 @@ function convertedBundle(bundle, destinationUnit) {
   return {
     ...bundle,
     unit: destinationUnit,
-    routines: (bundle.routines || []).map(r => ({
+    routines: (bundle.routines || []).map((r) => ({
       ...r,
-      ex: (r.ex || []).map(e => convertedExercise(e, sourceUnit, destinationUnit))
-    }))
+      ex: (r.ex || []).map((e) => convertedExercise(e, sourceUnit, destinationUnit)),
+    })),
   }
 }
 
@@ -146,12 +156,12 @@ function cleanEx(e) {
   // only when set, so a plan that never asked for one leaves the recipient's own default
   // timer in charge. parsePlan and mergePlan carry it through by spread.
   if (e.restSec > 0) o.restSec = e.restSec
-  else if (e.restOff === true) o.restOff = true   // "No timer" for this exercise
-  if (e.warmupRestSec > 0) o.warmupRestSec = e.warmupRestSec   // the ramp's own rest travels with the work rest
+  else if (e.restOff === true) o.restOff = true // "No timer" for this exercise
+  if (e.warmupRestSec > 0) o.warmupRestSec = e.warmupRestSec // the ramp's own rest travels with the work rest
   // The warm-ups' "no timer" and the break between sides travel the same way, only when set.
   // Planned substitutes (lib/routine-backups.js): the catalogue's only, since the other end may
   // not have someone's own exercises.
-  const subs = cleanBackups(e.subs, e.id, id => !!EXIDX[id] && !isCustomEx(EXIDX[id]))
+  const subs = cleanBackups(e.subs, e.id, (id) => !!EXIDX[id] && !isCustomEx(EXIDX[id]))
   if (subs.length) o.subs = subs
   if (e.warmupRestOff === true) o.warmupRestOff = true
   if (e.side && e.sideRestOff === true) o.sideRestOff = true
@@ -160,7 +170,8 @@ function cleanEx(e) {
     o.sg = e.sg
     // A superset's name and its rest between rounds (#292) ride on every member, so they travel
     // with the group; without them a shared "Arms · 90 s" arrives nameless, resting the default.
-    const name = cleanSgName(e.sgName), rest = cleanRestSec(e.sgRest)
+    const name = cleanSgName(e.sgName),
+      rest = cleanRestSec(e.sgRest)
     if (name) o.sgName = name
     if (rest) o.sgRest = rest
     // A circuit, AMRAP, EMOM or intervals (lib/circuit.js) is how the group is done, so it travels too.
@@ -216,13 +227,26 @@ function cleanIntensifier(x) {
   const type = x && x.type
   if (type === 'dropset') {
     // `on: 'last'`: only the last work set drops (Reddit); left out, every set does, as before.
-    return { type, count: Math.max(1, Math.round(Number(x.count)) || 1), pct: Math.max(5, Math.round(Number(x.pct)) || 20), ...(x.on === 'last' ? { on: 'last' } : {}) }
+    return {
+      type,
+      count: Math.max(1, Math.round(Number(x.count)) || 1),
+      pct: Math.max(5, Math.round(Number(x.pct)) || 20),
+      ...(x.on === 'last' ? { on: 'last' } : {}),
+    }
   }
   if (type === 'restpause') {
-    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15) }
+    return {
+      type,
+      totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1),
+      restSec: Math.max(5, Math.round(Number(x.restSec)) || 15),
+    }
   }
   if (type === 'cluster') {
-    return { type, size: Math.min(50, Math.max(1, Math.round(Number(x.size)) || 3)), restSec: Math.max(5, Math.round(Number(x.restSec)) || 20) }
+    return {
+      type,
+      size: Math.min(50, Math.max(1, Math.round(Number(x.size)) || 3)),
+      restSec: Math.max(5, Math.round(Number(x.restSec)) || 20),
+    }
   }
   return null
 }
@@ -230,7 +254,7 @@ function cleanIntensifier(x) {
 // The muscles the map can draw, plus the one label the form gives a cardio exercise.
 // The whole shoulder ('deltoids') still travels: an exercise nobody split into heads yet (#638).
 const CUSTOM_MUSCLES = new Set([...MUSCLES, 'deltoids', 'cardiovascular system'])
-const muscleList = v => inMuscleOrder([...new Set((Array.isArray(v) ? v : []).filter(m => CUSTOM_MUSCLES.has(m)))])
+const muscleList = (v) => inMuscleOrder([...new Set((Array.isArray(v) ? v : []).filter((m) => CUSTOM_MUSCLES.has(m)))])
 
 /** A custom exercise with its own metadata — equipment, muscles, description — in the shape
  *  CustomExForm writes, minus the recipient-side `custom`/`sm` fields mergePlan adds. The bundle
@@ -252,15 +276,21 @@ function cleanCustom(c) {
   if (typeof c.eq === 'string' && c.eq) o.eq = c.eq
   // From before the 1.4.5 split (no `mv: 2`, an older app's file or exercise): "Lats & upper back"
   // was one muscle, so it is both, and what goes on is in the new model and says so.
-  const split = list => (c.mv === MUSCLE_MODEL || !Array.isArray(list) ? list : list.flatMap(m => (m === 'upper-back' ? ['lats', 'upper-back'] : [m])))
+  const split = (list) =>
+    c.mv === MUSCLE_MODEL || !Array.isArray(list)
+      ? list
+      : list.flatMap((m) => (m === 'upper-back' ? ['lats', 'upper-back'] : [m]))
   const prim = muscleList(split(c.primaries))
-  const sm = muscleList(split(c.secondaries)).filter(m => !prim.includes(m))
+  const sm = muscleList(split(c.secondaries)).filter((m) => !prim.includes(m))
   // `tg` is the legacy single primary; the form keeps it equal to the first primary.
   const tg = prim[0] || (CUSTOM_MUSCLES.has(c.tg) ? c.tg : '')
   if (tg) o.tg = tg
   if (prim.length) o.primaries = prim
   if (sm.length) o.secondaries = sm
-  if (prim.length || sm.length) { o.muscleGroups = [...prim, ...sm]; o.mv = MUSCLE_MODEL }
+  if (prim.length || sm.length) {
+    o.muscleGroups = [...prim, ...sm]
+    o.mv = MUSCLE_MODEL
+  }
   return o
 }
 
@@ -268,28 +298,38 @@ function cleanCustom(c) {
 export function buildPlanBundle(S, name) {
   const unit = planUnit(S.unit == null ? 'kg' : S.unit)
   if (!unit) unitError()
-  const routines = (S.routines || []).map(r => ({
-    id: r.id, name: r.name, emoji: r.emoji,
+  const routines = (S.routines || []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    emoji: r.emoji,
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
-    ex: (r.ex || []).map(cleanEx)
+    ex: (r.ex || []).map(cleanEx),
   }))
-  const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
-  const customEx = (S.customEx || [])
-    .filter(c => usedIds.has(c.id))
-    .map(cleanCustom)
+  const usedIds = new Set(routines.flatMap((r) => r.ex.map((e) => e.id)))
+  const customEx = (S.customEx || []).filter((c) => usedIds.has(c.id)).map(cleanCustom)
   // A weekday can hold several routines (merge order preserved). `[].concat` normalises a
   // legacy scalar id to a one-element list, so a bundle written before this change and one
   // written after are read the same way at the other end.
   const week = {}
-  WEEK_DAYS.forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]) })
+  WEEK_DAYS.forEach((d) => {
+    if (S.week?.[d]?.length) week[d] = [].concat(S.week[d])
+  })
   const programmes = programmesOf(S).map(bundleProgramme).filter(Boolean)
   // The plan's exercises that are shown in a weight unit of their own (#657), so a shared lb
   // machine arrives as one. The numbers stay in the file's `unit`; an older app skips the map.
-  const exUnit = Object.fromEntries([...usedIds].map(id => [id, exUnitPin(S, id)]).filter(([, u]) => u))
-  return { opengym_plan: PLAN_FMT, exported: todayISO(), name: name || '', unit, week, routines, customEx,
+  const exUnit = Object.fromEntries([...usedIds].map((id) => [id, exUnitPin(S, id)]).filter(([, u]) => u))
+  return {
+    opengym_plan: PLAN_FMT,
+    exported: todayISO(),
+    name: name || '',
+    unit,
+    week,
+    routines,
+    customEx,
     ...(Object.keys(exUnit).length ? { exUnit } : {}),
-    ...(programmes.length ? { programme_fmt: PROGRAMME_FMT, programmes } : {}) }
+    ...(programmes.length ? { programme_fmt: PROGRAMME_FMT, programmes } : {}),
+  }
 }
 
 /**
@@ -300,7 +340,12 @@ export function buildProgrammeBundle(S, id) {
   const p = programmeById(S, id)
   if (!p) return null
   const ids = new Set(programmeRoutineIds(S, p))
-  const sub = { ...S, routines: (S.routines || []).filter(r => ids.has(r.id)), week: p.days || {}, programmes: { [p.id]: p } }
+  const sub = {
+    ...S,
+    routines: (S.routines || []).filter((r) => ids.has(r.id)),
+    week: p.days || {},
+    programmes: { [p.id]: p },
+  }
   return buildPlanBundle(sub, p.name)
 }
 
@@ -314,57 +359,125 @@ export function buildProgrammeBundle(S, id) {
  * is trained.
  */
 export function parsePlan(raw, destinationUnit = 'kg') {
-  const notPlan = () => Object.assign(new Error(t('this isn’t an openGym plan file')), { code: 'not-plan' })
+  const notPlan = () => Object.assign(new Error('this isn’t an openGym plan file'), { code: 'not-plan' })
   let data = raw
-  if (typeof raw === 'string') { try { data = JSON.parse(raw) } catch { throw notPlan() } }
+  if (typeof raw === 'string') {
+    try {
+      data = JSON.parse(raw)
+    } catch {
+      throw notPlan()
+    }
+  }
   const destination = planUnit(destinationUnit)
-  if (!data || typeof data !== 'object' || Array.isArray(data) || !data.opengym_plan || !Array.isArray(data.routines) || !destination) {
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data) ||
+    !data.opengym_plan ||
+    !Array.isArray(data.routines) ||
+    !destination
+  ) {
     throw notPlan()
   }
   const sourceUnit = declaredPlanUnit(data)
-  const customEx = (Array.isArray(data.customEx) ? data.customEx : []).filter(c => c && c.id)
-  const known = new Set(customEx.map(c => c.id))
+  const customEx = (Array.isArray(data.customEx) ? data.customEx : []).filter((c) => c && c.id)
+  const known = new Set(customEx.map((c) => c.id))
   let dropped = 0
-  const routines = data.routines.filter(r => r && Array.isArray(r.ex)).map(r => ({
-    ...r,
-    ex: r.ex.filter(e => {
-      const ok = !!e && (known.has(e.id) || !!EXIDX[e.id])
-      if (!ok) dropped++
-      return ok
-    }).map(e => {
-      // The exercises pass through as written, so the fields that carry numbers into the
-      // planner get the same clamps on the way in that they get on the way out. A drawing's id
-      // (the female figure of an exercise) becomes the exercise's own.
-      const warm = cleanWarmupSets(e.warmupSets)
-      const intens = cleanIntensifier(e.intensifier)
-      const rest = cleanRestSec(e.restSec)
-      const restOff = e.restOff === true
-      const warmRest = cleanRestSec(e.warmupRestSec)
-      const warmOff = e.warmupRestOff === true
-      const sideRest = cleanRestSec(e.sideRestSec)
-      const sideOff = !!e.side && e.sideRestOff === true
-      const incline = clampIncline(e.incline)
-      const level = clampLevel(e.level)
-      // Planned substitutes: the catalogue's only, as they are exported.
-      const subs = cleanBackups(Array.isArray(e.subs) ? e.subs.map(x => (typeof x === 'string' ? canonicalExId(x) : x)) : [], known.has(e.id) ? e.id : canonicalExId(e.id), x => !known.has(x) && !!EXIDX[x] && !isCustomEx(EXIDX[x]))
-      // Superset meta only means something on a member of a superset; on a lone exercise it is dropped.
-      const sgName = e.sg ? cleanSgName(e.sgName) : ''
-      const sgRest = e.sg ? cleanRestSec(e.sgRest) : 0
-      const sgCircuit = e.sg ? cleanCircuit(e.sgCircuit) : null
-      const pyramid = normalizePyramid(e.pyramid)
-      const pyramidRest = pyramid.length ? normalizePyramidRest(e.pyramidRest, pyramid.length) : []
-      const pyramidWeight = pyramid.length ? normalizePyramidWeight(e.pyramidWeight, pyramid.length) : []
-      const warmChoice = cleanWarmupChoice(e)
-      const { warmupSets, warmup: _warmup, warmupRows: _warmupRows, intensifier, restSec, restOff: _restOff, warmupRestSec, warmupRestOff: _warmOff, sideRestSec: _sideRest, sideRestOff: _sideOff, subs: _subs, subCfg: _subCfg, pyramid: _pyramid, pyramidRest: _pyramidRest, pyramidWeight: _pyramidWeight, sgName: _sgName, sgRest: _sgRest, sgCircuit: _sgCircuit, incline: _incline, level: _level, tempo: _tempo, ...passthrough } = e
-      if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
-      return convertedExercise({ ...passthrough, ...(pyramid.length ? { pyramid } : {}), ...(pyramidRest.length ? { pyramidRest } : {}), ...(pyramidWeight.length ? { pyramidWeight } : {}), ...(warm ? { warmupSets: warm } : {}), ...warmChoice, ...(intens ? { intensifier: intens } : {}), ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}), ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}), ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}), ...(subs.length ? { subs } : {}), ...(sgName ? { sgName } : {}), ...(sgRest ? { sgRest } : {}), ...(sgCircuit ? { sgCircuit } : {}), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}) }, sourceUnit || destination, destination)
-    })
-  }))
+  const routines = data.routines
+    .filter((r) => r && Array.isArray(r.ex))
+    .map((r) => ({
+      ...r,
+      ex: r.ex
+        .filter((e) => {
+          const ok = !!e && (known.has(e.id) || !!EXIDX[e.id])
+          if (!ok) dropped++
+          return ok
+        })
+        .map((e) => {
+          // The exercises pass through as written, so the fields that carry numbers into the
+          // planner get the same clamps on the way in that they get on the way out. A drawing's id
+          // (the female figure of an exercise) becomes the exercise's own.
+          const warm = cleanWarmupSets(e.warmupSets)
+          const intens = cleanIntensifier(e.intensifier)
+          const rest = cleanRestSec(e.restSec)
+          const restOff = e.restOff === true
+          const warmRest = cleanRestSec(e.warmupRestSec)
+          const warmOff = e.warmupRestOff === true
+          const sideRest = cleanRestSec(e.sideRestSec)
+          const sideOff = !!e.side && e.sideRestOff === true
+          const incline = clampIncline(e.incline)
+          const level = clampLevel(e.level)
+          // Planned substitutes: the catalogue's only, as they are exported.
+          const subs = cleanBackups(
+            Array.isArray(e.subs) ? e.subs.map((x) => (typeof x === 'string' ? canonicalExId(x) : x)) : [],
+            known.has(e.id) ? e.id : canonicalExId(e.id),
+            (x) => !known.has(x) && !!EXIDX[x] && !isCustomEx(EXIDX[x]),
+          )
+          // Superset meta only means something on a member of a superset; on a lone exercise it is dropped.
+          const sgName = e.sg ? cleanSgName(e.sgName) : ''
+          const sgRest = e.sg ? cleanRestSec(e.sgRest) : 0
+          const sgCircuit = e.sg ? cleanCircuit(e.sgCircuit) : null
+          const pyramid = normalizePyramid(e.pyramid)
+          const pyramidRest = pyramid.length ? normalizePyramidRest(e.pyramidRest, pyramid.length) : []
+          const pyramidWeight = pyramid.length ? normalizePyramidWeight(e.pyramidWeight, pyramid.length) : []
+          const warmChoice = cleanWarmupChoice(e)
+          const {
+            warmupSets: _warmupSets,
+            warmup: _warmup,
+            warmupRows: _warmupRows,
+            intensifier: _intensifier,
+            restSec: _restSec,
+            restOff: _restOff,
+            warmupRestSec: _warmupRestSec,
+            warmupRestOff: _warmOff,
+            sideRestSec: _sideRest,
+            sideRestOff: _sideOff,
+            subs: _subs,
+            subCfg: _subCfg,
+            pyramid: _pyramid,
+            pyramidRest: _pyramidRest,
+            pyramidWeight: _pyramidWeight,
+            sgName: _sgName,
+            sgRest: _sgRest,
+            sgCircuit: _sgCircuit,
+            incline: _incline,
+            level: _level,
+            tempo: _tempo,
+            ...passthrough
+          } = e
+          if (!known.has(passthrough.id)) passthrough.id = canonicalExId(passthrough.id)
+          return convertedExercise(
+            {
+              ...passthrough,
+              ...(pyramid.length ? { pyramid } : {}),
+              ...(pyramidRest.length ? { pyramidRest } : {}),
+              ...(pyramidWeight.length ? { pyramidWeight } : {}),
+              ...(warm ? { warmupSets: warm } : {}),
+              ...warmChoice,
+              ...(intens ? { intensifier: intens } : {}),
+              ...(rest ? { restSec: rest } : restOff ? { restOff: true } : {}),
+              ...(warmOff ? { warmupRestOff: true } : warmRest ? { warmupRestSec: warmRest } : {}),
+              ...(sideOff ? { sideRestOff: true } : sideRest ? { sideRestSec: sideRest } : {}),
+              ...(subs.length ? { subs } : {}),
+              ...(sgName ? { sgName } : {}),
+              ...(sgRest ? { sgRest } : {}),
+              ...(sgCircuit ? { sgCircuit } : {}),
+              ...(incline > 0 ? { incline } : {}),
+              ...(level > 0 ? { level } : {}),
+              ...(normalizeTempo(_tempo) ? { tempo: normalizeTempo(_tempo) } : {}),
+            },
+            sourceUnit || destination,
+            destination,
+          )
+        }),
+    }))
   // Exercise units (#657): only kg or lb, and only for exercises the plan still holds.
-  const inPlan = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
-  const exUnit = Object.fromEntries(Object.entries(data.exUnit && typeof data.exUnit === 'object' && !Array.isArray(data.exUnit) ? data.exUnit : {})
-    .map(([id, u]) => [known.has(id) ? id : canonicalExId(id), u])
-    .filter(([id, u]) => (u === 'kg' || u === 'lb') && inPlan.has(id)))
+  const inPlan = new Set(routines.flatMap((r) => r.ex.map((e) => e.id)))
+  const exUnit = Object.fromEntries(
+    Object.entries(data.exUnit && typeof data.exUnit === 'object' && !Array.isArray(data.exUnit) ? data.exUnit : {})
+      .map(([id, u]) => [known.has(id) ? id : canonicalExId(id), u])
+      .filter(([id, u]) => (u === 'kg' || u === 'lb') && inPlan.has(id)),
+  )
   return {
     name: (data.name || '').trim(),
     routines,
@@ -374,15 +487,17 @@ export function parsePlan(raw, destinationUnit = 'kg') {
     dropped,
     routineCount: routines.length,
     exerciseCount: routines.reduce((n, r) => n + r.ex.length, 0),
-    scheduledDays: WEEK_DAYS.filter(d => data.week?.[d]?.length).length,
+    scheduledDays: WEEK_DAYS.filter((d) => data.week?.[d]?.length).length,
     // A newer programme format than this app reads is left out rather than half understood.
-    programmes: Array.isArray(data.programmes) && !(Number(data.programme_fmt) > PROGRAMME_FMT)
-      ? data.programmes.filter(p => p && typeof p === 'object' && !Array.isArray(p)).slice(0, IMPORT_MAX_PROGRAMMES) : [],
+    programmes:
+      Array.isArray(data.programmes) && !(Number(data.programme_fmt) > PROGRAMME_FMT)
+        ? data.programmes.filter((p) => p && typeof p === 'object' && !Array.isArray(p)).slice(0, IMPORT_MAX_PROGRAMMES)
+        : [],
     // `unit` is the unit of the returned prescriptions. `sourceUnit` is null for a legacy file;
     // that absence means its numbers were intentionally treated as already in `destination`.
     unit: destination,
     sourceUnit: sourceUnit || null,
-    destinationUnit: destination
+    destinationUnit: destination,
   }
 }
 
@@ -399,9 +514,12 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   const source = convertedBundle(bundle, destination)
   s.customEx = s.customEx || []
   const exIdMap = {}
-  ;(source.customEx || []).forEach(c => {
-    const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
-    if (same) { exIdMap[c.id] = same.id; return }
+  ;(source.customEx || []).forEach((c) => {
+    const same = s.customEx.find((x) => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    if (same) {
+      exIdMap[c.id] = same.id
+      return
+    }
     const nid = uid()
     exIdMap[c.id] = nid
     // Stored exactly as the form would have created it — `custom: true` is what lets the recipient
@@ -410,25 +528,30 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     s.customEx.push({ ...clean, id: nid, ...(clean.secondaries ? { sm: clean.secondaries } : {}), custom: true })
   })
   const ridMap = {}
-  source.routines.forEach(r => {
+  source.routines.forEach((r) => {
     const nid = uid()
     ridMap[r.id] = nid
     s.routines.push({
       id: nid,
-      name: r.name || t('Shared routine'),
+      name: r.name || 'Shared routine',
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
-      ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
+      ex: (r.ex || []).map((e) => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) })),
     })
   })
   if (schedule) {
-    WEEK_DAYS.forEach(d => { delete s.week[d] })
+    WEEK_DAYS.forEach((d) => {
+      delete s.week[d]
+    })
     Object.entries(source.week || {}).forEach(([d, val]) => {
       // `[].concat` tolerates a pre-upgrade scalar bundle value. An element whose routine id
       // didn't survive parsing is dropped, not written as undefined; a day that ends up empty
       // is left absent rather than stored as `[]`.
-      const ids = [].concat(val).map(oldId => ridMap[oldId]).filter(Boolean)
+      const ids = []
+        .concat(val)
+        .map((oldId) => ridMap[oldId])
+        .filter(Boolean)
       if (ids.length) s.week[d] = ids
     })
   }
@@ -448,7 +571,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
     programmes++
   }
   // `ids`: the new routines' ids in the plan's order, for a caller that puts them in a rotation.
-  return { routines: source.routines.length, ids: source.routines.map(r => ridMap[r.id]), programmes }
+  return { routines: source.routines.length, ids: source.routines.map((r) => ridMap[r.id]), programmes }
 }
 
 /* ------------------------------- printable PDF ------------------------------- */
@@ -467,13 +590,18 @@ function schemeParts(e, unit, speedUnit) {
     return [sets > 1 ? `${sets} × ${body}` : body]
   }
   const line = exLine({ ...e, reps: e.reps ?? 10 }, unit, speedUnit)
-  const extras = [intensifierLine(e.intensifier), e.lastToFailure === true ? t('Last set to failure') : ''].filter(Boolean)
+  const extras = [intensifierLine(e.intensifier), e.lastToFailure === true ? 'Last set to failure' : ''].filter(Boolean)
   return [line, ...extras]
 }
 // The extra lines keep their " · " in the text (hidden on paper), so copied text reads as one line.
-const schemeHTML = parts => parts.map((p, i) => i === 0
-  ? `<span class="s-main">${esc(p)}</span>`
-  : `<span class="s-x"><span class="sep"> · </span>${esc(p)}</span>`).join('')
+const schemeHTML = (parts) =>
+  parts
+    .map((p, i) =>
+      i === 0
+        ? `<span class="s-main">${esc(p)}</span>`
+        : `<span class="s-x"><span class="sep"> · </span>${esc(p)}</span>`,
+    )
+    .join('')
 
 // A drop-set or rest-pause is how the exercise is prescribed, so the printout names it — the
 // sheet at the rack otherwise reads as plain straight sets.
@@ -481,10 +609,10 @@ function intensifierLine(x) {
   const intens = cleanIntensifier(x)
   if (!intens) return ''
   return intens.type === 'dropset'
-    ? `${t('Drop-set')} ${intens.count}× −${intens.pct}%` + (intens.on === 'last' ? ` (${t('last set')})` : '')
+    ? `${'Drop-set'} ${intens.count}× −${intens.pct}%` + (intens.on === 'last' ? ` (${'last set'})` : '')
     : intens.type === 'cluster'
-      ? `${t('Cluster')} ${intens.size} ${t('reps')} · ${intens.restSec}s`
-      : `${t('Rest-pause')} ${intens.totalReps} ${t('reps')}`
+      ? `${'Cluster'} ${intens.size} ${'reps'} · ${intens.restSec}s`
+      : `${'Rest-pause'} ${intens.totalReps} ${'reps'}`
 }
 
 // Group consecutive exercises sharing a superset id into rendered units.
@@ -498,17 +626,10 @@ function units(ex) {
   return out
 }
 
-/**
- * An exercise's printed name: the display name, and on a line of its own the English title the
- * app adds in parentheses to a translated one ("Bankdrücken mit Langhantel (barbell bench press)"),
- * so a long German name wraps once instead of three times. Shared with the workout printouts.
- */
+/** An exercise's printed name and its casing class. Shared with the workout printouts. */
 export function printedName(ex, fallback) {
-  if (!ex) return { name: fallback || t('Unknown exercise'), en: '', cls: '' }
-  const full = exerciseNameFor(ex)
-  const suffix = ` (${ex.n})`
-  const split = ex.n && full !== ex.n && full.endsWith(suffix)
-  return { name: split ? full.slice(0, -suffix.length) : full, en: split ? ex.n : '', cls: exerciseNameClass(ex) }
+  if (!ex) return { name: fallback || 'Unknown exercise', en: '', cls: '' }
+  return { name: exerciseNameFor(ex), en: '', cls: exerciseNameClass(ex) }
 }
 
 // One exercise row. `n` is its number in the routine; `ticks` draws a box per set to tick off at
@@ -519,15 +640,17 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
   const unit = state ? exUnitOf(state, stored.id) : profile
   const ex = EXIDX[e.id]
   const { name, en, cls } = printedName(ex)
-  // Translated, and set apart by a real space: glued to the name, "capitalize" read the two as
+  // Set apart by a real space: glued to the name, "capitalize" read the two as
   // one word and printed "Curlupper Legs".
-  const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(t(ex.bp))}</span>` : ''
+  const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(ex.bp)}</span>` : ''
   const boxes = ticks ? `<div class="ticks">${'<i></i>'.repeat(Math.min(12, Math.max(1, e.sets || 1)))}</div>` : ''
-  return `<div class="ex"><div class="ex-num">${n}</div><div class="ex-main">`
-    + `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>`
-    + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit))}${boxes}</div></div>`
+  return (
+    `<div class="ex"><div class="ex-num">${n}</div><div class="ex-main">` +
+    `<div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div>` +
+    (en ? `<div class="ex-en">${esc(en)}</div>` : '') +
+    (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '') +
+    `</div><div class="ex-s">${schemeHTML(schemeParts(e, unit, speedUnit))}${boxes}</div></div>`
+  )
 }
 
 // A routine as a run of blocks that each stay whole on a page: one per exercise, one per superset.
@@ -538,30 +661,38 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
   let n = 0
   const list = units(r.ex)
   const blocks = list.map((u, bi) => {
-    const items = u.map(e => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state })).join('')
-    const body = u.length > 1
-      ? `<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div>${items}</div>`
-      : items
+    const items = u.map((e) => exerciseHTML(e, ++n, unit, { speedUnit, ticks, state })).join('')
+    const body = u.length > 1 ? `<div class="ss"><div class="ss-tag">${esc('Superset')}</div>${items}</div>` : items
     const id = `${key}-${bi}`
-    const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
-      : ''
+    const head =
+      bi === 0
+        ? lead +
+          (bare
+            ? ''
+            : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+        : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!blocks.length) blocks.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!blocks.length)
+    blocks.push(
+      `<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc('No exercises yet.')}</div></div>`,
+    )
   return `<section class="routine">${blocks.join('')}</section>`
 }
 
 function weekHTML(S, m) {
   // The printout is read by whoever exported it, so the week runs in their order.
-  const rows = weekOrder(weekStartOf(S)).map(d => {
-    const names = [].concat(S.week?.[d] || [])
-      .map(id => S.routines.find(x => x.id === id)?.name)
-      .filter(Boolean)
-    const val = names.length ? esc(deriveSessionName(names)) : `<span class="rest">${esc(t('Rest'))}</span>`
-    return `<tr><th scope="row">${esc(t(DAYN[d]))}</th><td>${val}</td></tr>`
-  }).join('')
-  return `<div class="keep">${m.s('week')}${m.h('week')}<h3 class="sec-h first">${esc(t('Week schedule'))}</h3><table class="week">${rows}</table>${m.e('week')}</div>`
+  const rows = weekOrder(weekStartOf(S))
+    .map((d) => {
+      const names = []
+        .concat(S.week?.[d] || [])
+        .map((id) => S.routines.find((x) => x.id === id)?.name)
+        .filter(Boolean)
+      const val = names.length ? esc(deriveSessionName(names)) : `<span class="rest">${esc('Rest')}</span>`
+      return `<tr><th scope="row">${esc(DAYN[d])}</th><td>${val}</td></tr>`
+    })
+    .join('')
+  return `<div class="keep">${m.s('week')}${m.h('week')}<h3 class="sec-h first">${esc('Week schedule')}</h3><table class="week">${rows}</table>${m.e('week')}</div>`
 }
 
 const PLAN_CSS = `
@@ -602,32 +733,38 @@ const PLAN_CSS = `
 // row, as in the list. The row is a CSS table (two cells of equal height), the picture sits on the
 // leading side of its cell with the name, sets, rest and note beside it: at 27 mm the picture
 // reads at a glance and a cell stays short enough for five or six rows to a page.
-const restText = sec => (sec < 60 ? sec + 's' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'))
+const restText = (sec) => (sec < 60 ? sec + 's' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'))
 
 function cellHTML(stored, n, profile, { speedUnit, ticks, state, pictures }) {
   const e = state ? viewTarget(state, stored.id, stored) : stored
   const unit = state ? exUnitOf(state, stored.id) : profile
   const ex = EXIDX[e.id]
   const { name, en, cls } = printedName(ex)
-  const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(t(ex.bp))}</span>` : ''
+  const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(ex.bp)}</span>` : ''
   const pic = pictures[stored.id]
-  const rest = Math.round(Number(e.restSec)) > 0 && modeOf(e) !== 'cardio' ? `<div class="gc-rest">${esc(t('Rest'))} ${esc(restText(Math.round(e.restSec)))}</div>` : ''
+  const rest =
+    Math.round(Number(e.restSec)) > 0 && modeOf(e) !== 'cardio'
+      ? `<div class="gc-rest">${esc('Rest')} ${esc(restText(Math.round(e.restSec)))}</div>`
+      : ''
   const boxes = ticks ? `<div class="ticks">${'<i></i>'.repeat(Math.min(12, Math.max(1, e.sets || 1)))}</div>` : ''
-  return `<div class="gc"><div class="gc-in${pic ? '' : ' no-pic'}">`
-    + (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '')
-    + `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>`
-    + (en ? `<div class="ex-en">${esc(en)}</div>` : '')
-    + `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit))}</div>`
-    + rest
-    + (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '')
-    + boxes
-    + `</div></div></div>`
+  return (
+    `<div class="gc"><div class="gc-in${pic ? '' : ' no-pic'}">` +
+    (pic ? `<div class="gc-pic"><img src="${esc(pic)}" alt="" width="180" height="180"></div>` : '') +
+    `<div class="gc-txt"><div class="gc-top"><span class="ex-num">${n}</span><div class="ex-n ${ex ? cls : ''}">${esc(name)}${part}</div></div>` +
+    (en ? `<div class="ex-en">${esc(en)}</div>` : '') +
+    `<div class="gc-s">${schemeHTML(schemeParts(e, unit, speedUnit))}</div>` +
+    rest +
+    (e.note ? `<div class="ex-note">${esc(e.note)}</div>` : '') +
+    boxes +
+    `</div></div></div>`
+  )
 }
 
 // Cells two by two; an odd last one keeps its half of the row.
-const gridRows = cells => {
+const gridRows = (cells) => {
   const rows = []
-  for (let i = 0; i < cells.length; i += 2) rows.push(`<div class="g-row">${cells[i]}${cells[i + 1] || '<div class="gc gc-empty"></div>'}</div>`)
+  for (let i = 0; i < cells.length; i += 2)
+    rows.push(`<div class="g-row">${cells[i]}${cells[i + 1] || '<div class="gc gc-empty"></div>'}</div>`)
   return rows
 }
 
@@ -638,23 +775,33 @@ function routineGridHTML(r, unit, { bare = false, speedUnit, ticks = false, lead
   // own framed block, its members two to a row inside it, so the group still reads as one.
   const blocks = []
   let loose = []
-  const flush = () => { gridRows(loose).forEach(row => blocks.push(row)); loose = [] }
+  const flush = () => {
+    gridRows(loose).forEach((row) => blocks.push(row))
+    loose = []
+  }
   for (const u of units(r.ex)) {
     if (u.length > 1) {
       flush()
-      const cells = u.map(e => cellHTML(e, ++n, unit, opts))
-      blocks.push(`<div class="ss"><div class="ss-tag">${esc(t('Superset'))}</div>${gridRows(cells).join('')}</div>`)
+      const cells = u.map((e) => cellHTML(e, ++n, unit, opts))
+      blocks.push(`<div class="ss"><div class="ss-tag">${esc('Superset')}</div>${gridRows(cells).join('')}</div>`)
     } else loose.push(cellHTML(u[0], ++n, unit, opts))
   }
   flush()
   const html = blocks.map((body, bi) => {
     const id = `${key}-${bi}`
-    const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
-      : ''
+    const head =
+      bi === 0
+        ? lead +
+          (bare
+            ? ''
+            : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+        : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!html.length) html.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!html.length)
+    html.push(
+      `<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc('No exercises yet.')}</div></div>`,
+    )
   return `<section class="routine grid">${html.join('')}</section>`
 }
 
@@ -695,26 +842,29 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
   const m = probeMarks(probe)
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
-  const single = routineId ? (S.routines || []).find(r => r.id === routineId) || null : null
-  const routines = routineId ? [single].filter(Boolean) : (S.routines || []).filter(r => r.ex && r.ex.length)
+  const single = routineId ? (S.routines || []).find((r) => r.id === routineId) || null : null
+  const routines = routineId ? [single].filter(Boolean) : (S.routines || []).filter((r) => r.ex && r.ex.length)
   const pics = {}
   if (pictures && typeof pictures === 'object') {
-    for (const r of routines) for (const e of r.ex || []) if (isPrintPicture(pictures[e.id])) pics[e.id] = pictures[e.id]
+    for (const r of routines)
+      for (const e of r.ex || []) if (isPrintPicture(pictures[e.id])) pics[e.id] = pictures[e.id]
   }
   const grid = Object.keys(pics).length > 0
-  const credit = grid && Object.keys(pics).some(id => EXIDX[id] && !isCustomEx(EXIDX[id])) ? MEDIA_CREDIT : ''
-  const lead = routineId ? '' : `<h3 class="sec-h">${esc(t('Routines'))}</h3>`
+  const credit = grid && Object.keys(pics).some((id) => EXIDX[id] && !isCustomEx(EXIDX[id])) ? MEDIA_CREDIT : ''
+  const lead = routineId ? '' : `<h3 class="sec-h">${esc('Routines')}</h3>`
   const one = (r, i) => {
     const o = { bare: !!single, speedUnit, ticks: !!single, lead: i === 0 ? lead : '', m, key: 'r' + i, state: S }
     return grid ? routineGridHTML(r, unit, { ...o, pictures: pics }) : routineHTML(r, unit, o)
   }
-  const body = routines.length
-    ? routines.map(one).join('')
-    : `<p class="none">${esc(t('No routines yet.'))}</p>`
-  const title = single ? single.name : t('Weekly Training Plan')
+  const body = routines.length ? routines.map(one).join('') : `<p class="none">${esc('No routines yet.')}</p>`
+  const title = single ? single.name : 'Weekly Training Plan'
   const facts = single ? [exCount(single.ex.length)] : [routineCount(routines.length)]
   return printShell({
-    title, kicker: single ? t('Routine') : t('Training plan'), facts, owner, date: todayISO(),
+    title,
+    kicker: single ? 'Routine' : 'Training plan',
+    facts,
+    owner,
+    date: todayISO(),
     body: (routineId ? '' : weekHTML(S, m)) + body,
     css: PLAN_CSS + (grid ? GRID_CSS : ''),
     credit,
@@ -732,18 +882,36 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
 /** @param {import('./domain-types.ts').AppState} S
  * @param {string} owner
  * @param {{withPictures?: boolean, name?: string, routineId?: string, beforePrint?: () => boolean | void, loadPictures?: typeof loadPrintPictures}} [options] */
-export async function printPlan(S, owner, { withPictures = false, name, beforePrint, loadPictures = loadPrintPictures, ...opts }: {
-  withPictures?: boolean
-  name?: string
-  routineId?: string
-  beforePrint?: () => boolean | void
-  loadPictures?: typeof loadPrintPictures
-} = {}) {
+export async function printPlan(
+  S,
+  owner,
+  {
+    withPictures = false,
+    name,
+    beforePrint,
+    loadPictures = loadPrintPictures,
+    ...opts
+  }: {
+    withPictures?: boolean
+    name?: string
+    routineId?: string
+    beforePrint?: () => boolean | void
+    loadPictures?: typeof loadPrintPictures
+  } = {},
+) {
   let pictures = null
   if (withPictures) {
-    try { pictures = await loadPictures(S, { routineId: opts.routineId }) } catch { pictures = null }
+    try {
+      pictures = await loadPictures(S, { routineId: opts.routineId })
+    } catch {
+      pictures = null
+    }
   }
-  const job = name || (opts.routineId ? (S.routines || []).find(r => r.id === opts.routineId)?.name || t('Routine') : t('Weekly Training Plan'))
+  const job =
+    name ||
+    (opts.routineId
+      ? (S.routines || []).find((r) => r.id === opts.routineId)?.name || 'Routine'
+      : 'Weekly Training Plan')
   const html = planPrintHTML(S, owner, { ...opts, pictures })
   if (beforePrint && beforePrint() === false) return
   return printDocument(html, job)

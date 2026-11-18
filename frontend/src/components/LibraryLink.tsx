@@ -6,60 +6,77 @@
 // a routine that cannot be fetched, goes to the website.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
-import { nativeFetch } from '../lib/capacitor-fetch.ts'
 import { fetchLibraryRoutine, authorFromEntries } from '../lib/library-link.ts'
 import { confirmSheet, planImportSheet } from '../sheets.tsx'
 
 const ui = () => useUI.getState()
 
 /** The website for a library address: index.html, which no app filter claims, so it stays there. */
-export function openInBrowser(url) {
-  try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ }
+function openInBrowser(url) {
+  try {
+    window.open(url, '_blank', 'noopener,noreferrer')
+  } catch {
+    /* nothing to open with */
+  }
 }
 
 const ERRORS = {
-  offline: () => t('No signal, or the library is having a nap. The website has it too.'),
-  missing: () => t('That routine isn’t in the library anymore. The website might know where it went.'),
-  'bad-file': () => t('That routine came back scrambled. The website has the real thing.'),
+  offline: () => 'No signal, or the library is having a nap. The website has it too.',
+  missing: () => 'That routine isn’t in the library anymore. The website might know where it went.',
+  'bad-file': () => 'That routine came back scrambled. The website has the real thing.',
 }
 
 let last = { key: null, at: 0 }
 
 async function indexAddress() {
-  try { return (await import('../lib/routine-library.ts')).indexUrl() } catch { return null }
+  try {
+    return (await import('../lib/routine-library.ts')).indexUrl()
+  } catch {
+    return null
+  }
 }
 
 /**
  * Opens a library link: { kind: 'routine' } fetches and previews it, { kind: 'page' } opens the
  * website. Resolves true when the import sheet opened. `deps` is for tests.
  */
-export async function openLibraryLink(link, { fetchImpl = nativeFetch, now = Date.now(), authorOf } = {}) {
+export async function openLibraryLink(link, { fetchImpl = fetch, now = Date.now(), authorOf } = {}) {
   if (!link) return false
   // The cold-start link can arrive twice (getLaunchUrl and the retained appUrlOpen event).
   const key = link.pageUrl || link.browserUrl
   if (last.key === key && now - last.at < 5000) return false
   last = { key, at: now }
-  if (link.kind !== 'routine') { openInBrowser(link.browserUrl); return false }
-  ui().toast(t('Fetching the routine…'))
-  const author = authorOf || (async l => {
-    const lib = await import('../lib/routine-library.ts')
-    const at = await indexAddress()
-    return authorFromEntries(await lib.communityEntries({ url: at || undefined }), l, at)
-  })
+  if (link.kind !== 'routine') {
+    openInBrowser(link.browserUrl)
+    return false
+  }
+  ui().toast('Fetching the routine…')
+  const author =
+    authorOf ||
+    (async (l) => {
+      const lib = await import('../lib/routine-library.ts')
+      const at = await indexAddress()
+      return authorFromEntries(await lib.communityEntries({ url: at || undefined }), l, at)
+    })
   try {
-    const bundle = await fetchLibraryRoutine(link, { fetchImpl, unit: useStore.getState().S?.unit || 'kg', authorOf: author })
+    const bundle = await fetchLibraryRoutine(link, {
+      fetchImpl,
+      unit: useStore.getState().S?.unit || 'kg',
+      authorOf: author,
+    })
     planImportSheet(bundle)
     return true
   } catch (e) {
     confirmSheet({
-      title: t('Couldn’t fetch that routine'),
+      title: 'Couldn’t fetch that routine',
       message: (ERRORS[e?.code] || ERRORS.offline)(),
-      confirmText: t('Open in browser'),
+      confirmText: 'Open in browser',
       onConfirm: () => openInBrowser(link.browserUrl),
     })
     return false
   }
 }
 
-export function _resetLibraryLinksForTests() { last = { key: null, at: 0 } }
+function _resetLibraryLinksForTests() {
+  last = { key: null, at: 0 }
+}

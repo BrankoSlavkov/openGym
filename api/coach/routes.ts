@@ -86,7 +86,6 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
         const job = jobs.enqueue(user.id, {
           kind: 'create',
           intake: body.intake || null,
-          lang: body.lang,
           refine: body.refine ? String(body.refine).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null
         });
         json(res, 202, { job });
@@ -99,9 +98,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'review',
-          lang: body.lang,
-          note: body.note ? String(body.note).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
-          vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null
+          note: body.note ? String(body.note).slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null
         });
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
@@ -112,7 +109,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
       try {
-        const job = jobs.enqueue(user.id, { kind: 'debrief', lang: body.lang, workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
+        const job = jobs.enqueue(user.id, { kind: 'debrief', workoutId: body.workoutId ? String(body.workoutId).slice(0, 40) : null });
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
     },
@@ -127,10 +124,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'ask',
-          lang: body.lang,
           note: text.slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING),
           today: body.today && typeof body.today === 'object' && !Array.isArray(body.today) ? body.today : null,
-          vitals: body.vitals && typeof body.vitals === 'object' && !Array.isArray(body.vitals) ? body.vitals : null,
           routines: Array.isArray(body.routines) ? body.routines.slice(0, 8) : null
         });
         json(res, 202, { job });
@@ -138,7 +133,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
     },
 
     // "Ask the Coach" on an exercise mid-workout (the `adapt` job): up to six changes to the
-    // unfinished part of the session, ticked on the phone and applied there. The running session
+    // unfinished part of the session, ticked in the app and applied there. The running session
     // rides along, as with a question; the server never holds it.
     'POST /api/coach/adapt': async (req, res) => {
       const user = guard(req, res); if (!user) return;
@@ -151,7 +146,6 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'adapt',
-          lang: body.lang,
           note: typeof body.text === 'string' && body.text.trim() ? body.text.trim().slice(0, cfgStore.MAX_MESSAGE_LEN_CEILING) : null,
           today,
           focus: { entry, reason: typeof body.reason === 'string' ? body.reason.slice(0, 16) : 'other' },
@@ -290,8 +284,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }: { jso
         if (!v.ok) return json(res, 400, { error: v.error });
         // An empty value passes the validator on purpose: for a provider with a default it means
         // "back to the default". A provider with none (compatible) would be saved pointing at ''
-        // and baseUrlFor() would hand the adapter nothing to call. The phone's CoachSetup refuses
-        // the same case; the admin route has to as well or the hole just moves.
+        // and baseUrlFor() would hand the adapter nothing to call. The admin route has to refuse it.
         if (!v.value && !cfgStore.PROVIDERS[target].defaultBase) return json(res, 400, { error: `${target} has no default endpoint, enter one` });
         patch.providerOptions = { ...current.providerOptions, [target]: { ...(current.providerOptions[target] || {}), baseUrl: v.value } };
       }

@@ -1,11 +1,20 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { EXIDX, EXDB, smOf } from './exercises.ts'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
-  MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
-  loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
-  musclesOf, muscleWeightsOf, rankOf
+  MUSCLE_NAME,
+  exerciseMuscleSnapshot,
+  hasExplicitMuscleMetadata,
+  levelsOf,
+  loadOf,
+  loadOfWorkouts,
+  loadOfWeeklyPlan,
+  matchesMuscleGroups,
+  muscleBalanceWindow,
+  muscleGroupsOf,
+  musclesOf,
+  muscleWeightsOf,
+  rankOf,
 } from './muscles.ts'
 
 describe('multi-muscle exercise metadata', () => {
@@ -48,15 +57,26 @@ describe('multi-muscle exercise metadata', () => {
   })
 
   it('counts one effective set per unique group instead of double counting duplicates', () => {
-    expect(loadOf([{ id: 'inline', ex: { tg: 'chest', sm: ['chest', 'triceps'] }, sets: 2 }]))
-      .toEqual({ chest: 2, triceps: 0.8 })
+    expect(loadOf([{ id: 'inline', ex: { tg: 'chest', sm: ['chest', 'triceps'] }, sets: 2 }])).toEqual({
+      chest: 2,
+      triceps: 0.8,
+    })
   })
 
   it('uses multi-muscle metadata carried by a history entry when its catalogue id is unavailable', () => {
-    expect(loadOfWorkouts([{ entries: [{
-      id: 'deleted-custom', muscleGroups: ['chest', 'chest', 'triceps'],
-      sets: [{ done: true }]
-    }] }])).toEqual({ chest: 1, triceps: 1 })
+    expect(
+      loadOfWorkouts([
+        {
+          entries: [
+            {
+              id: 'deleted-custom',
+              muscleGroups: ['chest', 'chest', 'triceps'],
+              sets: [{ done: true }],
+            },
+          ],
+        },
+      ]),
+    ).toEqual({ chest: 1, triceps: 1 })
   })
 })
 
@@ -78,8 +98,11 @@ describe('explicit muscle weights', () => {
   })
 
   it('preserves complete weights in history snapshots', () => {
-    expect(exerciseMuscleSnapshot({ n: 'Press', bp: 'chest', muscleWeights: complete }))
-      .toMatchObject({ n: 'Press', bp: 'chest', muscleWeights: complete })
+    expect(exerciseMuscleSnapshot({ n: 'Press', bp: 'chest', muscleWeights: complete })).toMatchObject({
+      n: 'Press',
+      bp: 'chest',
+      muscleWeights: complete,
+    })
   })
 
   it('keeps legacy primary and secondary fallback weights', () => {
@@ -117,10 +140,12 @@ describe('catalogue secondary muscles', () => {
 })
 
 describe('leg press and hack squat calves (#1034)', () => {
-  const legWork = EXDB.filter(e => /\b(leg press|hack squat)\b/i.test(e.n) && !/calf|calves|good morning|deadlift/i.test(e.n))
+  const legWork = EXDB.filter(
+    (e) => /\b(leg press|hack squat)\b/i.test(e.n) && !/calf|calves|good morning|deadlift/i.test(e.n),
+  )
   it('credits no calves to a leg press or hack squat', () => {
     expect(legWork.length).toBeGreaterThan(30)
-    expect(legWork.filter(e => musclesOf(EXIDX[e.id]).calves).map(e => e.id)).toEqual([])
+    expect(legWork.filter((e) => musclesOf(EXIDX[e.id]).calves).map((e) => e.id)).toEqual([])
   })
 
   it('still credits calves to a calf press on the leg press machine', () => {
@@ -128,10 +153,9 @@ describe('leg press and hack squat calves (#1034)', () => {
   })
 })
 
-
 describe('catalogue secondary additions', () => {
   it('enriches the muscle map without mutating the raw dataset', () => {
-    const raw = EXDB.find(e => e.id === '0027')
+    const raw = EXDB.find((e) => e.id === '0027')
     expect(raw.sm).not.toContain('rear deltoids')
     expect(smOf(raw)).toContain('rear deltoids')
     // the alias lands on the rear head in the canonical muscle map
@@ -140,7 +164,7 @@ describe('catalogue secondary additions', () => {
 
   it('credits the lower back on the deadlift variants the muscle map does not carry (#693)', () => {
     for (const id of ['4133', '10189']) {
-      const raw = EXDB.find(e => e.id === id)
+      const raw = EXDB.find((e) => e.id === id)
       // the generated rows name no back muscle at all
       expect([...raw.sm, raw.tg, raw.mg].join(' ')).not.toMatch(/back|spine|lats|traps/)
       expect(smOf(raw)).toContain('lower back')
@@ -150,12 +174,15 @@ describe('catalogue secondary additions', () => {
   })
 })
 
-
 describe('explicit multi-primary metadata', () => {
   it('gives every primary full weight and secondaries supporting weight', () => {
     const ex = {
-      bp: 'chest', tg: 'abs', mg: 'triceps', sm: ['lower back'],
-      primaries: ['chest', 'triceps', 'chest'], secondaries: ['deltoids', 'triceps']
+      bp: 'chest',
+      tg: 'abs',
+      mg: 'triceps',
+      sm: ['lower back'],
+      primaries: ['chest', 'triceps', 'chest'],
+      secondaries: ['deltoids', 'triceps'],
     }
     expect(muscleGroupsOf(ex)).toEqual(['chest', 'triceps', 'deltoids'])
     // A generic shoulder is all three heads, the front most.
@@ -170,39 +197,65 @@ describe('explicit multi-primary metadata', () => {
 
   it('keeps legacy metadata when a new array field is present but empty', () => {
     expect(exerciseMuscleSnapshot({ bp: 'chest', tg: 'abs', primaries: [] })).toMatchObject({
-      muscleGroups: ['abs']
+      muscleGroups: ['abs'],
     })
   })
 
   it('provides a conservative Full body fallback for legacy custom exercises', () => {
-    expect(muscleGroupsOf({ bp: 'full body' })).toEqual(['chest', 'lats', 'upper-back', 'gluteal', 'quadriceps', 'hamstring', 'abs'])
+    expect(muscleGroupsOf({ bp: 'full body' })).toEqual([
+      'chest',
+      'lats',
+      'upper-back',
+      'gluteal',
+      'quadriceps',
+      'hamstring',
+      'abs',
+    ])
     expect(musclesOf({ bp: 'full body' })).toEqual({
-      chest: 0.2, lats: 0.1, 'upper-back': 0.1, gluteal: 0.2, quadriceps: 0.2, hamstring: 0.1, abs: 0.1
+      chest: 0.2,
+      lats: 0.1,
+      'upper-back': 0.1,
+      gluteal: 0.2,
+      quadriceps: 0.2,
+      hamstring: 0.1,
+      abs: 0.1,
     })
   })
 
   it('preserves explicit primary and secondary arrays in history snapshots', () => {
-    expect(exerciseMuscleSnapshot({
-      n: 'Deadlift', bp: 'full body', primaries: ['gluteal', 'lower-back'], secondaries: ['hamstring']
-    })).toMatchObject({
-      n: 'Deadlift', bp: 'full body', primaries: ['gluteal', 'lower-back'], secondaries: ['hamstring'],
-      muscleGroups: ['gluteal', 'lower-back', 'hamstring']
+    expect(
+      exerciseMuscleSnapshot({
+        n: 'Deadlift',
+        bp: 'full body',
+        primaries: ['gluteal', 'lower-back'],
+        secondaries: ['hamstring'],
+      }),
+    ).toMatchObject({
+      n: 'Deadlift',
+      bp: 'full body',
+      primaries: ['gluteal', 'lower-back'],
+      secondaries: ['hamstring'],
+      muscleGroups: ['gluteal', 'lower-back', 'hamstring'],
     })
   })
 })
 
-
 describe('map load with warm-up phases', () => {
   it('excludes warm-up sets from the by-sets-worked map', () => {
     const w = {
-      id: 'w1', d: '2026-08-01', start: Date.UTC(2026, 7, 1, 10), unit: 'kg',
-      entries: [{
-        id: '0025',
-        sets: [
-          { done: true, phase: 'warmup', w: 20, r: 8 },
-          { done: true, phase: 'work', w: 60, r: 8 },
-        ],
-      }],
+      id: 'w1',
+      d: '2026-08-01',
+      start: Date.UTC(2026, 7, 1, 10),
+      unit: 'kg',
+      entries: [
+        {
+          id: '0025',
+          sets: [
+            { done: true, phase: 'warmup', w: 20, r: 8 },
+            { done: true, phase: 'work', w: 60, r: 8 },
+          ],
+        },
+      ],
     }
     const load = loadOfWorkouts([w], null)
     expect(load.chest).toBe(1)
@@ -266,7 +319,7 @@ describe('deleted custom exercises', () => {
     expect(muscleGroupsOf(snapshotEntry)).toEqual(['chest'])
   })
 
-  it('still prefers the entry\'s own metadata when it has any', () => {
+  it("still prefers the entry's own metadata when it has any", () => {
     const withOwn = { ...snapshotEntry, tg: 'quadriceps' }
     expect(muscleGroupsOf(withOwn)).toEqual(['quadriceps'])
   })
@@ -276,7 +329,7 @@ describe('deleted custom exercises', () => {
 // session runtime uses — including the legacy spellings phaseForSet normalises.
 describe('warm-up boundary', () => {
   it('excludes every phase spelling the workout model treats as a warm-up', () => {
-    const entries = spelling => [{ id: '0025', sets: [{ w: 100, r: 5, done: true, phase: spelling }] }]
+    const entries = (spelling) => [{ id: '0025', sets: [{ w: 100, r: 5, done: true, phase: spelling }] }]
     for (const spelling of ['warmup', 'warm-up', 'warm_up', 'Warmup', ' warmup ']) {
       expect(loadOfWorkouts([{ d: '2026-08-01', entries: entries(spelling) }]), spelling).toEqual({})
     }
@@ -293,8 +346,12 @@ describe('muscle balance windows and ranking', () => {
   ]
 
   it('preserves calendar-week, strict trailing-day, and all-history semantics', () => {
-    expect(muscleBalanceWindow(workouts, 7, now, '2026-08-27').map(w => w.id)).toEqual(['monday'])
-    expect(muscleBalanceWindow(workouts, 30, now, '2026-08-27').map(w => w.id)).toEqual(['monday', 'sunday', 'inside'])
+    expect(muscleBalanceWindow(workouts, 7, now, '2026-08-27').map((w) => w.id)).toEqual(['monday'])
+    expect(muscleBalanceWindow(workouts, 30, now, '2026-08-27').map((w) => w.id)).toEqual([
+      'monday',
+      'sunday',
+      'inside',
+    ])
     expect(muscleBalanceWindow(workouts, 0, now, '2026-08-27')).toEqual(workouts)
   })
 
@@ -312,31 +369,17 @@ describe('muscle balance windows and ranking', () => {
   })
 })
 
-// MUSCLE_NAME values are the i18n keys — a value no pack defines renders English in every
-// language. The Library list showed "Cardiovascular system" untranslated for every cardio
-// exercise (QA copy): the packs only ever had the dataset's own lowercase spelling.
-describe('MUSCLE_NAME as i18n keys', () => {
-  const packs = import.meta.glob('../locales/*.js', { eager: true })
-  // One pack per non-English language, except a derived locale such as de-CH — counted from
-  // LANGS rather than hardcoded, so adding a language cannot silently shrink this check.
-  const packCount = Object.keys(LANGS).filter(code => code !== 'en' && !DERIVED_LOCALES[code]).length
-  it('every display name is a key in every locale pack', () => {
-    expect(Object.keys(packs).length).toBe(packCount)
-    for (const [file, mod] of Object.entries(packs)) {
-      const missing = Object.values(MUSCLE_NAME).filter(name => !(name in mod.default))
-      expect(missing, file).toEqual([])
-    }
-  })
-})
-
 // Catalogue answers are remembered for Stats (muscleWeightsOf/musclesOf run per entry of every
 // workout); what a caller gets is still its own object, and anything not built in is read fresh.
 describe('remembered catalogue muscles', () => {
   it('hands out an equal copy each time, so a caller changing it changes nothing', () => {
     const ex = EXIDX['0025']
-    const a = musclesOf(ex), b = muscleWeightsOf(ex)
+    const a = musclesOf(ex),
+      b = muscleWeightsOf(ex)
     expect(Object.keys(a).length).toBeGreaterThan(0)
-    a.chest = 99; b.chest = 99; a.made_up = 1
+    a.chest = 99
+    b.chest = 99
+    a.made_up = 1
     expect(musclesOf(ex)).not.toBe(a)
     expect(musclesOf(ex)).toEqual(musclesOf({ ...ex }))
     expect(muscleWeightsOf(ex)).toEqual(muscleWeightsOf({ ...ex }))

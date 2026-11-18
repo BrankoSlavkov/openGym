@@ -2,9 +2,8 @@
 // Missed-workout nudge — one playful notification on the evening of a planned day that went by
 // without a workout. Opt-in, under the workout-day reminder (S.reminder.nudge, S.reminder.tone).
 //
-// The self-hosted app sends it as a web push from the server (api/nudge.js, a hand copy of the
-// rules below, as api/queue.js is of lib/queue.js); the mobile build schedules it as a native
-// local notification (lib/mobile.js). Both answer the same three questions the same way:
+// The server sends it as a web push (api/nudge.ts, a hand copy of the rules below, as
+// api/queue.ts is of lib/queue.ts). Both answer the same three questions the same way:
 //
 //   WHEN  — at 20:00 on the user's clock, or 2 hours after the reminder when that is later, and
 //           never after 21:30: a nudge is owed from that time until 21:30, once per day.
@@ -28,9 +27,11 @@ import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.ts'
 
 export const NUDGE_TONES = ['friendly', 'guilt', 'drill']
-export const NUDGE_MAX_MISSES = 3
-export const NUDGE_LOOKBACK_DAYS = 14
-const EVENING = 20 * 60, LATEST = 21 * 60 + 30, AFTER_REMINDER = 120
+const NUDGE_MAX_MISSES = 3
+const NUDGE_LOOKBACK_DAYS = 14
+const EVENING = 20 * 60,
+  LATEST = 21 * 60 + 30,
+  AFTER_REMINDER = 120
 
 export const NUDGE_COPY = {
   friendly: {
@@ -62,9 +63,9 @@ export const NUDGE_COPY = {
   },
 }
 
-export const toneOf = r => (NUDGE_TONES.includes(r?.tone) ? r.tone : 'friendly')
+export const toneOf = (r) => (NUDGE_TONES.includes(r?.tone) ? r.tone : 'friendly')
 
-const hhmmToMin = v => {
+const hhmmToMin = (v) => {
   const m = /^(\d{2}):(\d{2})$/.exec(v || '')
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
@@ -76,13 +77,18 @@ export function nudgeMinute(reminderTime) {
   return at > LATEST ? null : at
 }
 
-const dayBefore = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - 1); return isoOf(d) }
-const logged = (S, iso) => (S.workouts || []).some(w => w?.d === iso)
-const norm = S => ({
+const dayBefore = (iso) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() - 1)
+  return isoOf(d)
+}
+const logged = (S, iso) => (S.workouts || []).some((w) => w?.d === iso)
+const norm = (S) => ({
   ...S,
   routines: Array.isArray(S?.routines) ? S.routines.filter(Boolean) : [],
   workouts: Array.isArray(S?.workouts) ? S.workouts.filter(Boolean) : [],
-  week: S?.week || {}, dayPlan: S?.dayPlan || {},
+  week: S?.week || {},
+  dayPlan: S?.dayPlan || {},
 })
 
 // The routine ids `iso` missed, or [] when it is not a missed day. Each date is asked as if it

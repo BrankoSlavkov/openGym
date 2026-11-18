@@ -20,7 +20,20 @@ export const OFFER_QUIET_MS = 1500
 
 const STUCK_MS = 5000
 
-const EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'keydown', 'wheel', 'scroll', 'hashchange', 'popstate']
+const EVENTS = [
+  'pointerdown',
+  'pointermove',
+  'pointerup',
+  'pointercancel',
+  'touchstart',
+  'touchmove',
+  'touchend',
+  'keydown',
+  'wheel',
+  'scroll',
+  'hashchange',
+  'popstate',
+]
 
 /** Which question is due for this profile, { kind: 'resume', at } or { kind: 'offer' }, or null. */
 export function offerDue(st = useStore.getState()) {
@@ -38,7 +51,8 @@ const inField = () => {
 }
 // Anything modal that is not one of the store's sheets: the photo viewer, the camera, the circuit
 // timer, the recap, the "still training?" prompt.
-const dialogOpen = () => typeof document !== 'undefined' && !!document.querySelector('[aria-modal="true"], [role="alertdialog"]')
+const dialogOpen = () =>
+  typeof document !== 'undefined' && !!document.querySelector('[aria-modal="true"], [role="alertdialog"]')
 
 /**
  * Why the question has to wait right now, or '' when the app is idle.
@@ -46,7 +60,7 @@ const dialogOpen = () => typeof document !== 'undefined' && !!document.querySele
  */
 export function offerBlocked(touch, now = Date.now()) {
   if (tourState()) return 'tour'
-  if (useStore.getState().S?.active || /^#\/workout/.test(globalThis.location?.hash || '')) return 'workout'
+  if (useStore.getState().S?.active || (globalThis.location?.hash || '').startsWith('#/workout')) return 'workout'
   if (useUI.getState().sheets.length) return 'sheet'
   if (dialogOpen()) return 'dialog'
   if (inField()) return 'field'
@@ -66,7 +80,7 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
   let tm = null
   // Nothing touched yet: the settle wait alone decides for someone who just looks at Home.
   const touch = { at: -Infinity, down: 0 }
-  const stamp = e => {
+  const stamp = (e) => {
     touch.at = Date.now()
     if (e?.type === 'pointerdown') touch.down += 1
     else if (e?.type === 'pointerup' || e?.type === 'pointercancel') touch.down = Math.max(0, touch.down - 1)
@@ -74,25 +88,39 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
   const opts = { capture: true, passive: true }
   for (const ev of EVENTS) window.addEventListener(ev, stamp, opts)
   // A sheet that opened or closed is something that just happened, whoever did it.
-  const unsub = useUI.subscribe((s, prev) => { if (s.sheets !== prev.sheets) touch.at = Date.now() })
+  const unsub = useUI.subscribe((s, prev) => {
+    if (s.sheets !== prev.sheets) touch.at = Date.now()
+  })
   const stop = () => {
     stopped = true
     clearTimeout(tm)
     for (const ev of EVENTS) window.removeEventListener(ev, stamp, opts)
     unsub()
   }
-  const again = ms => { tm = setTimeout(check, Math.max(50, ms)) }
+  const again = (ms) => {
+    tm = setTimeout(check, Math.max(50, ms))
+  }
   async function check() {
     if (stopped) return
     const due = offerDue()
-    if (!due) return             // nothing to ask (any more): the caller starts a new watch when the profile changes
+    if (!due) return // nothing to ask (any more): the caller starts a new watch when the profile changes
     const why = offerBlocked(touch)
-    if (why) { again(why === 'busy' ? touch.at + OFFER_QUIET_MS - Date.now() : OFFER_QUIET_MS); return }
+    if (why) {
+      again(why === 'busy' ? touch.at + OFFER_QUIET_MS - Date.now() : OFFER_QUIET_MS)
+      return
+    }
     if (preload) {
-      try { await preload() } catch { /* offline: the card shows when its chunk arrives */ }
+      try {
+        await preload()
+      } catch {
+        /* offline: the card shows when its chunk arrives */
+      }
       // The chunk took a moment: only if the app is still idle, and the same question still due.
       if (stopped) return
-      if (offerBlocked(touch) || !offerDue()) { again(OFFER_QUIET_MS); return }
+      if (offerBlocked(touch) || !offerDue()) {
+        again(OFFER_QUIET_MS)
+        return
+      }
     }
     openTour(due)
     onAsked?.()
@@ -105,11 +133,16 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
 /** App's side: asks once per start, after the first setup (`ready`), in the first idle moment. */
 export function useTourOffer(ready, preload) {
   const asked = useRef(false)
-  const S = useStore(s => s.S)
-  const synced = useStore(s => !s.user || (s.sync?.status === 'ok' && s.sync.lastSynced > 0))
+  const S = useStore((s) => s.S)
+  const synced = useStore((s) => !s.user || (s.sync?.status === 'ok' && s.sync.lastSynced > 0))
   const due = ready && !asked.current && !!S && !!offerDue()
   useEffect(() => {
     if (!due || asked.current) return
-    return watchTourOffer({ onAsked: () => { asked.current = true }, preload })
+    return watchTourOffer({
+      onAsked: () => {
+        asked.current = true
+      },
+      preload,
+    })
   }, [due, synced])
 }

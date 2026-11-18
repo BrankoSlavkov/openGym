@@ -4,9 +4,20 @@ import { workoutsLeft, weekTargetOf } from './week-left.ts'
 
 // 2026-10-28 is a Wednesday; the week (Monday start) runs 26 Oct to 1 Nov.
 const TODAY = '2026-10-28'
-const routines = [{ id: 'A', name: 'Push', ex: [] }, { id: 'B', name: 'Pull', ex: [] }, { id: 'C', name: 'Legs', ex: [] }]
-const wk = (d, rid = 'A') => ({ id: 'w' + d + rid, d, start: new Date(d + 'T10:00:00').getTime(), name: 'x', routineIds: [rid], entries: [] })
-const base = extra => ({ weekStart: 1, routines, workouts: [], week: {}, ...extra })
+const routines = [
+  { id: 'A', name: 'Push', ex: [] },
+  { id: 'B', name: 'Pull', ex: [] },
+  { id: 'C', name: 'Legs', ex: [] },
+]
+const wk = (d, rid = 'A') => ({
+  id: 'w' + d + rid,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  name: 'x',
+  routineIds: [rid],
+  entries: [],
+})
+const base = (extra) => ({ weekStart: 1, routines, workouts: [], week: {}, ...extra })
 
 describe('workouts left this week (#753)', () => {
   test('a fixed week counts its planned days down', () => {
@@ -19,7 +30,10 @@ describe('workouts left this week (#753)', () => {
   })
   test('today’s planned routine still open is never "all done", however many came before (QA2 1.4.5)', () => {
     // Mon A, Tue B and Wed C planned; Mon, Tue and an extra on Mon already reach the count of 3.
-    const S = base({ week: { 1: ['A'], 2: ['B'], 3: ['C'] }, workouts: [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-27', 'B')] })
+    const S = base({
+      week: { 1: ['A'], 2: ['B'], 3: ['C'] },
+      workouts: [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-27', 'B')],
+    })
     expect(workoutsLeft(S, TODAY)).toEqual({ left: 1, of: 3, done: 3 })
     // Today's Legs logged: done for real.
     expect(workoutsLeft({ ...S, workouts: [...S.workouts, wk(TODAY, 'C')] }, TODAY).left).toBe(0)

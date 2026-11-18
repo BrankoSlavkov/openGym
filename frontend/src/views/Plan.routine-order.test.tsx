@@ -15,8 +15,14 @@ import Plan from './Plan.tsx'
 const nav = vi.fn()
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => nav }))
 vi.mock('../sheets.tsx', () => ({
-  dayAssignSheet: vi.fn(), starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), menuSheet: vi.fn(),
-  planHasRoutines: () => true, exportPlanFile: vi.fn(), printWholePlan: vi.fn(), importPlanFile: vi.fn(),
+  dayAssignSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  confirmSheet: vi.fn(),
+  menuSheet: vi.fn(),
+  planHasRoutines: () => true,
+  exportPlanFile: vi.fn(),
+  printWholePlan: vi.fn(),
+  importPlanFile: vi.fn(),
 }))
 
 import { confirmSheet } from '../sheets.tsx'
@@ -26,29 +32,58 @@ let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   localStorage.setItem('gym_plan_view', 'routines')
-  confirmSheet.mockClear(); nav.mockClear()
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  useStore.setState(s => ({ S: { ...s.S, routines: [routine('a', 'Push A'), routine('b', 'Pull A'), routine('c', 'Legs A')], week: { 1: ['b'] }, dayPlan: {} }, user: null }))
+  confirmSheet.mockClear()
+  nav.mockClear()
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  useStore.setState((s) => ({
+    S: {
+      ...s.S,
+      routines: [routine('a', 'Push A'), routine('b', 'Pull A'), routine('c', 'Legs A')],
+      week: { 1: ['b'] },
+      dayPlan: {},
+    },
+    user: null,
+  }))
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); localStorage.removeItem('gym_plan_view') })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+  localStorage.removeItem('gym_plan_view')
+})
 
 const mount = () => act(() => root.render(<Plan />))
 const rows = () => [...host.querySelectorAll('.plan-routines .plan-routine')]
-const names = () => rows().map(e => e.querySelector('.tt').textContent)
-const stored = () => useStore.getState().S.routines.map(r => r.name)
-const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+const names = () => rows().map((e) => e.querySelector('.tt').textContent)
+const stored = () => useStore.getState().S.routines.map((r) => r.name)
+const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const click = (el) =>
+  act(() => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
 const handles = () => [...host.querySelectorAll('[data-reorder-handle]')]
 const edit = () => click(button('Edit'))
 // happy-dom lays nothing out: give the rows 60px each, 68px apart (an 8px gap).
-const layOut = () => rows().forEach((row, i) => {
-  row.getBoundingClientRect = () => ({ top: i * 68, bottom: i * 68 + 60, height: 60, left: 0, right: 300, width: 300 })
-})
-const pointer = (el, type, y) => act(() => { el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientY: y })) })
+const layOut = () =>
+  rows().forEach((row, i) => {
+    row.getBoundingClientRect = () => ({
+      top: i * 68,
+      bottom: i * 68 + 60,
+      height: 60,
+      left: 0,
+      right: 300,
+      width: 300,
+    })
+  })
+const pointer = (el, type, y) =>
+  act(() => {
+    el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientY: y }))
+  })
 
 describe('routine order', () => {
   it('shows no move buttons outside Edit, and the days a routine is on', () => {
-    mount()
+    void mount()
     expect(names()).toEqual(['Push A', 'Pull A', 'Legs A'])
     expect(host.querySelector('button[aria-label="Move up"]')).toBe(null)
     expect(host.querySelector('button[aria-label="Move down"]')).toBe(null)
@@ -57,12 +92,16 @@ describe('routine order', () => {
   })
 
   it('Edit shows a handle and a delete button per row; tapping a row then opens nothing', () => {
-    mount()
+    void mount()
     edit()
     expect(handles().length).toBe(3)
     // each named for its routine, so a screen reader can tell three of them apart
-    expect([...host.querySelectorAll('.plan-minus')].map(b => b.getAttribute('aria-label'))).toEqual(['Delete Push A', 'Delete Pull A', 'Delete Legs A'])
-    expect(handles().map(b => b.getAttribute('aria-label'))).toEqual(['Move Push A', 'Move Pull A', 'Move Legs A'])
+    expect([...host.querySelectorAll('.plan-minus')].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Delete Push A',
+      'Delete Pull A',
+      'Delete Legs A',
+    ])
+    expect(handles().map((b) => b.getAttribute('aria-label'))).toEqual(['Move Push A', 'Move Pull A', 'Move Legs A'])
     expect(host.textContent).toContain('Drag to reorder. Tap the minus to delete.')
     click(rows()[0])
     expect(nav).not.toHaveBeenCalled()
@@ -71,19 +110,25 @@ describe('routine order', () => {
   })
 
   it('moves a routine with the arrow keys on its handle, and the stored order follows', () => {
-    mount()
+    void mount()
     edit()
-    act(() => { handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
+    act(() => {
+      handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    })
     expect(stored()).toEqual(['Pull A', 'Push A', 'Legs A'])
     expect(names()).toEqual(['Pull A', 'Push A', 'Legs A'])
     // the ends cannot go further
-    act(() => { handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
-    act(() => { handles()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
+    act(() => {
+      handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
+    })
+    act(() => {
+      handles()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    })
     expect(stored()).toEqual(['Pull A', 'Push A', 'Legs A'])
   })
 
   it('drags a routine by its handle to a new place', () => {
-    mount()
+    void mount()
     edit()
     layOut()
     const h = handles()[0]
@@ -99,7 +144,7 @@ describe('routine order', () => {
   })
 
   it('a drag that ends where it started changes nothing, and a cancelled one neither', () => {
-    mount()
+    void mount()
     edit()
     layOut()
     const h = handles()[1]
@@ -115,7 +160,7 @@ describe('routine order', () => {
 
   // v1.3.11: an Undo in place of the confirmation, the same as the row's swipe (Plan.swipe.test.tsx).
   it('the red minus deletes at once, routine, days and all, and Undo puts it all back', () => {
-    mount()
+    void mount()
     edit()
     const week = useStore.getState().S.week
     click(rows()[1].querySelector('button[aria-label="Delete Pull A"]'))
@@ -129,15 +174,15 @@ describe('routine order', () => {
   })
 
   it('leaves the handle out when there is nothing to reorder', () => {
-    useStore.setState(s => ({ S: { ...s.S, routines: [routine('a', 'Only one')] } }))
-    mount()
+    useStore.setState((s) => ({ S: { ...s.S, routines: [routine('a', 'Only one')] } }))
+    void mount()
     edit()
     expect(handles()).toEqual([])
     expect(host.querySelector('.plan-minus')).toBeTruthy()
   })
 
   it('New routine sits at the top and opens the editor on the new routine', () => {
-    mount()
+    void mount()
     const add = button('New routine')
     expect(add.compareDocumentPosition(rows()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     click(add)

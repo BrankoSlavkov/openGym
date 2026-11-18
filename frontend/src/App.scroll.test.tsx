@@ -11,7 +11,7 @@ import App from './App.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 
 vi.mock('./lib/sound.ts', () => ({ setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn() }))
-vi.mock('./lib/api.ts', async importOriginal => {
+vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
@@ -24,14 +24,18 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  scrolls = []; frames = []
+  scrolls = []
+  frames = []
   window.scrollTo = vi.fn((x, y) => scrolls.push([x, y]))
   // Frames never run on their own here: what is asked for now is all that has landed.
-  window.requestAnimationFrame = vi.fn(cb => { frames.push(cb); return frames.length })
+  window.requestAnimationFrame = vi.fn((cb) => {
+    frames.push(cb)
+    return frames.length
+  })
   window.cancelAnimationFrame = vi.fn()
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
 })
@@ -39,7 +43,9 @@ afterEach(() => {
 describe('the first load', () => {
   it('goes to the top now, not a frame later', async () => {
     useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
-    await act(async () => { root.render(<App />) })
+    await act(async () => {
+      root.render(<App />)
+    })
     expect(scrolls).toContainEqual([0, 0])
     // …and no top-of-page scroll is left waiting in a frame, where it would land on a view's own.
     const before = scrolls.length

@@ -23,8 +23,10 @@ describe('photoNudge', () => {
 describe('monthGroups and photoCounts', () => {
   it('cuts a newest-first list into months and counts each day', () => {
     const list = [P('2026-11-02', 'a'), P('2026-11-02', 'b'), P('2026-10-30', 'c'), P('2025-11-01', 'd')]
-    expect(monthGroups(list).map(g => [g.month, g.items.map(p => p.key)])).toEqual([
-      ['2026-11', ['a', 'b']], ['2026-10', ['c']], ['2025-11', ['d']],
+    expect(monthGroups(list).map((g) => [g.month, g.items.map((p) => p.key)])).toEqual([
+      ['2026-11', ['a', 'b']],
+      ['2026-10', ['c']],
+      ['2025-11', ['d']],
     ])
     expect(photoCounts(list)).toEqual({ '2026-11-02': 2, '2026-10-30': 1, '2025-11-01': 1 })
     expect(monthGroups(undefined)).toEqual([])

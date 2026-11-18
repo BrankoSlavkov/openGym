@@ -9,7 +9,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkoutNow } from './sheets.tsx'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted = []
 let host
@@ -24,19 +24,35 @@ function renderTopSheet() {
 }
 // The photo section asks the media store whether it can keep files; let that answer land.
 const settle = () => act(async () => {})
-const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 function install(entries) {
   const st = clone(DEF)
   st.routines = [{ id: 'r1', name: 'Push A', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] }]
   st.active = {
-    id: 'fin', d: '2026-09-28', start: Date.now() - 20 * 60000, routineIds: ['r1'], routineId: 'r1', name: 'Push A', bw: null, cur: 0,
+    id: 'fin',
+    d: '2026-09-28',
+    start: Date.now() - 20 * 60000,
+    routineIds: ['r1'],
+    routineId: 'r1',
+    name: 'Push A',
+    bw: null,
+    cur: 0,
     entries,
   }
   useStore.setState({ S: st, user: null })
 }
 const bench = { id: '0025', rid: 'r1', target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: true }] }
-const raise = { id: '0334', rid: 'r1', addedInSession: true, target: { sets: 2, reps: 12, weight: 8 }, sets: [{ w: 8, r: 12, done: true }, { w: 8, r: 12, done: true }] }
+const raise = {
+  id: '0334',
+  rid: 'r1',
+  addedInSession: true,
+  target: { sets: 2, reps: 12, weight: 8 },
+  sets: [
+    { w: 8, r: 12, done: true },
+    { w: 8, r: 12, done: true },
+  ],
+}
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -44,7 +60,7 @@ beforeEach(() => {
   useUI.setState({ sheets: [], timer: null, work: null })
 })
 afterEach(() => {
-  mounted.splice(0).forEach(r => act(() => r.unmount()))
+  mounted.splice(0).forEach((r) => act(() => r.unmount()))
   document.body.innerHTML = ''
 })
 
@@ -56,9 +72,9 @@ describe('finish summary: keep an added exercise in the routine', () => {
     await settle()
     expect(host.querySelector('[data-keep-in-routine]')).toBeTruthy()
     // Nothing changed yet: the offer is only an offer.
-    expect(S().routines[0].ex.map(x => x.id)).toEqual(['0025'])
-    act(() => button('Add it to “Push A”').click())
-    expect(S().routines[0].ex.map(x => x.id)).toEqual(['0025', '0334'])
+    expect(S().routines[0].ex.map((x) => x.id)).toEqual(['0025'])
+    void act(() => button('Add it to “Push A”').click())
+    expect(S().routines[0].ex.map((x) => x.id)).toEqual(['0025', '0334'])
     expect(S().routines[0].ex[1]).toMatchObject({ sets: 2, reps: 12, weight: 8 })
     expect(host.textContent).toContain('Added to “Push A”')
     // The saved workout carries no trace of the marker.

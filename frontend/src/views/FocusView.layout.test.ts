@@ -10,10 +10,11 @@ import { resolve } from 'node:path'
 
 const src = readFileSync(resolve(process.cwd(), 'src/views/FocusView.styles.ts'), 'utf8').replace(/\/\/.*$/gm, '')
 // One style's body: from `name: {` to its closing brace at the same depth.
-const style = name => {
+const style = (name) => {
   const at = src.search(new RegExp('\\n\\s+' + name + ': \\{'))
   if (at < 0) return ''
-  let i = src.indexOf('{', at), depth = 0
+  let i = src.indexOf('{', at),
+    depth = 0
   for (let j = i; j < src.length; j++) {
     if (src[j] === '{') depth++
     else if (src[j] === '}' && --depth === 0) return src.slice(i, j + 1)

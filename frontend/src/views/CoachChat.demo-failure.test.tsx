@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.tsx'
-import { CONSENT_VERSION } from '../lib/coach.ts'   // the consent a fixture grants is the current one, whatever its number
+import { CONSENT_VERSION } from '../lib/coach.ts' // the consent a fixture grants is the current one, whatever its number
 // Loaded up front: coach-api.ts imports it on first use, and a cold load (transform, file reads)
 // outlasted `flush` below on a fast runner (Node 22 on CI), so the first ask was not in yet.
 import '../lib/coach-demo.ts'
@@ -19,21 +19,23 @@ import '../lib/coach-demo.ts'
 const mocks = vi.hoisted(() => {
   const state = { S: null, nav: vi.fn(), toast: vi.fn(), openSheet: vi.fn() }
   state.storeSnapshot = () => ({
-    S: state.S, user: { id: 'u1' }, ready: true,
-    config: { coach: { enabled: true } }, coachLocal: null,
-    update: mut => mut(state.S),
+    S: state.S,
+    user: { id: 'u1' },
+    ready: true,
+    config: { coach: { enabled: true } },
+    update: (mut) => mut(state.S),
   })
   state.uiSnapshot = () => ({ toast: state.toast, openSheet: state.openSheet })
   return state
 })
 
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector(mocks.storeSnapshot())
-  useStore.getState = mocks.storeSnapshot          // coach-api.ts reads S() from here in demo mode
+  const useStore = (selector) => selector(mocks.storeSnapshot())
+  useStore.getState = mocks.storeSnapshot // coach-api.ts reads S() from here in demo mode
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const useUI = selector => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
+  const useUI = (selector) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
   useUI.getState = mocks.uiSnapshot
   return { useUI }
 })
@@ -41,12 +43,14 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: true, DEMO_SEEDED: 'gym_demo_seeded_v1', REPO: '' }))
 vi.mock('../sheets.tsx', () => ({ startFlow: vi.fn(), confirmSheet: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(() => Promise.resolve({})), IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
+  api: vi.fn(() => Promise.resolve({})),
+  IS_APPLE: false,
+  IS_ANDROID: false,
+  BIO: 'biometrics',
 }))
-vi.mock('../coach.css', () => ({}))
 
-const DELAY = 2200        // coach-demo.ts's thinking time
-const POLL_MS = 3000      // coach-api.ts's cadence while a job is in flight
+const DELAY = 2200 // coach-demo.ts's thinking time
+const POLL_MS = 3000 // coach-api.ts's cadence while a job is in flight
 
 let dom, root, container
 
@@ -62,26 +66,64 @@ function installDom() {
   root = createRoot(container)
 }
 
-const chip = re => [...container.querySelectorAll('.qchip')].find(b => re.test(b.textContent || ''))
+const chip = (re) => [...container.querySelectorAll('.qchip')].find((b) => re.test(b.textContent || ''))
 async function click(el) {
   expect(el).toBeTruthy()
-  await act(async () => { el.dispatchEvent(new dom.Event('click', { bubbles: true })); await flush() })
+  await act(async () => {
+    el.dispatchEvent(new dom.Event('click', { bubbles: true }))
+    await flush()
+  })
 }
 // Microtasks only: the dynamic import of coach-demo.ts and the status refresh both settle here.
-const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve() }
-const settle = async () => { await act(async () => { await flush() }) }
-const elapse = async ms => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); await flush() }) }
+const flush = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+}
+const settle = async () => {
+  await act(async () => {
+    await flush()
+  })
+}
+const elapse = async (ms) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms)
+    await flush()
+  })
+}
 
 // A workout the chat can list (it reads `d` and `name` only) but the debrief builder cannot
 // read: `entries` throws the moment buildDebrief touches it, inside the demo's timer.
-const brokenWorkout = () => ({ id: 'w1', name: 'Push Day', d: '2026-09-01', get entries() { throw new Error('boom') } })
+const brokenWorkout = () => ({
+  id: 'w1',
+  name: 'Push Day',
+  d: '2026-09-01',
+  get entries() {
+    throw new Error('boom')
+  },
+})
 const state = () => ({
-  unit: 'kg', lang: 'en', customEx: [], workouts: [brokenWorkout()], bodyweight: [], exWeights: {},
-  dayPlan: {}, routines: [], week: {},
+  unit: 'kg',
+  lang: 'en',
+  customEx: [],
+  workouts: [brokenWorkout()],
+  bodyweight: [],
+  exWeights: {},
+  dayPlan: {},
+  routines: [],
+  week: {},
   coach: {
     consent: { agreedAt: '2026-07-01T00:00:00Z', version: CONSENT_VERSION },
-    profile: { goal: 'muscle', experience: 'new', daysPerWeek: 3, sessionMin: 60, preferredDays: [1, 3, 5], equipment: [] },
-    log: [], snapshots: [], chat: [{ id: 'c1', role: 'user', kind: 'intake', at: 1 }], timings: []
+    profile: {
+      goal: 'muscle',
+      experience: 'new',
+      daysPerWeek: 3,
+      sessionMin: 60,
+      preferredDays: [1, 3, 5],
+      equipment: [],
+    },
+    log: [],
+    snapshots: [],
+    chat: [{ id: 'c1', role: 'user', kind: 'intake', at: 1 }],
+    timings: [],
   },
 })
 
@@ -91,8 +133,14 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
 })
 afterEach(async () => {
-  if (root) { await act(async () => { root.unmount() }); root = null }
-  container = null; dom = null
+  if (root) {
+    await act(async () => {
+      root.unmount()
+    })
+    root = null
+  }
+  container = null
+  dom = null
   vi.useRealTimers()
 })
 
@@ -100,29 +148,38 @@ describe('the demo Coach failing inside its timer', () => {
   it('ends as an error line in the thread, and the next request is taken', async () => {
     mocks.S = state()
     installDom()
-    await act(async () => { root.render(React.createElement(CoachChat)) })
+    await act(async () => {
+      root.render(React.createElement(CoachChat))
+    })
     await settle()
     // coach-api imports the demo on first use; a cold load is file I/O, which twenty microtasks
     // do not wait for, so the request would still be in flight when the first line is read.
     await import('../lib/coach-demo.ts')
 
     await click(chip(/Last workout/))
-    expect(mocks.toast).not.toHaveBeenCalled()                       // the request was accepted
-    expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'user', kind: 'text', text: 'How did my Push Day session go?' })
+    expect(mocks.toast).not.toHaveBeenCalled() // the request was accepted
+    expect(mocks.S.coach.chat.at(-1)).toMatchObject({
+      role: 'user',
+      kind: 'text',
+      text: 'How did my Push Day session go?',
+    })
     const lines = mocks.S.coach.chat.length
 
-    await elapse(DELAY)                                              // the builder throws in here
-    await elapse(POLL_MS)                                            // the poll sees the job gone
+    await elapse(DELAY) // the builder throws in here
+    await elapse(POLL_MS) // the poll sees the job gone
     expect(mocks.S.coach.chat).toHaveLength(lines + 1)
     expect(mocks.S.coach.chat.at(-1)).toMatchObject({
-      role: 'coach', kind: 'error', text: 'The Coach couldn’t read your training data.'
+      role: 'coach',
+      kind: 'error',
+      text: 'The Coach couldn’t read your training data.',
     })
-    expect(mocks.S.coach.timings).toHaveLength(1)                    // the effect ran once, as for a real job
+    expect(mocks.S.coach.timings).toHaveLength(1) // the effect ran once, as for a real job
 
     // Not bricked: a second ask goes through instead of "already thinking".
     await click(chip(/Last workout/))
     expect(mocks.toast).not.toHaveBeenCalled()
     expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'user', kind: 'text' })
-    await elapse(DELAY); await elapse(POLL_MS)                       // drain it, so nothing is left running
+    await elapse(DELAY)
+    await elapse(POLL_MS) // drain it, so nothing is left running
   })
 })

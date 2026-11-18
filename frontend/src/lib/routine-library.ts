@@ -3,9 +3,15 @@
 // the built-in starter plans plus the community index at a configurable address (the instance's
 // `coach.routinesUrl`, else opengym.ch), fetched by the app, cached for a day, and simply absent
 // when it cannot be read. A question to the Coach carries the few entries that match it.
-import { builtinIndex, normalizeIndex, searchRoutines, compactEntry, entryToBundle, DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.ts'
+import {
+  builtinIndex,
+  normalizeIndex,
+  searchRoutines,
+  compactEntry,
+  entryToBundle,
+  DEFAULT_INDEX_URL,
+} from '../../../api/coach/core/routine-library.ts'
 import { validatePlan } from '../../../api/coach/core/validate.ts'
-import { nativeFetch } from './capacitor-fetch.ts'
 import { useStore } from '../store/useStore.ts'
 
 const CACHE = 'og_routines_index_v1'
@@ -16,13 +22,19 @@ let memo = null
 export function indexUrl(config = useStore.getState().config) {
   const set = config?.coach?.routinesUrl
   if (set === 'off' || set === '') return null
-  return typeof set === 'string' && /^https:\/\//.test(set) ? set : DEFAULT_INDEX_URL
+  return typeof set === 'string' && set.startsWith('https://') ? set : DEFAULT_INDEX_URL
 }
 
-const store = () => { try { return globalThis.localStorage || null } catch { return null } }
+const store = () => {
+  try {
+    return globalThis.localStorage || null
+  } catch {
+    return null
+  }
+}
 
 /** The community entries (normalised), [] when there is no index or it cannot be read. */
-export async function communityEntries({ url = indexUrl(), fetchImpl = nativeFetch, now = Date.now() } = {}) {
+export async function communityEntries({ url = indexUrl(), fetchImpl = fetch, now = Date.now() } = {}) {
   if (!url) return []
   if (memo && memo.url === url && now - memo.at < TTL_MS) return memo.entries
   try {
@@ -31,14 +43,20 @@ export async function communityEntries({ url = indexUrl(), fetchImpl = nativeFet
       memo = { url, at: c.at, entries: normalizeIndex(c.raw).entries }
       return memo.entries
     }
-  } catch { /* no cache */ }
+  } catch {
+    /* no cache */
+  }
   try {
     const res = await fetchImpl(url, { method: 'GET', headers: { accept: 'application/json' } })
     if (!res.ok) throw new Error(String(res.status))
     const raw = JSON.parse(await res.text())
     const { entries } = normalizeIndex(raw)
     memo = { url, at: now, entries }
-    try { store()?.setItem(CACHE, JSON.stringify({ url, at: now, raw })) } catch { /* full */ }
+    try {
+      store()?.setItem(CACHE, JSON.stringify({ url, at: now, raw }))
+    } catch {
+      /* full */
+    }
     return entries
   } catch {
     // No index there (yet), offline, or not one: the built-in plans are the library then. Asked
@@ -48,7 +66,7 @@ export async function communityEntries({ url = indexUrl(), fetchImpl = nativeFet
   }
 }
 
-export const allEntries = async opts => [...builtinIndex(), ...(await communityEntries(opts))]
+export const allEntries = async (opts) => [...builtinIndex(), ...(await communityEntries(opts))]
 
 /** The entries a question goes along with, in the shape the Coach reads (compactEntry). */
 export async function routineHits(S, text, opts?) {
@@ -58,10 +76,12 @@ export async function routineHits(S, text, opts?) {
 
 /** One entry as a plan bundle the plan import screen takes, or null. */
 export async function importBundle(id, opts) {
-  const e = (await allEntries(opts)).find(x => x.id === id)
+  const e = (await allEntries(opts)).find((x) => x.id === id)
   if (!e) return null
   const v = validatePlan(entryToBundle(e), {})
   return v.ok ? v.bundle : null
 }
 
-export function _resetLibrary() { memo = null }
+export function _resetLibrary() {
+  memo = null
+}

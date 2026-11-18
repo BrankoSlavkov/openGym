@@ -3,12 +3,12 @@
 // circle about 170 by 230 CSS px over the list and the button under it: its corners were a pill's
 // 99px on a box that tall, and the box only ever got half the screen's width to wrap in (Android
 // QA, v1.3.9). One line still has to read as a pill.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
 
-const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
+const css = appCss
 const rule = css.match(/\n#toast\{([^}]*)\}/)[1]
-const px = v => {
+const px = (v) => {
   const token = v.match(/^var\((--[\w-]+)\)$/)
   const value = token ? css.match(new RegExp(`${token[1]}:\\s*([^;]+);`))[1].trim() : v
   return parseFloat(value)
@@ -21,9 +21,9 @@ describe('the toast', () => {
     // the type scale is in rem (redesign 1.4.5, P1): 1rem is 16 CSS px at the default text size
     const fs = px(rule.match(/font-size:([^;]+);/)[1].trim())
     const size = /font-size:var\(--fs-/.test(rule) ? fs * 16 : fs
-    const oneLine = 2 * pad + size * 1.29   // body line-height
-    expect(radius).toBeGreaterThanOrEqual(oneLine / 2)   // one line: fully rounded ends
-    expect(radius).toBeLessThanOrEqual(oneLine / 2 + 4)  // four lines: a box with round corners
+    const oneLine = 2 * pad + size * 1.29 // body line-height
+    expect(radius).toBeGreaterThanOrEqual(oneLine / 2) // one line: fully rounded ends
+    expect(radius).toBeLessThanOrEqual(oneLine / 2 + 4) // four lines: a box with round corners
   })
 
   // left:50% leaves a box without a width half the screen to wrap in: the same message stood as

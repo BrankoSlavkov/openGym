@@ -13,23 +13,44 @@ import { finishWorkoutNow } from './sheets.tsx'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted = []
 
 // The third session on level 1: finishing it as planned earns level 2.
 const third = cleanCircuit({ mode: 'intervals', program: 'runwalk', level: 1, n: 2 })
-const rows = n => Array.from({ length: n }, () => ({ w: 0, sec: third.work, done: false }))
+const rows = (n) => Array.from({ length: n }, () => ({ w: 0, sec: third.work, done: false }))
 
 function install() {
   const st = clone(DEF)
   st.sound = false
   st.spokenCues = false
-  st.routines = [{ id: 'rw', name: 'Run/walk', ex: [{ id: '0685', sets: third.rounds, mode: 'time', sec: third.work, sg: 'g', sgCircuit: { ...third } }] }]
+  st.routines = [
+    {
+      id: 'rw',
+      name: 'Run/walk',
+      ex: [{ id: '0685', sets: third.rounds, mode: 'time', sec: third.work, sg: 'g', sgCircuit: { ...third } }],
+    },
+  ]
   st.workouts = []
   st.active = {
-    id: 'w-rw', d: '2026-11-10', start: Date.now(), routineIds: ['rw'], routineId: 'rw', name: 'Run/walk', bw: null, cur: 0,
-    entries: [{ id: '0685', rid: 'rw', sg: 'g', target: { mode: 'time', sets: third.rounds, sec: third.work, sg: 'g', sgCircuit: { ...third } }, sets: rows(third.rounds) }],
+    id: 'w-rw',
+    d: '2026-11-10',
+    start: Date.now(),
+    routineIds: ['rw'],
+    routineId: 'rw',
+    name: 'Run/walk',
+    bw: null,
+    cur: 0,
+    entries: [
+      {
+        id: '0685',
+        rid: 'rw',
+        sg: 'g',
+        target: { mode: 'time', sets: third.rounds, sec: third.work, sg: 'g', sgCircuit: { ...third } },
+        sets: rows(third.rounds),
+      },
+    ],
   }
   useStore.setState({ S: st, user: null })
 }
@@ -54,7 +75,7 @@ beforeEach(() => {
   install()
 })
 afterEach(() => {
-  mounted.splice(0).forEach(r => act(() => r.unmount()))
+  mounted.splice(0).forEach((r) => act(() => r.unmount()))
   document.body.innerHTML = ''
   useCircuit.getState().reset()
   vi.useRealTimers()
@@ -80,14 +101,19 @@ describe('run/walk: the next level comes with the save', () => {
     runToTheEnd()
     expect(useCircuit.getState().result.ended).toBe('done')
     // Discard (views/Workout.tsx discardNow): the session goes, nothing is saved.
-    act(() => useStore.getState().update(s => { s.active = null }))
+    act(() =>
+      useStore.getState().update((s) => {
+        s.active = null
+      }),
+    )
     expect(level()).toMatchObject({ level: 1, n: 2 })
     expect(S().workouts).toHaveLength(0)
   })
 
   it('a run stopped early earns nothing, saved or not', () => {
     const c = useCircuit.getState()
-    c.openAt(0); c.start()
+    c.openAt(0)
+    c.start()
     vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 60_000)
     useCircuit.getState().tick()
     useCircuit.getState().stop()
@@ -112,7 +138,7 @@ describe('run/walk: the next level comes with the save', () => {
 
   it('no level line when the session does not finish the level', () => {
     const second = cleanCircuit({ mode: 'intervals', program: 'runwalk', level: 1, n: 1 })
-    useStore.getState().update(s => {
+    useStore.getState().update((s) => {
       s.routines[0].ex[0].sgCircuit = { ...second }
       s.active.entries[0].target.sgCircuit = { ...second }
     })

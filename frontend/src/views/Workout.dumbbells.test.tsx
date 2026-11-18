@@ -12,22 +12,30 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
 
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+  restOver: vi.fn(),
+}))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 
-const BENCH = '0289'   // dumbbell bench press
-const ROW = '0292'     // dumbbell one arm bent-over row
+const BENCH = '0289' // dumbbell bench press
+const ROW = '0292' // dumbbell one arm bent-over row
 
-const work = w => ({ w, r: 8, done: false })
+const work = (w) => ({ w, r: 8, done: false })
 const entry = (id, sets, target = {}) => ({ id, target: { sets: sets.length, reps: 8, mode: 'reps', ...target }, sets })
 
 let root, container
-beforeEach(() => { useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null }) })
+beforeEach(() => {
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+})
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
   root = container = null
 })
@@ -37,14 +45,30 @@ function mount(entries, patch = {}) {
   S.unit = 'kg'
   S.workoutView = 'list'
   Object.assign(S, patch)
-  S.active = { id: 'db-test', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Dumbbells', bw: null, cur: 0, entries, workoutView: S.workoutView }
+  S.active = {
+    id: 'db-test',
+    d: '2026-10-09',
+    start: Date.now(),
+    routineId: null,
+    name: 'Dumbbells',
+    bw: null,
+    cur: 0,
+    entries,
+    workoutView: S.workoutView,
+  }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
-const heads = () => [...container.querySelectorAll('.sethead .w-sp')].map(el => el.textContent)
+const heads = () => [...container.querySelectorAll('.sethead .w-sp')].map((el) => el.textContent)
 
 describe('dumbbell weight column', () => {
   it('the exercises used here are what the test assumes', () => {
@@ -66,32 +90,38 @@ describe('dumbbell weight column', () => {
 describe('stepper over owned dumbbells', () => {
   const RACK = [3, 6, 8, 9, 11, 13, 15, 17, 18, 19, 21, 24]
   const weightOf = () => container.querySelector('.stp input').value
-  const tap = label => act(() => container.querySelector('.stp [aria-label*=": ' + label + '"]').click())
+  const tap = (label) => act(() => container.querySelector('.stp [aria-label*=": ' + label + '"]').click())
 
   it('walks the bells you own', () => {
     mount([entry('0294', [work(9)], { inc: 2 })], { dumbbells: { kg: { weights: RACK, _ts: 1 } } })
-    tap('Increase')
+    void tap('Increase')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(11)
-    tap('Increase')
+    void tap('Increase')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(13)
-    tap('Decrease')
-    tap('Decrease')
-    tap('Decrease')
+    void tap('Decrease')
+    void tap('Decrease')
+    void tap('Decrease')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(8)
     expect(weightOf()).toBe('8')
   })
 
   it('keeps the increment without a list', () => {
     mount([entry('0294', [work(9)], { inc: 2 })], {})
-    tap('Increase')
+    void tap('Increase')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(11)
-    tap('Increase')
+    void tap('Increase')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(13)
-    tap('Decrease')
+    void tap('Decrease')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(11)
     // From an even weight the grid takes over again: 10 + 2 = 12, which no rack above holds.
-    act(() => useStore.setState(st => { const S = clone(st.S); S.active.entries[0].sets[0].w = 10; return { S } }))
-    tap('Increase')
+    act(() =>
+      useStore.setState((st) => {
+        const S = clone(st.S)
+        S.active.entries[0].sets[0].w = 10
+        return { S }
+      }),
+    )
+    void tap('Increase')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(12)
   })
 })

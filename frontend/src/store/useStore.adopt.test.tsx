@@ -16,26 +16,57 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: (...a) => sheetAsk(...a) }))
 // last saw) is not reset by setState, and shuffled tests would see another test's leftovers.
 let { DEF, hasData, useStore } = await import('./useStore.ts')
 
-const clone = value => JSON.parse(JSON.stringify(value))
-const routine = id => ({ id, name: id, ex: [] })
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const routine = (id) => ({ id, name: id, ex: [] })
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
 const sync = () => JSON.parse(localStorage.getItem('gym_sync'))
 const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const paths = () => api.mock.calls.map(([p]) => p)
-const signedIn = (S, extra = {}) => useStore.setState({ S, user: { id: 'user-1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 }, ...extra })
+const signedIn = (S, extra = {}) =>
+  useStore.setState({
+    S,
+    user: { id: 'user-1' },
+    ready: true,
+    sync: { offline: false, pending: false, lastSynced: 0 },
+    ...extra,
+  })
 const netErr = () => new TypeError('Failed to fetch')
 
-const server = { ...clone(DEF), _ts: 100, unit: 'lb', restSec: 60, workouts: [workout('w1')], routines: [routine('r1')], week: { 1: ['r1'] }, _rev: 4 }
+const server = {
+  ...clone(DEF),
+  _ts: 100,
+  unit: 'lb',
+  restSec: 60,
+  workouts: [workout('w1')],
+  routines: [routine('r1')],
+  week: { 1: ['r1'] },
+  _rev: 4,
+}
 // what a guest tracked after signing out: newer, one workout, its own routine and settings
-const guest = { ...clone(DEF), _ts: 900, unit: 'kg', restSec: 120, workouts: [workout('w9', '2026-09-11')], routines: [routine('rg')], week: { 2: ['rg'] }, active: { id: 'running' } }
+const guest = {
+  ...clone(DEF),
+  _ts: 900,
+  unit: 'kg',
+  restSec: 120,
+  workouts: [workout('w9', '2026-09-11')],
+  routines: [routine('rg')],
+  week: { 2: ['rg'] },
+  active: { id: 'running' },
+}
 
 beforeEach(async () => {
   localStorage.clear()
   vi.resetModules()
   ;({ DEF, hasData, useStore } = await import('./useStore.ts'))
-  api.mockReset(); toast.mockReset(); useStore.setState({ S: clone(DEF), user: null, ready: false })
+  api.mockReset()
+  toast.mockReset()
+  useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
-afterEach(() => { vi.useRealTimers(); localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
+  useStore.setState({ S: clone(DEF), user: null, ready: false })
+})
 
 describe('adoptProfile — sign-in takes the server profile', () => {
   it('adopts the server copy over newer local data when the user keeps the profile as is', async () => {
@@ -45,29 +76,33 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     const r = await useStore.getState().adoptProfile(ask)
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
     const S = useStore.getState().S
-    expect(S.unit).toBe('lb'); expect(S.restSec).toBe(60)
-    expect(S.workouts.map(w => w.id)).toEqual(['w1'])
-    expect(S.routines.map(x => x.id)).toEqual(['r1'])
-    expect(S.active).toMatchObject({ id: 'running' })   // the in-progress session stays with the device
+    expect(S.unit).toBe('lb')
+    expect(S.restSec).toBe(60)
+    expect(S.workouts.map((w) => w.id)).toEqual(['w1'])
+    expect(S.routines.map((x) => x.id)).toEqual(['r1'])
+    expect(S.active).toMatchObject({ id: 'running' }) // the in-progress session stays with the device
     expect(puts()).toHaveLength(0)
     expect(sync()).toEqual({ rev: 4, ts: 100 })
     expect(r).toEqual({ adopted: true, added: false })
   })
 
-  it('adds the device\'s entries to the profile when asked to, keeping the profile\'s settings and plan', async () => {
+  it("adds the device's entries to the profile when asked to, keeping the profile's settings and plan", async () => {
     signedIn(clone(guest))
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
-    api.mockResolvedValueOnce({ state: clone(server), rev: 4 })   // read again once answered
+    api.mockResolvedValueOnce({ state: clone(server), rev: 4 }) // read again once answered
     api.mockResolvedValueOnce({ ok: true, rev: 5 })
     await useStore.getState().adoptProfile(async () => true)
     const S = useStore.getState().S
     // the profile's plan, with the device's day added where the profile had nothing planned
-    expect(S.unit).toBe('lb'); expect(S.week).toEqual({ 1: ['r1'], 2: ['rg'] })
-    expect(S.workouts.map(w => w.id)).toEqual(['w1', 'w9'])
-    expect(S.routines.map(x => x.id).sort()).toEqual(['r1', 'rg'])
+    expect(S.unit).toBe('lb')
+    expect(S.week).toEqual({ 1: ['r1'], 2: ['rg'] })
+    expect(S.workouts.map((w) => w.id)).toEqual(['w1', 'w9'])
+    expect(
+      S.routines.map((x) => x.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual(['r1', 'rg'])
     expect(puts()).toHaveLength(1)
     expect(puts()[0].baseRev).toBe(4)
-    expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w1', 'w9'])
+    expect(puts()[0].state.workouts.map((w) => w.id)).toEqual(['w1', 'w9'])
     expect(sync().rev).toBe(5)
   })
 
@@ -89,8 +124,8 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     await useStore.getState().adoptProfile(ask)
     expect(ask).not.toHaveBeenCalled()
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].baseRev).toBeUndefined()   // a deliberate replace of an empty profile
-    expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w9'])
+    expect(puts()[0].baseRev).toBeUndefined() // a deliberate replace of an empty profile
+    expect(puts()[0].state.workouts.map((w) => w.id)).toEqual(['w9'])
     expect(useStore.getState().S.unit).toBe('kg')
   })
 
@@ -106,7 +141,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     const S = useStore.getState().S
     expect(S.workouts).toEqual([])
     expect(S.routines).toEqual([])
-    expect(S.active).toEqual({ id: 'running' })   // the in-progress session stays with the device
+    expect(S.active).toEqual({ id: 'running' }) // the in-progress session stays with the device
     expect(sync().rev).toBe(0)
     expect(r).toEqual({ adopted: true, added: false })
   })
@@ -115,14 +150,26 @@ describe('adoptProfile — sign-in takes the server profile', () => {
   // the files went up, but the state stayed empty on the server for the next poll to find while
   // Settings said "All synced" — and the server counted the uploaded files as unreferenced.
   it('moves a copy holding only custom exercises into a profile that has no state yet', async () => {
-    const onlyCustom = { ...clone(DEF), _ts: 900, customEx: [{ id: 'c1', n: 'sandbag carry', bp: 'back', custom: true, media: { kind: 'image', hash: 'a'.repeat(64), mime: 'image/webp', size: 3, width: 8, height: 6, at: 1 } }] }
-    expect(hasData(onlyCustom)).toBe(true)   // what the register sheets check before pushing
+    const onlyCustom = {
+      ...clone(DEF),
+      _ts: 900,
+      customEx: [
+        {
+          id: 'c1',
+          n: 'sandbag carry',
+          bp: 'back',
+          custom: true,
+          media: { kind: 'image', hash: 'a'.repeat(64), mime: 'image/webp', size: 3, width: 8, height: 6, at: 1 },
+        },
+      ],
+    }
+    expect(hasData(onlyCustom)).toBe(true) // what the register sheets check before pushing
     signedIn(clone(onlyCustom))
     api.mockResolvedValueOnce({ state: null, rev: 0 })
     api.mockResolvedValueOnce({ ok: true, rev: 1 })
     await useStore.getState().adoptProfile(vi.fn())
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.customEx.map(c => c.id)).toEqual(['c1'])
+    expect(puts()[0].state.customEx.map((c) => c.id)).toEqual(['c1'])
     expect(puts()[0].state.customEx[0].media.hash).toBe('a'.repeat(64))
     expect(sync().rev).toBe(1)
   })
@@ -133,7 +180,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     api.mockResolvedValueOnce({ ok: true, rev: 1 })
     await useStore.getState().pullState()
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.customEx.map(c => c.id)).toEqual(['c1'])
+    expect(puts()[0].state.customEx.map((c) => c.id)).toEqual(['c1'])
   })
 
   it('alwaysAsk: moves the device data into an empty profile once the user says so', async () => {
@@ -144,7 +191,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
     expect(ask).toHaveBeenCalledTimes(1)
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w9'])
+    expect(puts()[0].state.workouts.map((w) => w.id)).toEqual(['w9'])
   })
 
   it('alwaysAsk: the account this copy already belongs to is not asked about its own data', async () => {
@@ -157,7 +204,7 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     await useStore.getState().adoptProfile(ask, { alwaysAsk: true })
     expect(ask).not.toHaveBeenCalled()
     expect(puts()).toHaveLength(1)
-    expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w9'])
+    expect(puts()[0].state.workouts.map((w) => w.id)).toEqual(['w9'])
   })
 })
 
@@ -174,10 +221,10 @@ describe('offline and unsynced flags', () => {
     api.mockResolvedValueOnce({ state: { ...clone(DEF), _ts: 100, workouts: [workout('w1')], _rev: 1 }, rev: 1 })
     api.mockResolvedValueOnce({ ok: true, rev: 2 })
     window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 20))
+    await new Promise((r) => setTimeout(r, 20))
     expect(useStore.getState().sync).toMatchObject({ offline: false, pending: false })
     expect(localStorage.getItem('gym_dirty')).toBeNull()
-    await new Promise(r => setTimeout(r, 0))   // the toast goes through a lazy import of useUI
+    await new Promise((r) => setTimeout(r, 0)) // the toast goes through a lazy import of useUI
     expect(toast).toHaveBeenCalledWith('Back online and synced with the server.')
   })
 
@@ -195,16 +242,19 @@ describe('revision check on resume', () => {
     signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockResolvedValueOnce({ rev: 1 })
-    window.dispatchEvent(new Event('online'))   // forced: no throttle
-    await new Promise(r => setTimeout(r, 0))
+    window.dispatchEvent(new Event('online')) // forced: no throttle
+    await new Promise((r) => setTimeout(r, 0))
     expect(paths()).toEqual(['/api/data/rev'])
     api.mockReset()
     api.mockResolvedValueOnce({ rev: 2 })
-    api.mockResolvedValueOnce({ state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 }, rev: 2 })
+    api.mockResolvedValueOnce({
+      state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 },
+      rev: 2,
+    })
     window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
+    await new Promise((r) => setTimeout(r, 10))
     expect(paths()).toEqual(['/api/data/rev', '/api/data'])
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'w2'])
     expect(sync().rev).toBe(2)
   })
 
@@ -213,9 +263,9 @@ describe('revision check on resume', () => {
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockRejectedValueOnce(netErr())
     window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 0))
+    await new Promise((r) => setTimeout(r, 0))
     expect(useStore.getState().sync.offline).toBe(true)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1'])
   })
 })
 
@@ -227,7 +277,12 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
     expect(JSON.parse(localStorage.getItem('gym_adopt'))).toMatchObject({ uid: 'user-1', rejoined: false })
     let answer
-    const ask = vi.fn(() => new Promise(r => { answer = r }))
+    const ask = vi.fn(
+      () =>
+        new Promise((r) => {
+          answer = r
+        }),
+    )
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
     const done = useStore.getState().adoptProfile(ask)
     await vi.waitFor(() => expect(ask).toHaveBeenCalled())
@@ -235,15 +290,18 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     await useStore.getState().pullState()
     await useStore.getState().pushState()
     window.dispatchEvent(new Event('online'))
-    await new Promise(r => setTimeout(r, 10))
+    await new Promise((r) => setTimeout(r, 10))
     expect(paths()).toEqual(['/api/data'])
 
     // another device wrote while the question was open
-    api.mockResolvedValueOnce({ state: { ...clone(server), _ts: 200, workouts: [workout('w1'), workout('w-other', '2026-09-20')], _rev: 5 }, rev: 5 })
+    api.mockResolvedValueOnce({
+      state: { ...clone(server), _ts: 200, workouts: [workout('w1'), workout('w-other', '2026-09-20')], _rev: 5 },
+      rev: 5,
+    })
     answer(false)
     await done
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'w-other'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'w-other'])
     expect(sync().rev).toBe(5)
     expect(localStorage.getItem('gym_adopt')).toBeNull()
   })
@@ -262,14 +320,14 @@ describe('web sign-in: nothing syncs while the question is open', () => {
     await useStore.getState().resumeAdoption(ask)
     expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1'])
     expect(localStorage.getItem('gym_adopt')).toBeNull()
   })
 })
 
 // Review of 771184c9: the hold could outlive the session, and it held back more than the question.
 describe('the sign-in hold: never stuck, and only about what the device had', () => {
-  const settle = () => new Promise(r => setTimeout(r, 20))
+  const settle = () => new Promise((r) => setTimeout(r, 20))
 
   it('a sign-in whose adoption never started (the pairing failed on the way) runs it on the next check', async () => {
     signedIn(clone(guest), { user: null })
@@ -282,18 +340,22 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
     await vi.waitFor(() => expect(localStorage.getItem('gym_adopt')).toBeNull())
     await settle()
     expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1'])
     expect(useStore.getState().sync.status).not.toBe('held')
   })
 
   it('a bare adoption whose question throws lets go of the hold', async () => {
     signedIn(clone(guest))
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
-    await expect(useStore.getState().adoptProfile(() => { throw new Error('sheet gone') })).rejects.toThrow('sheet gone')
+    await expect(
+      useStore.getState().adoptProfile(() => {
+        throw new Error('sheet gone')
+      }),
+    ).rejects.toThrow('sheet gone')
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
     api.mockResolvedValue({ ok: true, rev: 5 })
     await useStore.getState().pullState()
-    expect(paths().filter(p => p === '/api/data').length).toBeGreaterThan(1)   // it pulled: not held
+    expect(paths().filter((p) => p === '/api/data').length).toBeGreaterThan(1) // it pulled: not held
     api.mockReset()
   })
 
@@ -303,19 +365,21 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
     api.mockRejectedValueOnce(netErr())
     await expect(useStore.getState().adoptProfile(vi.fn())).rejects.toThrow()
     // held, the gym goes on: a workout logged on this device, now the account's
-    useStore.getState().update(s => { s.workouts.push(workout('w-later', '2026-09-25')) })
+    useStore.getState().update((s) => {
+      s.workouts.push(workout('w-later', '2026-09-25'))
+    })
     expect(useStore.getState().sync.status).not.toBe('ok')
     sheetAsk.mockResolvedValueOnce(false)
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
     api.mockResolvedValueOnce({ ok: true, rev: 5 })
     await useStore.getState().syncNow()
-    expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 }))   // w9 only
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'w-later'])
+    expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, bodyweight: 0, customEx: 0 })) // w9 only
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'w-later'])
     const put = puts().at(-1)
     expect(put.baseRev).toBe(4)
-    expect(put.state.workouts.map(w => w.id)).toEqual(['w1', 'w-later'])
-    expect(put.state.unit).toBe('lb')   // the profile's settings
+    expect(put.state.workouts.map((w) => w.id)).toEqual(['w1', 'w-later'])
+    expect(put.state.unit).toBe('lb') // the profile's settings
   })
 })
 
@@ -325,16 +389,20 @@ describe('the back-online toast belongs to the account that was offline', () => 
   it('is not said after another account signs in', async () => {
     localStorage.setItem('gym_owner', 'user-1')
     signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('w1')] })
-    useStore.getState().update(s => { s.restSec = 75 })
+    useStore.getState().update((s) => {
+      s.restSec = 75
+    })
     api.mockRejectedValueOnce(netErr())
     await useStore.getState().pushState()
     expect(useStore.getState().sync.offline).toBe(true)
 
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
-    useStore.getState().update(s => { s.workouts.push(workout('w-two')) })
+    useStore.getState().update((s) => {
+      s.workouts.push(workout('w-two'))
+    })
     api.mockResolvedValueOnce({ ok: true, rev: 1 })
     await useStore.getState().pushState()
-    await new Promise(r => setTimeout(r, 10))
+    await new Promise((r) => setTimeout(r, 10))
     expect(toast).not.toHaveBeenCalledWith('Back online and synced with the server.')
   })
 })

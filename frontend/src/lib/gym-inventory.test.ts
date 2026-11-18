@@ -5,23 +5,33 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.ts'
 import { EXDB } from './exercises-data.ts'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS } from './gym-inventory.ts'
+import {
+  syncGymInventory,
+  switchGym,
+  copyInventory,
+  reRoundOpenSets,
+  gymView,
+  sessionGymView,
+  activeGym,
+  INV_KEYS,
+} from './gym-inventory.ts'
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { buildSnapshot } from './watch-sync.ts'
 import * as coachPayload from '../../../api/coach/core/payload.ts'
 
-const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id
-const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id
-const MACHINE = EXDB.find(e => e.eq === 'leverage machine').id
-const clone = o => JSON.parse(JSON.stringify(o))
+const BENCH = EXDB.find((e) => e.eq === 'barbell' && /bench press/.test(e.n)).id
+const CURL = EXDB.find((e) => e.eq === 'dumbbell' && /curl/.test(e.n)).id
+const MACHINE = EXDB.find((e) => e.eq === 'leverage machine').id
+const clone = (o) => JSON.parse(JSON.stringify(o))
 
 // A profile as 1.4.3 left it: global inventories, two equipment profiles without any.
 const before = () => ({
-  ...clone(DEF), unit: 'kg', _ts: 100,
+  ...clone(DEF),
+  unit: 'kg',
+  _ts: 100,
   plates: { kg: { 20: 2, 10: 1, 5: 1, 2.5: 1, _ts: 50 } },
   dumbbells: { kg: { weights: [5, 10, 15, 20], _ts: 51 } },
   barDefaults: { kg: { barbell: 15 } },
@@ -33,7 +43,7 @@ const before = () => ({
   activeEquipId: 'home',
 })
 const migrated = () => syncGymInventory(before(), null, 1000)
-const gym = (S, id) => S.equipProfiles.find(p => p.id === id)
+const gym = (S, id) => S.equipProfiles.find((p) => p.id === id)
 
 describe('the migration', () => {
   it('copies the inventories into every profile and changes nothing anyone sees', () => {
@@ -87,14 +97,22 @@ describe('switching gyms', () => {
     expect(barTypeWeight(S, 'barbell')).toBe(15)
     expect(stackOf(S, MACHINE)).toEqual([5, 11.3, 18.1])
     // 60 kg on the 15 kg bar at home: 22.5 a side, made from what is there.
-    expect(rowLoad('pairs', 60, baseWeightFor(S, BENCH), inventoryFor(S))).toMatchObject({ perSide: 22.5, plates: [20, 2.5], missing: 0 })
+    expect(rowLoad('pairs', 60, baseWeightFor(S, BENCH), inventoryFor(S))).toMatchObject({
+      perSide: 22.5,
+      plates: [20, 2.5],
+      missing: 0,
+    })
     expect(ownedWeightsFor(S, { id: CURL })).toEqual([5, 10, 15, 20])
 
     switchGym(S, 'big', 4000)
     expect(dumbbellsOf(S)).toHaveLength(12)
     expect(barTypeWeight(S, 'barbell')).toBe(20)
     expect(stackOf(S, MACHINE)).toEqual([10, 20, 30])
-    expect(rowLoad('pairs', 60, baseWeightFor(S, BENCH), inventoryFor(S))).toMatchObject({ perSide: 20, plates: [20], missing: 0 })
+    expect(rowLoad('pairs', 60, baseWeightFor(S, BENCH), inventoryFor(S))).toMatchObject({
+      perSide: 20,
+      plates: [20],
+      missing: 0,
+    })
     // the home gym's copy is untouched by all of it
     expect(gym(S, 'home').dumbbells.kg.weights).toEqual([5, 10, 15, 20])
   })
@@ -204,13 +222,34 @@ describe('older apps', () => {
 })
 
 describe('mid-workout', () => {
-  const session = S => ({
+  const session = (S) => ({
     ...S,
     active: {
-      id: 'a1', d: '2026-10-28', start: 1, cur: 0, routineIds: [], name: 'Push', gym: { id: 'big', name: 'Big gym' },
+      id: 'a1',
+      d: '2026-10-28',
+      start: 1,
+      cur: 0,
+      routineIds: [],
+      name: 'Push',
+      gym: { id: 'big', name: 'Big gym' },
       entries: [
-        { id: BENCH, target: { sets: 3, reps: 5, weight: 70 }, sets: [{ w: 70, r: 5, done: true }, { w: 70, r: 5 }, { w: 72.5, r: 5 }] },
-        { id: CURL, target: { sets: 2, reps: 10, weight: 12 }, sets: [{ w: 12, r: 10 }, { w: 13, r: 10 }] },
+        {
+          id: BENCH,
+          target: { sets: 3, reps: 5, weight: 70 },
+          sets: [
+            { w: 70, r: 5, done: true },
+            { w: 70, r: 5 },
+            { w: 72.5, r: 5 },
+          ],
+        },
+        {
+          id: CURL,
+          target: { sets: 2, reps: 10, weight: 12 },
+          sets: [
+            { w: 12, r: 10 },
+            { w: 13, r: 10 },
+          ],
+        },
       ],
     },
   })
@@ -222,23 +261,13 @@ describe('mid-workout', () => {
     switchGym(S, 'home', 3000)
     const moved = reRoundOpenSets(S)
     const [bench, curl] = S.active.entries
-    expect(bench.sets[0].w).toBe(70)           // done: as logged
+    expect(bench.sets[0].w).toBe(70) // done: as logged
     // home: 15 kg bar, 20+10+5+2.5 a side at most = 90; 70 → 27.5 a side → 20+5+2.5 = exact
     expect(bench.sets[1].w).toBe(70)
-    expect(bench.sets[2].w).toBe(70)           // 72.5 needs 28.75 a side: the closest under it
-    expect(curl.sets.map(s => s.w)).toEqual([10, 10])   // bells at home: 5, 10, 15, 20
+    expect(bench.sets[2].w).toBe(70) // 72.5 needs 28.75 a side: the closest under it
+    expect(curl.sets.map((s) => s.w)).toEqual([10, 10]) // bells at home: 5, 10, 15, 20
     expect(moved).toBe(3)
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
-  })
-
-  it('the watch is handed the moved weights', () => {
-    let S = migrated()
-    S = session(S)
-    switchGym(S, 'home', 3000)
-    reRoundOpenSets(S)
-    const snap = buildSnapshot(S)
-    const curl = snap.active.entries.find(e => e.id === CURL)
-    expect(curl.sets.map(s => s.w)).toEqual([10, 10])
   })
 
   it('a finished workout names its gym; a session without gyms does not', () => {
@@ -261,19 +290,27 @@ describe('mid-workout', () => {
 })
 
 describe('through the store', () => {
-  beforeEach(() => { useStore.setState({ S: before() }) })
+  beforeEach(() => {
+    useStore.setState({ S: before() })
+  })
 
   it('an edit made the usual way lands in the active gym, and the switch brings it back', () => {
     const { update } = useStore.getState()
-    update(s => { s.plates = { kg: { 20: 1, _ts: Date.now() } } })
+    update((s) => {
+      s.plates = { kg: { 20: 1, _ts: Date.now() } }
+    })
     let S = useStore.getState().S
     expect(activeGym(S).plates.kg[20]).toBe(1)
     expect(gym(S, 'big').plates.kg[20]).toBe(2)
-    update(s => { switchGym(s, 'big') })
+    update((s) => {
+      switchGym(s, 'big')
+    })
     S = useStore.getState().S
     expect(S.plates.kg[20]).toBe(2)
-    expect(S.equipProfiles.find(p => p.id === 'big')._f.plates).toBeGreaterThan(0)
-    update(s => { switchGym(s, 'home') })
+    expect(S.equipProfiles.find((p) => p.id === 'big')._f.plates).toBeGreaterThan(0)
+    update((s) => {
+      switchGym(s, 'home')
+    })
     expect(useStore.getState().S.plates.kg[20]).toBe(1)
     expect(loadKindFor(useStore.getState().S, BENCH)).toBe('pairs')
   })

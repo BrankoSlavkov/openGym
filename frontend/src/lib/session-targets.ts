@@ -36,9 +36,9 @@ import { convertExact, EXACT_STORE } from './units.ts'
 // The longest rest a row may ask for: lib/duration.js REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.ts holds the two together).
 export const REST_MAX = 15 * 60
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
-export const TARGET_MAX_ROWS = 20
+const TARGET_MAX_ROWS = 20
 const MAX_W = 2000
 const BY_MAX = 40
 
@@ -71,30 +71,64 @@ export function checkTarget(target, routine, { modeOf, isPerSide }) {
   const exs = routine?.ex || []
   list.forEach((t, k) => {
     const where = `exercise ${k + 1}`
-    if (!isMap(t) || typeof t.id !== 'string') { errors.push(`${where} has no id`); return }
-    const at = t.slot != null
-      ? (intIn(t.slot, 0, exs.length - 1) && exs[t.slot]?.id === t.id ? t.slot : -1)
-      : exs.findIndex(e => e && e.id === t.id)
-    if (at < 0) { errors.push(`${t.id} is not in this routine${t.slot != null ? ' at that place' : ''}`); return }
-    if (slots.has(at)) { errors.push(`${t.id} is named twice`); return }
+    if (!isMap(t) || typeof t.id !== 'string') {
+      errors.push(`${where} has no id`)
+      return
+    }
+    const at =
+      t.slot != null
+        ? intIn(t.slot, 0, exs.length - 1) && exs[t.slot]?.id === t.id
+          ? t.slot
+          : -1
+        : exs.findIndex((e) => e && e.id === t.id)
+    if (at < 0) {
+      errors.push(`${t.id} is not in this routine${t.slot != null ? ' at that place' : ''}`)
+      return
+    }
+    if (slots.has(at)) {
+      errors.push(`${t.id} is named twice`)
+      return
+    }
     const cfg = exs[at]
     const mode = modeOf(cfg)
-    if (mode === 'cardio') { errors.push(`${t.id} is cardio, which a target cannot set`); return }
-    if (isPerSide(cfg)) { errors.push(`${t.id} is logged per side, which a target cannot set`); return }
+    if (mode === 'cardio') {
+      errors.push(`${t.id} is cardio, which a target cannot set`)
+      return
+    }
+    if (isPerSide(cfg)) {
+      errors.push(`${t.id} is logged per side, which a target cannot set`)
+      return
+    }
     const rows = Array.isArray(t.rows) ? t.rows : []
-    if (!rows.length || rows.length > TARGET_MAX_ROWS) { errors.push(`${t.id} needs 1 to ${TARGET_MAX_ROWS} rows`); return }
+    if (!rows.length || rows.length > TARGET_MAX_ROWS) {
+      errors.push(`${t.id} needs 1 to ${TARGET_MAX_ROWS} rows`)
+      return
+    }
     let bad = ''
     rows.forEach((r, i) => {
       if (bad) return
-      if (!isMap(r)) { bad = `row ${i + 1} is not a row`; return }
-      if (r.w != null && !numIn(r.w, 0, MAX_W)) bad = `row ${i + 1} has a weight that is not a number from 0 to ${MAX_W}`
-      else if (mode === 'time' ? !intIn(r.sec, 1, 3600) : !intIn(r.r, 1, 100)) bad = mode === 'time' ? `row ${i + 1} needs seconds (sec)` : `row ${i + 1} needs reps (r)`
+      if (!isMap(r)) {
+        bad = `row ${i + 1} is not a row`
+        return
+      }
+      if (r.w != null && !numIn(r.w, 0, MAX_W))
+        bad = `row ${i + 1} has a weight that is not a number from 0 to ${MAX_W}`
+      else if (mode === 'time' ? !intIn(r.sec, 1, 3600) : !intIn(r.r, 1, 100))
+        bad = mode === 'time' ? `row ${i + 1} needs seconds (sec)` : `row ${i + 1} needs reps (r)`
       else if (mode !== 'time' && r.w == null) bad = `row ${i + 1} needs a weight (w, 0 for none)`
-      else if (r.rest != null && !intIn(r.rest, 0, REST_MAX)) bad = `row ${i + 1} has a rest that is not 0 to ${REST_MAX} seconds`
-      else if (r.warmup != null && typeof r.warmup !== 'boolean') bad = `row ${i + 1} has a warmup that is not true or false`
+      else if (r.rest != null && !intIn(r.rest, 0, REST_MAX))
+        bad = `row ${i + 1} has a rest that is not 0 to ${REST_MAX} seconds`
+      else if (r.warmup != null && typeof r.warmup !== 'boolean')
+        bad = `row ${i + 1} has a warmup that is not true or false`
     })
-    if (bad) { errors.push(`${t.id}: ${bad}`); return }
-    if (!rows.some(r => r.warmup !== true)) { errors.push(`${t.id} has warm-ups but no working rows`); return }
+    if (bad) {
+      errors.push(`${t.id}: ${bad}`)
+      return
+    }
+    if (!rows.some((r) => r.warmup !== true)) {
+      errors.push(`${t.id} has warm-ups but no working rows`)
+      return
+    }
     slots.set(at, { mode, rows })
   })
   return errors.length ? { ok: false, errors } : { ok: true, slots }
@@ -123,10 +157,17 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
   return entries.map((e, i) => {
     const slot = checked.slots.get(i)
     if (!slot) return e
-    const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
+    const warm = slot.rows.filter((r) => r.warmup === true).map((r) => rowOf(r, slot.mode, target.unit, to))
+    const work = slot.rows.filter((r) => r.warmup !== true).map((r) => rowOf(r, slot.mode, target.unit, to))
     const { carried: _carried, ...rest } = e
-    return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
+    return {
+      ...rest,
+      sets: [...warm, ...work],
+      sessionTarget: {
+        id: target.id,
+        ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}),
+      },
+    }
   })
 }
 
@@ -148,7 +189,9 @@ export function refusalsFor(S, routines, d, helpers) {
 /** S.sessionTargets with the targets a finished workout used marked as used by it, stamped. */
 export function markUsed(map, entries, workoutId, now = Date.now()) {
   if (!isMap(map)) return map
-  const ids = new Set((entries || []).map(e => e?.sessionTarget?.id).filter(id => typeof id === 'string' && isMap(map[id])))
+  const ids = new Set(
+    (entries || []).map((e) => e?.sessionTarget?.id).filter((id) => typeof id === 'string' && isMap(map[id])),
+  )
   if (!ids.size) return map
   const out = { ...map }
   for (const id of ids) out[id] = { ...map[id], used: String(workoutId ?? true), _ts: now }

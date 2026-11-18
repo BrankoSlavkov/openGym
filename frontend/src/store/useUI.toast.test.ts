@@ -3,8 +3,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUI } from './useUI.ts'
 
-beforeEach(() => { vi.useFakeTimers(); useUI.setState({ toastMsg: '', toastAction: null }) })
-afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
+beforeEach(() => {
+  vi.useFakeTimers()
+  useUI.setState({ toastMsg: '', toastAction: null })
+})
+afterEach(() => {
+  vi.clearAllTimers()
+  vi.useRealTimers()
+})
 
 describe('toast with an action', () => {
   it('a plain toast is text only and goes after 2.2 s', () => {

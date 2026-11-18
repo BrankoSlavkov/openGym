@@ -40,14 +40,22 @@ describe('extra sets stay out of the progression read', () => {
   })
 
   it('leaves warm-ups out before counting, so a warm-up does not eat a planned slot', () => {
-    const warm = readSession(entry(plan, [{ w: 20, r: 10, done: true, phase: 'warmup' }, set(60, 8), set(60, 8), set(60, 8), set(90, 8)]))
+    const warm = readSession(
+      entry(plan, [{ w: 20, r: 10, done: true, phase: 'warmup' }, set(60, 8), set(60, 8), set(60, 8), set(90, 8)]),
+    )
     expect(warm.weight).toBe(60)
     expect(warm.ok).toBe(true)
   })
 
   it('applies the same rule to a timed hold', () => {
     const timed = { mode: 'time', sets: 2, sec: 30, weight: 0 }
-    const held = readSession(entry(timed, [{ sec: 30, done: true }, { sec: 30, done: true }, { sec: 12, done: true }]))
+    const held = readSession(
+      entry(timed, [
+        { sec: 30, done: true },
+        { sec: 30, done: true },
+        { sec: 12, done: true },
+      ]),
+    )
     expect(held.ok).toBe(true)
     expect(held.best).toBe(30)
   })
@@ -61,7 +69,7 @@ describe('a session with no plan of its own is read whole', () => {
   const ramp = () => ({ id: '0025', sets: [set(40, 5), set(50, 5), set(60, 5), set(70, 5), set(80, 5)] })
 
   it("grades an imported session on all of its sets, not on today's set count", () => {
-    const s = readSession(ramp(), plan)               // the 3-set config the routine asks for now
+    const s = readSession(ramp(), plan) // the 3-set config the routine asks for now
     expect(s.weight).toBe(80)
     expect(s.count).toBe(5)
     // and a session that DID carry its own plan is still sliced by it

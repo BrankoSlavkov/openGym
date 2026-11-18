@@ -10,32 +10,56 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    and "I have a code", which redeems a recovery code like a device link. The phone app cannot
    make a passkey for the server, so there it says to use a browser and pair again. */
 const mocks = vi.hoisted(() => {
-  const state = { webauthn: true, config: null, sheets: [], MOBILE: false, redeem: null }
+  const state = { webauthn: true, config: null, sheets: [], redeem: null }
   state.snapshot = () => ({
-    config: state.config, S: {}, user: null, linkCode: null,
-    setUser: vi.fn(), adoptProfile: vi.fn(), setGuest: vi.fn(), loadConfig: vi.fn(async () => state.config),
-    pushState: vi.fn(), pullState: vi.fn(),
+    config: state.config,
+    S: {},
+    user: null,
+    linkCode: null,
+    setUser: vi.fn(),
+    adoptProfile: vi.fn(),
+    setGuest: vi.fn(),
+    loadConfig: vi.fn(async () => state.config),
+    pushState: vi.fn(),
+    pullState: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: render => { mocks.sheets.push(render); return {} } })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const snap = () => ({
+    toast: vi.fn(),
+    openSheet: (render) => {
+      mocks.sheets.push(render)
+      return {}
+    },
+  })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../lib/api.ts', () => ({
-  webauthnOK: () => mocks.webauthn, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), BIO: 'your fingerprint', bio: () => 'your fingerprint',
-  api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  webauthnOK: () => mocks.webauthn,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  BIO: 'your fingerprint',
+  bio: () => 'your fingerprint',
+  api: vi.fn(),
+  passkeyAssertion: vi.fn(),
+  passwordLogin: vi.fn(),
+  passwordRegister: vi.fn(),
+  passwordResetRedeem: vi.fn(),
   createPasskey: vi.fn(),
 }))
-vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE }, nativePlatform: async () => null, isAndroid: async () => false }))
-vi.mock('../components/Passkeys.tsx', () => ({ openDeviceLinkRedeem: vi.fn(() => { mocks.redeem = true }) }))
+vi.mock('../components/Passkeys.tsx', () => ({
+  openDeviceLinkRedeem: vi.fn(() => {
+    mocks.redeem = true
+  }),
+}))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
@@ -51,17 +75,29 @@ function mount(el) {
   act(() => root.render(el))
   return host
 }
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
-beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.sheets.length = 0; mocks.MOBILE = false; mocks.redeem = null })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+beforeEach(() => {
+  mocks.webauthn = true
+  mocks.config = null
+  mocks.sheets.length = 0
+  mocks.redeem = null
+})
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('Login: Lost access?', () => {
   it('sits under the code button where passkeys work, and opens the steps', () => {
     const page = mount(<Login />)
-    const all = [...page.querySelectorAll('button')].map(b => b.textContent.trim())
+    const all = [...page.querySelectorAll('button')].map((b) => b.textContent.trim())
     expect(all.indexOf('Lost access?')).toBe(all.indexOf('Use a code from your other device') + 1)
-    act(() => button(page, 'Lost access?').click())
+    void act(() => button(page, 'Lost access?').click())
     expect(mocks.sheets).toHaveLength(1)
   })
   it('is there on a password-only browser too', () => {
@@ -77,8 +113,13 @@ describe('LostAccessSheet', () => {
     const close = vi.fn()
     const host = mount(<LostAccessSheet close={close} />)
     const text = host.textContent
-    const order = ['Your passkey may be synced', 'Another device still signed in?', 'Ask your admin', 'Running the server yourself?'].map(s => text.indexOf(s))
-    expect(order.every(i => i >= 0)).toBe(true)
+    const order = [
+      'Your passkey may be synced',
+      'Another device still signed in?',
+      'Ask your admin',
+      'Running the server yourself?',
+    ].map((s) => text.indexOf(s))
+    expect(order.every((i) => i >= 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(text).toContain('docker compose exec api node recover.js')
     expect(text).not.toMatch(/—/)
@@ -86,14 +127,8 @@ describe('LostAccessSheet', () => {
   it('"I have a code" opens the redemption a device link has', () => {
     const close = vi.fn()
     const host = mount(<LostAccessSheet close={close} />)
-    act(() => button(host, 'I have a code').click())
+    void act(() => button(host, 'I have a code').click())
     expect(close).toHaveBeenCalled()
     expect(mocks.redeem).toBe(true)
-  })
-  it('in the phone app: a browser first, then pair again; no code field here', () => {
-    mocks.MOBILE = true
-    const host = mount(<LostAccessSheet close={vi.fn()} />)
-    expect(host.textContent).toContain('pair the app again')
-    expect(button(host, 'I have a code')).toBeUndefined()
   })
 })

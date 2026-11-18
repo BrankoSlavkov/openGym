@@ -17,11 +17,21 @@ The full list is [.fork/removed-paths](.fork/removed-paths). In short:
 
 - the Android, iPhone, Apple Watch, Wear OS, Garmin and Zepp OS apps and their build scripts
 - the Zepp OS server relay (`/api/watch/*`) and its settings page
-- the 25 translation packs (`frontend/src/locales`) and the checks that compared them
+- every translation: the 25 locale packs (`frontend/src/locales`) and their checks, the `t()` /
+  `tn()` helpers (`lib/i18n.ts`, `lib/i18n-core.ts`), the language setting, the exercise names,
+  steps and descriptions in other languages (`catalogue/i18n`, `frontend/src/exercise-names`,
+  `instr/` and `exercise-desc/` other than `en`), the right-to-left support (`lib/bidi.ts`), the
+  api's translated pushes and `DEFAULT_LANG`
 - the website, `docs/`, Helm, Kubernetes, Nix, Cloudflare and upstream's GitHub workflows
-- the Capacitor packages (phone-only)
-- the gym reminder's map and place search (Leaflet, OpenStreetMap; phone-only), with stand-ins
-  in `frontend/web-only/gym/` for the upstream files that still import them
+- the Capacitor packages and every trace of the phone and watch apps in the shared code: the
+  `MOBILE` branches, phone pairing (`/api/pair/*`, bearer sessions, `mcp/scripts/pair.mjs`: MCP
+  uses scoped `ogt_` tokens only), the api's CORS for the app's own origin, `GET
+  /api/nudge-check`, the phone's own Coach (`coachLocal`, `phoneMayCall`), the health store
+  (Apple Health / Health Connect sync, vitals, the `watch` module, `S.wrapped.phone`), widgets,
+  Live Activities, NFC, app icons, the native alarm and buzz, the native keyboard inset
+  (`--native-kb`), Android back, the "openGym Offline" build (`lib/build-caps.ts`), the network
+  log, auto-ending forgotten workouts, the APK update row and upstream's `.gitlab-ci.yml`
+- the gym reminder (map, place search and auto-switch; phone-only)
 - QR codes: drawing them (lean-qr: passkey device link, trainer codes, the connector address)
   and scanning them (jsQR, the camera sheet, Plan > Scan a QR code). Codes and links remain.
   This one edits upstream files (Passkeys, TrainerSheets, Assistants, Plan, the CSS), so a sync
@@ -46,14 +56,20 @@ port is read, understood and re-implemented in our code.
 
 Conventions that keep ports small:
 
-- **Phone code stays in shared files but never runs.** It sits behind `MOBILE`
-  (`frontend/src/lib/mobile.js`), which is false in the web build. The Capacitor imports it names
-  resolve to stand-ins in `frontend/web-only/` (wired in the Vite config by `webOnlyAlias`).
-- **`t('…')` stays.** The string inside each call is the English text, so with no packs it just
-  returns English. `LANGS` in `frontend/src/lib/i18n-core.js` lists English only.
-- Exercise names and instructions in other languages (`catalogue/i18n`, generated files under
-  `frontend/src/lib/exercise-names` etc.) are left in place. They are never loaded in English.
-- Upstream tests for removed native features and locale packs are pruned from this fork.
+- **Mobile apps are removed, code and tests.** Keep everything browser-only. Do not port native
+  onboarding, pairing, bearer sessions, Capacitor bridges, phone storage, native alerts, widgets,
+  watch or health-store code, or tests for any of it; an upstream change to a shared file that
+  only serves a phone (an `if (MOBILE)` branch, a phone-only Settings row) is skipped. The web
+  app on a phone's browser, PWA installation, Web Push and browser device APIs remain supported.
+- **English only, no `t()`.** Text is written as plain strings: `t('Save')` is ported as
+  `'Save'` (or `Save` as JSX text), `t('{0} sets', n)` as `` `${n} sets` ``, and
+  `tn('{0} set', '{0} sets', n)` as `n === 1 ? … : …`. Dates and numbers use `'en-GB'`.
+  Exercise names come from `lib/exercise-name.ts` (`exerciseNameFor`), steps and descriptions
+  from `lib/exercise-details.ts` (`instrFor`, `descFor`, `useExerciseDetails`).
+- Upstream changes to locale packs, `catalogue/i18n`, the language setting or right-to-left
+  layout are skipped. The api's push texts (`api/*-copy.ts`, `api/trainers/push-copy.ts`) hold
+  English only; a new upstream English line goes in by hand.
+- Upstream tests for removed mobile features and translations are pruned from this fork.
 - Put new fork-only code in new files where you can, rather than inside upstream files.
 
 ## Migration
@@ -89,15 +105,15 @@ handlers keep upstream's shape so upstream's api commits stay portable.
   parameters, and handlers still get node's `req`/`res` (through `@hono/node-server`). That is
   what keeps upstream's api commits portable: they touch handlers, and handlers did not change.
   A path parameter needs its pattern in `PARAMS` there (a new one is refused at start).
-- **What changed in server.ts:** the dispatcher at the bottom, cut into `cors`, `routePathOf`,
+- **What changed in server.ts:** the dispatcher at the bottom, cut into `routePathOf`,
   `guard` and `fail` for `createApi`; `json()` and `readBody()` gained the OpenAPI hooks below.
   An upstream commit that edits upstream's dispatcher block is ported into those functions by hand.
 - **Hono-native routes:** wrap a handler in `native()` from `http-app.ts`; it gets the Hono context
   and returns a Response, behind the same guard and error answer (`openapi/serve.ts` does).
   Convert a route only when the fork needs to change it anyway.
 - **Behaviour kept on purpose:** HEAD is still a 404 (Hono would answer it with the GET route),
-  the path check and body deadline still run on the raw request before Hono, and preflights are
-  answered for any target. New: a request whose Host header is not a valid host is a 400.
+  the path check and body deadline still run on the raw request before Hono. No CORS: the app
+  calls the api from its own origin, so there is no preflight to answer. New: a request whose Host header is not a valid host is a 400.
 - **Gone:** undici. Bun's fetch has no 300-second headers timeout, so `coach/node-fetch.ts` is a
   plain fetch with an abort budget; the coach target carries Alpine's `nodejs` only for the Codex
   launcher.

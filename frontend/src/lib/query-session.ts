@@ -1,6 +1,8 @@
 import { queryClient } from './query-client.ts'
 
-export interface QuerySessionState { user?: { id?: string } | null }
+export interface QuerySessionState {
+  user?: { id?: string } | null
+}
 interface SessionStore {
   subscribe(listener: (state: QuerySessionState, previous: QuerySessionState) => void): () => void
 }

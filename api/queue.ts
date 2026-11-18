@@ -103,8 +103,7 @@ function namesRoutine(w: QueueWorkout | null | undefined, name: string | null | 
 //
 // The nudge (nudge.ts) then asks these functions about up to fifteen days of one state, and each
 // answer worked the queue out again: a dedupe over every id in `S.queue.ids`, a Set of every
-// routine id, and doneIds' Sets of the same. Near the 5 MB limit that was seconds per nudge, and
-// GET /api/nudge-check runs one whenever a signed-in client asks. What they work out depends only
+// routine id, and doneIds' Sets of the same. Near the 5 MB limit that was seconds per nudge. What they work out depends only
 // on the queue, the routines and the zone, so stateQueue does it once per state and keeps it while
 // those are the same objects. A state read from disk is never edited in place; the list lengths,
 // the week's dates and the zone are compared too, so a caller that adds to a list or moves the

@@ -23,7 +23,8 @@ describe('the rest timer across a reload', () => {
     useStore.setState({ S: { ...original.S, sound: true, active: { id: 'a', entries: [] } }, user: { id: 'u1' } })
     useUI.setState({ timer: null, work: null, toastMsg: '' })
     localStorage.clear()
-    api.mockClear(); chime.mockClear()
+    api.mockClear()
+    chime.mockClear()
   })
   afterEach(() => {
     useUI.getState().stopRest()
@@ -32,8 +33,19 @@ describe('the rest timer across a reload', () => {
   })
 
   it('tells the server which set waits, for the body of its push (Q6)', () => {
-    useStore.setState({ S: { ...useStore.getState().S, unit: 'kg', active: { id: 'a', cur: 0, entries: [
-      { id: 'x1', n: 'Plank', target: { mode: 'time', sec: 45 }, sets: [{ done: true }, { done: false }] }] } } })
+    useStore.setState({
+      S: {
+        ...useStore.getState().S,
+        unit: 'kg',
+        active: {
+          id: 'a',
+          cur: 0,
+          entries: [
+            { id: 'x1', n: 'Plank', target: { mode: 'time', sec: 45 }, sets: [{ done: true }, { done: false }] },
+          ],
+        },
+      },
+    })
     useUI.getState().startRest(60, 0)
     expect(JSON.parse(pushes().at(-1)[1].body)).toMatchObject({ seconds: 60, next: 'Plank, 45 s' })
   })
@@ -73,7 +85,10 @@ describe('the rest timer across a reload', () => {
 
   it('comes back at boot with the time left, books nothing new, and chimes once at the end', () => {
     const endsAt = Date.now() + 40_000
-    localStorage.setItem(REST_KEY, JSON.stringify({ endsAt, total: 90, forIdx: 1, kind: null, paused: false, left: 50 }))
+    localStorage.setItem(
+      REST_KEY,
+      JSON.stringify({ endsAt, total: 90, forIdx: 1, kind: null, paused: false, left: 50 }),
+    )
     expect(restoreRest()).toBe(true)
     expect(useUI.getState().timer).toMatchObject({ left: 40, total: 90, endsAt, forIdx: 1 })
     expect(pushes()).toEqual([])
@@ -84,7 +99,10 @@ describe('the rest timer across a reload', () => {
   })
 
   it('a paused rest comes back held', () => {
-    localStorage.setItem(REST_KEY, JSON.stringify({ endsAt: Date.now() - 5000, total: 90, forIdx: 0, kind: null, paused: true, left: 33 }))
+    localStorage.setItem(
+      REST_KEY,
+      JSON.stringify({ endsAt: Date.now() - 5000, total: 90, forIdx: 0, kind: null, paused: true, left: 33 }),
+    )
     expect(restoreRest()).toBe(true)
     expect(useUI.getState().timer).toMatchObject({ left: 33, total: 90, paused: true })
     vi.advanceTimersByTime(60_000)
@@ -92,12 +110,18 @@ describe('the rest timer across a reload', () => {
   })
 
   it('a rest that ended meanwhile, or one with no session running, is dropped', () => {
-    localStorage.setItem(REST_KEY, JSON.stringify({ endsAt: Date.now() - 1, total: 90, forIdx: 0, paused: false, left: 3 }))
+    localStorage.setItem(
+      REST_KEY,
+      JSON.stringify({ endsAt: Date.now() - 1, total: 90, forIdx: 0, paused: false, left: 3 }),
+    )
     expect(restoreRest()).toBe(false)
     expect(useUI.getState().timer).toBeNull()
     expect(saved()).toBeNull()
     useStore.setState({ S: { ...useStore.getState().S, active: null } })
-    localStorage.setItem(REST_KEY, JSON.stringify({ endsAt: Date.now() + 30_000, total: 90, forIdx: 0, paused: false, left: 30 }))
+    localStorage.setItem(
+      REST_KEY,
+      JSON.stringify({ endsAt: Date.now() + 30_000, total: 90, forIdx: 0, paused: false, left: 30 }),
+    )
     expect(restoreRest()).toBe(false)
     expect(useUI.getState().timer).toBeNull()
   })

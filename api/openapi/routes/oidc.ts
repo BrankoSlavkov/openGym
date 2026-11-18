@@ -19,22 +19,15 @@ export const oidcStart = {
   description: `A browser navigation, not a fetch. Answers 302 to the provider's authorization
 endpoint with the authorization code flow, PKCE (S256), a fresh \`state\` and \`nonce\`,
 and sets a 10-minute \`gymoidc\` cookie (\`__Host-gymoidc\` over https) that ties the
-callback to this browser. \`mode\`: \`web\` (default), \`app\` (the phone app, see below),
+callback to this browser. \`mode\`: \`web\` (default),
 \`link\` (Settings, with the \`ticket\` from POST /api/oidc/link, in the browser signed in
 as that profile), or \`reauth\` (sign in at the provider again, \`prompt=login\`, so the
-next change to a way in may use \`provider: true\` as its proof).
-
-For \`mode=app\`, \`return\` must be exactly \`opengym://oidc\`, \`challenge\` the base64url
-SHA-256 of a verifier only the app holds (43 characters), and \`astate\` the app's own
-state, which comes back unchanged. Anything else is a 400, never a redirect.`,
+next change to a way in may use \`provider: true\` as its proof).`,
   security: [],
   request: {
       query: z.object({
-        mode: z.enum(['web', 'app', 'link', 'reauth']).optional(),
-        ticket: z.string().optional(),
-        return: z.string().openapi({ enum: ['opengym://oidc'], description: 'The app\'s return address; anything else is refused (code oidc-return).' }).optional(),
-        challenge: z.string().regex(new RegExp('^[A-Za-z0-9_-]{43}$')).optional(),
-        astate: z.string().regex(new RegExp('^[A-Za-z0-9_-]{16,128}$')).optional()
+        mode: z.enum(['web', 'link', 'reauth']).optional(),
+        ticket: z.string().optional()
       })
     },
   responses: {
@@ -42,7 +35,7 @@ state, which comes back unchanged. Anything else is a 400, never a redirect.`,
         description: 'To the provider; or, when the start itself fails, back to the app with `?oidc-error=<code>` (`throttled`, `provider`, `link-expired`).'
       },
       '400': {
-        description: 'An unknown mode, or app parameters that are not allowed.',
+        description: 'An unknown mode.',
         content: {
           'application/json': { schema: ErrorBody }
         }
@@ -70,8 +63,7 @@ or an \`access=\` rule in OIDC_ROLE_MAP) and FIRST_USER_ADMIN applies as for any
 Answers 302 to the app with \`?oidc=signed-in|linked|confirmed\` and a session cookie, or
 \`?oidc-error=<code>\`: \`state\`, \`token\`, \`provider\`, \`cancelled\`, \`group\`, \`link-needed\`,
 \`invite\`, \`disabled\`, \`taken\`, \`already-linked\`, \`wrong-account\`, \`link-expired\`,
-\`throttled\`. In app mode, 302 to \`opengym://oidc?code=…&astate=…\` (or \`error=\`) and no
-cookie. Rate-limited per address; wrong states and tokens count toward the address pause.`,
+\`throttled\`. Rate-limited per address; wrong states and tokens count toward the address pause.`,
   security: [],
   request: {
       query: z.object({
@@ -83,47 +75,6 @@ cookie. Rate-limited per address; wrong states and tokens count toward the addre
   responses: {
       '302': {
         description: 'Back to the app (see above).'
-      }
-    }
-} satisfies RouteConfig;
-
-export const oidcAppRedeem = {
-  method: 'post',
-  path: '/api/oidc/app/redeem',
-  operationId: 'oidcAppRedeem',
-  tags: ['oidc'],
-  summary: 'Trade the phone app\'s one-time code for a Bearer token',
-  description: 'The code from `opengym://oidc?code=…` and the verifier whose SHA-256 the app sent as `challenge`. One try per code, 2 minutes. Returns the same token POST /api/pair/redeem does. CSRF-exempt, like pair/redeem: the credential is in the body, and nothing comes back as a cookie.',
-  security: [],
-  request: {
-      body: {
-        required: true,
-        content: {
-          'application/json': { schema: z.object({
-              code: z.string(),
-              verifier: z.string().min(43).max(128)
-            }) }
-        }
-      }
-    },
-  responses: {
-      '200': {
-        description: 'Signed in.',
-        content: {
-          'application/json': { schema: z.object({
-              token: z.string().optional(),
-              user: SessionUser.optional()
-            }) }
-        }
-      },
-      '400': {
-        description: 'Unknown, used or expired code, or the wrong verifier (`oidc-invalid`).',
-        content: {
-          'application/json': { schema: ErrorBody }
-        }
-      },
-      '429': {
-        description: 'Too many tries from this address.'
       }
     }
 } satisfies RouteConfig;

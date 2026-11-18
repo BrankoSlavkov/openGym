@@ -11,30 +11,61 @@ import SwipeRow from './SwipeRow.tsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const pe = (type, x, t) => {
   const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, clientX: { value: x }, clientY: { value: 100 }, timeStamp: { value: t } })
+  Object.defineProperties(e, {
+    pointerId: { value: 1 },
+    pointerType: { value: 'touch' },
+    clientX: { value: x },
+    clientY: { value: 100 },
+    timeStamp: { value: t },
+  })
   return e
 }
 let widthDesc
 beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { value: 400, configurable: true })
   widthDesc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
-  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { get() { return 360 }, configurable: true })
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    get(this: void) {
+      return 360
+    },
+    configurable: true,
+  })
 })
-afterEach(() => { if (widthDesc) Object.defineProperty(HTMLElement.prototype, 'clientWidth', widthDesc); else delete HTMLElement.prototype.clientWidth })
+afterEach(() => {
+  if (widthDesc) Object.defineProperty(HTMLElement.prototype, 'clientWidth', widthDesc)
+  else delete HTMLElement.prototype.clientWidth
+})
 
 async function swipe(moves, upX) {
   const onDelete = vi.fn()
-  const host = document.createElement('div'); document.body.appendChild(host)
+  const host = document.createElement('div')
+  document.body.appendChild(host)
   const root = createRoot(host)
-  await act(async () => { root.render(<SwipeRow onDelete={onDelete}><span>row</span></SwipeRow>) })
+  await act(async () => {
+    root.render(
+      <SwipeRow onDelete={onDelete}>
+        <span>row</span>
+      </SwipeRow>,
+    )
+  })
   const row = host.querySelector('.swrow')
-  await act(async () => { row.dispatchEvent(pe('pointerdown', 340, 0)) })
+  await act(async () => {
+    row.dispatchEvent(pe('pointerdown', 340, 0))
+  })
   let t = 0
-  for (const x of moves) await act(async () => { row.dispatchEvent(pe('pointermove', x, t += 20)) })
-  await act(async () => { row.dispatchEvent(pe('pointerup', upX, 300)) })
-  await act(async () => { await new Promise(r => setTimeout(r, 900)) })
+  for (const x of moves)
+    await act(async () => {
+      row.dispatchEvent(pe('pointermove', x, (t += 20)))
+    })
+  await act(async () => {
+    row.dispatchEvent(pe('pointerup', upX, 300))
+  })
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 900))
+  })
   const out = { deleted: onDelete.mock.calls.length, transform: host.querySelector('.swfront').style.transform }
-  act(() => root.unmount()); host.remove()
+  act(() => root.unmount())
+  host.remove()
   return out
 }
 

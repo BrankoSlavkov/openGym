@@ -28,9 +28,9 @@ import { sha256Hex } from './sha256.ts'
 import { MB, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
 import { MediaError, decodeImage, encodeImage } from './media-ingest.ts'
 
-export const AVATAR_EDGE = 256              // px, the stored square
-export const AVATAR_MAX_BYTES = 32 * 1024   // the stored file; a 256 px face is 8 to 20 KB as WebP
-export const WORK_EDGE = 1280               // px, the working copy the crop step draws from
+export const AVATAR_EDGE = 256 // px, the stored square
+export const AVATAR_MAX_BYTES = 32 * 1024 // the stored file; a 256 px face is 8 to 20 KB as WebP
+const WORK_EDGE = 1280 // px, the working copy the crop step draws from
 export const ZOOM_MAX = 4
 
 // Built-in pictures for people who would rather not use a photo: openGym's icon, or the emoji
@@ -47,12 +47,12 @@ export const AVATAR_PRESETS = [
   { id: 'heart', icon: 'heart', emoji: '❤️' },
   { id: 'moon', icon: 'moon', emoji: '🌙' },
   { id: 'smile', icon: 'smile', emoji: '🙂' },
-  { id: 'trophy', icon: 'trophy', emoji: '🏆' }
+  { id: 'trophy', icon: 'trophy', emoji: '🏆' },
 ]
-const PRESET = Object.fromEntries(AVATAR_PRESETS.map(p => [p.id, p]))
+const PRESET = Object.fromEntries(AVATAR_PRESETS.map((p) => [p.id, p]))
 
 /** The profile's picture as it may be shown: { type: 'photo', m } | { type: 'preset', ...preset } | null. */
-export function avatarOf (S) {
+export function avatarOf(S) {
   const a = S && typeof S === 'object' ? S.avatar : null
   if (!a || typeof a !== 'object' || Array.isArray(a)) return null
   if (a.m) {
@@ -64,19 +64,25 @@ export function avatarOf (S) {
 }
 
 /** The letter shown without a picture (or while it cannot load): the name's first character. */
-export function initialOf (name) {
+export function initialOf(name) {
   const s = String(name ?? '').trim()
   if (!s) return null
   const first = Array.from(s)[0]
   return first.toLocaleUpperCase()
 }
 
-export function setAvatarPhoto (s, m) { s.avatar = { m } }
-export function setAvatarPreset (s, id) { if (PRESET[id]) s.avatar = { preset: id } }
-export function clearAvatar (s) { delete s.avatar }
+export function setAvatarPhoto(s, m) {
+  s.avatar = { m }
+}
+export function setAvatarPreset(s, id) {
+  if (PRESET[id]) s.avatar = { preset: id }
+}
+export function clearAvatar(s) {
+  delete s.avatar
+}
 
 /** A backup's avatar through the same gate as everywhere else (lib/backup-media.js); mutates. */
-export function sanitizeAvatar (state) {
+export function sanitizeAvatar(state) {
   if (!state || typeof state !== 'object' || !('avatar' in state)) return state
   const a = avatarOf(state)
   if (!a) delete state.avatar
@@ -92,7 +98,7 @@ export function sanitizeAvatar (state) {
 export const coverScale = (pic, view) => view / Math.min(pic.width, pic.height)
 
 /** The crop kept inside the picture: zoom in 1..ZOOM_MAX, the picture always covering the viewport. */
-export function clampCrop (pic, view, { x = 0, y = 0, zoom = 1 } = {}) {
+export function clampCrop(pic, view, { x = 0, y = 0, zoom = 1 } = {}) {
   const z = Math.min(ZOOM_MAX, Math.max(1, Number.isFinite(zoom) ? zoom : 1))
   const s = coverScale(pic, view) * z
   const mx = Math.max(0, (pic.width * s - view) / 2)
@@ -102,7 +108,7 @@ export function clampCrop (pic, view, { x = 0, y = 0, zoom = 1 } = {}) {
 }
 
 /** The square of the picture (in its own pixels) that the viewport shows: { sx, sy, side }. */
-export function sourceRect (pic, view, crop) {
+export function sourceRect(pic, view, crop) {
   const k = clampCrop(pic, view, crop)
   const s = coverScale(pic, view) * k.zoom
   const side = view / s
@@ -110,7 +116,7 @@ export function sourceRect (pic, view, crop) {
 }
 
 /** Zoom by `factor` around a point (px from the viewport centre), so what is under the fingers stays there. */
-export function zoomAround (pic, view, crop, factor, px = 0, py = 0) {
+export function zoomAround(pic, view, crop, factor, px = 0, py = 0) {
   const z = Math.min(ZOOM_MAX, Math.max(1, crop.zoom * factor))
   const r = z / crop.zoom
   return clampCrop(pic, view, { x: px - (px - crop.x) * r, y: py - (py - crop.y) * r, zoom: z })
@@ -128,14 +134,14 @@ const ascii = (b, i, n) => String.fromCharCode(...b.subarray(i, i + n))
  * it says nothing about where or with what the photo was taken. What a canvas writes has none of
  * the rest; this is the check that it stays that way.
  */
-export function hasImageMetadata (bytes) {
+export function hasImageMetadata(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   if (b[0] === 0xff && b[1] === 0xd8) {
     let i = 2
     while (i + 4 <= b.length) {
       if (b[i] !== 0xff) return false
       const mk = b[i + 1]
-      if (mk === 0xda || mk === 0xd9) return false          // the image data starts: no more headers
+      if (mk === 0xda || mk === 0xd9) return false // the image data starts: no more headers
       if (mk === 0xe1 || mk === 0xed || mk === 0xfe) return true
       if (mk === 0xe2 && ascii(b, i + 4, 11) !== 'ICC_PROFILE') return true
       i += 2 + ((b[i + 2] << 8) | b[i + 3])
@@ -174,7 +180,7 @@ const defaultDeps = { decodeImage, encodeImage, doc: globalThis.document }
  * Refused with MediaError: 'type' (not a still image), 'too-large', 'photo-too-big', 'unreadable'.
  * The decoded original is drawn once into the working canvas and let go right away.
  */
-export async function openAvatarImage (file, deps = {}) {
+export async function openAvatarImage(file, deps = {}) {
   const d = { ...defaultDeps, ...deps }
   const head = new Uint8Array(await file.slice(0, 64).arrayBuffer())
   const sniffed = sniffKind(head)
@@ -196,8 +202,18 @@ export async function openAvatarImage (file, deps = {}) {
     const ctx = canvas.getContext('2d')
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(pic.source, 0, 0, w, h)
-    return { source: canvas, width: w, height: h, close: () => { canvas.width = 0; canvas.height = 0 } }
-  } finally { pic.close() }
+    return {
+      source: canvas,
+      width: w,
+      height: h,
+      close: () => {
+        canvas.width = 0
+        canvas.height = 0
+      },
+    }
+  } finally {
+    pic.close()
+  }
 }
 
 /**
@@ -205,7 +221,7 @@ export async function openAvatarImage (file, deps = {}) {
  * { blob, media } with media a MediaRef ready for setAvatarPhoto. Quality steps down, then the
  * edge, before it gives up ('too-large'). Refuses bytes that carry metadata ('unreadable').
  */
-export async function renderAvatar (pic, view, crop, deps = {}) {
+export async function renderAvatar(pic, view, crop, deps = {}) {
   const d = { ...defaultDeps, ...deps }
   const r = sourceRect(pic, view, crop)
   const canvas = d.doc.createElement('canvas')
@@ -216,13 +232,27 @@ export async function renderAvatar (pic, view, crop, deps = {}) {
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(pic.source, r.sx, r.sy, r.side, r.side, 0, 0, AVATAR_EDGE, AVATAR_EDGE)
     const square = { source: canvas, width: AVATAR_EDGE, height: AVATAR_EDGE }
-    for (const [edge, q] of [[256, 0.82], [256, 0.7], [256, 0.55], [192, 0.6], [192, 0.45]]) {
+    for (const [edge, q] of [
+      [256, 0.82],
+      [256, 0.7],
+      [256, 0.55],
+      [192, 0.6],
+      [192, 0.45],
+    ]) {
       const out = await d.encodeImage(square, edge, q, d)
       if (out.blob.size > AVATAR_MAX_BYTES) continue
       const bytes = new Uint8Array(await out.blob.arrayBuffer())
       if (hasImageMetadata(bytes)) throw new MediaError('unreadable')
       const hash = await sha256Hex(bytes)
-      const media = normalizeMediaRef({ kind: 'image', hash, mime: out.mime, size: bytes.length, width: out.width, height: out.height, at: Date.now() })
+      const media = normalizeMediaRef({
+        kind: 'image',
+        hash,
+        mime: out.mime,
+        size: bytes.length,
+        width: out.width,
+        height: out.height,
+        at: Date.now(),
+      })
       if (!media) throw new MediaError('unreadable')
       return { blob: new Blob([bytes], { type: out.mime }), media }
     }

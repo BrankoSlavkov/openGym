@@ -1,21 +1,54 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // TestFlight 11-08: the logo on a photo card (see-through, a line over it), the colours one can
 // pick, and "On the card" being honest about what fits together.
-import { describe, expect, it, vi } from 'vitest'
-import { shareCardModel, layoutShareCard, shownElements, sharePalette, customPalette, drawShareCard, SHARE_FORMAT_IDS } from './share-card.ts'
+import { describe, expect, it } from 'vitest'
+import {
+  shareCardModel,
+  layoutShareCard,
+  shownElements,
+  sharePalette,
+  customPalette,
+  drawShareCard,
+  SHARE_FORMAT_IDS,
+} from './share-card.ts'
 import { brandBadgeBox, BRAND } from './card-draw.ts'
 
 const measure = (text, weight, size) => String(text).length * size * 0.5
 const S = (w, r) => ({ w, r, done: true })
 const levels = { chest: 1, back: 0.6 }
 function model(n = 6, extra = {}, plain = false) {
-  const entries = Array.from({ length: n }, (_, i) => ({ id: 'x' + i, target: { mode: 'reps' }, sets: [S(50 + i, 8), S(50 + i, 8)] }))
-  const w = { id: 'w', d: '2026-11-05', start: 0, end: 72 * 60000, name: 'Push and pull day', prs: plain ? [] : ['x0'], entries, ...(plain ? {} : { hr: { avg: 128, max: 160 } }) }
-  return { ...shareCardModel(w, { unit: 'kg', nameOf: e => 'Exercise ' + e.id, streak: plain ? 0 : 4 }), levels: plain ? null : levels, ...extra }
+  const entries = Array.from({ length: n }, (_, i) => ({
+    id: 'x' + i,
+    target: { mode: 'reps' },
+    sets: [S(50 + i, 8), S(50 + i, 8)],
+  }))
+  const w = {
+    id: 'w',
+    d: '2026-11-05',
+    start: 0,
+    end: 72 * 60000,
+    name: 'Push and pull day',
+    prs: plain ? [] : ['x0'],
+    entries,
+    ...(plain ? {} : { hr: { avg: 128, max: 160 } }),
+  }
+  return {
+    ...shareCardModel(w, { unit: 'kg', nameOf: (e) => 'Exercise ' + e.id, streak: plain ? 0 : 4 }),
+    levels: plain ? null : levels,
+    ...extra,
+  }
 }
 // Rough boxes of everything drawn, to check nothing sits on the logo.
 function boxOf(it) {
-  if (it.kind === 'text') return { x: Math.min(it.x, it.x + 1), y: it.y - it.size, w: 10, h: it.size * 1.2, top: it.y - it.size, bottom: it.y + it.size * 0.25 }
+  if (it.kind === 'text')
+    return {
+      x: Math.min(it.x, it.x + 1),
+      y: it.y - it.size,
+      w: 10,
+      h: it.size * 1.2,
+      top: it.y - it.size,
+      bottom: it.y + it.size * 0.25,
+    }
   if (it.kind === 'map' || it.kind === 'tile') return { top: it.y, bottom: it.y + it.h }
   if (it.kind === 'sep') return { top: it.y, bottom: it.y + 2 }
   if (['trophy', 'flame', 'heart'].includes(it.kind)) return { top: it.y, bottom: it.y + it.size }
@@ -25,8 +58,15 @@ function boxOf(it) {
 describe('the logo on a photo card', () => {
   for (const format of SHARE_FORMAT_IDS) {
     it(`${format}: sits on its badge and nothing overlaps it, everything switched on`, () => {
-      const L = layoutShareCard(model(8), { template: 'photo', format, show: shownElements(), measure, map: { aspect: 1.76 }, photo: true })
-      const brand = L.items.find(i => i.kind === 'brand')
+      const L = layoutShareCard(model(8), {
+        template: 'photo',
+        format,
+        show: shownElements(),
+        measure,
+        map: { aspect: 1.76 },
+        photo: true,
+      })
+      const brand = L.items.find((i) => i.kind === 'brand')
       expect(brand.badge).toBe(true)
       const b = brandBadgeBox(brand.x, brand.y, brand.size)
       expect(b.y).toBeGreaterThanOrEqual(0)
@@ -39,32 +79,73 @@ describe('the logo on a photo card', () => {
     })
   }
   it('the badge is painted solid in the brand ink, never left out on a photo', () => {
-    const L = layoutShareCard(model(2, {}, true), { template: 'photo', format: 'story', show: shownElements(), measure, photo: true })
-    const fills = []
-    const ctx = new Proxy({}, {
-      get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 100 }) : k.startsWith('create') ? () => ({ addColorStop() {} }) : () => {}),
-      set: (o, k, v) => { if (k === 'fillStyle') fills.push(v); o[k] = v; return true },
+    const L = layoutShareCard(model(2, {}, true), {
+      template: 'photo',
+      format: 'story',
+      show: shownElements(),
+      measure,
+      photo: true,
     })
+    const fills = []
+    const ctx = new Proxy(
+      {},
+      {
+        get: (o, k) =>
+          k in o
+            ? o[k]
+            : k === 'measureText'
+              ? () => ({ width: 100 })
+              : k.startsWith('create')
+                ? () => ({ addColorStop(this: void) {} })
+                : () => {},
+        set: (o, k, v) => {
+          if (k === 'fillStyle') fills.push(v)
+          o[k] = v
+          return true
+        },
+      },
+    )
     drawShareCard(ctx, L, sharePalette('photo', 'dark'), {})
-    expect(fills.map(String).map(x => x.toLowerCase())).toContain(BRAND.ink)
+    expect(fills.map(String).map((x) => x.toLowerCase())).toContain(BRAND.ink)
   })
 })
 
 describe('what fits on the card', () => {
   it('a story shows the muscle map and the exercises together', () => {
-    const L = layoutShareCard(model(6), { template: 'classic', format: 'story', show: shownElements(), measure, map: { aspect: 1.76 } })
-    expect(L.items.some(i => i.kind === 'map')).toBe(true)
-    expect(L.items.some(i => i.kind === 'text' && /Exercise x0/i.test(i.text))).toBe(true)
+    const L = layoutShareCard(model(6), {
+      template: 'classic',
+      format: 'story',
+      show: shownElements(),
+      measure,
+      map: { aspect: 1.76 },
+    })
+    expect(L.items.some((i) => i.kind === 'map')).toBe(true)
+    expect(L.items.some((i) => i.kind === 'text' && /Exercise x0/i.test(i.text))).toBe(true)
     expect(L.left).toEqual([])
   })
   it('lifts on a story keep the map too', () => {
-    const L = layoutShareCard(model(8), { template: 'lifts', format: 'story', show: shownElements(), measure, map: { aspect: 1.76 } })
-    expect(L.items.some(i => i.kind === 'map')).toBe(true)
+    const L = layoutShareCard(model(8), {
+      template: 'lifts',
+      format: 'story',
+      show: shownElements(),
+      measure,
+      map: { aspect: 1.76 },
+    })
+    expect(L.items.some((i) => i.kind === 'map')).toBe(true)
     expect(L.left).toEqual([])
   })
   it('what does not fit is named, so the sheet can say it', () => {
-    const L = layoutShareCard(model(6), { template: 'classic', format: 'square', show: shownElements(), measure, map: { aspect: 1.76 } })
-    const drawn = { map: L.items.some(i => i.kind === 'map'), exercises: L.items.some(i => i.kind === 'text' && /Exercise x0/i.test(i.text)) }
+    const L = layoutShareCard(model(6), {
+      template: 'classic',
+      format: 'square',
+      show: shownElements(),
+      measure,
+      map: { aspect: 1.76 },
+    })
+    const drawn = {
+      map: L.items.some((i) => i.kind === 'map'),
+      exercises: L.items.some((i) => i.kind === 'text' && /Exercise x0/i.test(i.text)),
+    }
     for (const id of L.left) expect(drawn[id]).toBe(false)
     for (const [id, on] of Object.entries(drawn)) if (!on) expect(L.left).toContain(id)
   })

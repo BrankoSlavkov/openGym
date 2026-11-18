@@ -16,13 +16,34 @@
 import { NOTE_MAX } from './history.ts'
 
 export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'walk', 'other']
-export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', walk: 'Easy walk', other: 'Other recovery' }
-export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'heart', stretch: 'stretch', walk: 'steps', other: 'sparkles' }
+export const RECOVERY_LABEL = {
+  sauna: 'Sauna',
+  cold: 'Ice bath',
+  massage: 'Massage',
+  stretch: 'Mobility',
+  walk: 'Easy walk',
+  other: 'Other recovery',
+}
+export const RECOVERY_ICON = {
+  sauna: 'flame',
+  cold: 'snowflake',
+  massage: 'heart',
+  stretch: 'stretch',
+  walk: 'steps',
+  other: 'sparkles',
+}
 // The durations the sheet offers in one tap, in minutes, per kind (a typed one is fine too).
-export const RECOVERY_PRESETS = { sauna: [10, 15, 20], cold: [2, 3, 5], massage: [30, 45, 60], stretch: [10, 20, 30], walk: [20, 30, 45], other: [10, 20, 30] }
+export const RECOVERY_PRESETS = {
+  sauna: [10, 15, 20],
+  cold: [2, 3, 5],
+  massage: [30, 45, 60],
+  stretch: [10, 20, 30],
+  walk: [20, 30, 45],
+  other: [10, 20, 30],
+}
 export const RECOVERY_MIN_MAX = 600
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** One stored entry read back: { d, kind, min, note } or null for a cleared or broken one. */
@@ -47,13 +68,13 @@ export function recoverySessionsOf(S) {
 }
 
 /** The sessions on `iso`. */
-export const recoveryOn = (S, iso) => recoverySessionsOf(S).filter(r => r.d === iso)
+export const recoveryOn = (S, iso) => recoverySessionsOf(S).filter((r) => r.d === iso)
 
 /** The days that hold one, as a Set of ISO dates. */
-export const recoveryDays = S => new Set(recoverySessionsOf(S).map(r => r.d))
+export const recoveryDays = (S) => new Set(recoverySessionsOf(S).map((r) => r.d))
 
 /** Whether the week streak counts these days too (off unless asked for). */
-export const recoveryCountsStreak = S => S?.recoveryStreak === true
+export const recoveryCountsStreak = (S) => S?.recoveryStreak === true
 
 /**
  * S.recoverySessions with `id` set to `session`, stamped `now`. Null (or an unusable session) clears
@@ -65,9 +86,9 @@ export function withRecovery(map, id, session, now = Date.now()) {
 }
 
 /** "Sauna · 20 min" (no note). */
-export function recoveryLine(r, tr = s => s) {
+export function recoveryLine(r) {
   if (!r) return ''
-  return `${tr(RECOVERY_LABEL[r.kind] || RECOVERY_LABEL.other)} · ${tr('{0} min', r.min)}`
+  return `${RECOVERY_LABEL[r.kind] || RECOVERY_LABEL.other} · ${r.min} min`
 }
 
 /** Minutes per kind in the days [from, to], for a week or a month line. */

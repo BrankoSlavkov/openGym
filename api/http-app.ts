@@ -10,8 +10,7 @@
  * a Response. Both kinds sit in the same table and pass the same guard and error handling.
  *
  * What stays outside Hono, in server.js: the body deadline and the path check (they need the raw
- * socket and the raw target, before any parsing). What is here: CORS and preflight, routing and
- * path parameters, the per-route guard, the error answer and the 404.
+ * socket and the raw target, before any parsing). What is here: routing and path parameters, the per-route guard, the error answer and the 404.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Hono, type Context } from 'hono';
@@ -77,8 +76,6 @@ const isNative = (h: Handler): h is NativeHandler => NATIVE in h;
 
 export type ApiOptions = {
   routes: Routes;
-  /** true when it answered (the preflight); sets the CORS headers otherwise */
-  cors: (req: ApiRequest, res: ServerResponse) => boolean;
   /** true to let the handler run; false when it already answered */
   guard: (key: string, req: ApiRequest, res: ServerResponse) => boolean | Promise<boolean>;
   /** writes the answer for an error a handler threw */
@@ -95,13 +92,8 @@ export type ApiOptions = {
  * The request listener for node:http. The path routed on is req.routePath, which the caller sets
  * after its own checks.
  */
-export function createApi({ routes, cors, guard, fail, notFound, badRequest, crashed }: ApiOptions) {
+export function createApi({ routes, guard, fail, notFound, badRequest, crashed }: ApiOptions) {
   const app = new Hono<Env>({ getPath: (_req, opts) => (opts?.env as Env['Bindings'] | undefined)?.incoming.routePath ?? '/' });
-
-  app.use('*', async (c, next) => {
-    if (cors(c.env.incoming, c.env.outgoing)) return RESPONSE_ALREADY_SENT;
-    await next();
-  });
 
   app.notFound(c => { notFound(c.env.outgoing); return RESPONSE_ALREADY_SENT; });
 

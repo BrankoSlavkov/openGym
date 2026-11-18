@@ -53,7 +53,8 @@ const LEGACY_TARGET = { 'side-delts': 'deltoids', 'rear-delts': 'deltoids', lats
 export function targetOf(S, slug) {
   const own = S?.muscleTargets?.[slug] ?? (LEGACY_TARGET[slug] ? S?.muscleTargets?.[LEGACY_TARGET[slug]] : undefined)
   if (Array.isArray(own) && own.length === 2) {
-    const lo = Math.round(Number(own[0])), hi = Math.round(Number(own[1]))
+    const lo = Math.round(Number(own[0])),
+      hi = Math.round(Number(own[1]))
     if (Number.isFinite(lo) && Number.isFinite(hi) && lo >= 0 && hi >= lo && hi <= TARGET_MAX) return [lo, hi]
   }
   return DEFAULT_TARGETS[slug] ? [...DEFAULT_TARGETS[slug]] : null
@@ -63,7 +64,7 @@ export function targetOf(S, slug) {
 export const statusOf = (sets, [lo, hi]) => (sets < lo - 1e-9 ? 'below' : sets > hi + 1e-9 ? 'above' : 'in')
 
 /** Sets rounded for the screen: whole, or one decimal when the supporting-muscle share leaves one. */
-export const roundSets = n => Math.round((Number(n) || 0) * 10) / 10
+const roundSets = (n) => Math.round((Number(n) || 0) * 10) / 10
 
 /**
  * Every main muscle's working sets this week against its range:
@@ -72,9 +73,9 @@ export const roundSets = n => Math.round((Number(n) || 0) * 10) / 10
 export function weeklyMuscleSets(S, today = todayISO()) {
   const ws = weekStartOf(S)
   const wk = weekKey(today, ws)
-  const workouts = (S?.workouts || []).filter(w => w && weekKey(w.d, ws) === wk)
+  const workouts = (S?.workouts || []).filter((w) => w && weekKey(w.d, ws) === wk)
   const load = loadOfWorkouts(workouts)
-  return TARGET_MUSCLES.map(slug => {
+  return TARGET_MUSCLES.map((slug) => {
     const [lo, hi] = targetOf(S, slug)
     const sets = roundSets(load[slug] || 0)
     return { slug, name: MUSCLE_NAME[slug], sets, lo, hi, status: statusOf(sets, [lo, hi]) }
@@ -83,7 +84,7 @@ export function weeklyMuscleSets(S, today = todayISO()) {
 
 /** The muscle with the most room left this week (furthest under its low end), or null when none is. */
 export function mostRoom(rows) {
-  const below = (rows || []).filter(r => r.status === 'below')
+  const below = (rows || []).filter((r) => r.status === 'below')
   if (!below.length) return null
   return below.reduce((a, b) => ((b.lo - b.sets) / b.lo > (a.lo - a.sets) / a.lo ? b : a))
 }
@@ -91,8 +92,11 @@ export function mostRoom(rows) {
 /** S.muscleTargets with `slug` set to [lo, hi] (put in order and bounds), or back on the default. */
 export function withTarget(targets, slug, range) {
   const out = { ...(targets && typeof targets === 'object' ? targets : {}) }
-  if (!range) { delete out[slug]; return out }
-  let [lo, hi] = range.map(n => Math.max(0, Math.min(TARGET_MAX, Math.round(Number(n) || 0))))
+  if (!range) {
+    delete out[slug]
+    return out
+  }
+  let [lo, hi] = range.map((n) => Math.max(0, Math.min(TARGET_MAX, Math.round(Number(n) || 0))))
   if (hi < lo) [lo, hi] = [hi, lo]
   const d = DEFAULT_TARGETS[slug]
   if (d && d[0] === lo && d[1] === hi) delete out[slug]

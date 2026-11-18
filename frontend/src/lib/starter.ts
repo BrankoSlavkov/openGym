@@ -1,7 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The starter-plan catalog. Training data only: the chooser's plan names and descriptions are
-// written as string literals inside t() calls in sheets.tsx, because check-source-strings.mjs
-// only finds them there — copy parked in here would silently ship English in every language.
+// in sheets.tsx (PLAN_COPY).
 //
 // A routine is [key, name, emoji, [[exerciseId, sets, reps], …]]. A timed exercise (a plank, a
 // hang) is [exerciseId, sets, seconds, 'time'] (#964): three 40 s holds, not three reps. The key is what a plan's
@@ -25,7 +24,7 @@ export function starterEntry([id, sets, amount, mode]) {
   return { id, sets, reps: amount, weight: 0 }
 }
 
-const build = routines =>
+const build = (routines) =>
   routines.map(([, name, emoji, list]) => ({ id: uid(), name, emoji, ex: list.map(starterEntry) }))
 
 // Fresh routine objects (new ids) — [push, pull, legs]. The demo build seeds a history on
@@ -38,20 +37,29 @@ export const starterPlanOptions = () =>
   Object.entries(PLANS).map(([id, { schedule }]) => ({ id, days: schedule.length }))
 
 // The weekdays a plan would claim, or null for an unknown id.
-export const starterPlanDays = id => PLANS[id]?.schedule.map(([day]) => day) ?? null
+export const starterPlanDays = (id) => PLANS[id]?.schedule.map(([day]) => day) ?? null
 
 // Words that name the equipment, not the movement ("barbell", "lever", "machine"…), so that
 // "barbell bench press" and "dumbbell bench press" read as the same lift.
-const EQ_WORDS = new Set(ALL_EQUIPMENT.flatMap(e => e.split(/[^a-z0-9]+/)).concat(['lever', 'leverage', 'machine', 'sled']))
-const words = ex => new Set(ex.n.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !EQ_WORDS.has(w)))
+const EQ_WORDS = new Set(
+  ALL_EQUIPMENT.flatMap((e) => e.split(/[^a-z0-9]+/)).concat(['lever', 'leverage', 'machine', 'sled']),
+)
+const words = (ex) =>
+  new Set(
+    ex.n
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w && !EQ_WORDS.has(w)),
+  )
 const jaccard = (a, b) => {
-  const inter = [...a].filter(x => b.has(x)).length
+  const inter = [...a].filter((x) => b.has(x)).length
   return inter ? inter / (a.size + b.size - inter) : 0
 }
 
 // Names that are not working sets: stretches, holds, mobility and warm-up drills. Never a
 // stand-in for a lift, whatever body part and muscle they share with it.
-const NOT_A_LIFT = /stretch|isometric|squeeze|yoga|\bpose\b|toe touch|\broll(er)?\b|mobility|circles|warm-?up|boxing|against wall/i
+const NOT_A_LIFT =
+  /stretch|isometric|squeeze|yoga|\bpose\b|toe touch|\broll(er)?\b|mobility|circles|warm-?up|boxing|against wall/i
 // "… on exercise ball" is tagged with its weight (dumbbell), but needs a ball nobody ticked.
 const NEEDS_BALL = /exercise ball|stability ball|swiss ball|bosu/i
 
@@ -60,20 +68,29 @@ const NEEDS_BALL = /exercise ball|stability ball|swiss ball|bosu/i
 // same target muscle, then the movement by name, then helper muscles. When `ex` is a loaded
 // lift, one that is loaded too beats a body-weight drill — a push-up is not a bench press.
 // `taken` keeps a routine from ending up with the same exercise twice. null when nothing fits.
-export const substituteFor = (ex, equipment, taken, machines) => {
+const substituteFor = (ex, equipment, taken, machines) => {
   const hasBall = equipment.includes('stability ball') || equipment.includes('bosu ball')
-  const exWords = words(ex), exSm = new Set([ex.mg, ...(ex.sm || [])])
+  const exWords = words(ex),
+    exSm = new Set([ex.mg, ...(ex.sm || [])])
   const loaded = ex.eq !== 'body weight'
-  let best = null, bestScore = -Infinity
+  let best = null,
+    bestScore = -Infinity
   for (const c of Object.values(EXIDX)) {
     if (c.bp !== ex.bp || taken.has(c.id) || !eqAvailable(equipment, c, machines)) continue
     if (NOT_A_LIFT.test(c.n) || (!hasBall && NEEDS_BALL.test(c.n))) continue
     const sm = jaccard(exSm, new Set([c.mg, ...(c.sm || [])]))
     if (c.tg !== ex.tg && c.mg !== ex.mg && !sm) continue
-    const score = 2 * (c.tg === ex.tg) + (c.mg === ex.mg) + 3 * jaccard(exWords, words(c)) + 2 * sm
-      - (loaded && c.eq === 'body weight' ? 3 : 0)
+    const score =
+      2 * (c.tg === ex.tg) +
+      (c.mg === ex.mg) +
+      3 * jaccard(exWords, words(c)) +
+      2 * sm -
+      (loaded && c.eq === 'body weight' ? 3 : 0)
     // id as the last key: the same equipment always gives the same plan
-    if (score > bestScore || (score === bestScore && c.id < best.id)) { best = c; bestScore = score }
+    if (score > bestScore || (score === bestScore && c.id < best.id)) {
+      best = c
+      bestScore = score
+    }
   }
   return best
 }
@@ -82,22 +99,31 @@ export const substituteFor = (ex, equipment, taken, machines) => {
 // is swapped for its closest match, and what has no match is dropped (with its routine, when
 // that leaves it empty). Sets and reps (or seconds) carry over unchanged.
 export const fitRoutines = (routines, equipment, machines) => {
-  let swapped = 0, dropped = 0
-  const fitted = routines.map(([key, name, emoji, list]) => {
-    const taken = new Set(list.map(([id]) => id))
-    const out = []
-    for (const line of list) {
-      const [id, ...plan] = line
-      const ex = EXIDX[id]
-      if (!ex || eqAvailable(equipment, ex, machines)) { out.push(line); continue }
-      const sub = substituteFor(ex, equipment, taken, machines)
-      if (!sub) { dropped++; continue }
-      taken.add(sub.id)
-      swapped++
-      out.push([sub.id, ...plan])
-    }
-    return [key, name, emoji, out]
-  }).filter(([, , , list]) => list.length)
+  let swapped = 0,
+    dropped = 0
+  const fitted = routines
+    .map(([key, name, emoji, list]) => {
+      const taken = new Set(list.map(([id]) => id))
+      const out = []
+      for (const line of list) {
+        const [id, ...plan] = line
+        const ex = EXIDX[id]
+        if (!ex || eqAvailable(equipment, ex, machines)) {
+          out.push(line)
+          continue
+        }
+        const sub = substituteFor(ex, equipment, taken, machines)
+        if (!sub) {
+          dropped++
+          continue
+        }
+        taken.add(sub.id)
+        swapped++
+        out.push([sub.id, ...plan])
+      }
+      return [key, name, emoji, out]
+    })
+    .filter(([, , , list]) => list.length)
   return { routines: fitted, swapped, dropped }
 }
 
@@ -116,23 +142,32 @@ export const buildStarterPlan = (id, equipment, machines) => {
   return {
     routines,
     schedule: plan.schedule.filter(([, key]) => byKey[key]).map(([day, key]) => ({ day, routineId: byKey[key] })),
-    ...(fit && { fit: { swapped: fit.swapped, dropped: fit.dropped } })
+    ...(fit && { fit: { swapped: fit.swapped, dropped: fit.dropped } }),
   }
 }
 
 // Starter programmes (#159): a starter plan's routines run as a block, as data. Generic shapes
 // written for this app, not any published programme: the weeks are the numbers, the names and
-// descriptions live in t() calls in views/Programmes.jsx for the same reason as the plans'. A
+// descriptions are in views/Programmes.tsx. A
 // target is keyed by exercise id (lib/programmes.js), a %1RM only on the barbell lifts.
 const BARBELL = ['0043', '0025', '0027', '0085', '0047']
-const pcts = (pct, rpe) => ({ rpe, t: Object.fromEntries(BARBELL.map(id => [id, { pct }])) })
+const pcts = (pct, rpe) => ({ rpe, t: Object.fromEntries(BARBELL.map((id) => [id, { pct }])) })
 const PROGRAMMES = {
   // Four weeks on the 5×5 routines: heavier each week, then a light one to come back fresh.
-  'strength-4': { plan: '5x5', weeks: [pcts(72.5, 7), pcts(77.5, 8), pcts(82.5, 8.5), { ...pcts(60, 6), deload: true }] },
+  'strength-4': {
+    plan: '5x5',
+    weeks: [pcts(72.5, 7), pcts(77.5, 8), pcts(82.5, 8.5), { ...pcts(60, 6), deload: true }],
+  },
   // Six weeks of upper/lower by effort only: the policy keeps the weights, the RPE climbs.
-  'hypertrophy-6': { plan: 'upper-lower', weeks: [{ rpe: 7 }, { rpe: 7.5 }, { rpe: 8 }, { rpe: 8.5 }, { rpe: 9 }, { rpe: 6, deload: true }] },
+  'hypertrophy-6': {
+    plan: 'upper-lower',
+    weeks: [{ rpe: 7 }, { rpe: 7.5 }, { rpe: 8 }, { rpe: 8.5 }, { rpe: 9 }, { rpe: 6, deload: true }],
+  },
   // Twelve weeks of plain linear progression on the 5×5 routines, a deload every fourth week.
-  'linear-12': { plan: '5x5', weeks: Array.from({ length: 12 }, (_, i) => ((i + 1) % 4 === 0 ? { deload: true } : {})) },
+  'linear-12': {
+    plan: '5x5',
+    weeks: Array.from({ length: 12 }, (_, i) => ((i + 1) % 4 === 0 ? { deload: true } : {})),
+  },
 }
 
 /** [{ id, weeks, days }] for the chooser. */
@@ -149,5 +184,8 @@ export const buildStarterProgramme = (id, name, now = Date.now()) => {
   if (!plan) return null
   const days = {}
   for (const { day, routineId } of plan.schedule) (days[day] = days[day] || []).push(routineId)
-  return { routines: plan.routines, programme: { id: uid(), name, at: now, src: id, days, weeks: JSON.parse(JSON.stringify(def.weeks)) } }
+  return {
+    routines: plan.routines,
+    programme: { id: uid(), name, at: now, src: id, days, weeks: JSON.parse(JSON.stringify(def.weeks)) },
+  }
 }

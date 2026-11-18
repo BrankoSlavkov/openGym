@@ -5,21 +5,40 @@ import { recoveryHint, lastWorked, HINT_NEGLECT_DAYS, hintText, hintDay } from '
 import { fatigueOf } from './recovery.ts'
 import { activityStimuli } from './activities.ts'
 
-const SQUAT = '0043', BENCH = '0025', ROW = '0027', RDL = '0085', OHP = '0091'
+const SQUAT = '0043',
+  BENCH = '0025',
+  ROW = '0027',
+  RDL = '0085',
+  OHP = '0091'
 // Wednesday 28 Oct 2026, 09:00.
 const TODAY = '2026-10-28'
 const NOW = new Date(2026, 9, 28, 9).getTime()
-const daysAgo = n => { const x = new Date(2026, 9, 28 - n, 18); return { d: `2026-10-${String(28 - n).padStart(2, '0')}`, start: x.getTime(), end: x.getTime() + 3600e3 } }
+const daysAgo = (n) => {
+  const x = new Date(2026, 9, 28 - n, 18)
+  return { d: `2026-10-${String(28 - n).padStart(2, '0')}`, start: x.getTime(), end: x.getTime() + 3600e3 }
+}
 const sets = (n, w = 60) => Array.from({ length: n }, () => ({ w, r: 8, done: true }))
-const workout = (n, ids, k = 5) => ({ id: 'w' + n + ids.join(''), ...daysAgo(n), entries: ids.map(id => ({ id, sets: sets(k) })) })
-const legs = n => workout(n, [SQUAT, RDL])
-const upper = n => workout(n, [BENCH, ROW, OHP])
-const routine = (id, ids, k = 4) => ({ id, name: id, ex: ids.map(x => ({ id: x, sets: k, reps: 8, weight: 60 })) })
+const workout = (n, ids, k = 5) => ({
+  id: 'w' + n + ids.join(''),
+  ...daysAgo(n),
+  entries: ids.map((id) => ({ id, sets: sets(k) })),
+})
+const legs = (n) => workout(n, [SQUAT, RDL])
+const upper = (n) => workout(n, [BENCH, ROW, OHP])
+const routine = (id, ids, k = 4) => ({ id, name: id, ex: ids.map((x) => ({ id: x, sets: k, reps: 8, weight: 60 })) })
 
 function state(workouts, extra = {}) {
-  return { unit: 'kg', workouts, routines: [routine('Legs', [SQUAT, RDL]), routine('Push', [BENCH, OHP]), routine('Arms', ['0294'])], week: {}, dayPlan: {}, ...extra }
+  return {
+    unit: 'kg',
+    workouts,
+    routines: [routine('Legs', [SQUAT, RDL]), routine('Push', [BENCH, OHP]), routine('Arms', ['0294'])],
+    week: {},
+    dayPlan: {},
+    ...extra,
+  }
 }
-const hint = (S, now = NOW) => recoveryHint(S, { now, today: TODAY, fatigue: fatigueOf(S.workouts, now, { unit: 'kg' }) })
+const hint = (S, now = NOW) =>
+  recoveryHint(S, { now, today: TODAY, fatigue: fatigueOf(S.workouts, now, { unit: 'kg' }) })
 
 // A history long enough to count as training: legs on Monday (yesterday's yesterday), upper 4 days ago.
 const HISTORY = [legs(12), upper(10), legs(6), upper(4), legs(1)]
@@ -96,8 +115,13 @@ describe('hint words', () => {
 
   it('has no dash in any line (copy tone)', () => {
     const all = [
-      { kind: 'rest', region: 'upper', day: '2026-10-26' }, { kind: 'lighter', region: 'upper', day: '2026-10-26' },
-      { kind: 'split', region: 'upper', day: '2026-10-26' }, ...['legs', 'back', 'chest', 'shoulders'].flatMap(group => [{ kind: 'covered', group, days: 8 }, { kind: 'neglect', group, days: 8 }]),
+      { kind: 'rest', region: 'upper', day: '2026-10-26' },
+      { kind: 'lighter', region: 'upper', day: '2026-10-26' },
+      { kind: 'split', region: 'upper', day: '2026-10-26' },
+      ...['legs', 'back', 'chest', 'shoulders'].flatMap((group) => [
+        { kind: 'covered', group, days: 8 },
+        { kind: 'neglect', group, days: 8 },
+      ]),
     ]
     for (const h of all) for (const line of hintText(h, TODAY)) expect(line).not.toMatch(/—|–/)
   })
@@ -123,8 +147,15 @@ describe('recoveryHint with activities (gm-hooks)', () => {
   it('football two days ago counts as leg work: the legs are not called neglected', () => {
     const S = state([upper(20), legs(12), upper(10), legs(9), upper(3)])
     expect(hint(S)).toEqual({ kind: 'neglect', group: 'legs', days: 9 })
-    const withBall = { ...S, activities: { x: { d: '2026-10-26', sport: 'football', min: 90, at: new Date(2026, 9, 26, 18).getTime() } } }
-    const h = recoveryHint(withBall, { now: NOW, today: TODAY, fatigue: fatigueOf(S.workouts, NOW, { unit: 'kg', activities: activityStimuli(withBall, NOW) }) })
+    const withBall = {
+      ...S,
+      activities: { x: { d: '2026-10-26', sport: 'football', min: 90, at: new Date(2026, 9, 26, 18).getTime() } },
+    }
+    const h = recoveryHint(withBall, {
+      now: NOW,
+      today: TODAY,
+      fatigue: fatigueOf(S.workouts, NOW, { unit: 'kg', activities: activityStimuli(withBall, NOW) }),
+    })
     expect(h?.group).not.toBe('legs')
   })
 })

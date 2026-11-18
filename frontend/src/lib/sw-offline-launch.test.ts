@@ -21,19 +21,27 @@ import vm from 'node:vm'
 
 const swSource = await compileWorker()
 
-const settle = () => new Promise(r => setImmediate(r))
+const settle = () => new Promise((r) => setImmediate(r))
 
 function manualClock() {
   let now = 0
   let id = 0
   const timers = new Map()
   return {
-    setTimeout: (fn, ms) => { timers.set(++id, { at: now + (ms || 0), fn }); return id },
-    clearTimeout: t => { timers.delete(t) },
-    async advance(ms) {
+    setTimeout: (fn, ms) => {
+      timers.set(++id, { at: now + (ms || 0), fn })
+      return id
+    },
+    clearTimeout: (t) => {
+      timers.delete(t)
+    },
+    async advance(this: void, ms) {
       now += ms
       for (const [k, t] of [...timers].sort((a, b) => a[1].at - b[1].at)) {
-        if (t.at <= now && timers.has(k)) { timers.delete(k); t.fn() }
+        if (t.at <= now && timers.has(k)) {
+          timers.delete(k)
+          t.fn()
+        }
       }
       await settle()
     },
@@ -45,35 +53,50 @@ function loadServiceWorker({ fetchImpl, abortSignal = true }) {
   const listeners = {}
   const cacheStore = new Map()
   const cache = {
-    match: req => Promise.resolve(cacheStore.get(typeof req === 'string' ? req : req.url)),
-    put: (req, res) => { cacheStore.set(typeof req === 'string' ? req : req.url, res); return Promise.resolve() },
-    add: () => Promise.resolve()
+    match: (req) => Promise.resolve(cacheStore.get(typeof req === 'string' ? req : req.url)),
+    put: (req, res) => {
+      cacheStore.set(typeof req === 'string' ? req : req.url, res)
+      return Promise.resolve()
+    },
+    add: () => Promise.resolve(),
   }
   const self = {
-    addEventListener: (type, cb) => { listeners[type] = cb },
+    addEventListener: (type, cb) => {
+      listeners[type] = cb
+    },
     skipWaiting: () => {},
     clients: { claim: () => Promise.resolve() },
-    registration: {}
+    registration: {},
   }
   const clock = manualClock()
   const context = {
     self,
-    caches: { open: () => Promise.resolve(cache), keys: () => Promise.resolve([]), delete: () => Promise.resolve(true), match: cache.match },
+    caches: {
+      open: () => Promise.resolve(cache),
+      keys: () => Promise.resolve([]),
+      delete: () => Promise.resolve(true),
+      match: cache.match,
+    },
     fetch: fetchImpl,
     location: { origin: 'https://gym.example' },
     URL,
     setTimeout: clock.setTimeout,
     clearTimeout: clock.clearTimeout,
-    console
+    console,
   }
   // iOS before 16 has AbortSignal but not AbortSignal.timeout.
-  context.AbortSignal = !abortSignal ? {} : {
-    timeout: ms => {
-      const c = new AbortController()
-      clock.setTimeout(() => c.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')), ms)
-      return c.signal
-    }
-  }
+  context.AbortSignal = !abortSignal
+    ? {}
+    : {
+        timeout: (ms) => {
+          const c = new AbortController()
+          clock.setTimeout(
+            () => c.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
+            ms,
+          )
+          return c.signal
+        },
+      }
   vm.createContext(context)
   vm.runInContext(swSource, context)
   return { listeners, cache, clock }
@@ -83,15 +106,20 @@ function makeFetchEvent(url, mode = 'navigate') {
   let response
   return {
     request: { url, method: 'GET', mode },
-    respondWith: p => { response = p },
-    get response() { return response }
+    respondWith: (p) => {
+      response = p
+    },
+    get response() {
+      return response
+    },
   }
 }
 
 // A dead radio: the request never resolves or rejects on its own — only an abort ends it.
-const deadRadio = (req, opts) => new Promise((resolve, reject) => {
-  opts?.signal?.addEventListener('abort', () => reject(opts.signal.reason))
-})
+const deadRadio = (req, opts) =>
+  new Promise((resolve, reject) => {
+    opts?.signal?.addEventListener('abort', () => reject(opts.signal.reason))
+  })
 
 // Headers at once, the body in two parts: the second when the test calls `finish()`. An abort
 // before then errors the body, as fetch does.
@@ -99,21 +127,30 @@ function slowBody(first, rest) {
   const enc = new TextEncoder()
   const net = {}
   net.fetch = (req, opts) => {
-    const body = new ReadableStream({ start(c) { net.stream = c; c.enqueue(enc.encode(first)) } })
+    const body = new ReadableStream({
+      start(this: void, c) {
+        net.stream = c
+        c.enqueue(enc.encode(first))
+      },
+    })
     opts?.signal?.addEventListener('abort', () => net.stream.error(opts.signal.reason))
     return Promise.resolve(new Response(body, { status: 200, headers: { 'content-type': 'text/javascript' } }))
   }
-  net.finish = () => { net.stream.enqueue(enc.encode(rest)); net.stream.close() }
+  net.finish = () => {
+    net.stream.enqueue(enc.encode(rest))
+    net.stream.close()
+  }
   return net
 }
 
 // A server that takes its time before it answers at all: the test hands the answer over.
 function lateAnswer() {
   const net = {}
-  net.fetch = (req, opts) => new Promise((resolve, reject) => {
-    net.answer = body => resolve(new Response(body, { status: 200 }))
-    opts?.signal?.addEventListener('abort', () => reject(opts.signal.reason))
-  })
+  net.fetch = (req, opts) =>
+    new Promise((resolve, reject) => {
+      net.answer = (body) => resolve(new Response(body, { status: 200 }))
+      opts?.signal?.addEventListener('abort', () => reject(opts.signal.reason))
+    })
   return net
 }
 
@@ -147,7 +184,9 @@ describe('service worker offline cold-launch (issue #274)', () => {
 
     expect(await res.text()).toBe('export const pack = { hello: "Hallo" }')
     await settle()
-    expect(await (await cache.match('https://gym.example/locale/de.js')).text()).toBe('export const pack = { hello: "Hallo" }')
+    expect(await (await cache.match('https://gym.example/locale/de.js')).text()).toBe(
+      'export const pack = { hello: "Hallo" }',
+    )
   })
 
   it('a request the cache cannot answer waits for a slow network past 3 s instead of failing', async () => {
@@ -165,7 +204,9 @@ describe('service worker offline cold-launch (issue #274)', () => {
   })
 
   it('a network that fails outright falls back to the cache at once', async () => {
-    const { listeners, cache } = loadServiceWorker({ fetchImpl: () => Promise.reject(new TypeError('Failed to fetch')) })
+    const { listeners, cache } = loadServiceWorker({
+      fetchImpl: () => Promise.reject(new TypeError('Failed to fetch')),
+    })
     await cache.put('index.html', new Response('cached-shell'))
 
     const e = makeFetchEvent('https://gym.example/')
@@ -187,7 +228,12 @@ describe('service worker offline cold-launch (issue #274)', () => {
   // A hashed chunk never changes under its name, so a start does not ask the network about it.
   it('a hashed build chunk in the cache is answered from it without the network', async () => {
     let asked = 0
-    const { listeners, cache } = loadServiceWorker({ fetchImpl: () => { asked++; return Promise.resolve(new Response('net')) } })
+    const { listeners, cache } = loadServiceWorker({
+      fetchImpl: () => {
+        asked++
+        return Promise.resolve(new Response('net'))
+      },
+    })
     await cache.put('https://gym.example/assets/Stats-Be9GntYl.js', new Response('cached chunk'))
     const e = makeFetchEvent('https://gym.example/assets/Stats-Be9GntYl.js', 'cors')
     listeners.fetch(e)
@@ -203,7 +249,9 @@ describe('service worker offline cold-launch (issue #274)', () => {
     listeners.fetch(e)
     expect(await (await e.response).text()).toBe('export default 1')
     await settle()
-    expect(await (await cache.match('https://gym.example/gym/assets/index-DdAX9ec6.js')).text()).toBe('export default 1')
+    expect(await (await cache.match('https://gym.example/gym/assets/index-DdAX9ec6.js')).text()).toBe(
+      'export default 1',
+    )
     const e2 = makeFetchEvent('https://gym.example/assets/sheets-ficOiT8i.js', 'cors')
     listeners.fetch(e2)
     await e2.response

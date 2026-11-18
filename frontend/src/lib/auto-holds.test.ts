@@ -2,13 +2,29 @@
 // Timed holds that run themselves: the pure decisions (which hold comes next, what a hold logs,
 // when the chain waits, what a locked phone is told). The clocks are store/useUI.auto-holds.test.js.
 import { describe, expect, it } from 'vitest'
-import { COUNT_IN_SEC, autoHoldsFor, chainCues, forecastHolds, heldSec, holdPlanSec, nextAutoHold, phaseLeft, resumedEnd, shouldWait } from './auto-holds.ts'
+import {
+  COUNT_IN_SEC,
+  autoHoldsFor,
+  chainCues,
+  forecastHolds,
+  heldSec,
+  holdPlanSec,
+  nextAutoHold,
+  phaseLeft,
+  resumedEnd,
+  shouldWait,
+} from './auto-holds.ts'
 
 const hold = (sec, extra = {}) => ({ sec, done: false, ...extra })
 const timedEntry = (id, sets, target = {}, extra = {}) => ({ id, target: { mode: 'time', ...target }, sets, ...extra })
 const repsEntry = (id, sets, extra = {}) => ({ id, target: { mode: 'reps' }, sets, ...extra })
-const isTimedIn = S => idx => S.active.entries[idx]?.target?.mode === 'time'
-const session = (entries, extra = {}) => ({ autoHolds: true, restSec: 90, active: { id: 'w', cur: 0, entries, ...extra.active }, ...extra.S })
+const isTimedIn = (S) => (idx) => S.active.entries[idx]?.target?.mode === 'time'
+const session = (entries, extra = {}) => ({
+  autoHolds: true,
+  restSec: 90,
+  active: { id: 'w', cur: 0, entries, ...extra.active },
+  ...extra.S,
+})
 
 describe('whether holds start by themselves', () => {
   it('follows the setting, off by default', () => {
@@ -46,7 +62,10 @@ describe('the next hold', () => {
     expect(nextAutoHold(S, isTimedIn(S))).toMatchObject({ idx: 1, i: 0, id: 'lsit', current: false })
   })
   it('stops at an exercise whose own setting is off', () => {
-    const S = session([timedEntry('plank', [hold(30, { done: true })]), timedEntry('hang', [hold(20)], { autoHold: false })])
+    const S = session([
+      timedEntry('plank', [hold(30, { done: true })]),
+      timedEntry('hang', [hold(20)], { autoHold: false }),
+    ])
     expect(nextAutoHold(S, isTimedIn(S))).toBeNull()
   })
   it('takes the left side, then the right side of a per-side hold', () => {
@@ -56,20 +75,26 @@ describe('the next hold', () => {
     expect(nextAutoHold(S, isTimedIn(S))).toMatchObject({ i: 1 })
   })
   it('follows a superset’s turn order: the member whose turn it is, round by round', () => {
-    const S = session([
-      timedEntry('plank', [hold(30, { done: true }), hold(30)], {}, { sg: 'a' }),
-      timedEntry('lsit', [hold(20), hold(20)], {}, { sg: 'a' }),
-    ], { active: { cur: 1 } })
+    const S = session(
+      [
+        timedEntry('plank', [hold(30, { done: true }), hold(30)], {}, { sg: 'a' }),
+        timedEntry('lsit', [hold(20), hold(20)], {}, { sg: 'a' }),
+      ],
+      { active: { cur: 1 } },
+    )
     expect(nextAutoHold(S, isTimedIn(S))).toMatchObject({ idx: 1, i: 0, current: true })
     S.active.entries[1].sets[0].done = true
     S.active.cur = 0
     expect(nextAutoHold(S, isTimedIn(S))).toMatchObject({ idx: 0, i: 1 })
   })
   it('stops at a reps member of a superset', () => {
-    const S = session([
-      timedEntry('plank', [hold(30, { done: true })], {}, { sg: 'a' }),
-      repsEntry('row', [{ w: 40, r: 10 }], { sg: 'a' }),
-    ], { active: { cur: 1 } })
+    const S = session(
+      [
+        timedEntry('plank', [hold(30, { done: true })], {}, { sg: 'a' }),
+        repsEntry('row', [{ w: 40, r: 10 }], { sg: 'a' }),
+      ],
+      { active: { cur: 1 } },
+    )
     expect(nextAutoHold(S, isTimedIn(S))).toBeNull()
   })
 })
@@ -110,9 +135,16 @@ describe('waiting for the person', () => {
 })
 
 describe('what a locked phone is told', () => {
-  const words = { ready: n => `ready ${n}`, go: n => `go ${n}`, done: n => `done ${n}` }
+  const words = { ready: (n) => `ready ${n}`, go: (n) => `go ${n}`, done: (n) => `done ${n}` }
   it('rings the count-in at the rest’s end, then go, then the hold’s end, then the holds after it', () => {
-    const c = chainCues({ start: 'rest', at: 1000, name: 'Plank', plan: 30, forecast: [{ restBefore: 60, plan: 40 }], words })
+    const c = chainCues({
+      start: 'rest',
+      at: 1000,
+      name: 'Plank',
+      plan: 30,
+      forecast: [{ restBefore: 60, plan: 40 }],
+      words,
+    })
     expect(c.title).toBe('ready Plank')
     expect(c.cues).toEqual([
       { dt: 3000, title: 'go Plank' },
@@ -123,11 +155,25 @@ describe('what a locked phone is told', () => {
     ])
   })
   it('starts from the count-in’s end or the hold’s end', () => {
-    expect(chainCues({ start: 'countin', at: 0, name: 'L-sit', plan: 20, words })).toEqual({ at: 0, title: 'go L-sit', cues: [{ dt: 20_000, title: 'done L-sit' }] })
-    expect(chainCues({ start: 'hold', at: 0, name: 'L-sit', plan: 20, words })).toEqual({ at: 0, title: 'done L-sit', cues: [] })
+    expect(chainCues({ start: 'countin', at: 0, name: 'L-sit', plan: 20, words })).toEqual({
+      at: 0,
+      title: 'go L-sit',
+      cues: [{ dt: 20_000, title: 'done L-sit' }],
+    })
+    expect(chainCues({ start: 'hold', at: 0, name: 'L-sit', plan: 20, words })).toEqual({
+      at: 0,
+      title: 'done L-sit',
+      cues: [],
+    })
   })
   it('forecasts the same exercise’s holds with their rests, and the short switch between two sides', () => {
-    const S = session([timedEntry('side', [hold(30, { side: 'L' }), hold(30, { side: 'R' }), hold(30, { side: 'L' }), hold(30, { side: 'R' })], { side: true, restSec: 60 })])
+    const S = session([
+      timedEntry(
+        'side',
+        [hold(30, { side: 'L' }), hold(30, { side: 'R' }), hold(30, { side: 'L' }), hold(30, { side: 'R' })],
+        { side: true, restSec: 60 },
+      ),
+    ])
     const f = forecastHolds(S, { idx: 0, i: 0 }, { isTimed: isTimedIn(S), switchSec: 10 })
     expect(f).toEqual([
       { i: 1, restBefore: 10, plan: 30, kind: 'switch' },
@@ -136,7 +182,10 @@ describe('what a locked phone is told', () => {
     ])
   })
   it('forecasts nothing past a superset or with auto off', () => {
-    const ss = session([timedEntry('a', [hold(30), hold(30)], {}, { sg: 'x' }), timedEntry('b', [hold(30)], {}, { sg: 'x' })])
+    const ss = session([
+      timedEntry('a', [hold(30), hold(30)], {}, { sg: 'x' }),
+      timedEntry('b', [hold(30)], {}, { sg: 'x' }),
+    ])
     expect(forecastHolds(ss, { idx: 0, i: 0 }, { isTimed: isTimedIn(ss) })).toEqual([])
     const off = session([timedEntry('a', [hold(30), hold(30)])], { S: { autoHolds: false } })
     expect(forecastHolds(off, { idx: 0, i: 0 }, { isTimed: isTimedIn(off) })).toEqual([])

@@ -6,7 +6,6 @@ import { componentStyles } from './TrainerPhotos.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './TrainerPhotos.styles.ts'
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import { fmtDate } from '../lib/format.ts'
 import { photoBlob } from '../lib/trainer-api.ts'
 import { apiBlob } from '../lib/api.ts'
@@ -30,7 +29,7 @@ function usePhoto(hash: string, memberId: string | null) {
     const done = (url: string | null) => {
       if (alive) setSt({ url, failed: !url })
     }
-    ;(async () => {
+    void (async () => {
       if (!memberId) {
         try {
           const u = await mediaStore.url(hash)
@@ -69,7 +68,7 @@ function usePhoto(hash: string, memberId: string | null) {
 
 function Thumb({ p, memberId, onOpen }: PhotoProps & { onOpen: (photo: Photo) => void }) {
   const { url, failed } = usePhoto(p.hash, memberId)
-  const label = t('Photo from {0}', fmtDate(p.d))
+  const label = `Photo from ${fmtDate(p.d)}`
   return (
     <button
       className={'tr-ph' + (url ? ' in' : '')}
@@ -96,10 +95,14 @@ function Big({ p, memberId, onClose }: PhotoProps & { onClose: () => void }) {
   }, [onClose])
   return (
     <figure className={'tr-ph-big ' + stylex.props(componentStyles.trPhBig).className}>
-      {url ? <img src={url} alt={t('Photo from {0}', fmtDate(p.d))} /> : <div className={'tr-ph-wait ' + stylex.props(styles.trPhWait).className} />}
+      {url ? (
+        <img src={url} alt={`Photo from ${fmtDate(p.d)}`} />
+      ) : (
+        <div className={'tr-ph-wait ' + stylex.props(styles.trPhWait).className} />
+      )}
       <figcaption>
         <span>{fmtDate(p.d)}</span>
-        <button className="tr-x" onClick={onClose} aria-label={t('Close')}>
+        <button className="tr-x" onClick={onClose} aria-label="Close">
           <Icon name="xmark" />
         </button>
       </figcaption>
@@ -121,10 +124,12 @@ export default function TrainerPhotos({
   return (
     <div className="tr-card">
       <div className="tr-card-t">
-        {t('Progress photos')}
-        {photos && photos.count > 0 && <span className={'tr-ph-n ' + stylex.props(styles.trPhN).className}> {photos.count}</span>}
+        Progress photos
+        {photos && photos.count > 0 && (
+          <span className={'tr-ph-n ' + stylex.props(styles.trPhN).className}> {photos.count}</span>
+        )}
       </div>
-      {!items.length && <p className="tr-empty">{t('No progress photos yet.')}</p>}
+      {!items.length && <p className="tr-empty">No progress photos yet.</p>}
       {open && <Big p={open} memberId={memberId} onClose={() => setOpen(null)} />}
       {items.length > 0 && (
         <div className={'tr-ph-grid ' + stylex.props(styles.trPhGrid).className}>
@@ -136,12 +141,12 @@ export default function TrainerPhotos({
       {items.length > shown && (
         <div className="tr-wo-a">
           <Button size="sm" onClick={() => setShown(shown + PAGE)}>
-            {t('Show more')}
+            Show more
           </Button>
         </div>
       )}
       {photos && photos.count > items.length && items.length <= shown && (
-        <p className="tr-tile-s">{t('The newest {0} are here.', items.length)}</p>
+        <p className="tr-tile-s">{`The newest ${items.length} are here.`}</p>
       )}
     </div>
   )

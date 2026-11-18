@@ -26,26 +26,45 @@ import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
 export const CARDIO_KINDS = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
 export const KIND_LABEL = {
-  any: 'Any cardio', run: 'Run', ride: 'Ride', swim: 'Swim', walk: 'Walk', hike: 'Hike', row: 'Rowing',
-  elliptical: 'Elliptical', stairs: 'Stair climber', rope: 'Jump rope', ski: 'Skiing',
+  any: 'Any cardio',
+  run: 'Run',
+  ride: 'Ride',
+  swim: 'Swim',
+  walk: 'Walk',
+  hike: 'Hike',
+  row: 'Rowing',
+  elliptical: 'Elliptical',
+  stairs: 'Stair climber',
+  rope: 'Jump rope',
+  ski: 'Skiing',
 }
 export const KIND_ICON = {
-  any: 'heart', run: 'figureRun', ride: 'bike', swim: 'swim', walk: 'person', hike: 'tree', row: 'arm',
-  elliptical: 'machine', stairs: 'stairs', rope: 'timer', ski: 'snowflake',
+  any: 'heart',
+  run: 'figureRun',
+  ride: 'bike',
+  swim: 'swim',
+  walk: 'person',
+  hike: 'tree',
+  row: 'arm',
+  elliptical: 'machine',
+  stairs: 'stairs',
+  rope: 'timer',
+  ski: 'snowflake',
 }
-export const GOAL_UNITS = ['min', 'km', 'n']
+const GOAL_UNITS = ['min', 'km', 'n']
 // A distance means nothing summed over a swim and a ride, or for stairs and a rope.
 const NO_DISTANCE = new Set(['any', 'stairs', 'rope'])
-export const unitsOf = kind => (NO_DISTANCE.has(kind) ? ['min', 'n'] : GOAL_UNITS)
+export const unitsOf = (kind) => (NO_DISTANCE.has(kind) ? ['min', 'n'] : GOAL_UNITS)
 export const GOAL_MAX = { min: 3000, km: 2000, n: 50 }
 export const GOALS_MAX = 12
 // What health advice keeps naming, and the first number the sheet offers.
-export const SUGGESTED_MIN = 150
+const SUGGESTED_MIN = 150
 
 /* ---------------------------------------------------------------- activity ---- */
 
 // A name to a kind lives in lib/cardio-kind.js (a leaf, so lib/history.js can ask it too).
-const exOf = (S, id) => (Array.isArray(S?.customEx) ? S.customEx.find(c => c && c.id === id) : null) || exerciseOf(id) || null
+const exOf = (S, id) =>
+  (Array.isArray(S?.customEx) ? S.customEx.find((c) => c && c.id === id) : null) || exerciseOf(id) || null
 
 /** The kind a logged entry is, from its exercise: null when it is not one of the kinds. */
 export function kindOfEntry(e, S) {
@@ -55,11 +74,23 @@ export function kindOfEntry(e, S) {
 
 // Sport from lib/activities.js. Any sport that keeps you moving is cardio; yoga, climbing and
 // "other" are not counted at all.
-const SPORT_KIND = { run: 'run', ride: 'ride', swim: 'swim', hike: 'hike', row: 'row', ski: 'ski', football: 'any', racket: 'any', ball: 'any', dance: 'any', fight: 'any' }
-export const kindOfSport = sport => SPORT_KIND[sport] || null
+const SPORT_KIND = {
+  run: 'run',
+  ride: 'ride',
+  swim: 'swim',
+  hike: 'hike',
+  row: 'row',
+  ski: 'ski',
+  football: 'any',
+  racket: 'any',
+  ball: 'any',
+  dance: 'any',
+  fight: 'any',
+}
+export const kindOfSport = (sport) => SPORT_KIND[sport] || null
 
 /** One entry's cardio: { min, km }, both 0 for an entry that is no cardio. */
-export function entryCardio(e) {
+function entryCardio(e) {
   const cardio = isCardio(e?.id)
   let km = 0
   for (const s of Array.isArray(e?.sets) ? e.sets : []) {
@@ -84,9 +115,18 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
   const now = weekKey(today, ws)
   const d = new Date(now + 'T12:00:00')
   const keys = []
-  for (let i = weeks - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i * 7); keys.push(isoOf(x)) }
-  const per = new Map(keys.map(k => [k, {}]))
-  const add = (by, kind, min, km, n) => { const o = by[kind] || (by[kind] = blank()); o.min += min; o.km += km; o.n += n }
+  for (let i = weeks - 1; i >= 0; i--) {
+    const x = new Date(d)
+    x.setDate(d.getDate() - i * 7)
+    keys.push(isoOf(x))
+  }
+  const per = new Map(keys.map((k) => [k, {}]))
+  const add = (by, kind, min, km, n) => {
+    const o = by[kind] || (by[kind] = blank())
+    o.min += min
+    o.km += km
+    o.n += n
+  }
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const day = workoutDay(w)
     const by = day && per.get(weekKey(day, ws))
@@ -109,7 +149,7 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
     add(by, 'any', a.min, a.km || 0, 1)
     if (kind !== 'any') add(by, kind, a.min, a.km || 0, 1)
   }
-  return keys.map(week => ({ week, by: per.get(week) }))
+  return keys.map((week) => ({ week, by: per.get(week) }))
 }
 
 /** What a goal has reached in one week of cardioWeekTotals. */
@@ -117,11 +157,11 @@ export const goalValue = (wk, goal) => Number(wk?.by?.[goal.kind]?.[goal.unit]) 
 
 /* ---------------------------------------------------------------- the goals ---- */
 
-const legacyOf = S => {
+const legacyOf = (S) => {
   const n = Math.round(Number(S?.cardioGoal))
   return Number.isFinite(n) && n > 0 && n <= GOAL_MAX.min ? n : 0
 }
-const isAnyMin = g => g.kind === 'any' && g.unit === 'min'
+const isAnyMin = (g) => g.kind === 'any' && g.unit === 'min'
 const roundV = (unit, v) => (unit === 'km' ? Math.round(v * 1000) / 1000 : Math.round(v))
 
 /** One stored goal read back, or null for a broken one. */
@@ -175,16 +215,16 @@ const M_PER_YD = 0.9144
 export function shownUnit(goal, S) {
   if (goal.unit !== 'km') return goal.unit
   const mi = distUnitOf(S) === 'mi'
-  return goal.kind === 'swim' ? (mi ? 'yd' : 'm') : (mi ? 'mi' : 'km')
+  return goal.kind === 'swim' ? (mi ? 'yd' : 'm') : mi ? 'mi' : 'km'
 }
 
 /** Stored to shown: km to km, mi, m or yd; minutes and sessions as they are. */
 export function toShown(v, unit) {
   const n = Number(v) || 0
-  if (unit === 'mi') return Math.round(n / 1.609344 * 10) / 10
+  if (unit === 'mi') return Math.round((n / 1.609344) * 10) / 10
   if (unit === 'km') return Math.round(n * 10) / 10
   if (unit === 'm') return Math.round(n * 1000)
-  if (unit === 'yd') return Math.round(n * 1000 / M_PER_YD)
+  if (unit === 'yd') return Math.round((n * 1000) / M_PER_YD)
   return Math.round(n)
 }
 /** Shown back to stored. */

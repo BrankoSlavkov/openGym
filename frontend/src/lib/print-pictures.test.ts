@@ -5,24 +5,52 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EXIDX } from './exercises.ts'
 import {
-  printPictureSource, loadPrintPictures, printedExerciseIds, isPrintPicture, PLACEHOLDER_PICTURE,
-  PRINT_PICTURE_MAX_PX, readPrintPictures, writePrintPictures, PRINT_PICTURES_KEY,
+  printPictureSource,
+  loadPrintPictures,
+  printedExerciseIds,
+  isPrintPicture,
+  PLACEHOLDER_PICTURE,
+  PRINT_PICTURE_MAX_PX,
+  readPrintPictures,
+  writePrintPictures,
+  PRINT_PICTURES_KEY,
 } from './print-pictures.ts'
 
 const S = {
-  unit: 'kg', week: {},
+  unit: 'kg',
+  week: {},
   routines: [
-    { id: 'a', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }, { id: '0027', sets: 3, reps: 8 }] },
-    { id: 'b', name: 'B', ex: [{ id: '0027', sets: 3, reps: 8 }, { id: '0289', sets: 3, reps: 10 }] },
+    {
+      id: 'a',
+      name: 'A',
+      ex: [
+        { id: '0025', sets: 3, reps: 5 },
+        { id: '0027', sets: 3, reps: 8 },
+      ],
+    },
+    {
+      id: 'b',
+      name: 'B',
+      ex: [
+        { id: '0027', sets: 3, reps: 8 },
+        { id: '0289', sets: 3, reps: 10 },
+      ],
+    },
   ],
 }
-const okFetch = () => vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' }) }))
+const okFetch = () =>
+  vi.fn(async () => ({ ok: true, blob: async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/webp' }) }))
 const size = (w, h) => async () => ({ width: w, height: h })
 const HASH = 'a'.repeat(64)
 const PHASH = 'b'.repeat(64)
 const custom = (media) => ({ id: 'c_mine', n: 'my move', custom: true, bp: 'chest', ...(media ? { media } : {}) })
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.resetModules(); vi.doUnmock('./mobile.ts') })
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.resetModules()
+  vi.doUnmock('./mobile.ts')
+})
 
 describe('printPictureSource', () => {
   it('is the catalogue still, never an animation', () => {
@@ -33,21 +61,8 @@ describe('printPictureSource', () => {
   })
 
   it('takes the drawing of the figure the profile shows', () => {
-    const id = Object.keys(EXIDX).find(k => EXIDX[k].fv)
+    const id = Object.keys(EXIDX).find((k) => EXIDX[k].fv)
     expect(printPictureSource({ ...S, exFigure: 'female' }, id).url).toBe(`exercise-media/still/${EXIDX[id].fv}.webp`)
-  })
-
-  it('in the phone app with larger built-in animations, still picks the 180 px still', async () => {
-    vi.resetModules()
-    vi.stubEnv('VITE_BUILTIN_CLIP_PX', '1080')
-    vi.stubEnv('VITE_CLIP_EXT', 'webp')
-    vi.doMock('./mobile.ts', async orig => ({ ...await orig(), MOBILE: true }))
-    const pics = await import('./print-pictures.ts')
-    const { gifSrc, EXIDX: idx } = await import('./exercises.ts')
-    const src = pics.printPictureSource(S, '0025', idx)
-    expect(src.url).toMatch(/^exercise-media\/still\//)
-    expect(gifSrc(idx['0025'])).toMatch(/clip\/.*\.webp$/)   // the animation path the app shows is another file
-    expect(src.url).not.toBe(gifSrc(idx['0025']))
   })
 
   it('a custom exercise prints its poster, a small photo itself, a link or nothing not at all', () => {
@@ -67,16 +82,23 @@ describe('loadPrintPictures', () => {
   it('loads each printed exercise once, as a data URL', async () => {
     const fetchImpl = okFetch()
     const out = await loadPrintPictures(S, { fetchImpl, decode: size(180, 180) })
-    expect(Object.keys(out).sort()).toEqual(['0025', '0027', '0289'])
+    expect(Object.keys(out).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      '0025',
+      '0027',
+      '0289',
+    ])
     expect(fetchImpl).toHaveBeenCalledTimes(3)
     for (const v of Object.values(out)) expect(isPrintPicture(v)).toBe(true)
     expect(fetchImpl.mock.calls.every(([u]) => u.startsWith('exercise-media/still/'))).toBe(true)
   })
 
-  it('only one routine\'s exercises for a routine printout', async () => {
+  it("only one routine's exercises for a routine printout", async () => {
     expect(printedExerciseIds(S, 'a')).toEqual(['0025', '0027'])
     const out = await loadPrintPictures(S, { routineId: 'a', fetchImpl: okFetch(), decode: size(180, 180) })
-    expect(Object.keys(out).sort()).toEqual(['0025', '0027'])
+    expect(Object.keys(out).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      '0025',
+      '0027',
+    ])
   })
 
   it(`refuses a catalogue file larger than ${PRINT_PICTURE_MAX_PX} px`, async () => {
@@ -86,7 +108,7 @@ describe('loadPrintPictures', () => {
 
   it('leaves out what fails, does not decode or is not there', async () => {
     let n = 0
-    const fetchImpl = vi.fn(async url => {
+    const fetchImpl = vi.fn(async (url) => {
       n++
       if (url.includes(EXIDX['0025'].img.replace(/\..*$/, ''))) throw new Error('offline')
       return n % 2 ? { ok: false } : { ok: true, blob: async () => new Blob([new Uint8Array([1])]) }
@@ -96,9 +118,11 @@ describe('loadPrintPictures', () => {
   })
 
   it('stops waiting at the deadline and keeps what came in', async () => {
-    const fetchImpl = vi.fn(url => url.includes(EXIDX['0025'].img.replace(/\..*$/, ''))
-      ? Promise.resolve({ ok: true, blob: async () => new Blob([new Uint8Array([1])]) })
-      : new Promise(() => {}))
+    const fetchImpl = vi.fn((url) =>
+      url.includes(EXIDX['0025'].img.replace(/\..*$/, ''))
+        ? Promise.resolve({ ok: true, blob: async () => new Blob([new Uint8Array([1])]) })
+        : new Promise(() => {}),
+    )
     const out = await loadPrintPictures(S, { fetchImpl, decode: size(180, 180), timeoutMs: 50 })
     expect(Object.keys(out)).toEqual(['0025'])
   })
@@ -126,12 +150,19 @@ describe('loadPrintPictures', () => {
 describe('the "With pictures" switch', () => {
   it('is on until this device turns it off, and survives storage that throws', () => {
     const mem = new Map()
-    const storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }
+    const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }
     expect(readPrintPictures(storage)).toBe(true)
     writePrintPictures(false, storage)
     expect(mem.get(PRINT_PICTURES_KEY)).toBe('0')
     expect(readPrintPictures(storage)).toBe(false)
-    const broken = { getItem() { throw new Error('denied') }, setItem() { throw new Error('denied') } }
+    const broken = {
+      getItem(this: void) {
+        throw new Error('denied')
+      },
+      setItem(this: void) {
+        throw new Error('denied')
+      },
+    }
     expect(readPrintPictures(broken)).toBe(true)
     expect(() => writePrintPictures(true, broken)).not.toThrow()
   })

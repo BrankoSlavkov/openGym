@@ -8,11 +8,10 @@
 // oversized weight column. A unilateral set is logged per side, so the rating is the field you
 // reach for most; it must keep the same +/- stepper a normal exercise row has, with the weight
 // column paying for it instead.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+const css = appCss
 
 // The inside of one @media block, by brace depth (same helper shape as list-columns.test.ts).
 function mediaBody(query) {
@@ -33,9 +32,9 @@ function mediaBody(query) {
 const body = mediaBody('(max-width:429px)')
 
 // A declaration block for one of the superset per-side selectors, by the text that targets it.
-const declsFor = needle => {
+const declsFor = (needle) => {
   const rules = [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  const hit = rules.find(m => m[1].includes(needle) && m[1].includes('.ss-card') && m[1].includes('.setrow.side'))
+  const hit = rules.find((m) => m[1].includes(needle) && m[1].includes('.ss-card') && m[1].includes('.setrow.side'))
   return hit ? hit[2] : null
 }
 
@@ -59,8 +58,9 @@ describe('a superset L/R row keeps its RIR +/- stepper', () => {
   it('reclaims that width from the weight column instead', () => {
     // the weight cell for these rows gives up reserve (--num) and/or button floor inside the
     // same media block, so the row total is unchanged and still fits
-    const weight = [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-      .find(m => m[1].includes('.ss-card') && m[1].includes('.stp.w') && /--num|--btn-floor/.test(m[2]))
+    const weight = [...body.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(
+      (m) => m[1].includes('.ss-card') && m[1].includes('.stp.w') && /--num|--btn-floor/.test(m[2]),
+    )
     expect(weight, 'the weight column should shrink to pay for the effort stepper').toBeTruthy()
   })
 })

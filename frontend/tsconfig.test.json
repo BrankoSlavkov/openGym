@@ -8,6 +8,6 @@
     "noUncheckedIndexedAccess": false,
     "types": ["vite-plus/client", "vitest/globals", "node"]
   },
-  "include": ["src", "web-only", "scripts"],
+  "include": ["src", "scripts"],
   "exclude": []
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import { HIDE_AT, SHOW_AT, scrollToTop } from '../lib/scroll-top.ts'
 import Icon from './Icon.tsx'
 
@@ -57,7 +56,7 @@ export default function ScrollTopButton({ off = false, path }: { off?: boolean; 
       id="totop"
       className={on ? 'on' : ''}
       onClick={go}
-      aria-label={t('Back to top')}
+      aria-label="Back to top"
       aria-hidden={on ? undefined : 'true'}
       tabIndex={on ? 0 : -1}
     >

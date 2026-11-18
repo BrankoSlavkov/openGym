@@ -59,7 +59,6 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
   const routes = [
     ['POST', '/api/register/options', anon],
     ['POST', '/api/register/verify', anon],
-    ['POST', '/api/pair/redeem', anon],
     ['PUT', '/api/data', authed],
     ['POST', '/api/push/rest-timer', authed]
   ];
@@ -73,8 +72,6 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
   // A field whose toString is not callable is valid JSON; String() on it used to throw.
   let r: any = await status(h, 'POST', '/api/register/options', anon, JSON.stringify({ name: 'x', code: { toString: 1 } }));
   assert.notEqual(r.status, 500);
-  r = await status(h, 'POST', '/api/pair/redeem', anon, JSON.stringify({ code: { toString: 1 } }));
-  assert.equal(r.status, 400);
   r = await status(h, 'POST', '/api/register/options', anon, JSON.stringify({ name: { toString: 1 } }));
   assert.equal(r.status, 400);
   // Fork: a value of the wrong JSON type is refused by the OpenAPI check (openapi/validate.ts).

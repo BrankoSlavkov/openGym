@@ -33,7 +33,7 @@ export function cleanBackups(list, selfId, known = () => true) {
 const NOT_IN_BACKUP_CFG = ['id', 'subs', 'subCfg', 'sg', 'sgName', 'sgRest', 'sgCircuit']
 
 /** One backup's plan as it may be stored, or null when there is nothing usable. */
-export function cleanBackupConfig(cfg) {
+function cleanBackupConfig(cfg) {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null
   const out = { ...cfg }
   for (const k of NOT_IN_BACKUP_CFG) delete out[k]
@@ -61,7 +61,7 @@ export const withBackups = (list, selfId, known, configs) => {
 }
 
 /** The plan a backup has of its own in this slot, or null when it follows the slot's. */
-export const ownBackupConfig = (slot, id) => cleanBackupConfigs(slot?.subCfg, [id])[id] || null
+const ownBackupConfig = (slot, id) => cleanBackupConfigs(slot?.subCfg, [id])[id] || null
 
 /** The slot's own plan, as it is kept for the exercise it hands over to a backup. */
 function slotPlanOf(slot) {
@@ -81,7 +81,18 @@ export function backupSlotConfig(slot, backupId, S, rid, known) {
   // A backup with its own plan (#978) opens at that plan, in the slot's superset; one without
   // takes the slot's, carried as Replace carries it.
   const out = own
-    ? { ...own, id: backupId, ...(old.sg ? { sg: old.sg, ...(old.sgName ? { sgName: old.sgName } : {}), ...(old.sgRest ? { sgRest: old.sgRest } : {}), ...(old.sgCircuit ? { sgCircuit: old.sgCircuit } : {}) } : {}) }
+    ? {
+        ...own,
+        id: backupId,
+        ...(old.sg
+          ? {
+              sg: old.sg,
+              ...(old.sgName ? { sgName: old.sgName } : {}),
+              ...(old.sgRest ? { sgRest: old.sgRest } : {}),
+              ...(old.sgCircuit ? { sgCircuit: old.sgCircuit } : {}),
+            }
+          : {}),
+      }
     : replaceSlotExercise(old, backupId, S, rid)
   delete out.subs
   delete out.subCfg
@@ -89,6 +100,9 @@ export function backupSlotConfig(slot, backupId, S, rid, known) {
   // and the other backups keep theirs.
   const configs = { ...(old.subCfg || {}) }
   delete configs[backupId]
-  if (old.id) { const mine = slotPlanOf(old); if (mine) configs[old.id] = mine }
+  if (old.id) {
+    const mine = slotPlanOf(old)
+    if (mine) configs[old.id] = mine
+  }
   return { ...out, ...withBackups([old.id, ...(old.subs || [])], backupId, known, configs) }
 }

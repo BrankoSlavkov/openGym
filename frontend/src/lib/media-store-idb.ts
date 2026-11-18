@@ -13,35 +13,48 @@
 const DB = 'opengym-media'
 const STORE = 'blobs'
 
-const req = r => new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error) })
-const done = tx => new Promise((resolve, reject) => {
-  tx.oncomplete = () => resolve()
-  tx.onerror = () => reject(tx.error)
-  tx.onabort = () => reject(tx.error || new Error('aborted'))
-})
-const meta = r => {
-  const { blob, data, ...rest } = r
+const req = (r) =>
+  new Promise((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result)
+    r.onerror = () => reject(r.error)
+  })
+const done = (tx) =>
+  new Promise((resolve, reject) => {
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error || new Error('aborted'))
+  })
+const meta = (r) => {
+  const { blob: _blob, data: _data, ...rest } = r
   return rest
 }
 
 export function idbBackend({ idb = globalThis.indexedDB } = {}) {
   let db = null
-  const tx = mode => db.transaction(STORE, mode)
+  const tx = (mode) => db.transaction(STORE, mode)
   return {
     name: 'idb',
     persistent: true,
-    async open() {
+    async open(this: void) {
       if (!idb) return false
       try {
         db = await new Promise((resolve, reject) => {
           const r = idb.open(DB, 1)
-          r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' }) }
+          r.onupgradeneeded = () => {
+            if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' })
+          }
           r.onsuccess = () => resolve(r.result)
           r.onerror = () => reject(r.error)
           r.onblocked = () => reject(new Error('blocked'))
         })
         // Another tab upgrading a later version asks this one to let go.
-        db.onversionchange = () => { try { db.close() } catch { /* already closed */ } }
+        db.onversionchange = () => {
+          try {
+            db.close()
+          } catch {
+            /* already closed */
+          }
+        }
         // A write test: some browsers open the database and then refuse every Blob put into it.
         const t = tx('readwrite')
         t.objectStore(STORE).put({ hash: '.probe', data: new Uint8Array([120]).buffer, mime: '', size: 1 })
@@ -49,12 +62,16 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
         await done(t)
         return true
       } catch {
-        try { db?.close() } catch { /* nothing to close */ }
+        try {
+          db?.close()
+        } catch {
+          /* nothing to close */
+        }
         db = null
         return false
       }
     },
-    async all() {
+    async all(this: void) {
       const out = []
       await new Promise((resolve, reject) => {
         const r = tx('readonly').objectStore(STORE).openCursor()
@@ -68,7 +85,7 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       })
       return out
     },
-    async getBlob(hash) {
+    async getBlob(this: void, hash) {
       const r = await req(tx('readonly').objectStore(STORE).get(hash))
       if (!r) return null
       if (r.data) return new Blob([r.data], { type: r.mime || '' })
@@ -77,39 +94,47 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       // readable — then it is missing (the caller fetches it again or shows the fallback tile)
       // rather than a video that never plays. A readable one is rewritten in the new shape.
       let buf
-      try { buf = await r.blob.arrayBuffer() } catch { return null }
+      try {
+        buf = await r.blob.arrayBuffer()
+      } catch {
+        return null
+      }
       if (typeof r.size === 'number' && buf.byteLength !== r.size) return null
       try {
         const t = tx('readwrite')
         const { blob: _old, ...rest } = r
         t.objectStore(STORE).put({ ...rest, data: buf })
         await done(t)
-      } catch { /* still readable this time; the next read tries again */ }
+      } catch {
+        /* still readable this time; the next read tries again */
+      }
       return new Blob([buf], { type: r.mime || '' })
     },
-    async put(rec, blob) {
+    async put(this: void, rec, blob) {
       // Read before the transaction opens: an await inside it would let it commit early.
       const data = blob ? await blob.arrayBuffer() : undefined
       const t = tx('readwrite')
       t.objectStore(STORE).put(data ? { ...rec, data } : { ...rec })
       await done(t)
     },
-    async patch(hash, fields) {
+    async patch(this: void, hash, fields) {
       const t = tx('readwrite')
       const s = t.objectStore(STORE)
       const r = s.get(hash)
-      r.onsuccess = () => { if (r.result) s.put({ ...r.result, ...fields }) }
+      r.onsuccess = () => {
+        if (r.result) s.put({ ...r.result, ...fields })
+      }
       await done(t)
     },
-    async remove(hash) {
+    async remove(this: void, hash) {
       const t = tx('readwrite')
       t.objectStore(STORE).delete(hash)
       await done(t)
     },
-    async clear() {
+    async clear(this: void) {
       const t = tx('readwrite')
       t.objectStore(STORE).clear()
       await done(t)
-    }
+    },
   }
 }

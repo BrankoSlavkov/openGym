@@ -25,9 +25,17 @@ describe('setTrend (#907)', () => {
     expect(setTrend(set(0, 12), set(0, 10))).toMatchObject({ dir: 1, by: 'r', delta: 2 })
   })
   test('holds by seconds, cardio by minutes then speed', () => {
-    expect(setTrend({ sec: 45, done: true }, { sec: 40, done: true }, { mode: 'time' })).toMatchObject({ dir: 1, by: 'sec', delta: 5 })
-    expect(setTrend({ min: 20, speed: 10, done: true }, { min: 25, speed: 9, done: true }, { mode: 'cardio' })).toMatchObject({ dir: -1, by: 'min' })
-    expect(setTrend({ min: 20, speed: 10, done: true }, { min: 20, speed: 9, done: true }, { mode: 'cardio' })).toMatchObject({ dir: 1, by: 'speed' })
+    expect(setTrend({ sec: 45, done: true }, { sec: 40, done: true }, { mode: 'time' })).toMatchObject({
+      dir: 1,
+      by: 'sec',
+      delta: 5,
+    })
+    expect(
+      setTrend({ min: 20, speed: 10, done: true }, { min: 25, speed: 9, done: true }, { mode: 'cardio' }),
+    ).toMatchObject({ dir: -1, by: 'min' })
+    expect(
+      setTrend({ min: 20, speed: 10, done: true }, { min: 20, speed: 9, done: true }, { mode: 'cardio' }),
+    ).toMatchObject({ dir: 1, by: 'speed' })
   })
   test('nothing for warm-ups or empty sets', () => {
     expect(setTrend(set(40, 5, { warmup: true, phase: 'warmup' }), set(40, 5))).toBe(null)
@@ -38,10 +46,14 @@ describe('setTrend (#907)', () => {
 
 describe('setTrendsFor', () => {
   const entry = {
-    id: 'barbell bench press', target: { mode: 'reps' },
+    id: 'barbell bench press',
+    target: { mode: 'reps' },
     sets: [
       { w: 40, r: 5, done: true, phase: 'warmup' },
-      set(80, 8), set(80, 7), set(70, 6), { w: 75, r: 5, done: false },
+      set(80, 8),
+      set(80, 7),
+      set(70, 6),
+      { w: 75, r: 5, done: false },
     ],
   }
   const last = { sets: [set(77.5, 8), set(80, 7), set(60, 8), set(75, 6)], target: { mode: 'reps' } }
@@ -54,22 +66,36 @@ describe('setTrendsFor', () => {
     expect(out.map(trendGlyph)).toEqual(['', '↑', '', '', ''])
   })
   test('a hold against rep sets compares nothing', () => {
-    expect(setTrendsFor({ ...entry, target: { mode: 'time' } }, last).every(x => x == null)).toBe(true)
+    expect(setTrendsFor({ ...entry, target: { mode: 'time' } }, last).every((x) => x == null)).toBe(true)
   })
   test('per-side sets compare their summary, once both sides are done', () => {
     const side = (w, r, done = true) => ({ w, r, done })
-    const e = { id: 'dumbbell lunge', target: { mode: 'reps' }, sets: [
-      { w: 20, r: 16, done: true, sides: { L: side(20, 8), R: side(20, 8) } },
-      { w: 20, r: 14, done: false, sides: { L: side(20, 7), R: side(20, 7, false) } },
-    ] }
-    const prev = { sets: [{ w: 20, r: 14, done: true }, { w: 20, r: 14, done: true }] }
+    const e = {
+      id: 'dumbbell lunge',
+      target: { mode: 'reps' },
+      sets: [
+        { w: 20, r: 16, done: true, sides: { L: side(20, 8), R: side(20, 8) } },
+        { w: 20, r: 14, done: false, sides: { L: side(20, 7), R: side(20, 7, false) } },
+      ],
+    }
+    const prev = {
+      sets: [
+        { w: 20, r: 14, done: true },
+        { w: 20, r: 14, done: true },
+      ],
+    }
     expect(setTrendsFor(e, prev).map(trendGlyph)).toEqual(['↑', ''])
   })
 })
 
 describe('lastTimeBefore', () => {
   const ex = 'barbell squat'
-  const wk = (id, d, w) => ({ id, d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id: ex, target: { mode: 'reps' }, sets: [set(w, 5)] }] })
+  const wk = (id, d, w) => ({
+    id,
+    d,
+    start: new Date(d + 'T10:00:00').getTime(),
+    entries: [{ id: ex, target: { mode: 'reps' }, sets: [set(w, 5)] }],
+  })
   const S = { workouts: [wk('a', '2026-10-01', 100), wk('b', '2026-10-05', 105), wk('c', '2026-10-09', 110)] }
   test('an old workout is held against the one before it, never a later one', () => {
     expect(lastTimeBefore(S, S.workouts[1], S.workouts[1].entries[0]).sets[0].w).toBe(100)

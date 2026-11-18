@@ -3,8 +3,19 @@
 // and the stepper of dumbbell lifts snap to. Without one, everything stays on the increment.
 import { describe, expect, it } from 'vitest'
 import {
-  presetWeights, cleanWeights, dumbbellsOf, ownsDumbbells, withDumbbells, ownedWeightsFor,
-  ownedUp, ownedDown, ownedFloor, stepOwned, ownedDeload, ownedAround, withDbLoad,
+  presetWeights,
+  cleanWeights,
+  dumbbellsOf,
+  ownsDumbbells,
+  withDumbbells,
+  ownedWeightsFor,
+  ownedUp,
+  ownedDown,
+  ownedFloor,
+  stepOwned,
+  ownedDeload,
+  ownedAround,
+  withDbLoad,
 } from './dumbbells.ts'
 import { nextPrescription, selectDeloadCandidate } from './progression.ts'
 import { buildPlannedEntry } from './session-start.ts'
@@ -13,18 +24,29 @@ import { nextDropWeight } from './workout-model.ts'
 import { mergeStates } from './sync-merge.ts'
 import { EXIDX } from './exercises.ts'
 
-const CURL = '0294'      // dumbbell biceps curl
-const BENCH = '0289'     // dumbbell bench press
-const ROW = '0292'       // dumbbell one arm bent-over row
-const KB = '0517'        // kettlebell
-const SQUAT = '0043'     // barbell
+const CURL = '0294' // dumbbell biceps curl
+const BENCH = '0289' // dumbbell bench press
+const ROW = '0292' // dumbbell one arm bent-over row
+const KB = '0517' // kettlebell
+const SQUAT = '0043' // barbell
 // The adjustable set from the issue: irregular steps no increment fits.
 const RACK = [3, 6, 8, 9, 11, 13, 15, 17, 18, 19, 21, 24]
 
-const state = (workouts = [], extra = {}) => ({ unit: 'kg', workouts, routines: [], exWeights: {}, dumbbells: { kg: { weights: RACK, _ts: 1 } }, ...extra })
+const state = (workouts = [], extra = {}) => ({
+  unit: 'kg',
+  workouts,
+  routines: [],
+  exWeights: {},
+  dumbbells: { kg: { weights: RACK, _ts: 1 } },
+  ...extra,
+})
 const session = (d, id, w, reps, target = {}) => ({
-  id: 'w' + d, d, start: new Date(d + 'T10:00:00').getTime(),
-  entries: [{ id, target: { sets: 2, reps: 8, mode: 'reps', ...target }, sets: reps.map(r => ({ w, r, done: true })) }],
+  id: 'w' + d,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  entries: [
+    { id, target: { sets: 2, reps: 8, mode: 'reps', ...target }, sets: reps.map((r) => ({ w, r, done: true })) },
+  ],
 })
 const cfg = (id, extra = {}) => ({ id, sets: 2, reps: 8, weight: 0, mode: 'reps', inc: 2, ...extra })
 
@@ -72,7 +94,7 @@ describe('the inventory', () => {
 
   it('moves in pairs when two bells are logged together', () => {
     const S = state([], { dbLoad: withDbLoad({}, BENCH, 'total', 1) })
-    expect(ownedWeightsFor(S, { id: BENCH })).toEqual(RACK.map(w => w * 2))
+    expect(ownedWeightsFor(S, { id: BENCH })).toEqual(RACK.map((w) => w * 2))
     expect(ownedWeightsFor(S, { id: BENCH, dbLoad: 'each' })).toEqual(RACK)
     // One arm holds one bell, whatever the meaning.
     expect(ownedWeightsFor(S, { id: ROW, dbLoad: 'total' })).toEqual(RACK)
@@ -136,7 +158,7 @@ describe('progression over owned dumbbells', () => {
   })
 
   it('double progression raises to the next bell at the top of the range, holds at the last', () => {
-    const at = w => state([session('2026-10-01', CURL, w, [12, 12], { reps: 12, repsMin: 8 })])
+    const at = (w) => state([session('2026-10-01', CURL, w, [12, 12], { reps: 12, repsMin: 8 })])
     const up = nextPrescription(at(18), cfg(CURL, { prog: 'double', reps: 12, repsMin: 8 }), null)
     expect([up.kind, up.weight, up.reps]).toEqual(['up', 19, 8])
     const top = nextPrescription(at(24), cfg(CURL, { prog: 'double', reps: 12, repsMin: 8 }), null)
@@ -151,7 +173,7 @@ describe('progression over owned dumbbells', () => {
     expect(RACK).toContain(g.weight)
     expect(g.weight).toBe(19)
     // Linear's Epley deload after three stalls picks its candidates from the list too.
-    const lin = state(['2026-10-01', '2026-10-03', '2026-10-05'].map(d => session(d, CURL, 21, [8, 5])))
+    const lin = state(['2026-10-01', '2026-10-03', '2026-10-05'].map((d) => session(d, CURL, 21, [8, 5])))
     const l = nextPrescription(lin, cfg(CURL), null)
     expect(l.kind).toBe('deload')
     expect(RACK).toContain(l.weight)
@@ -170,7 +192,7 @@ describe('warm-ups and drops over owned dumbbells', () => {
   it('ramps the warm-up onto the heaviest bell under the rung', () => {
     const S = state([session('2026-10-01', CURL, 21, [8, 6])])
     const built = buildPlannedEntry(S, cfg(CURL, { warmupSets: 1 }), null)
-    const warm = built.sets.find(s => s.phase === 'warmup')
+    const warm = built.sets.find((s) => s.phase === 'warmup')
     expect(built.sets.at(-1).w).toBe(21)
     expect(warm.w).toBe(9)
   })

@@ -1,3 +1,5 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- Inferred test projects need the virtual CSS module declaration.
+/// <reference path="./env.d.ts" />
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Vitest setup, run before every test file (vite.config.js test.setupFiles).
 //
@@ -15,17 +17,22 @@ import { Storage } from 'happy-dom'
 // `in`, not reading s.getItem: happy-dom binds a method onto the instance the first time it is
 // read, and then a test that patches Storage.prototype.setItem (the multi-tab and quota tests)
 // never sees the calls.
-const usable = s => s != null && typeof s === 'object' && 'getItem' in s && 'setItem' in s
+const usable = (s) => s != null && typeof s === 'object' && 'getItem' in s && 'setItem' in s
 
 export function ensureWebStorage(g = globalThis) {
   // Only a DOM environment; a node-environment test that wants storage brings its own stub.
   if (typeof g.document === 'undefined') return
   for (const key of ['localStorage', 'sessionStorage']) {
     let current
-    try { current = g[key] } catch { current = null }
+    try {
+      current = g[key]
+    } catch {
+      current = null
+    }
     if (usable(current)) continue
     Object.defineProperty(g, key, { value: new Storage(), configurable: true, writable: true })
-    if (g.Storage !== Storage) Object.defineProperty(g, 'Storage', { value: Storage, configurable: true, writable: true })
+    if (g.Storage !== Storage)
+      Object.defineProperty(g, 'Storage', { value: Storage, configurable: true, writable: true })
   }
 }
 

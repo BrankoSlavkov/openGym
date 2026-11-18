@@ -11,11 +11,16 @@ import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 
 const SQUAT = '0043'
-const work = e => e.sets.filter(s => !isWarmupRow(s))
+const work = (e) => e.sets.filter((s) => !isWarmupRow(s))
 
-function run (profile, { extra = 0, slot = {} } = {}) {
+function run(profile, { extra = 0, slot = {} } = {}) {
   let st = {
-    unit: 'lb', exWeights: {}, workouts: [], week: {}, dayPlan: {}, ...profile,
+    unit: 'lb',
+    exWeights: {},
+    workouts: [],
+    week: {},
+    dayPlan: {},
+    ...profile,
     routines: [
       { id: 'A', name: 'Lower A', ex: [{ id: SQUAT, sets: 3, reps: 8, weight: 0, ...slot }] },
       { id: 'B', name: 'Lower B', ex: [{ id: '0032', sets: 3, reps: 10, weight: 0 }] },
@@ -23,11 +28,13 @@ function run (profile, { extra = 0, slot = {} } = {}) {
   }
   const opened = []
   let day = 1
-  const train = rid => {
-    const entries = buildCombinedEntries(st, [rid]).entries.map(e => {
+  const train = (rid) => {
+    const entries = buildCombinedEntries(st, [rid]).entries.map((e) => {
       if (rid === 'A') opened.push({ w: work(e)[0].w, kind: e.plan.kind })
       // 185 typed in, six of the eight reps each set; the extra sets go past the plan.
-      const sets = e.sets.map(s => (isWarmupRow(s) ? { ...s, done: true } : { ...s, w: e.id === SQUAT ? 185 : 95, r: 6, done: true }))
+      const sets = e.sets.map((s) =>
+        isWarmupRow(s) ? { ...s, done: true } : { ...s, w: e.id === SQUAT ? 185 : 95, r: 6, done: true },
+      )
       for (let k = 0; k < extra; k++) sets.push({ w: 185, r: 8, done: true })
       return { ...e, sets }
     })
@@ -38,17 +45,31 @@ function run (profile, { extra = 0, slot = {} } = {}) {
     st = { ...st, workouts: [...st.workouts, buildCompletedWorkout(active, { end: active.start + 1 })] }
   }
   // The rotation: A, B, A, B ... five Lower A days, then the one the deload should open.
-  for (let k = 0; k < 5; k++) { train('A'); train('B') }
-  opened.push({ w: work(buildCombinedEntries(st, ['A']).entries[0])[0].w, kind: buildCombinedEntries(st, ['A']).entries[0].plan.kind })
+  for (let k = 0; k < 5; k++) {
+    train('A')
+    train('B')
+  }
+  opened.push({
+    w: work(buildCombinedEntries(st, ['A']).entries[0])[0].w,
+    kind: buildCombinedEntries(st, ['A']).entries[0].plan.kind,
+  })
   return opened
 }
 
 describe('linear progression with no weight in the plan', () => {
-  for (const [name, profile] of [['your plan', { startFrom: 'plan' }], ['your last session', { startFrom: 'last' }], ['last time means any workout', { startFrom: 'last', lastFrom: 'any' }], ['default rule picked in Settings', { progDefault: 'linear' }]]) {
-    it(`deloads on the third miss in a row (${name})`, () => {
+  for (const [name, profile] of [
+    ['your plan', { startFrom: 'plan' }],
+    ['your last session', { startFrom: 'last' }],
+    ['last time means any workout', { startFrom: 'last', lastFrom: 'any' }],
+    ['default rule picked in Settings', { progDefault: 'linear' }],
+  ]) {
+    it(`deloads on the third miss in a row (${name as string})`, () => {
       const opened = run(profile)
       expect(opened[0].kind).toBe('first')
-      expect(opened.slice(1, 3).map(o => [o.w, o.kind])).toEqual([[185, 'hold'], [185, 'hold']])
+      expect(opened.slice(1, 3).map((o) => [o.w, o.kind])).toEqual([
+        [185, 'hold'],
+        [185, 'hold'],
+      ])
       expect(opened[3].kind).toBe('deload')
       expect(opened[3].w).toBeLessThan(185)
     })
@@ -62,6 +83,6 @@ describe('linear progression with no weight in the plan', () => {
 
   it('with progression switched off for the slot it holds, which is what an "Off" rule means', () => {
     const opened = run({ startFrom: 'last' }, { slot: { prog: 'off' } })
-    expect(opened.slice(1).every(o => o.kind === 'off' && o.w === 185)).toBe(true)
+    expect(opened.slice(1).every((o) => o.kind === 'off' && o.w === 185)).toBe(true)
   })
 })

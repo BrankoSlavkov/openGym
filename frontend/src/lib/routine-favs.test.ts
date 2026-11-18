@@ -13,7 +13,7 @@ describe('favourite routines', () => {
   })
   it('puts favourites first and keeps each half in order', () => {
     const list = [{ id: 'a' }, { id: 'b', fav: true }, { id: 'c' }, { id: 'd', fav: true }]
-    expect(favRoutinesFirst(list).map(r => r.id)).toEqual(['b', 'd', 'a', 'c'])
+    expect(favRoutinesFirst(list).map((r) => r.id)).toEqual(['b', 'd', 'a', 'c'])
     expect(isFavRoutine(list[0])).toBe(false)
   })
 })

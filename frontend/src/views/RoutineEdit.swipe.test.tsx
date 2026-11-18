@@ -9,10 +9,19 @@ import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sheets = vi.hoisted(() => ({
-  exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn(),
+  exConfigSheet: vi.fn(),
+  exercisePicker: vi.fn(),
+  glyphPicker: vi.fn(),
+  confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  chime: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+}))
 vi.mock('../sheets.tsx', () => sheets)
 vi.mock('../components/Media.tsx', () => ({ Thumb: ({ ex }) => <span data-thumb={ex.id} /> }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
@@ -23,7 +32,7 @@ import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const configured = (id, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
 let root, host, widthSpy
 
@@ -32,50 +41,74 @@ function mount(entries, wc) {
   S.routines = [{ id: 'r1', name: 'Swipe routine', emoji: 'dumbbell', prog: 'linear', ex: entries }]
   if (wc) S.wc = { ...S.wc, ...wc }
   useStore.setState({ S, user: null })
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
 }
 const ex = () => useStore.getState().S.routines[0].ex
 const swrows = () => [...host.querySelectorAll('.swrow')]
 function pointer(target, type, x, y = 300) {
   const event = new Event(type, { bubbles: true, cancelable: true })
-  for (const [key, value] of Object.entries({ pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y })) {
+  for (const [key, value] of Object.entries({
+    pointerId: 7,
+    pointerType: 'touch',
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    clientY: y,
+  })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  act(() => { target.dispatchEvent(event) })
+  act(() => {
+    target.dispatchEvent(event)
+  })
 }
-const click = target => act(() => { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
+const click = (target) =>
+  act(() => {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
 function swipe(target, x0, x1) {
   pointer(target, 'pointerdown', x0)
   pointer(target, 'pointermove', (x0 + x1) / 2)
   pointer(target, 'pointermove', x1)
   pointer(target, 'pointerup', x1)
   click(target)
-  act(() => vi.advanceTimersByTime(800))
+  void act(() => vi.advanceTimersByTime(800))
 }
 const undo = () => act(() => useUI.getState().runToastAction())
 
 // happy-dom 20.12+ runs Element.animate on its own clock, which fake timers do not move, so the
 // row's collapse never finished: end each animation on the faked clock instead.
-const fakeAnimate = () => vi.spyOn(Element.prototype, 'animate').mockImplementation(function (_, o) {
-  const a = { onfinish: null, cancel: () => clearTimeout(t) }
-  const t = setTimeout(() => a.onfinish?.(), o?.duration || 0)
-  return a
-})
+const fakeAnimate = () =>
+  vi.spyOn(Element.prototype, 'animate').mockImplementation(function (_, o) {
+    const a = { onfinish: null, cancel: () => clearTimeout(t) }
+    const t = setTimeout(() => a.onfinish?.(), o?.duration || 0)
+    return a
+  })
 
 beforeEach(() => {
   vi.useFakeTimers()
   fakeAnimate()
-  Object.values(sheets).forEach(mock => mock.mockReset())
+  Object.values(sheets).forEach((mock) => mock.mockReset())
   document.documentElement.dir = 'ltr'
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360)
 })
 afterEach(() => {
   closeOpenRow(true)
-  act(() => root.unmount()); host.remove()
+  void act(() => root.unmount())
+  host.remove()
   widthSpy.mockRestore()
-  vi.clearAllTimers(); vi.useRealTimers()
+  vi.clearAllTimers()
+  vi.useRealTimers()
+  // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
   vi.mocked(Element.prototype.animate).mockRestore?.()
 })
 
@@ -89,7 +122,7 @@ describe('swiping an exercise out of a routine', () => {
     expect(pane.getAttribute('aria-hidden')).toBe('true')
     expect(pane.querySelector('button').tabIndex).toBe(-1)
     swipe(swrows()[0].querySelector('.item'), 60, 330)
-    expect(ex().map(e => e.id)).toEqual(['1001', '1002'])
+    expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
     expect(swrows()[0].querySelector('.swfront').style.transform).toBe('')
   })
 
@@ -97,8 +130,8 @@ describe('swiping an exercise out of a routine', () => {
     const entries = [configured('1001', { sg: 'g1' }), configured('1002', { sg: 'g1' }), configured('1003')]
     mount(clone(entries))
     swipe(swrows()[1].querySelector('.item'), 330, 60)
-    expect(ex().map(e => e.id)).toEqual(['1001', '1003'])
-    expect(ex()[0].sg).toBeUndefined()          // a lone partner loses its link
+    expect(ex().map((e) => e.id)).toEqual(['1001', '1003'])
+    expect(ex()[0].sg).toBeUndefined() // a lone partner loses its link
     expect(useUI.getState().toastMsg).toMatch(/” left the routine\.$/)
     undo()
     expect(ex()).toEqual(entries)
@@ -106,11 +139,17 @@ describe('swiping an exercise out of a routine', () => {
 
   it('Undo after another edit puts the exercise back at its old place', () => {
     mount([configured('1001'), configured('1002'), configured('1003')])
-    act(() => { removeRoutineExercise('r1', 1) })
+    act(() => {
+      removeRoutineExercise('r1', 1)
+    })
     const pending = useUI.getState().toastAction
-    act(() => useStore.getState().update(s => { s.routines[0].ex.push(configured('1004')) }))
+    act(() =>
+      useStore.getState().update((s) => {
+        s.routines[0].ex.push(configured('1004'))
+      }),
+    )
     act(() => pending.run())
-    expect(ex().map(e => e.id)).toEqual(['1001', '1002', '1003', '1004'])
+    expect(ex().map((e) => e.id)).toEqual(['1001', '1002', '1003', '1004'])
   })
 
   it('the name is the keyboard’s button (no button inside a button), and the sheet’s Remove has the same Undo', () => {
@@ -125,7 +164,7 @@ describe('swiping an exercise out of a routine', () => {
     expect(item.querySelector('button.re-up')).toBeTruthy()
     const open = item.querySelector('button.item-open')
     expect(open.type).toBe('button')
-    click(open)                              // Enter or Space on a <button> is this click
+    click(open) // Enter or Space on a <button> is this click
     expect(sheets.exConfigSheet).toHaveBeenCalledOnce()
     // a tap elsewhere on the row lands on the same button: its cover spans the row (.tap-main,
     // card dismiss pass), and the rail's buttons sit above it
@@ -136,11 +175,11 @@ describe('swiping an exercise out of a routine', () => {
     click(open)
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
     const onDelete = sheets.exConfigSheet.mock.calls[0][3]
-    act(() => onDelete())
-    expect(ex().map(e => e.id)).toEqual(['1001'])
+    void act(() => onDelete())
+    expect(ex().map((e) => e.id)).toEqual(['1001'])
     undo()
-    expect(ex().map(e => e.id)).toEqual(['1001', '1002'])
-    click(swrows()[1].querySelector('button.re-up'))   // its own job, no sheet
+    expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
+    click(swrows()[1].querySelector('button.re-up')) // its own job, no sheet
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
   })
 
@@ -148,13 +187,13 @@ describe('swiping an exercise out of a routine', () => {
     mount([configured('1001'), configured('1002')])
     const item = swrows()[0].querySelector('.item-open')
     pointer(item, 'pointerdown', 200)
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(host.querySelector('.is-dragging')).toBeTruthy()
     pointer(item, 'pointermove', 60)
     expect(swrows()[0].classList.contains('go-del')).toBe(false)
     pointer(item, 'pointerup', 60)
-    act(() => vi.advanceTimersByTime(800))
-    expect(ex().map(e => e.id)).toEqual(['1001', '1002'])
+    void act(() => vi.advanceTimersByTime(800))
+    expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
   })
 
   it('is the plain row with the setting off', () => {

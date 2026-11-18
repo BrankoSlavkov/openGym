@@ -17,7 +17,6 @@
 //
 // A clip of one's own for a moment (lib/voice-clips.js) is played instead of that moment's line.
 // The count of a hold ("3", "2", "1", "Go!") is not a moment: it stays a number in every style.
-import { t } from './i18n-core.ts'
 
 export const MOMENTS = ['restStart', 'tenLeft', 'restOver', 'lastSet', 'record']
 export const STYLE_IDS = ['plain', 'calm', 'drill', 'hype', 'deadpan', 'own']
@@ -41,7 +40,7 @@ export const MOMENT_COPY = {
   record: 'New record',
 }
 
-// The English source of every line; t() finds each one's translation (locales/*.ts).
+// Every line each voice style says.
 export const PACKS = {
   plain: {
     restStart: [],
@@ -81,24 +80,28 @@ export const PACKS = {
 }
 
 /** The style a profile speaks in. */
-export const cueStyleOf = S => (STYLE_IDS.includes(S?.cueStyle) ? S.cueStyle : 'plain')
+export const cueStyleOf = (S) => (STYLE_IDS.includes(S?.cueStyle) ? S.cueStyle : 'plain')
 
-const cleanLine = l => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)
+const cleanLine = (l) =>
+  String(l ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, LINE_MAX)
 
 /** The own lines of a moment, cleaned (blank ones dropped, at most LINES_MAX). */
-export function ownLines (S, moment) {
+export function ownLines(S, moment) {
   const map = S?.cueLines
   const raw = map && typeof map === 'object' && !Array.isArray(map) ? map[moment] : null
   return (Array.isArray(raw) ? raw : []).map(cleanLine).filter(Boolean).slice(0, LINES_MAX)
 }
 
 /** The lines a style has for a moment, in the app's language. */
-export function packLines (style, moment) {
-  return (PACKS[style]?.[moment] || []).map(l => t(l))
+function packLines(style, moment) {
+  return (PACKS[style]?.[moment] || []).map((l) => l)
 }
 
 /** The lines a profile would say at a moment, in the app's language. */
-export function linesFor (S, moment) {
+export function linesFor(S, moment) {
   const style = cueStyleOf(S)
   return style === 'own' ? ownLines(S, moment) : packLines(style, moment)
 }
@@ -106,40 +109,43 @@ export function linesFor (S, moment) {
 // The line said last per moment, so the same one does not come twice in a row.
 const lastSaid = {}
 /** One of the moment's lines, never the one said just before when there is a choice; '' for none. */
-export function pickLine (S, moment, rnd = Math.random) {
+export function pickLine(S, moment, rnd = Math.random) {
   const lines = linesFor(S, moment)
   if (!lines.length) return ''
-  const pool = lines.length > 1 ? lines.filter(l => l !== lastSaid[moment]) : lines
+  const pool = lines.length > 1 ? lines.filter((l) => l !== lastSaid[moment]) : lines
   const line = pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))]
   lastSaid[moment] = line
   return line
 }
-export function _resetPicks () { for (const k of Object.keys(lastSaid)) delete lastSaid[k] }
+export function _resetPicks() {
+  for (const k of Object.keys(lastSaid)) delete lastSaid[k]
+}
 
 /**
  * Sets a moment's own lines on a store draft and makes the style 'own'. The first edit of a pack
  * starts the own lines from that pack, every moment of it, in the language on screen, so editing
  * one line of Hype man keeps the other four moments shouting.
  */
-export function setOwnLines (s, moment, lines) {
+export function setOwnLines(s, moment, lines) {
   if (!MOMENTS.includes(moment)) return
   const style = cueStyleOf(s)
-  const map = style === 'own' && s.cueLines && typeof s.cueLines === 'object' && !Array.isArray(s.cueLines)
-    ? { ...s.cueLines }
-    : Object.fromEntries(MOMENTS.map(m => [m, packLines(style, m)]))
+  const map =
+    style === 'own' && s.cueLines && typeof s.cueLines === 'object' && !Array.isArray(s.cueLines)
+      ? { ...s.cueLines }
+      : Object.fromEntries(MOMENTS.map((m) => [m, packLines(style, m)]))
   map[moment] = (Array.isArray(lines) ? lines : []).map(cleanLine).filter(Boolean).slice(0, LINES_MAX)
   s.cueLines = map
   s.cueStyle = 'own'
 }
 
 /** Whether the profile has own lines written (kept while another style is picked). */
-export const hasOwnLines = S => MOMENTS.some(m => ownLines(S, m).length > 0)
+export const hasOwnLines = (S) => MOMENTS.some((m) => ownLines(S, m).length > 0)
 
 /** Starts the own lines from a pack on a store draft (replacing any there were), style 'own'. */
-export function startOwnFrom (s, style) {
-  s.cueLines = Object.fromEntries(MOMENTS.map(m => [m, PACKS[style] ? packLines(style, m) : []]))
+export function startOwnFrom(s, style) {
+  s.cueLines = Object.fromEntries(MOMENTS.map((m) => [m, PACKS[style] ? packLines(style, m) : []]))
   s.cueStyle = 'own'
 }
 
 /** A line for the Settings preview: what a style says at the end of a rest. */
-export const sampleLine = S => linesFor(S, 'restOver')[0] || linesFor(S, 'restStart')[0] || t('Rest is over')
+export const sampleLine = (S) => linesFor(S, 'restOver')[0] || linesFor(S, 'restStart')[0] || 'Rest is over'

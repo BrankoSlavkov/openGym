@@ -6,7 +6,7 @@ import { MUSCLES, musclesOf, sessionLoad, sessionLevels, loadOfWorkouts } from '
 // #670: the live workout's map. `done` is what the ticked sets hit, `planned` the whole session.
 const SQUAT = '0043'
 const BENCH = '0289'
-const top = id => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
+const top = (id) => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
 const set = (done, extra = {}) => ({ w: 20, r: 8, done, ...extra })
 
 describe('sessionLoad', () => {
@@ -25,7 +25,10 @@ describe('sessionLoad', () => {
   })
 
   it('a session with every set ticked matches its finished workout map', () => {
-    const entries = [{ id: BENCH, sets: [set(true, { warmup: true }), set(true), set(true)] }, { id: SQUAT, sets: [set(true)] }]
+    const entries = [
+      { id: BENCH, sets: [set(true, { warmup: true }), set(true), set(true)] },
+      { id: SQUAT, sets: [set(true)] },
+    ]
     const { done, planned } = sessionLoad(entries)
     expect(done).toEqual(loadOfWorkouts([{ entries }]))
     expect(planned).toEqual(done)
@@ -40,18 +43,33 @@ describe('sessionLevels', () => {
   it('shows what is still to come faintly and what is done brighter', () => {
     const chest = top(BENCH)
     const quads = top(SQUAT)
-    const fresh = sessionLevels(sessionLoad([{ id: BENCH, sets: [set(false), set(false)] }, { id: SQUAT, sets: [set(false), set(false)] }]))
+    const fresh = sessionLevels(
+      sessionLoad([
+        { id: BENCH, sets: [set(false), set(false)] },
+        { id: SQUAT, sets: [set(false), set(false)] },
+      ]),
+    )
     expect(fresh[chest]).toBe(1)
     expect(fresh[quads]).toBe(1)
-    const unplanned = MUSCLES.find(m => !musclesOf(EXIDX[BENCH])[m] && !musclesOf(EXIDX[SQUAT])[m])
+    const unplanned = MUSCLES.find((m) => !musclesOf(EXIDX[BENCH])[m] && !musclesOf(EXIDX[SQUAT])[m])
     expect(fresh[unplanned]).toBe(0)
 
     // one set of four: worked, but not yet the full accent
-    const oneSet = sessionLevels(sessionLoad([{ id: BENCH, sets: [set(true), set(false), set(false), set(false)] }, { id: SQUAT, sets: [set(false), set(false)] }]))
+    const oneSet = sessionLevels(
+      sessionLoad([
+        { id: BENCH, sets: [set(true), set(false), set(false), set(false)] },
+        { id: SQUAT, sets: [set(false), set(false)] },
+      ]),
+    )
     expect(oneSet[chest]).toBe(3)
     expect(oneSet[quads]).toBe(1)
 
-    const finished = sessionLevels(sessionLoad([{ id: BENCH, sets: [set(true), set(true), set(true), set(true)] }, { id: SQUAT, sets: [set(false), set(false)] }]))
+    const finished = sessionLevels(
+      sessionLoad([
+        { id: BENCH, sets: [set(true), set(true), set(true), set(true)] },
+        { id: SQUAT, sets: [set(false), set(false)] },
+      ]),
+    )
     expect(finished[chest]).toBe(4)
     expect(finished[quads]).toBe(1)
   })

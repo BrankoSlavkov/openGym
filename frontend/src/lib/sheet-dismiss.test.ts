@@ -5,8 +5,8 @@ import { dismissesOnRelease, scrolledAboveTop, projectPx, MIN_PULL } from './she
 describe('a pulled sheet closes only when it is really thrown away (#897)', () => {
   const height = 700
   it('a short pull or a short flick springs back', () => {
-    expect(dismissesOnRelease({ delta: 40, vy: 0.8, height })).toBe(false)   // was a close
-    expect(dismissesOnRelease({ delta: 95, vy: 0, height })).toBe(false)     // was a close at 90
+    expect(dismissesOnRelease({ delta: 40, vy: 0.8, height })).toBe(false) // was a close
+    expect(dismissesOnRelease({ delta: 95, vy: 0, height })).toBe(false) // was a close at 90
     expect(dismissesOnRelease({ delta: MIN_PULL - 1, vy: 3, height })).toBe(false)
   })
   it('a long slow pull, or a real flick, closes', () => {

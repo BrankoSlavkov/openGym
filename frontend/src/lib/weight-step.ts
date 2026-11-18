@@ -17,7 +17,7 @@ export const STEPS = {
 /** '0.25 kg': a step as a label, with all the places it has (fmtNum would print 0.3). */
 export const fmtStepLabel = (v, unit) => fmtPlate(v) + ' ' + (unit === 'lb' ? 'lb' : 'kg')
 
-const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg')
+const unitOf = (S) => (S?.unit === 'lb' ? 'lb' : 'kg')
 
 /** The profile's own step in its unit, or null for "each lift's default". */
 export function profileStep(S, unit = unitOf(S)) {
@@ -29,34 +29,35 @@ export function profileStep(S, unit = unitOf(S)) {
 export function nextStep(v, dir, unit = 'kg') {
   const list = STEPS[unit === 'lb' ? 'lb' : 'kg']
   const n = Number(v) || 0
-  if (dir > 0) return list.find(x => x > n + 1e-9) ?? n + 5
-  const lower = list.filter(x => x < n - 1e-9)
+  if (dir > 0) return list.find((x) => x > n + 1e-9) ?? n + 5
+  const lower = list.filter((x) => x < n - 1e-9)
   return lower.length ? lower[lower.length - 1] : list[0]
 }
 
 /** Pushes the profile's steps to defaultIncrement. App.tsx calls it on every change. */
-export const applyProfileSteps = S => setProfileSteps(S?.wstep)
+export const applyProfileSteps = (S) => setProfileSteps(S?.wstep)
 
 // The rows a step means anything for: rep work (a timed exercise's `inc` is seconds).
-const ownStep = cfg => cfg && typeof cfg === 'object' && modeOf(cfg) === 'reps' && Number(cfg.inc) > 0
+const ownStep = (cfg) => cfg && typeof cfg === 'object' && modeOf(cfg) === 'reps' && Number(cfg.inc) > 0
 
 function slots(S) {
   const out = []
-  for (const r of S?.routines || []) for (const e of r?.ex || []) {
-    if (ownStep(e)) out.push(e)
-    for (const c of Object.values(e?.subCfg || {})) if (ownStep(c)) out.push(c)
-  }
+  for (const r of S?.routines || [])
+    for (const e of r?.ex || []) {
+      if (ownStep(e)) out.push(e)
+      for (const c of Object.values(e?.subCfg || {})) if (ownStep(c)) out.push(c)
+    }
   return out
 }
 
 /** How many exercises in the routines have a step of their own that differs from `step`. */
 export function stepOverrides(S, step) {
-  return slots(S).filter(c => Math.abs(Number(c.inc) - step) > 1e-9).length
+  return slots(S).filter((c) => Math.abs(Number(c.inc) - step) > 1e-9).length
 }
 
-const clearInc = cfg => {
+const clearInc = (cfg) => {
   if (!ownStep(cfg)) return cfg
-  const { inc, ...rest } = cfg
+  const { inc: _inc, ...rest } = cfg
   return rest
 }
 
@@ -67,18 +68,28 @@ const clearInc = cfg => {
  * can be given its own again in its settings.
  */
 export function applyStepToAll(S) {
-  const routines = (S.routines || []).map(r => (!Array.isArray(r?.ex) ? r : {
-    ...r,
-    ex: r.ex.map(e => {
-      let out = clearInc(e)
-      if (out?.subCfg && typeof out.subCfg === 'object') {
-        out = { ...out, subCfg: Object.fromEntries(Object.entries(out.subCfg).map(([k, c]) => [k, clearInc(c)])) }
-      }
-      return out
-    }),
-  }))
-  const active = S.active && Array.isArray(S.active.entries)
-    ? { ...S.active, entries: S.active.entries.map(en => (en?.target && ownStep({ ...en.target, id: en.id }) ? { ...en, target: clearInc(en.target) } : en)) }
-    : S.active
+  const routines = (S.routines || []).map((r) =>
+    !Array.isArray(r?.ex)
+      ? r
+      : {
+          ...r,
+          ex: r.ex.map((e) => {
+            let out = clearInc(e)
+            if (out?.subCfg && typeof out.subCfg === 'object') {
+              out = { ...out, subCfg: Object.fromEntries(Object.entries(out.subCfg).map(([k, c]) => [k, clearInc(c)])) }
+            }
+            return out
+          }),
+        },
+  )
+  const active =
+    S.active && Array.isArray(S.active.entries)
+      ? {
+          ...S.active,
+          entries: S.active.entries.map((en) =>
+            en?.target && ownStep({ ...en.target, id: en.id }) ? { ...en, target: clearInc(en.target) } : en,
+          ),
+        }
+      : S.active
   return { routines, active }
 }

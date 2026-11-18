@@ -1,6 +1,16 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, clampDuration, splitDuration, joinDuration, fmtDuration, durationText, fmtRest } from './duration.ts'
+import {
+  REST_MAX,
+  REST_PAUSE_MIN,
+  REST_PAUSE_MAX,
+  clampDuration,
+  splitDuration,
+  joinDuration,
+  fmtDuration,
+  durationText,
+  fmtRest,
+} from './duration.ts'
 
 describe('durations for the rest wheels', () => {
   it('has the ranges the wheels offer: rest 0 to 15:00, a rest-pause burst 5 s to 5:00', () => {
@@ -24,8 +34,8 @@ describe('durations for the rest wheels', () => {
     expect(splitDuration(0)).toEqual({ m: 0, s: 0 })
     expect(splitDuration(900)).toEqual({ m: 15, s: 0 })
     expect(joinDuration(2, 15)).toBe(135)
-    expect(joinDuration(15, 30)).toBe(900)          // 15:30 on a 15:00 wheel
-    expect(joinDuration(0, 3, 5, 300)).toBe(5)      // under the burst minimum
+    expect(joinDuration(15, 30)).toBe(900) // 15:30 on a 15:00 wheel
+    expect(joinDuration(0, 3, 5, 300)).toBe(5) // under the burst minimum
     expect(joinDuration(6, 0, 5, 300)).toBe(300)
   })
 

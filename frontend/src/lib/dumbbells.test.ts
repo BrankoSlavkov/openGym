@@ -4,8 +4,19 @@
 // when an exercise says so; stamped on the session it was logged in; compared like with like.
 import { describe, expect, it } from 'vitest'
 import {
-  dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
-  meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
+  dbLoadOf,
+  dbLoadFor,
+  withDbLoad,
+  isBellEx,
+  isOneArm,
+  bellsIn,
+  entryDbLoad,
+  volumeFactor,
+  meaningFactor,
+  entryAs,
+  historyAs,
+  currentDbLoad,
+  withMeaning,
 } from './dumbbells.ts'
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.ts'
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
@@ -15,15 +26,21 @@ import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.ts'
 import { EXIDX } from './exercises.ts'
 
-const BENCH = '0289'     // dumbbell bench press: two bells
-const ROW = '0292'       // dumbbell one arm bent-over row: one bell
-const CURL = '0294'      // dumbbell biceps curl
-const KB = '0517'        // a kettlebell exercise
-const SQUAT = '0043'     // barbell
+const BENCH = '0289' // dumbbell bench press: two bells
+const ROW = '0292' // dumbbell one arm bent-over row: one bell
+const CURL = '0294' // dumbbell biceps curl
+const KB = '0517' // a kettlebell exercise
+const SQUAT = '0043' // barbell
 
 const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
 const entry = (id, sets, target = {}) => ({ id, sets, target: { sets: sets.length, reps: 8, mode: 'reps', ...target } })
-const workout = (d, entries, extra = {}) => ({ id: 'w' + d, d, start: new Date(d + 'T10:00:00').getTime(), entries, ...extra })
+const workout = (d, entries, extra = {}) => ({
+  id: 'w' + d,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  entries,
+  ...extra,
+})
 const state = (workouts = [], extra = {}) => ({ unit: 'kg', workouts, routines: [], exWeights: {}, ...extra })
 
 describe('the exercises this file assumes', () => {
@@ -93,10 +110,13 @@ describe('volume', () => {
   })
 
   it('doubles the drops of a per-bell drop-set too, and leaves warm-ups out', () => {
-    const w = workout('2026-10-01', [entry(BENCH, [
-      set(10, 10, { phase: 'warmup', warmup: true }),
-      set(20, 8, { type: 'dropset', drops: [{ w: 16, r: 5 }] }),
-    ], { dbLoad: 'each' })])
+    const w = workout('2026-10-01', [
+      entry(
+        BENCH,
+        [set(10, 10, { phase: 'warmup', warmup: true }), set(20, 8, { type: 'dropset', drops: [{ w: 16, r: 5 }] })],
+        { dbLoad: 'each' },
+      ),
+    ])
     expect(workoutVolume(w)).toBe((20 * 8 + 16 * 5) * 2)
   })
 
@@ -147,7 +167,7 @@ describe('like with like', () => {
     expect(historyAs(S, BENCH, 'as')).toBe(S)
   })
 
-  it('judges records in the session\'s meaning', () => {
+  it("judges records in the session's meaning", () => {
     // 40 kg total last week is 20 a hand. 22 each beats it; read raw, it would look 18 kg short.
     const S = state([workout('2026-10-01', [entry(BENCH, [set(40, 8)], { dbLoad: 'total' })])])
     expect(bestWeightFor(S, BENCH)).toBe(40)
@@ -157,13 +177,13 @@ describe('like with like', () => {
     expect(best1RM(S, BENCH, 'epley', 'each').w).toBe(20)
   })
 
-  it('draws one curve across a switch, in the exercise\'s current meaning', () => {
+  it("draws one curve across a switch, in the exercise's current meaning", () => {
     const S = state([
       workout('2026-10-01', [entry(BENCH, [set(40, 1)], { dbLoad: 'total' })]),
       workout('2026-10-08', [entry(BENCH, [set(22, 1)], { dbLoad: 'each' })]),
     ])
     expect(currentDbLoad(S, BENCH)).toBe('each')
-    expect(e1rmSeries(S, BENCH).map(p => p.y)).toEqual([20, 22])
+    expect(e1rmSeries(S, BENCH).map((p) => p.y)).toEqual([20, 22])
     expect(exerciseHistory(S, BENCH).best).toBe(22)
     expect(bestSetFor(S, BENCH, 'reps', 'each').set.w).toBe(22)
   })
@@ -173,7 +193,7 @@ describe('like with like', () => {
       workout('2026-10-01', [entry(BENCH, [set(40, 1)])]),
       workout('2026-10-08', [entry(BENCH, [set(22, 1)], { dbLoad: 'each' })]),
     ])
-    expect(e1rmSeries(S, BENCH).map(p => p.y)).toEqual([40, 22])
+    expect(e1rmSeries(S, BENCH).map((p) => p.y)).toEqual([40, 22])
   })
 })
 
@@ -182,27 +202,35 @@ describe('a session', () => {
     const plain = buildPlannedEntry(state(), { id: BENCH, sets: 2, reps: 8, weight: 20, mode: 'reps' }, null)
     expect(plain.target.dbLoad).toBeUndefined()
     const S = state([], { dbLoad: withDbLoad({}, BENCH, 'each', 1) })
-    expect(buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 20, mode: 'reps' }, null).target.dbLoad).toBe('each')
+    expect(buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 20, mode: 'reps' }, null).target.dbLoad).toBe(
+      'each',
+    )
     expect(withMeaning(S, { sets: 2 }, BENCH)).toEqual({ sets: 2, dbLoad: 'each' })
     expect(withMeaning(state(), { sets: 2 }, BENCH)).toEqual({ sets: 2 })
   })
 
-  it('starts from last time read in today\'s meaning after a switch', () => {
+  it("starts from last time read in today's meaning after a switch", () => {
     // Logged as 40 total; the slot now logs per bell. Linear progression adds a step to 20 each,
     // not to 40 a hand.
-    const S = state([workout('2026-10-01', [entry(BENCH, [set(40, 8), set(40, 8)], { dbLoad: 'total', reps: 8, sets: 2 })])])
-    const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', dbLoad: 'each', inc: 2 }, null)
-    expect(built.sets.map(s => s.w)).toEqual([22, 22])
+    const S = state([
+      workout('2026-10-01', [entry(BENCH, [set(40, 8), set(40, 8)], { dbLoad: 'total', reps: 8, sets: 2 })]),
+    ])
+    const built = buildPlannedEntry(
+      S,
+      { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', dbLoad: 'each', inc: 2 },
+      null,
+    )
+    expect(built.sets.map((s) => s.w)).toEqual([22, 22])
     expect(built.target.dbLoad).toBe('each')
   })
 
-  it('keeps today\'s numbers for an exercise that never chose', () => {
+  it("keeps today's numbers for an exercise that never chose", () => {
     const S = state([workout('2026-10-01', [entry(BENCH, [set(40, 8), set(40, 8)], { reps: 8, sets: 2 })])])
     const built = buildPlannedEntry(S, { id: BENCH, sets: 2, reps: 8, weight: 0, mode: 'reps', inc: 2 }, null)
-    expect(built.sets.map(s => s.w)).toEqual([42, 42])
+    expect(built.sets.map((s) => s.w)).toEqual([42, 42])
   })
 
-  it('freestyle follows the exercise\'s setting now, not the stamp of last time', () => {
+  it("freestyle follows the exercise's setting now, not the stamp of last time", () => {
     const S = state([workout('2026-10-01', [entry(BENCH, [set(20, 8)], { dbLoad: 'each' })])])
     expect(freestyleConfig(S, { id: BENCH }).dbLoad).toBeUndefined()
   })
@@ -226,7 +254,18 @@ describe('sync and sharing', () => {
   })
 
   it('travels with a shared plan', () => {
-    const S = state([], { routines: [{ id: 'r1', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 10, weight: 20, mode: 'reps', dbLoad: 'each' }, { id: CURL, sets: 3, reps: 10, weight: 10, mode: 'reps' }] }] })
+    const S = state([], {
+      routines: [
+        {
+          id: 'r1',
+          name: 'Push',
+          ex: [
+            { id: BENCH, sets: 3, reps: 10, weight: 20, mode: 'reps', dbLoad: 'each' },
+            { id: CURL, sets: 3, reps: 10, weight: 10, mode: 'reps' },
+          ],
+        },
+      ],
+    })
     const list = buildPlanBundle(S, 'Push').routines[0].ex
     expect(list[0].dbLoad).toBe('each')
     expect(list[1].dbLoad).toBeUndefined()

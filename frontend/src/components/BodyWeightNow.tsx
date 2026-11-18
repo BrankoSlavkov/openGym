@@ -3,7 +3,6 @@ type BodyweightPoint = { d: string; t: number }
 // Fork-only: the Home body-weight card's summary (latest weigh-in, change since the one before,
 // its date, and the N-day average), so Stats → Body shows the same numbers as Home.
 // Kept in its own file so Home.tsx and Stats.tsx stay close to upstream.
-import { t } from '../lib/i18n.ts'
 import { fmtNum, fmtDate } from '../lib/format.ts'
 import { lastBW } from '../lib/history.ts'
 import { recentAverage, rollingAverage } from '../lib/bodyweight.ts'
@@ -39,7 +38,7 @@ export default function BodyWeightNow({ S }: { S: BodyweightState }) {
       {avg && (
         <div className="small muted bw-avg row" style={{ marginTop: 2, gap: 6 }}>
           <span className="bw-avg-m" aria-hidden="true" />
-          {t('{0}-day average', avg.n)}{' '}
+          {`${avg.n}-day average`}{' '}
           <b style={{ color: 'var(--label)' }}>
             {fmtNum(avg.avg)} {S.unit}
           </b>

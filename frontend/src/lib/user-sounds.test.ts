@@ -4,18 +4,37 @@
 // into the WAV every platform plays, the slots, and what the timer is told to play.
 import { describe, expect, it, vi } from 'vitest'
 import { audibleRange, shapeSound, encodeWav, ingestSoundFile, RATE, MAX_SEC, PEAK } from './sound-ingest.ts'
-import { soundsOf, addSound, removeSound, slotChoice, setSlot, slotSound, toneFor, nameFromFile, isUserTone, SOUNDS_MAX } from './user-sounds.ts'
-import { buildRestAlert } from './rest-alert.ts'
+import {
+  soundsOf,
+  addSound,
+  removeSound,
+  slotChoice,
+  setSlot,
+  slotSound,
+  toneFor,
+  nameFromFile,
+  isUserTone,
+  SOUNDS_MAX,
+} from './user-sounds.ts'
 import { referencedHashes, uploadableFiles, normalizeMediaRef } from './media-refs.ts'
 import { sniffKind } from './media-sniff.ts'
 import { chime, _setOwnSoundSource, playUserTone } from './sound.ts'
 import { ensureSoundFiles } from './user-sounds-files.ts'
 
-const H = 'a'.repeat(64), H2 = 'b'.repeat(64)
+const H = 'a'.repeat(64),
+  H2 = 'b'.repeat(64)
 const ref = (hash = H) => ({ kind: 'audio', hash, mime: 'audio/wav', size: 4000, width: 1, height: 1, dur: 1.5, at: 1 })
 const tone = (sec, amp = 0.5) => Float32Array.from({ length: Math.round(sec * RATE) }, (_, i) => amp * Math.sin(i / 5))
-const silence = sec => new Float32Array(Math.round(sec * RATE))
-const cat = (...xs) => { const out = new Float32Array(xs.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of xs) { out.set(x, o); o += x.length } return out }
+const silence = (sec) => new Float32Array(Math.round(sec * RATE))
+const cat = (...xs) => {
+  const out = new Float32Array(xs.reduce((n, x) => n + x.length, 0))
+  let o = 0
+  for (const x of xs) {
+    out.set(x, o)
+    o += x.length
+  }
+  return out
+}
 
 describe('the sound ingest', () => {
   it('trims the silence at both ends, keeps a hair of it, and brings the peak up', () => {
@@ -53,13 +72,22 @@ describe('the sound ingest', () => {
     expect(normalizeMediaRef(out.media)).toEqual(out.media)
     expect(out.blob.size).toBe(out.media.size)
     await expect(ingestSoundFile({ size: 20 * 1024 * 1024 })).rejects.toMatchObject({ code: 'too-large' })
-    await expect(ingestSoundFile({ size: 10 }, { decode: async () => silence(1) })).rejects.toMatchObject({ code: 'silent' })
+    await expect(ingestSoundFile({ size: 10 }, { decode: async () => silence(1) })).rejects.toMatchObject({
+      code: 'silent',
+    })
   })
 })
 
-describe('the sounds of one\'s own', () => {
+describe("the sounds of one's own", () => {
   it('only usable sounds count, at most eight', () => {
-    const S = { sounds: [{ id: 'a', name: '  Gong  ', m: ref() }, { id: 'a', name: 'dup', m: ref() }, { id: 'b', name: 'x', m: { ...ref(), kind: 'image' } }, null] }
+    const S = {
+      sounds: [
+        { id: 'a', name: '  Gong  ', m: ref() },
+        { id: 'a', name: 'dup', m: ref() },
+        { id: 'b', name: 'x', m: { ...ref(), kind: 'image' } },
+        null,
+      ],
+    }
     expect(soundsOf(S)).toEqual([{ id: 'a', name: 'Gong', m: ref() }])
     const s = { sounds: [] }
     for (let i = 0; i < SOUNDS_MAX + 2; i++) addSound(s, { name: 'n' + i, m: ref() }, 'id' + i)
@@ -90,23 +118,22 @@ describe('the sounds of one\'s own', () => {
     expect(toneFor({ restSound: 'u:gone', sounds: [{ id: 'x', name: 'x', m: ref() }] }, 'rest')).toBe('chime')
   })
 
-  it('the native alarm is told the file, and a made-up tone is not passed on', () => {
-    const at = Date.now() + 60000
-    expect(buildRestAlert({ at, tone: 'u:' + H }).tone).toBe('u:' + H)
-    expect(buildRestAlert({ at, tone: 'u:../../x' }).tone).toBe('chime')
-  })
-
   it('their files are kept and synced like photos, but only to a server that keeps sounds', () => {
     const S = { sounds: [{ id: 'a', name: 'Gong', m: ref(H2) }] }
     expect([...referencedHashes(S)]).toEqual([H2])
-    expect(uploadableFiles(S).map(f => f.hash)).toEqual([H2])
+    expect(uploadableFiles(S).map((f) => f.hash)).toEqual([H2])
     expect(uploadableFiles(S, { sounds: false })).toEqual([])
   })
 
   it('a missing file is fetched once, one already here is left alone', async () => {
-    const S = { sounds: [{ id: 'a', name: 'A', m: ref(H) }, { id: 'b', name: 'B', m: ref(H2) }] }
+    const S = {
+      sounds: [
+        { id: 'a', name: 'A', m: ref(H) },
+        { id: 'b', name: 'B', m: ref(H2) },
+      ],
+    }
     const fetch = vi.fn(async () => true)
-    const got = await ensureSoundFiles(S, { store: { has: async h => h === H }, fetch })
+    const got = await ensureSoundFiles(S, { store: { has: async (h) => h === H }, fetch })
     expect(got).toEqual([H2])
     expect(fetch).toHaveBeenCalledWith(H2, { mime: 'audio/wav', size: 4000 })
   })
@@ -116,23 +143,38 @@ describe('playing one in the page', () => {
   it('decodes the file once and plays it; without the file it falls back to the chime', async () => {
     const started = []
     const ctx = {
-      state: 'running', currentTime: 0, destination: {}, resume: async () => {}, suspend: async () => {},
+      state: 'running',
+      currentTime: 0,
+      destination: {},
+      resume: async () => {},
+      suspend: async () => {},
       decodeAudioData: vi.fn(async () => ({ duration: 1 })),
-      createBufferSource: () => ({ connect () {}, start: t => started.push(t) }),
-      createOscillator: () => ({ connect () {}, start () {}, stop () {}, frequency: { value: 0, setValueAtTime () {}, linearRampToValueAtTime () {} }, setPeriodicWave () {} }),
-      createGain: () => ({ connect () {}, gain: { setValueAtTime () {}, exponentialRampToValueAtTime () {} } }),
+      createBufferSource: () => ({ connect(this: void) {}, start: (t) => started.push(t) }),
+      createOscillator: () => ({
+        connect(this: void) {},
+        start(this: void) {},
+        stop(this: void) {},
+        frequency: { value: 0, setValueAtTime(this: void) {}, linearRampToValueAtTime(this: void) {} },
+        setPeriodicWave(this: void) {},
+      }),
+      createGain: () => ({
+        connect(this: void) {},
+        gain: { setValueAtTime(this: void) {}, exponentialRampToValueAtTime(this: void) {} },
+      }),
       createPeriodicWave: () => ({}),
     }
-    window.AudioContext = function () { return ctx }
-    _setOwnSoundSource(async h => (h === H ? { blob: new Blob([new Uint8Array(10)]) } : null))
+    window.AudioContext = function () {
+      return ctx
+    }
+    _setOwnSoundSource(async (h) => (h === H ? { blob: new Blob([new Uint8Array(10)]) } : null))
     expect(await playUserTone(true, 'u:' + H)).toBe(true)
     expect(await playUserTone(true, 'u:' + H)).toBe(true)
     expect(ctx.decodeAudioData).toHaveBeenCalledTimes(1)
     expect(started).toHaveLength(2)
     expect(await playUserTone(true, 'u:' + H2)).toBe(false)
     expect(await playUserTone(false, 'u:' + H)).toBe(false)
-    chime(true, 'u:' + H2)   // no file: the chime instead, no throw
-    await new Promise(r => setTimeout(r, 0))
+    chime(true, 'u:' + H2) // no file: the chime instead, no throw
+    await new Promise((r) => setTimeout(r, 0))
   })
 })
 

@@ -1,10 +1,8 @@
 /* From a payload to a validated proposal, or a classified failure.
  *
- * This is the loop the server's job runner used to own inline. It lives here so the phone —
- * which has no server when it brings its own API key — runs literally the same code: the same
- * prompt, the same transport classification, the same parser, the same validator, and the
- * same single repair round. Two copies of this loop would be two places for "what the model
- * is allowed to say" to disagree, and the validator is the security boundary of the feature.
+ * This is the loop the server's job runner used to own inline: the prompt, the transport
+ * classification, the parser, the validator and the single repair round, in one place. The
+ * validator is the security boundary of the feature.
  *
  * Nothing here touches a file, a clock or an environment. The caller supplies the adapter, the
  * config it needs, and whatever the adapter's `invoke` wants passed through (`jobDir`, `env`,

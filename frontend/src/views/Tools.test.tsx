@@ -12,22 +12,42 @@ import { dots } from '../lib/calculators.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 
 let root, container
-afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null })
+afterEach(() => {
+  if (root) void act(() => root.unmount())
+  container?.remove()
+  root = container = null
+})
 
 function mount(patch = {}) {
   const S = clone(DEF)
   Object.assign(S, { unit: 'kg', sex: 'male' }, patch)
-  const wo = (d, id, w, r) => ({ id: d + id, d, start: new Date(d + 'T17:00:00').getTime(), entries: [{ id, target: { mode: 'reps', sets: 1, reps: r }, sets: [{ w, r, done: true }] }] })
-  S.workouts = [wo('2026-10-01', '0043', 140, 5), wo('2026-10-02', '0025', 100, 5), wo('2026-10-03', '0032', 180, 5), wo('2026-10-04', '0025', 100, 3)]
+  const wo = (d, id, w, r) => ({
+    id: d + id,
+    d,
+    start: new Date(d + 'T17:00:00').getTime(),
+    entries: [{ id, target: { mode: 'reps', sets: 1, reps: r }, sets: [{ w, r, done: true }] }],
+  })
+  S.workouts = [
+    wo('2026-10-01', '0043', 140, 5),
+    wo('2026-10-02', '0025', 100, 5),
+    wo('2026-10-03', '0032', 180, 5),
+    wo('2026-10-04', '0025', 100, 3),
+  ]
   S.bodyweight = [{ d: '2026-10-04', w: 90 }]
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Tools /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Tools />
+      </TestRouter>,
+    ),
+  )
 }
 
 describe('Tools page', () => {
@@ -46,7 +66,9 @@ describe('Tools page', () => {
   it('asks for a height before the body numbers, and uses one when stored', () => {
     mount()
     expect(container.querySelector('[aria-labelledby="tools-body"]').textContent).toContain('Add your height once')
-    act(() => root.unmount()); container.remove(); root = null
+    void act(() => root.unmount())
+    container.remove()
+    root = null
     mount({ heightCm: 180 })
     const body = container.querySelector('[aria-labelledby="tools-body"]')
     expect(body.querySelector('.tile').textContent).toContain('27.8')

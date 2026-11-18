@@ -29,8 +29,15 @@ import { uid } from './format.ts'
 import { addWeighIn, readingsOf, hashId } from './weigh-ins.ts'
 import { activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities } from './activities.ts'
 import {
-  MEASUREMENT_FIELDS, builtinCsvColumn, parseCustomCsvColumn, fromCsvUnit, sameMeasurementKind,
-  emptyMeasurement, measurementEntryHasValues, normalizeMeasurementEntry, normalizeMeasurementsState,
+  MEASUREMENT_FIELDS,
+  builtinCsvColumn,
+  parseCustomCsvColumn,
+  fromCsvUnit,
+  sameMeasurementKind,
+  emptyMeasurement,
+  measurementEntryHasValues,
+  normalizeMeasurementEntry,
+  normalizeMeasurementsState,
 } from './measurements.ts'
 import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.ts'
 import { HEVY_TITLE_MAP } from './hevy-id-map.ts'
@@ -39,7 +46,7 @@ import { NOTE_MAX } from './history.ts'
 import { pickFor, inRange } from './import-choices.ts'
 import { SET_TAGS } from './set-tags.ts'
 import { SET_NOTE_MAX } from './set-notes.ts'
-const SET_TAG_IDS = new Set(SET_TAGS.map(x => x.id))
+const SET_TAG_IDS = new Set(SET_TAGS.map((x) => x.id))
 
 /* ----------------------------------------------------------------- CSV ---- */
 
@@ -50,25 +57,34 @@ const SET_TAG_IDS = new Set(SET_TAGS.map(x => x.id))
  */
 export function parseCSV(text) {
   const rows = []
-  let row = [], field = '', quoted = false
+  let row = [],
+    field = '',
+    quoted = false
   const s = String(text).replace(/^﻿/, '')
   const sep = delimiterOf(s)
   for (let i = 0; i < s.length; i++) {
     const c = s[i]
     if (quoted) {
-      if (c === '"') { if (s[i + 1] === '"') { field += '"'; i++ } else quoted = false }
-      else field += c
+      if (c === '"') {
+        if (s[i + 1] === '"') {
+          field += '"'
+          i++
+        } else quoted = false
+      } else field += c
     } else if (c === '"') quoted = true
-    else if (c === sep) { row.push(field); field = '' }
-    else if (c === '\n' || c === '\r') {
+    else if (c === sep) {
+      row.push(field)
+      field = ''
+    } else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++
-      row.push(field); field = ''
-      if (row.some(x => x !== '')) rows.push(row)
+      row.push(field)
+      field = ''
+      if (row.some((x) => x !== '')) rows.push(row)
       row = []
     } else field += c
   }
   row.push(field)
-  if (row.some(x => x !== '')) rows.push(row)
+  if (row.some((x) => x !== '')) rows.push(row)
   return rows
 }
 
@@ -77,13 +93,18 @@ export function parseCSV(text) {
 function delimiterOf(s) {
   const nl = s.search(/[\r\n]/)
   const head = (nl < 0 ? s : s.slice(0, nl)).replace(/"[^"]*"/g, '')
-  const count = ch => head.split(ch).length - 1
+  const count = (ch) => head.split(ch).length - 1
   return count(';') > count(',') ? ';' : ','
 }
 
 // '#' reads as "no": Strong's "Workout #" is the session number, and stripped to "workout" it
 // took the place of the workout's name.
-const norm = h => h.toLowerCase().replace(/#/g, ' no ').replace(/[^a-z0-9]+/g, ' ').trim()
+const norm = (h) =>
+  h
+    .toLowerCase()
+    .replace(/#/g, ' no ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
 
 // header text -> the field we care about. Specific names first; first match wins.
 const COLUMNS = [
@@ -146,7 +167,10 @@ function mapHeader(header) {
   header.forEach((h, i) => {
     const n = norm(h)
     for (const [field, names] of COLUMNS) {
-      if (map[field] === undefined && names.includes(n)) { map[field] = i; return }
+      if (map[field] === undefined && names.includes(n)) {
+        map[field] = i
+        return
+      }
     }
   })
   return map
@@ -172,15 +196,29 @@ export function detectSource(header) {
 // "barbell snatch". Strip the parentheses, expand the shorthand, then compare as a
 // sorted bag of words so word order stops mattering.
 const SYN = [
-  [/\bbb\b/g, 'barbell'], [/\bdb\b/g, 'dumbbell'], [/\bkb\b/g, 'kettlebell'],
-  [/\bohp\b/g, 'overhead press'], [/\bbw\b/g, 'body weight'], [/\bbodyweight\b/g, 'body weight'],
+  [/\bbb\b/g, 'barbell'],
+  [/\bdb\b/g, 'dumbbell'],
+  [/\bkb\b/g, 'kettlebell'],
+  [/\bohp\b/g, 'overhead press'],
+  [/\bbw\b/g, 'body weight'],
+  [/\bbodyweight\b/g, 'body weight'],
   // 'smith machine' first: the generic machine->lever rule would otherwise eat the word
   // and leave 'smith lever', which matches no entry in the dataset.
-  [/\bsmith machine\b/g, 'smith'], [/\bmachine\b/g, 'lever'], [/\bez bar\b/g, 'ez barbell'],
-  [/\bpull ups?\b/g, 'pull up'], [/\bchin ups?\b/g, 'chin up'], [/\bpush ups?\b/g, 'push up'],
-  [/\bsit ups?\b/g, 'sit up'], [/\bdips?\b/g, 'dip'], [/\braises?\b/g, 'raise'],
-  [/\bcurls?\b/g, 'curl'], [/\bpresses\b/g, 'press'], [/\bextensions?\b/g, 'extension'],
-  [/\bcables?\b/g, 'cable'], [/\bseated\b/g, 'seated'], [/\bassisted\b/g, 'assisted'],
+  [/\bsmith machine\b/g, 'smith'],
+  [/\bmachine\b/g, 'lever'],
+  [/\bez bar\b/g, 'ez barbell'],
+  [/\bpull ups?\b/g, 'pull up'],
+  [/\bchin ups?\b/g, 'chin up'],
+  [/\bpush ups?\b/g, 'push up'],
+  [/\bsit ups?\b/g, 'sit up'],
+  [/\bdips?\b/g, 'dip'],
+  [/\braises?\b/g, 'raise'],
+  [/\bcurls?\b/g, 'curl'],
+  [/\bpresses\b/g, 'press'],
+  [/\bextensions?\b/g, 'extension'],
+  [/\bcables?\b/g, 'cable'],
+  [/\bseated\b/g, 'seated'],
+  [/\bassisted\b/g, 'assisted'],
 ]
 // Words that say nothing about which exercise this is, so they shouldn't stop a match.
 const FILLER = new Set(['the', 'a', 'with', 'and', 'v', 'variation', 'version', 'pulley', 'weighted'])
@@ -188,22 +226,31 @@ const FILLER = new Set(['the', 'a', 'with', 'and', 'v', 'variation', 'version', 
 function wordsOf(name) {
   // Parentheses are unwrapped rather than dropped: "Bench Press (Barbell)" carries its
   // equipment in there, and the dataset writes that as "barbell bench press".
-  let k = String(name || '').toLowerCase()
+  let k = String(name || '')
+    .toLowerCase()
     .replace(/[()[\]]/g, ' ')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
-  SYN.forEach(([re, to]) => { k = k.replace(re, to) })
-  return k.split(' ').filter(w => w && !FILLER.has(w))
+  SYN.forEach(([re, to]) => {
+    k = k.replace(re, to)
+  })
+  return k.split(' ').filter((w) => w && !FILLER.has(w))
 }
-const keyOf = name => wordsOf(name).sort().join(' ')
+const keyOf = (name) =>
+  wordsOf(name)
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .join(' ')
 
 let INDEX = null
 function buildIndex() {
   if (INDEX) return INDEX
   INDEX = { exact: new Map(), all: [] }
-  EXDB.forEach(e => {
+  EXDB.forEach((e) => {
     const w = wordsOf(e.n)
-    const k = w.slice().sort().join(' ')
+    const k = w
+      .slice()
+      .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+      .join(' ')
     if (!INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
     INDEX.all.push({ id: e.id, set: new Set(w), n: w.length, k })
   })
@@ -220,51 +267,111 @@ function buildIndex() {
 // canonical barbell version, which is what these apps assume when they show it to you.
 // Extending this table is the intended way to improve import accuracy.
 const ALIAS_EX = {
-  'bench press': '0025', 'barbell bench press': '0025', 'flat bench press': '0025', 'flat barbell bench press': '0025',
-  'incline bench press': '0047', 'decline bench press': '0033',
-  'close grip bench press': '0030', 'close-grip bench press': '0030',
-  squat: '0043', 'back squat': '0043', 'barbell squat': '0043', 'front squat': '0042',
-  deadlift: '0032', 'romanian deadlift': '0085', rdl: '0085', 'sumo deadlift': '0117',
-  'lat pulldown': '2330', 'lat pull down': '2330', pulldown: '2330',
+  'bench press': '0025',
+  'barbell bench press': '0025',
+  'flat bench press': '0025',
+  'flat barbell bench press': '0025',
+  'incline bench press': '0047',
+  'decline bench press': '0033',
+  'close grip bench press': '0030',
+  'close-grip bench press': '0030',
+  squat: '0043',
+  'back squat': '0043',
+  'barbell squat': '0043',
+  'front squat': '0042',
+  deadlift: '0032',
+  'romanian deadlift': '0085',
+  rdl: '0085',
+  'sumo deadlift': '0117',
+  'lat pulldown': '2330',
+  'lat pull down': '2330',
+  pulldown: '2330',
   // Strong names the equipment in brackets; the bag with "cable" in it missed the alias above and
   // fell to five near ties, so the most common pulldown arrived as a new exercise of your own.
-  'lat pulldown (cable)': '2330', 'lat pulldown (machine)': '0579',
-  shrug: '0095', shrugs: '0095',
-  'overhead press': '0091', 'military press': '0091', 'shoulder press': '0091', ohp: '0091',
-  'barbell row': '0027', 'bent over row': '0027', 'bent-over row': '0027',
-  'dumbbell row': '0292', 'one arm dumbbell row': '0292',
-  'leg curl': '0586', 'lying leg curl': '0586', 'seated leg curl': '0599',
-  'leg press': '0739', 'leg extension': '0585',
-  'calf raise': '1372', 'standing calf raise': '1372', 'seated calf raise': '0088',
-  'lateral raise': '0334', 'side raise': '0334', 'reverse fly': '0348', 'rear delt fly': '0348',
-  'bicep curl': '0294', 'biceps curl': '0294', 'dumbbell curl': '0294',
-  'preacher curl': '0070', 'barbell curl': '0031',
-  'tricep pushdown': '0241', 'triceps pushdown': '0241', pushdown: '0241',
-  skullcrusher: '0060', 'skull crusher': '0060', 'lying triceps extension': '0061',
-  lunge: '0054', lunges: '0054', 'cable crossover': '1269', 'cable cross over': '1269',
-  'goblet squat': '1760', 'dumbbell goblet squat': '1760', 'kettlebell goblet squat': '0534',
+  'lat pulldown (cable)': '2330',
+  'lat pulldown (machine)': '0579',
+  shrug: '0095',
+  shrugs: '0095',
+  'overhead press': '0091',
+  'military press': '0091',
+  'shoulder press': '0091',
+  ohp: '0091',
+  'barbell row': '0027',
+  'bent over row': '0027',
+  'bent-over row': '0027',
+  'dumbbell row': '0292',
+  'one arm dumbbell row': '0292',
+  'leg curl': '0586',
+  'lying leg curl': '0586',
+  'seated leg curl': '0599',
+  'leg press': '0739',
+  'leg extension': '0585',
+  'calf raise': '1372',
+  'standing calf raise': '1372',
+  'seated calf raise': '0088',
+  'lateral raise': '0334',
+  'side raise': '0334',
+  'reverse fly': '0348',
+  'rear delt fly': '0348',
+  'bicep curl': '0294',
+  'biceps curl': '0294',
+  'dumbbell curl': '0294',
+  'preacher curl': '0070',
+  'barbell curl': '0031',
+  'tricep pushdown': '0241',
+  'triceps pushdown': '0241',
+  pushdown: '0241',
+  skullcrusher: '0060',
+  'skull crusher': '0060',
+  'lying triceps extension': '0061',
+  lunge: '0054',
+  lunges: '0054',
+  'cable crossover': '1269',
+  'cable cross over': '1269',
+  'goblet squat': '1760',
+  'dumbbell goblet squat': '1760',
+  'kettlebell goblet squat': '0534',
   // Reported in issue #74: these come out of Hevy under names no word-overlap can reach, so
   // they landed as custom exercises. The catalogue's cardio vocabulary is thin (29 of 1,324
   // entries), so each of these is the *only* candidate rather than the best of several.
-  treadmill: '3666', 'treadmill walk': '3666', 'treadmill run': '3666',
-  cycling: '2331', 'cross trainer': '2331', elliptical: '2141',
-  'stationary bike': '2138', 'exercise bike': '2138', 'stepmill': '2311',
+  treadmill: '3666',
+  'treadmill walk': '3666',
+  'treadmill run': '3666',
+  cycling: '2331',
+  'cross trainer': '2331',
+  elliptical: '2141',
+  'stationary bike': '2138',
+  'exercise bike': '2138',
+  stepmill: '2311',
   // The catalogue has only band Pallof presses, so a cable one resolves to the band entry:
   // same movement, wrong equipment label, which beats leaving it uncategorised.
-  'pallof press': '0979', 'cable pallof press': '0979', 'vertical pallof press': '1015',
-  'cable core pallof press': '0979', 'core pallof press': '0979',
+  'pallof press': '0979',
+  'cable pallof press': '0979',
+  'vertical pallof press': '1015',
+  'cable core pallof press': '0979',
+  'core pallof press': '0979',
   // Hevy's own vocabulary, from a real export. Hevy writes the equipment in parentheses
   // and uses "bicep"/"chest fly"/"reverse fly" where the dataset says "biceps"/"fly"/
   // "reverse fly", so these are near-misses the word-bag cannot close on its own.
-  'bicep curl (dumbbell)': '0294', 'bicep curl (cable)': '0868', 'bicep curl (barbell)': '0031',
-  'chest fly (dumbbell)': '0308', 'chest fly (machine)': '0596', 'butterfly (pec deck)': '0596',
-  'incline chest fly (dumbbell)': '0319', 'cable fly crossovers': '1269',
-  'rear delt reverse fly (dumbbell)': '0383', 'rear delt reverse fly (machine)': '0602',
+  'bicep curl (dumbbell)': '0294',
+  'bicep curl (cable)': '0868',
+  'bicep curl (barbell)': '0031',
+  'chest fly (dumbbell)': '0308',
+  'chest fly (machine)': '0596',
+  'butterfly (pec deck)': '0596',
+  'incline chest fly (dumbbell)': '0319',
+  'cable fly crossovers': '1269',
+  'rear delt reverse fly (dumbbell)': '0383',
+  'rear delt reverse fly (machine)': '0602',
   'chest supported reverse fly (dumbbell)': '0383',
-  'bench press (smith machine)': '0748', 'overhead press (smith machine)': '0766',
-  'hack squat (machine)': '0743', 'iso-lateral row (machine)': '0571',
-  'seated cable row - bar grip': '0218', 'reverse grip lat pulldown (cable)': '0673',
-  'single arm lateral raise (cable)': '0192', 'plate front raise': '0310',
+  'bench press (smith machine)': '0748',
+  'overhead press (smith machine)': '0766',
+  'hack squat (machine)': '0743',
+  'iso-lateral row (machine)': '0571',
+  'seated cable row - bar grip': '0218',
+  'reverse grip lat pulldown (cable)': '0673',
+  'single arm lateral raise (cable)': '0192',
+  'plate front raise': '0310',
   'back extension (weighted hyperextension)': '0573',
   'behind the back bicep wrist curl (barbell)': '0104',
   // A face pull is a rope rear-delt row; the dataset has no entry under that name.
@@ -272,78 +379,180 @@ const ALIAS_EX = {
   // More Hevy titles from a real export (906 workouts). The first group arrived as custom
   // exercises; the second the word-bag did resolve, but to a neighbour: an alternating floor
   // press, a side-plank clamshell, a single-leg deadlift on a bench.
-  'lu raises': '10858', 'dumbbell squeeze press': '3681', 'triceps kickback (dumbbell)': '0333',
-  'single arm lat pulldown': '1204', 'lateral band walks': '6607', 'frog pumps (dumbbell)': '3182',
+  'lu raises': '10858',
+  'dumbbell squeeze press': '3681',
+  'triceps kickback (dumbbell)': '0333',
+  'single arm lat pulldown': '1204',
+  'lateral band walks': '6607',
+  'frog pumps (dumbbell)': '3182',
   'rear delt reverse fly (cable)': '0225',
-  'single arm cross cable extension': '8614', 'bayesian curl': '2656',
-  'floor press (dumbbell)': '3668', 'clamshell': '2461',
+  'single arm cross cable extension': '8614',
+  'bayesian curl': '2656',
+  'floor press (dumbbell)': '3668',
+  clamshell: '2461',
   'single leg romanian deadlift (dumbbell)': '1757',
   // Cardio again: the only candidates in a 29-entry cardio vocabulary.
-  'jumping jack': '3220', 'jumping jacks': '3220', 'battle ropes': '0128',
-  'stair machine (steps)': '2311', 'stair machine': '2311',
+  'jumping jack': '3220',
+  'jumping jacks': '3220',
+  'battle ropes': '0128',
+  'stair machine (steps)': '2311',
+  'stair machine': '2311',
   // The apps added in 1.4.4 (lib/import-apps.js). Each group was checked name by name against
   // the catalogue: a word-bag miss, or a word-bag hit on a neighbour, put right by hand.
   // Liftosaur (github.com/astashov/liftosaur, src/models/exercise.ts): its built-in names, with
   // the default equipment written in front the way import-apps.ts matches them.
-  'bench dip': '0129', crunch: '0274', 'cable crunch': '0175', plank: '0463', 'oblique crunch': '0635',
-  'lever calf press on leg press': '1391', 'lever calf press on seated leg press': '2335',
-  'dumbbell chest press': '0289', 'dumbbell incline chest press': '0314', 'flat knee raise': '8194',
-  'lever hip abductor': '0597', 'lever hip adductor': '0598', 'pistol squat': '1759',
-  'barbell press under': '4966', 'dumbbell reverse curl': '0429', 'dumbbell reverse grip concentration curl': '0403',
-  'single leg hip thrust': '2071', 'barbell snatch pull': '0776', 'barbell stiff leg deadlift': '1543',
-  'wide pull up': '1429', 'knee push up': '1182', 'hollow body hold': '1246', 'band shoulder pass through': '8365',
-  'barbell power clean': '0648', 'ez barbell skullcrusher': '5873', 'dumbbell shoulder press': '0405',
-  'dumbbell triceps extension': '0430', 'dumbbell tricep extension': '0430', 'barbell behind the neck press': '0788',
+  'bench dip': '0129',
+  crunch: '0274',
+  'cable crunch': '0175',
+  plank: '0463',
+  'oblique crunch': '0635',
+  'lever calf press on leg press': '1391',
+  'lever calf press on seated leg press': '2335',
+  'dumbbell chest press': '0289',
+  'dumbbell incline chest press': '0314',
+  'flat knee raise': '8194',
+  'lever hip abductor': '0597',
+  'lever hip adductor': '0598',
+  'pistol squat': '1759',
+  'barbell press under': '4966',
+  'dumbbell reverse curl': '0429',
+  'dumbbell reverse grip concentration curl': '0403',
+  'single leg hip thrust': '2071',
+  'barbell snatch pull': '0776',
+  'barbell stiff leg deadlift': '1543',
+  'wide pull up': '1429',
+  'knee push up': '1182',
+  'hollow body hold': '1246',
+  'band shoulder pass through': '8365',
+  'barbell power clean': '0648',
+  'ez barbell skullcrusher': '5873',
+  'dumbbell shoulder press': '0405',
+  'dumbbell triceps extension': '0430',
+  'dumbbell tricep extension': '0430',
+  'barbell behind the neck press': '0788',
   'elliptical machine': '2141',
   // Fitbod (its names as the Fitbod-to-Hevy converter github.com/sinan92/fitbod-to-hevy-converter maps them).
-  'single arm dumbbell tricep extension': '4343', 'vertical leg raise': '0826', 'air squats': '3948', 'bodyweight squat': '3948',
-  'barbell shoulder press': '0091', 'seated barbell shoulder press': '0091', 'smith machine overhead shoulder press': '0766',
-  'mid cable crossover fly': '1269', 'cable crossover fly': '1269', 'cable row': '0180', 'machine row': '1350',
-  'hammerstrength iso row': '0571', 'machine fly': '0596', 'machine rear delt fly': '0602', 'machine leg press': '0739',
-  'machine hip abductor': '0597', 'machine tigh abductor': '0597', 'machine hip adductor': '0598',
-  'machine bench press': '0577', 'triceps pressdown': '0241', 'straight-arm pulldown': '0238',
-  'dumbbell shoulder raise': '0334', 'side lateral raise': '0334', 'dumbbell bent over reverse fly': '0383',
-  'lying hamstrings curl': '0586', dip: '0814', crunches: '0274', 'hammer curl': '0313', 'hammer curls': '0313',
+  'single arm dumbbell tricep extension': '4343',
+  'vertical leg raise': '0826',
+  'air squats': '3948',
+  'bodyweight squat': '3948',
+  'barbell shoulder press': '0091',
+  'seated barbell shoulder press': '0091',
+  'smith machine overhead shoulder press': '0766',
+  'mid cable crossover fly': '1269',
+  'cable crossover fly': '1269',
+  'cable row': '0180',
+  'machine row': '1350',
+  'hammerstrength iso row': '0571',
+  'machine fly': '0596',
+  'machine rear delt fly': '0602',
+  'machine leg press': '0739',
+  'machine hip abductor': '0597',
+  'machine tigh abductor': '0597',
+  'machine hip adductor': '0598',
+  'machine bench press': '0577',
+  'triceps pressdown': '0241',
+  'straight-arm pulldown': '0238',
+  'dumbbell shoulder raise': '0334',
+  'side lateral raise': '0334',
+  'dumbbell bent over reverse fly': '0383',
+  'lying hamstrings curl': '0586',
+  dip: '0814',
+  crunches: '0274',
+  'hammer curl': '0313',
+  'hammer curls': '0313',
   // JEFIT (its names as the JEFIT-to-Hevy converter github.com/sondrealf/JeFit2Hevy maps them).
-  'back hyperextension': '0573', 'hyperextensions - back extensions': '0573',
-  'barbell ab rollout on knees': '0857', 'barbell ab rollout (kneeling)': '0857', 'barbell deep squat': '0043',
-  'barbell tricep extension (supine)': '0060', 'cable mid chest crossover': '1269', 'cable mid chest crossovers': '1269',
-  'cable high cross over': '1269', 'cable rope face pull': '0203',
-  'cable rope tricep pushdown': '0200', 'cable rope triceps pushdown': '0200', 'cable tricep pushdown (rope)': '0200',
-  'cable triceps pushdown': '0241', 'cable tricep pushdown (v-bar)': '0241', 'triceps pushdown v bar': '0241',
-  'cable up right row': '0246', 'calf press on leg press machine': '1391',
-  'dumbbell alternating bicep curl': '0294', 'dumbbell one-arm bicep curl': '0294',
-  'dumbbell alternating hammer curl': '0313', 'dumbbell alternate hammer curl': '0313', 'dumbbell one-arm hammer curl': '0313',
-  'dumbbell alternating incline curl': '0318', 'dumbbell incline bench curl': '0318', 'dumbbell bent-over reverse fly': '0383',
-  'dumbbell calf raise': '0417', 'dumbbell decline press': '0301', 'dumbbell incline bench row': '0327',
-  'dumbbell palm in bent-over row': '0293', 'dumbbell seated side lateral raise': '0396', 'dumbbell side lateral raise': '0334',
-  'dumbbell shoulder shrug': '0406', 'dumbbell step ups': '0431', 'elliptical training': '2141',
-  'leverage machine iso row': '0571', 'machine iso lateral high row': '0581',
-  'machine assisted pull up': '0017', 'machine assisted pull-up': '0017', 'machine assisted dip': '0009',
-  'machine hip abduction': '0597', 'thigh abductor': '0597', 'machine hip adduction': '0598', 'thigh adductor': '0598',
-  'machine leg curl': '0586', 'machine leg curl (prone)': '0586', 'prone leg curl': '0586', 'prone leg curls': '0586',
-  'leg press machine': '0739', 'machine reverse flye': '0602', 'machine reverse flyes': '0602',
-  'machine tricep extension': '0607', 'reverse grip lat pull down': '0673', 'weighted crunches': '0832',
-  'cable standing curl': '0868', 'cable straight arm push down': '0238', 'leverage chest press': '0577',
-  'machine deltoid raise': '0584', 'machine lat pull down': '0579',
+  'back hyperextension': '0573',
+  'hyperextensions - back extensions': '0573',
+  'barbell ab rollout on knees': '0857',
+  'barbell ab rollout (kneeling)': '0857',
+  'barbell deep squat': '0043',
+  'barbell tricep extension (supine)': '0060',
+  'cable mid chest crossover': '1269',
+  'cable mid chest crossovers': '1269',
+  'cable high cross over': '1269',
+  'cable rope face pull': '0203',
+  'cable rope tricep pushdown': '0200',
+  'cable rope triceps pushdown': '0200',
+  'cable tricep pushdown (rope)': '0200',
+  'cable triceps pushdown': '0241',
+  'cable tricep pushdown (v-bar)': '0241',
+  'triceps pushdown v bar': '0241',
+  'cable up right row': '0246',
+  'calf press on leg press machine': '1391',
+  'dumbbell alternating bicep curl': '0294',
+  'dumbbell one-arm bicep curl': '0294',
+  'dumbbell alternating hammer curl': '0313',
+  'dumbbell alternate hammer curl': '0313',
+  'dumbbell one-arm hammer curl': '0313',
+  'dumbbell alternating incline curl': '0318',
+  'dumbbell incline bench curl': '0318',
+  'dumbbell bent-over reverse fly': '0383',
+  'dumbbell calf raise': '0417',
+  'dumbbell decline press': '0301',
+  'dumbbell incline bench row': '0327',
+  'dumbbell palm in bent-over row': '0293',
+  'dumbbell seated side lateral raise': '0396',
+  'dumbbell side lateral raise': '0334',
+  'dumbbell shoulder shrug': '0406',
+  'dumbbell step ups': '0431',
+  'elliptical training': '2141',
+  'leverage machine iso row': '0571',
+  'machine iso lateral high row': '0581',
+  'machine assisted pull up': '0017',
+  'machine assisted pull-up': '0017',
+  'machine assisted dip': '0009',
+  'machine hip abduction': '0597',
+  'thigh abductor': '0597',
+  'machine hip adduction': '0598',
+  'thigh adductor': '0598',
+  'machine leg curl': '0586',
+  'machine leg curl (prone)': '0586',
+  'prone leg curl': '0586',
+  'prone leg curls': '0586',
+  'leg press machine': '0739',
+  'machine reverse flye': '0602',
+  'machine reverse flyes': '0602',
+  'machine tricep extension': '0607',
+  'reverse grip lat pull down': '0673',
+  'weighted crunches': '0832',
+  'cable standing curl': '0868',
+  'cable straight arm push down': '0238',
+  'leverage chest press': '0577',
+  'machine deltoid raise': '0584',
+  'machine lat pull down': '0579',
 }
 
 // Names that must stay the user's own exercise: the word-bag finds a neighbour for them (a wide
 // grip turned into a reverse grip, a plain reverse lunge into one from a deficit), and no
 // catalogue entry is the same lift. Checked the same way as the aliases above.
-const NO_MATCH = new Set([
-  'barbell bench press wide grip', 'barbell incline bench press wide grip', 'dumbbell reverse lunge',
-  'assisted squat', 'dumbbell snatch', 'barbell chest supported row', 'barbell deadlift high pull',
-  'dumbbell lying bicep curl', 'barbell safety squat bar squat',
-].map(n => keyOf(n)))
+const NO_MATCH = new Set(
+  [
+    'barbell bench press wide grip',
+    'barbell incline bench press wide grip',
+    'dumbbell reverse lunge',
+    'assisted squat',
+    'dumbbell snatch',
+    'barbell chest supported row',
+    'barbell deadlift high pull',
+    'dumbbell lying bicep curl',
+    'barbell safety squat bar squat',
+  ].map((n) => keyOf(n)),
+)
 /** True when a name is one of those: matching it must not fall back to a looser name either. */
-export const isNoMatch = name => NO_MATCH.has(keyOf(name))
+export const isNoMatch = (name) => NO_MATCH.has(keyOf(name))
 
 let ALIAS_IDX = null
 const aliasIndex = () => {
   if (!ALIAS_IDX) {
     ALIAS_IDX = new Map()
-    for (const k in ALIAS_EX) ALIAS_IDX.set(wordsOf(k).sort().join(' '), ALIAS_EX[k])
+    for (const k in ALIAS_EX)
+      ALIAS_IDX.set(
+        wordsOf(k)
+          .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+          .join(' '),
+        ALIAS_EX[k],
+      )
   }
   return ALIAS_IDX
 }
@@ -363,22 +572,34 @@ export function matchExercise(name) {
   if (!w.length) return null
   // Compared as a sorted bag of words, so "Squat (Barbell)" finds the 'barbell squat'
   // alias — the exporters disagree about whether the equipment leads or trails.
-  const sorted = w.slice().sort().join(' ')
+  const sorted = w
+    .slice()
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .join(' ')
   const aliased = aliasIndex().get(sorted)
   if (aliased && EXIDX[aliased]) return aliased
   if (NO_MATCH.has(sorted)) return null
   const exact = idx.exact.get(sorted)
   if (exact) return exact
   const q = new Set(w)
-  let best = null, bestExtra = Infinity, ties = 0
+  let best = null,
+    bestExtra = Infinity,
+    ties = 0
   for (const c of idx.all) {
     let ok = true
-    for (const word of q) if (!c.set.has(word)) { ok = false; break }
+    for (const word of q)
+      if (!c.set.has(word)) {
+        ok = false
+        break
+      }
     if (!ok) continue
     const extra = c.n - q.size
     if (extra > 2) continue
-    if (extra < bestExtra) { best = c.id; bestExtra = extra; ties = 1 }
-    else if (extra === bestExtra) ties++
+    if (extra < bestExtra) {
+      best = c.id
+      bestExtra = extra
+      ties = 1
+    } else if (extra === bestExtra) ties++
   }
   return ties === 1 ? best : null
 }
@@ -398,30 +619,37 @@ export function exerciseCandidates(name, limit = 5) {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return { id: null, candidates: [] }
-  const sorted = w.slice().sort().join(' ')
+  const sorted = w
+    .slice()
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .join(' ')
   const aliased = aliasIndex().get(sorted)
   if (aliased && EXIDX[aliased]) return { id: canonicalExId(aliased), candidates: [], kind: 'alias' }
-  const uniq = ids => [...new Set(ids.map(canonicalExId))]
-  const exact = uniq(idx.all.filter(c => c.k === sorted).map(c => c.id))
+  const uniq = (ids) => [...new Set(ids.map(canonicalExId))]
+  const exact = uniq(idx.all.filter((c) => c.k === sorted).map((c) => c.id))
   if (exact.length === 1) return { id: exact[0], candidates: [], kind: 'exact' }
   if (exact.length > 1) return { id: null, candidates: exact.slice(0, limit), kind: 'exact' }
   const q = new Set(w)
   const near = []
   for (const c of idx.all) {
     let ok = true
-    for (const word of q) if (!c.set.has(word)) { ok = false; break }
+    for (const word of q)
+      if (!c.set.has(word)) {
+        ok = false
+        break
+      }
     if (ok && c.n - q.size <= 2) near.push(c)
   }
   near.sort((a, b) => a.n - b.n)
-  const closest = uniq(near.filter(c => c.n === near[0]?.n).map(c => c.id))
+  const closest = uniq(near.filter((c) => c.n === near[0]?.n).map((c) => c.id))
   if (closest.length === 1) return { id: closest[0], candidates: [], kind: 'near' }
-  if (near.length) return { id: null, candidates: uniq(near.map(c => c.id)).slice(0, limit), kind: 'near' }
+  if (near.length) return { id: null, candidates: uniq(near.map((c) => c.id)).slice(0, limit), kind: 'near' }
   const shared = idx.all
-    .map(c => ({ id: c.id, hits: w.filter(word => c.set.has(word)).length, n: c.n }))
-    .filter(c => c.hits > 0)
+    .map((c) => ({ id: c.id, hits: w.filter((word) => c.set.has(word)).length, n: c.n }))
+    .filter((c) => c.hits > 0)
     .sort((a, b) => b.hits - a.hits || a.n - b.n)
   // `kind: 'none'`: these only share a word with the name, and are offered as such.
-  return { id: null, candidates: uniq(shared.map(c => c.id)).slice(0, limit), kind: 'none' }
+  return { id: null, candidates: uniq(shared.map((c) => c.id)).slice(0, limit), kind: 'none' }
 }
 
 /**
@@ -430,7 +658,12 @@ export function exerciseCandidates(name, limit = 5) {
  * keyed by title because Hevy's CSV has no template id column.
  */
 export function matchHevyTitle(name) {
-  const id = HEVY_TITLE_MAP[String(name || '').trim().toLowerCase()]
+  const id =
+    HEVY_TITLE_MAP[
+      String(name || '')
+        .trim()
+        .toLowerCase()
+    ]
   return id && EXIDX[id] ? id : null
 }
 
@@ -447,7 +680,7 @@ const NAME_BP = [
   [/\b(leg curl|leg curls|hamstring curl|nordic)\b/, 'upper legs'],
   [/\b(romanian|rdl|stiff leg|stiff legged|straight leg)\b.*\bdeadlifts?\b|\brdl\b/, 'upper legs'],
   [/\b(curl|curls|bicep|biceps|tricep|triceps|skullcrusher|pushdown)\b/, 'upper arms'],
-  [/\bchest supported\b/, 'back'],   // where the chest rests, not what it trains
+  [/\bchest supported\b/, 'back'], // where the chest rests, not what it trains
   [/\b(bench|chest|pec|fly|flye|crossover|crossovers|dip)\b/, 'chest'],
   [/\b(row|rows|pulldown|pullup|pull up|chin up|lat|lats|back|deadlift|deadlifts|shrug)\b/, 'back'],
   [/\b(shoulder|delt|delts|overhead|lateral raise|front raise|face pull|press up)\b/, 'shoulders'],
@@ -461,8 +694,12 @@ const NAME_BP = [
 // Hyphens, underscores and slashes read as spaces first: "Stiff-Legged Deadlift" and
 // "Chest-Supported Row" are the same names the rules above spell with a space, and the
 // matcher (wordsOf) already treats the two spellings as one exercise — the body part has to agree.
-export const bpFromName = name => {
-  const n = String(name || '').toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim()
+export const bpFromName = (name) => {
+  const n = String(name || '')
+    .toLowerCase()
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
   return (NAME_BP.find(([re]) => re.test(n)) || [])[1] || null
 }
 
@@ -471,19 +708,41 @@ export const bpFromName = name => {
 // "constructor" and "__proto__" with Object's own machinery, and a function or Object.prototype
 // would then ride into the store as an exercise's body part.
 const CATEGORY_BP = Object.assign(Object.create(null), {
-  chest: 'chest', back: 'back', lats: 'back', shoulders: 'shoulders', delts: 'shoulders',
-  legs: 'upper legs', quads: 'upper legs', hamstrings: 'upper legs', glutes: 'upper legs',
-  calves: 'lower legs', abs: 'waist', core: 'waist', obliques: 'waist',
-  arms: 'upper arms', biceps: 'upper arms', triceps: 'upper arms', forearms: 'lower arms',
-  cardio: 'cardio', 'full body': 'upper legs', olympic: 'upper legs', neck: 'neck',
+  chest: 'chest',
+  back: 'back',
+  lats: 'back',
+  shoulders: 'shoulders',
+  delts: 'shoulders',
+  legs: 'upper legs',
+  quads: 'upper legs',
+  hamstrings: 'upper legs',
+  glutes: 'upper legs',
+  calves: 'lower legs',
+  abs: 'waist',
+  core: 'waist',
+  obliques: 'waist',
+  arms: 'upper arms',
+  biceps: 'upper arms',
+  triceps: 'upper arms',
+  forearms: 'lower arms',
+  cardio: 'cardio',
+  'full body': 'upper legs',
+  olympic: 'upper legs',
+  neck: 'neck',
   // The catalogue's own body parts, as our export writes them.
-  'upper legs': 'upper legs', 'lower legs': 'lower legs', 'upper arms': 'upper arms',
-  'lower arms': 'lower arms', waist: 'waist',
+  'upper legs': 'upper legs',
+  'lower legs': 'lower legs',
+  'upper arms': 'upper arms',
+  'lower arms': 'lower arms',
+  waist: 'waist',
 })
 
 /* ----------------------------------------------------------- conversion --- */
 
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : 0 }
+const num = (v) => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'))
+  return isFinite(n) ? n : 0
+}
 // An effort rating out of someone else's export. A blank cell means "not rated" and has to
 // stay absent rather than becoming 0 — and 0 itself means opposite things on the two scales:
 // RIR 0 is a set taken to failure and worth keeping, while RPE has no 0 (the scale is 1–10),
@@ -500,12 +759,15 @@ const LB_TO_KG = 0.45359237
 // A converted weight is kept to the hundredth, which Weight decimals can show (#139): 45 lb is
 // 20.41 kg, and a tenth would make it 20.4, which reads back as 44.97 lb. A weight typed into the
 // app is never rounded at all, so an import shouldn't be the one place that drops precision.
-export const roundWeight = w => Math.round(w * 100) / 100
+export const roundWeight = (w) => Math.round(w * 100) / 100
 // Hevy's CSV writes a line break inside a note as the two characters `\n`.
-const hevyNote = s => s.replace(/\\r\\n|\\n/g, '\n')
+const hevyNote = (s) => s.replace(/\\r\\n|\\n/g, '\n')
 // Past these a cell is broken, not a record (the heaviest lifts ever logged stay well under).
-const MAX_KG = 2000, MAX_REPS = 1000, MAX_KM = 1000, MAX_BODY_KG = 650
-const p2 = n => String(n).padStart(2, '0')
+const MAX_KG = 2000,
+  MAX_REPS = 1000,
+  MAX_KM = 1000,
+  MAX_BODY_KG = 650
+const p2 = (n) => String(n).padStart(2, '0')
 // Month names as the exporting app wrote them. Hevy and Strong localize the date on every
 // row to the language the app was set to, so an English-only table silently dropped seven
 // months of a French history: `févr.`/`août`/`déc.` never even matched, because the accent
@@ -514,23 +776,63 @@ const p2 = n => String(n).padStart(2, '0')
 // like their English counterparts. Keys are lower-case and stripped of diacritics.
 const MON = {
   // English
-  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
   // French — juin/juil. differ only at the fourth letter, which is why the lookup below
   // tries the whole word and a 4-letter prefix before falling back to three.
-  janv: 1, fevr: 2, mars: 3, avri: 4, avr: 4, mai: 5, juin: 6, juil: 7, aout: 8,
-  sept: 9, octo: 10, nove: 11, dece: 12,
+  janv: 1,
+  fevr: 2,
+  mars: 3,
+  avri: 4,
+  avr: 4,
+  mai: 5,
+  juin: 6,
+  juil: 7,
+  aout: 8,
+  sept: 9,
+  octo: 10,
+  nove: 11,
+  dece: 12,
   // Spanish · Portuguese
-  ene: 1, fev: 2, abr: 4, ago: 8, set: 9, out: 10, dic: 12,
+  ene: 1,
+  fev: 2,
+  abr: 4,
+  ago: 8,
+  set: 9,
+  out: 10,
+  dic: 12,
   // German · Dutch — Dutch spells March "maart" and shortens it "mrt.", neither of which shares
   // a prefix with any other language's March, so both are keys of their own.
-  mrz: 3, mei: 5, okt: 10, dez: 12, maart: 3, mrt: 3,
+  mrz: 3,
+  mei: 5,
+  okt: 10,
+  dez: 12,
+  maart: 3,
+  mrt: 3,
   // Italian
-  gen: 1, mag: 5, giu: 6, lug: 7, ott: 10,
+  gen: 1,
+  mag: 5,
+  giu: 6,
+  lug: 7,
+  ott: 10,
 }
 
 /** A month word in any of the languages above -> 1-12, or null. */
-const monthOf = w => {
-  const k = String(w || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const monthOf = (w) => {
+  const k = String(w || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
   return MON[k] || MON[k.slice(0, 4)] || MON[k.slice(0, 3)] || null
 }
 
@@ -559,7 +861,10 @@ export function parseWhen(s) {
 }
 /** Whole calendar days from one "YYYY-MM-DD" to another (0 when either is unreadable). */
 export const daysBetween = (a, b) => {
-  const n = (Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000
+  const n =
+    (Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) -
+      Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) /
+    86400000
   return isFinite(n) && n > 0 && n < 2 ? n : 0
 }
 // A date only counts when it is one: a real calendar day (no 31 February, no month 13), not
@@ -567,7 +872,9 @@ export const daysBetween = (a, b) => {
 // ahead of this one. Anything else is a broken cell, and filed as a workout it would sit
 // in the history as "Invalid Date" or a session from the year 9999.
 function calendarDay(y, mo, d, h, mi) {
-  y = +y; mo = +mo; d = +d
+  y = +y
+  mo = +mo
+  d = +d
   const at = new Date(Date.UTC(y, mo - 1, d))
   if (y < 1900 || at.getUTCFullYear() !== y || at.getUTCMonth() !== mo - 1 || at.getUTCDate() !== d) return null
   if (h !== undefined && (+h > 23 || +mi > 59)) return null
@@ -582,24 +889,39 @@ const hm = (h, mi) => (h === undefined ? null : (parseInt(h, 10) || 0) * 3600000
 function clockSeconds(v) {
   const s = String(v ?? '').trim()
   if (!/^\d+(:\d{1,2}){1,2}$/.test(s)) return 0
-  const p = s.split(':').map(x => parseInt(x, 10) || 0)
+  const p = s.split(':').map((x) => parseInt(x, 10) || 0)
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]
 }
 function toMinutes(v) {
   const s = String(v ?? '').trim()
   if (!s) return 0
   if (s.includes(':')) {
-    const p = s.split(':').map(x => parseInt(x, 10) || 0)
+    const p = s.split(':').map((x) => parseInt(x, 10) || 0)
     const sec = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]
-    return Math.round(sec / 60 * 10) / 10
+    return Math.round((sec / 60) * 10) / 10
   }
-  const m = s.match(/(\d+)\s*h/i), mm = s.match(/(\d+)\s*m/i)      // Strong's "2h 38m"
+  const m = s.match(/(\d+)\s*h/i),
+    mm = s.match(/(\d+)\s*m/i) // Strong's "2h 38m"
   if (m || mm) return (m ? +m[1] * 60 : 0) + (mm ? +mm[1] : 0)
   return Math.round(num(s) * 10) / 10
 }
 // No prototype for the same reason as CATEGORY_BP: the key is a cell from the file.
-const KM = Object.assign(Object.create(null), { m: 0.001, km: 1, cm: 0.00001, in: 0.0000254, ft: 0.0003048, yd: 0.0009144, mi: 1.609344 })
-const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()] ?? 1)
+const KM = Object.assign(Object.create(null), {
+  m: 0.001,
+  km: 1,
+  cm: 0.00001,
+  in: 0.0000254,
+  ft: 0.0003048,
+  yd: 0.0009144,
+  mi: 1.609344,
+})
+const toKm = (v, unit) =>
+  num(v) *
+  (KM[
+    String(unit || 'km')
+      .toLowerCase()
+      .trim()
+  ] ?? 1)
 
 /* --------------------------------------------------------------- parse ---- */
 
@@ -614,7 +936,8 @@ const toKm = (v, unit) => num(v) * (KM[String(unit || 'km').toLowerCase().trim()
 // each), and the merge, which unites by id, kept both. The same session from the same app now has
 // the same id wherever it is imported, and the merge keeps one. (cyrb53, 53 bits, base 36.)
 export function importId(prefix, text) {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {
     const ch = text.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
@@ -630,10 +953,14 @@ export function importId(prefix, text) {
 // was first imported became a custom exercise, and the catalogue may know it now; matched afresh,
 // the next import would put its new days on the catalogue id and split the history in two. So an
 // exercise the user already has keeps its id, and only a name that is new is matched.
-const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
+const nameKey = (n) =>
+  String(n || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
 export function priorCustom(customEx, id, name) {
-  const list = Array.isArray(customEx) ? customEx.filter(c => c && c.id) : []
-  return list.find(c => c.id === id) || list.find(c => nameKey(c.n) === nameKey(name)) || null
+  const list = Array.isArray(customEx) ? customEx.filter((c) => c && c.id) : []
+  return list.find((c) => c.id === id) || list.find((c) => nameKey(c.n) === nameKey(name)) || null
 }
 
 // `customEx`: the custom exercises already in state (priorCustom above).
@@ -653,7 +980,23 @@ export function parseWorkoutCSV(text, opts = {}) {
  * catalogue when the app's own display name leaves out what it means (Liftosaur's "Front Raise"
  * is a dumbbell one). `skipped` counts rows the caller already threw away.
  */
-export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = [], skipped: preSkipped = 0, matches, skip, from, to, notes: keepNotes = true, effort: keepEffort = true, bands: ownBands = [] } = {}) {
+export function parseWorkoutRows(
+  rows,
+  map,
+  source,
+  {
+    unit = 'kg',
+    customEx = [],
+    skipped: preSkipped = 0,
+    matches,
+    skip,
+    from,
+    to,
+    notes: keepNotes = true,
+    effort: keepEffort = true,
+    bands: ownBands = [],
+  } = {},
+) {
   // Bands by name (lib/bands.js): matched to the profile's, a name it lacks becomes a new band.
   const bandList = cleanBands(ownBands)
   const addedBands = []
@@ -666,7 +1009,10 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   // Strong's Duration is how long the whole workout took ("1h 5m", "52m"), written on every
   // row; the set's own time is its Seconds column. Read as a set time it turned every
   // weight-less row into an hour of cardio and left the workout itself at zero minutes.
-  if (source === 'Strong' && map.time !== undefined) { map.workoutDuration = map.time; delete map.time }
+  if (source === 'Strong' && map.time !== undefined) {
+    map.workoutDuration = map.time
+    delete map.time
+  }
   // The newer Strong export writes that length in seconds instead. Elsewhere a seconds column
   // under that name is the set's own time.
   if (map.durationSec !== undefined) {
@@ -675,36 +1021,48 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     delete map.durationSec
   }
 
-  const resolved = new Map()          // exact title -> dataset id | null, resolved once
-  const prior = new Map()             // exercise name -> the user's own custom exercise for it
-  const byDate = new Map()           // session key -> the workout being built (see `sessionKey` below)
+  const resolved = new Map() // exact title -> dataset id | null, resolved once
+  const prior = new Map() // exercise name -> the user's own custom exercise for it
+  const byDate = new Map() // session key -> the workout being built (see `sessionKey` below)
   const created = new Map()
   const unmatched = new Set()
-  const rowNotes = new Map()         // session key -> Strong's Note rows, as [exact title, name key, text]
-  let sets = 0, skipped = preSkipped, matched = 0, warmups = 0, rpeSets = 0, rirSets = 0
-  let sawLb = false, sawKg = false
+  const rowNotes = new Map() // session key -> Strong's Note rows, as [exact title, name key, text]
+  let sets = 0,
+    skipped = preSkipped,
+    matched = 0,
+    warmups = 0,
+    rpeSets = 0,
+    rirSets = 0
+  let sawLb = false,
+    sawKg = false
   // What the summary lets you choose (lib/import-choices.js): every name the file uses with what it
   // became and what the automatic match would make it, and what was left out on purpose.
-  const autoOf = new Map()           // exact title -> the automatic match (null: your own)
-  const stats = new Map()            // exact title -> { name, sets, sessions }
-  let excluded = 0, notesSeen = 0, effortSeen = 0
+  const autoOf = new Map() // exact title -> the automatic match (null: your own)
+  const stats = new Map() // exact title -> { name, sets, sessions }
+  let excluded = 0,
+    notesSeen = 0,
+    effortSeen = 0
 
   // The export puts an apostrophe in front of a name a spreadsheet would run as a formula.
   const cell = (r, f) => {
     const v = map[f] === undefined ? '' : String(r[map[f]] ?? '').trim()
     return own && /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v
   }
-  const sessionKeyOf = (when, r) => map.session !== undefined
-    ? when.d + '|' + cell(r, 'session')
-    : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
-    ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
-    : when.d
+  const sessionKeyOf = (when, r) =>
+    map.session !== undefined
+      ? when.d + '|' + cell(r, 'session')
+      : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
+        ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
+        : when.d
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
     const name = cell(r, 'exercise')
     let when = parseWhen(cell(r, dateCol))
-    if (!name || !when) { skipped++; continue }
+    if (!name || !when) {
+      skipped++
+      continue
+    }
     // Ours writes the day and the start apart, so a session that ran past midnight keeps its day.
     if (own && map.startTime !== undefined) {
       const st = parseWhen(cell(r, 'startTime'))
@@ -726,10 +1084,15 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     }
 
     // explicit kg/lb columns beat a generic column plus a unit column
-    let w = 0, rowUnit = ''
-    if (map.weightKg !== undefined && cell(r, 'weightKg')) { w = num(cell(r, 'weightKg')); rowUnit = 'kg' }
-    else if (map.weightLb !== undefined && cell(r, 'weightLb')) { w = num(cell(r, 'weightLb')); rowUnit = 'lb' }
-    else {
+    let w = 0,
+      rowUnit = ''
+    if (map.weightKg !== undefined && cell(r, 'weightKg')) {
+      w = num(cell(r, 'weightKg'))
+      rowUnit = 'kg'
+    } else if (map.weightLb !== undefined && cell(r, 'weightLb')) {
+      w = num(cell(r, 'weightLb'))
+      rowUnit = 'lb'
+    } else {
       w = num(cell(r, 'weight'))
       const u = cell(r, 'weightUnit').toLowerCase()
       rowUnit = u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
@@ -741,23 +1104,43 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const secs = num(cell(r, 'seconds'))
     // FitNotes keeps a hold (a plank, a dead hang) only in its Time column, "0:01:30": the set's
     // own time, as exact seconds. Its treadmill rows have a distance and stay cardio below.
-    const fnSecs = /^FitNotes/.test(source) && map.seconds === undefined ? clockSeconds(cell(r, 'time')) : 0
+    const fnSecs = source.startsWith('FitNotes') && map.seconds === undefined ? clockSeconds(cell(r, 'time')) : 0
     const setNoteRaw = source === 'Hevy' ? hevyNote(cell(r, 'note')) : cell(r, 'note')
     const setNote = keepNotes ? setNoteRaw : ''
     // Ours keeps cardio minutes to hundredths, the way the app stores them.
-    const mins = secs > 0 ? Math.round(secs / 60 * (own ? 100 : 10)) / (own ? 100 : 10) : toMinutes(cell(r, 'time'))
-    const km = map.distanceKm !== undefined && cell(r, 'distanceKm')
-      ? num(cell(r, 'distanceKm'))
-      : map.distanceM !== undefined && cell(r, 'distanceM')
-        ? toKm(cell(r, 'distanceM'), 'm')
-        : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
-    if (!w && !reps && !mins && !km) { skipped++; continue }
+    const mins = secs > 0 ? Math.round((secs / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : toMinutes(cell(r, 'time'))
+    const km =
+      map.distanceKm !== undefined && cell(r, 'distanceKm')
+        ? num(cell(r, 'distanceKm'))
+        : map.distanceM !== undefined && cell(r, 'distanceM')
+          ? toKm(cell(r, 'distanceM'), 'm')
+          : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
+    if (!w && !reps && !mins && !km) {
+      skipped++
+      continue
+    }
     // Nobody lifts a negative weight or 2 t, nor does 1,000 reps in a set; a cell like that is
     // broken, and kept it would show as an infinite PR or a NaN chart. Skip the row, say so.
     const maxW = rowUnit === 'lb' || (!rowUnit && unit === 'lb') ? MAX_KG / LB_TO_KG : MAX_KG
-    if (w < 0 || reps < 0 || secs < 0 || mins < 0 || km < 0 || w > maxW || reps > MAX_REPS || mins > 24 * 60 || km > MAX_KM) { skipped++; continue }
+    if (
+      w < 0 ||
+      reps < 0 ||
+      secs < 0 ||
+      mins < 0 ||
+      km < 0 ||
+      w > maxW ||
+      reps > MAX_REPS ||
+      mins > 24 * 60 ||
+      km > MAX_KM
+    ) {
+      skipped++
+      continue
+    }
     // Sessions outside the days you chose stay in the file.
-    if (!inRange(when.d, from, to)) { excluded++; continue }
+    if (!inRange(when.d, from, to)) {
+      excluded++
+      continue
+    }
     const warmup = /warm/i.test(cell(r, 'setType')) || order === 'w'
 
     // Our own file names the exercise by id: a catalogue id is taken as it is, and a custom one
@@ -779,8 +1162,13 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         // Localized titles still fall through to the word-bag matcher. A custom exercise of ours
         // stays custom: it was not in the catalogue on purpose.
         const alt = map.matchName !== undefined ? cell(r, 'matchName') : ''
-        const byName = () => (alt ? matchExercise(alt) || (isNoMatch(alt) ? null : matchExercise(name)) : matchExercise(name))
-        const auto = mine ? mine.id : fileId ? null : canonicalExId((source === 'Hevy' ? matchHevyTitle(name) : null) || byName())
+        const byName = () =>
+          alt ? matchExercise(alt) || (isNoMatch(alt) ? null : matchExercise(name)) : matchExercise(name)
+        const auto = mine
+          ? mine.id
+          : fileId
+            ? null
+            : canonicalExId((source === 'Hevy' ? matchHevyTitle(name) : null) || byName())
         autoOf.set(exact, auto)
         // Your pick for the name beats every guess; "keep it as your own" still finds the one an
         // earlier import made. Our own file names its exercises by id and has nothing to pick.
@@ -790,23 +1178,34 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       resolved.set(exact, id)
     }
     let st = stats.get(exact)
-    if (!st) stats.set(exact, st = { name, sets: 0, sessions: new Set() })
+    if (!st) stats.set(exact, (st = { name, sets: 0, sessions: new Set() }))
     st.sets++
     st.sessions.add(sessionKeyOf(when, r))
     // An exercise you unticked stays out, and so does the exercise of your own it would have made.
-    if (skip && skip.has(nameKey(name))) { excluded++; continue }
+    if (skip && skip.has(nameKey(name))) {
+      excluded++
+      continue
+    }
     if (warmup) warmups++
     if (id) matched++
     else {
       let c = created.get(key)
       if (!c) {
         c = {
-          id: fileId || importId('im', source + '|' + name.toLowerCase()), n: own ? name : name.toLowerCase(), custom: true, eq: 'custom', tg: '', desc: '',
-          bp: CATEGORY_BP[cell(r, 'category').toLowerCase()] || (km ? 'cardio' : null)
+          id: fileId || importId('im', source + '|' + name.toLowerCase()),
+          n: own ? name : name.toLowerCase(),
+          custom: true,
+          eq: 'custom',
+          tg: '',
+          desc: '',
+          bp:
+            CATEGORY_BP[cell(r, 'category').toLowerCase()] ||
+            (km ? 'cardio' : null) ||
             // Seconds with nothing else is a hold when the name says what it is (a plank is
             // core work); a name that says nothing keeps being read as cardio, as before.
-            || (mins && !reps ? (secs > 0 ? bpFromName(name.toLowerCase()) : null) || 'cardio' : null)
-            || bpFromName(name.toLowerCase()) || 'upper legs',
+            (mins && !reps ? (secs > 0 ? bpFromName(name.toLowerCase()) : null) || 'cardio' : null) ||
+            bpFromName(name.toLowerCase()) ||
+            'upper legs',
         }
         created.set(key, c)
         unmatched.add(name)
@@ -827,19 +1226,27 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const ownDistance = own && cell(r, 'distanceKm') !== '' && cell(r, 'seconds') === '' && !reps && !exCardio && km > 0
     const ownCardio = own && cell(r, 'distanceKm') !== '' && !ownDistance
     // Liftosaur's set timer is the set's own time too (lib/import-apps.js).
-    const timed = own ? secs > 0 && !reps && !ownCardio
-      : (secs > 0 && !km && !reps && !exCardio && (source === 'Strong' || source === 'Liftosaur' || !!nameBp))
-        || (fnSecs > 0 && !km && !reps && !exCardio)
+    const timed = own
+      ? secs > 0 && !reps && !ownCardio
+      : (secs > 0 && !km && !reps && !exCardio && (source === 'Strong' || source === 'Liftosaur' || !!nameBp)) ||
+        (fnSecs > 0 && !km && !reps && !exCardio)
     const isCardio = own ? ownCardio && !timed : !timed && (km > 0 || mins > 0) && !reps
     // `u` carries the row's own unit into the conversion pass below and is dropped there —
     // it never reaches the stored set.
     const set = ownDistance
       ? { m: Math.round(km * 1000), w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
       : timed
-      ? { sec: Math.round(secs || fnSecs), w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
-      : isCardio
-        ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : 0, ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }), ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }), done: true, ...(warmup ? { phase: 'warmup' } : {}) }
-        : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
+        ? { sec: Math.round(secs || fnSecs), w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
+        : isCardio
+          ? {
+              min: mins || 0,
+              speed: mins > 0 ? Math.round((km / (mins / 60)) * (own ? 100 : 10)) / (own ? 100 : 10) : 0,
+              ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }),
+              ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }),
+              done: true,
+              ...(warmup ? { phase: 'warmup' } : {}),
+            }
+          : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     const tempo = !timed && !isCardio ? normalizeTempo(cell(r, 'tempo')) : null
     if (tempo) set.tempo = tempo
     if (own && !timed && !isCardio && map.bands !== undefined && cell(r, 'bands')) {
@@ -856,7 +1263,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     }
     // A "failure" set type (Hevy's CSV writes one) is the app's set taken to failure; not on
     // cardio, which has no effort to read it as.
-    if (!warmup && !isCardio && (/^(f|fail|failure)$/i.test(String(cell(r, 'setType') || '').trim()) || order === 'f')) set.failure = true
+    if (!warmup && !isCardio && (/^(f|fail|failure)$/i.test(String(cell(r, 'setType') || '').trim()) || order === 'f'))
+      set.failure = true
     // Timed holds have no effort field. Weighted reps can carry RIR or RPE; cardio can carry
     // RPE (not RIR) so the fatigue estimate can use the exported session effort. A set is kept
     // on one scale, so a file carrying both columns is read as RIR for reps work.
@@ -866,9 +1274,15 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       const rir = isCardio ? null : effortNum(cell(r, 'rir'), true)
       const rpe = rir == null ? effortNum(cell(r, 'rpe'), false) : null
       if (rir != null || rpe != null) effortSeen++
-      if (!keepEffort) { /* left behind on purpose */ }
-      else if (rir != null) { set.rir = rir; rirSets++ }
-      else if (rpe != null) { set.rpe = rpe; rpeSets++ }
+      if (!keepEffort) {
+        /* left behind on purpose */
+      } else if (rir != null) {
+        set.rir = rir
+        rirSets++
+      } else if (rpe != null) {
+        set.rpe = rpe
+        rpeSets++
+      }
     }
 
     // Strong and Hevy write the workout's start on every row, so two sessions on one day are
@@ -878,20 +1292,36 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const sessionKey = sessionKeyOf(when, r)
     let day = byDate.get(sessionKey)
     if (!day) {
-      day = { d: when.d, ex: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', notes: new Map(), sg: new Map(), groups: new Map() }
+      day = {
+        d: when.d,
+        ex: new Map(),
+        name: cell(r, 'workoutName') || '',
+        start: when.t,
+        end: null,
+        note: '',
+        notes: new Map(),
+        sg: new Map(),
+        groups: new Map(),
+      }
       byDate.set(sessionKey, day)
     }
     if (!day.name) day.name = cell(r, 'workoutName') || ''
     const workoutNote = source === 'Hevy' ? hevyNote(cell(r, 'workoutNote')) : cell(r, 'workoutNote')
-    if (workoutNote && !day.seenNote) { day.seenNote = true; notesSeen++ }
+    if (workoutNote && !day.seenNote) {
+      day.seenNote = true
+      notesSeen++
+    }
     if (!day.note && keepNotes) day.note = workoutNote
     // The end is kept as time since the start day's midnight, so a session that runs past
     // midnight ends on the next day's clock plus 24 h rather than before it began.
-    if (map.endTime !== undefined) { const e = parseWhen(cell(r, 'endTime')); if (e && e.t != null) day.end = e.t + daysBetween(when.d, e.d) * 86400000 }
-    else if ((map.workoutDuration !== undefined || map.workoutDurationSec !== undefined) && day.end == null) {
-      const len = map.workoutDurationSec !== undefined
-        ? num(cell(r, 'workoutDurationSec')) / 60
-        : toMinutes(cell(r, 'workoutDuration'))
+    if (map.endTime !== undefined) {
+      const e = parseWhen(cell(r, 'endTime'))
+      if (e && e.t != null) day.end = e.t + daysBetween(when.d, e.d) * 86400000
+    } else if ((map.workoutDuration !== undefined || map.workoutDurationSec !== undefined) && day.end == null) {
+      const len =
+        map.workoutDurationSec !== undefined
+          ? num(cell(r, 'workoutDurationSec')) / 60
+          : toMinutes(cell(r, 'workoutDuration'))
       if (len > 0) day.end = (day.start ?? 18 * 3600000) + Math.round(len * 60000)
     }
     if (!day.ex.has(id)) day.ex.set(id, [])
@@ -907,14 +1337,26 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       continue
     }
     if (own && (side === 'L' || side === 'R') && !isCardio && !timed) {
-      const half = { w, r: reps || 0, done: true, ...(set.rir != null ? { rir: set.rir } : {}), ...(set.rpe != null ? { rpe: set.rpe } : {}) }
+      const half = {
+        w,
+        r: reps || 0,
+        done: true,
+        ...(set.rir != null ? { rir: set.rir } : {}),
+        ...(set.rpe != null ? { rpe: set.rpe } : {}),
+      }
       // The other side of the set the previous row started: same set number, side not yet filled.
       if (prev && prev._sides && prev._no === setNo && !prev._sides.includes(side)) {
         prev.sides[side] = half
         prev._sides.push(side)
         continue
       }
-      const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
+      const row = {
+        done: true,
+        u: rowUnit,
+        sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } },
+        _no: setNo,
+        _sides: [side],
+      }
       row.sides[side] = half
       if (set.tempo) row.tempo = set.tempo
       if (set.phase) row.phase = set.phase
@@ -950,7 +1392,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       if (!exNotes.has(id)) exNotes.set(id, [])
       if (!exNotes.get(id).includes(text)) exNotes.get(id).push(text)
     }
-    for (const [id, texts] of exNotes) day.notes.set(id, [...texts, ...(day.notes.get(id) || []).filter(n => !texts.includes(n))])
+    for (const [id, texts] of exNotes)
+      day.notes.set(id, [...texts, ...(day.notes.get(id) || []).filter((n) => !texts.includes(n))])
   }
 
   // lb -> kg only where a row disagrees with the profile. The app never converts units on
@@ -960,11 +1403,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   // "185 lb" into 185 kg.
   const fileUnit = sawLb && !sawKg ? 'lb' : sawKg && !sawLb ? 'kg' : ''
   const mixedUnits = sawLb && sawKg
-  const toKg = x => roundWeight(x * LB_TO_KG)
-  const toLb = x => roundWeight(x / LB_TO_KG)
+  const toKg = (x) => roundWeight(x * LB_TO_KG)
+  const toLb = (x) => roundWeight(x / LB_TO_KG)
   // A row without its own unit follows the file's, and a file that says nothing is taken
   // to already be in the profile's unit.
-  const convRow = s => {
+  const convRow = (s) => {
     const u = s.u || fileUnit
     if (!u || u === unit) return s.w
     return u === 'lb' ? toKg(s.w) : toLb(s.w)
@@ -973,34 +1416,48 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
 
   // By day, and within a day by start, the order the history keeps (sync-merge byDayStart).
   const days = [...byDate.values()].sort((a, b) => (a.d === b.d ? (a.start ?? 0) - (b.start ?? 0) : a.d < b.d ? -1 : 1))
-  const dates = days.map(day => day.d)
-  const workouts = days.map(day => {
+  const dates = days.map((day) => day.d)
+  const workouts = days.map((day) => {
     const d = day.d
     const entries = [...day.ex.entries()].map(([id, ss]) => {
       // Drops and sides are in the row's unit too. Per-side rows get their summary from the sides.
       const conv2 = ss.map(({ u, _no, _sides, ...s }) => {
         if (s.w === undefined && !s.sides) return s
-        const c = x => convRow({ w: x, u })
-        const drops = d => (Array.isArray(d) ? { drops: d.map(x => ({ ...x, w: c(x.w) })) } : {})
+        const c = (x) => convRow({ w: x, u })
+        const drops = (d) => (Array.isArray(d) ? { drops: d.map((x) => ({ ...x, w: c(x.w) })) } : {})
         if (s.sides) {
-          const side = x => ({ ...x, w: c(x.w), ...drops(x.drops) })
+          const side = (x) => ({ ...x, w: c(x.w), ...drops(x.drops) })
           return syncSideAggregate({ ...s, sides: { L: side(s.sides.L), R: side(s.sides.R) } })
         }
         return { ...s, w: c(s.w), ...drops(s.drops) }
       })
-      const mx = Math.max(0, ...conv2.filter(s => !isWarmupRow(s)).map(s => s.w || 0))
+      const mx = Math.max(0, ...conv2.filter((s) => !isWarmupRow(s)).map((s) => s.w || 0))
       const note = (day.notes.get(id) || []).join(' · ').slice(0, NOTE_MAX)
-      return { id, sets: conv2, topW: mx || null, ...(day.sg.has(id) ? { sg: day.sg.get(id) } : {}), ...(note ? { note } : {}) }
+      return {
+        id,
+        sets: conv2,
+        topW: mx || null,
+        ...(day.sg.has(id) ? { sg: day.sg.get(id) } : {}),
+        ...(note ? { note } : {}),
+      }
     })
     // A superset is exercises next to each other; one left without a neighbour sharing its
     // tag is not a superset (the same rule history.ts's cleanupSg applies).
-    entries.forEach((e, i) => { if (e.sg && entries[i - 1]?.sg !== e.sg && entries[i + 1]?.sg !== e.sg) delete e.sg })
+    entries.forEach((e, i) => {
+      if (e.sg && entries[i - 1]?.sg !== e.sg && entries[i + 1]?.sg !== e.sg) delete e.sg
+    })
     const base = new Date(d + 'T00:00:00').getTime()
     const start = base + (day.start ?? 18 * 3600000)
     const end = day.end != null ? base + day.end : start
     const w = {
-      id: importId('iw', JSON.stringify([source, d, start, day.name || '', entries.map(e => [e.id, e.sets])])), d, start, end: end > start ? end : start,
-      routineId: null, name: day.name || 'Imported', entries, prs: [],
+      id: importId('iw', JSON.stringify([source, d, start, day.name || '', entries.map((e) => [e.id, e.sets])])),
+      d,
+      start,
+      end: end > start ? end : start,
+      routineId: null,
+      name: day.name || 'Imported',
+      entries,
+      prs: [],
       ...(day.note ? { note: day.note } : {}),
     }
     // Work sets only, like `workoutVolume` for a workout finished in the app: warm-ups are
@@ -1011,25 +1468,47 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   })
 
   // Only what lands in the history counts: an exercise you unticked was resolved, but brings nothing.
-  const used = new Set(workouts.flatMap(w => w.entries.map(e => e.id)))
-  const matchedIds = [...new Set([...resolved.values()].filter(id => id && used.has(id)))]
+  const used = new Set(workouts.flatMap((w) => w.entries.map((e) => e.id)))
+  const matchedIds = [...new Set([...resolved.values()].filter((id) => id && used.has(id)))]
   const names = [...stats.entries()].map(([exact, st]) => {
     const id = resolved.get(exact) || created.get(keyOf(st.name))?.id || null
-    return { key: nameKey(st.name), name: st.name, id: id || null, auto: autoOf.has(exact) ? autoOf.get(exact) || null : id || null, sets: st.sets, workouts: st.sessions.size }
+    return {
+      key: nameKey(st.name),
+      name: st.name,
+      id: id || null,
+      auto: autoOf.has(exact) ? autoOf.get(exact) || null : id || null,
+      sets: st.sets,
+      workouts: st.sessions.size,
+    }
   })
   return {
-    kind: 'workouts', source, workouts, customEx: [...created.values()],
+    kind: 'workouts',
+    source,
+    workouts,
+    customEx: [...created.values()],
     ...(addedBands.length ? { bands: addedBands } : {}),
     // distinct library exercises behind the matched rows — the summary calls this
     // "exercises matched", and counting rows there made three exercises read as five
     matched: matchedIds.length,
     matchedIds,
     matchedSets: matched,
-    created: created.size, unmatchedNames: [...unmatched].sort(),
-    sets, skipped, warmups, fileUnit, mixedUnits, converted, rpeSets, rirSets,
-    from: dates[0] || null, to: dates[dates.length - 1] || null,
+    created: created.size,
+    unmatchedNames: [...unmatched].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    sets,
+    skipped,
+    warmups,
+    fileUnit,
+    mixedUnits,
+    converted,
+    rpeSets,
+    rirSets,
+    from: dates[0] || null,
+    to: dates[dates.length - 1] || null,
     // For the summary's choices: every name with its match, what was left out, what could be.
-    names: own ? [] : names, excluded, notesSeen, effortSeen,
+    names: own ? [] : names,
+    excluded,
+    notesSeen,
+    effortSeen,
   }
 }
 
@@ -1049,12 +1528,14 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
   // without a time, the day's last, as before.
   const out = new Map()
   const put = (d, b, hm) => {
-    const at = hm != null ? `${p2(Math.floor(hm / 3600000))}:${p2(Math.floor(hm % 3600000 / 60000))}` : null
-    const day = (out.get(d) || []).filter(x => (at ? x.at !== at : x.at))
+    const at = hm != null ? `${p2(Math.floor(hm / 3600000))}:${p2(Math.floor((hm % 3600000) / 60000))}` : null
+    const day = (out.get(d) || []).filter((x) => (at ? x.at !== at : x.at))
     day.push({ ...b, at })
     out.set(d, day)
   }
-  let fileUnit = '', source = 'Apple Health', measurements = []
+  let fileUnit = '',
+    source = 'Apple Health',
+    measurements = []
   // The export's runs, rides and matches come along as activities (lib/activities.js, gm-hooks):
   // they used to be dropped on the floor, every one of them.
   const activities = activitiesFromHealthExport(s)
@@ -1090,10 +1571,17 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
       source = 'Strong'
       for (let i = 1; i < rows.length; i++) {
         const r = rows[i]
-        if (String(r[map.measurementType] ?? '').trim().toLowerCase() !== 'weight') continue
+        if (
+          String(r[map.measurementType] ?? '')
+            .trim()
+            .toLowerCase() !== 'weight'
+        )
+          continue
         const when = parseWhen(String(r[map.date] ?? ''))
         const w = num(r[map.value])
-        const u = String(r[map.weightUnit] ?? '').trim().toLowerCase()
+        const u = String(r[map.weightUnit] ?? '')
+          .trim()
+          .toLowerCase()
         const recUnit = u.startsWith('lb') ? 'lb' : u.startsWith('kg') ? 'kg' : ''
         if (!when || !w || !bodyOk(w, recUnit || unit)) continue
         put(when.d, { w, unit: recUnit, t: new Date(when.d).getTime() + (when.t ?? 0) }, when.t)
@@ -1123,21 +1611,25 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
 // a file with our header is read this way, so another app's Notes column never turns into a
 // measurement. Values stay in their column's unit here; mergeImport files them.
 function bodyCsvMeasurements(rows) {
-  const head = rows[0].map(h => String(h ?? '').trim())
+  const head = rows[0].map((h) => String(h ?? '').trim())
   if (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || '')) return []
-  const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), f.key]))
-  const cols = head.slice(2).map((h, i) => builtin.has(h) ? { i: i + 2, key: builtin.get(h) } : { i: i + 2, ...parseCustomCsvColumn(h) })
-    .filter(c => c.key || c.name)
+  const builtin = new Map(MEASUREMENT_FIELDS.map((f) => [builtinCsvColumn(f), f.key]))
+  const cols = head
+    .slice(2)
+    .map((h, i) => (builtin.has(h) ? { i: i + 2, key: builtin.get(h) } : { i: i + 2, ...parseCustomCsvColumn(h) }))
+    .filter((c) => c.key || c.name)
   const days = []
   for (const r of rows.slice(1)) {
     const when = parseWhen(String(r[0] ?? ''))
     if (!when) continue
-    const values = {}, other = []
+    const values = {},
+      other = []
     for (const c of cols) {
       const raw = String(r[c.i] ?? '').trim()
       const v = parseFloat(raw.replace(',', '.'))
       if (raw === '' || !Number.isFinite(v)) continue
-      if (c.key) values[c.key] = v; else other.push({ name: c.name, unit: c.unit, value: v })
+      if (c.key) values[c.key] = v
+      else other.push({ name: c.name, unit: c.unit, value: v })
     }
     if (Object.keys(values).length || other.length) days.push({ d: when.d, values, other })
   }
@@ -1148,27 +1640,41 @@ function bodyCsvMeasurements(rows) {
  *  had one, else the file's. Measurements from our own body CSV ride along as they are. */
 function finishBodyweight(out, unit, source, fileUnit = '', measurements = [], activities = []) {
   if (!out.size && !measurements.length && !activities.length) return { error: 'unrecognised' }
-  const units = new Set([...out.values()].flat().map(b => b.unit || fileUnit).filter(Boolean))
-  fileUnit = [...units].sort().join(' / ')
-  const converted = [...units].some(sourceUnit => sourceUnit !== unit)
-  const conv = b => {
+  const units = new Set(
+    [...out.values()]
+      .flat()
+      .map((b) => b.unit || fileUnit)
+      .filter(Boolean),
+  )
+  fileUnit = [...units].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(' / ')
+  const converted = [...units].some((sourceUnit) => sourceUnit !== unit)
+  const conv = (b) => {
     const sourceUnit = b.unit || fileUnit
-    const w = sourceUnit && sourceUnit !== unit
-      ? (sourceUnit === 'lb' ? b.w * LB_TO_KG : b.w / LB_TO_KG)
-      : b.w
+    const w = sourceUnit && sourceUnit !== unit ? (sourceUnit === 'lb' ? b.w * LB_TO_KG : b.w / LB_TO_KG) : b.w
     return roundWeight(w)
   }
-  const dates = [...out.keys()].sort()
-  const all = [...new Set([...dates, ...measurements.map(m => m.d), ...activities.map(a => a.d)])].sort()
+  const dates = [...out.keys()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+  const all = [...new Set([...dates, ...measurements.map((m) => m.d), ...activities.map((a) => a.d)])].sort((a, b) =>
+    String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+  )
   return {
-    kind: 'bodyweight', source,
+    kind: 'bodyweight',
+    source,
     // One entry per weigh-in, several on a day that has them, each with its time (`at`) when the
     // file gave one; mergeImport files them by day.
-    bodyweight: dates.flatMap(d => out.get(d).slice().sort((x, y) => (x.at || '') < (y.at || '') ? -1 : 1)
-      .map(b => ({ d, w: conv(b), t: b.t || new Date(d).getTime(), ...(b.at ? { at: b.at } : {}) }))),
+    bodyweight: dates.flatMap((d) =>
+      out
+        .get(d)
+        .slice()
+        .sort((x, y) => ((x.at || '') < (y.at || '') ? -1 : 1))
+        .map((b) => ({ d, w: conv(b), t: b.t || new Date(d).getTime(), ...(b.at ? { at: b.at } : {}) })),
+    ),
     ...(measurements.length ? { measurements } : {}),
     ...(activities.length ? { activities } : {}),
-    fileUnit, converted, from: all[0], to: all[all.length - 1],
+    fileUnit,
+    converted,
+    from: all[0],
+    to: all[all.length - 1],
   }
 }
 
@@ -1183,15 +1689,16 @@ const bodyOk = (w, u) => w > 0 && w <= (u === 'lb' ? MAX_BODY_KG / LB_TO_KG : MA
  */
 function mergeMeasurements(S, days) {
   normalizeMeasurementsState(S)
-  const have = new Set(S.measurements.map(e => e.d))
-  const fresh = days.filter(m => !have.has(m.d))
-  const byName = new Map(S.customMeasurements.map(c => [c.name.toLowerCase(), c]))
-  for (const m of fresh) for (const o of m.other) {
-    if (byName.has(o.name.toLowerCase())) continue
-    const field = { id: uid(), name: o.name.slice(0, 60), enabled: true, unit: o.unit }
-    S.customMeasurements.push(field)
-    byName.set(o.name.toLowerCase(), field)
-  }
+  const have = new Set(S.measurements.map((e) => e.d))
+  const fresh = days.filter((m) => !have.has(m.d))
+  const byName = new Map(S.customMeasurements.map((c) => [c.name.toLowerCase(), c]))
+  for (const m of fresh)
+    for (const o of m.other) {
+      if (byName.has(o.name.toLowerCase())) continue
+      const field = { id: uid(), name: o.name.slice(0, 60), enabled: true, unit: o.unit }
+      S.customMeasurements.push(field)
+      byName.set(o.name.toLowerCase(), field)
+    }
   let n = 0
   for (const m of fresh) {
     const entry = emptyMeasurement(m.d, S.customMeasurements)
@@ -1199,7 +1706,7 @@ function mergeMeasurements(S, days) {
     for (const o of m.other) {
       const field = byName.get(o.name.toLowerCase())
       if (!sameMeasurementKind(field.unit, o.unit)) continue
-      const item = entry.other.find(x => x.id === field.id)
+      const item = entry.other.find((x) => x.id === field.id)
       if (item) item.value = fromCsvUnit(o.value, o.unit)
     }
     // Normalizing drops what no field could hold (a 140 % or a negative); nothing left, no day.
@@ -1217,13 +1724,13 @@ function mergeMeasurements(S, days) {
  * one without a time, any weigh-in on its day (the day keeps its own, as it always did).
  */
 export function importHasWeighIn(S, b) {
-  const day = (S?.bodyweight || []).find(x => x && x.d === b?.d)
+  const day = (S?.bodyweight || []).find((x) => x && x.d === b?.d)
   if (!day) return false
   if (!b.at) return true
-  return readingsOf(day).some(r => r.id === importReadingId(b) || r.at === b.at)
+  return readingsOf(day).some((r) => r.id === importReadingId(b) || r.at === b.at)
 }
 // The same imported weigh-in gets the same id on every device that imports the file.
-const importReadingId = b => 'i' + hashId(`${b.d}|${b.at || ''}|${b.w}`)
+const importReadingId = (b) => 'i' + hashId(`${b.d}|${b.at || ''}|${b.w}`)
 
 /** Sniff the file and parse it as whatever it is. */
 export function parseImport(text, opts) {
@@ -1252,7 +1759,8 @@ export function mergeImport(S, parsed) {
     let added = 0
     for (const b of parsed.bodyweight) {
       if (importHasWeighIn(S, b)) continue
-      if (addWeighIn(S, { d: b.d, at: b.at || null, w: b.w, t: b.t, src: b.src || 'import', id: importReadingId(b) })) added++
+      if (addWeighIn(S, { d: b.d, at: b.at || null, w: b.w, t: b.t, src: b.src || 'import', id: importReadingId(b) }))
+        added++
     }
     const res = { added, skipped: parsed.bodyweight.length - added }
     if (parsed.measurements?.length) res.measurements = mergeMeasurements(S, parsed.measurements)
@@ -1261,11 +1769,11 @@ export function mergeImport(S, parsed) {
   }
   // A session that was only sport (Hevy's "Padel", Strong's "Football", minutes and nothing else)
   // comes in as an activity, not as a workout with no sets worth the name (lib/activities.js).
-  const named = e => parsed.customEx?.find(c => c.id === e.id)?.n || EXIDX[e.id]?.n || e.ex?.n || ''
+  const named = (e) => parsed.customEx?.find((c) => c.id === e.id)?.n || EXIDX[e.id]?.n || e.ex?.n || ''
   const split = splitSportWorkouts(parsed.workouts, named)
   const sportIn = split.activities.length ? mergeImportedActivities(S, split.activities) : 0
   parsed = { ...parsed, workouts: split.workouts }
-  const have = new Set(S.workouts.map(w => w.d))
+  const have = new Set(S.workouts.map((w) => w.d))
   // Every parse invents fresh ids for the names it cannot match, and a later export of the same
   // account names those exercises again. So a custom exercise is looked up by name among the ones
   // already here — from an earlier import or made by hand — and the new days are pointed at it,
@@ -1273,24 +1781,36 @@ export function mergeImport(S, parsed) {
   // each with half the history. Only a name with no match becomes a new exercise.
   S.customEx = S.customEx || []
   const exIdMap = {}
-  parsed.customEx.forEach(c => {
-    const same = S.customEx.find(x => x.id !== c.id && nameKey(x.n) === nameKey(c.n))
+  parsed.customEx.forEach((c) => {
+    const same = S.customEx.find((x) => x.id !== c.id && nameKey(x.n) === nameKey(c.n))
     if (same) exIdMap[c.id] = same.id
   })
-  const fresh = parsed.workouts.filter(w => !have.has(w.d))
-    .map(w => ({ ...w, entries: w.entries.map(e => (exIdMap[e.id] ? { ...e, id: exIdMap[e.id] } : e)) }))
-  const used = new Set(fresh.flatMap(w => w.entries.map(e => e.id)))
+  const fresh = parsed.workouts
+    .filter((w) => !have.has(w.d))
+    .map((w) => ({ ...w, entries: w.entries.map((e) => (exIdMap[e.id] ? { ...e, id: exIdMap[e.id] } : e)) }))
+  const used = new Set(fresh.flatMap((w) => w.entries.map((e) => e.id)))
   // (one an earlier import of the same name already made has the same id now: kept once)
-  const known = new Set(S.customEx.map(c => c?.id))
-  const customs = parsed.customEx.filter(c => used.has(c.id) && !EXIDX[c.id] && !known.has(c.id))
+  const known = new Set(S.customEx.map((c) => c?.id))
+  const customs = parsed.customEx.filter((c) => used.has(c.id) && !EXIDX[c.id] && !known.has(c.id))
   S.customEx = [...S.customEx, ...customs]
   // Bands the file named that this profile did not have yet (lib/bands.js bandsFromCell).
   if (parsed.bands?.length) S.bands = cleanBands([...(Array.isArray(S.bands) ? S.bands : []), ...parsed.bands])
-  S.workouts = [...S.workouts, ...fresh].sort((a, b) => (a.d === b.d ? (a.start || 0) - (b.start || 0) : a.d < b.d ? -1 : 1))
+  S.workouts = [...S.workouts, ...fresh].sort((a, b) =>
+    a.d === b.d ? (a.start || 0) - (b.start || 0) : a.d < b.d ? -1 : 1,
+  )
   // seed the weight suggestions from the newest imported set of each lift
-  fresh.forEach(w => w.entries.forEach(e => {
-    const mx = Math.max(0, ...e.sets.map(s => s.w || 0), e.topW || 0)
-    if (mx > 0) { const cur = S.exWeights[e.id]; if (!cur || w.d >= cur.d) S.exWeights[e.id] = { w: mx, d: w.d } }
-  }))
-  return { added: fresh.length, skipped: parsed.workouts.length - fresh.length, ...(split.activities.length ? { activities: sportIn } : {}) }
+  fresh.forEach((w) =>
+    w.entries.forEach((e) => {
+      const mx = Math.max(0, ...e.sets.map((s) => s.w || 0), e.topW || 0)
+      if (mx > 0) {
+        const cur = S.exWeights[e.id]
+        if (!cur || w.d >= cur.d) S.exWeights[e.id] = { w: mx, d: w.d }
+      }
+    }),
+  )
+  return {
+    added: fresh.length,
+    skipped: parsed.workouts.length - fresh.length,
+    ...(split.activities.length ? { activities: sportIn } : {}),
+  }
 }

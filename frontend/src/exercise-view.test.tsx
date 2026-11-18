@@ -4,9 +4,8 @@
 // list — the Library, the add-exercise picker and the muscle explorer — between rows with a 50px
 // thumbnail and a grid of picture cards with the name under the picture. The list stays the default, so a profile that
 // never touches the button sees exactly what it saw before.
+import appCss from 'virtual:opengym-selector-css'
 import React, { act } from 'react'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
@@ -15,7 +14,11 @@ import { exercisePicker } from './sheets.tsx'
 import Library from './views/Library.tsx'
 import Muscles from './views/Muscles.tsx'
 
-vi.mock('./router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/muscles', state: null }), useSearchParams: () => [new URLSearchParams()] }))
+vi.mock('./router/hooks.tsx', () => ({
+  useNavigate: () => () => {},
+  useLocation: () => ({ pathname: '/muscles', state: null }),
+  useSearchParams: () => [new URLSearchParams()],
+}))
 
 const mounted = []
 const view = () => useStore.getState().S.exerciseView
@@ -32,12 +35,13 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
-const toggle = host => host.querySelector('button[aria-label="Cards"]')
+const toggle = (host) => host.querySelector('button[aria-label="Cards"]')
 // The button belongs to the search row, next to the field — never in a header (see the next test).
-const besideSearch = btn => btn.parentElement.classList.contains('search-row') && !!btn.parentElement.querySelector('.search input')
-const isCards = host => host.querySelector('.list').classList.contains('ex-grid')
-const pickMuscle = host => act(() => host.querySelector('.chip[aria-pressed]').click())
-const setView = v => useStore.setState(s => ({ S: { ...s.S, exerciseView: v } }))
+const besideSearch = (btn) =>
+  btn.parentElement.classList.contains('search-row') && !!btn.parentElement.querySelector('.search input')
+const isCards = (host) => host.querySelector('.list').classList.contains('ex-grid')
+const pickMuscle = (host) => act(() => host.querySelector('.chip[aria-pressed]').click())
+const setView = (v) => useStore.setState((s) => ({ S: { ...s.S, exerciseView: v } }))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -45,7 +49,11 @@ beforeEach(() => {
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('exercise list or cards', () => {
   it('Library: a list until the button beside the search turns the cards on, and back', () => {
@@ -54,17 +62,21 @@ describe('exercise list or cards', () => {
     expect(besideSearch(toggle(host))).toBe(true)
     expect(toggle(host).closest('.hdr')).toBeNull()
     expect(toggle(host).getAttribute('aria-pressed')).toBe('false')
-    act(() => toggle(host).click())
+    void act(() => toggle(host).click())
     expect(view()).toBe('cards')
     expect(isCards(host)).toBe(true)
     expect(toggle(host).getAttribute('aria-pressed')).toBe('true')
-    act(() => toggle(host).click())
+    void act(() => toggle(host).click())
     expect(view()).toBe('list')
     expect(isCards(host)).toBe(false)
   })
 
   it('reads a profile saved before the setting existed as the list', () => {
-    useStore.setState(s => { const S = { ...s.S }; delete S.exerciseView; return { S } })
+    useStore.setState((s) => {
+      const S = { ...s.S }
+      delete S.exerciseView
+      return { S }
+    })
     expect(isCards(render(<Library />))).toBe(false)
   })
 
@@ -79,22 +91,22 @@ describe('exercise list or cards', () => {
     const host = renderTop()
     expect(isCards(host)).toBe(false)
     expect(besideSearch(toggle(host))).toBe(true)
-    act(() => toggle(host).click())
+    void act(() => toggle(host).click())
     expect(view()).toBe('cards')
     expect(isCards(host)).toBe(true)
-    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'By muscle').click())
-    pickMuscle(host)
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent === 'By muscle').click())
+    void pickMuscle(host)
     expect(isCards(host)).toBe(true)
     expect(besideSearch(toggle(host))).toBe(true)
     expect(toggle(host).getAttribute('aria-pressed')).toBe('true')
-    act(() => toggle(host).click())
+    void act(() => toggle(host).click())
     expect(isCards(host)).toBe(false)
   })
 
   it('Muscles page: the results follow the setting, with the button beside their search', () => {
     setView('cards')
     const host = render(<Muscles />)
-    pickMuscle(host)
+    void pickMuscle(host)
     expect(isCards(host)).toBe(true)
     expect(besideSearch(toggle(host))).toBe(true)
     expect(toggle(host).closest('.hdr')).toBeNull()
@@ -103,7 +115,7 @@ describe('exercise list or cards', () => {
   // The desktop layout turns every #app list into two columns and forces every sheet list back
   // into one column, both on an id selector — the grid has to win over each of them.
   it('lays the cards out as a grid over the desktop two-column and the sheet column rules', () => {
-    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const css = appCss
     const rule = css.match(/^([^{}\n]*\.list\.ex-grid[^{}\n]*)\{([^}]*)\}/m)
     expect(rule?.[1]).toContain('#app .list.ex-grid')
     expect(rule[1]).toContain('#modal-root .list.ex-grid')

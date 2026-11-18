@@ -4,21 +4,30 @@
 // "Archive" (in English or the reader's language) starts folded, for last block's routines.
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
-import { t } from './i18n-core.ts'
 
 export const FOLDER_MAX = 40
 
 /** A typed folder name as it is stored: trimmed, single spaces, at most FOLDER_MAX; '' for none. */
 export function cleanFolder(v) {
-  return String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FOLDER_MAX)
+  return (
+    String(v ?? '')
+      // oxlint-disable-next-line no-control-regex -- Control characters must be matched explicitly when sanitizing imported text.
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, FOLDER_MAX)
+  )
 }
 
-export const folderOf = r => cleanFolder(r?.folder)
+export const folderOf = (r) => cleanFolder(r?.folder)
 
 /** The folders in use, in the order Plan lists them (where their first routine sits). */
 export function foldersOf(routines) {
   const seen = []
-  for (const r of routines || []) { const f = folderOf(r); if (f && !seen.some(x => x.toLowerCase() === f.toLowerCase())) seen.push(f) }
+  for (const r of routines || []) {
+    const f = folderOf(r)
+    if (f && !seen.some((x) => x.toLowerCase() === f.toLowerCase())) seen.push(f)
+  }
   return seen
 }
 
@@ -32,7 +41,10 @@ export function groupRoutines(routines) {
   const groups = new Map()
   for (const r of routines || []) {
     const f = folderOf(r)
-    if (!f) { loose.push(r); continue }
+    if (!f) {
+      loose.push(r)
+      continue
+    }
     const key = f.toLowerCase()
     if (!groups.has(key)) groups.set(key, { folder: f, routines: [] })
     groups.get(key).routines.push(r)
@@ -41,14 +53,19 @@ export function groupRoutines(routines) {
 }
 
 /** Whether a folder is the archive, which starts folded. */
-export const isArchive = name => {
+export const isArchive = (name) => {
   const n = cleanFolder(name).toLowerCase()
-  return !!n && (n === 'archive' || n === String(t('Archive')).toLowerCase())
+  return !!n && (n === 'archive' || n === String('Archive').toLowerCase())
 }
 
 const KEY = 'og_plan_folders'
 function readOpen() {
-  try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch (e) { return {} }
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || '{}')
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch {
+    return {}
+  }
 }
 /** Whether a folder shows its routines on this device: as last left, else open (the archive folded). */
 export function folderOpen(name, saved = readOpen()) {
@@ -58,5 +75,9 @@ export function folderOpen(name, saved = readOpen()) {
 export function setFolderOpen(name, open) {
   const saved = readOpen()
   saved[cleanFolder(name).toLowerCase()] = !!open
-  try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (e) { /* not remembered then */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(saved))
+  } catch {
+    /* not remembered then */
+  }
 }

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { reportRange, inRange } from '../lib/report.ts'
 import { printReport } from '../lib/report-print.ts'
@@ -27,33 +26,37 @@ export function ReportSheet({ close }: { close: () => void }) {
   const make = () => {
     const owner = useStore.getState().user?.name || ''
     close()
-    printReport(S, { range, from: r.from, to: r.to, owner, nutrition: withFood ? daysIn(food, r.from, r.to) : null })
+    void printReport(S, {
+      range,
+      from: r.from,
+      to: r.to,
+      owner,
+      nutrition: withFood ? daysIn(food, r.from, r.to) : null,
+    })
   }
   return (
     <>
-      <h3>{t('Performance report')}</h3>
+      <h3>Performance report</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {t(
-          'Your training on paper: totals, charts, new bests and every set. Frame it, print it or send it to your coach.',
-        )}
+        Your training on paper: totals, charts, new bests and every set. Frame it, print it or send it to your coach.
       </div>
       <Segmented
         value={range}
         onChange={setRange}
         options={[
-          { value: '7d', label: t('7 days') },
-          { value: '4w', label: t('4 weeks') },
-          { value: '3m', label: t('3 months') },
-          { value: 'custom', label: t('Custom') },
+          { value: '7d', label: '7 days' },
+          { value: '4w', label: '4 weeks' },
+          { value: '3m', label: '3 months' },
+          { value: 'custom', label: 'Custom' },
         ]}
       />
       {range === 'custom' && (
         <div style={{ marginTop: 10 }}>
-          <Row icon="calendar" title={t('From')}>
-            <DateField compact value={from} max={to || today} onChange={setFrom} label={t('From')} />
+          <Row icon="calendar" title="From">
+            <DateField compact value={from} max={to || today} onChange={setFrom} label="From" />
           </Row>
-          <Row icon="calendar" title={t('To')}>
-            <DateField compact value={to} min={from} max={today} onChange={setTo} label={t('To')} />
+          <Row icon="calendar" title="To">
+            <DateField compact value={to} min={from} max={today} onChange={setTo} label="To" />
           </Row>
         </div>
       )}
@@ -62,16 +65,16 @@ export function ReportSheet({ close }: { close: () => void }) {
           ? fmtDate(r.from, true, true)
           : fmtDate(r.from, false, true) + ' – ' + fmtDate(r.to, false, true)) +
           ' · ' +
-          tn('{0} workout', '{0} workouts', count)}
+          (count === 1 ? `${count} workout` : `${count} workouts`)}
         {withFood && (
           <>
             <br />
-            {t('With your nutrition from openNutrition.')}
+            With your nutrition from openNutrition.
           </>
         )}
       </div>
       <Button variant="primary" icon="note" onClick={make}>
-        {t('Create PDF')}
+        Create PDF
       </Button>
     </>
   )

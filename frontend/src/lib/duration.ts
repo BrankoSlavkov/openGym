@@ -3,7 +3,6 @@
 // exercise's target.restSec). The scroll-wheel picker (components/DurationWheel.jsx) reads and
 // writes them as minutes + seconds, and every place that shows one goes through fmtDuration, so
 // a value off the old 60/90/120/150/180 list ("1:45") reads the same everywhere.
-import { t, tn } from './i18n.ts'
 
 // The rest timer's range: 0 is "no rest timer", 15 minutes the most a wheel offers.
 export const REST_MAX = 15 * 60
@@ -47,13 +46,14 @@ export function fmtDuration(sec, { off = null } = {}) {
  */
 export function durationText(sec, { off = null } = {}) {
   const { m, s } = splitDuration(sec)
-  if (!m && !s) return off != null ? off : tn('{0} second', '{0} seconds', 0)
-  return [m ? tn('{0} minute', '{0} minutes', m) : null, s ? tn('{0} second', '{0} seconds', s) : null]
-    .filter(Boolean).join(' ')
+  if (!m && !s) return off != null ? off : '0 seconds'
+  return [m ? (m === 1 ? `${m} minute` : `${m} minutes`) : null, s ? (s === 1 ? `${s} second` : `${s} seconds`) : null]
+    .filter(Boolean)
+    .join(' ')
 }
 
 /** The rest timer's own wording for a row or a preview: "1:30" or "Off". */
-export const fmtRest = sec => fmtDuration(sec, { off: t('Off') })
+export const fmtRest = (sec) => fmtDuration(sec, { off: 'Off' })
 
 /** Where a rest wheel opens (#735): on the rest of its own, else on the one that applies without
  *  it, so the dials show the break you'd actually get instead of sitting at 0:00. */

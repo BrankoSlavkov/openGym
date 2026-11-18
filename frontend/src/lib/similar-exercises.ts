@@ -7,7 +7,7 @@
 // CustomExForm), so "same muscle" means the same primary, not merely the same body part.
 
 /** The target muscle a swap away from `ex` should start on, or '' when it has none. */
-export const swapMuscleOf = ex => (ex && typeof ex.tg === 'string' ? ex.tg : '')
+export const swapMuscleOf = (ex) => (ex && typeof ex.tg === 'string' ? ex.tg : '')
 
 /**
  * The exercises in `list` sharing `ex`'s target muscle, `ex` itself left out, those on its
@@ -19,6 +19,6 @@ export function sameMuscleFirst(list, ex) {
   if (!tg) return []
   const eq = ex.eq || ''
   return list
-    .filter(e => e && e.tg === tg && e.id !== ex.id)
+    .filter((e) => e && e.tg === tg && e.id !== ex.id)
     .sort((a, b) => Number(!!eq && b.eq === eq) - Number(!!eq && a.eq === eq))
 }

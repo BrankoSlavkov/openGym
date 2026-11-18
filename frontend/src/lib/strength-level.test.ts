@@ -1,20 +1,51 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
-import { strengthLevel, strengthLevels, ageCoefficient, thresholdsFor, levelAt, liftOf, ageOf } from './strength-level.ts'
+import {
+  strengthLevel,
+  strengthLevels,
+  ageCoefficient,
+  thresholdsFor,
+  levelAt,
+  liftOf,
+  ageOf,
+} from './strength-level.ts'
 
-const BENCH = '0025', DB_BENCH = '0289', CURL_X = '0001'
-const wk = (d, id, w, r, extra = {}) => ({ id: d + id, d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r, done: true }], ...extra }] })
-const base = extra => ({ unit: 'kg', bodyweight: [{ d: '2026-10-01', w: 80 }], workouts: [], ...extra })
+const BENCH = '0025',
+  DB_BENCH = '0289',
+  CURL_X = '0001'
+const wk = (d, id, w, r, extra = {}) => ({
+  id: d + id,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r, done: true }], ...extra }],
+})
+const base = (extra) => ({ unit: 'kg', bodyweight: [{ d: '2026-10-01', w: 80 }], workouts: [], ...extra })
 
 describe('strength level per lift', () => {
   test('a 100 kg bench at 80 kg body weight is Intermediate for a man, Advanced for a woman', () => {
     const S = base({ workouts: [wk('2026-10-02', BENCH, 100, 1)] })
-    expect(strengthLevel(S, BENCH)).toMatchObject({ lift: 'bench', name: 'intermediate', ratio: 1.25, e1rm: 100, bw: 80, next: { name: 'advanced', ratio: 1.5, weight: 120 } })
-    expect(strengthLevel({ ...S, sex: 'female' }, BENCH)).toMatchObject({ name: 'advanced', next: { name: 'elite', weight: 120 } })
+    expect(strengthLevel(S, BENCH)).toMatchObject({
+      lift: 'bench',
+      name: 'intermediate',
+      ratio: 1.25,
+      e1rm: 100,
+      bw: 80,
+      next: { name: 'advanced', ratio: 1.5, weight: 120 },
+    })
+    expect(strengthLevel({ ...S, sex: 'female' }, BENCH)).toMatchObject({
+      name: 'advanced',
+      next: { name: 'elite', weight: 120 },
+    })
   })
   test('elite has no next level, and below the first line is still Beginner', () => {
-    expect(strengthLevel(base({ workouts: [wk('2026-10-02', BENCH, 170, 1)] }), BENCH)).toMatchObject({ name: 'elite', next: null })
-    expect(strengthLevel(base({ workouts: [wk('2026-10-02', BENCH, 20, 1)] }), BENCH)).toMatchObject({ name: 'beginner', level: 0 })
+    expect(strengthLevel(base({ workouts: [wk('2026-10-02', BENCH, 170, 1)] }), BENCH)).toMatchObject({
+      name: 'elite',
+      next: null,
+    })
+    expect(strengthLevel(base({ workouts: [wk('2026-10-02', BENCH, 20, 1)] }), BENCH)).toMatchObject({
+      name: 'beginner',
+      level: 0,
+    })
   })
   test('no weigh-in, no estimate or no standard: no level', () => {
     expect(strengthLevel(base({ bodyweight: [], workouts: [wk('2026-10-02', BENCH, 100, 1)] }), BENCH)).toBe(null)
@@ -41,6 +72,9 @@ describe('strength level per lift', () => {
     expect(levelAt(1.0, [0.5, 0.75, 1, 1.5, 2])).toBe(2)
     expect(levelAt(0.1, [0.5, 0.75, 1, 1.5, 2])).toBe(0)
     const S = base({ workouts: [wk('2026-10-02', BENCH, 100, 1), wk('2026-10-03', '0043', 200, 1)] })
-    expect(strengthLevels(S).map(l => [l.lift, l.name])).toEqual([['squat', 'advanced'], ['bench', 'intermediate']])
+    expect(strengthLevels(S).map((l) => [l.lift, l.name])).toEqual([
+      ['squat', 'advanced'],
+      ['bench', 'intermediate'],
+    ])
   })
 })

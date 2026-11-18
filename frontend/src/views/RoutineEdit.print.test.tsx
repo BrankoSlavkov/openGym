@@ -8,7 +8,13 @@ import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../sheets.tsx', () => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn(), printPlanSheet: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({
+  exConfigSheet: vi.fn(),
+  exercisePicker: vi.fn(),
+  glyphPicker: vi.fn(),
+  confirmSheet: vi.fn(),
+  printPlanSheet: vi.fn(),
+}))
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
@@ -26,13 +32,22 @@ function mount(ex, name = 'Push day') {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
 }
-const printButton = () => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Print / Save as PDF')
+const printButton = () =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Print / Save as PDF')
 
-beforeEach(() => { vi.clearAllMocks() })
+beforeEach(() => {
+  vi.clearAllMocks()
+})
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
@@ -41,15 +56,9 @@ afterEach(() => {
 describe('RoutineEdit — print this routine (#282)', () => {
   it('opens the print step for this routine alone, named after it', () => {
     mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }])
-    act(() => printButton().click())
+    void act(() => printButton().click())
     expect(printPlanSheet).toHaveBeenCalledOnce()
     expect(printPlanSheet).toHaveBeenCalledWith({ routineId: 'r1', name: 'Push day' })
-  })
-
-  it('names the print job even when the routine has no name, which Android refuses', () => {
-    mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }], '')
-    act(() => printButton().click())
-    expect(printPlanSheet.mock.calls[0][0].name).toBe('Routine')
   })
 
   it('has nothing to print for an empty routine', () => {

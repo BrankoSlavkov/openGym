@@ -13,7 +13,7 @@ import { api } from '../lib/api.ts'
 import { useStore } from './useStore.ts'
 
 const bootSignedOut = async () => {
-  api.mockImplementation(async path => {
+  api.mockImplementation(async (path) => {
     if (path === '/api/config') return { allow_guest: true }
     if (path === '/api/me') throw Object.assign(new Error('not signed in'), { status: 401 })
     throw new Error('unexpected ' + path)
@@ -21,8 +21,15 @@ const bootSignedOut = async () => {
   await useStore.getState().boot()
 }
 
-beforeEach(() => { localStorage.clear(); api.mockReset(); useStore.setState({ user: null, ready: false, config: null, linkCode: null }) })
-afterEach(() => { history.replaceState({}, '', '/'); useStore.setState({ user: null, ready: false, config: null, linkCode: null }) })
+beforeEach(() => {
+  localStorage.clear()
+  api.mockReset()
+  useStore.setState({ user: null, ready: false, config: null, linkCode: null })
+})
+afterEach(() => {
+  history.replaceState({}, '', '/')
+  useStore.setState({ user: null, ready: false, config: null, linkCode: null })
+})
 
 describe('boot with a device-link code', () => {
   it('takes ?link= off the address, keeps the rest of it, and holds the code for the redeem sheet', async () => {

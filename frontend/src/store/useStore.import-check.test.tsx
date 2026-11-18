@@ -13,8 +13,8 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
-const ids = xs => (xs || []).map(x => x.id)
+const clone = (v) => JSON.parse(JSON.stringify(v))
+const ids = (xs) => (xs || []).map((x) => x.id)
 const workout = (id, d = '2026-09-20') => ({ id, d, start: 1, end: 2, entries: [] })
 const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
 const signedIn = (S, rev) => {
@@ -22,10 +22,22 @@ const signedIn = (S, rev) => {
   useStore.setState({ S, user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
 }
 const BACKUP = { ...clone(DEF), _ts: 50, restSec: 120, workouts: [workout('w1'), workout('w2')] }
-const SERVER = { ...clone(DEF), _ts: 300, restSec: 60, workouts: [workout('w1'), workout('w2'), workout('elsewhere', '2026-09-26')], _rev: 7 }
+const SERVER = {
+  ...clone(DEF),
+  _ts: 300,
+  restSec: 60,
+  workouts: [workout('w1'), workout('w2'), workout('elsewhere', '2026-09-26')],
+  _rev: 7,
+}
 
-beforeEach(() => { localStorage.clear(); api.mockReset() })
-afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
+beforeEach(() => {
+  localStorage.clear()
+  api.mockReset()
+})
+afterEach(() => {
+  localStorage.clear()
+  useStore.setState({ S: clone(DEF), user: null, ready: false })
+})
 
 describe('importing a backup over a profile that moved on', () => {
   it('names the workouts on the server that the backup lacks', async () => {
@@ -61,10 +73,12 @@ describe('importing a backup over a profile that moved on', () => {
   // Review of 771184c9: a workout logged here and not yet sent was neither counted nor merged.
   it('counts this device\'s unsent workouts too, and "Merge them in" keeps them', async () => {
     signedIn({ ...clone(DEF), _ts: 200, workouts: [workout('w1')] }, 7)
-    useStore.getState().update(s => { s.workouts.push(workout('unsent', '2026-09-27')) })
+    useStore.getState().update((s) => {
+      s.workouts.push(workout('unsent', '2026-09-27'))
+    })
     api.mockResolvedValueOnce({ state: clone(SERVER), rev: 7 })
     const c = await useStore.getState().importConflict(BACKUP)
-    expect(c).toMatchObject({ workouts: 2, local: true })   // 'elsewhere' on the server, 'unsent' here
+    expect(c).toMatchObject({ workouts: 2, local: true }) // 'elsewhere' on the server, 'unsent' here
     api.mockResolvedValueOnce({ ok: true, rev: 8 })
     useStore.getState().importBackup(BACKUP, { mergeWith: c })
     await useStore.getState().pushState()
@@ -113,7 +127,7 @@ describe('a backup imported while a workout is running', () => {
     useStore.getState().importBackup({ ...BACKUP, active: null })
     expect(useStore.getState().S.active).toEqual(running)
   })
-  it('in the backup\'s unit when the backup is in another one', async () => {
+  it("in the backup's unit when the backup is in another one", async () => {
     signedIn({ ...clone(DEF), _ts: 200, unit: 'kg', workouts: [workout('w1')], active: clone(running) }, 6)
     useStore.setState({ user: null })
     useStore.getState().importBackup({ ...BACKUP, unit: 'lb' })
@@ -133,7 +147,12 @@ describe('a backup imported while a workout is running', () => {
 // Data safety (owner, 10-14): without an account this copy is the only one. A workout logged
 // since the backup was made is asked about, and "Merge them in" keeps it; nothing is sent anywhere.
 describe('importing a backup with no account (local mode, a guest)', () => {
-  const local = () => useStore.setState({ S: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('since', '2026-09-28')] }, user: null, ready: true })
+  const local = () =>
+    useStore.setState({
+      S: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('since', '2026-09-28')] },
+      user: null,
+      ready: true,
+    })
 
   it('names the workouts on this device that the backup lacks, without asking a server', async () => {
     local()
@@ -147,7 +166,11 @@ describe('importing a backup with no account (local mode, a guest)', () => {
     const c = await useStore.getState().importConflict(BACKUP)
     useStore.getState().importBackup(BACKUP, { mergeWith: c })
     const S = useStore.getState().S
-    expect(ids(S.workouts).sort()).toEqual(['since', 'w1', 'w2'])
+    expect(ids(S.workouts).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'since',
+      'w1',
+      'w2',
+    ])
     expect(S.restSec).toBe(120)
     expect(api).not.toHaveBeenCalled()
   })

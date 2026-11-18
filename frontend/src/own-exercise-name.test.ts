@@ -4,23 +4,27 @@
 // typed, wherever it appears: as an element (exerciseNameClass) and as plain text
 // (exerciseNameText: toasts, the share card, the workout as text, the watch, the Live Activity).
 // The catalogue keeps its rule (#290).
+import appCss from 'virtual:opengym-selector-css'
 import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
-import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
+import { exerciseNameClass, exerciseNameFor } from './lib/exercise-name.ts'
 import { exerciseNameText } from './lib/format.ts'
 import { shareCardModel } from './lib/share-card.ts'
 import { workoutText } from './lib/workout-text.ts'
 
-const read = f => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
-const BENCH = Object.values(EXIDX).find(e => e.n === 'barbell bench press')
+const read = (f) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
+const BENCH = Object.values(EXIDX).find((e) => e.n === 'barbell bench press')
 afterEach(() => registerCustom([]))
 
 describe('own exercise names are shown as typed', () => {
   it('as an element and as text, with or without the custom flag on the stored entry', () => {
     // a plan import before 1.3.8 stored its exercises without the flag (isCustomEx)
-    registerCustom([{ id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true }, { id: 'c-old', n: 'iPhone curl von unten', bp: 'arms', eq: 'cable' }])
+    registerCustom([
+      { id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true },
+      { id: 'c-old', n: 'iPhone curl von unten', bp: 'arms', eq: 'cable' },
+    ])
     for (const id of ['c-turm', 'c-old']) {
       const ex = EXIDX[id]
       expect(isCustomEx(ex)).toBe(true)
@@ -38,13 +42,25 @@ describe('own exercise names are shown as typed', () => {
 
   it('the share card and the workout as text write it as typed, next to a title-cased catalogue lift', () => {
     registerCustom([{ id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true }])
-    const sets = [{ w: 40, r: 10, done: true }, { w: 40, r: 9, done: true }]
-    const w = { id: 'w1', d: '2026-11-10', start: Date.parse('2026-11-10T18:00:00'), end: Date.parse('2026-11-10T19:00:00'), name: 'Pull',
-      entries: [{ id: 'c-turm', target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets }, { id: BENCH.id, target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets }] }
+    const sets = [
+      { w: 40, r: 10, done: true },
+      { w: 40, r: 9, done: true },
+    ]
+    const w = {
+      id: 'w1',
+      d: '2026-11-10',
+      start: Date.parse('2026-11-10T18:00:00'),
+      end: Date.parse('2026-11-10T19:00:00'),
+      name: 'Pull',
+      entries: [
+        { id: 'c-turm', target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets },
+        { id: BENCH.id, target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets },
+      ],
+    }
     const S = { unit: 'kg', workouts: [w], routines: [], customEx: [EXIDX['c-turm']] }
-    const nameOf = e => exerciseNameFor(EXIDX[e.id])
+    const nameOf = (e) => exerciseNameFor(EXIDX[e.id])
     const card = shareCardModel(w, { state: S, unit: 'kg', nameOf })
-    expect(card.lifts.map(l => l.name)).toEqual(['am Turm', 'Barbell Bench Press'])
+    expect(card.lifts.map((l) => l.name)).toEqual(['am Turm', 'Barbell Bench Press'])
     const text = workoutText(w, { state: S, unit: 'kg', nameOf })
     expect(text).toContain('am Turm')
     expect(text).not.toContain('Am Turm')
@@ -52,7 +68,7 @@ describe('own exercise names are shown as typed', () => {
   })
 
   it('no stylesheet title-cases a name that arrives already cased', () => {
-    const css = read('./index.css')
+    const css = appCss
     const circuit = read('./components/CircuitPlayer.styles.ts')
     for (const key of ['cpName', 'cpStN', 'cpAfter']) {
       const rule = circuit.match(new RegExp('  ' + key + ': \\{([\\s\\S]*?)\\n  \\},'))?.[1]

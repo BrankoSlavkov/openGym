@@ -7,50 +7,79 @@ import { idbBackend } from './media-store-idb.ts'
    are kept as they are put, so a test can plant a record in the old `blob` shape. */
 function fakeIdb() {
   const rows = new Map()
-  const later = fn => setTimeout(fn, 0)
-  const request = run => {
+  // oxlint-disable-next-line typescript/no-implied-eval -- The fixture executes the compiled browser script in an isolated test environment.
+  const later = (fn) => setTimeout(fn, 0)
+  const request = (run) => {
     const r = { onsuccess: null, onerror: null, result: undefined }
-    later(() => { r.result = run(); r.onsuccess?.() })
+    later(() => {
+      r.result = run()
+      r.onsuccess?.()
+    })
     return r
   }
   const db = {
     objectStoreNames: { contains: () => true },
     onversionchange: null,
-    close() {},
-    transaction() {
+    close(this: void) {},
+    transaction(this: void) {
       const t = { oncomplete: null, onerror: null, onabort: null, pending: 0 }
-      const settle = () => { if (--t.pending === 0) later(() => t.oncomplete?.()) }
-      const track = run => { t.pending++; return request(() => { const v = run(); later(settle); return v }) }
+      const settle = () => {
+        if (--t.pending === 0) later(() => t.oncomplete?.())
+      }
+      const track = (run) => {
+        t.pending++
+        return request(() => {
+          const v = run()
+          later(settle)
+          return v
+        })
+      }
       t.objectStore = () => ({
-        put: v => track(() => { rows.set(v.hash, v) }),
-        get: k => track(() => rows.get(k)),
-        delete: k => track(() => { rows.delete(k) }),
+        put: (v) =>
+          track(() => {
+            rows.set(v.hash, v)
+          }),
+        get: (k) => track(() => rows.get(k)),
+        delete: (k) =>
+          track(() => {
+            rows.delete(k)
+          }),
         openCursor: () => {
           const list = [...rows.values()]
           const r = { onsuccess: null, onerror: null, result: null }
           let i = 0
-          const step = () => later(() => {
-            r.result = i < list.length ? { value: list[i], continue: () => { i++; step() } } : null
-            r.onsuccess?.()
-          })
+          const step = () =>
+            later(() => {
+              r.result =
+                i < list.length
+                  ? {
+                      value: list[i],
+                      continue: () => {
+                        i++
+                        step()
+                      },
+                    }
+                  : null
+              r.onsuccess?.()
+            })
           step()
           return r
-        }
+        },
       })
       return t
-    }
+    },
   }
   return {
     rows,
-    open() {
+    open(this: void) {
       const r = { onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null, result: db }
       later(() => r.onsuccess?.())
       return r
-    }
+    },
   }
 }
 
-const bytesOf = async blob => Array.from(new Uint8Array(await blob.arrayBuffer()))
+const bytesOf = async (blob) => Array.from(new Uint8Array(await blob.arrayBuffer()))
 
 describe('the IndexedDB media backend', () => {
   test('keeps the bytes as an ArrayBuffer, never the Blob, and hands back a readable Blob', async () => {
@@ -71,7 +100,11 @@ describe('the IndexedDB media backend', () => {
     const idb = fakeIdb()
     const be = idbBackend({ idb })
     await be.open()
-    const dead = { size: 37535282, type: 'video/quicktime', arrayBuffer: () => Promise.reject(new Error('WebKitBlobResource error 1')) }
+    const dead = {
+      size: 37535282,
+      type: 'video/quicktime',
+      arrayBuffer: () => Promise.reject(new Error('WebKitBlobResource error 1')),
+    }
     idb.rows.set('h2', { hash: 'h2', mime: 'video/quicktime', size: 37535282, blob: dead })
     expect(await be.getBlob('h2')).toBeNull()
   })

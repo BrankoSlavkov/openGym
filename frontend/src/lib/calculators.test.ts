@@ -1,6 +1,23 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { percentTable, rpePercent, rpeLoad, e1rmFromRpe, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.ts'
+import {
+  percentTable,
+  rpePercent,
+  rpeLoad,
+  e1rmFromRpe,
+  dots,
+  wilks,
+  ipfGl,
+  bmi,
+  bmiBand,
+  ffmi,
+  navyBodyFat,
+  pace,
+  timeAt,
+  fmtClock,
+  parseClock,
+  RACES,
+} from './calculators.ts'
 
 describe('strength scores against published values', () => {
   it('DOTS: men 100 kg has the coefficient 0.6155 (500 / 812.33)', () => {
@@ -39,13 +56,21 @@ describe('body calculators', () => {
     expect(ffmi(70, 170, 12).normalized).toBeGreaterThan(ffmi(70, 170, 12).ffmi)
   })
   it('Navy: the metric form agrees with the inch form (70 in, neck 15, waist 34 → 17.5 %)', () => {
-    const inch = 86.010 * Math.log10(34 - 15) - 70.041 * Math.log10(70) + 36.76
+    const inch = 86.01 * Math.log10(34 - 15) - 70.041 * Math.log10(70) + 36.76
     expect(inch).toBeCloseTo(17.5, 1)
     expect(navyBodyFat({ heightCm: 70 * 2.54, neckCm: 15 * 2.54, waistCm: 34 * 2.54 })).toBeCloseTo(inch, 0)
     // Women: 163.205·log10(waist+hip−neck) − 97.684·log10(height) − 78.387 (inches).
     const w = { h: 65, n: 13, wa: 30, hi: 40 }
     const fInch = 163.205 * Math.log10(w.wa + w.hi - w.n) - 97.684 * Math.log10(w.h) - 78.387
-    expect(navyBodyFat({ sex: 'female', heightCm: w.h * 2.54, neckCm: w.n * 2.54, waistCm: w.wa * 2.54, hipCm: w.hi * 2.54 })).toBeCloseTo(fInch, 0)
+    expect(
+      navyBodyFat({
+        sex: 'female',
+        heightCm: w.h * 2.54,
+        neckCm: w.n * 2.54,
+        waistCm: w.wa * 2.54,
+        hipCm: w.hi * 2.54,
+      }),
+    ).toBeCloseTo(fInch, 0)
   })
   it('Navy says nothing when the tape does not add up', () => {
     expect(navyBodyFat({ heightCm: 180, neckCm: 40, waistCm: 38 })).toBeNull()
@@ -57,10 +82,10 @@ describe('% of 1RM and RPE', () => {
   it('rounds every percentage down to the gym grid, with the reps it is good for', () => {
     const rows = percentTable(140, { grid: 2.5 })
     expect(rows[0]).toMatchObject({ pct: 100, w: 140, reps: 1 })
-    expect(rows.find(r => r.pct === 85)).toMatchObject({ raw: 119, w: 117.5, reps: 5 })
-    expect(rows.find(r => r.pct === 40).reps).toBeNull()
+    expect(rows.find((r) => r.pct === 85)).toMatchObject({ raw: 119, w: 117.5, reps: 5 })
+    expect(rows.find((r) => r.pct === 40).reps).toBeNull()
     // A function grid is the gym's own plates (plates.ts dropGrid).
-    expect(percentTable(100, { grid: x => Math.floor(x / 5) * 5 }).find(r => r.pct === 85).w).toBe(85)
+    expect(percentTable(100, { grid: (x) => Math.floor(x / 5) * 5 }).find((r) => r.pct === 85).w).toBe(85)
     expect(percentTable(0)).toEqual([])
   })
   it('reads the RTS chart: 5 @ 8 is 81.1 %, 1 @ 10 is 100 %, halves in between', () => {

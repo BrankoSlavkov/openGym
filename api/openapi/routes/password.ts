@@ -251,8 +251,8 @@ for this request (\`cid\` from \`POST /api/login/options\`, \`credential\` signe
 *this* profile's passkeys). The passkey is the only way to set a first password, and the way to
 replace a forgotten one. A session alone is never enough. Wrong \`current\` values
 count toward the same pause as wrong sign-ins. On success the session version is
-bumped, which ends every other session and pending pairing code of the account; the
-caller's own continues on a fresh cookie, or a fresh \`token\` for a Bearer caller.`,
+bumped, which ends every other session of the account; the
+caller's own continues on a fresh cookie.`,
   request: {
       body: {
         required: true,
@@ -277,8 +277,7 @@ caller's own continues on a fresh cookie, or a fresh \`token\` for a Bearer call
         },
         content: {
           'application/json': { schema: z.object({
-              ok: z.literal(true).optional(),
-              token: z.string().openapi({ description: 'Bearer callers only: the token to use from now on.' }).optional()
+              ok: z.literal(true).optional()
             }) }
         }
       },

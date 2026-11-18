@@ -3,7 +3,6 @@
 // "as many reps as you can". A set may carry its own planned weight (pyramidWeight); the
 // exercise is never progressed.
 // Imports nothing from history.ts, which imports this module.
-import { t } from './i18n-core.ts'
 import { isWarmupRow } from './workout-model.ts'
 
 export const PYRAMID_MAX = 'max'
@@ -45,13 +44,13 @@ export function pyramidFromFlat(cfg) {
 
 // Turning it off goes back to "sets × reps": the set count and the first numeric target.
 export function flatFromPyramid(list) {
-  const first = list.find(v => typeof v === 'number')
+  const first = list.find((v) => typeof v === 'number')
   return { sets: list.length, reps: first || 10 }
 }
 
 /** "12 · 8 · 6 · Max · 12" */
 export function pyramidLabel(list) {
-  return list.map(v => (v === PYRAMID_MAX ? t('Max') : String(v))).join(' · ')
+  return list.map((v) => (v === PYRAMID_MAX ? 'Max' : String(v))).join(' · ')
 }
 
 // An extra set added mid-session copies the last target.
@@ -65,7 +64,7 @@ export function pyramidTargetAt(list, i) {
 export function normalizePyramidRest(rest, length) {
   const src = Array.isArray(rest) ? rest : []
   const out = Array.from({ length }, (_, i) => Math.max(0, Math.round(Number(src[i])) || 0))
-  return out.some(v => v > 0) ? out : []
+  return out.some((v) => v > 0) ? out : []
 }
 
 // Each set's own planned weight, beside the targets (`pyramidWeight[i]` for `pyramid[i]`), in
@@ -77,7 +76,7 @@ export function normalizePyramidWeight(weights, length) {
     const w = Number(src[i])
     return Number.isFinite(w) && w > 0 ? Math.round(w * 100) / 100 : 0
   })
-  return out.some(v => v > 0) ? out : []
+  return out.some((v) => v > 0) ? out : []
 }
 
 /** The weight planned for work set `i` of a pyramid, or 0 when that set has none. An extra set
@@ -93,7 +92,7 @@ export function pyramidRestFor(target, rows, i) {
   if (!isPyramid(target) || !Array.isArray(target.pyramidRest) || !target.pyramidRest.length) return 0
   const row = rows?.[i]
   if (!row || isWarmupRow(row)) return 0
-  const k = rows.slice(0, i).filter(r => !isWarmupRow(r)).length
+  const k = rows.slice(0, i).filter((r) => !isWarmupRow(r)).length
   return Math.max(0, Number(pyramidTargetAt(target.pyramidRest, k)) || 0)
 }
 

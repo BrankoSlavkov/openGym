@@ -2,15 +2,17 @@
 // @vitest-environment happy-dom
 // The drag handle on pointer devices (#277, #114): a visible grip with a grab cursor, and a mouse
 // press on it picks the row up at once. The long press everywhere else is unchanged.
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import appCss from 'virtual:opengym-selector-css'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sheets = vi.hoisted(() => ({
-  exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn(),
+  exConfigSheet: vi.fn(),
+  exercisePicker: vi.fn(),
+  glyphPicker: vi.fn(),
+  confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.tsx', () => sheets)
@@ -21,7 +23,7 @@ import RoutineEdit, { ROUTINE_LONG_PRESS_MS } from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const configured = (id, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
 let root
 let host
@@ -38,10 +40,14 @@ const rows = () => [...host.querySelectorAll('[data-routine-row]')]
 function geometry(heights = rows().map(() => 70)) {
   const list = host.querySelector('.routine-list')
   let top = 100
-  const tops = [], bottoms = [], centers = []
+  const tops = [],
+    bottoms = [],
+    centers = []
   rows().forEach((row, i) => {
     const height = heights[i] ?? 70
-    tops.push(top); bottoms.push(top + height); centers.push(top + height / 2)
+    tops.push(top)
+    bottoms.push(top + height)
+    centers.push(top + height / 2)
     vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => rect(tops[i], height))
     top += height + 10
   })
@@ -54,40 +60,56 @@ function mount(entries) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
   return geometry()
 }
 function pointer(target, type, { id = 7, kind = 'touch', primary = true, button = 0, x = 120, y = 120 } = {}) {
   const event = new Event(type, { bubbles: true, cancelable: true })
-  for (const [key, value] of Object.entries({ pointerId: id, pointerType: kind, isPrimary: primary, button, clientX: x, clientY: y })) {
+  for (const [key, value] of Object.entries({
+    pointerId: id,
+    pointerType: kind,
+    isPrimary: primary,
+    button,
+    clientX: x,
+    clientY: y,
+  })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  act(() => target.dispatchEvent(event))
+  void act(() => target.dispatchEvent(event))
   return event
 }
 const exercises = () => useStore.getState().S.routines[0].ex
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => window.setTimeout(() => cb(Date.now()), 16))
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => window.clearTimeout(id))
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb(Date.now()), 16))
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => window.clearTimeout(id))
   localStorage.clear()
-  Object.values(sheets).forEach(mock => mock.mockReset())
-  root = null; host = null
+  Object.values(sheets).forEach((mock) => mock.mockReset())
+  root = null
+  host = null
 })
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   host?.remove()
-  vi.clearAllTimers(); vi.restoreAllMocks(); vi.useRealTimers()
+  vi.clearAllTimers()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
-const grip = i => rows()[i].querySelector('[data-drag-handle]')
-const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+const grip = (i) => rows()[i].querySelector('[data-drag-handle]')
+const cssSource = appCss
 
 describe('routine drag handle', () => {
   it('puts a grip on every row, out of the accessibility tree, named for what it does', () => {
     mount([configured('1001'), configured('1002')])
-    expect(rows().map(row => !!row.querySelector('.item [data-drag-handle] svg'))).toEqual([true, true])
+    expect(rows().map((row) => !!row.querySelector('.item [data-drag-handle] svg'))).toEqual([true, true])
     expect(grip(0).getAttribute('aria-hidden')).toBe('true')
     expect(grip(0).getAttribute('title')).toBe('Reorder exercises')
   })
@@ -115,9 +137,9 @@ describe('routine drag handle', () => {
     expect(down.defaultPrevented).toBe(true)
     pointer(grip(0), 'pointermove', { kind: 'mouse', y: layout.centers[2] + 1 })
     pointer(grip(0), 'pointerup', { kind: 'mouse', y: layout.centers[2] + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a', 'd'])
     // The click that follows the drop does not open the exercise's settings.
-    act(() => grip(2).click())
+    void act(() => grip(2).click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
 
@@ -125,8 +147,8 @@ describe('routine drag handle', () => {
     const layout = mount([configured('a'), configured('b')])
     pointer(grip(1), 'pointerdown', { kind: 'mouse', y: layout.centers[1] })
     pointer(grip(1), 'pointerup', { kind: 'mouse', y: layout.centers[1] })
-    act(() => grip(1).click())
-    expect(exercises().map(e => e.id)).toEqual(['a', 'b'])
+    void act(() => grip(1).click())
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'b'])
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
 
@@ -135,15 +157,15 @@ describe('routine drag handle', () => {
     const item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { kind: 'mouse', y: layout.centers[0] })
     expect(rows()[0].classList.contains('is-dragging')).toBe(false)
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(rows()[0].classList.contains('is-dragging')).toBe(true)
     pointer(item, 'pointercancel', { kind: 'mouse', y: layout.centers[0] })
 
-    act(() => vi.advanceTimersByTime(200))
+    void act(() => vi.advanceTimersByTime(200))
     const touch = pointer(grip(1), 'pointerdown', { kind: 'touch', y: layout.centers[1] })
     expect(touch.defaultPrevented).toBe(false)
     expect(rows()[1].classList.contains('is-dragging')).toBe(false)
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(rows()[1].classList.contains('is-dragging')).toBe(true)
   })
 

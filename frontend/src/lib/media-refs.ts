@@ -23,9 +23,8 @@
 export const HASH_RE = /^[0-9a-f]{64}$/
 
 /* The eight types that are ever stored, the same list as api/media.js MEDIA_TYPES. `playExt` is
-   the name a file gets in the phone's own folder: the WebView's local server types a file by its
-   extension, and it hands out .mov as something the <video> element will not play, while the same
-   bytes named .mp4 play (a MOV and an MP4 are the same container). */
+   the extension a file plays under: a MOV and an MP4 are the same container, and .mp4 plays
+   where .mov may not. */
 export const MEDIA_MIMES = {
   'image/jpeg': { kind: 'image', category: 'still', ext: 'jpg', playExt: 'jpg' },
   'image/png': { kind: 'image', category: 'still', ext: 'png', playExt: 'png' },
@@ -36,11 +35,11 @@ export const MEDIA_MIMES = {
   'video/webm': { kind: 'video', category: 'video', ext: 'webm', playExt: 'webm' },
   // A sound of one's own for the rest timer (lib/user-sounds.js): always the WAV this app wrote
   // (lib/sound-ingest.js). Its width and height are 1: it has none, and the shape stays the same.
-  'audio/wav': { kind: 'audio', category: 'audio', ext: 'wav', playExt: 'wav' }
+  'audio/wav': { kind: 'audio', category: 'audio', ext: 'wav', playExt: 'wav' },
 }
 // A poster is always a still this app encoded itself, so only the two formats the encoder writes.
 const POSTER_MIMES = new Set(['image/webp', 'image/jpeg'])
-export const CODECS = ['avc1', 'hvc1', 'av01', 'vp09', 'vp8', 'vp9', 'other']
+const CODECS = ['avc1', 'hvc1', 'av01', 'vp09', 'vp8', 'vp9', 'other']
 
 const MB = 1024 * 1024
 const MAX_SIZE = 200 * MB
@@ -87,7 +86,7 @@ export function normalizeMediaRef(ref) {
 }
 
 /** The media of a custom exercise as it may be shown, or null. */
-export const mediaOf = ex => (ex && ex.media ? normalizeMediaRef(ex.media) : null)
+export const mediaOf = (ex) => (ex && ex.media ? normalizeMediaRef(ex.media) : null)
 
 /**
  * How many photos and videos one logged workout keeps. Every ref travels in the whole-document
@@ -130,7 +129,7 @@ export function workoutMediaOf(w, max = WORKOUT_MEDIA_MAX) {
 export function stateMediaRefs(state) {
   const out = []
   if (!state || typeof state !== 'object') return out
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
   for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
     if (isObj(c) && isObj(c.media)) out.push(c.media)
   }
@@ -153,7 +152,7 @@ export function stateMediaRefs(state) {
 // The refs on the sets of one workout (saved or in progress), as they stand.
 function setRefsOf(w) {
   const out = []
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
   if (!isObj(w) || !Array.isArray(w.entries)) return out
   for (const e of w.entries) {
     if (!isObj(e) || !Array.isArray(e.sets)) continue
@@ -171,7 +170,9 @@ function setRefsOf(w) {
  */
 export function referencedHashes(state) {
   const out = new Set()
-  const add = r => { if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash) }
+  const add = (r) => {
+    if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash)
+  }
   for (const m of stateMediaRefs(state)) {
     add(m)
     add(m.poster)
@@ -187,8 +188,14 @@ export function referencedHashes(state) {
  */
 export function keptHashes(state) {
   const out = referencedHashes(state)
-  const add = r => { if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash) }
-  if (state && typeof state === 'object') for (const m of setRefsOf(state.active)) { add(m); add(m.poster) }
+  const add = (r) => {
+    if (r && typeof r === 'object' && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash)
+  }
+  if (state && typeof state === 'object')
+    for (const m of setRefsOf(state.active)) {
+      add(m)
+      add(m.poster)
+    }
   return out
 }
 
@@ -223,14 +230,23 @@ export function referencedFiles(state, { refs = stateMediaRefs(state) } = {}) {
  * would sweep them). A file another ref names without those reasons still goes.
  */
 export function uploadableFiles(state, { sets = true, sounds = true, avatar = true } = {}) {
-  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-  const setRefs = new Set(state && typeof state === 'object' && Array.isArray(state.workouts) ? state.workouts.flatMap(setRefsOf) : [])
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+  const setRefs = new Set(
+    state && typeof state === 'object' && Array.isArray(state.workouts) ? state.workouts.flatMap(setRefsOf) : [],
+  )
   // A sound of one's own goes only to a server that says it keeps them (media.sounds, v1.4.5):
   // an older one would refuse the WAV and sweep it.
   // The profile picture likewise (media.avatar, v1.4.5): an older server's GC would sweep it, so
   // there it stays on the device that has it.
   const avatarRef = state && typeof state === 'object' && isObj(state.avatar) ? state.avatar.m : null
-  const refs = stateMediaRefs(state).filter(m => isObj(m) && m.local !== true && (sets || !setRefs.has(m)) && (sounds || m.kind !== 'audio') && (avatar || m !== avatarRef))
+  const refs = stateMediaRefs(state).filter(
+    (m) =>
+      isObj(m) &&
+      m.local !== true &&
+      (sets || !setRefs.has(m)) &&
+      (sounds || m.kind !== 'audio') &&
+      (avatar || m !== avatarRef),
+  )
   return referencedFiles(state, { refs })
 }
 
@@ -256,7 +272,11 @@ export function cleanUrl(raw) {
   const authority = /^https?:\/\/([^/?#]*)/i.exec(s)?.[1] || ''
   if (/\s/.test(authority)) return null
   let u
-  try { u = new URL(s) } catch { return null }
+  try {
+    u = new URL(s)
+  } catch {
+    return null
+  }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
   if (!u.hostname || u.username || u.password) return null
   if (!plausibleHost(u.hostname)) return null
@@ -267,9 +287,9 @@ export function cleanUrl(raw) {
 // lookbehind: Safari only parses those from 16.4, and on iOS 15.5 to 16.3 that one literal kept
 // the whole app on its splash (scripts/check-bundle-syntax.mjs now fails the build on it).
 const LABEL = /^(?!-)[a-z0-9-]{1,63}$/i
-const plausibleLabel = l => LABEL.test(l) && !l.endsWith('-')
+const plausibleLabel = (l) => LABEL.test(l) && !l.endsWith('-')
 function plausibleHost(host) {
-  if (host.startsWith('[') && host.endsWith(']')) return true               // IPv6
+  if (host.startsWith('[') && host.endsWith(']')) return true // IPv6
   const h = host.replace(/\.$/, '').toLowerCase()
   if (h === 'localhost') return true
   const labels = h.split('.')
@@ -286,7 +306,7 @@ export function linkKind(url) {
   const u = cleanUrl(url)
   if (!u) return null
   const host = new URL(u).hostname.toLowerCase()
-  return VIDEO_HOSTS.some(d => host === d || host.endsWith('.' + d)) ? 'video' : 'link'
+  return VIDEO_HOSTS.some((d) => host === d || host.endsWith('.' + d)) ? 'video' : 'link'
 }
 
 /** m:ss for a length in seconds ("0:07", "1:05"). */

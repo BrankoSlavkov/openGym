@@ -1,8 +1,7 @@
-/* The account's own delete (App Store rule 5.1.1(v)): a signed-in profile removes itself with
+/* The account's own delete: a signed-in profile removes itself with
    the same clean-up the admin's delete runs (removeAccount in server.js), typing its name back
    and proving it is the owner the way the other changes to a way in do (proveOwner): here with
-   the current password, the passkey half is in server-passkeys.test.js. A paired phone, which
-   can hold no passkey for the server, proves a profile without a password by its pairing. The last admin cannot
+   the current password, the passkey half is in server-passkeys.test.js. The last admin cannot
    leave an instance others still use. Real server.js in a child, same harness as
    server-admin-delete.test.js. */
 import { test, before } from 'node:test';
@@ -161,60 +160,8 @@ test('the only profile on the instance can delete itself, admin or not', async t
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${ADMIN}.json`)), false);
 });
 
-test('a paired phone: the pairing is the proof without a password, the password with one', async t => {
-  const h = await startServer(t, { users: ['admin', 'user', 'nopw'] });
-  const phone = (uid, body) => fetch(`${h.api}/api/account/delete`, {
-    method: 'POST', headers: { Authorization: `Bearer ${mintSession(uid)}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-  }).then(async r => ({ status: r.status, body: await r.json() }));
 
-  // A profile with a password sends it from the phone like from anywhere else.
-  const without: any = await phone(USER, { name: 'Mallory' });
-  assert.equal(without.status, 403);
-  assert.equal(without.body.code, 'current-required');
-  assert.equal((await phone(USER, { name: 'Mallory', current: 'not the password at all' })).body.code, 'current-wrong');
-  assert.equal(h.db().users.length, 3, 'nothing was removed');
-  // The name and the last admin still come first.
-  assert.equal((await phone('u_nopw', { name: 'keyonly' })).body.code, 'confirm-name');
 
-  // Passkey-only: the phone cannot hold a passkey for the server, so the pairing proves it.
-  const keyOnly = await phone('u_nopw', { name: 'Keyonly' });
-  assert.equal(keyOnly.status, 200);
-  assert.deepEqual(h.db().users.map(u => u.id).sort(), [ADMIN, USER].sort());
-  assert.equal(h.audit().find(r => r.ev === 'auth.account.delete')?.msg, 'device');
-
-  assert.equal((await phone(USER, { name: 'Mallory', current: GOOD })).status, 200);
-  assert.deepEqual(h.db().users.map(u => u.id), [ADMIN]);
-});
-
-test('a browser never gets the phone’s pass: no proof, no delete', async t => {
-  const h = await startServer(t, { users: ['admin', 'nopw'] });
-  const res = await h.del('u_nopw', { name: 'Keyonly' });
-  assert.equal(res.status, 403);
-  assert.equal(res.body.code, 'passkey-required');
-  assert.equal(h.db().users.length, 2);
-});
-
-test('a browser cookie replayed as a Bearer is still a cookie: no device pass', async t => {
-  const h = await startServer(t, { users: ['admin', 'nopw'] });
-  // A cookie as the server mints it for a browser: the fourth field says `c`.
-  const payload = `u_nopw:${Date.now() + 86400000}:0:c`;
-  const cookie = payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
-  const r = await fetch(`${h.api}/api/account/delete`, {
-    method: 'POST', headers: { Authorization: `Bearer ${cookie}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Keyonly' })
-  });
-  assert.equal(r.status, 403);
-  assert.equal((await r.json()).code, 'passkey-required');
-  assert.equal(h.db().users.length, 2, 'nothing was removed');
-  // A token the pairing made (`b`) still carries the device pass.
-  const pb = `u_nopw:${Date.now() + 86400000}:0:b`;
-  const paired = pb + '.' + crypto.createHmac('sha256', SECRET).update(pb).digest('base64url');
-  const ok = await fetch(`${h.api}/api/account/delete`, {
-    method: 'POST', headers: { Authorization: `Bearer ${paired}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Keyonly' })
-  });
-  assert.equal(ok.status, 200);
-});
 
 test('needs proof that the owner is here: missing or wrong, nothing is removed', async t => {
   const h = await startServer(t, { users: ['admin', 'user', 'nopw'] });

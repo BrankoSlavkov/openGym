@@ -11,8 +11,8 @@ import { isAssisted } from './exercises.ts'
 describe('an assisted warm-up carries more help than the work set', () => {
   const S = { workouts: [], exWeights: {}, routines: [] }
   const cfg = { id: 'x-assisted', assisted: true, sets: 3, reps: 8, weight: 30 }
-  const warmOf = rows => rows.filter(r => r.phase === 'warmup').map(r => r.w)
-  const workOf = rows => rows.filter(r => r.phase !== 'warmup').map(r => r.w)
+  const warmOf = (rows) => rows.filter((r) => r.phase === 'warmup').map((r) => r.w)
+  const workOf = (rows) => rows.filter((r) => r.phase !== 'warmup').map((r) => r.w)
 
   it('the flag is what marks it (the catalogue marks the machines by name)', () => {
     expect(isAssisted(cfg)).toBe(true)
@@ -47,7 +47,10 @@ describe('an assisted warm-up carries more help than the work set', () => {
   })
 
   it('does not copy a hand-edited warm-up that has less help than the work set', () => {
-    const rows = [{ phase: 'warmup', warmup: true, w: 20, r: 8 }, { w: 30, r: 8 }]
+    const rows = [
+      { phase: 'warmup', warmup: true, w: 20, r: 8 },
+      { w: 30, r: 8 },
+    ]
     const out = insertWarmupRow(rows, 'reps', cfg, 2.5)
     expect(warmOf(out)).toEqual([20, 30])
   })
@@ -58,13 +61,25 @@ describe('an assisted warm-up carries more help than the work set', () => {
   })
 
   it('re-ramps after progression takes help away (less help)', () => {
-    const rows = applyPrescription(buildSets(S, { ...cfg, warmupSets: 2 }, { step: 2.5 }), { kind: 'up', weight: 20 }, 2.5, 0, true)
+    const rows = applyPrescription(
+      buildSets(S, { ...cfg, warmupSets: 2 }, { step: 2.5 }),
+      { kind: 'up', weight: 20 },
+      2.5,
+      0,
+      true,
+    )
     expect(workOf(rows)).toEqual([20, 20, 20])
     expect(warmOf(rows)).toEqual([30, 25])
   })
 
   it('re-ramps after a deload gives more help', () => {
-    const rows = applyPrescription(buildSets(S, { ...cfg, warmupSets: 2 }, { step: 2.5 }), { kind: 'deload', weight: 40 }, 2.5, 0, true)
+    const rows = applyPrescription(
+      buildSets(S, { ...cfg, warmupSets: 2 }, { step: 2.5 }),
+      { kind: 'deload', weight: 40 },
+      2.5,
+      0,
+      true,
+    )
     expect(workOf(rows)).toEqual([40, 40, 40])
     expect(warmOf(rows)).toEqual([60, 50])
   })
@@ -78,8 +93,11 @@ describe('an assisted warm-up carries more help than the work set', () => {
 
   it('a per-side warm-up ramps both limbs with the same help', () => {
     const rows = buildSets(S, { ...cfg, side: true, warmupSets: 2 }, { step: 2.5 })
-    const warm = rows.filter(r => r.phase === 'warmup')
-    expect(warm.map(r => r.w)).toEqual([45, 37.5])
-    for (const r of warm) { expect(r.sides.L.w).toBe(r.w); expect(r.sides.R.w).toBe(r.w) }
+    const warm = rows.filter((r) => r.phase === 'warmup')
+    expect(warm.map((r) => r.w)).toEqual([45, 37.5])
+    for (const r of warm) {
+      expect(r.sides.L.w).toBe(r.w)
+      expect(r.sides.R.w).toBe(r.w)
+    }
   })
 })

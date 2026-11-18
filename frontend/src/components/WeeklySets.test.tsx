@@ -12,7 +12,7 @@ import { WeeklySetsHomeLine, muscleTargetsSheet } from './WeeklySets.tsx'
 
 const BENCH = '0025'
 const mounted = []
-const render = el => {
+const render = (el) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
@@ -20,13 +20,22 @@ const render = el => {
   act(() => root.render(el))
   return host
 }
-const bench = n => ({ id: 'w' + n, d: todayISO(), start: Date.now(), entries: [{ id: BENCH, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })) }] })
+const bench = (n) => ({
+  id: 'w' + n,
+  d: todayISO(),
+  start: Date.now(),
+  entries: [{ id: BENCH, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })) }],
+})
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useUI.setState({ sheets: [] })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [bench(12)] }, user: null })
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount())
+  })
+})
 
 describe('weekly sets per muscle', () => {
   it('the Home line names the muscle with the most room, and says nothing before a set this week', () => {
@@ -39,15 +48,20 @@ describe('weekly sets per muscle', () => {
     muscleTargetsSheet()
     const sheet = useUI.getState().sheets.at(-1)
     const host = render(sheet.render(() => {}))
-    act(() => host.querySelector('[aria-label="Increase Chest: low end"]').click())
+    void act(() => host.querySelector('[aria-label="Increase Chest: low end"]').click())
     expect(useStore.getState().S.muscleTargets).toEqual({ chest: [11, 20] })
-    act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Back to the defaults').click())
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Back to the defaults').click())
     expect(useStore.getState().S.muscleTargets).toBeUndefined()
   })
 
   it('the sheet keeps both steppers together', () => {
     muscleTargetsSheet()
-    const sheet = render(useUI.getState().sheets.at(-1).render(() => {}))
+    const sheet = render(
+      useUI
+        .getState()
+        .sheets.at(-1)
+        .render(() => {}),
+    )
     const edit = sheet.querySelector('.wsets-edit')
     expect(edit.querySelectorAll('.wsets-edit-r .stp')).toHaveLength(2)
   })

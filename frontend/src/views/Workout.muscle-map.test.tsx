@@ -16,16 +16,25 @@ import { musclesOf } from '../lib/muscles.ts'
 
 const maps = vi.hoisted(() => [])
 vi.mock('../components/BodyMap.tsx', () => ({
-  default: props => { maps.push(props); return React.createElement('div', { 'data-body-map': props.className || '' }) },
+  default: (props) => {
+    maps.push(props)
+    return React.createElement('div', { 'data-body-map': props.className || '' })
+  },
   BodyMapLegend: () => null,
 }))
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  chime: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+}))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const BENCH = '0289'
 const SQUAT = '0043'
-const top = id => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
+const top = (id) => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
 const CHEST = top(BENCH)
 const QUADS = top(SQUAT)
 const row = (done = false) => ({ w: 20, r: 8, done })
@@ -36,21 +45,39 @@ function setActive(entries, { wc, workoutView } = {}) {
   const S = JSON.parse(JSON.stringify(DEF))
   if (wc) S.wc = { ...S.wc, ...wc }
   S.hints = { swipeSets: true }
-  S.active = { id: 'mm', d: '2026-10-19', start: Date.now(), routineId: null, name: 'Push', bw: null, cur: 0, entries, ...(workoutView ? { workoutView } : {}) }
+  S.active = {
+    id: 'mm',
+    d: '2026-10-19',
+    start: Date.now(),
+    routineId: null,
+    name: 'Push',
+    bw: null,
+    cur: 0,
+    entries,
+    ...(workoutView ? { workoutView } : {}),
+  }
   useStore.setState({ S, user: null })
 }
-function render(node = <TestRouter><Workout /></TestRouter>) {
+function render(
+  node = (
+    <TestRouter>
+      <Workout />
+    </TestRouter>
+  ),
+) {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(node))
+  void act(() => root.render(node))
 }
 const headerMap = () => container.querySelector('[data-session-map]')
-const lastHeaderLevels = () => maps.filter(p => /bm-mini/.test(p.className)).at(-1)?.levels
-const edit = fn => act(() => useStore.getState().update(fn))
+const lastHeaderLevels = () => maps.filter((p) => /bm-mini/.test(p.className)).at(-1)?.levels
+const edit = (fn) => act(() => useStore.getState().update(fn))
 
 afterEach(() => {
-  act(() => root?.unmount()); container?.remove(); root = null
+  void act(() => root?.unmount())
+  container?.remove()
+  root = null
   maps.length = 0
   useUI.setState({ sheets: [] })
 })
@@ -79,7 +106,9 @@ describe('Workout muscle map (#670)', () => {
     render()
     expect(lastHeaderLevels()[CHEST]).toBe(1)
     expect(lastHeaderLevels()[QUADS]).toBe(1)
-    edit(s => { s.active.entries[0].sets[0].done = true })
+    edit((s) => {
+      s.active.entries[0].sets[0].done = true
+    })
     expect(lastHeaderLevels()[CHEST]).toBeGreaterThanOrEqual(3)
     expect(lastHeaderLevels()[QUADS]).toBe(1)
   })
@@ -88,7 +117,9 @@ describe('Workout muscle map (#670)', () => {
     setActive([entry(BENCH, [row(), row()])])
     render()
     const before = lastHeaderLevels()
-    edit(s => { s.active.entries[0].sets[1].w = 25 })
+    edit((s) => {
+      s.active.entries[0].sets[1].w = 25
+    })
     expect(useStore.getState().S.active.entries[0].sets[1].w).toBe(25)
     expect(lastHeaderLevels()).toBe(before)
   })
@@ -97,7 +128,8 @@ describe('Workout muscle map (#670)', () => {
     setActive([entry(BENCH, [row()])], { wc: { muscleMap: false } })
     render()
     expect(headerMap()).toBeNull()
-    act(() => root.unmount()); container.remove()
+    void act(() => root.unmount())
+    container.remove()
     setActive([])
     render()
     expect(headerMap()).toBeNull()
@@ -106,7 +138,7 @@ describe('Workout muscle map (#670)', () => {
   it('opens the session sheet on a tap', () => {
     setActive([entry(BENCH, [row()])])
     render()
-    act(() => headerMap().click())
+    void act(() => headerMap().click())
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 })
@@ -118,11 +150,13 @@ describe('Session muscles sheet (#670)', () => {
     const rows = () => [...container.querySelectorAll('[data-muscle-session]')]
     expect(rows()[0].dataset.muscleSession).toBe(CHEST)
     const w = musclesOf(EXIDX[BENCH])[CHEST]
-    const r = v => String(Math.round(v))
-    const value = m => container.querySelector(`[data-muscle-session="${m}"] .v`).textContent
+    const r = (v) => String(Math.round(v))
+    const value = (m) => container.querySelector(`[data-muscle-session="${m}"] .v`).textContent
     expect(value(CHEST)).toBe(`${r(w)}/${r(w * 3)}`)
     expect(value(QUADS)).toMatch(/^0\//)
-    edit(s => { s.active.entries[1].sets[0].done = true })
+    edit((s) => {
+      s.active.entries[1].sets[0].done = true
+    })
     expect(value(QUADS)).not.toMatch(/^0\//)
     expect(container.textContent).toContain('Already worked')
     expect(container.textContent).toContain('Still to come')
@@ -133,10 +167,12 @@ describe('Session muscles sheet (#670)', () => {
     const shoulder = Object.entries(musclesOf(EXIDX[BENCH])).find(([, v]) => v > 0 && v < 0.5)[0]
     setActive([entry(BENCH, [row(true), row(), row()])])
     render(<SessionMuscles close={() => {}} />)
-    const value = m => container.querySelector(`[data-muscle-session="${m}"] .v`).textContent
+    const value = (m) => container.querySelector(`[data-muscle-session="${m}"] .v`).textContent
     expect(value(shoulder)).toBe('<1/1')
     for (const el of container.querySelectorAll('[data-muscle-session] .v')) expect(el.textContent).not.toMatch(/\./)
-    edit(s => { s.active.entries[0].sets = [row()] })
+    edit((s) => {
+      s.active.entries[0].sets = [row()]
+    })
     expect(value(shoulder)).toBe('0/<1')
     expect(value(CHEST)).toBe('0/1')
   })

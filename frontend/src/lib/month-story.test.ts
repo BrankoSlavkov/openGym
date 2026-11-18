@@ -3,20 +3,51 @@
 import { describe, it, expect } from 'vitest'
 import { monthStats, monthCards, storyMonths, offeredMonth, prevMonth, funLine } from './month-story.ts'
 
-const BENCH = '0025', SQUAT = '0043', CURL = '0294'
+const BENCH = '0025',
+  SQUAT = '0043',
+  CURL = '0294'
 const w = (id, d, entries, extra = {}) => ({
-  id, d, start: new Date(d + 'T18:00:00').getTime(), end: new Date(d + 'T19:00:00').getTime(),
-  entries: entries.map(([ex, kg, reps = 5]) => ({ id: ex, sets: [{ w: kg, r: reps, done: true }, { w: kg, r: reps, done: true }] })),
+  id,
+  d,
+  start: new Date(d + 'T18:00:00').getTime(),
+  end: new Date(d + 'T19:00:00').getTime(),
+  entries: entries.map(([ex, kg, reps = 5]) => ({
+    id: ex,
+    sets: [
+      { w: kg, r: reps, done: true },
+      { w: kg, r: reps, done: true },
+    ],
+  })),
   ...extra,
 })
 const S = () => ({
-  unit: 'kg', weekStart: 1,
+  unit: 'kg',
+  weekStart: 1,
   workouts: [
     w('a', '2026-09-28', [[BENCH, 80]], { prs: [BENCH] }),
-    w('b', '2026-10-01', [[BENCH, 85], [SQUAT, 100]], { prs: [BENCH] }),
-    w('c', '2026-10-08', [[BENCH, 85], [SQUAT, 110]], { prs: [SQUAT] }),
+    w(
+      'b',
+      '2026-10-01',
+      [
+        [BENCH, 85],
+        [SQUAT, 100],
+      ],
+      { prs: [BENCH] },
+    ),
+    w(
+      'c',
+      '2026-10-08',
+      [
+        [BENCH, 85],
+        [SQUAT, 110],
+      ],
+      { prs: [SQUAT] },
+    ),
     // Imported without `prs`: judged by sessionPrs against the history before it.
-    w('d', '2026-10-15', [[BENCH, 90], [CURL, 14, 10]]),
+    w('d', '2026-10-15', [
+      [BENCH, 90],
+      [CURL, 14, 10],
+    ]),
     w('e', '2026-10-22', [[SQUAT, 105]], { prs: [] }),
     w('f', '2026-11-02', [[BENCH, 90]], { prs: [] }),
   ],
@@ -34,15 +65,19 @@ describe('the month in numbers', () => {
   it('takes the saved records, and asks sessionPrs for a workout that came without them', () => {
     const st = monthStats(S(), '2026-10')
     // The curl's first time counts, as it does when a workout is finished (sessionPrs).
-    expect(st.records.map(r => r.id).sort()).toEqual([BENCH, SQUAT, CURL].sort())
-    const bench = st.records.find(r => r.id === BENCH)
+    expect(
+      st.records.map((r) => r.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual([BENCH, SQUAT, CURL].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
+    const bench = st.records.find((r) => r.id === BENCH)
     expect(bench).toMatchObject({ w: 90, gain: 10 })
   })
   it('counts the weeks with a workout out of the weeks of the month, and what was new', () => {
     const st = monthStats(S(), '2026-10')
     expect(st.weeks.trained).toBe(4)
     expect(st.weeks.of).toBe(5)
-    expect(st.newExercises.sort()).toEqual([SQUAT, CURL].sort())
+    expect(st.newExercises.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual(
+      [SQUAT, CURL].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    )
   })
   it('counts a running month only up to this week', () => {
     const st = monthStats(S(), '2026-11', '2026-11-06')
@@ -66,13 +101,13 @@ describe('which month', () => {
 describe('the cards', () => {
   it('runs from the intro to a summary, leaving out what has nothing to say', () => {
     const cards = monthCards(monthStats(S(), '2026-10'), S())
-    const ids = cards.map(c => c.id)
+    const ids = cards.map((c) => c.id)
     expect(ids[0]).toBe('intro')
     expect(ids.at(-1)).toBe('summary')
     expect(ids).toEqual(expect.arrayContaining(['workouts', 'time', 'volume', 'streak', 'records', 'top', 'new']))
-    const records = cards.find(c => c.id === 'records')
+    const records = cards.find((c) => c.id === 'records')
     expect(records.big).toBe('3')
-    expect(cards.find(c => c.id === 'top').map).toBeTruthy()
+    expect(cards.find((c) => c.id === 'top').map).toBeTruthy()
     for (const c of cards) for (const line of [c.title, ...(c.lines || [])]) expect(line).not.toMatch(/—/)
   })
   it('goes out on a kind line', () => {

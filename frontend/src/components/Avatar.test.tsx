@@ -11,34 +11,58 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: {}, user: null, config: null }
   state.snapshot = () => ({
-    S: state.S, user: state.user, config: state.config,
-    update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
+    S: state.S,
+    user: state.user,
+    config: state.config,
+    update: (mut) => {
+      const next = structuredClone(state.S)
+      mut(next)
+      state.S = next
+    },
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector(mocks.snapshot())
+  const useStore = (selector) => selector(mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
 
 const HASH = 'c'.repeat(64)
-const photo = { avatar: { m: { kind: 'image', hash: HASH, mime: 'image/webp', size: 9000, width: 256, height: 256, at: 1 } } }
+const photo = {
+  avatar: { m: { kind: 'image', hash: HASH, mime: 'image/webp', size: 9000, width: 256, height: 256, at: 1 } },
+}
 let host, root, media
-const settle = async () => { for (let i = 0; i < 6; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
-const mount = async el => { act(() => root.render(el)); await settle() }
+const settle = async () => {
+  for (let i = 0; i < 6; i++)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+}
+const mount = async (el) => {
+  void act(() => root.render(el))
+  await settle()
+}
 const face = () => host.querySelector('[data-avatar]')
 
 describe('the profile picture', () => {
   beforeEach(() => {
-    mocks.S = {}; mocks.user = null; mocks.config = null
-    media = createMediaStore(memoryBackend(), { objectURL: { createObjectURL: () => 'blob:t/1', revokeObjectURL: () => {} } })
+    mocks.S = {}
+    mocks.user = null
+    mocks.config = null
+    media = createMediaStore(memoryBackend(), {
+      objectURL: { createObjectURL: () => 'blob:t/1', revokeObjectURL: () => {} },
+    })
     _setMediaStore(media)
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
   })
-  afterEach(() => { act(() => root.unmount()); host.remove(); _setMediaStore(null) })
+  afterEach(() => {
+    void act(() => root.unmount())
+    host.remove()
+    _setMediaStore(null)
+  })
 
   it('shows the first letter without a picture, the icon without a name', async () => {
     await mount(<AvatarFace name="ana" />)
@@ -52,7 +76,7 @@ describe('the profile picture', () => {
   it('shows the photo from the local store, and the letter when its file is not here', async () => {
     mocks.S = photo
     await mount(<AvatarFace name="Ana" />)
-    expect(face().dataset.avatar).toBe('letter')          // not in the store, nobody to fetch it from
+    expect(face().dataset.avatar).toBe('letter') // not in the store, nobody to fetch it from
     await media.put(HASH, new Blob(['x'], { type: 'image/webp' }), { mime: 'image/webp' })
     await mount(<AvatarFace name="Bo" key="again" />)
     expect(face().dataset.avatar).toBe('photo')
@@ -63,7 +87,9 @@ describe('the profile picture', () => {
     mocks.S = photo
     await media.put(HASH, new Blob(['x'], { type: 'image/webp' }), { mime: 'image/webp' })
     await mount(<AvatarFace name="Ana" />)
-    act(() => { face().querySelector('img').dispatchEvent(new Event('error')) })
+    act(() => {
+      face().querySelector('img').dispatchEvent(new Event('error'))
+    })
     expect(face().dataset.avatar).toBe('letter')
     expect(face().textContent).toBe('A')
   })
@@ -75,8 +101,8 @@ describe('the profile picture', () => {
     expect(host.textContent).toContain('Remove picture')
     expect(host.textContent).toContain('stays on this device')
     expect(host.querySelector('input[type=file]').getAttribute('accept')).toBe('image/*')
-    const remove = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Remove picture'))
-    act(() => remove.click())
+    const remove = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Remove picture'))
+    void act(() => remove.click())
     expect(mocks.S.avatar).toBeUndefined()
   })
 

@@ -11,22 +11,30 @@ import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+  restOver: vi.fn(),
+}))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 
-const BENCH = '0025'    // barbell bench press
-const PUSHUP = '0662'   // push-up, body weight
+const BENCH = '0025' // barbell bench press
+const PUSHUP = '0662' // push-up, body weight
 const warm = (w, r, done) => ({ w, r, done, phase: 'warmup', warmup: true })
 const work = (w, r, done) => ({ w, r, done })
 const entry = (id, sets) => ({ id, target: { sets: sets.length, reps: 5, mode: 'reps' }, sets })
 
 let root, container
-beforeEach(() => { useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null }) })
+beforeEach(() => {
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+})
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
   root = container = null
 })
@@ -35,12 +43,28 @@ function mount(entries, patch = {}) {
   const S = clone(DEF)
   S.unit = 'kg'
   Object.assign(S, patch)
-  S.active = { id: 'vol-test', d: '2026-10-23', start: Date.now(), routineId: null, name: 'Push', bw: null, cur: 0, entries, workoutView: S.workoutView }
+  S.active = {
+    id: 'vol-test',
+    d: '2026-10-23',
+    start: Date.now(),
+    routineId: null,
+    name: 'Push',
+    bw: null,
+    cur: 0,
+    entries,
+    workoutView: S.workoutView,
+  }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
 const shown = () => container.querySelector('.whdr [data-session-volume]')?.textContent ?? null
 
@@ -55,7 +79,11 @@ describe('session volume in the workout header', () => {
   it('is there before the first set, and follows each tick', () => {
     mount([entry(BENCH, [work(60, 5, false), work(60, 5, false)])])
     expect(shown()).toBe('0 kg')
-    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    act(() =>
+      useStore.getState().update((s) => {
+        s.active.entries[0].sets[0].done = true
+      }),
+    )
     expect(shown()).toBe('300 kg')
   })
 

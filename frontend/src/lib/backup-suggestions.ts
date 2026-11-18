@@ -17,7 +17,7 @@ interface BackupOptions<Exercise> {
   n?: number
 }
 
-export const SUGGEST_BACKUPS = 3
+const SUGGEST_BACKUPS = 3
 
 /**
  * Up to `n` catalogue exercises to offer as backups for `ex`. `list` is the library to pick from
@@ -32,7 +32,7 @@ export function backupSuggestions<Exercise extends BackupExercise>(
   if (!ex || !Array.isArray(list)) return []
   const skip = new Set([ex.id, ...taken])
   const candidates: readonly Exercise[] = list
-  const pool = candidates.filter(e => e && !e.custom && !skip.has(e.id) && available(e))
+  const pool = candidates.filter((e) => e && !e.custom && !skip.has(e.id) && available(e))
   // Other kit first, the list's own order kept within each half (Array#sort is stable).
   const eq = ex.eq || ''
   const ordered = eq ? [...pool].sort((a, b) => Number(a.eq === eq) - Number(b.eq === eq)) : pool

@@ -13,40 +13,52 @@ import Plan from './Plan.tsx'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
-  dayAssignSheet: vi.fn(), planToolsSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  bwSheet: vi.fn(),
+  goalSheet: vi.fn(),
+  dayOverrideSheet: vi.fn(),
+  calendarSheet: vi.fn(),
+  startFlow: vi.fn(),
+  bwDeltaColor: () => '',
+  weighInsSheet: vi.fn(),
+  dayAssignSheet: vi.fn(),
+  planToolsSheet: vi.fn(),
 }))
 
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   starterPlanSheet.mockClear()
-  useStore.setState(s => ({ S: { ...s.S, routines: [], week: {}, active: null }, user: null }))
+  useStore.setState((s) => ({ S: { ...s.S, routines: [], week: {}, active: null }, user: null }))
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
-const starterButton = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Load starter plan')
+const starterButton = () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Load starter plan')
 
-describe.each([['Home', Home], ['Plan', Plan]])('%s empty state', (_name, View) => {
+describe.each([
+  ['Home', Home],
+  ['Plan', Plan],
+])('%s empty state', (_name, View) => {
   it('opens the starter plan chooser instead of loading one plan blind', () => {
-    act(() => root.render(<View />))
+    void act(() => root.render(<View />))
     const button = starterButton()
     expect(button).toBeTruthy()
 
-    act(() => { button.click() })
+    act(() => {
+      button.click()
+    })
     expect(starterPlanSheet).toHaveBeenCalledTimes(1)
   })
 
   it('drops the offer once the user has routines', () => {
-    useStore.setState(s => ({ S: { ...s.S, routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }] } }))
-    act(() => root.render(<View />))
+    useStore.setState((s) => ({ S: { ...s.S, routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }] } }))
+    void act(() => root.render(<View />))
     expect(starterButton()).toBeFalsy()
   })
 })

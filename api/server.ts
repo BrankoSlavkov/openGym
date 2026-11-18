@@ -118,17 +118,6 @@ const LIBRARY = libraryConfig(process.env);
 const OIDC = oidcConfig(process.env, { origin: ORIGIN });
 for (const p of OIDC.problems) console.warn('OIDC is off:', p);
 let oidcApi = null;   // the routes and helpers, made once everything they need exists (below)
-// The language the sign-in screen, and every profile that never picked one, starts in (#303) —
-// for an instance whose people share a language. Only a tag's shape is checked here; the app
-// matches it against the languages it has and ignores one it does not know. Unset, it is left
-// out of /api/config and the app behaves as before.
-const DEFAULT_LANG = (() => {
-  const v = String(process.env.DEFAULT_LANG || '').trim();
-  if (!v) return '';
-  if (/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(v)) return v;
-  console.warn(`DEFAULT_LANG "${v.slice(0, 40)}" is not a language tag such as pt-BR or de — ignored`);
-  return '';
-})();
 // Whether the address a request came from may be read from the headers a proxy sets. Only the
 // sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
 // is reachable there only through the web container, which overwrites those headers.
@@ -405,7 +394,7 @@ const restKey = (userId, deviceId) => `${userId}:${deviceId || ''}`;
 // devices they train with. Each request with a new id used to leave another hour-long timer (and
 // its push to every id-less subscription) behind, without limit; past this many, the oldest goes.
 const MAX_REST_TIMERS_PER_USER = 5;
-function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
+function scheduleRestTimer(userId, deviceId, sec, next = null) {
   const k = restKey(userId, deviceId);
   const t = restTimers.get(k);
   if (t) clearTimeout(t);
@@ -416,7 +405,7 @@ function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
   }
   restTimers.set(k, setTimeout(() => {
     restTimers.delete(k);
-    sendPush(userId, restTimerPush(lang, next), deviceId);
+    sendPush(userId, restTimerPush(next), deviceId);
   }, sec * 1000));
 }
 function cancelRestTimer(userId, deviceId) {
@@ -597,7 +586,7 @@ function nudgeTick(user, S, now) {
   console.log('nudge firing', user.id, rid);
   user.lastNudge = now.date;
   saveDb();
-  sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
+  sendPush(user.id, nudgePush(toneOf(S.reminder), routine, now.date));
 }
 // What the tick needs to know before it reads a whole state: the reminder settings and whether
 // the Coach was agreed to, kept per user against the state file's mtime and size. The state cache
@@ -641,7 +630,7 @@ function checkinTick(user, sum) {
   console.log('checkin reminder firing', user.id, kind);
   user.lastCheckin = now.date;
   saveDb();
-  sendPush(user.id, checkinPush(S?.lang, kind));
+  sendPush(user.id, checkinPush(kind));
 }
 // "Your year in openGym" (wrapped.ts): once per user and year, on Dec 1 from 18:00 server time.
 // The year it went out for is written to db.json before the send, so a crash after it, a restart
@@ -651,7 +640,7 @@ function wrappedTick(user, sum, year) {
   console.log('wrapped push firing', user.id, year);
   user.wrappedPush = year;
   saveDb();
-  sendPush(user.id, wrappedPush(sum.wrapped.lang, year));
+  sendPush(user.id, wrappedPush(year));
 }
 setInterval(() => {
   // Server time, read through Date.now() so the tests' clock moves it too.
@@ -687,7 +676,7 @@ setInterval(() => {
       console.log('reminder firing', user.id, rid);
       user.lastReminder = now.date;
       saveDb();
-      sendPush(user.id, dayReminderPush(S.lang, routine));
+      sendPush(user.id, dayReminderPush(routine));
     } catch (e) {
       console.error('reminder tick', user.id, e);
     }
@@ -717,14 +706,10 @@ function verifySig(token) {
 // signing out the whole instance. Cookies minted before `sv` existed have no third field and are
 // read as version 0, matching a user who has never bumped — they stay valid until they expire.
 const sessionVersion = user => user.sv || 0;
-// A fourth field says what the token was made for: `c` a browser's cookie, `b` a paired phone's
-// bearer. Both verify the same way and either works in either place, but only a phone's token is
-// renewed (GET /api/me): a cookie value replayed as a bearer used to be traded for a fresh 90-day
-// token whenever it was past half its life, so a stolen cookie never had to expire. Tokens from
-// before the field have none and are renewed as before; the cookies among them expire on their own.
-// A fifth field, when present, is when the provider signed this session in (base 36 ms): a
+// A fourth field says what the token was made for (`c`, a browser's cookie; older tokens may say
+// `b`, from the phone app this fork removed). A fifth field, when present, is when the provider signed this session in (base 36 ms): a
 // sign-in there a few minutes ago counts as proof for a change to a way in (proveOwner).
-function makeSession(user, kind = 'b', at = null) {
+function makeSession(user, kind = 'c', at = null) {
   const exp = Date.now() + SESSION_DAYS * 86400000;
   return sign(user.id + ':' + exp + ':' + sessionVersion(user) + ':' + kind + (at ? ':' + Math.floor(at).toString(36) : ''));
 }
@@ -761,19 +746,11 @@ function cookieToken(req) {
   }
   return null;
 }
-// The session behind a request: { user, exp, bearer } — `bearer` when it came in an Authorization
-// header (a paired phone) rather than the cookie — or null for no valid session at all.
+// The session behind a request, from its cookie: { user, exp } — or null for no valid session.
 function sessionOf(req) {
-  // The paired mobile app has no cookie jar shared with the API's origin, so it carries the same
-  // signed token in an Authorization header instead — same payload, same verification below.
-  const auth = req.headers.authorization || '';
-  const cookie = cookieToken(req);
-  const tok = cookie || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null);
-  const s = sessionUser(tok);
-  return s && { ...s, bearer: !cookie };
+  return sessionUser(cookieToken(req));
 }
-// The session a token (a cookie value or a bearer) stands for — { user, exp } — or null. Split
-// out of sessionOf so the origin check can ask whether a bearer authenticates on its own.
+// The session a cookie value stands for — { user, exp } — or null.
 function sessionUser(tok) {
   if (!tok) return null;
   const payload = verifySig(tok);
@@ -835,37 +812,16 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 // is bound to nothing else, and the attacker's own passkey can sign it — so a form on another site
 // could complete their sign-in in the victim's browser, and the Set-Cookie on that response
 // replaced the victim's session with one for the attacker's account. No legitimate caller is
-// cross-origin: a passkey only verifies against ORIGIN, so the mobile WebView could never use
-// these routes anyway.
-//
-// pair/redeem is the one exemption, and it has to be: the paired app calls it from its own
-// WebView origin, which is never ORIGIN. It is not a hole. The pairing code in the body is the
-// credential, and the answer sets no cookie: the token comes back in the body, which a
-// cross-site form or a no-cors fetch cannot read.
+// cross-origin: a passkey only verifies against ORIGIN.
 //
 // The password routes are deliberately NOT exempt. A name and a password are a credential too,
 // but one a hostile page can know — its own — so an exempt POST /api/login/password would let
 // any site sign a visitor into the attacker's account and collect what they log (login CSRF).
-// The phone's OIDC redeem is the same kind as pair/redeem: a one-time code and the verifier only
-// the app holds, in the body; the token comes back in the body, never as a cookie.
 // A scoped token's write (tokens.js) is exempt too: the token in the Authorization header is the
 // only credential the route reads, and no browser attaches one.
 // The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
-const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/oidc/app/redeem', 'PUT /api/token/data']);
-// The routes that answer to the credential in the body and never to a Bearer. No Bearer is the
-// credential that acts there, so none buys the shortcut below: any valid token would do, the
-// attacker's own included.
-const PASSKEY_ROUTES = new Set([
-  'POST /api/register/options', 'POST /api/register/verify',
-  'POST /api/login/options', 'POST /api/login/verify'
-]);
-// The other ways in are the same kind of route: the name and password, the reset code or the
-// device code in the body is the credential, never a Bearer.
-const SIGN_IN_ROUTES = new Set([
-  'POST /api/login/password', 'POST /api/register/password', 'POST /api/login/password-reset',
-  'POST /api/device-link/options', 'POST /api/device-link/verify'
-]);
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'PUT /api/token/data']);
 // A verify error as the answer's body: a passkey made at an address that is not ORIGIN/RP_ID gets
 // the same `code` as the origin check's 403, so the app explains both alike.
 const verifyAnswer = e => ({
@@ -873,24 +829,9 @@ const verifyAnswer = e => ({
   ...(isMisconfigured(e) ? { code: 'origin-mismatch', expected: ORIGIN } : {})
 });
 const originsMatch = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
-// Whether a Bearer is the credential that would act on this request: it verifies, and no session
-// cookie sits beside it (readSession takes the cookie first, so a cookie is what would act then).
-function bearerAuthenticates(req) {
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ') || cookieToken(req)) return false;
-  return !!sessionUser(auth.slice(7).trim());
-}
 function csrfOk(req, key) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true;
   if (CSRF_EXEMPT.has(key)) return true;
-  // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
-  // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
-  // That holds only when the Bearer is the credential that acts, so it has to authenticate by
-  // itself: a header that merely starts with "Bearer " used to switch the check off, and then
-  // readSession acted on the session cookie next to it — safe only because the CORS preflight
-  // never allows credentials. And it buys nothing on the sign-in routes, where the body carries
-  // the credential and a Bearer never is.
-  if (!PASSKEY_ROUTES.has(key) && !SIGN_IN_ROUTES.has(key) && bearerAuthenticates(req)) return true;
   // Sec-Fetch-Site is set by the browser itself and no page can forge it, and it states exactly
   // the property wanted here — more precisely than comparing origins can. 'same-origin' is the
   // app talking to its own backend; a hostile page reports 'cross-site'; a sibling subdomain,
@@ -933,21 +874,6 @@ function takeChallenge(cid) {
   return c;
 }
 setInterval(() => { for (const [k, v] of challenges) if (v.exp < Date.now()) challenges.delete(k); }, 60000).unref();
-
-// ---------- device pairing (mobile app "connect to my server", no WebAuthn ceremony) ----------
-// A passkey ceremony can't run inside the app's WebView (its origin never matches RP_ID), so the
-// app authenticates by redeeming a short code minted from an already signed-in browser tab —
-// same 5-min-TTL/one-shot shape as the WebAuthn challenge store above.
-const pairings = new Map(); // code -> {uid, exp}
-const PAIR_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I — read off a screen
-function makePairCode() {
-  let code;
-  do {
-    code = Array.from(crypto.randomBytes(8)).map(b => PAIR_CODE_ALPHABET[b % PAIR_CODE_ALPHABET.length]).join('');
-  } while (pairings.has(code));
-  return code;
-}
-setInterval(() => { for (const [k, v] of pairings) if (v.exp < Date.now()) pairings.delete(k); }, 60000).unref();
 
 /* ---------- helpers ---------- */
 function json(res, code, obj, extraHeaders?) {
@@ -1148,14 +1074,12 @@ if (AUDIT_ON) {
 /* ---------- sign-in throttle ---------- */
 // The password routes are counted (rate-limit.js) — only on an instance with PASSWORD_LOGIN on,
 // since none of them exists otherwise — and so are the two that redeem a device link (#95).
-// Passkey sign-in, passkey registration and phone pairing stay out of it, as they always were:
-// nothing there is worth guessing (an assertion is a signature, an invite code 64 random bits, a
-// pairing code 40 bits that live five minutes, one per profile), and behind a proxy that hands the
+// Passkey sign-in and passkey registration stay out of it, as they always were: nothing there is
+// worth guessing (an assertion is a signature, an invite code 64 random bits), and behind a proxy that hands the
 // API one address for every visitor a per-address count on them would let one stranger pause
 // everybody's way in. Their failures are still written to the audit log, but only a few per
 // address a minute (auditFail below), so a flood of junk cannot push everything else out of it. A
-// device-link code is 60 bits that live ten minutes, no more worth guessing than a pairing code,
-// but it is counted the way a reset code is: every wrong one is a guess at a way into somebody's
+// device-link code is 60 bits that live ten minutes, but it is counted the way a reset code is: every wrong one is a guess at a way into somebody's
 // profile, and the pause it can start only ever stops link redemption, never a sign-in.
 // Three counts:
 //
@@ -1205,8 +1129,6 @@ const THROTTLED = {
   // budget: the password that may prove them counts its own failures (passwordAttempt).
   'POST /api/device-link/options': 'link', 'POST /api/device-link/verify': 'link',
   'POST /api/account/passkeys/options': null, 'POST /api/account/device-link': null,
-  // Pairing a phone: the same, for the password that may prove it.
-  'POST /api/pair/create': null,
   'DELETE /api/account/passkeys': null,
   // Deleting the account: the same, for the password that may prove it.
   'POST /api/account/delete': null
@@ -1252,7 +1174,7 @@ function strikeAddress(req, kind) {
   if (lock) audit(req, 'auth.throttled', { ok: false, msg: kind });
 }
 
-// A failure on a route anyone can call without a session (passkey sign-in and sign-up, pairing)
+// A failure on a route anyone can call without a session (passkey sign-in and sign-up)
 // is audited like any other, but only the first few per address and event a minute, and only so
 // many from everybody together. The log keeps the newest AUDIT_MAX rows, so without this a few
 // thousand junk requests (no Origin needed: these routes are CSRF-exempt) pushed every sign-in,
@@ -1424,14 +1346,13 @@ const policyError = (res, problem) => json(res, 400, { error: POLICY_ERRORS[prob
 const WRONG = { error: 'wrong name or password', code: 'bad-credentials' };
 
 // A new password ends every other session of the account, the way "sign out everywhere" does,
-// pending pairing codes and device links included; the caller's own is re-issued by the route.
+// device links included; the caller's own is re-issued by the route.
 // Always a new record, never an edit of the old one: a check still running against the old one
 // tells the two apart by that (see POST /api/login/password).
 function setPassword(user, h) {
   user.pw = { h, set: new Date().toISOString() };
   delete user.pwReset;
   user.sv = sessionVersion(user) + 1;
-  for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
   dropDeviceLinks(db, user.id);
 }
 
@@ -1734,8 +1655,7 @@ const passwordRoutes = {
     ACCOUNT_FAILS.clear(acctKey(user));
     saveDb();
     audit(req, first ? 'auth.password.set' : 'auth.password.change', { user, msg: proof });
-    // This session carries on under the new version: a new cookie, or a new token for a phone.
-    if (s.bearer) return json(res, 200, { ok: true, token: makeSession(user) });
+    // This session carries on under the new version: a new cookie.
     json(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(user) });
   },
 
@@ -1827,7 +1747,6 @@ const passwordRoutes = {
     delete u.pw;
     u.pwReset = { h: hashResetCode(code), exp: Date.now() + RESET_TTL_MS, by: admin.id };
     u.sv = sessionVersion(u) + 1;
-    for (const [k, v] of pairings) if (v.uid === u.id) pairings.delete(k);
     dropDeviceLinks(db, u.id);
     presence.delete(u.id);
     saveDb();
@@ -1903,12 +1822,11 @@ const lastAdminLeaving = u => isAdmin(u) && db.users.length > 1 && db.users.filt
 // Makes a recovery code for `target` (#584): a device link that lives a day and says who made it
 // (`by`: the admin, or null for the server's own command). Making it signs the profile out
 // everywhere, as a password reset does: it is asked for when the devices are lost, and a lost phone
-// should not stay signed in for the day the code is good. Pairing codes and device links go too.
+// should not stay signed in for the day the code is good. Device links go too.
 // Passkeys and the password are left alone; the person removes the lost device's passkey in
 // Settings once they are back. Saved and audited here, whoever asked.
 function issueRecovery(req, target, by) {
   target.sv = sessionVersion(target) + 1;
-  for (const [k, v] of pairings) if (v.uid === target.id) pairings.delete(k);
   dropDeviceLinks(db, target.id);
   presence.delete(target.id);
   const made = createDeviceLink(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' });
@@ -2228,10 +2146,7 @@ async function sendMediaFile(res, f, hash) {
     'Content-Security-Policy': "default-src 'none'; sandbox",
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Content-Disposition': `inline; filename="${hash}.${f.ext}"`,
-    'X-Robots-Tag': 'noindex',
-    // The paired phone reads the length before the body to refuse an oversized answer; it is
-    // CORS-safelisted already, this only spells it out for older WebViews.
-    'Access-Control-Expose-Headers': 'Content-Length'
+    'X-Robots-Tag': 'noindex'
   });
   try { await pipeline(fs.createReadStream(null, { fd }), res); }
   catch { res.destroy(); }   // the client went away mid-download; nothing left to answer
@@ -2344,7 +2259,7 @@ function dataWritable() {
 // The trainer feature's routes (docs/TRAINERS.md): roles and consent (trainers/routes.js) and the
 // dashboard on top of it (trainers/dashboard-routes.js), sharing one guard and one sharing log.
 const NUTRITION = nutritionSourceFrom(process.env);
-const trainerNotify = createNotify({ log: shareLog, sendPush: (uid, p) => sendPush(uid, p), langOf: uid => readStateCached(uid)?.lang || 'en' });
+const trainerNotify = createNotify({ log: shareLog, sendPush: (uid, p) => sendPush(uid, p) });
 const trainerRolesOf = uid => {
   const r = org.rolesOf(uid);
   return { trainer: r.freeTrainer || r.staff.some(x => x.role === 'trainer' && org.activeGym(x.gymId)), lead: r.staff.some(x => x.role === 'lead' && org.activeGym(x.gymId)) };
@@ -2566,7 +2481,6 @@ const routes = {
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
       // Public: the sign-in screen is the first thing that reads it.
-      ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
@@ -2583,19 +2497,10 @@ const routes = {
     });
   },
 
-  // A paired phone's token was minted once, at pairing, and nothing ever renewed it: after
-  // SESSION_DAYS the server refused a phone that had been in use every day. The phone asks this
-  // on every start, so once its token is past half its life the answer carries a new one
-  // (`token`), which the phone saves in place of the old. makeSession() writes the account's
-  // current session version into it, so "sign out everywhere" ends a renewed token exactly as it
-  // ended the old one — and a revoked token never gets this far. A browser's cookie is left
-  // alone: signing in renews it, as before.
   'GET /api/me': async (req, res) => {
     const s = sessionOf(req);
     if (!s) return json(res, 401, { error: 'not signed in' });
-    const { user } = s;
-    const renew = s.bearer && s.kind !== 'c' && s.exp - Date.now() < SESSION_DAYS * 86400000 / 2;
-    json(res, 200, { user: publicUser(user), ...(renew ? { token: makeSession(user) } : {}) });
+    json(res, 200, { user: publicUser(s.user) });
   },
 
   'POST /api/register/options': async (req, res) => {
@@ -2757,9 +2662,7 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     user.sv = sessionVersion(user) + 1;
-    // An unredeemed pairing code is a session-in-waiting for this account; it goes too, and so
-    // does an unused device link.
-    for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
+    // An unused device link is a session-in-waiting for this account; it goes too.
     dropDeviceLinks(db, user.id);
     oidcApi?.forget(user.id);
     // Every scoped token ends with the sessions (its version would stop matching anyway); gone
@@ -2770,17 +2673,12 @@ const routes = {
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
-  // The account's own delete (App Store rule 5.1.1(v): an app you can sign up in lets you leave
-  // it too). Everything goes, exactly as when an admin deletes it (removeAccount). Two things
+  // The account's own delete. Everything goes, exactly as when an admin deletes it (removeAccount). Two things
   // stand in front of it: the account's name, typed back by its owner, so a stray request does
   // nothing; and the same proof the other changes to a way in ask (proveOwner), since a session
   // on its own may be a cookie someone walked off with. The proof is asked only once the delete
   // could go ahead, so a refusal the request already decides spends no passkey prompt and no
-  // password check. One exception: the paired phone (a Bearer token) cannot hold a passkey for
-  // this server, its origin being the app's own, so for a profile with no password that counts
-  // the pairing itself is the proof ('device'). The app asks the phone's own lock (Face ID, a
-  // fingerprint, the passcode) before it sends. With a password, the phone sends it like
-  // everyone else. A browser's cookie never gets this. The last admin is refused while anyone
+  // password check. The last admin is refused while anyone
   // else is left, since nobody could then run the instance from the app; alone on it, they may
   // go. The session ends with the account: its cookie is cleared here, and any other session
   // stops verifying since the user is gone.
@@ -2796,12 +2694,7 @@ const routes = {
     const lastAdmin = () => lastAdminLeaving(user);
     const refuseLastAdmin = () => json(res, 409, { error: 'the last admin cannot leave while other profiles remain', code: 'last-admin' });
     if (lastAdmin()) return refuseLastAdmin();
-    // The pairing is the proof only for a token the pairing made: a browser's cookie value
-    // replayed in an Authorization header is a Bearer too, and is told apart by its kind (`c`,
-    // makeSession). Without this a cookie someone walked off with deleted a passkey-only profile
-    // with no proof at all, the one case this route exists to refuse.
-    const paired = s.bearer && s.kind !== 'c';
-    const proof = paired && !passwordWayIn(user) ? 'device' : await proveOwner(req, res, user, body, 'account-delete');
+    const proof = await proveOwner(req, res, user, body, 'account-delete');
     if (!proof) return;
     // Everything above awaited: the session may have ended, and another admin may have left.
     if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
@@ -2809,50 +2702,6 @@ const routes = {
     removeAccount(user);
     audit(req, 'auth.account.delete', { user, msg: proof });
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
-  },
-
-  // Mobile app pairing: called from an already signed-in browser tab (Settings → "Pair the
-  // mobile app") to mint a short code the phone can redeem below. The code turns into a phone's
-  // token, which /api/me renews for as long as it is used and which gets the device pass on the
-  // account's own delete, so it asks the proof a device link asks (proveOwner): a session alone
-  // may be a cookie someone walked off with, and minting a phone token is how that cookie would
-  // stop having to expire.
-  'POST /api/pair/create': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
-    const proof = await proveOwner(req, res, user, body, 'pair');
-    if (!proof) return;
-    // Awaited: a sign-out everywhere, a disable or an admin reset may have ended this session.
-    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
-    if (proof === 'passkey') saveDb();   // the confirming passkey's counter and last use
-    // One live code per profile: the newest is the one on screen. Keeping every code minted
-    // let one session grow this Map without limit for five minutes at a time.
-    for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
-    const code = makePairCode();
-    pairings.set(code, { uid: user.id, exp: Date.now() + 5 * 60000 });
-    audit(req, 'auth.pair.create', { user, msg: proof });
-    json(res, 200, { code });
-  },
-
-  // Called from the mobile app itself with the code shown in the browser. No session required —
-  // the code IS the credential, one-shot and 5-minute-lived like a WebAuthn challenge.
-  'POST /api/pair/redeem': async (req, res) => {
-    const body = await readBody(req);
-    const code = text(body.code).trim().toUpperCase();
-    const p = pairings.get(code);
-    if (p) pairings.delete(code);
-    if (!p || p.exp < Date.now()) {
-      auditFail(req, 'auth.pair.fail', { ok: false, msg: 'code-invalid' });
-      return json(res, 400, { error: 'invalid or expired code', code: 'pair-invalid' });
-    }
-    const user = db.users.find(u => u.id === p.uid);
-    if (!user || user.disabled) {
-      audit(req, 'auth.pair.fail', { ok: false, uid: p.uid, msg: 'user-unavailable' });
-      return json(res, 400, { error: 'invalid or expired code', code: 'pair-invalid' });
-    }
-    audit(req, 'auth.pair.ok', { user });
-    json(res, 200, { token: makeSession(user), user: publicUser(user) });
   },
 
   /* ---------- scoped tokens (tokens.js, docs/API_TOKENS.md) ---------- */
@@ -3051,29 +2900,6 @@ const routes = {
     json(res, 200, { rev: doc?._rev || 0, ...(doc?._wid ? { wid: doc._wid } : {}) });
   },
 
-  // The phone app's background check before a missed-day nudge or a workout-day reminder it
-  // scheduled on itself (frontend lib/nudge-check.js, the native NudgeCheck plugin): whether the
-  // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
-  // the whole document, which can be megabytes, because iOS gives a background refresh some
-  // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
-  // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.js, would still nudge
-  // that day; a plan changed on another device moves it too) and the revision. Nothing of the
-  // workouts themselves.
-  'GET /api/nudge-check': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const date = new URL(req.url, 'http://x').searchParams.get('date') || '';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
-      return json(res, 400, { error: 'date must be YYYY-MM-DD', code: 'date-invalid' });
-    }
-    const doc = readStateCached(user.id) || {};
-    const workouts = Array.isArray(doc.workouts) ? doc.workouts : [];
-    const done = workouts.some(w => w && w.d === date) || excusedOn(doc, date);
-    let nudge = false;
-    try { nudge = !done && !!nudgeFor(doc, date); } catch { nudge = true; }   // unreadable: keep what the phone planned
-    json(res, 200, { date, done, nudge, rev: doc._rev || 0 });
-  },
-
   'PUT /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -3202,7 +3028,7 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     if (pushThrottled(res, PUSH_TESTS, user)) return;
-    await sendPush(user.id, testPush(readStateCached(user.id)?.lang));
+    await sendPush(user.id, testPush());
     json(res, 200, { ok: true });
   },
 
@@ -3218,7 +3044,7 @@ const routes = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
     if (!(n >= 1)) return json(res, 400, { error: 'seconds required' });
     const sec = Math.min(3600, Math.round(n));
-    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, readStateCached(user.id)?.lang, typeof body.next === 'string' ? body.next : null);
+    scheduleRestTimer(user.id, deviceIdOf(body.deviceId), sec, typeof body.next === 'string' ? body.next : null);
     json(res, 200, { ok: true });
   },
 
@@ -3571,39 +3397,11 @@ function bodyDeadline(req) {
   req.allowSlowBody = clear;
 }
 
-// The Capacitor WebView origins of the Android and iOS app.
-const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost']);
 
-// Fork: CORS, routing, the per-route guard and the error answer run in Hono (http-app.js). The
-// pieces are the dispatcher upstream has here, cut into the functions createApi takes, in the same
-// order: CORS and preflight, the path check, the route lookup, the guard, the handler, the catch.
-function cors(req, res) {
-  // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
-  // for the paired mobile app calling in from its own WebView origin. It carries no cookie
-  // (auth is the Authorization header instead), so Allow-Credentials is deliberately never set —
-  // reflecting the origin here can't expose the cookie session to anyone.
-  const origin = req.headers.origin;
-  if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
-  if (req.method !== 'OPTIONS') return false;
-  // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
-  // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
-  // Only the app's own WebView origins get it, so an arbitrary website still can't reach a
-  // LAN-only instance through the visitor's browser.
-  const pna = String(req.headers['access-control-request-private-network'] || '').toLowerCase() === 'true'
-    && APP_ORIGINS.has(origin);
-  res.writeHead(204, {
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-    // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
-    // for an Access application that passes OPTIONS through to the origin.
-    // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
-    // PATCH and If-Match: a new version of a shared item (library/routes.js).
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match',
-    'Access-Control-Max-Age': '86400',
-    ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
-  });
-  res.end();
-  return true;
-}
+// Fork: routing, the per-route guard and the error answer run in Hono (http-app.ts). The pieces
+// are the dispatcher upstream has here, cut into the functions createApi takes, in the same
+// order: the path check, the route lookup, the guard, the handler, the catch. No CORS: the app
+// calls its api from its own origin, and nothing else is meant to call it from a browser.
 
 // The path the router matches, or null for a target that is refused outright.
 function routePathOf(req) {
@@ -3624,14 +3422,6 @@ function routePathOf(req) {
 function guard(key, req, res) {
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return false;
   if (!csrfOk(req, key)) {
-    // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
-    // is simply not signed in. That is the paired app once its token is revoked or expired, and it
-    // needs the 401 to know it (lib/api.js callers and the boot path act on the status), not a 403
-    // and a log line that blames ORIGIN. Still refused before any handler runs.
-    if ((req.headers.authorization || '').startsWith('Bearer ') && !cookieToken(req) && !bearerAuthenticates(req)) {
-      json(res, 401, { error: 'not signed in' });
-      return false;
-    }
     // Logged, not audited: this is reachable without a session, and an audit entry per attempt
     // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
     // the mismatch, and the container log is where they will look.
@@ -3675,7 +3465,7 @@ function fail(key, e, res) {
 
 const jsonResponse = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const api = createApi({
-  routes, cors, guard, fail,
+  routes, guard, fail,
   notFound: res => json(res, 404, { error: 'not found' }),
   badRequest: () => jsonResponse(400, { error: 'bad request' }),
   crashed: e => { console.error('dispatch', e); return jsonResponse(500, { error: 'server error' }); }
@@ -3683,9 +3473,8 @@ const api = createApi({
 
 const server = http.createServer((req, res) => {
   bodyDeadline(req);
-  // A preflight is answered whatever its target (cors above), as it always was.
-  const routePath = req.method === 'OPTIONS' ? '/' : routePathOf(req);
-  if (routePath === null) { cors(req, res); return json(res, 400, { error: 'bad request' }); }
+  const routePath = routePathOf(req);
+  if (routePath === null) return json(res, 400, { error: 'bad request' });
   (req as typeof req & { routePath: string }).routePath = routePath;
   api(req, res);
 });

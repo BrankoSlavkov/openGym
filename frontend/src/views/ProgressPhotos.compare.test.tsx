@@ -8,12 +8,16 @@ import { openProgressCompare } from './ProgressPhotos.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const photo = (d, n) => ({ d, key: 'k' + n, m: { kind: 'image', hash: String(n).padStart(64, '0'), mime: 'image/jpeg', width: 3, height: 4 } })
+const photo = (d, n) => ({
+  d,
+  key: 'k' + n,
+  m: { kind: 'image', hash: String(n).padStart(64, '0'), mime: 'image/jpeg', width: 3, height: 4 },
+})
 
 describe('before/after compare in a right-to-left language', () => {
   let root, host
   afterEach(() => {
-    act(() => root?.unmount())
+    void act(() => root?.unmount())
     host?.remove()
     document.documentElement.removeAttribute('dir')
     useUI.getState().closeAll()
@@ -26,7 +30,7 @@ describe('before/after compare in a right-to-left language', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    act(() => root.render(sheet.render(() => {})))
+    void act(() => root.render(sheet.render(() => {})))
     const stage = host.querySelector('.pcmp-stage')
     expect(stage).not.toBeNull()
     expect(stage.getAttribute('dir')).toBe('ltr')
@@ -35,11 +39,17 @@ describe('before/after compare in a right-to-left language', () => {
 
 describe('comparing more than two (#950)', () => {
   let root, host
-  afterEach(() => { act(() => root?.unmount()); host?.remove(); useUI.getState().closeAll() })
+  afterEach(() => {
+    void act(() => root?.unmount())
+    host?.remove()
+    useUI.getState().closeAll()
+  })
   const mount = () => {
     const sheet = useUI.getState().sheets.at(-1)
-    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-    act(() => root.render(sheet.render(() => {})))
+    host = document.createElement('div')
+    document.body.appendChild(host)
+    root = createRoot(host)
+    void act(() => root.render(sheet.render(() => {})))
   }
   it('takes up to nine, oldest first, with no slider choice past two', () => {
     const list = Array.from({ length: 11 }, (_, i) => photo('2026-0' + (9 - (i % 9)) + '-01', i + 1))

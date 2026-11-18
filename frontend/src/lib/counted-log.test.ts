@@ -14,7 +14,7 @@ describe('countedWorkouts', () => {
   it('drops an exercise kept out and works the volume out again', () => {
     const ws = [{ d: '2026-10-01', entries: [bench, curl], vol: 700 }]
     const out = countedWorkouts(ws)
-    expect(out[0].entries.map(e => e.id)).toEqual(['0025'])
+    expect(out[0].entries.map((e) => e.id)).toEqual(['0025'])
     expect(out[0].vol).toBe(500)
     expect(ws[0].entries).toHaveLength(2)
   })
@@ -24,23 +24,32 @@ describe('countedWorkouts', () => {
       { d: '2026-10-02', entries: [curl] },
       { d: '2026-10-03', entries: [bench] },
     ]
-    expect(countedWorkouts(ws).map(w => w.d)).toEqual(['2026-10-03'])
+    expect(countedWorkouts(ws).map((w) => w.d)).toEqual(['2026-10-03'])
   })
   it('counts a deload routine’s workouts, kept out of progression by the routine', () => {
     const deload = { id: 'r1', excludeFromProgression: true }
     const ws = [
       { d: '2026-10-01', routineId: 'r1', entries: [{ ...bench, noProg: true }], excludeFromProgression: true },
-      { d: '2026-10-02', entries: [{ ...bench, rid: 'r1', noProg: true }, { ...bench, rid: 'r2' }] },
+      {
+        d: '2026-10-02',
+        entries: [
+          { ...bench, rid: 'r1', noProg: true },
+          { ...bench, rid: 'r2' },
+        ],
+      },
     ]
     expect(countedWorkouts(ws, [deload, { id: 'r2' }])).toBe(ws)
-    expect(countedWorkouts(ws, [{ id: 'r1' }]).map(w => w.entries.map(e => e.rid))).toEqual([['r2']])
+    expect(countedWorkouts(ws, [{ id: 'r1' }]).map((w) => w.entries.map((e) => e.rid))).toEqual([['r2']])
   })
   it('gives the statistics the counted log and keeps the rest of S', () => {
-    const S = { unit: 'kg', routines: [{ id: 'r1', excludeFromProgression: true }],
-      workouts: [{ d: '2026-10-01', entries: [bench, curl, { ...curl, rid: 'r1' }] }] }
+    const S = {
+      unit: 'kg',
+      routines: [{ id: 'r1', excludeFromProgression: true }],
+      workouts: [{ d: '2026-10-01', entries: [bench, curl, { ...curl, rid: 'r1' }] }],
+    }
     const out = countedS(S)
     expect(out.unit).toBe('kg')
-    expect(out.workouts[0].entries.map(e => e.id)).toEqual(['0025', '0294'])
+    expect(out.workouts[0].entries.map((e) => e.id)).toEqual(['0025', '0294'])
     expect(S.workouts[0].entries).toHaveLength(3)
   })
 

@@ -24,7 +24,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => root.render(null))
+  void act(() => root.render(null))
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   useStore.setState({ S: originalS })
@@ -37,26 +37,26 @@ const mount = () => act(() => root.render(<RestTimer />))
 describe('RestTimer Ready and overtime display', () => {
   it('keeps Ready and its Dismiss action across a remount', () => {
     act(() => useUI.getState().startRest(1, 4))
-    act(() => vi.advanceTimersByTime(1000))
-    mount()
+    void act(() => vi.advanceTimersByTime(1000))
+    void mount()
 
     expect(host.querySelector('#timer .t').textContent).toBe('Ready')
     expect(host.querySelector('#timer .t').getAttribute('role')).toBe('status')
     expect(host.querySelector('#timer .skip .on').textContent).toBe('Dismiss')
     expect(useUI.getState().timer.forIdx).toBe(4)
 
-    act(() => root.render(null))
+    void act(() => root.render(null))
     expect(host.querySelector('#timer')).toBeNull()
-    mount()
+    void mount()
     expect(host.querySelector('#timer .t').textContent).toBe('Ready')
-    act(() => host.querySelector('#timer .skip').click())
+    void act(() => host.querySelector('#timer .skip').click())
     expect(useUI.getState().timer).toBeNull()
   })
 
   it('shows a plus clock and an empty bar during opted-in overtime', () => {
     act(() => useUI.getState().startWork(2, 'Hold', vi.fn()))
-    mount()
-    act(() => vi.advanceTimersByTime(5000))
+    void mount()
+    void act(() => vi.advanceTimersByTime(5000))
 
     expect(host.querySelector('#timer .t').textContent).toBe('+0:03')
     expect(host.querySelector('#timer .bar i').style.transform).toBe('scaleX(0)')
@@ -70,28 +70,28 @@ describe('RestTimer pause and resume', () => {
 
   it('pauses the countdown, shows it held, and resumes from the same second', () => {
     act(() => useUI.getState().startRest(90, 0))
-    mount()
-    act(() => vi.advanceTimersByTime(10000))
+    void mount()
+    void act(() => vi.advanceTimersByTime(10000))
     expect(host.querySelector('#timer .t').textContent).toBe('1:20')
     expect(pause().getAttribute('aria-label')).toBe('Pause')
 
-    act(() => pause().click())
+    void act(() => pause().click())
     expect(host.querySelector('#timer').classList.contains('paused')).toBe(true)
     expect(pause().getAttribute('aria-label')).toBe('Resume')
     expect(pause().getAttribute('aria-pressed')).toBe('true')
-    act(() => vi.advanceTimersByTime(60000))
+    void act(() => vi.advanceTimersByTime(60000))
     expect(host.querySelector('#timer .t').textContent).toBe('1:20')
 
-    act(() => pause().click())
+    void act(() => pause().click())
     expect(host.querySelector('#timer').classList.contains('paused')).toBe(false)
-    act(() => vi.advanceTimersByTime(20000))
+    void act(() => vi.advanceTimersByTime(20000))
     expect(host.querySelector('#timer .t').textContent).toBe('1:00')
   })
 
   it('offers no pause once the rest is Ready, and none on the timed hold', () => {
     act(() => useUI.getState().startRest(1))
-    mount()
-    act(() => vi.advanceTimersByTime(1000))
+    void mount()
+    void act(() => vi.advanceTimersByTime(1000))
     expect(host.querySelector('#timer .t').textContent).toBe('Ready')
     expect(pause()).toBeNull()
 
@@ -105,10 +105,10 @@ describe('RestTimer switch-sides pause', () => {
   it('names the pause, counts it down, and goes without a Ready or a toast', () => {
     useUI.setState({ toastMsg: '' })
     act(() => useUI.getState().startRest(10, 0, { kind: 'switch' }))
-    mount()
+    void mount()
     expect(host.querySelector('#timer.switch .lbl')?.textContent).toBe('Switch sides')
     expect(host.querySelector('#timer .t').textContent).toBe('0:10')
-    act(() => vi.advanceTimersByTime(10_000))
+    void act(() => vi.advanceTimersByTime(10_000))
     expect(useUI.getState().timer).toBeNull()
     expect(useUI.getState().toastMsg).toBe('')
     expect(host.querySelector('#timer')).toBeNull()

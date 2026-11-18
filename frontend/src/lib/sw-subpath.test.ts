@@ -16,13 +16,27 @@ function worker(scriptUrl) {
   const handlers = {}
   const store = new Map()
   const cache = {
-    put: async (req, res) => { store.set(typeof req === 'string' ? req : req.url, res) },
-    match: async req => store.get(typeof req === 'string' ? req : req.url),
+    put: async (req, res) => {
+      store.set(typeof req === 'string' ? req : req.url, res)
+    },
+    match: async (req) => store.get(typeof req === 'string' ? req : req.url),
     add: async () => {},
   }
   const env = {
-    self: { addEventListener: (t, f) => { handlers[t] = f }, skipWaiting: () => {}, clients: { claim: () => {} }, registration: {} },
-    caches: { open: async () => cache, keys: async () => [], delete: async () => true, match: async req => store.get(typeof req === 'string' ? req : req.url) },
+    self: {
+      addEventListener: (t, f) => {
+        handlers[t] = f
+      },
+      skipWaiting: () => {},
+      clients: { claim: () => {} },
+      registration: {},
+    },
+    caches: {
+      open: async () => cache,
+      keys: async () => [],
+      delete: async () => true,
+      match: async (req) => store.get(typeof req === 'string' ? req : req.url),
+    },
     location: new URL(scriptUrl),
     net: { up: true, body: null },
     store,
@@ -31,13 +45,19 @@ function worker(scriptUrl) {
     if (!env.net.up) throw new TypeError('Failed to fetch')
     return new Response(JSON.stringify(env.net.body), { status: 200, headers: { 'content-type': 'application/json' } })
   }
+  // oxlint-disable-next-line typescript/no-implied-eval -- The fixture executes the compiled browser script in an isolated test environment.
   new Function('self', 'caches', 'fetch', 'location', SW)(env.self, env.caches, env.fetch, env.location)
-  env.get = async url => {
+  env.get = async (url) => {
     let responded = null
-    handlers.fetch({ request: { url, method: 'GET', mode: 'cors' }, respondWith: p => { responded = p } })
+    handlers.fetch({
+      request: { url, method: 'GET', mode: 'cors' },
+      respondWith: (p) => {
+        responded = p
+      },
+    })
     if (!responded) return { intercepted: false }
-    const res = await responded
-    await new Promise(r => setTimeout(r, 5))   // the cache.put runs after the response is handed over
+    const res = responded
+    await new Promise((r) => setTimeout(r, 5)) // the cache.put runs after the response is handed over
     return { intercepted: true, res }
   }
   return env

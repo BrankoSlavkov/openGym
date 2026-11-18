@@ -26,7 +26,7 @@
 // a phone that was locked for three minutes wakes up exactly where the clock is.
 import { isWarmupRow } from './workout-model.ts'
 
-export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
+const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10
 // The run/walk ladder (our own): run seconds, walk seconds, repeats; a 5 minute brisk walk first.
 // Three finished sessions on a level move it up one (RUNWALK_SESSIONS).
@@ -43,11 +43,16 @@ export const RUNWALK = [
   { work: 1800, rest: 0, rounds: 1 },
 ]
 export const RUNWALK_WARM = 300
-export const RUNWALK_SESSIONS = 3
+const RUNWALK_SESSIONS = 3
 
 const LIMITS = {
-  rounds: [1, 50, 3], cap: [60, 3600, 600], every: [10, 600, 60], count: [1, 99, 10],
-  work: [5, 3600, 20], rest: [0, 600, 10], gap: [0, 300, 0],
+  rounds: [1, 50, 3],
+  cap: [60, 3600, 600],
+  every: [10, 600, 60],
+  count: [1, 99, 10],
+  work: [5, 3600, 20],
+  rest: [0, 600, 10],
+  gap: [0, 300, 0],
 }
 const clampInt = (v, [lo, hi, def]) => {
   const n = Math.round(Number(v))
@@ -66,7 +71,12 @@ export function cleanCircuit(c) {
     const n = clampInt(c.n, [0, RUNWALK_SESSIONS - 1, 0])
     return { mode, program: 'runwalk', level, n, ...RUNWALK[level - 1] }
   }
-  return { mode, work: clampInt(c.work, LIMITS.work), rest: clampInt(c.rest, LIMITS.rest), rounds: clampInt(c.rounds, [1, 50, 8]) }
+  return {
+    mode,
+    work: clampInt(c.work, LIMITS.work),
+    rest: clampInt(c.rest, LIMITS.rest),
+    rounds: clampInt(c.rounds, [1, 50, 8]),
+  }
 }
 
 /** The defaults a mode opens with when it is picked. */
@@ -93,7 +103,8 @@ export function setCircuit(ex, sg, cfg) {
   const clean = cleanCircuit(cfg)
   for (const e of ex || []) {
     if (!e || !sg || e.sg !== sg) continue
-    if (clean) e.sgCircuit = { ...clean }; else delete e.sgCircuit
+    if (clean) e.sgCircuit = { ...clean }
+    else delete e.sgCircuit
   }
   return ex
 }
@@ -108,24 +119,39 @@ export function setCircuit(ex, sg, cfg) {
 export function rememberRegular(ex) {
   for (const e of ex || []) {
     if (!e || e.preType) continue
-    e.preType = { sets: e.sets, sg: e.sg || null, ...(e.sgName ? { sgName: e.sgName } : {}), ...(e.sgRest ? { sgRest: e.sgRest } : {}) }
+    e.preType = {
+      sets: e.sets,
+      sg: e.sg || null,
+      ...(e.sgName ? { sgName: e.sgName } : {}),
+      ...(e.sgRest ? { sgRest: e.sgRest } : {}),
+    }
   }
   return ex
 }
 /** Back to a regular routine: the clock off, each exercise's own sets and superset back. An exercise
  *  added while it ran on the clock leaves the routine's group. The caller tidies the groups. */
 export function restoreRegular(ex) {
-  const typeSg = new Set((ex || []).filter(e => e?.sgCircuit && e.sg).map(e => e.sg))
+  const typeSg = new Set((ex || []).filter((e) => e?.sgCircuit && e.sg).map((e) => e.sg))
   for (const e of ex || []) {
     if (!e) continue
     delete e.sgCircuit
     const was = e.preType
     delete e.preType
-    if (!was || typeof was !== 'object') { if (typeSg.has(e.sg)) { delete e.sg; delete e.sgName; delete e.sgRest } continue }
+    if (!was || typeof was !== 'object') {
+      if (typeSg.has(e.sg)) {
+        delete e.sg
+        delete e.sgName
+        delete e.sgRest
+      }
+      continue
+    }
     if (Number(was.sets) > 0) e.sets = was.sets
-    if (was.sg) e.sg = was.sg; else delete e.sg
-    if (was.sgName) e.sgName = was.sgName; else delete e.sgName
-    if (was.sgRest) e.sgRest = was.sgRest; else delete e.sgRest
+    if (was.sg) e.sg = was.sg
+    else delete e.sg
+    if (was.sgName) e.sgName = was.sgName
+    else delete e.sgName
+    if (was.sgRest) e.sgRest = was.sgRest
+    else delete e.sgRest
   }
   return ex
 }
@@ -146,12 +172,12 @@ export function roundsPerStation(cfg, stations) {
  * the exercise's own (reps, time, cardio); `sec` a timed station's own length in a circuit/AMRAP.
  */
 export function stationsOf(entries, unit, modeOf) {
-  return (unit || []).map(idx => {
+  return (unit || []).map((idx) => {
     const e = entries?.[idx] || {}
-    const rows = (e.sets || []).filter(s => !isWarmupRow(s))
-    const first = rows.find(s => !s.done) || rows[0] || {}
+    const rows = (e.sets || []).filter((s) => !isWarmupRow(s))
+    const first = rows.find((s) => !s.done) || rows[0] || {}
     const target = e.target || {}
-    const mode = modeOf ? modeOf({ ...target, id: e.id }) : (target.mode || 'reps')
+    const mode = modeOf ? modeOf({ ...target, id: e.id }) : target.mode || 'reps'
     return {
       idx,
       id: e.id,
@@ -163,7 +189,7 @@ export function stationsOf(entries, unit, modeOf) {
       m: Math.max(0, Math.round(Number(first.m ?? target.m) || 0)),
       // Rows already ticked before the clock started (by hand, or a run before this one): the
       // run's rounds are written after them, never over them.
-      base: rows.filter(s => s.done).length,
+      base: rows.filter((s) => s.done).length,
     }
   })
 }
@@ -174,10 +200,15 @@ export function stepCount(cfg, n) {
   if (cfg.mode === 'amrap') return Infinity
   return 1 + bodyCount(cfg, n)
 }
-const warmOf = cfg => (cfg.program === 'runwalk' ? RUNWALK_WARM : 0)
+const warmOf = (cfg) => (cfg.program === 'runwalk' ? RUNWALK_WARM : 0)
 function bodyCount(cfg, n) {
   if (cfg.mode === 'emom') return cfg.count
-  if (cfg.mode === 'circuit') return cfg.rounds * n + (cfg.gap > 0 ? cfg.rounds * (n - 1) : 0) + Math.max(0, cfg.rounds - 1) * (cfg.roundRest > 0 ? 1 : 0)
+  if (cfg.mode === 'circuit')
+    return (
+      cfg.rounds * n +
+      (cfg.gap > 0 ? cfg.rounds * (n - 1) : 0) +
+      Math.max(0, cfg.rounds - 1) * (cfg.roundRest > 0 ? 1 : 0)
+    )
   // intervals: work and rest after every work but the last; the warm-up walk first
   return (warmOf(cfg) ? 1 : 0) + cfg.rounds * n + (cfg.rest > 0 ? cfg.rounds * n - 1 : 0)
 }
@@ -192,7 +223,10 @@ export function stepAt(cfg, stations, i) {
   if (!cfg || !n || i < 0 || i >= stepCount(cfg, n)) return null
   if (i === 0) return { k: 'prep', m: 0, r: 0, sec: PREP_SEC }
   let j = i - 1
-  const own = m => { const s = stations[m]; return s && (s.mode === 'time' && s.sec > 0) ? s.sec : null }
+  const own = (m) => {
+    const s = stations[m]
+    return s && s.mode === 'time' && s.sec > 0 ? s.sec : null
+  }
   if (cfg.mode === 'amrap') {
     const m = j % n
     return { k: 'work', m, r: Math.floor(j / n), sec: own(m) }
@@ -211,14 +245,24 @@ export function stepAt(cfg, stations, i) {
   }
   // intervals
   const warm = warmOf(cfg)
-  if (warm) { if (j === 0) return { k: 'rest', m: 0, r: 0, sec: warm, warm: true }; j -= 1 }
+  if (warm) {
+    if (j === 0) return { k: 'rest', m: 0, r: 0, sec: warm, warm: true }
+    j -= 1
+  }
   if (cfg.rest > 0) {
     const w = Math.floor(j / 2)
-    const m = w % n, r = Math.floor(w / n)
+    const m = w % n,
+      r = Math.floor(w / n)
     if (j % 2 === 0) return { k: 'work', m, r, sec: cfg.work }
     const next = w + 1
     const round = next % n === 0
-    return { k: 'rest', m: next % n, r: Math.floor(next / n), sec: round && cfg.roundRest > 0 ? cfg.roundRest : cfg.rest, round }
+    return {
+      k: 'rest',
+      m: next % n,
+      r: Math.floor(next / n),
+      sec: round && cfg.roundRest > 0 ? cfg.roundRest : cfg.rest,
+      round,
+    }
   }
   return { k: 'work', m: j % n, r: Math.floor(j / n), sec: cfg.work }
 }
@@ -239,7 +283,11 @@ export function plannedLength(cfg, stations) {
   if (cfg.mode === 'amrap') return cfg.cap
   const total = stepCount(cfg, stations.length)
   let sec = 0
-  for (let i = 1; i < total; i++) { const s = stepAt(cfg, stations, i); if (s.sec == null) return null; sec += s.sec }
+  for (let i = 1; i < total; i++) {
+    const s = stepAt(cfg, stations, i)
+    if (s.sec == null) return null
+    sec += s.sec
+  }
   return sec
 }
 
@@ -251,10 +299,26 @@ export function plannedLength(cfg, stations) {
  */
 export function startRun({ wid, sg, unit, cfg, stations, roundRest = 0 }, now = Date.now()) {
   const c = { ...cleanCircuit(cfg), ...(roundRest > 0 ? { roundRest: Math.round(roundRest) } : {}) }
-  return { v: 1, wid: wid ?? null, sg: sg ?? null, unit: [...unit], cfg: c, stations, i: 0, at: now, startedAt: now, paused: null, capEndsAt: null, split: null, log: [], ended: null, adj: {} }
+  return {
+    v: 1,
+    wid: wid ?? null,
+    sg: sg ?? null,
+    unit: [...unit],
+    cfg: c,
+    stations,
+    i: 0,
+    at: now,
+    startedAt: now,
+    paused: null,
+    capEndsAt: null,
+    split: null,
+    log: [],
+    ended: null,
+    adj: {},
+  }
 }
 
-export const runStep = run => (run ? stepAt(run.cfg, run.stations, run.i) : null)
+export const runStep = (run) => (run ? stepAt(run.cfg, run.stations, run.i) : null)
 
 /** When the current step ends by the clock (ms), or null for an open step / a paused run. */
 export function stepEndsAt(run) {
@@ -273,14 +337,15 @@ export function leftOf(run, now = Date.now()) {
 }
 
 /** Seconds since the work began (after get ready), for an open count-up. */
-export function elapsedOf(run, now = Date.now()) {
-  const t = run?.paused ?? now
-  return run?.workFrom == null ? 0 : Math.max(0, Math.floor((t - run.workFrom) / 1000))
-}
 
 function begin(run, i, at, events) {
   const step = stepAt(run.cfg, run.stations, i)
-  if (!step) { run.ended = run.ended || 'done'; run.endedAt = at; events.push({ type: 'end', reason: 'done', at }); return }
+  if (!step) {
+    run.ended = run.ended || 'done'
+    run.endedAt = at
+    events.push({ type: 'end', reason: 'done', at })
+    return
+  }
   run.i = i
   run.at = at
   run.split = null
@@ -299,7 +364,16 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   // EMOM: the work ended at Done (the split), the rest of the minute was rest.
   const to = step.emom && run.split ? run.split : at
   const now = stationNow(run, step.m) || {}
-  const entry = { i: run.i, m: step.m, r: step.r, from, to, reps: now.reps || 0, ...(now.w ? { w: now.w } : {}), ...(skipped ? { skipped: true } : {}) }
+  const entry = {
+    i: run.i,
+    m: step.m,
+    r: step.r,
+    from,
+    to,
+    reps: now.reps || 0,
+    ...(now.w ? { w: now.w } : {}),
+    ...(skipped ? { skipped: true } : {}),
+  }
   run.log.push(entry)
   events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round((to - from) / 1000)) })
 }
@@ -318,7 +392,8 @@ export function tickRun(prev, now = Date.now()) {
     if (cap != null && now >= cap && (end == null || cap <= end)) {
       // Time: an open station is the partial one (its reps are asked for afterwards).
       const step = runStep(run)
-      run.ended = 'cap'; run.endedAt = cap
+      run.ended = 'cap'
+      run.endedAt = cap
       run.partial = step?.k === 'work' ? { m: step.m, r: step.r } : null
       events.push({ type: 'end', reason: 'cap', at: cap })
       break
@@ -341,7 +416,11 @@ export function doneStep(prev, now = Date.now()) {
   const events = [...ticked.events]
   const step = runStep(run)
   if (step.k === 'work' && step.emom) {
-    if (!run.split) { run.split = now; closeWork(run, now, events); events.push({ type: 'split', i: run.i, at: now }) }
+    if (!run.split) {
+      run.split = now
+      closeWork(run, now, events)
+      events.push({ type: 'split', i: run.i, at: now })
+    }
     return { run, events }
   }
   if (step.k === 'work') closeWork(run, now, events)
@@ -374,9 +453,17 @@ export function pauseRun(run, now = Date.now()) {
 export function resumeRun(run, now = Date.now()) {
   if (!run || run.paused == null) return run
   const d = Math.max(0, now - run.paused)
-  const mv = v => (v == null ? v : v + d)
-  return { ...run, paused: null, at: run.at + d, split: mv(run.split), capEndsAt: mv(run.capEndsAt), workFrom: mv(run.workFrom), startedAt: run.startedAt + d,
-    log: run.log.map(x => ({ ...x })) }
+  const mv = (v) => (v == null ? v : v + d)
+  return {
+    ...run,
+    paused: null,
+    at: run.at + d,
+    split: mv(run.split),
+    capEndsAt: mv(run.capEndsAt),
+    workFrom: mv(run.workFrom),
+    startedAt: run.startedAt + d,
+    log: run.log.map((x) => ({ ...x })),
+  }
 }
 
 /** Stop here: the run ends now with what was logged. */
@@ -387,7 +474,8 @@ export function stopRun(prev, now = Date.now()) {
   const run = { ...r0, log: [...r0.log] }
   if (!run.ended) {
     const step = runStep(run)
-    run.ended = 'stopped'; run.endedAt = t
+    run.ended = 'stopped'
+    run.endedAt = t
     run.partial = step?.k === 'work' && !step.emom ? { m: step.m, r: step.r } : null
     // An EMOM interval you finished before stopping counts.
     if (step?.k === 'work' && step.emom && run.split) closeWork(run, t, events)
@@ -416,7 +504,7 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   const e = entries?.[station.idx]
   if (!e) return
   if (!Array.isArray(e.sets)) e.sets = []
-  const workIdx = () => e.sets.map((s, i) => (isWarmupRow(s) ? -1 : i)).filter(i => i >= 0)
+  const workIdx = () => e.sets.map((s, i) => (isWarmupRow(s) ? -1 : i)).filter((i) => i >= 0)
   const at0 = (Number(station.base) || 0) + r
   let rows = workIdx()
   while (rows.length <= at0) {
@@ -430,8 +518,9 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   row.at = at
   if (station.mode === 'time') row.sec = Math.max(1, Math.round(sec))
   else if (station.mode === 'cardio') row.min = Math.max(0.1, Math.round(sec / 6) / 10)
-  else if (station.mode === 'distance') { if (station.m > 0 && !(row.m > 0)) row.m = station.m }
-  else row.r = Math.max(0, Math.round(reps))
+  else if (station.mode === 'distance') {
+    if (station.m > 0 && !(row.m > 0)) row.m = station.m
+  } else row.r = Math.max(0, Math.round(reps))
   if (station.mode !== 'cardio' && w != null) row.w = w
 }
 
@@ -440,7 +529,7 @@ export function trimUnlogged(entries, unit) {
   for (const idx of unit || []) {
     const e = entries?.[idx]
     if (!e || !Array.isArray(e.sets)) continue
-    e.sets = e.sets.filter(s => isWarmupRow(s) || s.done)
+    e.sets = e.sets.filter((s) => isWarmupRow(s) || s.done)
   }
 }
 
@@ -455,32 +544,49 @@ export function trimUnlogged(entries, unit) {
  */
 export function runResult(run, { partialReps = 0, name = '' } = {}) {
   const n = run.stations.length
-  const work = run.log.filter(x => !x.skipped)
+  const work = run.log.filter((x) => !x.skipped)
   const byRound = new Map()
-  for (const x of work) { const g = byRound.get(x.r) || []; g.push(x); byRound.set(x.r, g) }
+  for (const x of work) {
+    const g = byRound.get(x.r) || []
+    g.push(x)
+    byRound.set(x.r, g)
+  }
   let rounds = 0
   const roundTimes = []
-  for (let r = 0; byRound.has(r) && new Set(byRound.get(r).map(x => x.m)).size === n; r++) {
+  for (let r = 0; byRound.has(r) && new Set(byRound.get(r).map((x) => x.m)).size === n; r++) {
     rounds++
     const g = byRound.get(r)
-    roundTimes.push(Math.max(1, Math.round((Math.max(...g.map(x => x.to)) - Math.min(...g.map(x => x.from))) / 1000)))
+    roundTimes.push(
+      Math.max(1, Math.round((Math.max(...g.map((x) => x.to)) - Math.min(...g.map((x) => x.from))) / 1000)),
+    )
   }
   let extra = 0
-  for (const x of byRound.get(rounds) || []) if (run.stations[x.m]?.mode === 'reps') extra += Math.max(0, Math.round(x.reps || 0))
+  for (const x of byRound.get(rounds) || [])
+    if (run.stations[x.m]?.mode === 'reps') extra += Math.max(0, Math.round(x.reps || 0))
   extra += Math.max(0, Math.round(Number(partialReps) || 0))
   const from = run.workFrom ?? run.startedAt
   const sec = Math.max(0, Math.round(((run.endedAt ?? from) - from) / 1000))
   const { roundRest: _rr, ...cfg } = run.cfg
-  const clean = String(name || '').trim().slice(0, 40)
+  const clean = String(name || '')
+    .trim()
+    .slice(0, 40)
   return {
-    sg: run.sg, mode: run.cfg.mode, ids: run.stations.map(s => s.id), rounds, extra, roundTimes, sec, cfg,
-    ended: run.ended || 'stopped', ...(clean ? { name: clean } : {}),
-    stations: run.stations.map((s, m) => ({ id: s.id, done: work.filter(x => x.m === m).length })),
+    sg: run.sg,
+    mode: run.cfg.mode,
+    ids: run.stations.map((s) => s.id),
+    rounds,
+    extra,
+    roundTimes,
+    sec,
+    cfg,
+    ended: run.ended || 'stopped',
+    ...(clean ? { name: clean } : {}),
+    stations: run.stations.map((s, m) => ({ id: s.id, done: work.filter((x) => x.m === m).length })),
   }
 }
 
 /** True when a run/walk session was finished as planned (every step, not stopped early). */
-export const finishedAsPlanned = result => result?.ended === 'done'
+const finishedAsPlanned = (result) => result?.ended === 'done'
 
 /** The run/walk program after a session: three finished sessions move it up a level. */
 export function nextProgram(cfg, result) {
@@ -516,8 +622,8 @@ export function applyProgramAdvances(routines, circuits) {
   for (const c of Array.isArray(circuits) ? circuits : []) {
     const a = c?.advance
     if (!a || !a.sg) continue
-    const r = (routines || []).find(x => x && x.id === a.rid)
-    const slot = r?.ex?.find(e => e && e.sg === a.sg)
+    const r = (routines || []).find((x) => x && x.id === a.rid)
+    const slot = r?.ex?.find((e) => e && e.sg === a.sg)
     if (!slot || JSON.stringify(cleanCircuit(slot.sgCircuit)) !== JSON.stringify(cleanCircuit(a.from))) continue
     setCircuit(r.ex, a.sg, a.to)
     moved++
@@ -526,15 +632,16 @@ export function applyProgramAdvances(routines, circuits) {
 }
 
 /** The circuit results as a saved workout keeps them: without the step for the routine. */
-export const withoutAdvances = circuits => circuits.map(c => {
-  if (!c || !('advance' in c)) return c
-  const { advance: _a, ...rest } = c
-  return rest
-})
+export const withoutAdvances = (circuits) =>
+  circuits.map((c) => {
+    if (!c || !('advance' in c)) return c
+    const { advance: _a, ...rest } = c
+    return rest
+  })
 
 /** The last result of the same circuit (same mode, same exercises) before workout `beforeId`, or null. */
 export function previousResult(workouts, result, beforeId = null) {
-  const key = r => r.mode + '|' + (r.ids || []).join(',')
+  const key = (r) => r.mode + '|' + (r.ids || []).join(',')
   const want = key(result)
   const list = Array.isArray(workouts) ? workouts : []
   for (let i = list.length - 1; i >= 0; i--) {
@@ -564,7 +671,7 @@ export function compareResult(today, last) {
     const delta = today.roundTimes[r] - last.roundTimes[r]
     if (!best || Math.abs(delta) > Math.abs(best.delta)) best = { kind: 'round', round: r + 1, delta }
   }
-  return best && best.delta !== 0 ? best : (best ? { kind: 'same' } : null)
+  return best && best.delta !== 0 ? best : best ? { kind: 'same' } : null
 }
 
 /**
@@ -577,11 +684,18 @@ export function stationSuggestions(run, entries) {
   const out = []
   // Only a run that went the distance says anything about next time.
   if (!run || run.ended === 'stopped') return out
-  run.stations.forEach((s, m) => {
-    const rows = (entries?.[s.idx]?.sets || []).filter(x => !isWarmupRow(x) && x.done)
+  run.stations.forEach((s, _m) => {
+    const rows = (entries?.[s.idx]?.sets || []).filter((x) => !isWarmupRow(x) && x.done)
     if (!rows.length) return
-    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every(x => (Number(x.r) || 0) >= s.reps)) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + 1 })
-    else if (s.mode === 'time' && s.sec > 0 && ['circuit', 'amrap'].includes(run.cfg.mode) && rows.every(x => (Number(x.sec) || 0) >= s.sec)) out.push({ idx: s.idx, id: s.id, field: 'sec', from: s.sec, to: s.sec + 5 })
+    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every((x) => (Number(x.r) || 0) >= s.reps))
+      out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + 1 })
+    else if (
+      s.mode === 'time' &&
+      s.sec > 0 &&
+      ['circuit', 'amrap'].includes(run.cfg.mode) &&
+      rows.every((x) => (Number(x.sec) || 0) >= s.sec)
+    )
+      out.push({ idx: s.idx, id: s.id, field: 'sec', from: s.sec, to: s.sec + 5 })
   })
   return out
 }
@@ -592,27 +706,31 @@ export function stationSuggestions(run, entries) {
  * The boundaries the phone rings while the page sleeps (lib/rest-alert.js cues): the end of the
  * current fixed step at `at`, then the next fixed ones, as `{ at, title, cues: [{ dt, title }] }`.
  * Stops at an open step (a reps station of a circuit), where only a tap moves on. AMRAP with an
- * open station: just the cap. null when nothing is fixed. `words` names the steps (i18n lives
- * in the caller): { work(name, step), rest(name, step), end() }.
+ * open station: just the cap. null when nothing is fixed. `words` names the steps (the
+ * caller's): { work(name, step), rest(name, step), end() }.
  */
 export function lockCues(run, words, nameOf, max = 16) {
   if (!run || run.ended || run.paused != null) return null
   const end = stepEndsAt(run)
   if (end == null) return run.capEndsAt ? { at: run.capEndsAt, title: words.end(), cues: [] } : null
   if (run.capEndsAt && run.capEndsAt <= end) return { at: run.capEndsAt, title: words.end(), cues: [] }
-  const titleFor = i => {
+  const titleFor = (i) => {
     const s = stepAt(run.cfg, run.stations, i)
     if (!s) return words.end()
     const nm = nameOf(run.stations[s.m]?.id)
     return s.k === 'work' ? words.work(nm, s) : words.rest(nm, s)
   }
   const cues = []
-  let t = end, i = run.i + 1
+  let t = end,
+    i = run.i + 1
   while (cues.length < max) {
     const s = stepAt(run.cfg, run.stations, i)
     if (!s || s.sec == null) break
     const next = t + s.sec * 1000
-    if (run.capEndsAt && next >= run.capEndsAt) { cues.push({ dt: run.capEndsAt - end, title: words.end() }); break }
+    if (run.capEndsAt && next >= run.capEndsAt) {
+      cues.push({ dt: run.capEndsAt - end, title: words.end() })
+      break
+    }
     i += 1
     cues.push({ dt: next - end, title: titleFor(i) })
     t = next
@@ -627,14 +745,3 @@ export function lockCues(run, words, nameOf, max = 16) {
  * station with nothing to count down). Get ready and rests are a rest; a timed work step (an
  * interval, a timed station) a hold; an open AMRAP station counts down the cap.
  */
-export function circuitClock(run, now = Date.now()) {
-  if (!run || run.ended) return null
-  const step = runStep(run)
-  if (!step) return null
-  let end = stepEndsAt(run), total = step.sec
-  if (end == null && run.capEndsAt) { end = run.capEndsAt; total = run.cfg.cap }
-  if (end == null) return null
-  const restLike = step.k !== 'work' || (step.emom && run.split)
-  const paused = run.paused != null
-  return { kind: restLike ? 'rest' : 'hold', endsAt: end, total, left: Math.max(1, Math.ceil((end - (paused ? run.paused : now)) / 1000)), paused }
-}

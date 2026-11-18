@@ -2,24 +2,30 @@
 // @vitest-environment happy-dom
 // Favourites (issue #6): the Library floats starred exercises to the top of the current
 // result list — after the search and body-part filters, without reordering the rest.
+import appCss from 'virtual:opengym-selector-css'
 import React, { act } from 'react'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.tsx'
 import { EXDB } from '../lib/exercises.ts'
-import { CASED_NAME_LANGS, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null }
-  state.snapshot = () => ({ S: state.S, user: null, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
+  state.snapshot = () => ({
+    S: state.S,
+    user: null,
+    update: (mut) => {
+      const next = structuredClone(state.S)
+      mut(next)
+      state.S = next
+    },
+  })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore }
 })
@@ -35,25 +41,41 @@ function render() {
   act(() => root.render(<Library />))
   return host
 }
-const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textContent).slice(1)   // drop "Create your own"
-const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+const names = (host) => [...host.querySelectorAll('.item .tt')].map((el) => el.textContent).slice(1) // drop "Create your own"
+const cssSource = appCss
 
 beforeEach(() => {
-  mocks.S = { unit: 'kg', lang: 'en', routines: [], workouts: [], customEx: [], exWeights: {}, equipProfiles: [], activeEquipId: null, equipFilterOn: false }
+  mocks.S = {
+    unit: 'kg',
+    lang: 'en',
+    routines: [],
+    workouts: [],
+    customEx: [],
+    exWeights: {},
+    equipProfiles: [],
+    activeEquipId: null,
+    equipFilterOn: false,
+  }
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('Library favourites', () => {
   it('puts favourites first, marked with a star, and leaves the rest in catalogue order', () => {
     const plain = names(render())
-    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+    act(() => {
+      mounted.splice(0).forEach((root) => root.unmount())
+    })
     const fav = [plain[6], plain[2]]
-    mocks.S.favEx = fav.map(n => EXDB.find(e => e.n === n).id)
+    mocks.S.favEx = fav.map((n) => EXDB.find((e) => e.n === n).id)
     const host = render()
     const shown = names(host)
-    expect(shown.slice(0, 2)).toEqual(plain.filter(n => fav.includes(n)))
-    expect(shown.slice(2)).toEqual(plain.filter(n => !fav.includes(n)))
+    expect(shown.slice(0, 2)).toEqual(plain.filter((n) => fav.includes(n)))
+    expect(shown.slice(2)).toEqual(plain.filter((n) => !fav.includes(n)))
     const rows = [...host.querySelectorAll('.item')].slice(1)
     expect(rows[0].querySelector('.fav-star')).not.toBeNull()
     expect(rows[2].querySelector('.fav-star')).toBeNull()
@@ -77,47 +99,25 @@ describe('Library favourites', () => {
   })
 
   it('keeps a favourite on top inside a body-part filter, but never pulls one in from elsewhere', () => {
-    const chest = EXDB.filter(e => e.bp === 'chest')
-    const legs = EXDB.find(e => e.bp !== 'chest')
+    const chest = EXDB.filter((e) => e.bp === 'chest')
+    const legs = EXDB.find((e) => e.bp !== 'chest')
     mocks.S.favEx = [chest[4].id, legs.id]
     const host = render()
-    const chip = [...host.querySelectorAll('.chips .chip')].find(b => b.textContent === 'chest')
-    act(() => chip.click())
+    const chip = [...host.querySelectorAll('.chips .chip')].find((b) => b.textContent === 'chest')
+    void act(() => chip.click())
     const shown = names(host)
     expect(shown[0]).toBe(chest[4].n)
     expect(shown).not.toContain(legs.n)
   })
 })
 
-// #290 took the title-casing off every translated name; the packs stored lower-case then read
-// lower-case down the whole list. Only German's own casing is left alone.
-describe('Library exercise-name casing per language', () => {
-  const packs = import.meta.glob('../exercise-names/*.ts', { eager: true, import: 'default' })
-  afterEach(() => _setLangState('en', {}, null, null))
-
-  for (const lang of EXERCISE_NAME_LANGS.filter(lang => !["ar","bn","cs","de","es","fa","fr","hi","hu","ko","pl","pt","pt-BR","ru","th","uk","zh","zh-TW"].includes(lang))) {
-    it(`${lang}: every translated row is ${CASED_NAME_LANGS.includes(lang) ? 'left in its own casing' : 'title-cased'}`, () => {
-      const pack = packs[`../exercise-names/${lang}.ts`]
-      _setLangState(lang, {}, null, pack)
-      // Starred so they render on the first page: a partial pack may not cover the first rows.
-      mocks.S.favEx = Object.keys(pack).slice(0, 3)
-      const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
-      expect(rows.length).toBeGreaterThan(0)
-      const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.startsWith(n)))
-      expect(translated.length, lang).toBeGreaterThan(0)
-      for (const el of translated) expect(el.classList.contains('capitalize'), `${lang}: ${el.textContent}`).toBe(!CASED_NAME_LANGS.includes(lang))
-    })
-  }
-})
-
 // The header counts the catalogue, and from the first exercise of your own, those too (owner
 // request for v1.3.10): "1324 animated exercises + 5 of your own". It has to stay one line on a
 // phone, so it runs under the title row at full width, never wraps, and ellipsizes as a last resort.
 describe('Library header count', () => {
-  const sub = host => host.querySelector('.hdr .sub').textContent
-  const own = n => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: 'my move ' + i, bp: 'chest', eq: '', custom: true }))
-  afterEach(() => _setLangState('en', {}, null, null))
-
+  const sub = (host) => host.querySelector('.hdr .sub').textContent
+  const own = (n) =>
+    Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: 'my move ' + i, bp: 'chest', eq: '', custom: true }))
   it('shows only the catalogue while you have no exercises of your own', () => {
     expect(sub(render())).toBe(`${EXDB.length} exercises with animations`)
   })
@@ -143,7 +143,8 @@ describe('Library header count', () => {
   })
 
   it('lets the subtitle wrap on narrow phones so nothing is cut at 320 px', () => {
-    const narrow = cssSource.match(/@media \(max-width:360px\)\{\.hdr\.lib-hdr>\.sub\.lib-count\{([^}]*)\}\}/)?.[1] || ''
+    const narrow =
+      cssSource.match(/@media \(max-width:360px\)\{\.hdr\.lib-hdr>\.sub\.lib-count\{([^}]*)\}\}/)?.[1] || ''
     expect(narrow).toContain('white-space:normal')
     expect(narrow).toContain('overflow:visible')
   })
@@ -152,17 +153,25 @@ describe('Library header count', () => {
 describe('Library similar exercises', () => {
   const search = (host, text) => {
     const input = host.querySelector('.search input')
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
-    act(() => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    act(() => {
+      setter.call(input, text)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
   }
-  const label = host => host.querySelector('.similar-label')?.textContent || null
+  const label = (host) => host.querySelector('.similar-label')?.textContent || null
 
   it('offers what comes close instead of "No match" when nothing matches exactly', () => {
     const host = render()
     search(host, 'dumbbell curl qwxz')
     expect(label(host)).toBe('No exact match. These come close:')
     expect(host.textContent).not.toContain('No match')
-    expect(names(host).slice(0, 5).some(n => /dumbbell.*curl/.test(n))).toBe(true)
+    expect(
+      names(host)
+        .slice(0, 5)
+        .some((n) => /dumbbell.*curl/.test(n)),
+    ).toBe(true)
   })
 
   it('lists similar ones under a short result list, without repeating a result', () => {
@@ -177,10 +186,14 @@ describe('Library similar exercises', () => {
 describe('Library gym filter while searching', () => {
   const search = (host, text) => {
     const input = host.querySelector('.search input')
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
-    act(() => { setter.call(input, text); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    act(() => {
+      setter.call(input, text)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
   }
-  const line = host => [...host.querySelectorAll('span')].find(el => el.textContent.startsWith('Not in "Home"'))
+  const line = (host) => [...host.querySelectorAll('span')].find((el) => el.textContent.startsWith('Not in "Home"'))
   const homeOnlyDumbbells = () => {
     mocks.S.equipProfiles = [{ id: 'home', name: 'Home', equipment: ['dumbbell'], accV: 1 }]
     mocks.S.activeEquipId = 'home'
@@ -194,7 +207,7 @@ describe('Library gym filter while searching', () => {
     const kept = names(host).length
     expect(line(host).textContent).toMatch(/^Not in "Home": \d+ more$/)
     expect(Number(line(host).textContent.match(/(\d+) more/)[1])).toBeGreaterThan(0)
-    act(() => line(host).nextSibling.click())
+    void act(() => line(host).nextSibling.click())
     expect(line(host)).toBeUndefined()
     expect(names(host).length).toBeGreaterThan(kept)
   })

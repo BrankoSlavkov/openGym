@@ -10,7 +10,9 @@ const inv = inventoryFor({ unit: 'kg' })
 
 describe('the plate line', () => {
   it('names the bar it counts with on the first line', () => {
-    expect(plateText(rowLoad('pairs', 30, 20, inv), { unit: 'kg', base: 20, first: true })).toBe('5 per side on a 20 kg bar')
+    expect(plateText(rowLoad('pairs', 30, 20, inv), { unit: 'kg', base: 20, first: true })).toBe(
+      '5 per side on a 20 kg bar',
+    )
     expect(plateText(rowLoad('pairs', 40, 20, inv), { unit: 'kg', base: 20 })).toBe('10 per side')
   })
   it('says a weight under the bar is under the bar, not "bar only"', () => {
@@ -21,7 +23,9 @@ describe('the plate line', () => {
     expect(sameLoad(rowLoad('pairs', 12.5, 20, inv), rowLoad('pairs', 20, 20, inv))).toBe(false)
   })
   it('a machine with a base weight of its own is never called a bar', () => {
-    expect(plateText(rowLoad('pairs', 145, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).not.toMatch(/bar/)
+    expect(plateText(rowLoad('pairs', 145, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).not.toMatch(
+      /bar/,
+    )
     expect(plateText(rowLoad('pairs', 40, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).toBe('Bar only')
   })
   it('a single stack and a bar-less machine stay as they were', () => {

@@ -4,7 +4,13 @@
 // + and − buttons land on them, the same way the dumbbell inventory (#376) works for dumbbells.
 import { describe, expect, it } from 'vitest'
 import {
-  stackOf, withStack, canHaveStack, ownedWeightsFor, ownedKindFor, stackFromStep, cleanWeights,
+  stackOf,
+  withStack,
+  canHaveStack,
+  ownedWeightsFor,
+  ownedKindFor,
+  stackFromStep,
+  cleanWeights,
 } from './dumbbells.ts'
 import { nextPrescription } from './progression.ts'
 import { buildPlannedEntry } from './session-start.ts'
@@ -14,21 +20,29 @@ import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.ts'
 import { EXIDX } from './exercises.ts'
 
-const FLY = '0596'       // lever seated fly
-const PUSHDOWN = '0201'  // cable pushdown
-const DIP = '0009'       // assisted chest dip (a leverage machine, but help, not load)
-const CURL = '0294'      // dumbbell curl
-const SQUAT = '0043'     // barbell
+const FLY = '0596' // lever seated fly
+const PUSHDOWN = '0201' // cable pushdown
+const DIP = '0009' // assisted chest dip (a leverage machine, but help, not load)
+const CURL = '0294' // dumbbell curl
+const SQUAT = '0043' // barbell
 // The odd steps from the issue: no increment fits them.
 const STACK = [5, 11.3, 18.1, 24.9, 31.7, 38.5, 45.3]
 
 const state = (workouts = [], extra = {}) => ({
-  unit: 'kg', workouts, routines: [], exWeights: {},
-  stackWeights: { [FLY]: { unit: 'kg', weights: STACK, _ts: 1 } }, ...extra,
+  unit: 'kg',
+  workouts,
+  routines: [],
+  exWeights: {},
+  stackWeights: { [FLY]: { unit: 'kg', weights: STACK, _ts: 1 } },
+  ...extra,
 })
 const session = (d, id, w, reps, target = {}) => ({
-  id: 'w' + d, d, start: new Date(d + 'T10:00:00').getTime(),
-  entries: [{ id, target: { sets: 2, reps: 8, mode: 'reps', ...target }, sets: reps.map(r => ({ w, r, done: true })) }],
+  id: 'w' + d,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  entries: [
+    { id, target: { sets: 2, reps: 8, mode: 'reps', ...target }, sets: reps.map((r) => ({ w, r, done: true })) },
+  ],
 })
 const cfg = (id, extra = {}) => ({ id, sets: 2, reps: 8, weight: 0, mode: 'reps', inc: 2.5, ...extra })
 
@@ -83,7 +97,10 @@ describe('the stack', () => {
   })
 
   it('wins over the dumbbell rack on the exercise it was set on', () => {
-    const S = state([], { dumbbells: { kg: { weights: [2, 4, 6], _ts: 1 } }, stackWeights: { [CURL]: { unit: 'kg', weights: [7, 9], _ts: 1 } } })
+    const S = state([], {
+      dumbbells: { kg: { weights: [2, 4, 6], _ts: 1 } },
+      stackWeights: { [CURL]: { unit: 'kg', weights: [7, 9], _ts: 1 } },
+    })
     expect(ownedWeightsFor(S, cfg(CURL))).toEqual([7, 9])
     expect(ownedKindFor(S, cfg(CURL))).toBe('stack')
   })
@@ -112,7 +129,7 @@ describe('progression over the stack', () => {
   })
 
   it('the Epley deload after three stalls lands on the stack', () => {
-    const S = state(['2026-10-01', '2026-10-03', '2026-10-05'].map(d => session(d, FLY, 31.7, [8, 5])))
+    const S = state(['2026-10-01', '2026-10-03', '2026-10-05'].map((d) => session(d, FLY, 31.7, [8, 5])))
     const p = nextPrescription(S, cfg(FLY), null)
     expect(p.kind).toBe('deload')
     expect(STACK).toContain(p.weight)
@@ -124,7 +141,7 @@ describe('warm-ups and drops over the stack', () => {
   it('ramps the warm-up onto a weight the stack has', () => {
     const S = state([session('2026-10-01', FLY, 31.7, [8, 6])])
     const built = buildPlannedEntry(S, cfg(FLY, { warmupSets: 1 }), null)
-    const warm = built.sets.find(s => s.phase === 'warmup')
+    const warm = built.sets.find((s) => s.phase === 'warmup')
     expect(built.sets.at(-1).w).toBe(31.7)
     expect(STACK).toContain(warm.w)
   })
@@ -140,7 +157,14 @@ describe('sync and backups', () => {
     expect(STAMPED_MAPS).toContain('stackWeights')
     expect(API_STAMPED_MAPS).toContain('stackWeights')
     const a = { ...state(), _ts: 10, stackWeights: { [FLY]: { unit: 'kg', weights: [5, 10], _ts: 10 } } }
-    const b = { ...state(), _ts: 20, stackWeights: { [FLY]: { unit: 'kg', weights: [7], _ts: 5 }, [PUSHDOWN]: { unit: 'kg', weights: [4.5, 9], _ts: 4 } } }
+    const b = {
+      ...state(),
+      _ts: 20,
+      stackWeights: {
+        [FLY]: { unit: 'kg', weights: [7], _ts: 5 },
+        [PUSHDOWN]: { unit: 'kg', weights: [4.5, 9], _ts: 4 },
+      },
+    }
     const merged = mergeStates(a, b)
     expect(merged.stackWeights[FLY]).toEqual({ unit: 'kg', weights: [5, 10], _ts: 10 })
     expect(merged.stackWeights[PUSHDOWN]).toEqual({ unit: 'kg', weights: [4.5, 9], _ts: 4 })

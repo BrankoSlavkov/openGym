@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { deleteRoutine, restoreRoutine, routineSnapshot } from './routines.ts'
 
 const state = () => ({
-  routines: [{ id: 'a', name: 'Push', exercises: [{ id: 'x1', sets: 3 }] }, { id: 'b', name: 'Pull' }, { id: 'c', name: 'Legs' }],
+  routines: [
+    { id: 'a', name: 'Push', exercises: [{ id: 'x1', sets: 3 }] },
+    { id: 'b', name: 'Pull' },
+    { id: 'c', name: 'Legs' },
+  ],
   week: { 1: ['a', 'c'], 3: 'b', 5: ['c', 'a'] },
   dayPlan: { '2026-10-20': 'a', '2026-10-21': 'b' },
   rotation: { sequence: ['c', 'a', 'b'], at: 1 },
@@ -47,8 +51,8 @@ describe('restoreRoutine', () => {
     const snap = routineSnapshot(S, 'a')
     deleteRoutine(S, 'a')
     // deleteRoutine leaves the loop and queue alone; a save in between may have dropped them.
-    S.rotation.sequence = S.rotation.sequence.filter(id => id !== 'a')
-    S.queue.ids = S.queue.ids.filter(id => id !== 'a')
+    S.rotation.sequence = S.rotation.sequence.filter((id) => id !== 'a')
+    S.queue.ids = S.queue.ids.filter((id) => id !== 'a')
     expect(restoreRoutine(S, snap)).toBe(true)
     expect(S).toEqual(before)
   })
@@ -69,7 +73,7 @@ describe('restoreRoutine', () => {
     S.routines = []
     S.week[5] = []
     restoreRoutine(S, snap)
-    expect(S.routines.map(r => r.id)).toEqual(['a'])
+    expect(S.routines.map((r) => r.id)).toEqual(['a'])
     expect(S.week[5]).toEqual(['a'])
   })
 

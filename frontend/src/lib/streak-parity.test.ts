@@ -8,12 +8,23 @@ import { weekKey, isoOf } from './format.ts'
 import { streakWeeks, summarize } from '../../../api/trainers/projections.ts'
 import { weekKeyOf } from '../../../api/coach/core/streak.ts'
 
-const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
+const day = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
 
 // A tiny seeded generator, so a failure names a profile that can be rebuilt.
-function rng (seed) {
+function rng(seed) {
   let x = seed >>> 0 || 1
-  return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296 }
+  return () => {
+    x ^= x << 13
+    x >>>= 0
+    x ^= x >>> 17
+    x ^= x << 5
+    x >>>= 0
+    return x / 4294967296
+  }
 }
 
 describe('streak parity: server and app', () => {
@@ -22,7 +33,17 @@ describe('streak parity: server and app', () => {
     // freeze banked after four trained weeks: it stays covered. Judging it by today's `off` broke it.
     const S = {
       weekStart: 1,
-      workouts: ['2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21', '2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02'].map(d => ({ d })),
+      workouts: [
+        '2026-08-31',
+        '2026-09-07',
+        '2026-09-14',
+        '2026-09-21',
+        '2026-10-05',
+        '2026-10-12',
+        '2026-10-19',
+        '2026-10-26',
+        '2026-11-02',
+      ].map((d) => ({ d })),
       streakRule: { rule: 'off', since: '2026-10-12', history: [{ rule: 'generous', since: null }] },
     }
     const app = streakInfo(S, '2026-11-05').current
@@ -46,16 +67,20 @@ describe('streak parity: server and app', () => {
       const today = day('2026-11-05', -Math.floor(rand() * 400))
       const S = { weekStart: rand() < 0.3 ? 0 : 1, workouts: [] }
       const span = 10 + Math.floor(rand() * 60)
-      for (let i = 0; i < span * 3; i++) if (rand() < 0.45) S.workouts.push({ d: day(today, -Math.floor(rand() * span * 7) + (rand() < 0.05 ? 3 : 0)) })
+      for (let i = 0; i < span * 3; i++)
+        if (rand() < 0.45) S.workouts.push({ d: day(today, -Math.floor(rand() * span * 7) + (rand() < 0.05 ? 3 : 0)) })
       if (rand() < 0.8) {
         const picks = 1 + Math.floor(rand() * 4)
-        const starts = Array.from({ length: picks }, () => day(today, -Math.floor(rand() * span * 7))).sort()
+        const starts = Array.from({ length: picks }, () => day(today, -Math.floor(rand() * span * 7))).sort((a, b) =>
+          String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+        )
         if (rand() < 0.3) setStreakRule(S, rules[Math.floor(rand() * 3)], starts[0], { always: true })
         for (const at of starts) setStreakRule(S, rules[Math.floor(rand() * 3)], at)
       }
       const app = streakInfo(S, today).current
       const server = streakWeeks(S, today)
-      if (server !== app) throw new Error(`profile ${n} on ${today}: app ${app}, server ${server}: ${JSON.stringify(S)}`)
+      if (server !== app)
+        throw new Error(`profile ${n} on ${today}: app ${app}, server ${server}: ${JSON.stringify(S)}`)
     }
   })
 

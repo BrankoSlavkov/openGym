@@ -1,10 +1,9 @@
 // The workout header's clock and set count ("0:02 · 0/19 подходов") sits next to the Finish pill.
 // In ru/uk at phone width a one-line ellipsis cut exactly the 0/19; the line may wrap to two now.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = appCss.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the workout header subtitle', () => {
   it('wraps to a second line instead of cutting the set count', () => {

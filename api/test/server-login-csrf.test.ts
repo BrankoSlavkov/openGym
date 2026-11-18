@@ -142,13 +142,7 @@ test('a body not declared as JSON is refused before anything reads it', async t 
     assert.deepEqual(await r.json(), { error: 'content-type must be application/json' });
     assert.equal(sessionUid(r), null, String(type));
   }
-  // pair/redeem stays exempt from the origin check (the phone's WebView is never ORIGIN), so on
-  // that route this rule is the one that keeps a form out.
-  const pair = await fetch(`${h.api}/api/pair/redeem`, {
-    method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' },
-    body: '{"code":"ABCDEFGH","x":"="}'
-  });
-  assert.equal(pair.status, 415);
+
 });
 
 test('the app\'s own sign-in still works, charset and all, and body-less posts are untouched', async t => {
@@ -169,10 +163,7 @@ test('the app\'s own sign-in still works, charset and all, and body-less posts a
   assert.equal((await fetch(`${h.api}/api/logout`, { method: 'POST', headers: victim })).status, 200);
 });
 
-// The Bearer shortcut in csrfOk skips the origin check for a request a Bearer authenticates by
-// itself. On the passkey routes no Bearer is the credential that acts (the assertion in the body
-// is), so any valid token bought the skip there, the attacker's own included, and only the CORS
-// preflight never allowing credentials kept a browser from storing the Set-Cookie that came back.
+// A session token sent as a Bearer is no credential at all: it never switches the origin check off.
 test('a valid Bearer, even the attacker\'s own, does not switch the origin check off on the passkey routes', async t => {
   const h = await startServer(t);
   const own = { Authorization: `Bearer ${mintSession('u_attacker')}`, 'Content-Type': 'application/json', Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' };
@@ -184,13 +175,11 @@ test('a valid Bearer, even the attacker\'s own, does not switch the origin check
     assert.equal(x.status, 403, p);
   }
   assert.equal(r.status, 403);
-  // The same token still carries the paired app everywhere it is the credential.
   const act = await fetch(`${h.api}/api/activity`, { method: 'POST', headers: own, body: JSON.stringify({ active: false }) });
-  assert.equal(act.status, 200);
+  assert.equal(act.status, 403);
 });
 
-// The same holds for the password, reset-code and device-code routes: the credential is in the
-// body, so a Bearer, any valid one, buys no skip of the origin check there.
+// The same on the password, reset-code and device-code routes.
 test('a valid Bearer does not switch the origin check off on the password and device-code routes', async t => {
   const h = await startServer(t, { PASSWORD_LOGIN: '1' });
   const own = { Authorization: `Bearer ${mintSession('u_attacker')}`, 'Content-Type': 'application/json', Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' };
@@ -199,7 +188,6 @@ test('a valid Bearer does not switch the origin check off on the password and de
     assert.equal(r.status, 403, p);
     assert.equal(sessionUid(r), null, p);
   }
-  // The same token still carries the paired app everywhere it is the credential.
   const act = await fetch(`${h.api}/api/activity`, { method: 'POST', headers: own, body: JSON.stringify({ active: false }) });
-  assert.equal(act.status, 200);
+  assert.equal(act.status, 403);
 });

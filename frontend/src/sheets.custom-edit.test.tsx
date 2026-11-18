@@ -11,7 +11,6 @@ import { createRoot } from 'react-dom/client'
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { Thumb } from './components/Media.tsx'
 import { customExSheet, exerciseDetailSheet, exConfigSheet } from './sheets.tsx'
@@ -33,17 +32,17 @@ const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
-const buttons = host => [...host.querySelectorAll('button')].map(b => b.textContent.trim())
+const buttons = (host) => [...host.querySelectorAll('button')].map((b) => b.textContent.trim())
 const click = (host, sel, text) => {
-  const el = [...host.querySelectorAll(sel)].find(e => e.textContent.trim() === text)
+  const el = [...host.querySelectorAll(sel)].find((e) => e.textContent.trim() === text)
   if (!el) throw new Error(`nothing with text "${text}"`)
-  act(() => el.click())
+  void act(() => el.click())
 }
 
 // Exactly what a pre-1.3.8 plan import stored: no flag, no equipment.
 const legacy = () => ({ id: 'cx1', n: 'My row', bp: 'back' })
 function seed(ex, extra = {}) {
-  useStore.setState(s => ({ S: { ...s.S, customEx: [ex], ...extra } }))
+  useStore.setState((s) => ({ S: { ...s.S, customEx: [ex], ...extra } }))
   registerCustom([ex])
 }
 
@@ -52,11 +51,12 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   registerCustom([])
-  _setLangState('en', null, null, null)
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
   registerCustom([])
 })
 
@@ -84,15 +84,24 @@ describe('a custom exercise stored without the flag', () => {
   it('Delete takes it out of the routines and keeps the name in history', () => {
     const ex = legacy()
     seed(ex, {
-      routines: [{ id: 'r1', name: 'A', ex: [{ id: 'cx1', sets: 3, reps: 8, w: 40 }, { id: '0027', sets: 3, reps: 8, w: 40 }] }],
+      routines: [
+        {
+          id: 'r1',
+          name: 'A',
+          ex: [
+            { id: 'cx1', sets: 3, reps: 8, w: 40 },
+            { id: '0027', sets: 3, reps: 8, w: 40 },
+          ],
+        },
+      ],
       workouts: [{ d: '2026-09-01', entries: [{ id: 'cx1', sets: [{ r: 8, w: 40, done: true }] }] }],
     })
     exerciseDetailSheet(ex)
     // a red row at the end of the sheet since 1.4.5 (P6), still with its confirmation
     click(renderTop(), 'button', 'Delete exercise')
-    click(renderTop(), 'button', 'Delete')   // the confirmation
+    click(renderTop(), 'button', 'Delete') // the confirmation
     expect(S().customEx).toEqual([])
-    expect(S().routines[0].ex.map(e => e.id)).toEqual(['0027'])
+    expect(S().routines[0].ex.map((e) => e.id)).toEqual(['0027'])
     expect(S().workouts[0].entries[0].n).toBe('My row')
   })
 
@@ -116,7 +125,7 @@ describe('a custom exercise stored without the flag', () => {
     seed(ex)
     customExSheet(ex)
     const form = renderTop()
-    expect([...form.querySelectorAll('.chip.on')].map(c => c.textContent)).toContain('custom')
+    expect([...form.querySelectorAll('.chip.on')].map((c) => c.textContent)).toContain('custom')
     act(() => {
       const el = form.querySelector('input.input')
       Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, 'My cable row')
@@ -132,8 +141,10 @@ describe('the store heals it', () => {
     useStore.getState().replaceState({ ...structuredClone(DEF), customEx: [{ ...legacy(), _ts: 7 }] })
     expect(S().customEx[0]).toMatchObject({ id: 'cx1', custom: true, eq: '', _ts: 7 })
     const healed = S().customEx
-    useStore.getState().update(s => { s.restDefault = 90 })
-    expect(S().customEx[0]._ts).toBe(7)   // healing twice changes nothing
+    useStore.getState().update((s) => {
+      s.restDefault = 90
+    })
+    expect(S().customEx[0]._ts).toBe(7) // healing twice changes nothing
     expect(S().customEx[0]).toEqual(healed[0])
   })
 })

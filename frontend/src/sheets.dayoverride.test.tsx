@@ -19,12 +19,25 @@ const routines = [
   { id: 'own', name: 'Core', emoji: null, ex: [{ id: '0025' }] },
 ]
 const SINCE = Date.now() - 2 * 86400000
-const daysFromToday = n => { const d = new Date(todayISO() + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
+const daysFromToday = (n) => {
+  const d = new Date(todayISO() + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
 const queue = { ids: ['d1', 'd2'], since: SINCE, startsOn: daysFromToday(-1), label: 'US W1' }
 // A finished workout on `id`, started after the apply — the DONE RULE counts it for this week.
-const logged = id => {
+const logged = (id) => {
   const start = SINCE + 3600000
-  return { id: 'w-' + id, d: isoOf(new Date(start)), start, end: start + 3600000, routineIds: [id], routineId: id, name: routines.find(r => r.id === id).name, entries: [] }
+  return {
+    id: 'w-' + id,
+    d: isoOf(new Date(start)),
+    start,
+    end: start + 3600000,
+    routineIds: [id],
+    routineId: id,
+    name: routines.find((r) => r.id === id).name,
+    entries: [],
+  }
 }
 const mounted = []
 
@@ -37,21 +50,31 @@ function renderTop() {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const header = host => host.querySelector('.muted.small').textContent
-const heading = host => host.querySelector('h4.sec')?.textContent
-const lists = host => [...host.querySelectorAll('.list')].map(l => [...l.querySelectorAll('.item .tt')].map(e => e.textContent))
-const rowOf = (host, name) => [...host.querySelectorAll('.item')].find(el => el.querySelector('.tt')?.textContent === name)
-const setS = (over = {}) => useStore.setState(s => ({ S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue, ...over }, user: null }))
+const header = (host) => host.querySelector('.muted.small').textContent
+const heading = (host) => host.querySelector('h4.sec')?.textContent
+const lists = (host) =>
+  [...host.querySelectorAll('.list')].map((l) => [...l.querySelectorAll('.item .tt')].map((e) => e.textContent))
+const rowOf = (host, name) =>
+  [...host.querySelectorAll('.item')].find((el) => el.querySelector('.tt')?.textContent === name)
+const setS = (over = {}) =>
+  useStore.setState((s) => ({
+    S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue, ...over },
+    user: null,
+  }))
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount())
+  })
+})
 
 describe('Day sheet header in a coach week', () => {
-  it('names the queue session for today, with the weekday\'s own routine after it', () => {
+  it("names the queue session for today, with the weekday's own routine after it", () => {
     setS()
     dayOverrideSheet(todayISO())
     expect(header(renderTop())).toMatch(/^Weekly plan: US W1 D1/)
@@ -117,9 +140,11 @@ describe('Day sheet list in a coach week', () => {
   it('your own loop is headed Your loop, not Coach week', () => {
     setS({ queue: { ...queue, rotationId: 'r1' }, rotation: { id: 'r1', sequence: ['d1', 'd2'], label: 'Rotation' } })
     try {
-    dayOverrideSheet(todayISO())
-    expect(heading(renderTop())).toBe('Your loop')
-    } finally { useStore.setState(s => ({ S: { ...s.S, rotation: null } })) }
+      dayOverrideSheet(todayISO())
+      expect(heading(renderTop())).toBe('Your loop')
+    } finally {
+      useStore.setState((s) => ({ S: { ...s.S, rotation: null } }))
+    }
   })
 
   it('picking a coach row pins that session to the day', () => {
@@ -127,7 +152,7 @@ describe('Day sheet list in a coach week', () => {
     setS()
     dayOverrideSheet(friday)
     const host = renderTop()
-    act(() => rowOf(host, 'US W1 D2').click())
+    void act(() => rowOf(host, 'US W1 D2').click())
     expect(useStore.getState().S.dayPlan[friday]).toBe('d2')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(useUI.getState().toastMsg).toBe(`US W1 D2 planned for ${fmtDate(friday)}`)

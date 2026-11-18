@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { autoHoldsFor } from '../lib/auto-holds.ts'
-import { t } from '../lib/i18n.ts'
 import * as stylex from '@stylexjs/stylex'
 import Icon from './Icon.tsx'
 
@@ -58,7 +57,7 @@ export default function AutoRunRow({
         delete s.active.autoHoldsOff
       }
     })
-    useUI.getState().toast(t('Auto on: start the first hold, the rest run by themselves'))
+    useUI.getState().toast('Auto on: start the first hold, the rest run by themselves')
   }
   return (
     <div {...stylex.props(styles.row)}>
@@ -67,11 +66,11 @@ export default function AutoRunRow({
         type="button"
         {...stylex.props(styles.btn, on && styles.on)}
         aria-pressed={on}
-        title={on ? t('Holds start by themselves. Tap to stop.') : t('Start every hold by itself, 15 s apart')}
+        title={on ? 'Holds start by themselves. Tap to stop.' : 'Start every hold by itself, 15 s apart'}
         onClick={flip}
       >
         <Icon name="play" />
-        {t('Auto')}
+        Auto
       </button>
     </div>
   )

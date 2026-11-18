@@ -8,8 +8,18 @@ import { ensureWebStorage } from './test-setup.ts'
 describe('ensureWebStorage', () => {
   it('replaces a localStorage that is undefined or throws, and leaves a working one alone', () => {
     const g = { document: {} }
-    Object.defineProperty(g, 'localStorage', { get() { return undefined }, configurable: true })
-    Object.defineProperty(g, 'sessionStorage', { get() { throw new TypeError('invalid localStorage location') }, configurable: true })
+    Object.defineProperty(g, 'localStorage', {
+      get(this: void) {
+        return undefined
+      },
+      configurable: true,
+    })
+    Object.defineProperty(g, 'sessionStorage', {
+      get(this: void) {
+        throw new TypeError('invalid localStorage location')
+      },
+      configurable: true,
+    })
     ensureWebStorage(g)
     g.localStorage.setItem('k', 'v')
     expect(g.localStorage.getItem('k')).toBe('v')

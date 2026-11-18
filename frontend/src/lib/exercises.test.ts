@@ -1,7 +1,6 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { matchExercise, normalizeStr, byCategory } from './exercises.ts'
-import { _setLangState } from './i18n-core.ts'
 
 describe('normalizeStr', () => {
   it('handles null, undefined and empty strings', () => {
@@ -26,7 +25,7 @@ describe('matchExercise', () => {
     tg: 'pectorals',
     eq: 'barbell',
     sm: ['triceps', 'deltoids'],
-    desc: 'Classic chest exercise using a barbell on a flat bench.'
+    desc: 'Classic chest exercise using a barbell on a flat bench.',
   }
 
   const lateralRaise = {
@@ -36,7 +35,7 @@ describe('matchExercise', () => {
     tg: 'delts',
     eq: 'dumbbell',
     sm: ['traps'],
-    desc: 'Shoulder isolation movement.'
+    desc: 'Shoulder isolation movement.',
   }
 
   it('returns true for empty or whitespace-only query', () => {
@@ -75,7 +74,7 @@ describe('matchExercise', () => {
       bp: 'lower legs',
       tg: 'calves',
       eq: 'body weight',
-      desc: 'Exercício para panturrilhas em pé.'
+      desc: 'Exercício para panturrilhas em pé.',
     }
 
     expect(matchExercise(customEx, 'elevacao')).toBe(true)
@@ -87,7 +86,6 @@ describe('matchExercise', () => {
   // The pt-BR exercise-name pack (!16) renames the catalogue in the UI. Searching has to reach
   // that name as well as the canonical English one, or the library goes dark for pt-BR profiles
   // the moment they type what they see on screen.
-
 })
 
 // Four sled press names came in from the dataset with the degree sign's UTF-8 bytes read as
@@ -95,14 +93,14 @@ describe('matchExercise', () => {
 describe('the exercise dataset', () => {
   it('has no names garbled by a wrong text encoding', async () => {
     const { EXDB } = await import('./exercises-data.ts')
-    const garbled = EXDB.filter(e => /в°|Ã|Â|â€/.test(e.n)).map(e => e.id + ' ' + e.n)
+    const garbled = EXDB.filter((e) => /в°|Ã|Â|â€/.test(e.n)).map((e) => e.id + ' ' + e.n)
     expect(garbled).toEqual([])
-    expect(EXDB.find(e => e.id === '0739').n).toBe('sled 45° leg press')
+    expect(EXDB.find((e) => e.id === '0739').n).toBe('sled 45° leg press')
   })
 
   it('finds the sled presses by their angle', async () => {
     const { EXDB } = await import('./exercises-data.ts')
-    const found = EXDB.filter(e => matchExercise(e, '45° leg press')).map(e => e.id)
+    const found = EXDB.filter((e) => matchExercise(e, '45° leg press')).map((e) => e.id)
     expect(found).toEqual(expect.arrayContaining(['0739', '1464', '0740']))
   })
 })
@@ -120,7 +118,11 @@ describe('byCategory', () => {
   const list = [{ id: 'a', cat: 'stretching' }, { id: 'b', cat: 'strength' }, { id: 'c' }]
   it('offers the types present, in the fixed order, and narrows to the chosen one', () => {
     expect(byCategory(list, '')).toEqual({ opts: ['strength', 'stretching'], on: '', list })
-    expect(byCategory(list, 'stretching')).toEqual({ opts: ['strength', 'stretching'], on: 'stretching', list: [list[0]] })
+    expect(byCategory(list, 'stretching')).toEqual({
+      opts: ['strength', 'stretching'],
+      on: 'stretching',
+      list: [list[0]],
+    })
   })
   it('ignores a type the list has none of instead of showing nothing', () => {
     expect(byCategory(list, 'yoga')).toEqual({ opts: ['strength', 'stretching'], on: '', list })

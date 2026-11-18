@@ -11,7 +11,7 @@ import { StrengthLevelBlock, StrengthLevelsCard, aboutYouSheet } from './Strengt
 
 const BENCH = '0025'
 const mounted = []
-const render = el => {
+const render = (el) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
@@ -19,9 +19,33 @@ const render = el => {
   act(() => root.render(el))
   return host
 }
-const seed = extra => useStore.setState({ S: { ...structuredClone(DEF), bodyweight: [{ d: '2026-10-01', w: 80 }], workouts: [{ id: 'w', d: '2026-10-02', start: 1, entries: [{ id: BENCH, target: { mode: 'reps' }, sets: [{ w: 100, r: 1, done: true }] }] }], ...extra }, user: null })
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true; useUI.setState({ sheets: [] }); seed() })
-afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }) })
+const seed = (extra) =>
+  useStore.setState({
+    S: {
+      ...structuredClone(DEF),
+      bodyweight: [{ d: '2026-10-01', w: 80 }],
+      workouts: [
+        {
+          id: 'w',
+          d: '2026-10-02',
+          start: 1,
+          entries: [{ id: BENCH, target: { mode: 'reps' }, sets: [{ w: 100, r: 1, done: true }] }],
+        },
+      ],
+      ...extra,
+    },
+    user: null,
+  })
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  useUI.setState({ sheets: [] })
+  seed()
+})
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((r) => r.unmount())
+  })
+})
 
 describe('strength level per lift', () => {
   it('shows the level, the ratio and the next step, with the men’s-table hint until sex is set', () => {
@@ -44,9 +68,11 @@ describe('strength level per lift', () => {
     aboutYouSheet()
     const sheet = useUI.getState().sheets.at(-1)
     const host = render(sheet.render(() => {}))
-    act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Female').click())
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Female').click())
     expect(useStore.getState().S.sex).toBe('female')
-    expect(render(<StrengthLevelBlock exId={BENCH} />).querySelector('.slevel-name').textContent).toBe('Advanced lifter')
+    expect(render(<StrengthLevelBlock exId={BENCH} />).querySelector('.slevel-name').textContent).toBe(
+      'Advanced lifter',
+    )
   })
 
   it('the Stats card names the lift in full and in title case, the level and ratio on the same line', () => {
@@ -58,7 +84,12 @@ describe('strength level per lift', () => {
   })
   it('About you: the unset year reads as a suggestion, its hint on one line, the sex choice named', () => {
     aboutYouSheet()
-    const host = render(useUI.getState().sheets.at(-1).render(() => {}))
+    const host = render(
+      useUI
+        .getState()
+        .sheets.at(-1)
+        .render(() => {}),
+    )
     expect(host.querySelector('.stp.unset')).not.toBeNull()
     expect(host.querySelector('.about-hint').textContent).toBe('Not set')
     const seg = host.querySelector('.seg')

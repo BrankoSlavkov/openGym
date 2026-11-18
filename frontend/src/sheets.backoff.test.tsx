@@ -10,8 +10,8 @@ import { exConfigSheet } from './sheets.tsx'
 import { exLine } from './lib/history.ts'
 
 // Back-off sets (lib/backoff.ts): a switch under the progression Step, saved as `backoff: true`.
-const ex = EXDB.find(e => e.id === '0025')          // barbell bench press
-const assisted = EXDB.find(e => e.id === '0009')    // assisted chest dip: less load is harder
+const ex = EXDB.find((e) => e.id === '0025') // barbell bench press
+const assisted = EXDB.find((e) => e.id === '0009') // assisted chest dip: less load is harder
 const mounted = []
 
 function render(sheet) {
@@ -22,9 +22,10 @@ function render(sheet) {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const backoffRow = host => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Back-off sets')
-const toggle = host => backoffRow(host).querySelector('button, [role=switch], input[type=checkbox]').click()
-const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()
+const backoffRow = (host) =>
+  [...host.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === 'Back-off sets')
+const toggle = (host) => backoffRow(host).querySelector('button, [role=switch], input[type=checkbox]').click()
+const save = (host) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click()
 const open = (cfg, onSave) => {
   exConfigSheet(ex, { sets: 3, reps: 6, weight: 26, mode: 'reps', inc: 2, ...cfg }, onSave)
   return render(useUI.getState().sheets.at(-1))
@@ -34,26 +35,33 @@ describe('exercise settings: back-off sets', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach(([root, host]) => {
+        root.unmount()
+        host.remove()
+      })
+    })
+  })
 
   it('is off by default and saves no field, so the plan keeps its shape', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
     expect(backoffRow(host)).toBeTruthy()
     expect(host.textContent).toContain('All sets at the same weight.')
-    act(() => save(host))
+    void act(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 
   it('switched on, previews the sets and saves the flag', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    act(() => toggle(host))
+    void act(() => toggle(host))
     expect(host.textContent).toContain('Sets open at 26 → 24 → 22 kg.')
-    act(() => save(host))
+    void act(() => save(host))
     const saved = onSave.mock.calls[0][0]
     expect(saved.backoff).toBe(true)
     expect(saved.inc).toBe(2)
@@ -63,8 +71,8 @@ describe('exercise settings: back-off sets', () => {
   it('switched off again, drops the flag', () => {
     const onSave = vi.fn()
     const host = open({ backoff: true }, onSave)
-    act(() => toggle(host))
-    act(() => save(host))
+    void act(() => toggle(host))
+    void act(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 

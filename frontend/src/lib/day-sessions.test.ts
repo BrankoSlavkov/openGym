@@ -4,10 +4,16 @@
 import { describe, expect, it } from 'vitest'
 import { daySessions, daySessionsStatus, nextSessionIds, dayApart, withDayApart } from './day-sessions.ts'
 
-const iso = '2026-11-02'  // a Monday
+const iso = '2026-11-02' // a Monday
 const base = () => ({
-  routines: [{ id: 'run', name: 'Run + lift', ex: [{ id: '0043' }] }, { id: 'ankle', name: 'Ankles', ex: [{ id: '0009' }] }],
-  week: { 1: ['run', 'ankle'] }, dayPlan: {}, workouts: [], queue: null,
+  routines: [
+    { id: 'run', name: 'Run + lift', ex: [{ id: '0043' }] },
+    { id: 'ankle', name: 'Ankles', ex: [{ id: '0009' }] },
+  ],
+  week: { 1: ['run', 'ankle'] },
+  dayPlan: {},
+  workouts: [],
+  queue: null,
 })
 
 describe('day sessions (#908)', () => {
@@ -22,7 +28,7 @@ describe('day sessions (#908)', () => {
     expect(nextSessionIds(S, iso)).toEqual(['run'])
     S.workouts = [{ id: 'w1', d: iso, start: 1, end: 2, routineIds: ['run'], entries: [] }]
     const st = daySessionsStatus(S, iso)
-    expect(st.map(x => !!x.done)).toEqual([true, false])
+    expect(st.map((x) => !!x.done)).toEqual([true, false])
     expect(nextSessionIds(S, iso)).toEqual(['ankle'])
     S.workouts.push({ id: 'w2', d: iso, start: 3, end: 4, routineIds: ['ankle'], entries: [] })
     expect(nextSessionIds(S, iso)).toBeNull()

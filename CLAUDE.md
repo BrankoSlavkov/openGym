@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 > **This checkout is a fork: web-only, English-only, synced from upstream. Read [FORK.md](FORK.md)
-> first.** Much of the map below (phone and watch apps, locales, docs/, website/, helm/) is
-> removed here (.fork/removed-paths). Don't add code to removed paths, don't add translations,
+> first.** Much of the map below (docs/, website/, helm/) is
+> removed here (.fork/removed-paths). Don't add code to removed paths, don't add mobile-app code
+> or tests (no Capacitor, pairing, bearer sessions, watch, widgets, health store), don't add translations or `t()`,
 > pin exact dependency versions, and prefer new files over edits to upstream ones.
 > Upstream changes are **ported, never merged**: use the `port-upstream` skill
 > (`.claude/skills/port-upstream/SKILL.md`, `.fork/upstream-base`, `scripts/upstream-changes.mjs`).
@@ -14,25 +15,19 @@ For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 openGym is a self-hosted gym and body-weight tracker. Two containers (`api` + `web`) plus a
 `./data` folder the user owns: no third-party account, no telemetry. Passkey (WebAuthn) login,
-installable as a PWA, and Capacitor apps for Android and iPhone (with an Apple Watch app and
-widgets) that work on their own or synced to a server. License: AGPL-3.0-or-later; the exercise
+installable as a PWA (fork: web only, no phone or watch apps). License: AGPL-3.0-or-later; the exercise
 media are licensed separately (NOTICE.md).
 
 ## Project layout
 
 ```
-frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
-            android/ + ios/ are the Capacitor shells (docs/MOBILE.md); ios/ also holds the watch
-            app (Watch, WatchCore, WatchWidgets), the widgets and the animation-pack downloader.
-            android/wear is the Wear OS watch app (Kotlin, Compose; docs/WEAR_OS.md), on the same
-            watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
-            watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
+frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.tsx).
 api/        Backend: server.ts (fork: TypeScript on Bun, Hono router) plus small testable modules beside it.
-            coach/ is the optional AI coach; coach/core/ is shared with the phone apps.
+            coach/ is the optional AI coach (core/: payload, prompts, validator, adapters).
             openapi/ defines every route (zod), the OpenAPI 3.2 document is built from it.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
-catalogue/  The exercise database: exercises/<id>.json, i18n/, licensed 180 px media/.
+catalogue/  The exercise database: exercises/<id>.json, licensed 180 px media/.
 mcp/        Optional MCP server: stdio (src/index.js, reads DATA_DIR or the api) and Streamable
             HTTP (src/http.js, the opt-in `mcp` container behind /mcp, scoped tokens only).
             Write tools (log_workout, routines) save through the api. docs/MCP_REMOTE.md.
@@ -76,9 +71,7 @@ TypeScript only; the JavaScript keeps upstream's hand-set style until each file 
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).
-Pull requests are gated by `.github/workflows/test.yml`; `ios.yml` compiles the iPhone app on a Mac
-runner. Release packages (APK, Play bundle, App Store IPA) are built and signed on the release
-machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
+Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has no CI files).
 
 ## Architecture
 
@@ -86,8 +79,7 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 
 - **`store/useStore.js`**: a single Zustand store holding the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
-  (`pushState`, see `lib/api.js`). On the phones it is also mirrored to a file via `lib/mobile.js`
-  (`nativeSave`), since WebView storage can be evicted. `store/useUI.js` holds ephemeral UI state
+  (`pushState`, see `lib/api.js`). `store/useUI.js` holds ephemeral UI state
   (modals, active sheet, rest timer) separately from persisted data.
 - **`lib/`**: pure, framework-free helpers, each paired with a same-directory `*.test.js`. The
   domain logic lives here, most importantly:
@@ -102,12 +94,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
   - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
-    user-defined ones). `exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` are
+    user-defined ones). `exercises-data.js`, `instr/en.ts` and `exercise-desc/en.ts` are
     generated from `catalogue/` by `scripts/catalogue/build.mjs`; never edit them by hand.
   - `api.js`: the only place that talks to the backend (`fetch` wrapper, session flows).
-  - Native bridges: `mobile.js` (the `MOBILE` flag, file persistence, notifications),
-    `channel.js` (APK or store build), `watch-sync.js`, `widgets.js`, `health-sync.js`,
-    `anim-quality.js` / `anim-packs.js` (animation sizes in the store apps).
   - CONTRIBUTING.md is explicit: **anything that decides what you lift next, or reads a logged
     session back, is a pure helper here with a unit test beside it.**
 - **Body measurements (`lib/measurements.js`, `views/Measurements.jsx`)**: one check-in per day.
@@ -124,9 +113,7 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
 - **`sheets.jsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
   import...). It is large; a new sheet can go into `components/` as its own file.
 - **`components/`**: shared UI (charts, modals, timers, media).
-- **`locales/`**: one i18n pack per language, keyed by the English string (`lib/i18n.js`,
-  `i18n-core.js`). A new `t()` string goes into every pack; pt-BR inherits from pt and has a
-  fingerprint test (`scripts/pt-br-inheritance-fingerprint.mjs`).
+- **Text** (fork): English only, written as plain strings. No `t()`, no locale packs (FORK.md).
 
 ### API (`api/server.ts`)
 
@@ -138,8 +125,7 @@ in `api/openapi/routes/` (`openapi-routes.test.ts` compares them; `bun run opena
 `db.json` (users, credentials, push subscriptions, invites) and `state-<uid>.json` per user,
 written temp-then-rename (`durable.ts`). Custom-exercise photos and videos live in
 `DATA_DIR/uploads` (`media.ts`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
-password, and a signed session cookie (HMAC with `DATA_DIR/secret`); paired phones get the same
-session as a bearer token. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
+password, and a signed session cookie (HMAC with `DATA_DIR/secret`); no bearer sessions. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
 `ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.ts`,
 docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
 connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
@@ -157,10 +143,8 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.ts` (parity test), `lib/glyphs.js` and
 `api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.ts`, `lib/queue.js` and
-`api/queue.ts` (mirrored test cases only, nothing compares the code), and the workout card's
-button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
-`ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
-`lib/coach-local.js` imports `api/coach/core/` directly so the phones run the same coach pipeline.
+`api/queue.ts` (mirrored test cases only, nothing compares the code). The api's push texts
+(`api/*-copy.ts`, `api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
 
 ### MCP server (`mcp/src`)
 
@@ -168,8 +152,8 @@ Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straig
 `DATA_DIR`. `state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas),
 `labels.js` maps keys to readable labels, `index.js` wires it together. The one write tool,
 `log_workout` (`write-tools.js`), never writes the file: it builds the workout with
-`frontend/src/lib/log-workout.js` and saves it with `PUT /api/data` over a paired-session token
-(`api-client.js`, `scripts/pair.mjs`), the way a device syncs. See `mcp/README.md`.
+`frontend/src/lib/log-workout.ts` and saves it with `PUT /api/token/data` over a scoped `ogt_`
+token (`api-client.ts`). See `mcp/README.md`.
 
 ### Passkeys and self-hosting constraints
 
@@ -190,14 +174,12 @@ which passkeys require). `web/nginx.conf.template` is rendered from env vars at 
 
 The stills and animations are licensed from Gym visual, not AGPL. Only 180 px files may be in the
 repository, CI, the web image, the demo or a self-hosted server (`scripts/catalogue/check-media.mjs`
-enforces it). Larger sizes exist only inside the APK and store packages, built on the release
-machine, or as Apple-hosted / Play asset packs. Never commit, upload or serve anything larger, and
+enforces it). Never commit, upload or serve anything larger, and
 never feed the media to an AI tool.
 
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
-- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand (plus Capacitor
-  plugins). `api/`: four dependencies in this fork (`hono` and `@hono/node-server` in, undici out).
+- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand. `api/`: four dependencies in this fork (`hono` and `@hono/node-server` in, undici out).
   New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`

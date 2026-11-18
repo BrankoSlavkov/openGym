@@ -1,12 +1,17 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { WEB_VIEWPORT, MOBILE_VIEWPORT, mobileViewport, isIosSafari, guardFocusZoom } from './viewport-zoom.ts'
+import { WEB_VIEWPORT, isIosSafari, guardFocusZoom } from './viewport-zoom.ts'
 
 const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
-const docWith = content => {
+const docWith = (content) => {
   const attrs = { content }
-  const meta = { getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v } }
+  const meta = {
+    getAttribute: (k) => attrs[k],
+    setAttribute: (k, v) => {
+      attrs[k] = v
+    },
+  }
   return { doc: { querySelector: () => meta }, attrs }
 }
 
@@ -15,10 +20,6 @@ describe('viewport zoom', () => {
   it('lets the web build zoom', () => {
     expect(html).toContain(`<meta name="viewport" content="${WEB_VIEWPORT}">`)
     expect(html).not.toMatch(/user-scalable=no|maximum-scale/)
-  })
-  it('keeps the Capacitor shells as they were', () => {
-    expect(mobileViewport(html)).toContain(`content="${MOBILE_VIEWPORT}"`)
-    expect(MOBILE_VIEWPORT).toMatch(/user-scalable=no$/)
   })
   it('stops the focus zoom on iOS only, and never twice', () => {
     const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 }

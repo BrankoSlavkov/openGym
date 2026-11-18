@@ -18,22 +18,41 @@
 // older app version that does not know it) counts every week with `generous`, as it always did.
 // It syncs as one setting (lib/sync-merge.js: the last change wins whole) and travels in backups.
 import { weekKey, todayISO, weekStartOf } from './format.ts'
-import { streakRuleOf, LEGACY_RULE, HISTORY_MAX, RULE_IDS, EXCUSE_DEFAULT as EXCUSE_DEFAULT_ } from '../../../api/coach/core/streak.ts'
+import {
+  streakRuleOf,
+  LEGACY_RULE,
+  HISTORY_MAX,
+  RULE_IDS,
+  EXCUSE_DEFAULT as EXCUSE_DEFAULT_,
+} from '../../../api/coach/core/streak.ts'
 
 // The reading side lives in api/coach/core/streak.ts, shared with the server's streak.
-export { STREAK_RULES, RULE_IDS, LEGACY_RULE, NEW_PROFILE_RULE, HISTORY_MAX, streakRuleOf, ruleTimeline, ruleAt, EXCUSE_TAGS, EXCUSE_DEFAULT, EXCUSE_CHOICES, excuseCapOf } from '../../../api/coach/core/streak.ts'
+export {
+  STREAK_RULES,
+  RULE_IDS,
+  LEGACY_RULE,
+  NEW_PROFILE_RULE,
+  HISTORY_MAX,
+  streakRuleOf,
+  ruleTimeline,
+  ruleAt,
+  EXCUSE_TAGS,
+  EXCUSE_DEFAULT,
+  EXCUSE_CHOICES,
+  excuseCapOf,
+} from '../../../api/coach/core/streak.ts'
 
-const okRule = r => (RULE_IDS.includes(r) ? r : null)
+const okRule = (r) => (RULE_IDS.includes(r) ? r : null)
 
 /** The rule in force now, for the settings and the words. */
-export const currentRule = S => streakRuleOf(S)?.rule || LEGACY_RULE
+export const currentRule = (S) => streakRuleOf(S)?.rule || LEGACY_RULE
 
 /**
  * Puts `rule` in force from this week on (`today`'s week in the profile's own weeks), keeping the
  * one before in the history. Picked again in the week it started, it simply replaces it. Returns
  * whether anything changed. `always` (a new profile's first pick) makes it judge every week.
  */
-export function setStreakRule (S, rule, today = todayISO(), { always = false } = {}) {
+export function setStreakRule(S, rule, today = todayISO(), { always = false } = {}) {
   if (!okRule(rule)) return false
   const cur = streakRuleOf(S)
   const since = always ? null : weekKey(today, weekStartOf(S))
@@ -52,7 +71,7 @@ export function setStreakRule (S, rule, today = todayISO(), { always = false } =
  * injured day note may carry the streak through, 0 for none. The default (4) is kept as no key,
  * so a profile that never touched it and an older app count the same.
  */
-export function setExcuseCap (S, n) {
+export function setExcuseCap(S, n) {
   const v = Math.round(Number(n))
   if (!Number.isFinite(v) || v < 0 || v > 12) return false
   if (v === EXCUSE_DEFAULT_) delete S.streakExcuse

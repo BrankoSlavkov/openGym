@@ -3,7 +3,15 @@ import { stateJson } from './state-json.ts'
 
 describe('stateJson', () => {
   it('is exactly JSON.stringify of the state', () => {
-    const S = { unit: 'kg', gone: undefined, fn: () => 1, bad: NaN, workouts: [{ id: 'a', d: '2026-10-01', sets: [1, undefined] }], active: null, d: new Date(0) }
+    const S = {
+      unit: 'kg',
+      gone: undefined,
+      fn: () => 1,
+      bad: NaN,
+      workouts: [{ id: 'a', d: '2026-10-01', sets: [1, undefined] }],
+      active: null,
+      d: new Date(0),
+    }
     expect(stateJson(S)).toBe(JSON.stringify(S))
     expect(stateJson({ workouts: [] })).toBe('{"workouts":[]}')
     expect(stateJson({ unit: 'kg' })).toBe('{"unit":"kg"}')

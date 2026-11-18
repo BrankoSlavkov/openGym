@@ -17,15 +17,17 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } 
 // first test, past its timeout under a parallel run. The store itself is not imported here, so
 // no extra tab listens on the window; vi.resetModules() in openTab keeps the transforms.
 await Promise.all([
-  import('../lib/exercises.ts'), import('../lib/mobile.ts'), import('../lib/sync-merge.ts'), import('../lib/media-store.ts'),
-  import('../lib/remote.ts'), import('../lib/health-sync.ts'), import('../lib/i18n.ts'),
+  import('../lib/exercises.ts'),
+
+  import('../lib/sync-merge.ts'),
+  import('../lib/media-store.ts'),
 ])
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
-const ids = st => (st?.workouts || []).map(x => x.id)
+const ids = (st) => (st?.workouts || []).map((x) => x.id)
 const httpError = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
-const tick = (ms = 30) => new Promise(r => setTimeout(r, ms))
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms))
 const saved = () => JSON.parse(localStorage.getItem('gym_state_v1'))
 
 let tabs = []
@@ -50,7 +52,8 @@ function server(doc) {
     if (method === 'GET' && path === '/api/data') return { state: s.doc ? clone(s.doc) : null, rev: s.doc?._rev || 0 }
     if (method === 'PUT' && path === '/api/data') {
       const curRev = s.doc?._rev || 0
-      if (body.baseRev != null && body.baseRev !== curRev) throw httpError(409, { error: 'conflict', rev: curRev, state: s.doc ? clone(s.doc) : null })
+      if (body.baseRev != null && body.baseRev !== curRev)
+        throw httpError(409, { error: 'conflict', rev: curRev, state: s.doc ? clone(s.doc) : null })
       delete body.state.active
       body.state._rev = curRev + 1
       s.doc = body.state
@@ -60,8 +63,14 @@ function server(doc) {
     throw new Error('unexpected ' + method + ' ' + path)
   }
   // Another device writes (its own conditional PUT, always current).
-  s.otherDevice = (mut, ts) => { const d = clone(s.doc); mut(d); d._ts = ts; d._rev = (s.doc?._rev || 0) + 1; s.doc = d }
-  s.puts = () => s.log.filter(e => e.method === 'PUT').map(e => e.body)
+  s.otherDevice = (mut, ts) => {
+    const d = clone(s.doc)
+    mut(d)
+    d._ts = ts
+    d._rev = (s.doc?._rev || 0) + 1
+    s.doc = d
+  }
+  s.puts = () => s.log.filter((e) => e.method === 'PUT').map((e) => e.body)
   h.api = s.handler
   return s
 }
@@ -79,24 +88,36 @@ beforeEach(async () => {
   tabs = []
   DEF = (await import('./useStore.ts')).DEF
 })
-afterEach(() => { for (const t of tabs) t.setState({ user: null, ready: false }); localStorage.clear() })
+afterEach(() => {
+  for (const t of tabs) t.setState({ user: null, ready: false })
+  localStorage.clear()
+})
 
 describe('a tab left open does not overwrite what another tab synced (#283)', () => {
-  it('the stale tab quotes its own revision: its push is refused, merged, and the other tab\'s workout survives', async () => {
+  it("the stale tab quotes its own revision: its push is refused, merged, and the other tab's workout survives", async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1')], _rev: 1 })
     savedCopy(srv.doc, 1)
     const A = await openTab()
     const B = await openTab()
 
-    B.getState().update(s => { s.workouts.push(w('w2', '2026-09-02')) })   // B finishes a workout
+    B.getState().update((s) => {
+      s.workouts.push(w('w2', '2026-09-02'))
+    }) // B finishes a workout
     await B.getState().pushState()
     expect(srv.doc._rev).toBe(2)
-    expect(JSON.parse(localStorage.getItem('gym_sync')).rev).toBe(2)       // the shared marker moved
+    expect(JSON.parse(localStorage.getItem('gym_sync')).rev).toBe(2) // the shared marker moved
 
-    A.getState().update(s => { s.restSec = 60 })                           // A, untouched since, changes a setting
+    A.getState().update((s) => {
+      s.restSec = 60
+    }) // A, untouched since, changes a setting
     await A.getState().pushState()
 
-    expect(srv.puts().slice(-2).map(p => p.baseRev)).toEqual([1, 2])       // refused, merged, pushed again
+    expect(
+      srv
+        .puts()
+        .slice(-2)
+        .map((p) => p.baseRev),
+    ).toEqual([1, 2]) // refused, merged, pushed again
     expect(ids(srv.doc)).toEqual(['w1', 'w2'])
     expect(srv.doc.restSec).toBe(60)
     expect(ids(A.getState().S)).toEqual(['w1', 'w2'])
@@ -108,58 +129,70 @@ describe('a tab left open does not overwrite what another tab synced (#283)', ()
     savedCopy(srv.doc, 1)
     const A = await openTab()
     const B = await openTab()
-    B.getState().update(s => { s.workouts.push(w('w2', '2026-09-02')) })
+    B.getState().update((s) => {
+      s.workouts.push(w('w2', '2026-09-02'))
+    })
     await B.getState().pushState()
 
-    window.dispatchEvent(new Event('online'))   // checkRev(true) in both tabs, like the poll or a focus
+    window.dispatchEvent(new Event('online')) // checkRev(true) in both tabs, like the poll or a focus
     await tick()
     expect(ids(A.getState().S)).toEqual(['w1', 'w2'])
-    expect(srv.puts()).toHaveLength(1)          // A adopted; nothing of its own to push
+    expect(srv.puts()).toHaveLength(1) // A adopted; nothing of its own to push
   })
 
   it('a full pull in the stale tab with a change of its own merges instead of pushing over', async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1')], _rev: 1 })
     savedCopy(srv.doc, 1)
     const A = await openTab()
-    A.getState().update(s => { s.restSec = 60 }, false)   // an edit whose push has not run yet
-    srv.otherDevice(d => { d.workouts.push(w('w2', '2026-09-02')) }, 200)
-    localStorage.setItem('gym_sync', JSON.stringify({ rev: 2, ts: 200 }))   // written by another tab
+    A.getState().update((s) => {
+      s.restSec = 60
+    }, false) // an edit whose push has not run yet
+    srv.otherDevice((d) => {
+      d.workouts.push(w('w2', '2026-09-02'))
+    }, 200)
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 2, ts: 200 })) // written by another tab
 
     await A.getState().pullState()
 
-    expect(srv.puts().map(p => p.baseRev)).toEqual([2])
+    expect(srv.puts().map((p) => p.baseRev)).toEqual([2])
     expect(ids(srv.doc)).toEqual(['w1', 'w2'])
     expect(srv.doc.restSec).toBe(60)
   })
 
-  it('another tab\'s marker moving makes a clean tab check the server and follow', async () => {
+  it("another tab's marker moving makes a clean tab check the server and follow", async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1')], _rev: 1 })
     savedCopy(srv.doc, 1)
     const A = await openTab()
-    srv.otherDevice(d => { d.workouts.push(w('w2', '2026-09-02')) }, 200)
+    srv.otherDevice((d) => {
+      d.workouts.push(w('w2', '2026-09-02'))
+    }, 200)
     const marker = JSON.stringify({ rev: 2, ts: 200 })
     localStorage.setItem('gym_sync', marker)
     window.dispatchEvent(new StorageEvent('storage', { key: 'gym_sync', newValue: marker }))
     await tick()
     expect(ids(A.getState().S)).toEqual(['w1', 'w2'])
-    expect(srv.log.filter(e => e.method === 'GET').map(e => e.path)).toEqual(['/api/data/rev', '/api/data'])
+    expect(srv.log.filter((e) => e.method === 'GET').map((e) => e.path)).toEqual(['/api/data/rev', '/api/data'])
   })
 
   it('a marker at the revision the tab already has asks nothing', async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1')], _rev: 1 })
     savedCopy(srv.doc, 1)
     await openTab()
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_sync', newValue: JSON.stringify({ rev: 1, ts: 100 }) }))
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'gym_sync', newValue: JSON.stringify({ rev: 1, ts: 100 }) }),
+    )
     await tick()
     expect(srv.log).toHaveLength(0)
   })
 
-  it('another tab\'s failed push does not make a clean tab merge: a deletion stays deleted', async () => {
+  it("another tab's failed push does not make a clean tab merge: a deletion stays deleted", async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1'), w('w2', '2026-09-02')], _rev: 3 })
     savedCopy(srv.doc, 3)
     const A = await openTab()
     // Another device deletes w2; meanwhile another tab of this browser left gym_dirty behind.
-    srv.otherDevice(d => { d.workouts = d.workouts.filter(x => x.id !== 'w2') }, 300)
+    srv.otherDevice((d) => {
+      d.workouts = d.workouts.filter((x) => x.id !== 'w2')
+    }, 300)
     localStorage.setItem('gym_dirty', '1')
 
     await A.getState().pullState()
@@ -176,18 +209,28 @@ describe('other ways a push could go out without a conflict check', () => {
     savedCopy(srv.doc, 1)
     const A = await openTab()
 
-    h.api = async () => { throw httpError(502, {}) }            // the server restarting
+    h.api = async () => {
+      throw httpError(502, {})
+    } // the server restarting
     A.getState().replaceState({ ...clone(DEF), workouts: [w('imported')] }, true)
     await A.getState().pushState()
     expect(localStorage.getItem('gym_dirty')).toBe('1')
 
     h.api = srv.handler
-    srv.otherDevice(d => { d.workouts.push(w('phone', '2026-09-02')) }, 150)
-    A.getState().update(s => { s.restSec = 45 })
+    srv.otherDevice((d) => {
+      d.workouts.push(w('phone', '2026-09-02'))
+    }, 150)
+    A.getState().update((s) => {
+      s.restSec = 45
+    })
     await A.getState().pushState()
 
-    expect(srv.puts().map(p => p.baseRev)).toEqual([1, 2])      // refused, merged, pushed
-    expect(ids(srv.doc).sort()).toEqual(['imported', 'phone', 'w1'])
+    expect(srv.puts().map((p) => p.baseRev)).toEqual([1, 2]) // refused, merged, pushed
+    expect(ids(srv.doc).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'imported',
+      'phone',
+      'w1',
+    ])
   })
 
   it('an edit on a device whose clock is behind the revision it builds on still counts as a change', async () => {
@@ -198,29 +241,45 @@ describe('other ways a push could go out without a conflict check', () => {
       const srv = server({ ...clone(DEF), _ts: 5000, workouts: [w('w1')], _rev: 1 })
       savedCopy(srv.doc, 1)
       const A = await openTab()
-      A.getState().update(s => { s.workouts.push(w('mine', '2026-09-03')) }, false)   // its push never ran
+      A.getState().update((s) => {
+        s.workouts.push(w('mine', '2026-09-03'))
+      }, false) // its push never ran
       expect(A.getState().S._ts).toBeGreaterThan(5000)
-      srv.otherDevice(d => { d.restSec = 120 }, 6000)
+      srv.otherDevice((d) => {
+        d.restSec = 120
+      }, 6000)
 
       await A.getState().pullState()
 
       expect(ids(srv.doc)).toEqual(['w1', 'mine'])
       expect(srv.doc.restSec).toBe(120)
-    } finally { vi.useRealTimers() }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a push answered by something that is not the server stays owed, keeps its marker, and merges later', async () => {
     const srv = server({ ...clone(DEF), _ts: 100, workouts: [w('w1')], _rev: 1 })
     savedCopy(srv.doc, 1)
     const A = await openTab()
-    h.api = async () => { throw Object.assign(new Error('not openGym data'), { status: 200, code: 'bad-response' }) }
-    A.getState().update(s => { s.workouts.push(w('local', '2026-09-03')) })
+    h.api = async () => {
+      throw Object.assign(new Error('not openGym data'), { status: 200, code: 'bad-response' })
+    }
+    A.getState().update((s) => {
+      s.workouts.push(w('local', '2026-09-03'))
+    })
     await A.getState().pushState()
     expect(localStorage.getItem('gym_dirty')).toBe('1')
     expect(JSON.parse(localStorage.getItem('gym_sync')).rev).toBe(1)
-    expect(A.getState().sync).toMatchObject({ status: 'error', pending: true, lastError: { status: 200, code: 'bad-response' } })
+    expect(A.getState().sync).toMatchObject({
+      status: 'error',
+      pending: true,
+      lastError: { status: 200, code: 'bad-response' },
+    })
 
-    srv.otherDevice(d => { d.workouts.push(w('phone', '2026-09-02')) }, 150)
+    srv.otherDevice((d) => {
+      d.workouts.push(w('phone', '2026-09-02'))
+    }, 150)
     h.api = srv.handler
     await A.getState().syncNow()
     expect(ids(srv.doc)).toEqual(['w1', 'phone', 'local'])
@@ -234,13 +293,18 @@ describe('routines edited on two devices', () => {
     const srv = server({ ...clone(DEF), _ts: 100, routines: [r('push', 10), r('pull', 8)], _rev: 1 })
     savedCopy(srv.doc, 1)
     const A = await openTab()
-    A.getState().update(s => { s.routines[0].ex[0].reps = 15 }, false)        // the phone edits push day
+    A.getState().update((s) => {
+      s.routines[0].ex[0].reps = 15
+    }, false) // the phone edits push day
     await tick(5)
     // then another device edits pull day and, later still, a setting: its copy is newer
-    srv.otherDevice(d => { d.routines[1].ex[0].reps = 12; d.routines[1]._ts = Date.now() }, Date.now() + 1000)
+    srv.otherDevice((d) => {
+      d.routines[1].ex[0].reps = 12
+      d.routines[1]._ts = Date.now()
+    }, Date.now() + 1000)
     await A.getState().pushState()
 
-    const byId = Object.fromEntries(srv.doc.routines.map(x => [x.id, x.ex[0].reps]))
+    const byId = Object.fromEntries(srv.doc.routines.map((x) => [x.id, x.ex[0].reps]))
     expect(byId).toEqual({ push: 15, pull: 12 })
     expect(A.getState().S.routines[0]._ts).toBeGreaterThan(0)
   })

@@ -2,7 +2,6 @@ import type { TokenScopes } from '../generated/models/index.ts'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from '../router/hooks.tsx'
 import { api } from '../lib/api.ts'
-import { t } from '../lib/i18n.ts'
 import { TOKEN_CATEGORIES, TOKEN_DAYS } from '../lib/api-tokens.ts'
 import { categoryLabel, levelLabel } from '../lib/sharing-api.ts'
 import { ICON, TINT } from './ApiTokens.tsx'
@@ -62,7 +61,7 @@ export default function Connect() {
 
   const answer = async (yes: boolean) => {
     if (yes && TOKEN_CATEGORIES.every((c) => scopes?.[c.id] === 'off')) {
-      setProblem(t('Pick at least one thing it may see.'))
+      setProblem('Pick at least one thing it may see.')
       return
     }
     setBusy(true)
@@ -74,7 +73,7 @@ export default function Connect() {
       })
       window.location.assign(r.redirect)
     } catch (e) {
-      setProblem((e instanceof Error && e.message) || t('Something went wrong'))
+      setProblem((e instanceof Error && e.message) || 'Something went wrong')
       setBusy(false)
     }
   }
@@ -82,15 +81,15 @@ export default function Connect() {
   if (gone)
     return (
       <div {...sx('narrow', styles.page)}>
-        <h1>{t('This sign-in has expired')}</h1>
-        <p className="intg-lead">{t('Start it again from the assistant. It only waits ten minutes.')}</p>
-        <Button onClick={() => nav('/home')}>{t('Back to openGym')}</Button>
+        <h1>This sign-in has expired</h1>
+        <p className="intg-lead">Start it again from the assistant. It only waits ten minutes.</p>
+        <Button onClick={() => nav('/home')}>Back to openGym</Button>
       </div>
     )
   if (!req || !scopes)
     return (
       <div {...sx('narrow', styles.page)}>
-        <p className="intg-lead">{t('Loading…')}</p>
+        <p className="intg-lead">Loading…</p>
       </div>
     )
 
@@ -100,22 +99,18 @@ export default function Connect() {
         <span {...stylex.props(styles.icon)}>
           <Icon name="plug" />
         </span>
-        <h1 {...stylex.props(styles.title)}>{t('{0} wants to use your openGym', req.client)}</h1>
+        <h1 {...stylex.props(styles.title)}>{`${req.client} wants to use your openGym`}</h1>
         <p className="intg-lead">
-          {t('After you say yes, it goes back to {0}. Only say yes if you just started this there.', req.redirectHost)}
+          {`After you say yes, it goes back to ${req.redirectHost}. Only say yes if you just started this there.`}
         </p>
         {req.loopback && (
           <p className="intg-problem" role="note">
-            {t(
-              'This goes back to a program on this computer, not to a website. Only allow it if you started it there yourself just now.',
-            )}
+            This goes back to a program on this computer, not to a website. Only allow it if you started it there
+            yourself just now.
           </p>
         )}
       </div>
-      <Section
-        title={t('It can')}
-        footer={t('See reads. Change directly also writes, over the exact version it read.')}
-      >
+      <Section title="It can" footer="See reads. Change directly also writes, over the exact version it read.">
         {TOKEN_CATEGORIES.map((c) => {
           const opts = c.max === 'apply' ? (['off', 'view', 'apply'] as const) : (['off', 'view'] as const)
           return (
@@ -134,15 +129,15 @@ export default function Connect() {
           )
         })}
       </Section>
-      <Section footer={t('It shows up under Settings → API tokens, where you can revoke it any time.')}>
+      <Section footer="It shows up under Settings → API tokens, where you can revoke it any time.">
         <SelectRow
           icon="clock"
           iconTint="var(--grey)"
-          title={t('Ends')}
+          title="Ends"
           value={days}
           options={TOKEN_DAYS.map((d) => ({
             value: d,
-            label: d === 365 ? t('After a year') : d ? t('After {0} days', d) : t('When you revoke it'),
+            label: d === 365 ? 'After a year' : d ? `After ${d} days` : 'When you revoke it',
           }))}
           onChange={setDays}
         />
@@ -154,10 +149,10 @@ export default function Connect() {
       )}
       <div className="intg-btns">
         <Button variant="primary" icon="check" disabled={busy} onClick={() => answer(true)}>
-          {t('Allow')}
+          Allow
         </Button>
         <Button disabled={busy} onClick={() => answer(false)}>
-          {t('Not now')}
+          Not now
         </Button>
       </div>
     </div>

@@ -4,7 +4,8 @@
 // dialog had opened. Pure, so it can be tested without a layout engine: `visible` decides what
 // counts as on screen (the browser asks offsetParent, a test passes its own).
 
-export const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const TABBABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 const onScreen = (el: HTMLElement) => el.offsetParent !== null
 
@@ -15,11 +16,17 @@ const onScreen = (el: HTMLElement) => el.offsetParent !== null
  *   - on the last stop: round to the first; with Shift on the first: round to the last
  *   - a box with nothing to tab to keeps the focus on itself
  */
-export function trapTab(box: HTMLElement | null, active: Element | null, shift: boolean, visible = onScreen): HTMLElement | null {
+export function trapTab(
+  box: HTMLElement | null,
+  active: Element | null,
+  shift: boolean,
+  visible = onScreen,
+): HTMLElement | null {
   if (!box) return null
   const stops = [...box.querySelectorAll<HTMLElement>(TABBABLE)].filter(visible)
   if (!stops.length) return box
-  const first = stops[0]!, last = stops[stops.length - 1]!
+  const first = stops[0]!,
+    last = stops[stops.length - 1]!
   if (!active || active === box || !box.contains(active)) return shift ? last : first
   if (!shift && active === last) return first
   if (shift && active === first) return last

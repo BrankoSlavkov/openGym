@@ -6,23 +6,31 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { api } from '../lib/api.ts'
-import { t } from '../lib/i18n.ts'
-import { oidcOn, oidcLabel, startWebSignIn, oidcArrival, clearOidcArrival, oidcErrorText, oidcOkText } from '../lib/oidc.ts'
+import {
+  oidcOn,
+  oidcLabel,
+  startWebSignIn,
+  oidcArrival,
+  clearOidcArrival,
+  oidcErrorText,
+  oidcOkText,
+} from '../lib/oidc.ts'
 import { Row } from './ui.tsx'
 import { ProveOwner, passwordError } from './PasswordAuth.tsx'
 
 const ui = () => useUI.getState()
 
-export function oidcError(e, label) {
+function oidcError(e, label) {
   const code = e?.data?.code
-  if (code === 'last-way-in') return t('{0} is the only way into this profile, so it stays linked. Add a passkey first.', label)
+  if (code === 'last-way-in')
+    return `${label} is the only way into this profile, so it stays linked. Add a passkey first.`
   if (code === 'already-linked') return oidcErrorText('already-linked', label)
   return passwordError(e)
 }
 
 export function OidcRow({ state, changed }) {
-  const config = useStore(s => s.config)
-  const user = useStore(s => s.user)
+  const config = useStore((s) => s.config)
+  const user = useStore((s) => s.user)
   const [linked, setLinked] = useState(!!user?.oidc)
   useEffect(() => setLinked(!!user?.oidc), [user?.oidc])
   const label = oidcLabel(config)
@@ -36,37 +44,82 @@ export function OidcRow({ state, changed }) {
     if (msg && a.error !== 'cancelled') ui().toast(msg)
   }, [])
   if (!oidcOn(config) || !user) return null
-  const open = () => ui().openSheet(close => <OidcSheet close={close} linked={linked} label={label} state={state}
-    unlinked={() => { setLinked(false); changed?.() }} />)
-  return <Row icon="shield" iconTint="var(--indigo)" title={t('Sign in with {0}', label)} accessory="chevron"
-    subtitle={linked ? t('Linked. {0} signs you in here.', label) : t('Not linked yet.')} onClick={open} />
+  const open = () =>
+    ui().openSheet((close) => (
+      <OidcSheet
+        close={close}
+        linked={linked}
+        label={label}
+        state={state}
+        unlinked={() => {
+          setLinked(false)
+          changed?.()
+        }}
+      />
+    ))
+  return (
+    <Row
+      icon="shield"
+      iconTint="var(--indigo)"
+      title={`Sign in with ${label}`}
+      accessory="chevron"
+      subtitle={linked ? `Linked. ${label} signs you in here.` : 'Not linked yet.'}
+      onClick={open}
+    />
+  )
 }
 
 export function OidcSheet({ close, linked, label, state, unlinked }) {
   const passkeys = state?.passkeys?.length || 0
   const password = !!state?.password
-  const link = async body => {
+  const link = async (body) => {
     const r = await api('/api/oidc/link', { method: 'POST', body: JSON.stringify(body) })
     startWebSignIn(r.url)
   }
-  const unlink = async body => {
+  const unlink = async (body) => {
     await api('/api/oidc/unlink', { method: 'POST', body: JSON.stringify(body) })
-    close(); unlinked?.()
-    ui().toast(t('Unlinked. {0} no longer signs you in here.', label))
+    close()
+    unlinked?.()
+    ui().toast(`Unlinked. ${label} no longer signs you in here.`)
   }
   if (linked) {
     const last = passkeys === 0 && !password
-    return <>
-      <h3>{t('Sign in with {0}', label)}</h3>
-      <div className="muted small" style={{ marginBottom: 14 }}>{t('This profile is linked to your {0} account, so signing in there signs you in here.', label)}</div>
-      {last
-        ? <div className="dim small">{t('{0} is the only way into this profile, so it stays linked. Add a passkey first.', label)}</div>
-        : <ProveOwner passkey={passkeys > 0} password={password} danger submitText={t('Unlink')} onProof={unlink} explain={e => oidcError(e, label)} />}
-    </>
+    return (
+      <>
+        <h3>{`Sign in with ${label}`}</h3>
+        <div className="muted small" style={{ marginBottom: 14 }}>
+          {`This profile is linked to your ${label} account, so signing in there signs you in here.`}
+        </div>
+        {last ? (
+          <div className="dim small">
+            {`${label} is the only way into this profile, so it stays linked. Add a passkey first.`}
+          </div>
+        ) : (
+          <ProveOwner
+            passkey={passkeys > 0}
+            password={password}
+            danger
+            submitText="Unlink"
+            onProof={unlink}
+            explain={(e) => oidcError(e, label)}
+          />
+        )}
+      </>
+    )
   }
-  return <>
-    <h3>{t('Sign in with {0}', label)}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Link your {0} account and sign in with it from now on. Your passkeys keep working too. First a quick check that this is really you.', label)}</div>
-    <ProveOwner passkey={passkeys > 0} password={password} submitText={t('Link')} onProof={link} explain={e => oidcError(e, label)} />
-  </>
+  return (
+    <>
+      <h3>{`Sign in with ${label}`}</h3>
+      <div className="muted small" style={{ marginBottom: 14 }}>
+        {`Link your ${label} account and sign in with it from now on. Your passkeys keep working too. First a quick check that this is really you.`}
+      </div>
+      <ProveOwner
+        passkey={passkeys > 0}
+        password={password}
+        submitText="Link"
+        onProof={link}
+        explain={(e) => oidcError(e, label)}
+      />
+    </>
+  )
 }

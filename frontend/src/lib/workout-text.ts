@@ -2,12 +2,11 @@
 // A finished workout as plain text, for "Copy as text" in its detail sheet (Discord 'Improvement
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
-// i18n-core rather than i18n, like history.ts: nothing here needs the React half.
 import { setLabel, sessionSections, workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.ts'
+import { exerciseNameClass } from './exercise-name.ts'
 import { viewEntry, exUnitTag } from './ex-unit.ts'
 
 /**
@@ -22,28 +21,33 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
     ...durPart((w.end || 0) - (w.start || 0)),
     // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
     fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit),
-    ...(w.bw ? [t('Body weight') + ' ' + fmtNum(w.bw) + ' ' + unit] : []),
+    ...(w.bw ? ['Body weight' + ' ' + fmtNum(w.bw) + ' ' + unit] : []),
   ]
   const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].join('\n')]
   // Work sets only: the text is what you trained, the work the volume above counts. Warm-ups are
   // left out of volume, records and progression everywhere else, and listed here with nothing to
   // tell them apart they would read as sets of their own.
-  const lines = stored => {
+  const lines = (stored) => {
     const entry = state ? viewEntry(state, stored) : stored
-    const sets = (entry.sets || []).filter(s => hasCompletedWork(s) && !isWarmupRow(s))
+    const sets = (entry.sets || []).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
     if (!sets.length) return null
     // Title case the way the screen shows it (exerciseNameClass): an English name gets it, a
     // translated one keeps its own casing, which German's capitalised nouns depend on.
     const name = nameOf(entry)
-    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => setLabel(entry.id, s, entry.target, speedUnit)).join(', ') + (state ? exUnitTag(state, entry.id) : ''), ...(entry.note ? [entry.note] : [])]
+    return [
+      exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name,
+      sets.map((s) => setLabel(entry.id, s, entry.target, speedUnit)).join(', ') +
+        (state ? exUnitTag(state, entry.id) : ''),
+      ...(entry.note ? [entry.note] : []),
+    ]
   }
   // Grouped the way the detail sheet groups it (sessionSections): per routine first, so a
   // superset is only ever paired inside one routine's section, in the order the sheet lists them.
   const entries = w.entries || []
-  for (const group of sessionSections(entries).flatMap(section => section.units)) {
-    const members = group.map(i => lines(entries[i])).filter(Boolean)
+  for (const group of sessionSections(entries).flatMap((section) => section.units)) {
+    const members = group.map((i) => lines(entries[i])).filter(Boolean)
     if (!members.length) continue
-    blocks.push([...(members.length > 1 ? [t('Superset')] : []), ...members.flat()].join('\n'))
+    blocks.push([...(members.length > 1 ? ['Superset'] : []), ...members.flat()].join('\n'))
   }
   if (w.note) blocks.push(w.note)
   return blocks.join('\n\n')

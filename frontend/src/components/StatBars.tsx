@@ -79,7 +79,12 @@ export function BarRow({
           />
         )}
         <span className="sbar-f" style={{ width: pct(fill) }} />
-        {tick != null && <span className={'sbar-tick ' + stylex.props(styles.sbarTick).className} style={{ insetInlineStart: `calc(${pct(tick)} - 1px)` }} />}
+        {tick != null && (
+          <span
+            className={'sbar-tick ' + stylex.props(styles.sbarTick).className}
+            style={{ insetInlineStart: `calc(${pct(tick)} - 1px)` }}
+          />
+        )}
       </span>
       <span className="sbar-v">{value}</span>
       {after}
@@ -107,7 +112,7 @@ export function StackBar({
       <div
         className={'sstack-bar ' + stylex.props(componentStyles.sstackBar).className}
         role="img"
-        aria-label={ariaLabel + ': ' + parts.map((p) => p.label + ' ' + fmtValue(p)).join(', ')}
+        aria-label={ariaLabel + ': ' + parts.map((p) => p.label + ' ' + (fmtValue(p) as string)).join(', ')}
       >
         {shown.map((p) => (
           <span key={p.key} style={{ flexGrow: p.share, background: p.color, opacity: p.opacity }} />

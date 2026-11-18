@@ -35,8 +35,10 @@ describe('trapTab', () => {
   })
 
   it('skips disabled, hidden and tabindex -1 controls', () => {
-    const box = dialog('<button id="a" disabled>A</button><input type="hidden"><span tabindex="-1">x</span><button id="b">B</button><button id="gone">G</button>')
-    const visible = el => el.id !== 'gone'
+    const box = dialog(
+      '<button id="a" disabled>A</button><input type="hidden"><span tabindex="-1">x</span><button id="b">B</button><button id="gone">G</button>',
+    )
+    const visible = (el) => el.id !== 'gone'
     expect(trapTab(box, null, false, visible).id).toBe('b')
     expect(trapTab(box, null, true, visible).id).toBe('b')
   })
@@ -53,7 +55,8 @@ describe('canTakeFocusBack', () => {
     expect(canTakeFocusBack(document.getElementById('b'))).toBe(true)
     expect(canTakeFocusBack(document.getElementById('i'))).toBe(false)
     expect(canTakeFocusBack(document.getElementById('t'))).toBe(false)
-    const gone = document.getElementById('b'); gone.remove()
+    const gone = document.getElementById('b')
+    gone.remove()
     expect(canTakeFocusBack(gone)).toBe(false)
     expect(canTakeFocusBack(document.body)).toBe(false)
     expect(canTakeFocusBack(null)).toBe(false)

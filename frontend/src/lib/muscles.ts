@@ -23,18 +23,37 @@ import { workoutAt } from './history.ts'
 // The muscles a map can shade, in head-to-toe order — also the order of any list
 // built from them, so "what am I neglecting" reads top-down like a body.
 export const MUSCLES = [
-  'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'lats', 'upper-back', 'serratus',
-  'biceps', 'triceps', 'forearm',
-  'abs', 'obliques', 'lower-back',
-  'gluteal', 'quadriceps', 'hamstring', 'adductors', 'hip-flexors',
-  'calves', 'tibialis',
+  'trapezius',
+  'front-delts',
+  'side-delts',
+  'rear-delts',
+  'chest',
+  'lats',
+  'upper-back',
+  'serratus',
+  'biceps',
+  'triceps',
+  'forearm',
+  'abs',
+  'obliques',
+  'lower-back',
+  'gluteal',
+  'quadriceps',
+  'hamstring',
+  'adductors',
+  'hip-flexors',
+  'calves',
+  'tibialis',
 ]
 
 // A picked list in the map's own order rather than the order the chips were tapped in — two
 // people building the same exercise get the same exercise. Unknown names keep their place at the end.
-export const inMuscleOrder = list => {
+export const inMuscleOrder = (list) => {
   // A generic shoulder sorts where its first head does.
-  const at = m => { const i = MUSCLES.indexOf(GENERIC[m] ? Object.keys(GENERIC[m])[0] : m); return i < 0 ? MUSCLES.length : i }
+  const at = (m) => {
+    const i = MUSCLES.indexOf(GENERIC[m] ? Object.keys(GENERIC[m])[0] : m)
+    return i < 0 ? MUSCLES.length : i
+  }
   return [...(list || [])].sort((a, b) => at(a) - at(b))
 }
 
@@ -44,57 +63,112 @@ export const GENERIC = Object.freeze({
   deltoids: Object.freeze({ 'front-delts': 1, 'side-delts': 0.6, 'rear-delts': 0.4 }),
 })
 /** The map's muscles a slug stands for: itself, or a generic one's heads. */
-export const expandSlug = slug => (GENERIC[slug] ? Object.keys(GENERIC[slug]) : slug ? [slug] : [])
+export const expandSlug = (slug) => (GENERIC[slug] ? Object.keys(GENERIC[slug]) : slug ? [slug] : [])
 // What a slug meant before the 1.4.5 split, for data saved before it (no `mv: 2`).
 const LEGACY = { 'upper-back': ['lats', 'upper-back'] }
 /** The muscle-model version written on custom exercises and snapshots since the split. */
 export const MUSCLE_MODEL = 2
 // A catalogue exercise is always the current model, also as a copy of its row (a spread of
 // EXIDX[id]); only a custom exercise, a plan file's or a history snapshot can be older.
-const isCatalogueCopy = ex => !ex.custom && !ex.muscleWeights && !!ex.id && !!EXIDX[ex.id] && isBuiltinEx(EXIDX[ex.id])
-const isLegacy = ex => !!ex && typeof ex === 'object' && ex.mv !== MUSCLE_MODEL && !isBuiltinEx(ex) && !isCatalogueCopy(ex)
+const isCatalogueCopy = (ex) =>
+  !ex.custom && !ex.muscleWeights && !!ex.id && !!EXIDX[ex.id] && isBuiltinEx(EXIDX[ex.id])
+const isLegacy = (ex) =>
+  !!ex && typeof ex === 'object' && ex.mv !== MUSCLE_MODEL && !isBuiltinEx(ex) && !isCatalogueCopy(ex)
 /** A slug's weight in a weights map: a generic one counts as its strongest head. */
 export function slugWeight(weights, slug) {
   if (!weights) return 0
-  if (GENERIC[slug]) return Math.max(0, ...Object.keys(GENERIC[slug]).map(h => weights[h] || 0))
+  if (GENERIC[slug]) return Math.max(0, ...Object.keys(GENERIC[slug]).map((h) => weights[h] || 0))
   return weights[slug] || 0
 }
 
 // Drawn as the silhouette, never shaded: they carry no training load.
 export const INERT = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
 
-// English display names; these strings are the i18n keys (see lib/i18n.js). The packs know
-// the cardio pseudo-muscle only under the dataset's own lowercase spelling, and every place
-// that shows it capitalises with CSS — a capitalised key here rendered English everywhere.
+// Display names. The cardio pseudo-muscle keeps the dataset's own lowercase spelling: every
+// place that shows it capitalises with CSS.
 export const MUSCLE_NAME = {
-  trapezius: 'Traps', deltoids: 'Shoulders', 'front-delts': 'Front delts', 'side-delts': 'Side delts', 'rear-delts': 'Rear delts',
-  chest: 'Chest', lats: 'Lats', 'upper-back': 'Upper back',
-  serratus: 'Serratus', biceps: 'Biceps', triceps: 'Triceps', forearm: 'Forearms',
-  abs: 'Abs', obliques: 'Obliques', 'lower-back': 'Lower back', gluteal: 'Glutes',
-  quadriceps: 'Quads', hamstring: 'Hamstrings', adductors: 'Adductors',
-  'hip-flexors': 'Hip flexors', calves: 'Calves', tibialis: 'Shins', 'cardiovascular system': 'cardiovascular system',
+  trapezius: 'Traps',
+  deltoids: 'Shoulders',
+  'front-delts': 'Front delts',
+  'side-delts': 'Side delts',
+  'rear-delts': 'Rear delts',
+  chest: 'Chest',
+  lats: 'Lats',
+  'upper-back': 'Upper back',
+  serratus: 'Serratus',
+  biceps: 'Biceps',
+  triceps: 'Triceps',
+  forearm: 'Forearms',
+  abs: 'Abs',
+  obliques: 'Obliques',
+  'lower-back': 'Lower back',
+  gluteal: 'Glutes',
+  quadriceps: 'Quads',
+  hamstring: 'Hamstrings',
+  adductors: 'Adductors',
+  'hip-flexors': 'Hip flexors',
+  calves: 'Calves',
+  tibialis: 'Shins',
+  'cardiovascular system': 'cardiovascular system',
 }
 
 // Every spelling that occurs in the dataset's `tg` and `sm` fields. null = not drawable.
 const ALIAS = {
   // primaries
-  abs: 'abs', pectorals: 'chest', biceps: 'biceps', glutes: 'gluteal', delts: 'deltoids',
-  'front delts': 'front-delts', 'side delts': 'side-delts', 'rear delts': 'rear-delts',
-  triceps: 'triceps', 'upper back': 'upper-back', lats: 'lats', calves: 'calves',
-  quads: 'quadriceps', forearms: 'forearm', hamstrings: 'hamstring', spine: 'lower-back',
-  traps: 'trapezius', adductors: 'adductors', 'serratus anterior': 'serratus',
-  abductors: 'gluteal', 'levator scapulae': 'trapezius', 'cardiovascular system': 'cardiovascular system',
+  abs: 'abs',
+  pectorals: 'chest',
+  biceps: 'biceps',
+  glutes: 'gluteal',
+  delts: 'deltoids',
+  'front delts': 'front-delts',
+  'side delts': 'side-delts',
+  'rear delts': 'rear-delts',
+  triceps: 'triceps',
+  'upper back': 'upper-back',
+  lats: 'lats',
+  calves: 'calves',
+  quads: 'quadriceps',
+  forearms: 'forearm',
+  hamstrings: 'hamstring',
+  spine: 'lower-back',
+  traps: 'trapezius',
+  adductors: 'adductors',
+  'serratus anterior': 'serratus',
+  abductors: 'gluteal',
+  'levator scapulae': 'trapezius',
+  'cardiovascular system': 'cardiovascular system',
   // secondaries
-  shoulders: 'deltoids', deltoids: 'deltoids', 'rear deltoids': 'rear-delts',
+  shoulders: 'deltoids',
+  deltoids: 'deltoids',
+  'rear deltoids': 'rear-delts',
   // The cuff's visible, trainable part is at the back of the shoulder (external rotation).
-  'rotator cuff': 'rear-delts', quadriceps: 'quadriceps', core: 'abs', abdominals: 'abs',
-  'lower abs': 'abs', chest: 'chest', 'upper chest': 'chest', 'hip flexors': 'hip-flexors',
-  obliques: 'obliques', 'lower back': 'lower-back', rhomboids: 'upper-back',
-  trapezius: 'trapezius', back: 'upper-back', 'latissimus dorsi': 'lats',
-  brachialis: 'biceps', soleus: 'calves', shins: 'tibialis', wrists: 'forearm',
-  'wrist flexors': 'forearm', 'wrist extensors': 'forearm', 'grip muscles': 'forearm',
-  groin: 'adductors', 'inner thighs': 'adductors',
-  ankles: null, feet: null, hands: null, 'ankle stabilizers': null,
+  'rotator cuff': 'rear-delts',
+  quadriceps: 'quadriceps',
+  core: 'abs',
+  abdominals: 'abs',
+  'lower abs': 'abs',
+  chest: 'chest',
+  'upper chest': 'chest',
+  'hip flexors': 'hip-flexors',
+  obliques: 'obliques',
+  'lower back': 'lower-back',
+  rhomboids: 'upper-back',
+  trapezius: 'trapezius',
+  back: 'upper-back',
+  'latissimus dorsi': 'lats',
+  brachialis: 'biceps',
+  soleus: 'calves',
+  shins: 'tibialis',
+  wrists: 'forearm',
+  'wrist flexors': 'forearm',
+  'wrist extensors': 'forearm',
+  'grip muscles': 'forearm',
+  groin: 'adductors',
+  'inner thighs': 'adductors',
+  ankles: null,
+  feet: null,
+  hands: null,
+  'ankle stabilizers': null,
   sternocleidomastoid: null,
 }
 
@@ -114,9 +188,9 @@ const BY_BODYPART = {
   cardio: {},
 }
 
-const SECONDARY = 0.4   // a supporting muscle counts this much against a primary
+const SECONDARY = 0.4 // a supporting muscle counts this much against a primary
 
-const arrayOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [value]
+const arrayOf = (value) => (Array.isArray(value) ? value : value == null || value === '' ? [] : [value])
 
 function firstPresent(object, keys) {
   if (!object || typeof object !== 'object') return null
@@ -132,11 +206,20 @@ function firstPresent(object, keys) {
 function metadataOf(ex) {
   if (!ex || typeof ex !== 'object') return ex
   const DIRECT_KEYS = [
-    'muscleGroups', 'muscles', 'targetMuscles', 'muscleWeights',
-    'primaries', 'primaryMuscles', 'primary', 'secondaries', 'secondaryMuscles', 'secondary',
+    'muscleGroups',
+    'muscles',
+    'targetMuscles',
+    'muscleWeights',
+    'primaries',
+    'primaryMuscles',
+    'primary',
+    'secondaries',
+    'secondaryMuscles',
+    'secondary',
   ]
-  const hasDirect = DIRECT_KEYS.some(key => Object.prototype.hasOwnProperty.call(ex, key))
-    || [ex.tg, ex.mg, ...arrayOf(ex.sm)].some(value => value != null && value !== '')
+  const hasDirect =
+    DIRECT_KEYS.some((key) => Object.prototype.hasOwnProperty.call(ex, key)) ||
+    [ex.tg, ex.mg, ...arrayOf(ex.sm)].some((value) => value != null && value !== '')
   return !hasDirect && ex.muscleSnapshot && typeof ex.muscleSnapshot === 'object' && !Array.isArray(ex.muscleSnapshot)
     ? ex.muscleSnapshot
     : ex
@@ -146,9 +229,11 @@ function explicitPartsOf(ex) {
   if (!ex || typeof ex !== 'object') return null
   const primary = firstPresent(ex, ['primaries', 'primaryMuscles', 'primary'])
   const secondary = firstPresent(ex, ['secondaries', 'secondaryMuscles', 'secondary'])
-  if (primary !== null || secondary !== null) return {
-    primary: arrayOf(primary), secondary: arrayOf(secondary)
-  }
+  if (primary !== null || secondary !== null)
+    return {
+      primary: arrayOf(primary),
+      secondary: arrayOf(secondary),
+    }
   return null
 }
 
@@ -174,14 +259,16 @@ export function hasExplicitMuscleMetadata(entry) {
   const ex = metadataOf(entry)
   if (!ex || typeof ex !== 'object') return false
   const parts = explicitPartsOf(ex)
-  if (parts && [...parts.primary, ...parts.secondary].some(value => canonicalMuscle(value))) return true
+  if (parts && [...parts.primary, ...parts.secondary].some((value) => canonicalMuscle(value))) return true
   const groups = explicitGroupsOf(ex)
-  if (groups && groups.some(value => canonicalMuscle(value))) return true
-  return [ex.tg, ex.mg, ...arrayOf(smOf(ex))].some(value => canonicalMuscle(value))
+  if (groups && groups.some((value) => canonicalMuscle(value))) return true
+  return [ex.tg, ex.mg, ...arrayOf(smOf(ex))].some((value) => canonicalMuscle(value))
 }
 
 export function canonicalMuscle(value) {
-  const name = String(value || '').toLowerCase().trim()
+  const name = String(value || '')
+    .toLowerCase()
+    .trim()
   if (MUSCLES.includes(name) || GENERIC[name]) return name
   return ALIAS[name] || null
 }
@@ -201,13 +288,11 @@ export function muscleGroupsOf(entry) {
   const ex = metadataOf(entry)
   const parts = explicitPartsOf(ex)
   const explicit = explicitGroupsOf(ex)
-  const useParts = parts && [...parts.primary, ...parts.secondary].some(value => canonicalMuscle(value))
-  const source = useParts
-    ? [...parts.primary, ...parts.secondary]
-    : explicit || [ex?.tg, ex?.mg, ...arrayOf(smOf(ex))]
+  const useParts = parts && [...parts.primary, ...parts.secondary].some((value) => canonicalMuscle(value))
+  const source = useParts ? [...parts.primary, ...parts.secondary] : explicit || [ex?.tg, ex?.mg, ...arrayOf(smOf(ex))]
   const out = canonicalUnique(source, isLegacy(ex))
   if (!out.length && !useParts) {
-    canonicalUnique(Object.keys(BY_BODYPART[ex?.bp] || {})).forEach(slug => out.push(slug))
+    canonicalUnique(Object.keys(BY_BODYPART[ex?.bp] || {})).forEach((slug) => out.push(slug))
   }
   return out
 }
@@ -217,8 +302,8 @@ export function matchesMuscleGroups(ex, requested) {
   const wanted = arrayOf(requested).map(canonicalMuscle).filter(Boolean)
   if (!wanted.length) return true
   // A generic shoulder matches every head and each head matches a generic shoulder.
-  const groups = new Set(muscleGroupsOf(ex).flatMap(g => [g, ...expandSlug(g)]))
-  return wanted.some(group => expandSlug(group).some(g => groups.has(g)) || groups.has(group))
+  const groups = new Set(muscleGroupsOf(ex).flatMap((g) => [g, ...expandSlug(g)]))
+  return wanted.some((group) => expandSlug(group).some((g) => groups.has(g)) || groups.has(group))
 }
 
 // Fatigue, strength and the balance map ask for the muscles of every entry of every workout on
@@ -232,7 +317,7 @@ export function muscleWeightsOf(ex) {
   if (!ex) return {}
   if (isBuiltinEx(ex)) {
     let w = builtinWeights.get(ex)
-    if (!w) builtinWeights.set(ex, w = weightsOf(ex))
+    if (!w) builtinWeights.set(ex, (w = weightsOf(ex)))
     return { ...w }
   }
   return weightsOf(ex)
@@ -244,36 +329,41 @@ function weightsOf(ex) {
   const legacy = isLegacy(ex)
   if (ex.muscleWeights && typeof ex.muscleWeights === 'object' && !Array.isArray(ex.muscleWeights)) {
     const snapshot = {}
-    const put = (slug, weight) => { snapshot[slug] = Math.max(snapshot[slug] ?? 0, weight) }
+    const put = (slug, weight) => {
+      snapshot[slug] = Math.max(snapshot[slug] ?? 0, weight)
+    }
     for (const [key, value] of Object.entries(ex.muscleWeights)) {
       const weight = Number(value)
       if (!Number.isFinite(weight) || weight < 0 || weight > 1) continue
-      if (GENERIC[key]) for (const [head, f] of Object.entries(GENERIC[key])) put(head, Math.round(weight * f * 100) / 100)
-      else if (legacy && LEGACY[key]) LEGACY[key].forEach(slug => put(slug, weight))
+      if (GENERIC[key])
+        for (const [head, f] of Object.entries(GENERIC[key])) put(head, Math.round(weight * f * 100) / 100)
+      else if (legacy && LEGACY[key]) LEGACY[key].forEach((slug) => put(slug, weight))
       else if (MUSCLES.includes(key)) put(key, weight)
     }
     if (Object.keys(snapshot).length) return snapshot
   }
   const out = {}
-  const put = (slug, w) => { out[slug] = Math.max(out[slug] || 0, w) }
+  const put = (slug, w) => {
+    out[slug] = Math.max(out[slug] || 0, w)
+  }
   const add = (name, w) => {
     const slug = canonicalMuscle(name)
     if (!slug) return
     if (GENERIC[slug]) for (const [head, f] of Object.entries(GENERIC[slug])) put(head, Math.round(w * f * 100) / 100)
-    else if (legacy && LEGACY[slug]) LEGACY[slug].forEach(s => put(s, w))
+    else if (legacy && LEGACY[slug]) LEGACY[slug].forEach((s) => put(s, w))
     else put(slug, w)
   }
   const parts = explicitPartsOf(ex)
   const explicit = explicitGroupsOf(ex)
-  const useParts = parts && [...parts.primary, ...parts.secondary].some(value => canonicalMuscle(value))
+  const useParts = parts && [...parts.primary, ...parts.secondary].some((value) => canonicalMuscle(value))
   if (useParts) {
-    parts.primary.forEach(m => add(m, 1))
-    parts.secondary.forEach(m => add(m, SECONDARY))
-  } else if (explicit) explicit.forEach(m => add(m, 1))
+    parts.primary.forEach((m) => add(m, 1))
+    parts.secondary.forEach((m) => add(m, SECONDARY))
+  } else if (explicit) explicit.forEach((m) => add(m, 1))
   else {
     add(ex.tg, 1)
     add(ex.mg, SECONDARY)
-    arrayOf(smOf(ex)).forEach(m => add(m, SECONDARY))
+    arrayOf(smOf(ex)).forEach((m) => add(m, SECONDARY))
   }
   // Nothing recognised (custom exercises, or a target we don't draw) — use the body part.
   if (!Object.keys(out).length) Object.assign(out, BY_BODYPART[ex.bp] || {})
@@ -284,12 +374,12 @@ function weightsOf(ex) {
 export function musclesOf(ex) {
   if (ex && isBuiltinEx(ex)) {
     let m = builtinMuscles.get(ex)
-    if (!m) builtinMuscles.set(ex, m = positiveOf(muscleWeightsOf(ex)))
+    if (!m) builtinMuscles.set(ex, (m = positiveOf(muscleWeightsOf(ex))))
     return { ...m }
   }
   return positiveOf(muscleWeightsOf(ex))
 }
-const positiveOf = weights => Object.fromEntries(Object.entries(weights).filter(([, weight]) => weight > 0))
+const positiveOf = (weights) => Object.fromEntries(Object.entries(weights).filter(([, weight]) => weight > 0))
 
 /** Snapshot display and weighted muscle metadata into a completed history entry. */
 export function exerciseMuscleSnapshot(ex) {
@@ -302,7 +392,7 @@ export function exerciseMuscleSnapshot(ex) {
   const parts = explicitPartsOf(ex)
   if (parts) {
     const primaries = canonicalUnique(parts.primary, isLegacy(ex))
-    const secondaries = canonicalUnique(parts.secondary, isLegacy(ex)).filter(slug => !primaries.includes(slug))
+    const secondaries = canonicalUnique(parts.secondary, isLegacy(ex)).filter((slug) => !primaries.includes(slug))
     if (primaries.length) out.primaries = primaries
     if (secondaries.length) out.secondaries = secondaries
   }
@@ -319,11 +409,11 @@ export function exerciseMuscleSnapshot(ex) {
  */
 export function loadOf(items) {
   const load = {}
-  items.forEach(item => {
+  items.forEach((item) => {
     const { id, sets } = item || {}
     if (!sets) return
     const historical = item.ex || item.exercise
-    const source = historical?.muscleWeights ? historical : (EXIDX[id] || historical || item)
+    const source = historical?.muscleWeights ? historical : EXIDX[id] || historical || item
     const m = musclesOf(source)
     for (const slug in m) load[slug] = (load[slug] || 0) + m[slug] * sets
   })
@@ -337,8 +427,15 @@ export function loadOf(items) {
  * near failure.
  */
 export const loadOfWorkouts = (workouts, pick?) =>
-  loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: e.exercise || e, sets: (e.sets || []).filter(s => s.done && !isWarmupRow(s) && (!pick || pick(s))).length }))))
+  loadOf(
+    (workouts || []).flatMap((w) =>
+      (w.entries || []).map((e) => ({
+        id: e.id,
+        ex: e.exercise || e,
+        sets: (e.sets || []).filter((s) => s.done && !isWarmupRow(s) && (!pick || pick(s))).length,
+      })),
+    ),
+  )
 
 /**
  * Workouts in one existing Muscle balance range, with time injected for deterministic tests.
@@ -347,16 +444,18 @@ export const loadOfWorkouts = (workouts, pick?) =>
  * first weekday — the caller passes it since this takes workouts rather than the whole state.
  */
 export function muscleBalanceWindow(workouts, win, now = Date.now(), today = todayISO(), ws = MONDAY) {
-  return (workouts || []).filter(workout => win === 0
-    ? true
-    : win === 7
-      ? weekKey(workout.d, ws) === weekKey(today, ws)
-      : workoutAt(workout) > now - win * 86400000)
+  return (workouts || []).filter((workout) =>
+    win === 0
+      ? true
+      : win === 7
+        ? weekKey(workout.d, ws) === weekKey(today, ws)
+        : workoutAt(workout) > now - win * 86400000,
+  )
 }
 
 /** Load a routine *would* produce, from its planned set counts. */
 export const loadOfRoutine = (routine, exercises = {}) =>
-  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })))
+  loadOf((routine?.ex || []).map((c) => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })))
 
 /**
  * A running session's muscles (#670): `done` from the sets ticked so far, `planned` from every
@@ -364,10 +463,15 @@ export const loadOfRoutine = (routine, exercises = {}) =>
  * workout's map, so a session that is all ticked shades exactly like its summary.
  */
 export function sessionLoad(entries) {
-  const of = pick => loadOf((entries || []).map(e => ({
-    id: e.id, ex: e.exercise || e, sets: (e.sets || []).filter(s => !isWarmupRow(s) && pick(s)).length,
-  })))
-  return { done: of(s => s.done), planned: of(() => true) }
+  const of = (pick) =>
+    loadOf(
+      (entries || []).map((e) => ({
+        id: e.id,
+        ex: e.exercise || e,
+        sets: (e.sets || []).filter((s) => !isWarmupRow(s) && pick(s)).length,
+      })),
+    )
+  return { done: of((s) => s.done), planned: of(() => true) }
 }
 
 /**
@@ -376,9 +480,9 @@ export function sessionLoad(entries) {
  * full accent (l4) once it has half as many sets as the session's busiest muscle will.
  */
 export function sessionLevels({ done, planned }) {
-  const max = Math.max(0, ...MUSCLES.map(m => planned[m] || 0), ...MUSCLES.map(m => done[m] || 0))
+  const max = Math.max(0, ...MUSCLES.map((m) => planned[m] || 0), ...MUSCLES.map((m) => done[m] || 0))
   const lv = {}
-  MUSCLES.forEach(m => {
+  MUSCLES.forEach((m) => {
     const d = done[m] || 0
     lv[m] = d > 0 ? (d * 2 >= max ? 4 : 3) : (planned[m] || 0) > 0 ? 1 : 0
   })
@@ -391,12 +495,14 @@ export function sessionLevels({ done, planned }) {
  * beside your own weekday routines — the same split the Home streak card tallies (weekTally).
  */
 export function loadOfWeeklyPlan(S) {
-  const routines = new Map((S?.routines || []).map(routine => [routine.id, routine]))
-  const exercises = Object.fromEntries((S?.customEx || []).map(exercise => [exercise.id, exercise]))
+  const routines = new Map((S?.routines || []).map((routine) => [routine.id, routine]))
+  const exercises = Object.fromEntries((S?.customEx || []).map((exercise) => [exercise.id, exercise]))
   const q = queueOf(S)
-  const queued = new Set(q ? (S.queue.ids || []) : [])
+  const queued = new Set(q ? S.queue.ids || [] : [])
   const ids = [
-    ...Object.values(S?.week || {}).flatMap(value => [].concat(value || [])).filter(id => !queued.has(id)),
+    ...Object.values(S?.week || {})
+      .flatMap((value) => [].concat(value || []))
+      .filter((id) => !queued.has(id)),
     ...(q ? q.ids : []),
   ]
   const load = {}
@@ -424,7 +530,7 @@ export function loadOfWeeklyPlan(S) {
 export function levelsOf(load, thresholds?) {
   if (thresholds) {
     const lv = {}
-    MUSCLES.forEach(m => {
+    MUSCLES.forEach((m) => {
       const value = Number(load[m] || 0)
       let level = 0
       for (const rule of thresholds) {
@@ -436,19 +542,20 @@ export function levelsOf(load, thresholds?) {
     return lv
   }
 
-  const max = Math.max(0, ...MUSCLES.map(m => load[m] || 0))
+  const max = Math.max(0, ...MUSCLES.map((m) => load[m] || 0))
   const lv = {}
-  MUSCLES.forEach(m => {
+  MUSCLES.forEach((m) => {
     const v = load[m] || 0
-    lv[m] = !v ? 0 : max <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil(v / max * 4)))
+    lv[m] = !v ? 0 : max <= 0 ? 0 : Math.max(1, Math.min(4, Math.ceil((v / max) * 4)))
   })
   return lv
 }
 
 /** Muscles sorted hardest-worked first; untrained ones last, in body order. */
 export function rankOf(load) {
-  const worked = MUSCLES.filter(m => (load[m] || 0) > 0)
-    .sort((a, b) => load[b] - load[a] || MUSCLES.indexOf(a) - MUSCLES.indexOf(b))
-  const missed = MUSCLES.filter(m => !(load[m] > 0))
+  const worked = MUSCLES.filter((m) => (load[m] || 0) > 0).sort(
+    (a, b) => load[b] - load[a] || MUSCLES.indexOf(a) - MUSCLES.indexOf(b),
+  )
+  const missed = MUSCLES.filter((m) => !(load[m] > 0))
   return { worked, missed }
 }

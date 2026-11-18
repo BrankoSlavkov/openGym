@@ -5,12 +5,20 @@ import { queryClient } from './query-client.ts'
 import { getCalendarGetQueryKey, getTokensListQueryKey } from '../generated/api.ts'
 
 vi.mock('./api.ts', () => ({ api: vi.fn(), appBase: () => '/', remoteAuth: () => null }))
-afterEach(() => { queryClient.clear(); vi.resetAllMocks() })
+afterEach(() => {
+  queryClient.clear()
+  vi.resetAllMocks()
+})
 
 describe('generated token and calendar queries', () => {
   it('shares an in-flight token request between consumers', async () => {
     let answer!: (value: { tokens: [] }) => void
-    vi.mocked(api).mockImplementation(() => new Promise(resolve => { answer = resolve }))
+    vi.mocked(api).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve
+        }),
+    )
     const first = listTokens()
     const second = listTokens()
     expect(api).toHaveBeenCalledTimes(1)
@@ -41,7 +49,10 @@ describe('generated token and calendar queries', () => {
   })
 
   it('invalidates calendar subscription state after changes and revocation', async () => {
-    vi.mocked(api).mockResolvedValueOnce({ on: true }).mockResolvedValueOnce({ on: true }).mockResolvedValueOnce({ on: false })
+    vi.mocked(api)
+      .mockResolvedValueOnce({ on: true })
+      .mockResolvedValueOnce({ on: true })
+      .mockResolvedValueOnce({ on: false })
     await getCalendar()
     queryClient.setQueryData(getCalendarGetQueryKey(), { on: true })
     await setCalendar({ done: true, renew: true })

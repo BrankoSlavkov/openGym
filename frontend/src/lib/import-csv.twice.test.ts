@@ -16,9 +16,12 @@ const base = () => ({ _ts: 1, workouts: [], customEx: [], bodyweight: [], exWeig
 
 describe('the same import on two devices', () => {
   it('merges into one copy of each session and custom exercise', () => {
-    const A = base(), B = base()
-    mergeImport(A, parseWorkoutCSV(CSV, { unit: 'kg' })); A._ts = 10
-    mergeImport(B, parseWorkoutCSV(CSV, { unit: 'kg' })); B._ts = 20
+    const A = base(),
+      B = base()
+    mergeImport(A, parseWorkoutCSV(CSV, { unit: 'kg' }))
+    A._ts = 10
+    mergeImport(B, parseWorkoutCSV(CSV, { unit: 'kg' }))
+    B._ts = 20
     expect(A.workouts).toHaveLength(2)
     const M = mergeStates(A, B)
     expect(M.workouts).toHaveLength(2)
@@ -26,6 +29,6 @@ describe('the same import on two devices', () => {
   })
   it('different sessions still get different ids', () => {
     const p = parseWorkoutCSV(CSV, { unit: 'kg' })
-    expect(new Set(p.workouts.map(w => w.id)).size).toBe(2)
+    expect(new Set(p.workouts.map((w) => w.id)).size).toBe(2)
   })
 })

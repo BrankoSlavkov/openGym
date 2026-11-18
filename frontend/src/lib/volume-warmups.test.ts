@@ -15,12 +15,30 @@ const warm = (w, r, done = true) => ({ w, r, done, phase: 'warmup', warmup: true
 const work = (w, r, done = true) => ({ w, r, done })
 // 2 done warm-ups (20×10 + 40×5 = 400), 1 skipped (60×3), 2 work sets (60×5 ×2 = 600).
 const session = (d, extra = {}) => ({
-  id: d, d, name: 'Push', start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'),
-  entries: [{ id: BENCH, target: { sets: 2, reps: 5 }, sets: [warm(20, 10), warm(40, 5), warm(60, 3, false), work(60, 5), work(60, 5)] }],
-  vol: 600, prs: [], ...extra,
+  id: d,
+  d,
+  name: 'Push',
+  start: Date.parse(d + 'T10:00:00'),
+  end: Date.parse(d + 'T11:00:00'),
+  entries: [
+    {
+      id: BENCH,
+      target: { sets: 2, reps: 5 },
+      sets: [warm(20, 10), warm(40, 5), warm(60, 3, false), work(60, 5), work(60, 5)],
+    },
+  ],
+  vol: 600,
+  prs: [],
+  ...extra,
 })
-const profile = (on, workouts = [session('2026-10-01'), session('2026-10-08')]) =>
-  ({ unit: 'kg', volumeWarmups: on, workouts, bodyweight: [], routines: [], exWeights: {} })
+const profile = (on, workouts = [session('2026-10-01'), session('2026-10-08')]) => ({
+  unit: 'kg',
+  volumeWarmups: on,
+  workouts,
+  bodyweight: [],
+  routines: [],
+  exWeights: {},
+})
 
 describe('workoutVolume and the warm-up switch', () => {
   it('leaves warm-ups out unless asked, and never counts one that was not done', () => {
@@ -42,7 +60,14 @@ describe('workoutVolume and the warm-up switch', () => {
   })
 
   it('a per-side warm-up counts each side, as a work set does', () => {
-    const w = { entries: [{ id: BENCH, sets: [{ ...warm(0, 0), sides: { L: { w: 10, r: 5, done: true }, R: { w: 12, r: 5, done: true } } }] }] }
+    const w = {
+      entries: [
+        {
+          id: BENCH,
+          sets: [{ ...warm(0, 0), sides: { L: { w: 10, r: 5, done: true }, R: { w: 12, r: 5, done: true } } }],
+        },
+      ],
+    }
     expect(workoutVolume(w, { warmups: true })).toBe(110)
     expect(workoutVolume(w)).toBe(0)
   })
@@ -64,7 +89,10 @@ describe('every reader follows it', () => {
     expect(R.totals.volume).toBe(2000)
     expect(R.buckets.buckets.reduce((n, b) => n + b.volume, 0)).toBe(2000)
     expect(R.calendar.reduce((n, c) => n + c.volume, 0)).toBe(2000)
-    expect(reportData(profile(false), { range: 'custom', from: '2026-09-28', to: '2026-10-10', today: '2026-10-10' }).totals.volume).toBe(1200)
+    expect(
+      reportData(profile(false), { range: 'custom', from: '2026-09-28', to: '2026-10-10', today: '2026-10-10' }).totals
+        .volume,
+    ).toBe(1200)
   })
 
   it('the exercise history: the session volume, never the best or the sets', () => {
@@ -85,7 +113,7 @@ describe('every reader follows it', () => {
 
   it('the share card and Copy as text', () => {
     const w = session('2026-10-01')
-    const vol = m => m.stats.find(s => s.label === 'Volume').value
+    const vol = (m) => m.stats.find((s) => s.label === 'Volume').value
     expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench' }))).toBe('600 kg')
     expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true }))).toBe('1,000 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench' })).toContain('600 kg')

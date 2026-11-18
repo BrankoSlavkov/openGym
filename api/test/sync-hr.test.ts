@@ -1,4 +1,4 @@
-// Heart rate per set from the Apple Watch (frontend lib/heart-rate.js): optional `hr` / `restHr` on
+// Heart rate per set (frontend lib/heart-rate.ts): optional `hr` / `restHr` on
 // a logged set. The server's PUT /api/data merge (sync-stamps.js stampPut) must carry them along
 // for every kind of writer: the app that wrote them, an older app that read them and sends the
 // document back without knowing them, an API client. And a document without them is unchanged.

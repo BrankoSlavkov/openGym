@@ -4,7 +4,7 @@
 
 // 'distance' (Reddit, #1011/#1012): carries and sleds, a load over `m` metres per set.
 const MODES = ['reps', 'time', 'cardio', 'distance']
-const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+const objectOf = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
 
 function normalizedPhase(value, fallback = 'work') {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
@@ -33,14 +33,14 @@ export function setType(set) {
   const source = objectOf(set)
   return source.type === 'dropset' || source.type === 'restpause' ? source.type : 'straight'
 }
-export const isDropSet = set => setType(set) === 'dropset'
-export const isRestPauseSet = set => setType(set) === 'restpause'
+export const isDropSet = (set) => setType(set) === 'dropset'
+export const isRestPauseSet = (set) => setType(set) === 'restpause'
 // A cluster set (1.4.5): one working set cut into mini-sets at the same weight, a short rest
 // between them ("3+3+3, 20 s"). It rides on the rest-pause shape, a 'restpause' row whose `r` is
 // the total and whose `clusters` are the mini-sets, plus `cluster: true` for its name. So volume,
 // records, progression, export, sync and every older reader treat it exactly like the rest-pause
 // row they already know; only the labels and the planner tell the two apart.
-export const isClusterSet = set => isRestPauseSet(set) && objectOf(set).cluster === true
+export const isClusterSet = (set) => isRestPauseSet(set) && objectOf(set).cluster === true
 
 // A set taken to failure (Discord request, roadmap "a universal AMRAP / to failure flag"). Not a
 // third `type`: a drop-set or a rest-pause set can be taken to failure as well, so it is its own
@@ -48,7 +48,7 @@ export const isClusterSet = set => isRestPauseSet(set) && objectOf(set).cluster 
 // treating the row as the work set it is (volume, records, progression); only effort reads it, as
 // RIR 0 when nothing was rated by hand (effort.ts rirOf). A warm-up is never one, whatever it
 // carries: the phase decides first, the way it does for every other reader.
-export const isFailureSet = set => {
+export const isFailureSet = (set) => {
   const source = objectOf(set)
   return source.failure === true && !isWarmupRow(source)
 }
@@ -88,7 +88,9 @@ export function extraVolumeOf(set) {
   // both sides' drops — the row itself has no `drops`. dropsOf reads a side's own {type,drops}.
   if (isSideSet(source)) {
     return [source.sides.L, source.sides.R].reduce(
-      (v, side) => v + dropsOf(side).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0), 0)
+      (v, side) => v + dropsOf(side).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0),
+      0,
+    )
   }
   const drops = dropsOf(source)
   return drops.reduce((v, d) => v + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0)
@@ -103,7 +105,11 @@ export function addDrop(set, drop) {
 /** Append a short-rest burst to a row, marking it a rest-pause set. */
 export function addCluster(set, cluster) {
   const prev = Array.isArray(objectOf(set).clusters) ? objectOf(set).clusters : []
-  return { ...objectOf(set), type: 'restpause', clusters: [...prev, { r: Number(cluster?.r) || 0, restSec: Number(cluster?.restSec) || 0 }] }
+  return {
+    ...objectOf(set),
+    type: 'restpause',
+    clusters: [...prev, { r: Number(cluster?.r) || 0, restSec: Number(cluster?.restSec) || 0 }],
+  }
 }
 
 /** Remove one drop by index. Clearing the last one reverts the row to a straight set. */
@@ -116,7 +122,7 @@ export function removeDropAt(set, i) {
 export function removeClusterAt(set, i) {
   const clusters = (objectOf(set).clusters || []).filter((_, idx) => idx !== i)
   if (clusters.length) return { ...objectOf(set), clusters }
-  const { cluster, ...rest } = objectOf(set)
+  const { cluster: _cluster, ...rest } = objectOf(set)
   return { ...rest, type: 'straight', clusters }
 }
 
@@ -146,7 +152,7 @@ export function nextDropWeight(prevWeight, pct = 20, grid) {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
   const prev = Math.max(0, Number(prevWeight) || 0)
   const raw = prev * (1 - p / 100)
-  const tidy = w => Math.round(w * 1000) / 1000
+  const tidy = (w) => Math.round(w * 1000) / 1000
   if (typeof grid === 'function') {
     const w = Number(grid(raw))
     if (Number.isFinite(w) && w >= 0) return tidy(w)
@@ -182,7 +188,10 @@ export function splitClusterReps(total, size) {
   if (!n) return []
   const out = Array(Math.floor(n / k)).fill(k)
   const rest = n - out.length * k
-  if (rest) { if (out.length && rest < k / 2) out[out.length - 1] += rest; else out.push(rest) }
+  if (rest) {
+    if (out.length && rest < k / 2) out[out.length - 1] += rest
+    else out.push(rest)
+  }
   return out.length ? out : [n]
 }
 
@@ -225,16 +234,15 @@ export const WEIGHT_ORIGIN_MANUAL = 'manual'
 // added by hand. "Planned sessions start from: Your last session" carries only these rows; a
 // rung the ramp made stays automatic and is built again for the next session's work weight.
 // Effort and ticks are not setup, so they leave the mark alone. Work rows never get it.
-export const WARMUP_SETUP_FIELDS = ['w', 'r', 'sec', 'min', 'speed', 'incline', 'level']
+const WARMUP_SETUP_FIELDS = ['w', 'r', 'sec', 'min', 'speed', 'incline', 'level']
 export function markWarmupEdited(row, field) {
   if (!isWarmupRow(row) || (field != null && !WARMUP_SETUP_FIELDS.includes(field))) return row
   return row.edited ? row : { ...row, edited: true }
 }
 
 /** Includes a completed limb even when its partner is still unchecked. */
-export const hasCompletedWork = set => isSideSet(set)
-  ? set.sides.L.done === true || set.sides.R.done === true
-  : set?.done === true
+export const hasCompletedWork = (set) =>
+  isSideSet(set) ? set.sides.L.done === true || set.sides.R.done === true : set?.done === true
 
 /** Actual completed load x reps; the scalar maximum weight is only a summary. */
 export function completedVolumeOf(set) {
@@ -243,7 +251,7 @@ export function completedVolumeOf(set) {
   return (Number(set.w) || 0) * (Number(set.r) || 0) + extraVolumeOf(set)
 }
 
-const sideOf = value => {
+const sideOf = (value) => {
   const v = objectOf(value)
   const out = { w: Number(v.w) || 0, r: Number(v.r) || 0, done: v.done === true }
   if (v.rir != null) out.rir = v.rir
@@ -269,7 +277,8 @@ export function makeSideSet(row = {}) {
   const next = { ...base, sides: { L: side(), R: side() } }
   // effort/done/reps on the parent become derived — drop any straight-set leftovers so the row
   // carries one source of truth, then recompute the aggregate.
-  delete next.rir; delete next.rpe
+  delete next.rir
+  delete next.rpe
   return syncSideAggregate(next)
 }
 
@@ -283,14 +292,17 @@ export function syncSideAggregate(row) {
   const out = { ...base, sides: { L, R }, r: L.r + R.r, w: Math.max(L.w, R.w), done: L.done && R.done }
   // The row's effort tail shows the harder side: fewer reps in reserve (lower RIR) or a higher RPE.
   // Only one scale is ever in play, matching how a straight row carries rir XOR rpe.
-  delete out.rir; delete out.rpe
-  const rirs = [L.rir, R.rir].filter(v => v != null)
-  const rpes = [L.rpe, R.rpe].filter(v => v != null)
+  delete out.rir
+  delete out.rpe
+  const rirs = [L.rir, R.rir].filter((v) => v != null)
+  const rpes = [L.rpe, R.rpe].filter((v) => v != null)
   if (rirs.length) out.rir = Math.min(...rirs)
   else if (rpes.length) out.rpe = Math.max(...rpes)
   // Drops/clusters live on the sides now, so the row itself never carries them — only the shared
   // `type` so isDropSet/isRestPauseSet still classify the set. extraVolumeOf reads the sides.
-  delete out.drops; delete out.clusters; delete out.type
+  delete out.drops
+  delete out.clusters
+  delete out.type
   const sideType = setType(L) !== 'straight' ? setType(L) : setType(R)
   if (sideType !== 'straight') out.type = sideType
   return out
@@ -338,38 +350,38 @@ function patchBothSides(row, fn) {
 // Append a drop to both sides, each seeded from its own side's weight (pct lighter) and reps.
 // `grid` as nextDropWeight's.
 export function addSideDrop(row, pct, grid) {
-  return patchBothSides(row, side => {
+  return patchBothSides(row, (side) => {
     const drops = dropsOf(side)
-    const base = drops.length ? drops[drops.length - 1].w : (side.w || 0)
+    const base = drops.length ? drops[drops.length - 1].w : side.w || 0
     return addDrop(side, { w: nextDropWeight(base, pct, grid), r: side.r })
   })
 }
 export function removeSideDropAt(row, i) {
-  return patchBothSides(row, side => removeDropAt(side, i))
+  return patchBothSides(row, (side) => removeDropAt(side, i))
 }
 export function setSideDropAt(row, side, i, patch) {
-  return patchSide(row, side, sd => setDropAt(sd, i, patch))
+  return patchSide(row, side, (sd) => setDropAt(sd, i, patch))
 }
 
 // Append a rest-pause burst to both sides, each seeded from its own side's rep count. The side's
 // own `r` grows by the added burst, mirroring the non-per-side rule that a rest-pause row's `r`
 // is the running total across its bursts.
 export function addSideCluster(row, restSec) {
-  return patchBothSides(row, side => {
+  return patchBothSides(row, (side) => {
     const clusters = clustersOf(side)
-    const base = clusters.length ? clusters[clusters.length - 1].r : (side.r || 0)
+    const base = clusters.length ? clusters[clusters.length - 1].r : side.r || 0
     const added = nextBurstReps(base)
     return { ...addCluster(side, { r: added, restSec }), r: (side.r || 0) + added }
   })
 }
 export function removeSideClusterAt(row, i) {
-  return patchBothSides(row, side => {
+  return patchBothSides(row, (side) => {
     const removed = clustersOf(side)[i]?.r || 0
     return { ...removeClusterAt(side, i), r: Math.max(0, (side.r || 0) - removed) }
   })
 }
 export function setSideClusterAt(row, side, i, r) {
-  return patchSide(row, side, sd => {
+  return patchSide(row, side, (sd) => {
     const delta = (Number(r) || 0) - (clustersOf(sd)[i]?.r || 0)
     return { ...setClusterAt(sd, i, { r }), r: Math.max(0, (sd.r || 0) + delta) }
   })
@@ -399,7 +411,12 @@ function inferredMode(source) {
   const value = objectOf(source)
   const explicit = explicitMode(value)
   if (explicit) return explicit
-  if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps'
+  if (
+    String(value.mode || '')
+      .trim()
+      .toLowerCase() === 'amrap'
+  )
+    return 'reps'
   if (value.min != null || value.speed != null) return 'cardio'
   if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time'
   if (value.m != null && value.r == null) return 'distance'
@@ -417,9 +434,9 @@ export function modeForEntry(entry, fallback = null) {
   const source = objectOf(entry)
   const target = objectOf(source.target || source)
   const sets = Array.isArray(source.sets) ? source.sets : []
-  const work = sets.filter(set => !isWarmupRow(set))
+  const work = sets.filter((set) => !isWarmupRow(set))
   const observed = work.length ? work : sets
-  const modes = [...new Set(observed.map(set => modeForSet(set, target)))]
+  const modes = [...new Set(observed.map((set) => modeForSet(set, target)))]
   if (modes.length > 1) return null
   if (modes.length === 1) return modes[0]
   const targetMode = inferredMode(target)

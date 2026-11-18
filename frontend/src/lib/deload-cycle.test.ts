@@ -1,12 +1,38 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  deloadCycleOf, setDeloadEvery, deloadWhy, isDeloadDay, nextDeloadWeek, pushBack, skipDeload, addDeload,
-  dismissSuggestion, deloadSets, performanceTrend, formTrend, deloadSuggestion, setDailyFormSource, dailyFormScores, setDeloadAuto,
+  deloadCycleOf,
+  setDeloadEvery,
+  deloadWhy,
+  isDeloadDay,
+  nextDeloadWeek,
+  pushBack,
+  skipDeload,
+  addDeload,
+  dismissSuggestion,
+  deloadSets,
+  performanceTrend,
+  formTrend,
+  deloadSuggestion,
+  setDailyFormSource,
+  dailyFormScores,
+  setDeloadAuto,
 } from './deload-cycle.ts'
 import { buildSessionEntries } from './session-start.ts'
 
-const sess = (d, id, w, r = 5) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r, done: true }, { w, r, done: true }] }] })
+const sess = (d, id, w, r = 5) => ({
+  id: d + id,
+  d,
+  entries: [
+    {
+      id,
+      sets: [
+        { w, r, done: true },
+        { w, r, done: true },
+      ],
+    },
+  ],
+})
 
 afterEach(() => setDailyFormSource(null))
 
@@ -44,13 +70,21 @@ describe('deload weeks on a schedule', () => {
   })
 
   it('a deload week trains fewer sets at the same weight, out of progression', () => {
-    const S = { weekStart: 1, unit: 'kg', workouts: [sess('2026-11-16', '0025', 100)], routines: [], exWeights: {}, deloadCycle: { every: 4, from: '2026-11-02' }, active: { d: '2026-11-25' } }
+    const S = {
+      weekStart: 1,
+      unit: 'kg',
+      workouts: [sess('2026-11-16', '0025', 100)],
+      routines: [],
+      exWeights: {},
+      deloadCycle: { every: 4, from: '2026-11-02' },
+      active: { d: '2026-11-25' },
+    }
     const r = { id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 5, weight: 100 }] }
     S.routines = [r]
     const [e] = buildSessionEntries(S, r)
     expect(e.noProg).toBe(true)
     expect(e.plan.kind).toBe('deloadweek')
-    expect(e.sets.filter(x => x.phase !== 'warmup' && !x.warmup).map(x => x.w)).toEqual([100, 100])
+    expect(e.sets.filter((x) => x.phase !== 'warmup' && !x.warmup).map((x) => x.w)).toEqual([100, 100])
     // The plan the next session compares against is still the routine's own.
     expect(e.planned.sets).toBe(3)
     const normal = buildSessionEntries({ ...S, active: { d: '2026-11-18' } }, r)[0]
@@ -62,8 +96,10 @@ describe('the automatic trigger', () => {
   const falling = () => ({
     weekStart: 1,
     workouts: [
-      sess('2026-10-12', 'a', 100), sess('2026-10-14', 'b', 80),
-      sess('2026-10-27', 'a', 95), sess('2026-10-29', 'b', 75),
+      sess('2026-10-12', 'a', 100),
+      sess('2026-10-14', 'b', 80),
+      sess('2026-10-27', 'a', 95),
+      sess('2026-10-29', 'b', 75),
     ],
   })
   it('reads falling numbers over two weeks', () => {
@@ -84,15 +120,30 @@ describe('the automatic trigger', () => {
 
   it('reads the daily form through the hook, and needs both signals then', () => {
     const days = ['2026-10-25', '2026-10-27', '2026-10-30', '2026-11-01', '2026-11-03']
-    setDailyFormSource((S, from, to) => days.filter(d => d >= from && d <= to).map(d => ({ d, score: 0.2 })).concat([{ d: 'bad' }]))
+    setDailyFormSource((S, from, to) =>
+      days
+        .filter((d) => d >= from && d <= to)
+        .map((d) => ({ d, score: 0.2 }))
+        .concat([{ d: 'bad' }]),
+    )
     expect(dailyFormScores({}, '2026-10-22', '2026-11-04')).toHaveLength(5)
     expect(formTrend({}, '2026-11-04')).toMatchObject({ low: true, n: 5 })
     expect(deloadSuggestion(falling(), '2026-11-04')).toMatchObject({ reason: 'both' })
     // Feeling low but the numbers climb: no suggestion.
-    const rising = { weekStart: 1, workouts: [sess('2026-10-12', 'a', 90), sess('2026-10-14', 'b', 70), sess('2026-10-27', 'a', 100), sess('2026-10-29', 'b', 80)] }
+    const rising = {
+      weekStart: 1,
+      workouts: [
+        sess('2026-10-12', 'a', 90),
+        sess('2026-10-14', 'b', 70),
+        sess('2026-10-27', 'a', 100),
+        sess('2026-10-29', 'b', 80),
+      ],
+    }
     expect(deloadSuggestion(rising, '2026-11-04')).toBe(null)
     // A source that throws reads as no data.
-    setDailyFormSource(() => { throw new Error('nope') })
+    setDailyFormSource(() => {
+      throw new Error('nope')
+    })
     expect(dailyFormScores({}, '2026-10-22', '2026-11-04')).toEqual([])
   })
 

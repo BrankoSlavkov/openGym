@@ -25,11 +25,13 @@ function open(ex, existing) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const modes = () => [...host.querySelectorAll('.seg-range button')].map(b => b.textContent.trim())
+  const modes = () => [...host.querySelectorAll('.seg-range button')].map((b) => b.textContent.trim())
   const picked = () => host.querySelector('.seg-range button.on')?.textContent.trim()
-  const pick = label => act(() => [...host.querySelectorAll('.seg-range button')].find(b => b.textContent.trim() === label).click())
-  const labels = () => [...host.querySelectorAll('.stp-l')].map(l => l.textContent.trim())
-  const save = () => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
+  const pick = (label) =>
+    act(() => [...host.querySelectorAll('.seg-range button')].find((b) => b.textContent.trim() === label).click())
+  const labels = () => [...host.querySelectorAll('.stp-l')].map((l) => l.textContent.trim())
+  const save = () =>
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click())
   return { modes, picked, pick, labels, save, onSave }
 }
 
@@ -38,7 +40,11 @@ beforeEach(() => {
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('a cardio exercise logged as sets x reps (#678)', () => {
   it('high knees are cardio in the catalogue and opens on Cardio, with Reps and Time on offer', () => {
@@ -51,7 +57,7 @@ describe('a cardio exercise logged as sets x reps (#678)', () => {
 
   it('Reps gives it sets x reps, saved as a reps slot the session reads as reps', () => {
     const v = open(EXIDX[HIGH_KNEES], { sets: 1, min: 20, speed: 8 })
-    v.pick('Reps')
+    void v.pick('Reps')
     expect(v.labels()).toEqual(expect.arrayContaining(['Sets', 'Reps']))
     expect(v.labels()).not.toContain('Intervals')
     v.save()
@@ -65,7 +71,7 @@ describe('a cardio exercise logged as sets x reps (#678)', () => {
   it('reopens on Reps, and going back to Cardio saves an interval again', () => {
     const v = open(EXIDX[HIGH_KNEES], { sets: 3, reps: 20, weight: 0, mode: 'reps', bodyweight: true })
     expect(v.picked()).toBe('Reps')
-    v.pick('Cardio')
+    void v.pick('Cardio')
     expect(v.labels()).toContain('Intervals')
     v.save()
     const saved = v.onSave.mock.calls[0][0]
@@ -74,7 +80,7 @@ describe('a cardio exercise logged as sets x reps (#678)', () => {
   })
 
   it('a strength exercise offers Reps, Time and Distance (carries, sleds: Reddit, #1011)', () => {
-    const bench = EXDB.find(e => e.bp === 'chest' && e.eq === 'barbell')
+    const bench = EXDB.find((e) => e.bp === 'chest' && e.eq === 'barbell')
     const v = open(bench)
     expect(v.modes()).toEqual(['Reps', 'Time', 'Distance'])
   })

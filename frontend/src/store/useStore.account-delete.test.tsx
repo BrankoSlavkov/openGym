@@ -13,7 +13,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest, aban
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
 const httpError = (status, data = {}) => Object.assign(new Error(data.error || 'HTTP ' + status), { status, data })
 const USER = { id: 'user-1', name: 'One' }
@@ -23,15 +23,29 @@ const S0 = () => ({ ...clone(DEF), _ts: 100, workouts: [workout('w1')], active: 
 // server (this page's origin) and account.
 const ORIGIN = () => location.origin
 const stash = () => ({
-  [ORIGIN() + '|' + USER.id]: { server: ORIGIN(), uid: USER.id, name: 'One', at: 1, state: { ...clone(DEF), workouts: [workout('k1')] } },
-  [ORIGIN() + '|user-2']: { server: ORIGIN(), uid: 'user-2', name: 'Two', at: 1, state: { ...clone(DEF), workouts: [workout('k2')] } },
+  [ORIGIN() + '|' + USER.id]: {
+    server: ORIGIN(),
+    uid: USER.id,
+    name: 'One',
+    at: 1,
+    state: { ...clone(DEF), workouts: [workout('k1')] },
+  },
+  [ORIGIN() + '|user-2']: {
+    server: ORIGIN(),
+    uid: 'user-2',
+    name: 'Two',
+    at: 1,
+    state: { ...clone(DEF), workouts: [workout('k2')] },
+  },
 })
 
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('gym_owner', USER.id)
   localStorage.setItem('gym_stash', JSON.stringify(stash()))
-  api.mockReset(); toast.mockReset(); stopRest.mockReset()
+  api.mockReset()
+  toast.mockReset()
+  stopRest.mockReset()
   useStore.setState({ S: S0(), user: USER, ready: true, sync: { ...fresh }, config: null })
 })
 afterEach(() => {
@@ -44,7 +58,10 @@ describe('deleteAccount', () => {
     api.mockResolvedValue({ ok: true })
     await useStore.getState().deleteAccount('One', { current: 'correct horse battery staple' })
 
-    expect(api).toHaveBeenCalledWith('/api/account/delete', { method: 'POST', body: JSON.stringify({ name: 'One', current: 'correct horse battery staple' }) })
+    expect(api).toHaveBeenCalledWith('/api/account/delete', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'One', current: 'correct horse battery staple' }),
+    })
     const st = useStore.getState()
     expect(st.user).toBeNull()
     expect(st.S.workouts).toEqual([])
@@ -55,12 +72,17 @@ describe('deleteAccount', () => {
   })
 
   it('refused by the server: throws, and this device is left exactly as it was', async () => {
-    api.mockRejectedValue(httpError(409, { error: 'the last admin cannot leave while other profiles remain', code: 'last-admin' }))
-    await expect(useStore.getState().deleteAccount('One')).rejects.toMatchObject({ status: 409, data: { code: 'last-admin' } })
+    api.mockRejectedValue(
+      httpError(409, { error: 'the last admin cannot leave while other profiles remain', code: 'last-admin' }),
+    )
+    await expect(useStore.getState().deleteAccount('One')).rejects.toMatchObject({
+      status: 409,
+      data: { code: 'last-admin' },
+    })
 
     const st = useStore.getState()
     expect(st.user).toEqual(USER)
-    expect(st.S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(st.S.workouts.map((w) => w.id)).toEqual(['w1'])
     expect(st.S.active?.id).toBe('run')
     expect(stopRest).not.toHaveBeenCalled()
     expect(JSON.parse(localStorage.getItem('gym_stash'))).toEqual(stash())

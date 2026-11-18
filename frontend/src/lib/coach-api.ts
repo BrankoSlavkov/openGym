@@ -34,23 +34,11 @@ export type CoachLiveStatus = Omit<CoachStatus, 'pending' | 'cap'> & {
   cap?: CoachStatus['cap'] | null
   lastError?: string | null
 }
-interface LocalEvent {
-  scheduled?: boolean
-  kind?: string
-  pending?: CoachProposal | null
-  errorClass?: string
-  detail?: string
-  reading?: string
-}
 
 import { DEMO } from './demo.ts'
-import { MOBILE } from './mobile.ts'
-import { t, tn, getLang } from './i18n.ts'
+
 import { useStore } from '../store/useStore.ts'
 import { todayForCoach } from './coach-context.ts'
-import { shareOf } from '../../../api/coach/core/categories.ts'
-import type { CoachSharingState } from '../../../api/coach/core/categories.ts'
-import { useUI } from '../store/useUI.ts'
 
 const POLL_MS = 3000 // a job is running: often enough to feel live
 const IDLE_MS = 60000 // a Coach screen is open but nothing is running
@@ -62,35 +50,6 @@ const IDLE_MS = 60000 // a Coach screen is open but nothing is running
 let demoMod: typeof import('./coach-demo.ts') | null = null
 const demo = async () => (demoMod = demoMod || (await import('./coach-demo.ts')))
 const S = () => useStore.getState().S
-// Each request says which language the app is in: a profile that never picked one has no stored
-// `lang` worth trusting — it is worked out per device (#303, lib/default-lang.ts) — and the
-// Coach should answer in what the person is reading.
-
-// The mobile build's third answer: a phone that brought its own API key runs the Coach itself
-// (lib/coach-local.js — the same core the server runs, imported lazily so the catalogue and the
-// validator only ever load on a phone that chose this). A paired phone takes the api() branch
-// like the web app does; nothing on the web or demo builds reaches this.
-let localMod: typeof import('./coach-local.ts') | null = null
-const LOCAL = () => MOBILE && useStore.getState().coachLocal?.mode === 'byok'
-const local = async () => {
-  if (!localMod) {
-    localMod = await import('./coach-local.ts')
-    // There is no admin card on a phone: the user is the operator, so failures go to them.
-    localMod.setNotifier((ev: LocalEvent) => {
-      const toast = useUI.getState().toast
-      // An automatic review speaks only when it has something to suggest, like the server's
-      // (api/coach/cadence.js): a skip, a failure or "nothing to change" nobody asked for is noise.
-      if (ev.scheduled) {
-        if (ev.kind === 'ready') announceProposal(ev.pending)
-        return
-      }
-      if (ev.kind === 'failed') toast(jobErrorText(ev.errorClass, ev.detail))
-      else if (ev.kind === 'nochange')
-        toast(t('Nothing to change right now: {0}', String(ev.reading || '').slice(0, 140)))
-    })
-  }
-  return localMod
-}
 
 // The job this app last started and has not written a reply for yet. A run that fails before
 // the first status poll — a provider refusing the connection answers in milliseconds — is never
@@ -113,7 +72,7 @@ export const settleAwaited = (id?: string | null) => {
    provider and host on this device (lib/coach-consent.js). The demo answers locally and a model
    on your own network is not a third party, so neither asks. "Not now" rejects with code
    'declined' and `quiet`, which the screens let pass without a toast: you said no, you know. */
-export const coachVia = () => (DEMO ? 'demo' : LOCAL() ? 'device' : 'server')
+export const coachVia = () => (DEMO ? 'demo' : 'server')
 export const isDeclined = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'declined'
 export async function ensureAiConsent() {
   if (DEMO) return true
@@ -125,7 +84,7 @@ export async function ensureAiConsent() {
     await allowAi(target)
     return true
   }
-  throw Object.assign(new Error(t('Okay, nothing was sent.')), {
+  throw Object.assign(new Error('Okay, nothing was sent.'), {
     code: 'declined',
     quiet: true,
     data: { code: 'declined' },
@@ -138,47 +97,17 @@ const asked =
     return fn(...a)
   }
 
-export const coachStatus = async (): Promise<CoachLiveStatus> =>
-  DEMO ? (await demo()).demoStatus() : LOCAL() ? (await local()).localStatus() : getCoachStatus()
-// The phone's vitals (sleep, heart rate, HRV, steps) go along only when the person shares health
-// with the Coach (Coach menu, What the Coach sees); they never sync, so the request carries them.
-async function vitalsForCoach(st: AppState & CoachSharingState) {
-  if (!MOBILE || !shareOf(st).health) return null
-  try {
-    const [{ loadHealth }, { vitalsSummary }] = await Promise.all([import('./health-sync.ts'), import('./vitals.ts')])
-    const h = await loadHealth()
-    return h?.vitals ? vitalsSummary(h.vitals) : null
-  } catch {
-    return null
-  }
-}
+const coachStatus = async (): Promise<CoachLiveStatus> => (DEMO ? (await demo()).demoStatus() : getCoachStatus())
 const _requestReview = async (note?: string) =>
-  DEMO
-    ? (await demo()).demoReview(S())
-    : LOCAL()
-      ? (await local()).localReview(S(), note, await vitalsForCoach(S()))
-      : postCoachReview({ note: note || '', lang: getLang(), vitals: await vitalsForCoach(S()) })
+  DEMO ? (await demo()).demoReview(S()) : postCoachReview({ note: note || '' })
 export const requestReview = (...a: Parameters<typeof _requestReview>) => asked(_requestReview)(...a).then(track)
 const _requestPlan = async (intake: CoachIntake) =>
-  DEMO
-    ? (await demo()).demoPlan(S(), intake)
-    : LOCAL()
-      ? (await local()).localPlan(S(), intake)
-      : postCoachPlan({ intake, lang: getLang() })
+  DEMO ? (await demo()).demoPlan(S(), intake) : postCoachPlan({ intake })
 export const requestPlan = (...a: Parameters<typeof _requestPlan>) => asked(_requestPlan)(...a).then(track)
-const _refinePlan = async (text: string) =>
-  DEMO
-    ? (await demo()).demoRefine(S())
-    : LOCAL()
-      ? (await local()).localRefine(S(), text)
-      : postCoachPlan({ refine: text, lang: getLang() })
+const _refinePlan = async (text: string) => (DEMO ? (await demo()).demoRefine(S()) : postCoachPlan({ refine: text }))
 export const refinePlan = (...a: Parameters<typeof _refinePlan>) => asked(_refinePlan)(...a).then(track)
 const _requestDebrief = async (workoutId?: string | null) =>
-  DEMO
-    ? (await demo()).demoDebrief(S(), workoutId)
-    : LOCAL()
-      ? (await local()).localDebrief(S(), workoutId)
-      : postCoachDebrief({ workoutId: workoutId || null, lang: getLang() })
+  DEMO ? (await demo()).demoDebrief(S(), workoutId) : postCoachDebrief({ workoutId: workoutId || null })
 export const requestDebrief = (...a: Parameters<typeof _requestDebrief>) => asked(_requestDebrief)(...a).then(track)
 // A question in the chat, answered in words (the `ask` job). The session running here goes along
 // (lib/coach-context.js): the server never holds it.
@@ -194,10 +123,8 @@ async function routinesForCoach(st: AppState, text: string) {
 const _askCoach = async (text: string) => {
   if (DEMO) return (await demo()).demoAsk(S(), text)
   const st = S()
-  const [vitals, routines] = await Promise.all([vitalsForCoach(st), routinesForCoach(st, text)])
-  return LOCAL()
-    ? (await local()).localAsk(st, text, todayForCoach(st), vitals, routines)
-    : postCoachAsk({ text, today: todayForCoach(st) || undefined, lang: getLang(), vitals, routines })
+  const routines = await routinesForCoach(st, text)
+  return postCoachAsk({ text, today: todayForCoach(st) || undefined, routines })
 }
 export const askCoach = (...a: Parameters<typeof _askCoach>) => asked(_askCoach)(...a).then(track)
 // "Ask the Coach" on an exercise mid-workout (the `adapt` job): `entry` is its index in the running
@@ -206,7 +133,7 @@ export const askCoach = (...a: Parameters<typeof _askCoach>) => asked(_askCoach)
 const _requestAdapt = async ({ entry, reason, text }: Pick<PostCoachAdaptBody, 'entry' | 'reason' | 'text'>) => {
   const st = S()
   const today = todayForCoach(st)
-  if (!today) throw Object.assign(new Error(t('There’s no workout running.')), { code: 'invalid' })
+  if (!today) throw Object.assign(new Error('There’s no workout running.'), { code: 'invalid' })
   const body = {
     today,
     entry,
@@ -214,80 +141,18 @@ const _requestAdapt = async ({ entry, reason, text }: Pick<PostCoachAdaptBody, '
     text: String(text || '').trim(),
     activeId: st.active?.id || null,
   }
-  return DEMO
-    ? (await demo()).demoAdapt(st, body)
-    : LOCAL()
-      ? (await local()).localAdapt(st, body)
-      : postCoachAdapt({ ...body, activeId: body.activeId ?? undefined, lang: getLang() })
+  return DEMO ? (await demo()).demoAdapt(st, body) : postCoachAdapt({ ...body, activeId: body.activeId ?? undefined })
 }
 export const requestAdapt = (...a: Parameters<typeof _requestAdapt>) => asked(_requestAdapt)(...a).then(track)
-// An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
-// phone with its own key runs them here; a server runs its own on its tick. The data-sharing
-// question was asked when they were switched on, and nobody is there to ask it now: a "yes"
-// withdrawn since (Coach menu, AI data sharing) means no run, not a dialog out of nowhere.
-export async function scheduledReview() {
-  if (DEMO || !LOCAL()) return null
-  const { consentTarget, hasAiConsent } = await import('./coach-consent.ts')
-  const target = consentTarget(await disclosure(), 'device')
-  if (target && !target.local && !(await hasAiConsent(target))) return null
-  return (await local()).localScheduled(S())
-}
-// A phone paired with a server leaves the reviews to the server's tick, and the server tells
-// people about a proposal by web push, which the phone app does not have. So the phone asks once
-// when it comes to the foreground, and says it once per proposal.
-const ANNOUNCED_KEY = 'gym_coach_announced'
-export async function scheduledNotice() {
-  if (DEMO || LOCAL() || !MOBILE) return null
-  const p = (await getCoachStatus())?.pending
-  if (!p || p.trigger !== 'scheduled' || !p.id) return null
-  try {
-    if (localStorage.getItem(ANNOUNCED_KEY) === p.id) return null
-    localStorage.setItem(ANNOUNCED_KEY, p.id)
-  } catch {
-    /* said again next time, at worst */
-  }
-  await announceProposal(p)
-  return p
-}
-// "The Coach has something for you", for a proposal nobody is looking at yet: a toast while the
-// app is on screen, a notification when it went to the background meanwhile (a review takes a
-// minute or two). Never a permission prompt: notifications were allowed in Settings, or not.
-// Not 3100: that is the "Still training?" notification (lib/forgotten-phone.js), which cancels its id.
-const PROPOSAL_NOTIFICATION_ID = 3200
-async function announceProposal(pending?: CoachProposal | null) {
-  const n = (pending?.changes || []).length
-  if (!n) return
-  const body = tn('{0} suggestion', '{0} suggestions', n)
-  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
-    useUI.getState().toast(t('Coach') + ': ' + body)
-    return
-  }
-  try {
-    const { LocalNotifications } = await import('@capacitor/local-notifications')
-    if ((await LocalNotifications.checkPermissions()).display !== 'granted') return
-    const { withoutAlarmPrompt } = await import('./exact-alarm.ts')
-    await LocalNotifications.schedule({
-      notifications: await withoutAlarmPrompt(LocalNotifications, [
-        { id: PROPOSAL_NOTIFICATION_ID, title: t('Coach'), body, schedule: { at: new Date(Date.now() + 1000) } },
-      ]),
-    })
-  } catch {
-    /* no notification plugin: the proposal still waits in the Coach tab */
-  }
-}
-
 // The room: anonymous medians across the profiles on this instance that opted in. Only a
-// server has a room; a phone with its own key and the demo both answer locally.
-export const cohortStats = async () =>
-  DEMO ? (await demo()).demoCohort(S()) : LOCAL() ? { ok: false, enabled: false } : getCoachCohort()
+// server has a room; the demo answers locally.
+export const cohortStats = async () => (DEMO ? (await demo()).demoCohort(S()) : getCoachCohort())
 export const setCohortShare = async (share: boolean) =>
-  DEMO || LOCAL() ? { ok: true, sharing: !!share } : postCoachCohortShare({ share: !!share })
+  DEMO ? { ok: true, sharing: !!share } : postCoachCohortShare({ share: !!share })
 export const resolvePending = async (body?: PostCoachResolveBody) =>
-  DEMO ? (await demo()).demoResolve() : LOCAL() ? (await local()).localResolve() : postCoachResolve(body)
-export const forgetCoach = async () =>
-  DEMO ? (await demo()).demoResolve() : LOCAL() ? (await local()).localForget() : postCoachForget()
-export const disclosure = async () =>
-  DEMO ? (await demo()).demoDisclosure() : LOCAL() ? (await local()).localDisclosure() : getCoachDisclosure()
+  DEMO ? (await demo()).demoResolve() : postCoachResolve(body)
+export const forgetCoach = async () => (DEMO ? (await demo()).demoResolve() : postCoachForget())
+export const disclosure = async () => (DEMO ? (await demo()).demoDisclosure() : getCoachDisclosure())
 
 /**
  * Live job/proposal state.
@@ -353,7 +218,7 @@ export function useCoachStatus(active = true) {
       timer.current = setTimeout(tick, s?.job ? POLL_MS : IDLE_MS)
     }
     loop.current = tick
-    tick()
+    void tick()
     return () => {
       stopped = true
       loop.current = null
@@ -366,74 +231,67 @@ export function useCoachStatus(active = true) {
 
 // Server failure classes, in the app's voice. The provider's own words go to the admin card;
 // what a lifter needs is what it means for them and whether trying again will help.
-//
-// Each line is a getter, so it is translated when it is read, not when this module loads: the
-// module loads once, in English, before any locale pack has arrived, and a language picked later
-// would otherwise never reach these lines. The lookup is still (JOB_ERRORS as Record<string, string>)[cls || ''].
+// The lookup is (JOB_ERRORS as Record<string, string>)[cls || ''].
 export const JOB_ERRORS = {
   get off() {
-    return t('The Coach isn’t set up on this instance.')
+    return 'The Coach isn’t set up on this instance.'
   },
   get busy() {
-    return t('The Coach is already thinking about your training.')
+    return 'The Coach is already thinking about your training.'
   },
   get cap() {
-    return t('The Coach is taking a rest day. Try again tomorrow.')
+    return 'The Coach is taking a rest day. Try again tomorrow.'
   },
   get consent() {
-    return t('The Coach needs your go-ahead first.')
+    return 'The Coach needs your go-ahead first.'
   },
   get timeout() {
-    return t('The Coach took too long and gave up.')
+    return 'The Coach took too long and gave up.'
   },
   get auth() {
-    return t('The Coach couldn’t sign in to its provider. The instance owner needs to check its setup.')
+    return 'The Coach couldn’t sign in to its provider. The instance owner needs to check its setup.'
   },
   get missing() {
-    return t('The Coach isn’t installed properly on this instance.')
+    return 'The Coach isn’t installed properly on this instance.'
   },
   get provider() {
-    return t('The Coach couldn’t run. The instance owner needs to check its setup.')
+    return 'The Coach couldn’t run. The instance owner needs to check its setup.'
   },
   // The causes api/coach/core/failure.js sorts a provider failure into, each with its own fix.
   get quota() {
-    return t(
-      'The Coach hit its AI provider’s limit. Try again later, or the instance owner needs to check the plan or key.',
-    )
+    return 'The Coach hit its AI provider’s limit. Try again later, or the instance owner needs to check the plan or key.'
   },
   get schema() {
-    return t('The Coach’s AI provider rejected the request format. The instance owner needs to try another model.')
+    return 'The Coach’s AI provider rejected the request format. The instance owner needs to try another model.'
   },
   get outage() {
-    return t('The Coach’s AI provider is having an outage. Try again in a little while.')
+    return 'The Coach’s AI provider is having an outage. Try again in a little while.'
   },
   get unreachable() {
-    return t(
-      'The Coach couldn’t reach its AI provider. The instance owner needs to check the endpoint and the network.',
-    )
+    return 'The Coach couldn’t reach its AI provider. The instance owner needs to check the endpoint and the network.'
   },
   get cutoff() {
-    return t('The connection to the AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.')
+    return 'The connection to the AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.'
   },
   get unusable() {
-    return t('The Coach answered with something the app couldn’t use.')
+    return 'The Coach answered with something the app couldn’t use.'
   },
   get restart() {
-    return t('The server restarted while the Coach was thinking.')
+    return 'The server restarted while the Coach was thinking.'
   },
   get nostate() {
-    return t('The Coach couldn’t read your training data.')
+    return 'The Coach couldn’t read your training data.'
   },
   get noworkout() {
-    return t('There’s no workout to look at yet. Log one first.')
+    return 'There’s no workout to look at yet. Log one first.'
   },
   // The refusal at enqueue when the process cannot drop privileges (api/coach/jobs.js). The same
   // words as api/coach/routes.js USER_ERROR.unprivileged; what to fix goes to the admin card.
   get unprivileged() {
-    return t('The Coach is switched off on this instance for safety reasons.')
+    return 'The Coach is switched off on this instance for safety reasons.'
   },
   get internal() {
-    return t('Something went wrong on the server.')
+    return 'Something went wrong on the server.'
   },
 }
 
@@ -442,22 +300,22 @@ export const JOB_ERRORS = {
 // are the only thing that lets them fix it (a spent quota, a wrong model, a rejected key).
 export const BYOK_ERRORS = {
   get auth() {
-    return t('Your AI provider rejected the key on this phone. Check it under Settings → AI Coach.')
+    return 'Your AI provider rejected the key on this phone. Check it under Settings → AI Coach.'
   },
   get missing() {
-    return t('The Coach isn’t set up on this phone. Check Settings → AI Coach.')
+    return 'The Coach isn’t set up on this phone. Check Settings → AI Coach.'
   },
   get provider() {
-    return t('Your AI provider couldn’t answer.')
+    return 'Your AI provider couldn’t answer.'
   },
   get cutoff() {
-    return t('The connection to your AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.')
+    return 'The connection to your AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.'
   },
   get unusable() {
-    return t('The Coach answered with something the app couldn’t use.')
+    return 'The Coach answered with something the app couldn’t use.'
   },
   get internal() {
-    return t('Something went wrong on this phone.')
+    return 'Something went wrong on this phone.'
   },
 }
 
@@ -485,7 +343,7 @@ const PROVIDER_CLASSES = new Set([
  *  translated build keeps translating; the server's English is only the last resort.
  */
 export function jobErrorText(cls?: string, detail?: unknown, serverText?: string | null) {
-  const own = LOCAL()
+  const own = false
   // On a phone with its own key the instance-owner lines for the provider causes would point at
   // somebody who isn't there: the provider line plus the provider's own words says it better.
   const base = own
@@ -495,6 +353,11 @@ export function jobErrorText(cls?: string, detail?: unknown, serverText?: string
         : (JOB_ERRORS as Record<string, string>)[cls || '']) ||
       BYOK_ERRORS.internal
     : (JOB_ERRORS as Record<string, string>)[cls || ''] || serverText || JOB_ERRORS.internal
-  const why = own && detail ? String(detail).trim().slice(0, 300) : ''
+  const why =
+    own && detail
+      ? String(detail as string)
+          .trim()
+          .slice(0, 300)
+      : ''
   return why ? `${base}\n${why}` : base
 }

@@ -12,24 +12,35 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const m = vi.hoisted(() => {
   const state = { S: null, sheets: [], toasts: [], navs: [], user: null }
   state.store = () => ({
-    S: state.S, user: state.user,
-    update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
+    S: state.S,
+    user: state.user,
+    update: (mut) => {
+      const next = structuredClone(state.S)
+      mut(next)
+      state.S = next
+    },
   })
   return state
 })
 
 vi.mock('../store/useStore.ts', () => {
-  const useStore = sel => (sel ? sel(m.store()) : m.store())
+  const useStore = (sel) => (sel ? sel(m.store()) : m.store())
   useStore.getState = m.store
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const ui = { openSheet: render => { m.sheets.push(render); return { close: vi.fn() } }, toast: msg => m.toasts.push(msg) }
-  const useUI = sel => (sel ? sel(ui) : ui)
+  const ui = {
+    openSheet: (render) => {
+      m.sheets.push(render)
+      return { close: vi.fn() }
+    },
+    toast: (msg) => m.toasts.push(msg),
+  }
+  const useUI = (sel) => (sel ? sel(ui) : ui)
   useUI.getState = () => ui
   return { useUI }
 })
-vi.mock('../lib/nav.ts', () => ({ nav: to => m.navs.push(to) }))
+vi.mock('../lib/nav.ts', () => ({ nav: (to) => m.navs.push(to) }))
 
 import { shareRoutineSheet, openRoutinePayload, incomingLink, _resetRoutineLinksForTests } from './RoutineShare.tsx'
 import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle } from '../lib/routine-link.ts'
@@ -37,23 +48,42 @@ import { EXIDX } from '../lib/exercises.ts'
 
 const BENCH = '0025'
 let host, root
-const flush = () => act(async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 0)) })
-const render = async el => { await act(async () => { root.render(el) }); await flush() }
-const openSheet = async () => { const r = m.sheets.at(-1); await render(<>{r(vi.fn())}</>) }
-const click = async el => { await act(async () => { el.click() }); await flush() }
-const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.includes(text))
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0))
+  })
+const render = async (el) => {
+  await act(async () => {
+    root.render(el)
+  })
+  await flush()
+}
+const openSheet = async () => {
+  const r = m.sheets.at(-1)
+  await render(<>{r(vi.fn())}</>)
+}
+const click = async (el) => {
+  await act(async () => {
+    el.click()
+  })
+  await flush()
+}
+const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(text))
 const push = { id: 'r1', name: 'Push Day', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 80 }] }
 
 beforeEach(() => {
   m.S = { unit: 'kg', routines: [push], week: {}, customEx: [], workouts: [] }
-  m.sheets = []; m.toasts = []; m.navs = []; m.user = { name: 'Alex' }
+  m.sheets = []
+  m.toasts = []
+  m.navs = []
+  m.user = { name: 'Alex' }
   _resetRoutineLinksForTests()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   delete navigator.share
 })
@@ -93,10 +123,17 @@ describe('Share with a friend', () => {
   })
 
   it('a routine too big for a link goes as a plan file', async () => {
-    const big = { id: 'b', name: 'Everything', ex: Object.keys(EXIDX).slice(0, 120).map(id => ({ id, sets: 3, reps: 8, note: 'a note to make it long ' + id })) }
+    const big = {
+      id: 'b',
+      name: 'Everything',
+      ex: Object.keys(EXIDX)
+        .slice(0, 120)
+        .map((id) => ({ id, sets: 3, reps: 8, note: 'a note to make it long ' + id })),
+    }
     const share = vi.fn()
     navigator.share = share
-    URL.createObjectURL = vi.fn(() => 'blob:x'); URL.revokeObjectURL = vi.fn()
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
     const clicks = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     shareRoutineSheet(big)
     await openSheet()
@@ -125,15 +162,22 @@ describe('an incoming routine link', () => {
 
   it('shows a friend’s own exercise as they typed it, and catalogue names in their casing', async () => {
     m.S.customEx = [{ id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true }]
-    const pull = { id: 'r2', name: 'Pull', ex: [{ id: 'c-turm', sets: 3, reps: 10, weight: 40 }, { id: BENCH, sets: 3, reps: 8, weight: 80 }] }
+    const pull = {
+      id: 'r2',
+      name: 'Pull',
+      ex: [
+        { id: 'c-turm', sets: 3, reps: 10, weight: 40 },
+        { id: BENCH, sets: 3, reps: 8, weight: 80 },
+      ],
+    }
     const payload = await encodePayload(routineLinkBundle(m.S, pull, { weights: true }))
     m.S.customEx = []
     expect(await openRoutinePayload(payload)).toBe(true)
     await openSheet()
     const names = [...host.querySelectorAll('.item .tt')]
-    expect(names.map(n => n.textContent)).toEqual(['am Turm', 'Barbell Bench Press'])
+    expect(names.map((n) => n.textContent)).toEqual(['am Turm', 'Barbell Bench Press'])
     // no CSS on top that would title-case it again
-    expect(names.every(n => !n.classList.contains('capitalize'))).toBe(true)
+    expect(names.every((n) => !n.classList.contains('capitalize'))).toBe(true)
   })
   it('says why a broken or newer link does not open', async () => {
     expect(await openRoutinePayload('1.j.bm9wZQ')).toBe(false)
@@ -147,10 +191,16 @@ describe('an incoming routine link', () => {
 describe('links that open the app', () => {
   it('tells a friend’s routine from a whole library routine', () => {
     expect(incomingLink('https://opengym.ch/r#1.j.e30')).toEqual({ payload: '1.j.e30' })
-    expect(incomingLink('https://opengym.ch/routines/bar-and-floor/')).toMatchObject({ link: { kind: 'routine', slug: 'bar-and-floor' } })
-    expect(incomingLink('https://opengym.ch/routines/submit/')).toMatchObject({ link: { kind: 'page', browserUrl: 'https://opengym.ch/routines/submit/index.html' } })
+    expect(incomingLink('https://opengym.ch/routines/bar-and-floor/')).toMatchObject({
+      link: { kind: 'routine', slug: 'bar-and-floor' },
+    })
+    expect(incomingLink('https://opengym.ch/routines/submit/')).toMatchObject({
+      link: { kind: 'page', browserUrl: 'https://opengym.ch/routines/submit/index.html' },
+    })
     expect(incomingLink('https://lib.example/routines/a/')).toBe(null)
-    expect(incomingLink('https://lib.example/routines/a/', 'https://lib.example/routines/index.json')).toMatchObject({ link: { slug: 'a' } })
+    expect(incomingLink('https://lib.example/routines/a/', 'https://lib.example/routines/index.json')).toMatchObject({
+      link: { slug: 'a' },
+    })
     expect(incomingLink('https://opengym.ch/nfc?do=start')).toBe(null)
   })
 })

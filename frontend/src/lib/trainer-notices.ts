@@ -1,8 +1,7 @@
 // What a member is told when something happens between them and a trainer or a gym: the push
-// notification and the in-app notice say the same words. English here, translated in the locale
-// packs like every t() string; api/scripts/build-trainer-copy.mjs copies them into the server
-// (api/trainers/push-copy.js), which cannot import the frontend. {0} is the trainer or gym, {1} a
-// second name (the gym a trainer left). A comment's text is the trainer's own words, never translated.
+// notification and the in-app notice say the same words. The server keeps its own copy
+// (api/trainers/push-copy.ts), since it cannot import the frontend. {0} is the trainer or gym, {1} a
+// second name (the gym a trainer left). A comment's text is the trainer's own words.
 export const TRAINER_PUSH = {
   connected: {
     title: '{0} is now your trainer',

@@ -21,7 +21,7 @@ export const PHASE_LABEL = { down: 'Lower', bottom: 'Pause', up: 'Lift', top: 'S
 export const PHASE_FREQ = { down: 523, bottom: 659, up: 880, top: 659 }
 // The seconds an X stands for in the guide and in time under tension: one quick second.
 export const X_SEC = 1
-export const MAX_REPS = 50
+const MAX_REPS = 50
 
 const DIGIT = /^(?:[0-9]|x)$/i
 
@@ -33,10 +33,10 @@ export function normalizeTempo(raw) {
   let parts
   if (/^[0-9xX]{4}$/.test(s)) parts = s.split('')
   else parts = s.split(/\s*[-/.:,\s]\s*/)
-  if (parts.length !== 4 || !parts.every(p => DIGIT.test(p))) return null
-  parts = parts.map(p => p.toUpperCase())
+  if (parts.length !== 4 || !parts.every((p) => DIGIT.test(p))) return null
+  parts = parts.map((p) => p.toUpperCase())
   // A tempo that takes no time at all says nothing.
-  if (parts.every(p => p === '0')) return null
+  if (parts.every((p) => p === '0')) return null
   return parts.join('-')
 }
 
@@ -47,7 +47,10 @@ export function parseTempo(raw) {
   const parts = n.split('-')
   const out = { x: [] }
   PHASES.forEach((ph, i) => {
-    if (parts[i] === 'X') { out[ph] = X_SEC; out.x.push(ph) } else out[ph] = +parts[i]
+    if (parts[i] === 'X') {
+      out[ph] = X_SEC
+      out.x.push(ph)
+    } else out[ph] = +parts[i]
   })
   return out
 }

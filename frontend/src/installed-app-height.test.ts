@@ -1,8 +1,7 @@
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = () => readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = () => appCss.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('the installed app fills the screen', () => {
   // iOS 26 (WebKit bug 301108): a Home Screen app with viewport-fit=cover is laid out one status

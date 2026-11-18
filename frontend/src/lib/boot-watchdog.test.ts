@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hideBoot } from './boot.ts'
 
 const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8')
-const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1])
+const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1])
 const bootMarkup = html.match(/<div id="boot"[\s\S]*?<\/svg>\s*<\/div>/)[0]
 
 let added = []
@@ -19,8 +19,12 @@ beforeEach(() => {
   vi.useFakeTimers()
   added = []
   // Each test runs the script afresh; its listeners are taken off again afterwards.
-  vi.spyOn(window, 'addEventListener').mockImplementation((type, fn, opts) => { added.push([type, fn, opts]); realAdd(type, fn, opts) })
+  vi.spyOn(window, 'addEventListener').mockImplementation((type, fn, opts) => {
+    added.push([type, fn, opts])
+    realAdd(type, fn, opts)
+  })
   document.body.innerHTML = bootMarkup + '<div id="root"></div>'
+  // oxlint-disable-next-line typescript/no-implied-eval -- Execute the inline boot script inside its browser fixture.
   for (const body of inline) new Function(body)()
 })
 afterEach(() => {
@@ -30,10 +34,12 @@ afterEach(() => {
 })
 
 const boot = () => document.getElementById('boot')
-const syntaxError = () => new ErrorEvent('error', {
-  message: 'SyntaxError: Invalid regular expression: invalid group specifier name',
-  filename: 'https://gym.test/demo/assets/media-refs-CaxawJNr.js', lineno: 1,
-})
+const syntaxError = () =>
+  new ErrorEvent('error', {
+    message: 'SyntaxError: Invalid regular expression: invalid group specifier name',
+    filename: 'https://gym.test/demo/assets/media-refs-CaxawJNr.js',
+    lineno: 1,
+  })
 
 describe('boot watchdog', () => {
   it('replaces the logo with the reason and a Reload button when a chunk does not parse', () => {
@@ -44,7 +50,9 @@ describe('boot watchdog', () => {
     expect(b.getAttribute('role')).toBe('alert')
     expect(b.hasAttribute('aria-hidden')).toBe(false)
     expect(b.textContent).toContain('openGym could not start on this browser.')
-    expect(b.querySelector('code').textContent).toContain('Invalid regular expression: invalid group specifier name at media-refs-CaxawJNr.js:1')
+    expect(b.querySelector('code').textContent).toContain(
+      'Invalid regular expression: invalid group specifier name at media-refs-CaxawJNr.js:1',
+    )
     const reload = b.querySelector('button')
     expect(reload.textContent).toBe('Reload')
     expect(b.textContent).not.toContain('—')
@@ -52,23 +60,33 @@ describe('boot watchdog', () => {
 
   it('says which script could not be loaded', () => {
     const s = document.createElement('script')
-    s.type = 'text/plain'   // happy-dom would try to fetch it otherwise; the event is the same
+    s.type = 'text/plain' // happy-dom would try to fetch it otherwise; the event is the same
     s.src = 'https://gym.test/assets/index-B93PyrcZ.js'
     document.body.appendChild(s)
     s.dispatchEvent(new Event('error'))
     expect(boot().className).toBe('fail')
-    expect(boot().querySelector('code').textContent).toContain('Could not load https://gym.test/assets/index-B93PyrcZ.js')
+    expect(boot().querySelector('code').textContent).toContain(
+      'Could not load https://gym.test/assets/index-B93PyrcZ.js',
+    )
   })
 
   it('ignores an image that failed to load, and an ordinary error until the 10 s are up', () => {
     const img = document.createElement('img')
     document.body.appendChild(img)
     img.dispatchEvent(new Event('error'))
-    window.dispatchEvent(new ErrorEvent('error', { message: "TypeError: undefined is not an object (evaluating 'a.b')", filename: 'https://gym.test/assets/x.js', lineno: 3 }))
+    window.dispatchEvent(
+      new ErrorEvent('error', {
+        message: "TypeError: undefined is not an object (evaluating 'a.b')",
+        filename: 'https://gym.test/assets/x.js',
+        lineno: 3,
+      }),
+    )
     expect(boot().className).toBe('')
     vi.advanceTimersByTime(10000)
     expect(boot().textContent).toContain('openGym could not start on this browser.')
-    expect(boot().querySelector('code').textContent).toContain("undefined is not an object (evaluating 'a.b') at x.js:3")
+    expect(boot().querySelector('code').textContent).toContain(
+      "undefined is not an object (evaluating 'a.b') at x.js:3",
+    )
   })
 
   it('says it is taking too long when nothing failed but the app never came', () => {

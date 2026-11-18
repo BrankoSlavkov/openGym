@@ -1,7 +1,18 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest'
-import { takeOidcReturn, oidcArrival, clearOidcArrival, oidcErrorText, oidcOkText, startWebSignIn, startUrl, oidcOn, oidcOnly, oidcLabel } from './oidc.ts'
+import {
+  takeOidcReturn,
+  oidcArrival,
+  clearOidcArrival,
+  oidcErrorText,
+  oidcOkText,
+  startWebSignIn,
+  startUrl,
+  oidcOn,
+  oidcOnly,
+  oidcLabel,
+} from './oidc.ts'
 
 /* The browser half of provider sign-in (#130): where it leaves for, what it reads on the way back,
    and that every refusal the server can send has its own sentence. */
@@ -15,7 +26,9 @@ describe('lib/oidc', () => {
     expect(oidcArrival()).toEqual({ ok: 'signed-in' })
     clearOidcArrival()
     expect(oidcArrival()).toBe(null)
-    expect(takeOidcReturn(loc('?keep=1&oidc-error=group', '#/settings/account', '/gym/'), hist)).toEqual({ error: 'group' })
+    expect(takeOidcReturn(loc('?keep=1&oidc-error=group', '#/settings/account', '/gym/'), hist)).toEqual({
+      error: 'group',
+    })
     expect(hist.replaceState).toHaveBeenLastCalledWith({ idx: 0 }, '', '/gym/?keep=1#/settings/account')
     expect(takeOidcReturn(loc(''), hist)).toBe(null)
     expect(takeOidcReturn(loc('?other=1'), hist)).toBe(null)
@@ -33,8 +46,22 @@ describe('lib/oidc', () => {
   })
 
   it('every refusal code has its own sentence, naming the provider where it helps', () => {
-    const codes = ['group', 'link-needed', 'invite', 'disabled', 'cancelled', 'taken', 'already-linked', 'wrong-account', 'state', 'throttled', 'oidc-only', 'token', 'provider']
-    const texts = codes.map(c => oidcErrorText(c, 'Authentik'))
+    const codes = [
+      'group',
+      'link-needed',
+      'invite',
+      'disabled',
+      'cancelled',
+      'taken',
+      'already-linked',
+      'wrong-account',
+      'state',
+      'throttled',
+      'oidc-only',
+      'token',
+      'provider',
+    ]
+    const texts = codes.map((c) => oidcErrorText(c, 'Authentik'))
     expect(new Set(texts).size).toBe(codes.length)
     expect(oidcErrorText('group', 'Authentik')).toContain('Authentik')
     expect(oidcErrorText('something-new', 'X')).toBe(oidcErrorText('provider', 'X'))

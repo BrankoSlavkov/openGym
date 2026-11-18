@@ -8,15 +8,13 @@ type NewExDefaults = { sets: number; reps: number; sec: number }
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
 import { Stepper, Button } from './ui.tsx'
-import { isoRun } from '../lib/bidi.ts'
 
 /** "3 × 10 · 3 × 0:45", as the settings row shows it. */
 export const newExLine = (S: AppState) => {
   const d = newExDefaultsOf(S)
-  return `${isoRun(`${d.sets} × ${d.reps}`)} · ${isoRun(`${d.sets} × ${fmtSec(d.sec)}`)}`
+  return `${`${d.sets} × ${d.reps}`} · ${`${d.sets} × ${fmtSec(d.sec)}`}`
 }
 
 export default function NewExDefaultsSheet({ close }: { close: () => void }) {
@@ -33,14 +31,14 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
   }
   return (
     <>
-      <h3>{t('New exercises start with')}</h3>
+      <h3>New exercises start with</h3>
       <p className="intg-lead">
-        {t('What an exercise gets when you add it to a routine or a workout. You can still change each one after.')}
+        What an exercise gets when you add it to a routine or a workout. You can still change each one after.
       </p>
       <div className={'nexd ' + stylex.props(styles.nexd).className}>
         <Stepper
-          label={t('Sets')}
-          ariaLabel={t('Sets')}
+          label="Sets"
+          ariaLabel="Sets"
           value={d.sets}
           min={1}
           max={10}
@@ -48,8 +46,8 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
           onChange={(v) => setD((x) => ({ ...x, sets: v }))}
         />
         <Stepper
-          label={t('Reps')}
-          ariaLabel={t('Reps')}
+          label="Reps"
+          ariaLabel="Reps"
           value={d.reps}
           min={1}
           max={50}
@@ -57,8 +55,8 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
           onChange={(v) => setD((x) => ({ ...x, reps: v }))}
         />
         <Stepper
-          label={t('Seconds for a hold')}
-          ariaLabel={t('Seconds for a hold')}
+          label="Seconds for a hold"
+          ariaLabel="Seconds for a hold"
           value={d.sec}
           step={5}
           min={5}
@@ -67,13 +65,13 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
           onChange={(v) => setD((x) => ({ ...x, sec: v }))}
         />
       </div>
-      <p className="muted small nexd-note">{t('Cardio keeps starting as one block of time.')}</p>
+      <p className="muted small nexd-note">Cardio keeps starting as one block of time.</p>
       <Button variant="primary" onClick={save}>
-        {t('Save')}
+        Save
       </Button>
       {!plain && (
         <Button variant="plain" onClick={() => setD({ ...NEW_EX_DEFAULTS })}>
-          {t('Back to 3 × 10')}
+          Back to 3 × 10
         </Button>
       )}
     </>

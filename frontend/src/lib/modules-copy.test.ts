@@ -4,7 +4,9 @@ import { moduleCopy, groupCopy, presetCopy } from './modules-copy.ts'
 
 describe('modules-copy', () => {
   it('says in t() exactly the English modules.js keeps (the search matches on it)', () => {
-    const m = moduleCopy(), g = groupCopy(), p = presetCopy()
+    const m = moduleCopy(),
+      g = groupCopy(),
+      p = presetCopy()
     for (const x of MODULES) expect(m[x.id]).toEqual([x.title, x.desc])
     for (const x of GROUPS) expect(g[x.id]).toBe(x.title)
     for (const x of PRESETS) expect(p[x.id]).toEqual([x.title, x.desc])

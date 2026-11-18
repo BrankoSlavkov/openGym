@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { favIds, isFav, toggleFav, sortFavouritesFirst, sortYoursFirst, usageOf } from './favourites.ts'
 
-const ex = id => ({ id, n: id })
+const ex = (id) => ({ id, n: id })
 
 describe('favourites', () => {
   it('reads a profile without the field as no favourites', () => {
@@ -24,7 +24,7 @@ describe('favourites', () => {
   it('moves favourites to the front and keeps both halves in their original order', () => {
     const list = ['a', 'b', 'c', 'd', 'e'].map(ex)
     const S = { favEx: ['d', 'b', 'zzz-not-listed'] }
-    expect(sortFavouritesFirst(list, S).map(e => e.id)).toEqual(['b', 'd', 'a', 'c', 'e'])
+    expect(sortFavouritesFirst(list, S).map((e) => e.id)).toEqual(['b', 'd', 'a', 'c', 'e'])
   })
 
   it('returns the very same list when there are no favourites', () => {
@@ -36,12 +36,14 @@ describe('favourites', () => {
 describe('sortYoursFirst', () => {
   const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
   it('puts favourites, then exercises you use, then the rest, each in search order', () => {
-    expect(sortYoursFirst(list, { favEx: ['d'] }, { c: 3, b: 1 }).map(e => e.id)).toEqual(['d', 'b', 'c', 'a'])
+    expect(sortYoursFirst(list, { favEx: ['d'] }, { c: 3, b: 1 }).map((e) => e.id)).toEqual(['d', 'b', 'c', 'a'])
   })
   it('leaves the search order alone when nothing is yours', () => {
     expect(sortYoursFirst(list, {}, {})).toBe(list)
   })
   it('counts routines and logged workouts as use', () => {
-    expect(usageOf({ routines: [{ ex: [{ id: 'a' }] }], workouts: [{ entries: [{ id: 'a' }, { id: 'b' }] }] })).toEqual({ a: 2, b: 1 })
+    expect(usageOf({ routines: [{ ex: [{ id: 'a' }] }], workouts: [{ entries: [{ id: 'a' }, { id: 'b' }] }] })).toEqual(
+      { a: 2, b: 1 },
+    )
   })
 })

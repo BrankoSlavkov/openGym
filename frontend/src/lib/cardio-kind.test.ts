@@ -7,18 +7,37 @@ import { defaultConfig, pickedExerciseConfig } from './history.ts'
 import { toSpeed } from './speed.ts'
 import { EXDB } from './exercises-data.ts'
 
-const byName = n => EXDB.find(e => e.n === n)
+const byName = (n) => EXDB.find((e) => e.n === n)
 
 describe('the pace a new cardio exercise starts at', () => {
   it('walking walks: treadmill, incline treadmill, backwards, plain', () => {
-    for (const n of ['walking on treadmill', 'walking on incline treadmill', 'walking backward on a treadmill', 'walking', 'walk (equipment)', 'briskly walking']) {
+    for (const n of [
+      'walking on treadmill',
+      'walking on incline treadmill',
+      'walking backward on a treadmill',
+      'walking',
+      'walk (equipment)',
+      'briskly walking',
+    ]) {
       const ex = byName(n)
       expect(ex, n).toBeTruthy()
       expect(defaultConfig(ex.id), n).toEqual({ sets: 1, min: 20, speed: 5 })
     }
   })
   it('running stays at 8 km/h, and so do the machines whose speed means something else', () => {
-    for (const n of ['run on treadmill', 'run', 'rowing (with rowing machine)', 'walking on stepmill', 'elliptical machine walk', 'walk elliptical cross trainer', 'lever stepper', 'mountain climber', 'marching on spot', 'walk (high knees)', 'aquabike']) {
+    for (const n of [
+      'run on treadmill',
+      'run',
+      'rowing (with rowing machine)',
+      'walking on stepmill',
+      'elliptical machine walk',
+      'walk elliptical cross trainer',
+      'lever stepper',
+      'mountain climber',
+      'marching on spot',
+      'walk (high knees)',
+      'aquabike',
+    ]) {
       const ex = byName(n)
       expect(ex, n).toBeTruthy()
       expect(defaultConfig(ex.id).speed, n).toBe(8)
@@ -34,7 +53,12 @@ describe('the pace a new cardio exercise starts at', () => {
     const lb = { unit: 'lb' }
     expect(toSpeed(defaultConfig(walk, undefined, lb).speed, 'mph')).toBe(3)
     expect(toSpeed(pickedExerciseConfig(walk, undefined, lb).speed, 'mph')).toBe(3)
-    expect(toSpeed(pickedExerciseConfig(byName('riding outdoor bicycle').id, undefined, { unit: 'kg', speedUnit: 'mph' }).speed, 'mph')).toBe(12)
+    expect(
+      toSpeed(
+        pickedExerciseConfig(byName('riding outdoor bicycle').id, undefined, { unit: 'kg', speedUnit: 'mph' }).speed,
+        'mph',
+      ),
+    ).toBe(12)
     // km/h is the profile's pick even in pounds
     expect(pickedExerciseConfig(walk, undefined, { unit: 'lb', speedUnit: 'kmh' }).speed).toBe(5)
     // the run is untouched in either unit
@@ -56,7 +80,7 @@ describe('the pace a new cardio exercise starts at', () => {
     expect(kindOfName('high knee run')).toBe(null)
   })
   it('strength and holds are what they were', () => {
-    const lift = EXDB.find(e => e.bp !== 'cardio' && e.eq === 'barbell').id
+    const lift = EXDB.find((e) => e.bp !== 'cardio' && e.eq === 'barbell').id
     expect(defaultConfig(lift)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
     expect(defaultConfig(lift, 'cardio').speed).toBe(8)
   })

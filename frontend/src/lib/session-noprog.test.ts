@@ -5,16 +5,21 @@ import { buildCompletedWorkout } from './finish-workout.ts'
 import { entryExcluded, lastEntryFor } from './history.ts'
 
 // "Don't count for progression" for the whole workout (Discord, asierlama: an injury day).
-const entry = (id, extra = {}) => ({ id, target: { sets: 1, reps: 5, weight: 60 }, sets: [{ w: 60, r: 5, done: true }], ...extra })
-const session = entries => ({ id: 'a', d: '2026-09-24', start: 0, routineIds: ['main'], name: 'Main', entries })
-const deloadOwns = e => e.rid === 'deload'
+const entry = (id, extra = {}) => ({
+  id,
+  target: { sets: 1, reps: 5, weight: 60 },
+  sets: [{ w: 60, r: 5, done: true }],
+  ...extra,
+})
+const session = (entries) => ({ id: 'a', d: '2026-09-24', start: 0, routineIds: ['main'], name: 'Main', entries })
+const deloadOwns = (e) => e.rid === 'deload'
 
 describe('setSessionNoProg', () => {
   it('on: every entry is kept out and the session says it is out as a whole', () => {
     const active = session([entry('0025'), entry('0027', { noProg: true })])
     setSessionNoProg(active, true)
     expect(sessionNoProg(active)).toBe(true)
-    expect(active.entries.map(e => e.noProg)).toEqual([true, true])
+    expect(active.entries.map((e) => e.noProg)).toEqual([true, true])
   })
 
   it('off: every entry counts again, apart from the ones a deload routine keeps out', () => {
@@ -23,7 +28,7 @@ describe('setSessionNoProg', () => {
     setSessionNoProg(active, false, deloadOwns)
     expect(sessionNoProg(active)).toBe(false)
     expect('noProg' in active).toBe(false)
-    expect(active.entries.map(e => e.noProg)).toEqual([undefined, true])
+    expect(active.entries.map((e) => e.noProg)).toEqual([undefined, true])
   })
 
   it('does nothing without a session', () => {
@@ -45,7 +50,7 @@ describe('setEntryNoProg', () => {
     setSessionNoProg(active, true)
     setEntryNoProg(active, 1, false)
     expect(sessionNoProg(active)).toBe(false)
-    expect(active.entries.map(e => e.noProg)).toEqual([true, undefined])
+    expect(active.entries.map((e) => e.noProg)).toEqual([true, undefined])
   })
 
   it('ignores an index with no entry', () => {
@@ -81,10 +86,15 @@ describe('a session kept out as a whole, saved', () => {
     active.entries.push(joinSessionNoProg(active, entry('0043', { rid: 'main' })))
     const saved = buildCompletedWorkout(active, { end: 1 })
     expect(saved.excludeFromProgression).toBe(true)
-    expect(saved.entries.every(e => e.noProg === true && entryExcluded(saved, e))).toBe(true)
+    expect(saved.entries.every((e) => e.noProg === true && entryExcluded(saved, e))).toBe(true)
     expect(saved).not.toHaveProperty('noProg')
 
-    const earlier = { id: 'w0', d: '2026-09-20', routineIds: ['main'], entries: [entry('0025', { rid: 'main', sets: [{ w: 100, r: 5, done: true }] })] }
+    const earlier = {
+      id: 'w0',
+      d: '2026-09-20',
+      routineIds: ['main'],
+      entries: [entry('0025', { rid: 'main', sets: [{ w: 100, r: 5, done: true }] })],
+    }
     const S = { workouts: [earlier, saved], routines: [], exWeights: {} }
     expect(lastEntryFor(S, '0025', 'main').d).toBe('2026-09-20')
   })
@@ -95,6 +105,6 @@ describe('a session kept out as a whole, saved', () => {
     setSessionNoProg(active, false)
     const saved = buildCompletedWorkout(active, { end: 1 })
     expect(saved).not.toHaveProperty('excludeFromProgression')
-    expect(saved.entries.some(e => 'noProg' in e)).toBe(false)
+    expect(saved.entries.some((e) => 'noProg' in e)).toBe(false)
   })
 })

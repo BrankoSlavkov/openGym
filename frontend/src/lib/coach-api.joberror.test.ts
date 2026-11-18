@@ -13,18 +13,18 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ MOBILE: false, coachLocal: null, toast: vi.fn() }))
+const mocks = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./demo.ts', () => ({ DEMO: false, DEMO_SEEDED: 'gym_demo_seeded_v1', REPO: '' }))
-vi.mock('./mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('./api.ts', () => ({ api: vi.fn() }))
 vi.mock('./coach-demo.ts', () => ({}))
-vi.mock('./coach-local.ts', () => ({ setNotifier: vi.fn() }))
-vi.mock('../store/useStore.ts', () => ({ useStore: { getState: () => ({ S: { unit: 'kg' }, coachLocal: mocks.coachLocal }) } }))
+vi.mock('../store/useStore.ts', () => ({
+  useStore: { getState: () => ({ S: { unit: 'kg' } }) },
+}))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: mocks.toast }) } }))
 
 const { jobErrorText, JOB_ERRORS, BYOK_ERRORS } = await import('./coach-api.ts')
 
-beforeEach(() => { mocks.MOBILE = false; mocks.coachLocal = null })
+beforeEach(() => {})
 
 describe('jobErrorText for a job refused at start for safety', () => {
   it('reads as the refusal at enqueue does, not as internal', () => {
@@ -56,14 +56,5 @@ describe('jobErrorText for the provider causes the server sorts out (api/coach/c
     expect(jobErrorText('quota', null, 'server words')).toBe(JOB_ERRORS.quota)
     expect(jobErrorText('brand-new', null, 'server words')).toBe('server words')
     expect(jobErrorText('brand-new')).toBe(JOB_ERRORS.internal)
-  })
-
-  it('on a phone with its own key, every provider cause reads as the provider line with its words', () => {
-    mocks.coachLocal = { mode: 'byok' }
-    mocks.MOBILE = true
-    for (const cls of ['quota', 'schema', 'outage', 'unreachable']) {
-      expect(jobErrorText(cls, '503 overloaded')).toBe(`${BYOK_ERRORS.provider}\n503 overloaded`)
-    }
-    expect(jobErrorText('timeout')).toBe(JOB_ERRORS.timeout)
   })
 })

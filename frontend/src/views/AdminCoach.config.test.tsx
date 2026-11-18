@@ -14,32 +14,49 @@ const mocks = vi.hoisted(() => ({
   calls: [],
   // The shape GET /api/admin/coach answers with (api/coach/routes.js), trimmed to one provider.
   status: {
-    disabledByEnv: false, enabled: false, provider: 'anthropic',
-    providers: [{ id: 'anthropic', label: 'Anthropic API', runtime: 'HTTPS', apiKey: true, http: true, connected: false }],
-    model: null, models: {}, baseUrl: null, knownModels: null,
-    caps: { perProfileDaily: 5, instanceDaily: 0 }, community: false,
-    runtime: { ok: false, version: null, error: null, needsKey: true }, authMode: 'shared', boundUid: null,
-    auth: { state: 'none' }, unprivileged: { ok: true, dropped: false, why: 'this provider runs no child process' },
-    jobsToday: 0, lastSuccess: null, lastError: null, recent: [],
+    disabledByEnv: false,
+    enabled: false,
+    provider: 'anthropic',
+    providers: [
+      { id: 'anthropic', label: 'Anthropic API', runtime: 'HTTPS', apiKey: true, http: true, connected: false },
+    ],
+    model: null,
+    models: {},
+    baseUrl: null,
+    knownModels: null,
+    caps: { perProfileDaily: 5, instanceDaily: 0 },
+    community: false,
+    runtime: { ok: false, version: null, error: null, needsKey: true },
+    authMode: 'shared',
+    boundUid: null,
+    auth: { state: 'none' },
+    unprivileged: { ok: true, dropped: false, why: 'this provider runs no child process' },
+    jobsToday: 0,
+    lastSuccess: null,
+    lastError: null,
+    recent: [],
   },
 }))
 vi.mock('../lib/api.ts', () => ({
   api: async (path, opts) => {
     mocks.calls.push([path, opts?.method || 'GET'])
     if (path === '/api/admin/coach') return structuredClone(mocks.status)
-    if (path === '/api/admin/coach/config') { mocks.status.enabled = JSON.parse(opts.body).enabled; return { ok: true } }
+    if (path === '/api/admin/coach/config') {
+      mocks.status.enabled = JSON.parse(opts.body).enabled
+      return { ok: true }
+    }
     return {}
   },
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ refreshConfig: mocks.refreshConfig })
-  const useStore = selector => selector ? selector(snap()) : snap()
+  const useStore = (selector) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: vi.fn(), openSheet: vi.fn() })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
@@ -47,10 +64,20 @@ vi.mock('../store/useUI.ts', () => {
 const { default: AdminCoach } = await import('./AdminCoach.tsx')
 
 const mounted = []
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
-const flush = () => act(async () => { for (let i = 0; i < 5; i++) await Promise.resolve() })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+  })
 
-describe('AdminCoach keeps the app\'s own config current', () => {
+describe("AdminCoach keeps the app's own config current", () => {
   it('re-reads /api/config after loading and after switching the Coach on', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -60,9 +87,11 @@ describe('AdminCoach keeps the app\'s own config current', () => {
     await flush()
     expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
 
-    const setUp = [...host.querySelectorAll('button')].find(b => b.textContent.includes('Set up the Coach'))
+    const setUp = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Set up the Coach'))
     expect(setUp).toBeTruthy()
-    await act(async () => { setUp.click() })
+    await act(async () => {
+      setUp.click()
+    })
     await flush()
     expect(mocks.calls).toContainEqual(['/api/admin/coach/config', 'POST'])
     expect(mocks.refreshConfig).toHaveBeenCalledTimes(2)
@@ -76,7 +105,9 @@ describe('AdminCoach extra headers', async () => {
   it('round-trips a map through the textarea format', () => {
     expect(headersToText({ 'x-opencode-session': 'sess-1' })).toBe('x-opencode-session: sess-1')
     expect(headersToText(null)).toBe('')
-    expect(parseHeadersText('x-opencode-session: sess-1\nX-Title: demo')).toEqual({ headers: { 'x-opencode-session': 'sess-1', 'X-Title': 'demo' } })
+    expect(parseHeadersText('x-opencode-session: sess-1\nX-Title: demo')).toEqual({
+      headers: { 'x-opencode-session': 'sess-1', 'X-Title': 'demo' },
+    })
   })
 
   it('treats empty as clear and junk as an error, not a request', () => {

@@ -20,7 +20,7 @@
 // file (lib/plan-share.js), nor handed to API tokens (api/tokens.js).
 import { normalizeMediaRef } from './media-refs.ts'
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** Your media on one exercise: { m, show } or null (none, cleared or malformed). */
 export function exMediaOf(S, id) {
@@ -32,7 +32,8 @@ export function exMediaOf(S, id) {
 }
 
 /** Whether the server keeps this: none at all (local or a guest phone), or one that says so. */
-export const serverTakesExMedia = (user, config) => !user || (!!config && !!config.media && config.media.builtin === true)
+export const serverTakesExMedia = (user, config) =>
+  !user || (!!config && !!config.media && config.media.builtin === true)
 
 /** Sets your media on exercise `id` (shown by default). False for a ref that is not a picture or clip. */
 export function setExMedia(state, id, ref, now = Date.now()) {
@@ -55,6 +56,9 @@ export function clearExMedia(state, id, now = Date.now()) {
 export function setExMediaShow(state, id, show, now = Date.now()) {
   const cur = exMediaOf(state, id)
   if (!cur) return false
-  state.exMedia = { ...state.exMedia, [id]: { ...state.exMedia[id], m: cur.m, show: show === 'stock' ? 'stock' : 'own', _ts: now } }
+  state.exMedia = {
+    ...state.exMedia,
+    [id]: { ...state.exMedia[id], m: cur.m, show: show === 'stock' ? 'stock' : 'own', _ts: now },
+  }
   return true
 }

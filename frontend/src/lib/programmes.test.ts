@@ -3,10 +3,30 @@
 // session opens with (session-start.ts).
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
 import {
-  normalizeProgramme, programmesOf, newProgramme, saveProgramme, deleteProgramme, resizeWeeks, stepWeek,
-  programmeStatus, startProgramme, pauseProgramme, resumeProgramme, endProgramme, repeatProgramme,
-  programmeSlot, pctWeight, importedProgramme, bundleProgramme, programmeRoutineIds, MAX_WEEKS, rpeAs, cleanWeek,
-  IMPORT_MAX_SEQUENCE, IMPORT_MAX_TARGETS, IMPORT_MAX_PROGRAMMES,
+  normalizeProgramme,
+  programmesOf,
+  newProgramme,
+  saveProgramme,
+  deleteProgramme,
+  resizeWeeks,
+  stepWeek,
+  programmeStatus,
+  startProgramme,
+  pauseProgramme,
+  resumeProgramme,
+  endProgramme,
+  repeatProgramme,
+  programmeSlot,
+  pctWeight,
+  importedProgramme,
+  bundleProgramme,
+  programmeRoutineIds,
+  MAX_WEEKS,
+  rpeAs,
+  cleanWeek,
+  IMPORT_MAX_SEQUENCE,
+  IMPORT_MAX_TARGETS,
+  IMPORT_MAX_PROGRAMMES,
 } from './programmes.ts'
 import { buildSessionEntries } from './session-start.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
@@ -20,28 +40,63 @@ import { todayISO } from './format.ts'
 // in the device's own zone, and the run must not depend on the day or hour the suite happens to run.
 // Only Date is faked, so nothing waits on timers.
 const at = (...ymdhm) => vi.setSystemTime(new Date(...ymdhm))
-beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }) })
-afterEach(() => { at(2026, 9, 21, 12, 0) })
-afterAll(() => { vi.useRealTimers() })
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+})
+afterEach(() => {
+  at(2026, 9, 21, 12, 0)
+})
+afterAll(() => {
+  vi.useRealTimers()
+})
 at(2026, 9, 21, 12, 0)
 
-const BENCH = '0025', SQUAT = '0043'
-const clone = v => JSON.parse(JSON.stringify(v))
-const work = e => e.sets.filter(s => !isWarmupRow(s))
+const BENCH = '0025',
+  SQUAT = '0043'
+const clone = (v) => JSON.parse(JSON.stringify(v))
+const work = (e) => e.sets.filter((s) => !isWarmupRow(s))
 const routines = () => [
-  { id: 'A', name: 'Day A', ex: [{ id: BENCH, sets: 3, reps: 5, weight: 60 }, { id: SQUAT, sets: 3, reps: 5, weight: 80 }] },
+  {
+    id: 'A',
+    name: 'Day A',
+    ex: [
+      { id: BENCH, sets: 3, reps: 5, weight: 60 },
+      { id: SQUAT, sets: 3, reps: 5, weight: 80 },
+    ],
+  },
   { id: 'B', name: 'Day B', ex: [{ id: SQUAT, sets: 3, reps: 8, weight: 70 }] },
   { id: 'C', name: 'Other', ex: [{ id: BENCH, sets: 3, reps: 10, weight: 40 }] },
 ]
-const state = (extra = {}) => ({ unit: 'kg', weekStart: 1, exWeights: {}, routines: routines(), workouts: [], week: { 1: ['C'] }, dayPlan: {}, programmes: {}, programme: null, ...extra })
+const state = (extra = {}) => ({
+  unit: 'kg',
+  weekStart: 1,
+  exWeights: {},
+  routines: routines(),
+  workouts: [],
+  week: { 1: ['C'] },
+  dayPlan: {},
+  programmes: {},
+  programme: null,
+  ...extra,
+})
 // A logged session of `exId` at w × r, for an estimated 1RM to come from.
-const logged = (d, exId, w, r, rid = 'C') => buildCompletedWorkout({
-  id: 'w' + d + exId, d, start: Date.parse(d + 'T10:00:00'), routineIds: [rid], name: 'x',
-  entries: [{ id: exId, rid, target: { id: exId, sets: 1, reps: r, weight: w }, sets: [{ w, r, done: true }] }],
-}, { end: Date.parse(d + 'T11:00:00') })
+const logged = (d, exId, w, r, rid = 'C') =>
+  buildCompletedWorkout(
+    {
+      id: 'w' + d + exId,
+      d,
+      start: Date.parse(d + 'T10:00:00'),
+      routineIds: [rid],
+      name: 'x',
+      entries: [{ id: exId, rid, target: { id: exId, sets: 1, reps: r, weight: w }, sets: [{ w, r, done: true }] }],
+    },
+    { end: Date.parse(d + 'T11:00:00') },
+  )
 
 const block = (extra = {}) => ({
-  id: 'P', name: 'Strength block', at: 1,
+  id: 'P',
+  name: 'Strength block',
+  at: 1,
   days: { 1: ['A'], 4: ['B'] },
   weeks: [
     { rpe: 7, t: { [BENCH]: { pct: 75 } } },
@@ -53,7 +108,11 @@ const block = (extra = {}) => ({
 
 describe('the programme model', () => {
   it('keeps 1 to 16 weeks and only targets that mean something', () => {
-    const p = normalizeProgramme({ id: 'x', name: '  Block ', weeks: [{ rpe: 3, t: { a: { pct: 500 }, b: { pct: 72.3, rpe: 8.2 } } }, ...Array(20).fill({})] })
+    const p = normalizeProgramme({
+      id: 'x',
+      name: '  Block ',
+      weeks: [{ rpe: 3, t: { a: { pct: 500 }, b: { pct: 72.3, rpe: 8.2 } } }, ...Array(20).fill({})],
+    })
     expect(p.name).toBe('Block')
     expect(p.weeks).toHaveLength(MAX_WEEKS)
     expect(p.weeks[0]).toEqual({ t: { b: { pct: 72.5, rpe: 8 } } })
@@ -67,9 +126,13 @@ describe('the programme model', () => {
   })
 
   it('a loop wins over weekdays, and an all-rest loop is none', () => {
-    expect(normalizeProgramme({ id: 'x', sequence: ['A', 'rest', 'B'], days: { 1: ['A'] } })).toMatchObject({ sequence: ['A', 'rest', 'B'] })
+    expect(normalizeProgramme({ id: 'x', sequence: ['A', 'rest', 'B'], days: { 1: ['A'] } })).toMatchObject({
+      sequence: ['A', 'rest', 'B'],
+    })
     expect(normalizeProgramme({ id: 'x', sequence: ['A'], days: { 1: ['A'] } }).days).toBeUndefined()
-    expect(normalizeProgramme({ id: 'x', sequence: ['rest'], days: { 1: ['A'] } })).toMatchObject({ days: { 1: ['A'] } })
+    expect(normalizeProgramme({ id: 'x', sequence: ['rest'], days: { 1: ['A'] } })).toMatchObject({
+      days: { 1: ['A'] },
+    })
   })
 
   it('a new programme takes the schedule you train by now', () => {
@@ -81,17 +144,27 @@ describe('the programme model', () => {
   })
 
   it('lists newest first and leaves broken entries out', () => {
-    const s = state({ programmes: { a: { id: 'a', at: 1, weeks: [{}] }, b: { id: 'b', at: 5, weeks: [{}] }, bad: 'x' } })
-    expect(programmesOf(s).map(p => p.id)).toEqual(['b', 'a'])
+    const s = state({
+      programmes: { a: { id: 'a', at: 1, weeks: [{}] }, b: { id: 'b', at: 5, weeks: [{}] }, bad: 'x' },
+    })
+    expect(programmesOf(s).map((p) => p.id)).toEqual(['b', 'a'])
   })
 
   it('resizes weeks by copying the last one, never its deload', () => {
-    expect(resizeWeeks([{ rpe: 7 }, { rpe: 8, deload: true }], 4)).toEqual([{ rpe: 7 }, { rpe: 8, deload: true }, { rpe: 8 }, { rpe: 8 }])
+    expect(resizeWeeks([{ rpe: 7 }, { rpe: 8, deload: true }], 4)).toEqual([
+      { rpe: 7 },
+      { rpe: 8, deload: true },
+      { rpe: 8 },
+      { rpe: 8 },
+    ])
     expect(resizeWeeks([{ rpe: 7 }, { rpe: 8 }], 1)).toEqual([{ rpe: 7 }])
   })
 
   it('steps a week up by 2.5 points of 1RM', () => {
-    expect(stepWeek({ rpe: 8, deload: true, t: { a: { pct: 75 }, b: { rpe: 9 } } })).toEqual({ rpe: 8, t: { a: { pct: 77.5 }, b: { rpe: 9 } } })
+    expect(stepWeek({ rpe: 8, deload: true, t: { a: { pct: 75 }, b: { rpe: 9 } } })).toEqual({
+      rpe: 8,
+      t: { a: { pct: 77.5 }, b: { rpe: 9 } },
+    })
   })
 
   it('lists the routines it schedules that still exist', () => {
@@ -136,7 +209,7 @@ describe('running a programme', () => {
   it('counts calendar weeks from the week it started in', () => {
     const s = state()
     saveProgramme(s, block())
-    startProgramme(s, 'P', '2026-10-22')   // a Thursday
+    startProgramme(s, 'P', '2026-10-22') // a Thursday
     expect(programmeStatus(s, '2026-10-25')).toMatchObject({ week: 1, weeks: 3, done: false })
     expect(programmeStatus(s, '2026-10-26')).toMatchObject({ week: 2 })
     expect(programmeStatus(s, '2026-11-02').week).toBe(3)
@@ -146,7 +219,7 @@ describe('running a programme', () => {
   it('follows a Sunday week start', () => {
     const s = state({ weekStart: 0 })
     saveProgramme(s, block())
-    startProgramme(s, 'P', '2026-10-24')   // a Saturday
+    startProgramme(s, 'P', '2026-10-24') // a Saturday
     expect(programmeStatus(s, '2026-10-25').week).toBe(2)
   })
 
@@ -211,7 +284,13 @@ describe('the target of one exercise', () => {
 
   it('per exercise, per routine slot, the week RPE, and only for the routines it schedules', () => {
     const s = running()
-    expect(programmeSlot(s, 'A', BENCH, '2026-10-20')).toMatchObject({ pct: 75, rpe: 7, week: 1, weeks: 3, deload: false })
+    expect(programmeSlot(s, 'A', BENCH, '2026-10-20')).toMatchObject({
+      pct: 75,
+      rpe: 7,
+      week: 1,
+      weeks: 3,
+      deload: false,
+    })
     expect(programmeSlot(s, 'A', SQUAT, '2026-10-20')).toMatchObject({ rpe: 7 })
     expect(programmeSlot(s, 'A', SQUAT, '2026-10-20').pct).toBeUndefined()
     expect(programmeSlot(s, 'B', SQUAT, '2026-10-27')).toMatchObject({ pct: 70, rpe: 9 })
@@ -230,7 +309,7 @@ describe('the target of one exercise', () => {
   })
 
   it('%1RM resolves from the best estimate, snapped to the step or to what you own', () => {
-    const s = state({ workouts: [logged('2026-10-01', BENCH, 100, 5)] })   // Epley: 116.7
+    const s = state({ workouts: [logged('2026-10-01', BENCH, 100, 5)] }) // Epley: 116.7
     expect(pctWeight(s, BENCH, 75)).toBe(87.5)
     expect(pctWeight(s, BENCH, 75, { step: 5 })).toBe(90)
     expect(pctWeight(s, BENCH, 75, { owned: [80, 86, 90] })).toBe(86)
@@ -254,32 +333,47 @@ const CLOCKS = [
   ['Sunday 02:30, the skipped hour', [2027, 2, 28, 2, 30]],
   ['an ordinary Wednesday noon', [2026, 9, 21, 12, 0]],
 ]
-const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const daysBefore = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() - n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 describe.each(CLOCKS)('a session in a running programme (session-start.ts), %s', (_, clock) => {
-  const routine = (s, id) => s.routines.find(r => r.id === id)
+  const routine = (s, id) => s.routines.find((r) => r.id === id)
   const withHistory = () => {
     const s = state({ workouts: [logged('2026-01-05', BENCH, 100, 5, 'A'), logged('2026-01-05', SQUAT, 120, 5, 'B')] })
     saveProgramme(s, block())
     return s
   }
-  beforeAll(() => { at(...clock) })
+  beforeAll(() => {
+    at(...Array.from(clock))
+  })
   // afterEach (file level) puts the default clock back; each test sets its own again.
-  const now = () => { at(...clock); return todayISO() }
+  const now = () => {
+    at(...Array.from(clock))
+    return todayISO()
+  }
 
-  it('opens at the %1RM weight and the routine\'s reps, not at the policy\'s', () => {
+  it("opens at the %1RM weight and the routine's reps, not at the policy's", () => {
     const s = withHistory()
     const today = now()
     const before = buildSessionEntries(s, routine(s, 'A'))[0]
-    expect(work(before).map(x => x.w)).toEqual([102.5, 102.5, 102.5])   // linear: one step up
+    expect(work(before).map((x) => x.w)).toEqual([102.5, 102.5, 102.5]) // linear: one step up
     startProgramme(s, 'P', today)
     const [bench, squat] = buildSessionEntries(s, routine(s, 'A'))
-    expect(work(bench).map(x => [x.w, x.r])).toEqual([[87.5, 5], [87.5, 5], [87.5, 5]])
+    expect(work(bench).map((x) => [x.w, x.r])).toEqual([
+      [87.5, 5],
+      [87.5, 5],
+      [87.5, 5],
+    ])
     expect(bench.target.weight).toBe(87.5)
     expect(bench.plan).toMatchObject({ kind: 'programme', prog: { week: 1, weeks: 3, pct: 75, rpe: 7 } })
     expect(progressionGuidance(bench.plan)).toMatchObject({ policyLabel: 'Programme', prog: { rpe: 7 } })
     // An RPE alone leaves the weight to the policy.
-    expect(work(squat).map(x => x.w)).toEqual(work(buildSessionEntries({ ...s, programme: null }, routine(s, 'A'))[1]).map(x => x.w))
+    expect(work(squat).map((x) => x.w)).toEqual(
+      work(buildSessionEntries({ ...s, programme: null }, routine(s, 'A'))[1]).map((x) => x.w),
+    )
     expect(squat.plan.prog).toEqual({ week: 1, weeks: 3, rpe: 7 })
     expect(bench.noProg).toBeUndefined()
   })
@@ -289,7 +383,7 @@ describe.each(CLOCKS)('a session in a running programme (session-start.ts), %s',
     s.workouts[0].entries[0].sets = [{ w: 100, r: 7, done: true }]
     startProgramme(s, 'P', now())
     const [bench] = buildSessionEntries(s, routine(s, 'A'))
-    expect(work(bench).map(x => x.r)).toEqual([5, 5, 5])
+    expect(work(bench).map((x) => x.r)).toEqual([5, 5, 5])
     expect(bench.carried).toBeUndefined()
   })
 
@@ -298,7 +392,7 @@ describe.each(CLOCKS)('a session in a running programme (session-start.ts), %s',
     startProgramme(s, 'P', daysBefore(now(), 14))
     const [bench] = buildSessionEntries(s, routine(s, 'A'))
     expect(bench.plan.prog).toMatchObject({ week: 3, deload: true })
-    expect(work(bench)[0].w).toBe(92.5)   // 102.5 × 0.9, on the 2.5 grid
+    expect(work(bench)[0].w).toBe(92.5) // 102.5 × 0.9, on the 2.5 grid
     expect(bench.noProg).toBe(true)
   })
 
@@ -316,11 +410,13 @@ describe('week boundaries across the clock changes', () => {
   const run = (startedOn, weekStart = 1) => {
     const s = state({ weekStart, programmes: { P: { id: 'P', at: 1, days: { 1: ['A'] }, weeks: Array(8).fill({}) } } })
     s.programme = { id: 'P', startedOn, cycle: 1, bump: 0 }
-    return d => programmeStatus(s, d)?.week
+    return (d) => programmeStatus(s, d)?.week
   }
   it('EU autumn change (Sunday 2026-10-25): week 2 starts on the Monday after', () => {
     const w = run('2026-10-19')
-    expect(['2026-10-19', '2026-10-24', '2026-10-25', '2026-10-26', '2026-11-01', '2026-11-02'].map(w)).toEqual([1, 1, 1, 2, 2, 3])
+    expect(['2026-10-19', '2026-10-24', '2026-10-25', '2026-10-26', '2026-11-01', '2026-11-02'].map(w)).toEqual([
+      1, 1, 1, 2, 2, 3,
+    ])
   })
   it('EU spring change (Sunday 2027-03-28)', () => {
     const w = run('2027-03-22')
@@ -331,10 +427,10 @@ describe('week boundaries across the clock changes', () => {
     expect(['2027-03-14', '2027-03-15'].map(run('2027-03-08'))).toEqual([1, 2])
   })
   it('a Sunday week start turns over on Sunday, on the change day itself', () => {
-    const w = run('2026-10-24', 0)   // a Saturday: week 1 is Sun 10-18 to Sat 10-24
+    const w = run('2026-10-24', 0) // a Saturday: week 1 is Sun 10-18 to Sat 10-24
     expect(['2026-10-24', '2026-10-25', '2026-10-31', '2026-11-01'].map(w)).toEqual([1, 2, 2, 3])
   })
-  it('a start on the week\'s last day still counts that week as week 1', () => {
+  it("a start on the week's last day still counts that week as week 1", () => {
     expect(['2026-10-25', '2026-10-26'].map(run('2026-10-25'))).toEqual([1, 2])
     expect(['2027-03-28', '2027-03-29'].map(run('2027-03-28'))).toEqual([1, 2])
   })
@@ -359,21 +455,37 @@ describe('sharing a programme', () => {
     expect(got.days).toEqual({ 1: ['a1'], 4: ['b1'] })
     expect(got.weeks[1].t).toEqual({ [BENCH]: { pct: 80 }, [`b1:${SQUAT}`]: { pct: 70, rpe: 9 } })
     expect(importedProgramme(shared, {})).toBeNull()
-    const loop = importedProgramme(bundleProgramme(block({ days: undefined, sequence: ['A', 'rest', 'Z'] })), { A: 'a1' })
+    const loop = importedProgramme(bundleProgramme(block({ days: undefined, sequence: ['A', 'rest', 'Z'] })), {
+      A: 'a1',
+    })
     expect(loop.sequence).toEqual(['a1', 'rest'])
   })
 
   it('a file brings only what a programme is, at a size a programme has', () => {
-    const file = JSON.parse(`{"name":"Block","days":{"1":["A"]},"weeks":[{"t":{"__proto__":{"pct":80},"constructor":{"pct":75},"A:toString":{"pct":70}}}],
+    const file =
+      JSON.parse(`{"name":"Block","days":{"1":["A"]},"weeks":[{"t":{"__proto__":{"pct":80},"constructor":{"pct":75},"A:toString":{"pct":70}}}],
       "src":"strength-4","run":{"startedOn":"2026-01-01"},"blob":"${'x'.repeat(1000)}"}`)
     const got = importedProgramme(file, { A: 'a1' })
-    expect(Object.keys(got).sort()).toEqual(['at', 'days', 'id', 'name', 'weeks'])
+    expect(Object.keys(got).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'at',
+      'days',
+      'id',
+      'name',
+      'weeks',
+    ])
     // Inherited names are plain exercise ids, never Object's own functions.
     expect(got.weeks[0].t).toEqual({ constructor: { pct: 75 }, 'a1:toString': { pct: 70 } })
     expect(Object.getPrototypeOf(got.weeks[0].t)).toBe(Object.prototype)
     expect(Object.getPrototypeOf(cleanWeek(file.weeks[0]).t)).toBe(Object.prototype)
     expect(importedProgramme({ ...file, days: { 1: ['constructor'] } }, { A: 'a1' })).toBeNull()
-    const long = importedProgramme({ name: 'Loop', sequence: Array(500).fill('A'), weeks: [{ t: Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['e' + i, { pct: 70 }])) }] }, { A: 'a1' })
+    const long = importedProgramme(
+      {
+        name: 'Loop',
+        sequence: Array(500).fill('A'),
+        weeks: [{ t: Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['e' + i, { pct: 70 }])) }],
+      },
+      { A: 'a1' },
+    )
     expect(long.sequence).toHaveLength(IMPORT_MAX_SEQUENCE)
     expect(Object.keys(long.weeks[0].t)).toHaveLength(IMPORT_MAX_TARGETS)
   })
@@ -391,8 +503,13 @@ describe('a programme in a plan file (plan-share.ts)', () => {
     const s = state()
     saveProgramme(s, block())
     const file = JSON.parse(JSON.stringify(buildProgrammeBundle(s, 'P')))
-    expect(file).toMatchObject({ opengym_plan: 1, programme_fmt: 1, name: 'Strength block', week: { 1: ['A'], 4: ['B'] } })
-    expect(file.routines.map(r => r.id)).toEqual(['A', 'B'])
+    expect(file).toMatchObject({
+      opengym_plan: 1,
+      programme_fmt: 1,
+      name: 'Strength block',
+      week: { 1: ['A'], 4: ['B'] },
+    })
+    expect(file.routines.map((r) => r.id)).toEqual(['A', 'B'])
     const parsed = parsePlan(JSON.stringify(file), 'lb')
     const f = friend()
     expect(mergePlan(f, parsed).programmes).toBe(1)
@@ -430,6 +547,8 @@ describe('a programme in a plan file (plan-share.ts)', () => {
     const s = state()
     saveProgramme(s, block())
     const file = buildProgrammeBundle(s, 'P')
-    expect(parsePlan({ ...file, programmes: Array(100).fill(file.programmes[0]) }).programmes).toHaveLength(IMPORT_MAX_PROGRAMMES)
+    expect(parsePlan({ ...file, programmes: Array(100).fill(file.programmes[0]) }).programmes).toHaveLength(
+      IMPORT_MAX_PROGRAMMES,
+    )
   })
 })

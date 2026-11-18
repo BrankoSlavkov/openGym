@@ -13,9 +13,9 @@
 // joins, so the session stays out as a whole. It lives on the running session only; the saved
 // workout is built from the entries (buildCompletedWorkout lists its fields) and never carries it.
 
-const list = v => (Array.isArray(v) ? v : [])
+const list = (v) => (Array.isArray(v) ? v : [])
 
-export const sessionNoProg = active => active?.noProg === true
+export const sessionNoProg = (active) => active?.noProg === true
 
 /**
  * Keeps the whole session out of progression, or puts it back. Off counts every entry again

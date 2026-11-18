@@ -4,19 +4,16 @@
 // touch starting anywhere but the edge still reaches the swipe rows, cards, chips and sliders.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  EDGE_PX, COMMIT_FRACTION, edgeSwipeEnabled, startsAtEdge, progressOf, lockOf, releaseOf,
-  backTarget, installEdgeSwipeBack, BACK_PREVIEW_EVENT,
+  EDGE_PX,
+  COMMIT_FRACTION,
+  startsAtEdge,
+  progressOf,
+  lockOf,
+  releaseOf,
+  backTarget,
+  installEdgeSwipeBack,
+  BACK_PREVIEW_EVENT,
 } from './edge-swipe-back.ts'
-
-describe('where it is on', () => {
-  it('the iPhone/iPad app and the iOS home-screen web app only', () => {
-    expect(edgeSwipeEnabled({ mobile: true, platform: 'ios' })).toBe(true)
-    expect(edgeSwipeEnabled({ mobile: true, platform: 'android' })).toBe(false)   // system back
-    expect(edgeSwipeEnabled({ mobile: false, ios: true, standalone: true })).toBe(true)
-    expect(edgeSwipeEnabled({ mobile: false, ios: true, standalone: false })).toBe(false)   // Safari's own swipe
-    expect(edgeSwipeEnabled({ mobile: false, ios: false, standalone: true })).toBe(false)   // Android PWA, desktop
-  })
-})
 
 describe('the decisions', () => {
   it('starts only within the edge, the right one in RTL', () => {
@@ -48,7 +45,15 @@ describe('the decisions', () => {
 
 let stop, back, row, rowDown
 const W = 390
-const ptr = (type, x, y = 300, id = 1) => new PointerEvent(type, { clientX: x, clientY: y, pointerId: id, pointerType: 'touch', bubbles: true, cancelable: true })
+const ptr = (type, x, y = 300, id = 1) =>
+  new PointerEvent(type, {
+    clientX: x,
+    clientY: y,
+    pointerId: id,
+    pointerType: 'touch',
+    bubbles: true,
+    cancelable: true,
+  })
 const swipe = (target, xs, { ids = 1 } = {}) => {
   target.dispatchEvent(ptr('pointerdown', xs[0], 300, ids))
   for (const x of xs.slice(1, -1)) target.dispatchEvent(ptr('pointermove', x, 302, ids))
@@ -69,11 +74,17 @@ beforeEach(() => {
   document.documentElement.dir = 'ltr'
   window.matchMedia = vi.fn(() => ({ matches: false }))
 })
-afterEach(() => { stop?.(); stop = null; vi.useRealTimers(); document.body.innerHTML = '' })
+afterEach(() => {
+  stop?.()
+  stop = null
+  vi.useRealTimers()
+  document.body.innerHTML = ''
+})
 
 describe('the gesture', () => {
   it('past a third: the page follows, then the back button is pressed', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     const app = document.getElementById('app')
     row.dispatchEvent(ptr('pointerdown', 6))
     row.dispatchEvent(ptr('pointermove', 30))
@@ -81,7 +92,7 @@ describe('the gesture', () => {
     expect(app.style.transform).toBe('translateX(154px)')
     expect(document.querySelector('.edge-back-shade')).not.toBeNull()
     row.dispatchEvent(ptr('pointerup', 160))
-    expect(back.onclick).not.toHaveBeenCalled()      // after the page has slid out
+    expect(back.onclick).not.toHaveBeenCalled() // after the page has slid out
     vi.advanceTimersByTime(400)
     expect(back.onclick).toHaveBeenCalledTimes(1)
     expect(app.style.transform).toBe('')
@@ -89,28 +100,37 @@ describe('the gesture', () => {
   })
 
   it('short of a third and slow: springs back, nothing pressed', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     vi.setSystemTime(0)
     row.dispatchEvent(ptr('pointerdown', 6))
-    vi.setSystemTime(100); row.dispatchEvent(new PointerEvent('pointermove', { clientX: 40, clientY: 300, pointerId: 1, pointerType: 'touch', bubbles: true }))
-    vi.setSystemTime(600); row.dispatchEvent(new PointerEvent('pointermove', { clientX: 60, clientY: 300, pointerId: 1, pointerType: 'touch', bubbles: true }))
+    vi.setSystemTime(100)
+    row.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 40, clientY: 300, pointerId: 1, pointerType: 'touch', bubbles: true }),
+    )
+    vi.setSystemTime(600)
+    row.dispatchEvent(
+      new PointerEvent('pointermove', { clientX: 60, clientY: 300, pointerId: 1, pointerType: 'touch', bubbles: true }),
+    )
     row.dispatchEvent(ptr('pointerup', 60))
     vi.advanceTimersByTime(400)
     expect(back.onclick).not.toHaveBeenCalled()
   })
 
   it('claims an edge touch before a set row sees it, and leaves every other touch alone', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     swipe(row, [6, 40, 200])
     expect(rowDown).not.toHaveBeenCalled()
-    swipe(row, [EDGE_PX + 30, 120, 300])                // a set-row swipe from mid-screen
+    swipe(row, [EDGE_PX + 30, 120, 300]) // a set-row swipe from mid-screen
     expect(rowDown).toHaveBeenCalledTimes(1)
     vi.advanceTimersByTime(400)
-    expect(back.onclick).toHaveBeenCalledTimes(1)       // only the edge swipe
+    expect(back.onclick).toHaveBeenCalledTimes(1) // only the edge swipe
   })
 
-  it('does nothing where the screen has no back button: the touch is the row\'s', () => {
-    page({ withBack: false }); stop = installEdgeSwipeBack(window, { enabled: true })
+  it("does nothing where the screen has no back button: the touch is the row's", () => {
+    page({ withBack: false })
+    stop = installEdgeSwipeBack(window, { enabled: true })
     swipe(row, [6, 60, 300])
     expect(rowDown).toHaveBeenCalledTimes(1)
     expect(document.getElementById('app').style.transform).toBe('')
@@ -127,7 +147,8 @@ describe('the gesture', () => {
   })
 
   it('a vertical scroll from the edge is given up, nothing pressed', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', 6, 300))
     row.dispatchEvent(ptr('pointermove', 9, 360))
     row.dispatchEvent(ptr('pointerup', 9, 420))
@@ -137,8 +158,13 @@ describe('the gesture', () => {
   })
 
   it('holds the page still under a claimed touch, and only then', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
-    const tm = () => { const e = new Event('touchmove', { cancelable: true, bubbles: true }); document.dispatchEvent(e); return e.defaultPrevented }
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
+    const tm = () => {
+      const e = new Event('touchmove', { cancelable: true, bubbles: true })
+      document.dispatchEvent(e)
+      return e.defaultPrevented
+    }
     expect(tm()).toBe(false)
     row.dispatchEvent(ptr('pointerdown', 6))
     expect(tm()).toBe(true)
@@ -147,9 +173,10 @@ describe('the gesture', () => {
   })
 
   it('right to left: from the right edge, swiping left', () => {
-    page(); document.documentElement.dir = 'rtl'
+    page()
+    document.documentElement.dir = 'rtl'
     stop = installEdgeSwipeBack(window, { enabled: true })
-    swipe(row, [6, 60, 300])                             // the left edge means nothing in RTL
+    swipe(row, [6, 60, 300]) // the left edge means nothing in RTL
     expect(rowDown).toHaveBeenCalledTimes(1)
     row.dispatchEvent(ptr('pointerdown', W - 5))
     row.dispatchEvent(ptr('pointermove', W - 40))
@@ -161,7 +188,8 @@ describe('the gesture', () => {
   })
 
   it('with reduced motion nothing moves: the same decision, then straight back', () => {
-    page(); window.matchMedia = vi.fn(q => ({ matches: /reduce/.test(q) }))
+    page()
+    window.matchMedia = vi.fn((q) => ({ matches: /reduce/.test(q) }))
     stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', 6))
     row.dispatchEvent(ptr('pointermove', 40))
@@ -172,17 +200,12 @@ describe('the gesture', () => {
     expect(back.onclick).toHaveBeenCalledTimes(1)
   })
 
-  it('off (Android, a Safari tab): an edge swipe is just a touch', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: false })
-    swipe(row, [6, 60, 300])
-    expect(rowDown).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(400)
-    expect(back.onclick).not.toHaveBeenCalled()
-  })
-
   it('a mouse never swipes back', () => {
-    page(); stop = installEdgeSwipeBack(window, { enabled: true })
-    row.dispatchEvent(new PointerEvent('pointerdown', { clientX: 6, clientY: 300, pointerId: 1, pointerType: 'mouse', bubbles: true }))
+    page()
+    stop = installEdgeSwipeBack(window, { enabled: true })
+    row.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 6, clientY: 300, pointerId: 1, pointerType: 'mouse', bubbles: true }),
+    )
     expect(rowDown).toHaveBeenCalledTimes(1)
   })
 })
@@ -198,7 +221,8 @@ describe('every page back arrow is marked', () => {
         if (!/chevronLeft/.test(line) || !/<button/.test(line)) continue
         // …with where it goes (data-back="/plan"), for the page underneath; a bare attribute
         // would render as "true" and point the preview nowhere.
-        if (/onClick=\{(\(\) => nav\(|back\}|home\})/.test(line) && !/data-back=/.test(line)) unmarked.push(file + ': ' + line.trim())
+        if (/onClick=\{(\(\) => nav\(|back\}|home\})/.test(line) && !/data-back=/.test(line))
+          unmarked.push(file + ': ' + line.trim())
       }
     }
     expect(unmarked).toEqual([])
@@ -211,23 +235,33 @@ describe('the page underneath', () => {
   let events
   const stack = () => {
     document.body.innerHTML = `<div id="app"><div class="page" data-path="/plan/r/1"><button data-back="/plan">Back</button><div class="swrow">a set</div></div></div><div id="modal-root"></div>`
-    back = document.querySelector('[data-back]'); back.onclick = vi.fn()
+    back = document.querySelector('[data-back]')
+    back.onclick = vi.fn()
     row = document.querySelector('.swrow')
   }
   // What App.tsx does on the event: the page underneath appears (or goes) in #app.
-  const onPreview = e => {
+  const onPreview = (e) => {
     events.push(e.detail)
     const app = document.getElementById('app')
     if ('path' in e.detail) {
       app.querySelector('.page.under')?.remove()
-      if (e.detail.path) { const u = document.createElement('div'); u.className = 'page under'; u.dataset.path = e.detail.path; app.append(u) }
+      if (e.detail.path) {
+        const u = document.createElement('div')
+        u.className = 'page under'
+        u.dataset.path = e.detail.path
+        app.append(u)
+      }
     }
   }
-  beforeEach(() => { events = []; window.addEventListener(BACK_PREVIEW_EVENT, onPreview) })
+  beforeEach(() => {
+    events = []
+    window.addEventListener(BACK_PREVIEW_EVENT, onPreview)
+  })
   afterEach(() => window.removeEventListener(BACK_PREVIEW_EVENT, onPreview))
 
   it('is asked for as the edge touch is claimed, slides in with the page, and becomes the page on landing', () => {
-    stack(); stop = installEdgeSwipeBack(window, { enabled: true })
+    stack()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', 6))
     expect(events).toEqual([{ path: '/plan' }])
     row.dispatchEvent(ptr('pointermove', 30))
@@ -236,15 +270,15 @@ describe('the page underneath', () => {
     const under = document.querySelector('.page.under')
     expect(top.style.transform).toBe(`translateX(${W / 2}px)`)
     expect(under.style.visibility).toBe('visible')
-    expect(under.style.transform).toBe(`translateX(${-0.3 * 0.5 * W}px)`)    // halfway in: -15%
+    expect(under.style.transform).toBe(`translateX(${-0.3 * 0.5 * W}px)`) // halfway in: -15%
     expect(document.querySelector('.edge-back-shade').style.opacity).toBe(String(0.5 * 0.35))
     expect(top.classList.contains('edge-back-page')).toBe(true)
     row.dispatchEvent(ptr('pointerup', 6 + W / 2))
-    expect(under.style.transform).toBe('translateX(0px)')                   // slides fully in
+    expect(under.style.transform).toBe('translateX(0px)') // slides fully in
     vi.advanceTimersByTime(261)
-    expect(events.at(-1)).toEqual({ commit: '/plan' })                      // App restores its scroll
+    expect(events.at(-1)).toEqual({ commit: '/plan' }) // App restores its scroll
     expect(back.onclick).toHaveBeenCalledTimes(1)
-    expect(top.style.transform).toBe(`translateX(${W}px)`)                  // stays out: no flash back
+    expect(top.style.transform).toBe(`translateX(${W}px)`) // stays out: no flash back
     expect(events).not.toContainEqual({ path: null })
     // Two frames on, React has replaced it; a page still there (the button went nowhere) is reset.
     vi.advanceTimersByTime(100)
@@ -253,7 +287,8 @@ describe('the page underneath', () => {
   })
 
   it('a cancelled swipe slides it back out and has it taken away', () => {
-    stack(); stop = installEdgeSwipeBack(window, { enabled: true })
+    stack()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', 6))
     row.dispatchEvent(ptr('pointermove', 30))
     row.dispatchEvent(ptr('pointermove', 60))
@@ -268,14 +303,16 @@ describe('the page underneath', () => {
   })
 
   it('a tap at the edge asks for it and then lets it go', () => {
-    stack(); stop = installEdgeSwipeBack(window, { enabled: true })
+    stack()
+    stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', 6))
     row.dispatchEvent(ptr('pointerup', 6))
     expect(events).toEqual([{ path: '/plan' }, { path: null }])
   })
 
   it('right to left: it slides in from the right', () => {
-    stack(); document.documentElement.dir = 'rtl'
+    stack()
+    document.documentElement.dir = 'rtl'
     stop = installEdgeSwipeBack(window, { enabled: true })
     row.dispatchEvent(ptr('pointerdown', W - 6))
     row.dispatchEvent(ptr('pointermove', W - 30))
@@ -284,15 +321,17 @@ describe('the page underneath', () => {
   })
 
   it('with reduced motion it is never asked for: nothing slides, the page just goes back', () => {
-    stack(); window.matchMedia = vi.fn(q => ({ matches: /reduce/.test(q) }))
+    stack()
+    window.matchMedia = vi.fn((q) => ({ matches: /reduce/.test(q) }))
     stop = installEdgeSwipeBack(window, { enabled: true })
     swipe(row, [6, 40, 250])
-    expect(events.filter(e => 'path' in e)).toEqual([])
+    expect(events.filter((e) => 'path' in e)).toEqual([])
     expect(back.onclick).toHaveBeenCalledTimes(1)
   })
 
   it('a back button that cannot say where it goes (data-back="") swipes without one', () => {
-    stack(); back.setAttribute('data-back', '')
+    stack()
+    back.setAttribute('data-back', '')
     stop = installEdgeSwipeBack(window, { enabled: true })
     swipe(row, [6, 40, 250])
     vi.advanceTimersByTime(300)

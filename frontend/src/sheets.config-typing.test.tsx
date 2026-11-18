@@ -12,7 +12,7 @@ import { exConfigSheet } from './sheets.tsx'
 // rest-pause's reps and rest) or a range (the Epley deload) were clamped on every keystroke, like
 // the workout duration was: an emptied field snapped back to its minimum and the digits typed next
 // landed after it, so a weight drop retyped as 20 read 520 and a deload typed as 80 read 95.
-const ex = EXDB.find(e => e.id === '0009')   // a weighted machine exercise: Epley deload applies
+const ex = EXDB.find((e) => e.id === '0009') // a weighted machine exercise: Epley deload applies
 const mounted = []
 
 function renderConfig(cfg) {
@@ -27,22 +27,30 @@ function renderConfig(cfg) {
   return { host, onSave }
 }
 // The last field so labelled: "Rest (s)" is also the exercise's own rest, further up the sheet.
-const field = (host, label) => [...host.querySelectorAll('.stp-w')].filter(w => w.querySelector('.stp-l')?.textContent === label).at(-1).querySelector('input.num')
+const field = (host, label) =>
+  [...host.querySelectorAll('.stp-w')]
+    .filter((w) => w.querySelector('.stp-l')?.textContent === label)
+    .at(-1)
+    .querySelector('input.num')
 function type(el, value) {
   Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-const leave = el => el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()
+const leave = (el) => el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+const save = (host) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click()
 
 describe('exercise settings: typing into a field with a minimum', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach((root) => root.unmount())
+    })
+  })
 
   it('lets a drop-set field be emptied and retyped, and saves what was typed', () => {
     const { host, onSave } = renderConfig({ intensifier: { type: 'dropset', count: 2, pct: 10 } })
@@ -55,7 +63,7 @@ describe('exercise settings: typing into a field with a minimum', () => {
     act(() => type(drops, ''))
     act(() => type(drops, '3'))
     expect(drops.value).toBe('3')
-    act(() => save(host))
+    void act(() => save(host))
     expect(onSave.mock.calls[0][0].intensifier).toEqual({ type: 'dropset', count: 3, pct: 20 })
   })
 
@@ -64,10 +72,10 @@ describe('exercise settings: typing into a field with a minimum', () => {
     const rest = field(host, 'Rest (s)')
     act(() => type(rest, '2'))
     expect(rest.value).toBe('2')
-    act(() => leave(rest))
+    void act(() => leave(rest))
     expect(rest.value).toBe('5')
-    act(() => type(field(host, 'Rest-pause reps'), ''))   // saved without leaving the field
-    act(() => save(host))
+    act(() => type(field(host, 'Rest-pause reps'), '')) // saved without leaving the field
+    void act(() => save(host))
     expect(onSave.mock.calls[0][0].intensifier).toEqual({ type: 'restpause', totalReps: 1, restSec: 5 })
   })
 
@@ -81,13 +89,13 @@ describe('exercise settings: typing into a field with a minimum', () => {
     expect(deload.value).toBe('8')
     act(() => type(deload, '80'))
     expect(deload.value).toBe('80')
-    act(() => leave(deload))
+    void act(() => leave(deload))
     expect(deload.value).toBe('80')
     act(() => type(deload, '99'))
-    act(() => leave(deload))
+    void act(() => leave(deload))
     expect(deload.value).toBe('95')
     act(() => type(deload, '85'))
-    act(() => save(host))
+    void act(() => save(host))
     expect(onSave.mock.calls[0][0].deloadFactor).toBe(0.85)
   })
 })
@@ -98,16 +106,20 @@ describe('exercise settings: a timed bodyweight hold', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
-  const labels = host => [...host.querySelectorAll('.stp-l')].map(l => l.textContent)
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach((root) => root.unmount())
+    })
+  })
+  const labels = (host) => [...host.querySelectorAll('.stp-l')].map((l) => l.textContent)
 
   it('has one weight field, the added load, and talks about the hold', () => {
     const { host } = renderConfig({ mode: 'time', sec: 45, weight: 0, bodyweight: true })
     expect(labels(host)).not.toContain('Weight (kg)')
-    expect(labels(host).filter(l => l === 'Added (kg)')).toHaveLength(1)
+    expect(labels(host).filter((l) => l === 'Added (kg)')).toHaveLength(1)
     expect(host.textContent).toContain('No weight to enter. Just time the hold.')
     expect(host.textContent).not.toContain('just log the reps')
   })
@@ -123,17 +135,17 @@ describe('exercise settings: a timed bodyweight hold', () => {
     const sets = field(host, 'Sets')
     act(() => type(sets, '999'))
     expect(sets.value).toBe('999')
-    act(() => leave(sets))
+    void act(() => leave(sets))
     expect(sets.value).toBe('50')
     act(() => type(sets, '0'))
-    act(() => leave(sets))
+    void act(() => leave(sets))
     expect(sets.value).toBe('1')
     const reps = field(host, 'Reps')
     act(() => type(reps, '100000'))
-    act(() => leave(reps))
+    void act(() => leave(reps))
     expect(reps.value).toBe('1000')
-    act(() => type(sets, '777'))   // saved without leaving the field
-    act(() => save(host))
+    act(() => type(sets, '777')) // saved without leaving the field
+    void act(() => save(host))
     expect(onSave.mock.calls[0][0].sets).toBe(50)
   })
 })

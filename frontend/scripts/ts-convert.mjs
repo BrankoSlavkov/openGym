@@ -53,7 +53,7 @@ for (const f of files) {
 const SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bvi\.(?:mock|doMock|importActual|unmock)\s*\(\s*|\bnew URL\s*\(\s*)(['"])(\.{1,2}\/[^'"]+)\2/g
 let edits = 0
 const touched = []
-for (const file of new Set([...SCAN_ROOTS.flatMap(r => [...walk(r)])])) {
+for (const file of new Set(SCAN_ROOTS.flatMap(r => [...walk(r)]))) {
   const src = readFileSync(file, 'utf8')
   const dir = dirname(file)
   const out = src.replace(SPEC, (m, pre, q, spec) => {

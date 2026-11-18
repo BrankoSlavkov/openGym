@@ -25,12 +25,11 @@ export const MIN_RATED = 5
  * marked as taken to failure (workout-model isFailureSet) is RIR 0 by definition, so it reads as
  * one when nothing was rated; a rating typed in by hand still wins, it is the more exact of the two.
  */
-export const rirOf = s =>
+export const rirOf = (s) =>
   !s ? null : s.rir != null ? s.rir : s.rpe != null ? 10 - s.rpe : isFailureSet(s) ? 0 : null
 
 /** RIR → the scale being displayed. The reverse of rirOf, for one number. */
-export const toScale = (kind, rir) =>
-  rir == null ? null : Math.round((kind === 'rpe' ? 10 - rir : rir) * 10) / 10
+export const toScale = (kind, rir) => (rir == null ? null : Math.round((kind === 'rpe' ? 10 - rir : rir) * 10) / 10)
 
 /**
  * Which scale to *label* aggregates with. The profile's own setting wins; a profile that
@@ -40,37 +39,44 @@ export const toScale = (kind, rir) =>
 export function displayScale(S) {
   const k = effortOf(S)
   if (EFFORT[k]) return k
-  let rir = 0, rpe = 0
-  eachDoneSet(S, s => { if (s.rir != null) rir++; else if (s.rpe != null) rpe++ })
+  let rir = 0,
+    rpe = 0
+  eachDoneSet(S, (s) => {
+    if (s.rir != null) rir++
+    else if (s.rpe != null) rpe++
+  })
   return rpe > rir ? 'rpe' : 'rir'
 }
-export const scaleName = kind => EFFORT[kind].hd
+export const scaleName = (kind) => EFFORT[kind].hd
 
 // Every finished set in the profile, oldest first. `fn` gets the set plus the workout it
 // belongs to, which is what the windowed and per-week views need.
 function eachDoneSet(S, fn) {
-  ;(S.workouts || []).forEach(w =>
-    (w.entries || []).forEach(e =>
-      (e.sets || []).forEach(s => { if (s.done && !isWarmupRow(s)) fn(s, w, e) })))
+  ;(S.workouts || []).forEach((w) =>
+    (w.entries || []).forEach((e) =>
+      (e.sets || []).forEach((s) => {
+        if (s.done && !isWarmupRow(s)) fn(s, w, e)
+      }),
+    ),
+  )
 }
 
 // A window in days, counted back from now. 0 = everything, which is also what an empty
 // history means for every caller here.
-const inWindow = (w, days) =>
-  !days || workoutAt(w) > Date.now() - days * 86400000
+const inWindow = (w, days) => !days || workoutAt(w) > Date.now() - days * 86400000
 
 // A set's RIR plus where it came from. The default resolver is logged effort only
 // (historical behaviour, unchanged); pass a resolver built on
 // recovery.ts:resolveSetRir for the estimated fallback, which keeps stats and the
 // fatigue map in agreement about every set.
-const normRir = r => {
+const normRir = (r) => {
   if (r == null) return null
   if (typeof r === 'number') return { rir: r, estimated: false }
   return { rir: r.rir, estimated: r.source ? r.source !== 'logged' : !!r.estimated }
 }
 
-export const avgRir = sets => {
-  const vs = (sets || []).map(rirOf).filter(v => v != null)
+export const avgRir = (sets) => {
+  const vs = (sets || []).map(rirOf).filter((v) => v != null)
   return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null
 }
 
@@ -82,7 +88,11 @@ export const avgRir = sets => {
  * to RIR; estimates flow through it flagged, so the caller can label them honestly.
  */
 export function effortSummary(S, days, resolve = rirOf) {
-  let done = 0, rated = 0, est = 0, sum = 0, hard = 0
+  let done = 0,
+    rated = 0,
+    est = 0,
+    sum = 0,
+    hard = 0
   eachDoneSet(S, (s, w, e) => {
     if (!inWindow(w, days)) return
     done++
@@ -95,16 +105,22 @@ export function effortSummary(S, days, resolve = rirOf) {
   })
   const covered = rated + est
   return {
-    done, rated, est, covered, hard,
+    done,
+    rated,
+    est,
+    covered,
+    hard,
     avg: covered >= MIN_RATED ? sum / covered : null,
-    hardPct: covered >= MIN_RATED ? hard / covered : null
+    hardPct: covered >= MIN_RATED ? hard / covered : null,
   }
 }
 
 /** Does this profile hold any rated set at all? Decides whether the effort UI exists. */
 export function hasEffort(S) {
   let any = false
-  eachDoneSet(S, s => { if (!any && rirOf(s) != null) any = true })
+  eachDoneSet(S, (s) => {
+    if (!any && rirOf(s) != null) any = true
+  })
   return any
 }
 
@@ -140,13 +156,19 @@ export function effortWeeks(S, days, resolve = rirOf) {
     if (!inWindow(w, days)) return
     const k = weekKey(w.d, ws)
     let b = wk.get(k)
-    if (!b) wk.set(k, b = { k, t: startOfWeek(w.d, ws).getTime(), sum: 0, n: 0, est: 0, sets: 0 })
+    if (!b) wk.set(k, (b = { k, t: startOfWeek(w.d, ws).getTime(), sum: 0, n: 0, est: 0, sets: 0 }))
     b.sets++
     const r = normRir(resolve(s, w, entry))
-    if (r != null && r.rir != null) { b.sum += r.rir; b.n++; if (r.estimated) b.est++ }
+    if (r != null && r.rir != null) {
+      b.sum += r.rir
+      b.n++
+      if (r.estimated) b.est++
+    }
   })
-  return [...wk.values()].filter(e => e.n >= 2).sort((a, b) => a.t - b.t)
-    .map(e => ({ t: e.t, rir: e.sum / e.n, n: e.n, est: e.est, sets: e.sets }))
+  return [...wk.values()]
+    .filter((e) => e.n >= 2)
+    .sort((a, b) => a.t - b.t)
+    .map((e) => ({ t: e.t, rir: e.sum / e.n, n: e.n, est: e.est, sets: e.sets }))
 }
 
 /**
@@ -155,9 +177,9 @@ export function effortWeeks(S, days, resolve = rirOf) {
  * failure, or leaving nothing for the next session" — an average alone hides both, because
  * half the sets at 0 and half at 4 average to a healthy-looking 2.
  */
-export const BUCKETS = 4        // 0,1,2,3 and a "4+" tail
+const BUCKETS = 4 // 0,1,2,3 and a "4+" tail
 export function effortHistogram(S, days, resolve = rirOf) {
-  const bins = new Array(BUCKETS + 1).fill(0)
+  const bins = Array.from({ length: BUCKETS + 1 }).fill(0)
   let rated = 0
   eachDoneSet(S, (s, w, e) => {
     if (!inWindow(w, days)) return
@@ -170,7 +192,10 @@ export function effortHistogram(S, days, resolve = rirOf) {
 }
 
 /** A set that counts as hard — the filter behind the muscle map's "hard sets" mode. */
-export const isHardSet = s => { const r = rirOf(s); return r != null && r <= HARD_RIR }
+export const isHardSet = (s) => {
+  const r = rirOf(s)
+  return r != null && r <= HARD_RIR
+}
 
 // ---------------------------------------------------------------- colour bands --
 //
@@ -186,12 +211,30 @@ export const isHardSet = s => { const r = rirOf(s); return r != null && r <= HAR
 // 0, 0.5 and 1 actually changes the training. A typed value between presets still colours by
 // the band it falls in, so the flexibility of a free number is never lost.
 export const EFFORT_BANDS = [
-  { rir: 0, max: 0.25, color: 'var(--purple)', feel: 'Nothing left, went to failure', cardioFeel: 'All out, nothing left' },
+  {
+    rir: 0,
+    max: 0.25,
+    color: 'var(--purple)',
+    feel: 'Nothing left, went to failure',
+    cardioFeel: 'All out, nothing left',
+  },
   { rir: 0.5, max: 0.75, color: 'var(--red)', feel: 'Maybe half a rep left', cardioFeel: 'Nearly all out' },
-  { rir: 1, max: 1.5, color: 'var(--orange)', feel: 'One more rep in the tank', cardioFeel: 'Very hard, one word at a time' },
+  {
+    rir: 1,
+    max: 1.5,
+    color: 'var(--orange)',
+    feel: 'One more rep in the tank',
+    cardioFeel: 'Very hard, one word at a time',
+  },
   { rir: 2, max: 2.5, color: 'var(--yellow)', feel: 'Two more reps', cardioFeel: 'Hard, short sentences only' },
   { rir: 3, max: 3.5, color: 'var(--green)', feel: 'Three more reps', cardioFeel: 'Working, but steady' },
-  { rir: 4, max: Infinity, color: 'var(--acc-2)', feel: 'Easy, warm-up territory', cardioFeel: 'Easy, you could chat the whole way' }
+  {
+    rir: 4,
+    max: Infinity,
+    color: 'var(--acc-2)',
+    feel: 'Easy, warm-up territory',
+    cardioFeel: 'Easy, you could chat the whole way',
+  },
 ]
 // The presets shown in the picker, hardest first — the order they read on the scale and the
 // order the colours run. `tail` is the collapsed top bucket ("4+"): its value is the floor it
@@ -199,7 +242,11 @@ export const EFFORT_BANDS = [
 // Cardio rates on the same bands in RPE (a run has no reps left), so it gets its own words:
 // the talk test instead of reps in the tank. `cardioFeel` is that sentence.
 export const EFFORT_PRESETS = EFFORT_BANDS.map((b, i) => ({
-  rir: b.rir, color: b.color, feel: b.feel, cardioFeel: b.cardioFeel, tail: i === EFFORT_BANDS.length - 1
+  rir: b.rir,
+  color: b.color,
+  feel: b.feel,
+  cardioFeel: b.cardioFeel,
+  tail: i === EFFORT_BANDS.length - 1,
 }))
 
 /**
@@ -208,7 +255,7 @@ export const EFFORT_PRESETS = EFFORT_BANDS.map((b, i) => ({
  * (RIR 1.5) takes the band it sits within so it is never left uncoloured. null (unrated) has
  * no colour — the caller shows a neutral control, not a green one.
  */
-export const effortColor = rir => {
+export const effortColor = (rir) => {
   if (rir == null) return null
   for (const b of EFFORT_BANDS) if (rir <= b.max) return b.color
   return EFFORT_BANDS[EFFORT_BANDS.length - 1].color

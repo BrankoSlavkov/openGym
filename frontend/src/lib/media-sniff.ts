@@ -34,8 +34,24 @@ const i32be = (b, o) => u32be(b, o) | 0
 // The same list as api/media.js MP4_BRANDS: brands nobody vouched for (M4A audio, a 3GPP brand
 // the server does not know) are refused on both sides.
 const MP4_BRANDS = new Set([
-  'isom', 'iso2', 'iso3', 'iso4', 'iso5', 'iso6', 'mp41', 'mp42', 'avc1', 'M4V ', 'M4VP',
-  'dash', 'mmp4', 'MSNV', '3gp4', '3gp5', '3gp6', '3g2a'
+  'isom',
+  'iso2',
+  'iso3',
+  'iso4',
+  'iso5',
+  'iso6',
+  'mp41',
+  'mp42',
+  'avc1',
+  'M4V ',
+  'M4VP',
+  'dash',
+  'mmp4',
+  'MSNV',
+  '3gp4',
+  '3gp5',
+  '3gp6',
+  '3g2a',
 ])
 // HEIF/AVIF stills: accepted as input only — decoded and re-encoded like any photo.
 const HEIF_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'hevc', 'mif1', 'msf1', 'avif', 'avis'])
@@ -49,8 +65,11 @@ function vint(b, i, keepMarker) {
   while (!(first & (0x80 >> (len - 1)))) len++
   if (len > 8 || i + len > b.length) return null
   let v = keepMarker ? first : first & (0xff >> len)
-  let allOnes = v === (0xff >> len)
-  for (let k = 1; k < len; k++) { v = v * 256 + b[i + k]; if (b[i + k] !== 0xff) allOnes = false }
+  let allOnes = v === 0xff >> len
+  for (let k = 1; k < len; k++) {
+    v = v * 256 + b[i + k]
+    if (b[i + k] !== 0xff) allOnes = false
+  }
   return { value: v, len, unknown: !keepMarker && allOnes }
 }
 function ebmlDocType(b) {
@@ -80,17 +99,28 @@ function ebmlDocType(b) {
 export function sniffKind(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
   if (at(b, 0, [0xff, 0xd8, 0xff])) return { mime: 'image/jpeg', kind: 'image', category: 'still' }
-  if (at(b, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: 'image/png', kind: 'image', category: 'still' }
+  if (at(b, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+    return { mime: 'image/png', kind: 'image', category: 'still' }
   const sig = ascii(b, 0, 6)
   if (sig === 'GIF87a' || sig === 'GIF89a') return { mime: 'image/gif', kind: 'gif', category: 'still' }
-  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return { mime: 'image/webp', kind: 'image', category: 'still' }
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP')
+    return { mime: 'image/webp', kind: 'image', category: 'still' }
   // A sound of one's own (lib/sound-ingest.js writes it): a 16-bit PCM WAV, as api/media.js sniffMedia takes it.
-  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE') return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (b[20] | (b[21] << 8)) === 1 ? { mime: 'audio/wav', kind: 'audio', category: 'audio' } : null
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE')
+    return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (b[20] | (b[21] << 8)) === 1
+      ? { mime: 'audio/wav', kind: 'audio', category: 'audio' }
+      : null
   if (ascii(b, 4, 4) === 'ftyp') {
     const brand = ascii(b, 8, 4)
     if (brand === 'qt  ') return { mime: 'video/quicktime', kind: 'video', category: 'video' }
     if (MP4_BRANDS.has(brand)) return { mime: 'video/mp4', kind: 'video', category: 'video' }
-    if (HEIF_BRANDS.has(brand)) return { mime: brand.startsWith('avi') ? 'image/avif' : 'image/heic', kind: 'image', category: 'still', input: true }
+    if (HEIF_BRANDS.has(brand))
+      return {
+        mime: brand.startsWith('avi') ? 'image/avif' : 'image/heic',
+        kind: 'image',
+        category: 'still',
+        input: true,
+      }
     return null
   }
   if (at(b, 0, [0x1a, 0x45, 0xdf, 0xa3])) {
@@ -130,9 +160,15 @@ export function imageDims(bytes) {
     while (i + 4 <= b.length) {
       if (b[i] !== 0xff) return null
       const m = b[i + 1]
-      if (m === 0xff) { i++; continue }                   // fill byte
-      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue }   // no length
-      if (m === 0xd9 || m === 0xda) return null           // end, or image data before any frame header
+      if (m === 0xff) {
+        i++
+        continue
+      } // fill byte
+      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+        i += 2
+        continue
+      } // no length
+      if (m === 0xd9 || m === 0xda) return null // end, or image data before any frame header
       const len = u16be(b, i + 2)
       if (len < 2) return null
       // SOF0..SOF15, minus DHT (C4), JPG (C8) and DAC (CC), which share the range.
@@ -160,7 +196,7 @@ function walkGif(b, on) {
   if (b[10] & 0x80) i += 3 * (1 << ((b[10] & 7) + 1))
   if (i > b.length) throw new Error('gif: colour table')
   on('head', 0, i)
-  const subBlocks = j => {
+  const subBlocks = (j) => {
     while (true) {
       if (j >= b.length) throw new Error('gif: truncated')
       const n = b[j]
@@ -170,7 +206,10 @@ function walkGif(b, on) {
   }
   while (i < b.length) {
     const t = b[i]
-    if (t === 0x3b) { on('end', i, i + 1); return }
+    if (t === 0x3b) {
+      on('end', i, i + 1)
+      return
+    }
     if (t === 0x21) {
       if (i + 2 > b.length) throw new Error('gif: truncated')
       const end = subBlocks(i + 2)
@@ -181,14 +220,14 @@ function walkGif(b, on) {
       if (i + 10 > b.length) throw new Error('gif: truncated')
       let j = i + 10
       if (b[i + 9] & 0x80) j += 3 * (1 << ((b[i + 9] & 7) + 1))
-      j += 1   // LZW minimum code size
+      j += 1 // LZW minimum code size
       const end = subBlocks(j)
       if (end > b.length) throw new Error('gif: truncated')
       on('image', i, end)
       i = end
     } else throw new Error('gif: unknown block')
   }
-  on('end', b.length, b.length)   // no trailer: the file simply stops after a whole block
+  on('end', b.length, b.length) // no trailer: the file simply stops after a whole block
 }
 
 /**
@@ -198,13 +237,21 @@ function walkGif(b, on) {
 export function inspectGif(bytes) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || [])
   if (sniffKind(b)?.mime !== 'image/gif') return null
-  let frames = 0, durMs = 0, delay = null
+  let frames = 0,
+    durMs = 0,
+    delay = null
   try {
     walkGif(b, (kind, start, end, label) => {
       if (kind === 'ext' && label === 0xf9 && end - start >= 8) delay = u16le(b, start + 4)
-      if (kind === 'image') { frames++; durMs += delay ? delay * 10 : 10; delay = null }
+      if (kind === 'image') {
+        frames++
+        durMs += delay ? delay * 10 : 10
+        delay = null
+      }
     })
-  } catch { if (!frames) return null }
+  } catch {
+    if (!frames) return null
+  }
   if (!frames) return null
   return { width: u16le(b, 6), height: u16le(b, 8), frames, durMs }
 }
@@ -226,18 +273,38 @@ export function cleanGif(bytes) {
   const keep = []
   let gce = null
   walkGif(b, (kind, start, end, label) => {
-    if (kind === 'head') { keep.push([start, end]); return }
-    if (kind === 'end') { keep.push(null); return }
-    if (kind === 'image') { if (gce) keep.push(gce); gce = null; keep.push([start, end]); return }
-    if (label === 0xf9) { gce = [start, end]; return }
-    if (label === 0x01) { gce = null; return }
+    if (kind === 'head') {
+      keep.push([start, end])
+      return
+    }
+    if (kind === 'end') {
+      keep.push(null)
+      return
+    }
+    if (kind === 'image') {
+      if (gce) keep.push(gce)
+      gce = null
+      keep.push([start, end])
+      return
+    }
+    if (label === 0xf9) {
+      gce = [start, end]
+      return
+    }
+    if (label === 0x01) {
+      gce = null
+      return
+    }
     if (label === 0xff && b[start + 2] === 11 && LOOP_APPS.has(ascii(b, start + 3, 11))) keep.push([start, end])
   })
   const total = keep.reduce((n, r) => n + (r ? r[1] - r[0] : 1), 0)
   const out = new Uint8Array(total)
   let o = 0
   for (const r of keep) {
-    if (!r) { out[o++] = 0x3b; continue }
+    if (!r) {
+      out[o++] = 0x3b
+      continue
+    }
     out.set(b.subarray(r[0], r[1]), o)
     o += r[1] - r[0]
   }
@@ -274,7 +341,7 @@ function walkBoxes(b, start, end, visit, counter = { n: 0 }, depth = 0, parent =
   while (pos < end) {
     if (end - pos < 8) {
       // Trailing zero padding after the last box is common and harmless.
-      if (depth === 0 && b.subarray(pos, end).every(x => x === 0)) return
+      if (depth === 0 && b.subarray(pos, end).every((x) => x === 0)) return
       throw new Error('mp4: truncated box')
     }
     if (++counter.n > MAX_BOXES) throw new Error('mp4: too many boxes')
@@ -316,12 +383,15 @@ function readTrak(b, trak) {
     out.fourcc = ascii(b, stsd.body + 12, 4)
     // A visual sample entry's own width and height: the fallback when tkhd says 0.
     const e = stsd.body + 8
-    if (out.handler === 'vide' && e + 36 <= stsd.end) { out.sw = u16be(b, e + 32); out.sh = u16be(b, e + 34) }
+    if (out.handler === 'vide' && e + 36 <= stsd.end) {
+      out.sw = u16be(b, e + 32)
+      out.sh = u16be(b, e + 34)
+    }
   }
   const tkhd = child(b, trak, 'tkhd')
   if (tkhd) {
     const v = b[tkhd.body]
-    const m = tkhd.body + (v === 1 ? 52 : 40)        // the transformation matrix
+    const m = tkhd.body + (v === 1 ? 52 : 40) // the transformation matrix
     const wOff = tkhd.body + (v === 1 ? 88 : 76)
     if (wOff + 8 <= tkhd.end) {
       let w = Math.round(u32be(b, wOff) / 65536)
@@ -333,7 +403,10 @@ function readTrak(b, trak) {
       out.height = h
     }
   }
-  if (out.handler === 'vide' && (!out.width || !out.height) && out.sw && out.sh) { out.width = out.sw; out.height = out.sh }
+  if (out.handler === 'vide' && (!out.width || !out.height) && out.sw && out.sh) {
+    out.width = out.sw
+    out.height = out.sh
+  }
   return out
 }
 
@@ -345,11 +418,13 @@ function movieSeconds(b, moov) {
   let scale, dur
   if (v === 1) {
     if (mvhd.body + 32 > mvhd.end) return undefined
-    scale = u32be(b, mvhd.body + 20); dur = u64be(b, mvhd.body + 24)
+    scale = u32be(b, mvhd.body + 20)
+    dur = u64be(b, mvhd.body + 24)
     if (dur >= 0xffffffffffff) dur = 0
   } else {
     if (mvhd.body + 20 > mvhd.end) return undefined
-    scale = u32be(b, mvhd.body + 12); dur = u32be(b, mvhd.body + 16)
+    scale = u32be(b, mvhd.body + 12)
+    dur = u32be(b, mvhd.body + 16)
     if (dur === 0xffffffff) dur = 0
   }
   if (!scale) return undefined
@@ -365,9 +440,10 @@ function movieSeconds(b, moov) {
 
 function topLevel(b) {
   const boxes = []
-  let pos = 0, n = 0
+  let pos = 0,
+    n = 0
   while (pos < b.length) {
-    if (b.length - pos < 8 && b.subarray(pos).every(x => x === 0)) break
+    if (b.length - pos < 8 && b.subarray(pos).every((x) => x === 0)) break
     if (++n > MAX_BOXES) throw new Error('mp4: too many boxes')
     const box = boxAt(b, pos, b.length)
     if (!box) throw new Error('mp4: box overruns the file')
@@ -389,7 +465,7 @@ export function inspectMp4(bytes) {
   try {
     const top = topLevel(b)
     if (!top.length || top[0].type !== 'ftyp' || top[0].end - top[0].body < 4) return null
-    const moov = top.find(x => x.type === 'moov')
+    const moov = top.find((x) => x.type === 'moov')
     if (!moov) return null
     const durationSec = movieSeconds(b, moov)
     if (durationSec === undefined) return null
@@ -401,16 +477,18 @@ export function inspectMp4(bytes) {
       if (c.type === 'trak') traks.push(readTrak(b, c))
       pos = c.end
     }
-    const video = traks.find(t => t.handler === 'vide')
+    const video = traks.find((t) => t.handler === 'vide')
     return {
       brand: ascii(b, top[0].body, 4),
       durationSec,
       width: video?.width || 0,
       height: video?.height || 0,
-      codec: video ? (CODEC_OF[video.fourcc] || 'other') : null,
-      handlers: traks.map(t => t.handler)
+      codec: video ? CODEC_OF[video.fourcc] || 'other' : null,
+      handlers: traks.map((t) => t.handler),
     }
-  } catch { return null }
+  } catch {
+    return null
+  }
 }
 
 // Handlers whose samples are the video itself: picture, sound, and the timecode track editors add.
@@ -431,12 +509,12 @@ function sampleRanges(b, stbl) {
   const wide = stco.type === 'co64'
   const nChunks = u32be(b, stco.body + 4)
   if (stco.body + 8 + nChunks * (wide ? 8 : 4) > stco.end) throw new Error('mp4: chunk table')
-  const chunkAt = i => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
+  const chunkAt = (i) => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
   const fixed = u32be(b, stsz.body + 4)
   const nSamples = u32be(b, stsz.body + 8)
   if (nSamples > MAX_SAMPLES) throw new Error('mp4: too many samples')
   if (!fixed && stsz.body + 12 + nSamples * 4 > stsz.end) throw new Error('mp4: size table')
-  const sizeOf = i => (fixed || u32be(b, stsz.body + 12 + i * 4))
+  const sizeOf = (i) => fixed || u32be(b, stsz.body + 12 + i * 4)
   const nRuns = u32be(b, stsc.body + 4)
   if (stsc.body + 8 + nRuns * 12 > stsc.end) throw new Error('mp4: chunk runs')
   const runs = []
@@ -484,12 +562,15 @@ export function scrubMp4(bytes) {
   const b = bytes
   const top = topLevel(b)
   if (!top.length || top[0].type !== 'ftyp') throw new Error('mp4: no ftyp')
-  const blank = box => {
-    b[box.start + 4] = 0x66; b[box.start + 5] = 0x72; b[box.start + 6] = 0x65; b[box.start + 7] = 0x65   // 'free'
+  const blank = (box) => {
+    b[box.start + 4] = 0x66
+    b[box.start + 5] = 0x72
+    b[box.start + 6] = 0x65
+    b[box.start + 7] = 0x65 // 'free'
     b.fill(0, box.body, box.end)
   }
   // The direct children of a box, for moof and traf (not containers the inspector descends into).
-  const kids = box => {
+  const kids = (box) => {
     const out = []
     for (let pos = box.body; pos < box.end;) {
       const c = boxAt(b, pos, box.end)
@@ -501,9 +582,12 @@ export function scrubMp4(bytes) {
   }
   const traks = []
   const counter = { n: 0 }
-  const fragmented = top.some(x => x.type === 'moof')
+  const fragmented = top.some((x) => x.type === 'moof')
   for (const box of top) {
-    if (METADATA_BOXES.has(box.type)) { blank(box); continue }
+    if (METADATA_BOXES.has(box.type)) {
+      blank(box)
+      continue
+    }
     if (box.type === 'moof') {
       for (const c of kids(box)) {
         if (METADATA_BOXES.has(c.type)) blank(c)
@@ -512,11 +596,22 @@ export function scrubMp4(bytes) {
       continue
     }
     if (box.type !== 'moov') continue
-    walkBoxes(b, box.body, box.end, c => {
-      if (METADATA_BOXES.has(c.type)) { blank(c); return false }
-      if (c.type === 'trak') traks.push(c)
-      return true
-    }, counter, 1, box)
+    walkBoxes(
+      b,
+      box.body,
+      box.end,
+      (c) => {
+        if (METADATA_BOXES.has(c.type)) {
+          blank(c)
+          return false
+        }
+        if (c.type === 'trak') traks.push(c)
+        return true
+      },
+      counter,
+      1,
+      box,
+    )
   }
   // Sample ranges are read before anything is zeroed: blanking a box never touches a sample
   // table, but reading them all first means a table that fails halfway leaves no track zeroed.
@@ -534,7 +629,7 @@ export function scrubMp4(bytes) {
 
 /* ---------------------------------------------------------------- WebM */
 
-const EBML_WALK_MAX = 1 << 20   // the track headers sit before the first cluster
+const EBML_WALK_MAX = 1 << 20 // the track headers sit before the first cluster
 
 /**
  * { width, height, codec, durationSec } of a WebM from its header elements (Segment → Info and
@@ -546,8 +641,13 @@ export function inspectWebm(bytes) {
   if (sniffKind(b)?.mime !== 'video/webm') return null
   const limit = Math.min(b.length, EBML_WALK_MAX)
   const out = { width: 0, height: 0, codec: null, durationSec: null }
-  let scale = 1000000, dur = null
-  const readUint = (i, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + b[i + k]; return v }
+  let scale = 1000000,
+    dur = null
+  const readUint = (i, n) => {
+    let v = 0
+    for (let k = 0; k < n; k++) v = v * 256 + b[i + k]
+    return v
+  }
   const readFloat = (i, n) => {
     const dv = new DataView(b.buffer, b.byteOffset + i, n)
     return n === 4 ? dv.getFloat32(0) : n === 8 ? dv.getFloat64(0) : null
@@ -562,25 +662,30 @@ export function inspectWebm(bytes) {
       if (!sz) return
       const body = i + id.len + sz.len
       const stop = sz.unknown ? end : Math.min(end, body + sz.value)
-      if (id.value === 0x1f43b675) return   // the first Cluster: every header is behind us
+      if (id.value === 0x1f43b675) return // the first Cluster: every header is behind us
       if (MASTER.has(id.value) && depth < 6) {
         walk(body, stop, depth + 1)
       } else if (body + sz.value <= b.length) {
         // Only the video track has a V_ codec and a PixelWidth, so audio tracks pass by.
-        if (id.value === 0x2ad7b1) scale = readUint(body, sz.value)                   // TimecodeScale
-        else if (id.value === 0x4489) dur = readFloat(body, sz.value)                   // Duration
-        else if (id.value === 0x86) {                                                  // CodecID
+        if (id.value === 0x2ad7b1) scale = readUint(body, sz.value) // TimecodeScale
+        else if (id.value === 0x4489) dur = readFloat(body, sz.value) // Duration
+        else if (id.value === 0x86) {
+          // CodecID
           const c = ascii(b, body, sz.value).replace(/\0+$/, '')
-          if (c.startsWith('V_') && !out.codec) out.codec = c === 'V_VP8' ? 'vp8' : c === 'V_VP9' ? 'vp9' : c === 'V_AV1' ? 'av01' : 'other'
-        }
-        else if (id.value === 0xb0 && !out.width) out.width = readUint(body, sz.value)  // PixelWidth
+          if (c.startsWith('V_') && !out.codec)
+            out.codec = c === 'V_VP8' ? 'vp8' : c === 'V_VP9' ? 'vp9' : c === 'V_AV1' ? 'av01' : 'other'
+        } else if (id.value === 0xb0 && !out.width) out.width = readUint(body, sz.value) // PixelWidth
         else if (id.value === 0xba && !out.height) out.height = readUint(body, sz.value) // PixelHeight
       }
       if (sz.unknown) return
       i = body + sz.value
     }
   }
-  try { walk(0, b.length, 0) } catch { return null }
+  try {
+    walk(0, b.length, 0)
+  } catch {
+    return null
+  }
   if (dur != null && Number.isFinite(dur) && dur > 0) out.durationSec = Math.round((dur * scale) / 1e6) / 1000
   return out
 }

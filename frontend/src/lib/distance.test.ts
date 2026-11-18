@@ -1,6 +1,16 @@
 // #887: a cardio set logged by its distance, the speed worked out from it, in km or miles.
 import { describe, expect, it } from 'vitest'
-import { distUnitOf, byDistance, withCardioBy, toDist, fromDist, distanceKmOf, settleSpeed, fmtDist, fmtPace } from './distance.ts'
+import {
+  distUnitOf,
+  byDistance,
+  withCardioBy,
+  toDist,
+  fromDist,
+  distanceKmOf,
+  settleSpeed,
+  fmtDist,
+  fmtPace,
+} from './distance.ts'
 import { setLabel } from './history.ts'
 
 describe('cardio distance (#887)', () => {
@@ -17,7 +27,8 @@ describe('cardio distance (#887)', () => {
     expect(s.speed).toBe(10)
     expect(distanceKmOf(s)).toBe(5)
     expect(distanceKmOf({ min: 30, speed: 8 })).toBe(4)
-    s.min = 25; settleSpeed(s)
+    s.min = 25
+    settleSpeed(s)
     expect(s.speed).toBe(12)
     expect(fmtDist(5, 'km')).toBe('5 km')
     expect(fmtPace({ min: 30, km: 5 }, 'km')).toBe('6:00 /km')

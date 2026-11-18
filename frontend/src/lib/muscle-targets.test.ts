@@ -2,19 +2,41 @@
 import { describe, expect, test } from 'vitest'
 import { weeklyMuscleSets, targetOf, statusOf, mostRoom, withTarget, DEFAULT_TARGETS } from './muscle-targets.ts'
 
-const BENCH = '0025', SQUAT = '0043'
-const TODAY = '2026-10-28'   // a Wednesday
-const wk = (d, id, n, extra = {}) => ({ id: d + id, d, start: 1, entries: [{ id, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })), ...extra }] })
+const BENCH = '0025',
+  SQUAT = '0043'
+const TODAY = '2026-10-28' // a Wednesday
+const wk = (d, id, n, extra = {}) => ({
+  id: d + id,
+  d,
+  start: 1,
+  entries: [{ id, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })), ...extra }],
+})
 
 describe('weekly sets per muscle', () => {
   test('counts this week’s working sets, primary 1, supporting 0.4, warm-ups and last week left out', () => {
-    const S = { weekStart: 1, workouts: [
-      wk('2026-10-26', BENCH, 4),
-      wk('2026-10-27', SQUAT, 3),
-      wk('2026-10-20', BENCH, 10),
-      { id: 'warm', d: '2026-10-27', start: 1, entries: [{ id: BENCH, sets: [{ w: 40, r: 5, done: true, phase: 'warmup' }, { w: 60, r: 8, done: false }] }] },
-    ] }
-    const rows = Object.fromEntries(weeklyMuscleSets(S, TODAY).map(r => [r.slug, r]))
+    const S = {
+      weekStart: 1,
+      workouts: [
+        wk('2026-10-26', BENCH, 4),
+        wk('2026-10-27', SQUAT, 3),
+        wk('2026-10-20', BENCH, 10),
+        {
+          id: 'warm',
+          d: '2026-10-27',
+          start: 1,
+          entries: [
+            {
+              id: BENCH,
+              sets: [
+                { w: 40, r: 5, done: true, phase: 'warmup' },
+                { w: 60, r: 8, done: false },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+    const rows = Object.fromEntries(weeklyMuscleSets(S, TODAY).map((r) => [r.slug, r]))
     expect(rows.chest).toMatchObject({ sets: 4, lo: 10, hi: 20, status: 'below' })
     expect(rows.triceps.sets).toBeCloseTo(1.6)
     expect(rows.quadriceps.sets).toBe(3)
@@ -37,7 +59,11 @@ describe('weekly sets per muscle', () => {
     expect(withTarget({ chest: [12, 18] }, 'chest', null)).toEqual({})
   })
   test('the most room is the muscle furthest under its low end, by share', () => {
-    const rows = [{ slug: 'a', sets: 0, lo: 4, status: 'below' }, { slug: 'b', sets: 5, lo: 10, status: 'below' }, { slug: 'c', sets: 30, lo: 10, status: 'above' }]
+    const rows = [
+      { slug: 'a', sets: 0, lo: 4, status: 'below' },
+      { slug: 'b', sets: 5, lo: 10, status: 'below' },
+      { slug: 'c', sets: 30, lo: 10, status: 'above' },
+    ]
     expect(mostRoom(rows).slug).toBe('a')
     expect(mostRoom([{ slug: 'c', status: 'in' }])).toBe(null)
   })

@@ -11,7 +11,7 @@ import { bindUI } from './components/ui.tsx'
 
 // Triple progression (issue #179) on the exercise's settings: picked like any rule, with the set
 // ceiling next to the rep range.
-const ex = EXDB.find(e => e.id === '0009')
+const ex = EXDB.find((e) => e.id === '0009')
 const mounted = []
 
 function render(sheet) {
@@ -26,16 +26,21 @@ const open = (cfg, onSave = vi.fn()) => {
   exConfigSheet(ex, { sets: 3, reps: 12, weight: 40, mode: 'reps', ...cfg }, onSave)
   return render(useUI.getState().sheets.at(-1))
 }
-const rowNamed = (host, title) => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
-const labels = host => [...host.querySelectorAll('.stp-l')].map(l => l.textContent)
-const stepperValue = (host, label) => [...host.querySelectorAll('.stp-w')].find(w => w.querySelector('.stp-l')?.textContent === label)?.querySelector('input')?.value
-const save = host => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
+const rowNamed = (host, title) =>
+  [...host.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === title)
+const labels = (host) => [...host.querySelectorAll('.stp-l')].map((l) => l.textContent)
+const stepperValue = (host, label) =>
+  [...host.querySelectorAll('.stp-w')]
+    .find((w) => w.querySelector('.stp-l')?.textContent === label)
+    ?.querySelector('input')?.value
+const save = (host) =>
+  act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click())
 const pickRule = (host, name) => {
-  act(() => rowNamed(host, 'Rule').click())
+  void act(() => rowNamed(host, 'Rule').click())
   const picker = render(useUI.getState().sheets.at(-1))
-  const options = [...picker.querySelectorAll('button.lrow')].map(el => el.querySelector('.lrow-t')?.textContent)
-  const el = [...picker.querySelectorAll('button.lrow')].find(b => b.querySelector('.lrow-t')?.textContent === name)
-  if (el) act(() => el.click())
+  const options = [...picker.querySelectorAll('button.lrow')].map((el) => el.querySelector('.lrow-t')?.textContent)
+  const el = [...picker.querySelectorAll('button.lrow')].find((b) => b.querySelector('.lrow-t')?.textContent === name)
+  if (el) void act(() => el.click())
   return options
 }
 
@@ -44,10 +49,17 @@ describe('exercise settings: triple progression', () => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     bindUI(useUI)
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
+  afterEach(() => {
+    act(() => {
+      mounted.splice(0).forEach(([root, host]) => {
+        root.unmount()
+        host.remove()
+      })
+    })
+  })
 
   it('picked as the rule, it shows its explanation, the rep range and where the sets stop', () => {
     const onSave = vi.fn()
@@ -58,7 +70,7 @@ describe('exercise settings: triple progression', () => {
     expect(labels(host)).not.toContain('Reps')
     // Room for two more sets to begin with, the usual 3 to 5.
     expect(stepperValue(host, 'Sets up to')).toBe('5')
-    save(host)
+    void save(host)
     expect(onSave.mock.calls[0][0]).toMatchObject({ prog: 'triple', sets: 3, setsMax: 5, reps: 12, repsMin: 10 })
   })
 
@@ -67,7 +79,7 @@ describe('exercise settings: triple progression', () => {
     const host = open({ prog: 'triple', sets: 4, setsMax: 4, reps: 12, repsMin: 8 }, onSave)
     expect(stepperValue(host, 'Sets up to')).toBe('4')
     expect(stepperValue(host, 'Reps from')).toBe('8')
-    save(host)
+    void save(host)
     expect(onSave.mock.calls[0][0]).toMatchObject({ prog: 'triple', sets: 4, repsMin: 8 })
     expect('setsMax' in onSave.mock.calls[0][0]).toBe(false)
   })
@@ -81,7 +93,7 @@ describe('exercise settings: triple progression', () => {
     const onSave = vi.fn()
     const host = open({ prog: 'double', repsMin: 8, setsMax: 5 }, onSave)
     expect(labels(host)).not.toContain('Sets up to')
-    save(host)
+    void save(host)
     expect('setsMax' in onSave.mock.calls[0][0]).toBe(false)
   })
 })

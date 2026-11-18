@@ -17,7 +17,8 @@ export const sameSession = (a, b) => JSON.stringify(a ?? null) === JSON.stringif
  * `local` is { active, at, dirty }, `server` is { active, at }.
  */
 export function decide(local, server) {
-  const la = Number(local?.at) || 0, sa = Number(server?.at) || 0
+  const la = Number(local?.at) || 0,
+    sa = Number(server?.at) || 0
   const same = sameSession(local?.active, server?.active)
   // A device that has never synced its running workout (the first run of this feature): a session
   // of its own against a different one on the server keeps whichever was started last, rather

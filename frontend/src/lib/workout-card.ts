@@ -16,9 +16,8 @@ import { isWarmupRow } from './workout-model.ts'
 import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.ts'
 import { regionLevel } from './body-geometry-level.ts'
 import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.ts'
-import { parseColor, mixColor, FORMATS, drawBrand, roundRect } from './card-draw.ts'
-import { isoRun } from './bidi.ts'
+import { exerciseNameClass } from './exercise-name.ts'
+import { parseColor, mixColor, FORMATS, roundRect } from './card-draw.ts'
 
 export const CARD_WIDTH = 1080
 const PAD = 96
@@ -39,14 +38,19 @@ const STAT_SIZE = 64
  */
 export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 }) {
   const entries = w.entries || []
-  const sets = entries.reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0), 0)
+  const sets = entries.reduce(
+    (n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0),
+    0,
+  )
   // New bests in the order the sheet lists the exercises, each named once — a combined session
   // can hold the same lift twice.
   const prs = new Set(w.prs || [])
   const records = []
-  for (const i of sessionSections(entries).flatMap(section => section.units).flat()) {
+  for (const i of sessionSections(entries)
+    .flatMap((section) => section.units)
+    .flat()) {
     const entry = entries[i]
-    if (!entry || !prs.has(entry.id) || records.some(r => r.id === entry.id)) continue
+    if (!entry || !prs.has(entry.id) || records.some((r) => r.id === entry.id)) continue
     const name = nameOf(entry)
     records.push({ id: entry.id, name: exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name })
   }
@@ -58,53 +62,53 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 
     date: day ? fmtDate(day, true, true) : '',
     // Imported history has no clock: an unknown duration is left out rather than shown as 0.
     stats: [
-      ...(ms >= 60000 ? [{ label: t('Duration'), value: fmtDur(ms) }] : []),
-      { label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
-      { label: t('Sets'), value: fmtNum(sets) },
+      ...(ms >= 60000 ? [{ label: 'Duration', value: fmtDur(ms) }] : []),
+      {
+        label: 'Volume',
+        value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit),
+      },
+      { label: 'Sets', value: fmtNum(sets) },
       // The trophy is drawn (layoutWorkoutCard), not the system's emoji: it takes the card's accent.
-      { label: t('PRs'), value: records.length ? fmtNum(records.length) : '–', ...(records.length ? { icon: 'trophy' } : {}) },
+      {
+        label: 'PRs',
+        value: records.length ? fmtNum(records.length) : '–',
+        ...(records.length ? { icon: 'trophy' } : {}),
+      },
     ],
-    records: records.map(r => r.name),
+    records: records.map((r) => r.name),
     streak: Number(streak) > 0 ? Number(streak) : 0,
-    levels: MUSCLES.some(m => levels[m] > 0) ? levels : null,
+    levels: MUSCLES.some((m) => levels[m] > 0) ? levels : null,
   }
 }
 
 // Greedy word wrap to `max` lines; the last line that does not fit is cut with an ellipsis.
 // A word wider than the line on its own (a long German compound) is cut too, never overflowed.
 export function wrapText(text, width, measure, max) {
-  const words = String(text || '').split(/\s+/).filter(Boolean)
+  const words = String(text || '')
+    .split(/\s+/)
+    .filter(Boolean)
   const lines = []
   let line = ''
   for (let i = 0; i < words.length; i++) {
     const next = line ? line + ' ' + words[i] : words[i]
-    if (measure(next) <= width) { line = next; continue }
+    if (measure(next) <= width) {
+      line = next
+      continue
+    }
     if (line) lines.push(line)
     line = words[i]
     if (lines.length === max) break
   }
   if (line && lines.length < max) lines.push(line)
   const rest = lines.join(' ').length < words.join(' ').length
-  return lines.map((l, i) => (i === lines.length - 1 && (rest || measure(l) > width) ? ellipsize(l, width, measure) : l))
+  return lines.map((l, i) =>
+    i === lines.length - 1 && (rest || measure(l) > width) ? ellipsize(l, width, measure) : l,
+  )
 }
 function ellipsize(text, width, measure) {
   let s = text
   while (s && measure(s + '…') > width) s = s.slice(0, -1)
-  // A cut inside a run of its own (the English name in parentheses after an Arabic one,
-  // i18n-core englishInParens) drops the whole run: "تجديف منحني بالبار…", not "…بالبار (Barbell…".
-  const open = openRunAt(s)
-  if (open > 0 && s.slice(0, open).trim()) s = s.slice(0, open)
   return s.trimEnd() + '…'
-}
-// Where the last isolate still open in `s` starts (LRI, RLI, FSI without its PDI), or -1.
-function openRunAt(s) {
-  const stack = []
-  for (let i = 0; i < s.length; i++) {
-    const ch = s[i]
-    if (ch === '\u2066' || ch === '\u2067' || ch === '\u2068') stack.push(i)
-    else if (ch === '\u2069') stack.pop()
-  }
-  return stack.length ? stack[0] : -1
 }
 
 // The largest size up to `max` at which `text` fits `width`: a 12,345.5 kg volume shrinks to fit
@@ -142,8 +146,12 @@ export function layoutWorkoutCard(model, { measure, rtl = false, map = null, for
   items.push({ kind: 'bar', x: start, y, w: 96 * dir, h: 10 })
   y += 10 + (square ? 34 : 52)
   const titleSize = square ? 64 : 84
-  for (const line of wrapText(model.title, inner, s => measure(s, 700, titleSize), square ? 1 : TITLE_LINES)) text(line, titleSize, 700, 'label')
-  if (model.date) { y += 4; text(model.date, square ? 34 : 40, 400, 'label2') }
+  for (const line of wrapText(model.title, inner, (s) => measure(s, 700, titleSize), square ? 1 : TITLE_LINES))
+    text(line, titleSize, 700, 'label')
+  if (model.date) {
+    y += 4
+    text(model.date, square ? 34 : 40, 400, 'label2')
+  }
 
   // The numbers as tiles: two by two on a story, one row on a square.
   y += square ? 26 : 44
@@ -155,21 +163,37 @@ export function layoutWorkoutCard(model, { measure, rtl = false, map = null, for
   const statMax = square ? 48 : STAT_SIZE
   const labelSize = square ? 26 : 30
   model.stats.forEach((stat, i) => {
-    const c = i % cols, r = Math.floor(i / cols)
+    const c = i % cols,
+      r = Math.floor(i / cols)
     const x = rtl ? width - PAD - (c + 1) * tileW - c * gap : PAD + c * (tileW + gap)
     const ty = y + r * (tileH + gap)
     const textX = rtl ? x + tileW - 28 : x + 28
     const room = tileW - 56
     items.push({ kind: 'tile', x, y: ty, w: tileW, h: tileH })
-    const [label] = wrapText(stat.label, room, s => measure(s, 500, labelSize), 1)
-    items.push({ kind: 'text', text: label, x: textX, y: ty + 26 + labelSize, size: labelSize, weight: 500, color: 'label2' })
+    const [label] = wrapText(stat.label, room, (s) => measure(s, 500, labelSize), 1)
+    items.push({
+      kind: 'text',
+      text: label,
+      x: textX,
+      y: ty + 26 + labelSize,
+      size: labelSize,
+      weight: 500,
+      color: 'label2',
+    })
     // A stat with an icon (the trophy beside the PRs) gives it room before the number.
     const ic = stat.icon ? Math.round(statMax * 0.82) : 0
     const icGap = ic ? 14 : 0
     const size = fitSize(stat.value, room - ic - icGap, measure, 700, statMax, 20)
-    const [value] = wrapText(stat.value, room - ic - icGap, s => measure(s, 700, size), 1)
+    const [value] = wrapText(stat.value, room - ic - icGap, (s) => measure(s, 700, size), 1)
     const base = ty + tileH - 30
-    if (ic) items.push({ kind: 'statIcon', icon: stat.icon, x: rtl ? textX - ic : textX, y: base - ic + Math.round(ic * 0.08), size: ic })
+    if (ic)
+      items.push({
+        kind: 'statIcon',
+        icon: stat.icon,
+        x: rtl ? textX - ic : textX,
+        y: base - ic + Math.round(ic * 0.08),
+        size: ic,
+      })
     items.push({ kind: 'text', text: value, x: textX + (ic + icGap) * dir, y: base, size, weight: 700, color: 'label' })
   })
   y += rows * tileH + Math.max(0, rows - 1) * gap
@@ -198,7 +222,9 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
   const cap = MAX_RECORDS
   const shown = model.records.length > cap ? model.records.slice(0, cap - 1) : model.records
   const more = model.records.length - shown.length
-  const recNeed = shown.length ? Math.round(34 * 1.3) + 10 + shown.length * recLine + (more ? Math.round(38 * 1.3) : 0) + 14 : 0
+  const recNeed = shown.length
+    ? Math.round(34 * 1.3) + 10 + shown.length * recLine + (more ? Math.round(38 * 1.3) : 0) + 14
+    : 0
   const streakNeed = model.streak > 0 ? 78 : 0
   const need = recNeed + streakNeed
   const free = footY - footRoom - need - y
@@ -212,15 +238,18 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
     const viewGap = 40
     let viewH = Math.min(free - before - legend - 60, 760)
     let viewW = viewH / map.aspect
-    if (viewW * 2 + viewGap > inner) { viewW = (inner - viewGap) / 2; viewH = viewW * map.aspect }
+    if (viewW * 2 + viewGap > inner) {
+      viewW = (inner - viewGap) / 2
+      viewH = viewW * map.aspect
+    }
     const left = (width - (viewW * 2 + viewGap)) / 2
     items.push({ kind: 'map', view: 'front', x: left, y, w: viewW, h: viewH })
     items.push({ kind: 'map', view: 'back', x: left + viewW + viewGap, y, w: viewW, h: viewH })
     y += viewH + 28
     const sw = 26
     const swGap = 8
-    const less = t('Less')
-    const moreLbl = t('More')
+    const less = 'Less'
+    const moreLbl = 'More'
     const labelGap = 16
     const total = measure(less, 400, 28) + labelGap + 5 * sw + 4 * swGap + labelGap + measure(moreLbl, 400, 28)
     let x = (width - total) / 2
@@ -233,7 +262,16 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
       } else {
         const w = measure(part, 400, 28)
         // Drawn left-anchored whatever the direction, so the row lands where it was measured.
-        items.push({ kind: 'text', text: part, x, y: y + sw - 3, size: 28, weight: 400, color: 'label2', anchor: 'left' })
+        items.push({
+          kind: 'text',
+          text: part,
+          x,
+          y: y + sw - 3,
+          size: 28,
+          weight: 400,
+          color: 'label2',
+          anchor: 'left',
+        })
         x += w + labelGap
       }
     }
@@ -243,29 +281,36 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
   // The records and the streak sit right above the footer.
   y = Math.max(y + 52, footY - footRoom - need)
   if (shown.length) {
-    text(t('New personal records'), 34, 600, 'accText')
+    text('New personal records', 34, 600, 'accText')
     y += 10
     const icon = recSize + 2
     const indent = icon + 22
     for (const name of shown) {
       items.push({ kind: 'trophy', x: rtl ? start - icon : start, y: y + 4, size: icon })
-      const [line] = wrapText(name, inner - indent, s => measure(s, 500, recSize), 1)
+      const [line] = wrapText(name, inner - indent, (s) => measure(s, 500, recSize), 1)
       text(line, recSize, 500, 'label', start + indent * dir)
       y += 14
     }
-    if (more) text(t('and {0} more', more), 38, 400, 'label2', start + indent * dir)
+    if (more) text(`and ${more} more`, 38, 400, 'label2', start + indent * dir)
     y += 14
   }
   if (model.streak > 0) {
     const size = 56
     items.push({ kind: 'flame', x: rtl ? start - size : start, y: y - 6, size })
-    const label = t('{0} week streak', model.streak)
+    const label = `${model.streak} week streak`
     const room = inner - size - 18
-    const [line] = wrapText(label, room, s => measure(s, 600, 40), 1)
-    items.push({ kind: 'text', text: line, x: start + (size + 14) * dir, y: y + 40, size: 40, weight: 600, color: 'label' })
+    const [line] = wrapText(label, room, (s) => measure(s, 600, 40), 1)
+    items.push({
+      kind: 'text',
+      text: line,
+      x: start + (size + 14) * dir,
+      y: y + 40,
+      size: 40,
+      weight: 600,
+      color: 'label',
+    })
     y += streakNeed
   }
-
 }
 
 // A square's lower half: the records and the streak in a column on the reading side, the two body
@@ -279,7 +324,10 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
     const viewGap = 20
     let viewH = Math.min(room, 400)
     let viewW = viewH / map.aspect
-    if (viewW * 2 + viewGap > inner * 0.5) { viewW = (inner * 0.5 - viewGap) / 2; viewH = viewW * map.aspect }
+    if (viewW * 2 + viewGap > inner * 0.5) {
+      viewW = (inner * 0.5 - viewGap) / 2
+      viewH = viewW * map.aspect
+    }
     const mapW = viewW * 2 + viewGap
     const left = rtl ? PAD : width - PAD - mapW
     const my = top + (room - viewH) / 2
@@ -300,19 +348,43 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
   const blockH = (shown.length || more ? head + shown.length * recLine + (more ? 40 : 0) + 12 : 0) + streakNeed
   let cy = top + Math.max(0, (room - blockH) / 2)
   if (shown.length || more) {
-    items.push({ kind: 'text', text: wrapText(t('New personal records'), colW, s => measure(s, 600, 28), 1)[0], x: start, y: cy + 28, size: 28, weight: 600, color: 'accText' })
+    items.push({
+      kind: 'text',
+      text: wrapText('New personal records', colW, (s) => measure(s, 600, 28), 1)[0],
+      x: start,
+      y: cy + 28,
+      size: 28,
+      weight: 600,
+      color: 'accText',
+    })
     cy += head
     const icon = recSize + 2
     const indent = icon + 18
     for (const name of shown) {
       items.push({ kind: 'trophy', x: rtl ? start - icon : start, y: cy + 2, size: icon })
-      const [line] = wrapText(name, colW - indent, s => measure(s, 500, recSize), 1)
-      items.push({ kind: 'text', text: line, x: start + indent * dir, y: cy + recSize, size: recSize, weight: 500, color: 'label' })
+      const [line] = wrapText(name, colW - indent, (s) => measure(s, 500, recSize), 1)
+      items.push({
+        kind: 'text',
+        text: line,
+        x: start + indent * dir,
+        y: cy + recSize,
+        size: recSize,
+        weight: 500,
+        color: 'label',
+      })
       cy += recLine
     }
     if (more) {
-      const [line] = wrapText(t('and {0} more', more), colW - (shown.length ? indent : 0), s => measure(s, 400, 30), 1)
-      items.push({ kind: 'text', text: line, x: start + (shown.length ? indent * dir : 0), y: cy + 30, size: 30, weight: 400, color: 'label2' })
+      const [line] = wrapText(`and ${more} more`, colW - (shown.length ? indent : 0), (s) => measure(s, 400, 30), 1)
+      items.push({
+        kind: 'text',
+        text: line,
+        x: start + (shown.length ? indent * dir : 0),
+        y: cy + 30,
+        size: 30,
+        weight: 400,
+        color: 'label2',
+      })
       cy += 40
     }
     cy += 12
@@ -320,8 +392,16 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
   if (model.streak > 0) {
     const size = 44
     items.push({ kind: 'flame', x: rtl ? start - size : start, y: cy, size })
-    const [line] = wrapText(t('{0} week streak', model.streak), colW - size - 16, s => measure(s, 600, 36), 1)
-    items.push({ kind: 'text', text: line, x: start + (size + 16) * dir, y: cy + size - 8, size: 36, weight: 600, color: 'label' })
+    const [line] = wrapText(`${model.streak} week streak`, colW - size - 16, (s) => measure(s, 600, 36), 1)
+    items.push({
+      kind: 'text',
+      text: line,
+      x: start + (size + 16) * dir,
+      y: cy + size - 8,
+      size: 36,
+      weight: 600,
+      color: 'label',
+    })
   }
 }
 
@@ -351,13 +431,16 @@ export const TROPHY = [
   'M7.6 4h8.8v4.6a4.4 4.4 0 0 1-8.8 0Z',
   'M7.6 5.6H4.9v1.5a3 3 0 0 0 2.9 3M16.4 5.6h2.7v1.5a3 3 0 0 1-2.9 3M12 13v3.4M8.6 20.4h6.8l-.7-4H9.3Z',
 ]
-export const FLAME = 'M12 20.4c3.2 0 5.4-2.1 5.4-5.1 0-3.9-3.4-5.6-2.6-9.8-2.5.8-4 2.9-4 5.1 0 1-.5 1.6-1.2 1.6-.8 0-1.2-.7-1.2-1.8-1.1 1.2-1.8 2.9-1.8 4.9 0 3 2.2 5.1 5.4 5.1Z'
+export const FLAME =
+  'M12 20.4c3.2 0 5.4-2.1 5.4-5.1 0-3.9-3.4-5.6-2.6-9.8-2.5.8-4 2.9-4 5.1 0 1-.5 1.6-1.2 1.6-.8 0-1.2-.7-1.2-1.8-1.1 1.2-1.8 2.9-1.8 4.9 0 3 2.2 5.1 5.4 5.1Z'
 export const FLAME_COLOR = '#ff9f0a'
 export const CARD_FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif"
 
 /** One body view's height over its width, from its `vb` ("minX minY width height"). */
-export const viewAspect = view => {
-  const [, , w, h] = String(view?.vb || '').split(/\s+/).map(Number)
+export const viewAspect = (view) => {
+  const [, , w, h] = String(view?.vb || '')
+    .split(/\s+/)
+    .map(Number)
   return w > 0 && h > 0 ? h / w : 1.76
 }
 
@@ -370,7 +453,14 @@ export function drawIcon(ctx, paths, { x, y, size, color, fill = false, width = 
   ctx.lineJoin = 'round'
   for (const d of [].concat(paths)) {
     const p = new Path2D(d)
-    if (fill) { ctx.fillStyle = color; ctx.fill(p) } else { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(p) }
+    if (fill) {
+      ctx.fillStyle = color
+      ctx.fill(p)
+    } else {
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.stroke(p)
+    }
   }
   ctx.restore()
 }
@@ -381,40 +471,7 @@ export function drawIcon(ctx, paths, { x, y, size, color, fill = false, width = 
  * `{ body, levels }`: body-paths.ts geometry for the profile's body ({ front, back }) and the
  * model's levels.
  */
-export function drawWorkoutCard(ctx, layout, colors, map = null, family = CARD_FONT) {
-  const { width, height, rtl, items } = layout
-  const shades = mapColors(colors)
-  drawCardBase(ctx, width, height, colors)
-  for (const item of items) {
-    if (item.kind === 'bar') {
-      ctx.fillStyle = colors.acc
-      roundRect(ctx, Math.min(item.x, item.x + item.w), item.y, Math.abs(item.w), item.h, item.h / 2)
-      ctx.fill()
-    } else if (item.kind === 'tile') {
-      ctx.fillStyle = colors.tile || colors.bg
-      roundRect(ctx, item.x, item.y, item.w, item.h, 28)
-      ctx.fill()
-    } else if (item.kind === 'swatch') {
-      ctx.fillStyle = shades.levels[item.level]
-      roundRect(ctx, item.x, item.y, item.size, item.size, 7)
-      ctx.fill()
-    } else if (item.kind === 'map') {
-      const view = map?.body?.[item.view]
-      if (view) drawView(ctx, view, item, map.levels, shades)
-    } else if (item.kind === 'trophy' || (item.kind === 'statIcon' && item.icon === 'trophy')) {
-      drawIcon(ctx, TROPHY, { ...item, color: colors.accText || colors.acc })
-    } else if (item.kind === 'flame') {
-      drawIcon(ctx, FLAME, { ...item, color: FLAME_COLOR, fill: true })
-    } else if (item.kind === 'sep') {
-      ctx.fillStyle = colors.sep || colors.tile
-      ctx.fillRect(item.x, item.y, item.w, 2)
-    } else if (item.kind === 'brand') {
-      drawBrand(ctx, { x: item.x, y: item.y, width: item.w, colors, family, size: item.size })
-    } else {
-      drawText(ctx, item, colors, rtl, family)
-    }
-  }
-}
+
 /** The page and its rounded card, every shared picture's background. */
 export function drawCardBase(ctx, width, height, colors) {
   ctx.fillStyle = colors.bg
@@ -430,13 +487,11 @@ export function drawText(ctx, item, colors, rtl, family) {
   ctx.textAlign = item.anchor === 'left' ? 'left' : item.anchor === 'center' ? 'center' : 'start'
   ctx.fillStyle = colors[item.color] || colors.label
   ctx.font = `${item.weight} ${item.size}px ${family}`
-  // Each line is its own isolated run on a right-to-left card (lib/bidi.js): a set keeps reading
-  // "25 kg × 10", and a Latin name cut short keeps its "…" at its own end, not in front of it.
-  ctx.fillText(rtl ? isoRun(item.text, true) : item.text, item.x, item.y)
+  ctx.fillText(item.text, item.x, item.y)
 }
 /** One body view (front or back) into a box, shaded by `levels`. */
 export function drawView(ctx, view, box, levels, shades) {
-  const [minX, minY, vw, vh] = String(view.vb).split(/\s+/).map(Number)
+  const [minX = 0, minY = 0, vw = 1, vh = 1] = String(view.vb).split(/\s+/).map(Number)
   ctx.save()
   ctx.translate(box.x, box.y)
   ctx.scale(box.w / vw, box.h / vh)

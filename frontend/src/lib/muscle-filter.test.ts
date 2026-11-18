@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { MUSCLE_GROUPS, groupTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from './muscle-filter.ts'
 import { MUSCLES, musclesOf } from './muscles.ts'
 import { EXDB } from './exercises.ts'
-import de from '../locales/de.js'
-import ru from '../locales/ru.js'
 
 describe('the muscle filter', () => {
   it('groups cover every muscle the map draws, each once', () => {
-    const all = MUSCLE_GROUPS.flatMap(g => g.muscles)
-    expect([...all].sort()).toEqual([...MUSCLES].sort())
+    const all = MUSCLE_GROUPS.flatMap((g) => g.muscles)
+    expect([...all].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual(
+      [...MUSCLES].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    )
   })
 
   it('AND needs every muscle, OR any, a group any of its own', () => {
@@ -23,8 +23,8 @@ describe('the muscle filter', () => {
     expect(matchesTerms(w, [])).toBe(false)
   })
   it('finds real exercises for quads and hamstrings together, fewer than for either', () => {
-    const quads = EXDB.filter(e => matchesTerms(musclesOf(e), ['quadriceps']))
-    const both = EXDB.filter(e => matchesTerms(musclesOf(e), ['quadriceps', 'hamstring']))
+    const quads = EXDB.filter((e) => matchesTerms(musclesOf(e), ['quadriceps']))
+    const both = EXDB.filter((e) => matchesTerms(musclesOf(e), ['quadriceps', 'hamstring']))
     expect(both.length).toBeGreaterThan(0)
     expect(both.length).toBeLessThan(quads.length)
   })

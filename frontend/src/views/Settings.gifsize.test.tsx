@@ -12,38 +12,53 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     user: null,
-    update: mut => {
+    update: (mut) => {
       const next = structuredClone(state.S)
       mut(next)
       state.S = next
     },
-    replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
-    signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
+    replaceState: vi.fn(),
+    setUser: vi.fn(),
+    pullState: vi.fn(),
+    pushState: vi.fn(),
+    signOut: vi.fn(),
+    signOutAll: vi.fn(),
+    resetDemo: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: vi.fn(), openSheet: vi.fn() })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  api: vi.fn(),
+  webauthnOK: () => false,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  IS_ANDROID: false,
 }))
-vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
+vi.mock('../lib/push.ts', () => ({
+  pushSupported: () => false,
+  enablePush: vi.fn(),
+  disablePush: vi.fn(),
+  sendTestPush: vi.fn(),
+}))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  confirmSheet: vi.fn(),
+  importFromApp: vi.fn(),
+  importFromHevy: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
 }))
 
 // The Settings view reads the build-time version constant at render time.
@@ -52,39 +67,50 @@ globalThis.__APP_VERSION__ ??= 'test'
 let host, root
 beforeEach(() => {
   mocks.S = {
-    unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    unit: 'kg',
+    restSec: 90,
+    restPauseSec: 15,
+    sound: false,
+    effort: 'none',
+    gifSize: 'full',
+    workouts: [],
+    routines: [],
+    exWeights: {},
   }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
 const mount = () => act(() => root.render(<Settings page="workout" />))
-const segButton = label => [...host.querySelectorAll('.seg button')].find(b => b.textContent === label)
+const segButton = (label) => [...host.querySelectorAll('.seg button')].find((b) => b.textContent === label)
 
 describe('Settings — exercise animations', () => {
   it('offers Full / Small / Hidden and writes gifSize to the store', () => {
-    mount()
+    void mount()
     expect(segButton('Full')).toBeTruthy()
     expect(segButton('Small')).toBeTruthy()
     expect(segButton('Hidden')).toBeTruthy()
     expect(segButton('Full').getAttribute('aria-pressed')).toBe('true')
-    act(() => { segButton('Hidden').click() })
+    act(() => {
+      segButton('Hidden').click()
+    })
     expect(mocks.S.gifSize).toBe('off')
-    mount()
+    void mount()
     expect(segButton('Hidden').getAttribute('aria-pressed')).toBe('true')
-    act(() => { segButton('Small').click() })
+    act(() => {
+      segButton('Small').click()
+    })
     expect(mocks.S.gifSize).toBe('mini')
   })
 
   it('shows a legacy/absent value as Full', () => {
     delete mocks.S.gifSize
-    mount()
+    void mount()
     expect(segButton('Full').getAttribute('aria-pressed')).toBe('true')
     expect(segButton('Hidden').getAttribute('aria-pressed')).toBe('false')
   })

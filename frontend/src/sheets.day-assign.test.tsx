@@ -11,21 +11,26 @@ import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { dayAssignSheet } from './sheets.tsx'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 let host, root
 
 const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  void act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
 }
-const row = name => [...host.querySelectorAll('.item')].find(el => el.querySelector('.tt')?.textContent === name)
-const tap = el => { act(() => el.click()); if (useUI.getState().sheets.length) renderTop() }
+const row = (name) => [...host.querySelectorAll('.item')].find((el) => el.querySelector('.tt')?.textContent === name)
+const tap = (el) => {
+  void act(() => el.click())
+  if (useUI.getState().sheets.length) renderTop()
+}
 const week = () => useStore.getState().S.week
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useUI.setState({ sheets: [], toastMsg: '' })
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
   const S = clone(useStore.getState().S)
   S.routines = [
     { id: 'push', name: 'Push', emoji: null, ex: [{ id: '0025' }] },
@@ -34,7 +39,10 @@ beforeEach(() => {
   S.week = { 1: ['push'] }
   useStore.setState({ S, user: null })
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
 describe('the weekday picker', () => {
   it('ticks what is on the day and adds a second routine for a combined day, staying open', () => {
@@ -58,7 +66,9 @@ describe('the weekday picker', () => {
   })
 
   it('Rest day clears a combined day and closes', () => {
-    useStore.getState().update(s => { s.week[1] = ['push', 'core'] })
+    useStore.getState().update((s) => {
+      s.week[1] = ['push', 'core']
+    })
     dayAssignSheet(1)
     renderTop()
     tap(row('Rest day'))
@@ -71,8 +81,8 @@ describe('the weekday picker', () => {
     renderTop()
     tap(row('Core'))
     expect(week()[3]).toEqual(['core'])
-    const done = [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Done')
-    act(() => done.click())
+    const done = [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Done')
+    void act(() => done.click())
     expect(useUI.getState().sheets.length).toBe(0)
   })
 })
@@ -84,9 +94,11 @@ describe('a day trained separately (#908)', () => {
     expect(host.textContent).not.toContain('Train them')
     tap(row('Core'))
     expect(host.textContent).toContain('Train them')
-    act(() => [...host.querySelectorAll('.seg button')].find(b => b.textContent === 'Separately').click()); renderTop()
+    void act(() => [...host.querySelectorAll('.seg button')].find((b) => b.textContent === 'Separately').click())
+    renderTop()
     expect(useStore.getState().S.weekApart).toEqual({ 1: true })
-    act(() => [...host.querySelectorAll('.seg button')].find(b => b.textContent === 'Together').click()); renderTop()
+    void act(() => [...host.querySelectorAll('.seg button')].find((b) => b.textContent === 'Together').click())
+    renderTop()
     expect(useStore.getState().S.weekApart).toEqual({})
   })
 })

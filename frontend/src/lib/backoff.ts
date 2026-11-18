@@ -13,15 +13,19 @@
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
 
-const round1 = v => Math.round(v * 10) / 10
+const round1 = (v) => Math.round(v * 10) / 10
 
 /** Whether a plan asks for back-off sets. Off unless switched on, so every plan saved before
  *  this field existed builds exactly as it did. A pyramid owns each set already, and a
  *  rest-pause trains one work set, so neither has anything to step down. */
 export function isBackoff(cfg) {
-  return !!cfg && cfg.backoff === true && (cfg.mode || 'reps') === 'reps'
-    && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
-    && cfg.intensifier?.type !== 'restpause'
+  return (
+    !!cfg &&
+    cfg.backoff === true &&
+    (cfg.mode || 'reps') === 'reps' &&
+    !(Array.isArray(cfg.pyramid) && cfg.pyramid.length) &&
+    cfg.intensifier?.type !== 'restpause'
+  )
 }
 
 /**
@@ -60,17 +64,17 @@ export function backoffWeights(top, n, step) {
  */
 export function applyBackoff(rows, step) {
   if (!(step > 0)) return rows
-  const first = rows.find(r => !isWarmupRow(r))
+  const first = rows.find((r) => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
   if (!(top > 0)) return rows
   let k = -1
-  return rows.map(row => {
+  return rows.map((row) => {
     if (isWarmupRow(row)) return row
     k++
     if (k === 0) return row
     const w = backoffAt(top, k, step)
     if (isSideSet(row)) {
-      const side = s => (s.done ? s : { ...s, w })
+      const side = (s) => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
     }
     return row.done ? row : { ...row, w }

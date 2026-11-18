@@ -25,9 +25,14 @@ let restoreUntil = 0
 let closes = 0
 let waiting = []
 export function afterScrollRestore(fn) {
-  if (!(restoreUntil - Date.now() > 0)) { fn(); return () => {} }
+  if (!(restoreUntil - Date.now() > 0)) {
+    fn()
+    return () => {}
+  }
   waiting.push(fn)
-  return () => { waiting = waiting.filter(x => x !== fn) }
+  return () => {
+    waiting = waiting.filter((x) => x !== fn)
+  }
 }
 // Whether that sequence is still running, for a scroll that would rather not happen at all than
 // come after it: the superset card's scroll when the marker did not move (views/Workout.jsx) used
@@ -37,19 +42,23 @@ export const scrollRestorePending = () => restoreUntil - Date.now() > 0
 // leave the queue alone and let a later re-assert take it: a second sheet closed inside this window
 // (its own last re-assert drains it), or the page is pinned again behind a newly opened sheet,
 // where a scroll would be meaningless; that sheet's own un-pin comes with a fresh sequence.
-const drainScrollRestore = close => {
+const drainScrollRestore = (close) => {
   if (!close || close !== closes || document.body.style.position === 'fixed') return
   restoreUntil = 0
   const queue = waiting
   waiting = []
   for (const fn of queue) {
-    try { fn() } catch (e) { /* one caller must not keep the others waiting */ }
+    try {
+      fn()
+    } catch {
+      /* one caller must not keep the others waiting */
+    }
   }
 }
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet }) {
-  const closeSheet = useUI(s => s.closeSheet)   // not the whole store: an open sheet re-rendered on every rest tick
+  const closeSheet = useUI((s) => s.closeSheet) // not the whole store: an open sheet re-rendered on every rest tick
   const ref = useRef(null)
   // startY null = no gesture. axis stays null until the finger has travelled far enough to
   // tell a vertical pull from a sideways scroll; 'x' hands the gesture to whatever scrolls
@@ -63,16 +72,24 @@ function Sheet({ sheet }) {
   const NODRAG = 'input[type=range], [data-nodrag], .chips, .hm-wrap'
   const begin = (target, x, y) => {
     const el = ref.current
-    if (target.closest && target.closest(NODRAG)) { drag.current = idle(); return }
+    if (target.closest && target.closest(NODRAG)) {
+      drag.current = idle()
+      return
+    }
     // Only from the very top: the sheet, and anything scrollable inside it, at rest (#897).
-    if (scrolledAboveTop(target, el)) { drag.current = idle(); return }
+    if (scrolledAboveTop(target, el)) {
+      drag.current = idle()
+      return
+    }
     drag.current = { ...idle(), startX: x, startY: y, lastY: y, lastT: performance.now() }
   }
   const move = (e, x, y) => {
-    const el = ref.current, d = drag.current
+    const el = ref.current,
+      d = drag.current
     if (d.startY === null) return
     // synthetic events (tests) may carry no x at all: treat that as straight down
-    const dx = Number.isFinite(x) ? x - d.startX : 0, dy = y - d.startY
+    const dx = Number.isFinite(x) ? x - d.startX : 0,
+      dy = y - d.startY
     if (d.axis === null) {
       // axis lock after ~10px: clearly-more-vertical wins the sheet, anything else is a scroll.
       // A first move up is a scroll of the content, and the rest of that touch stays one.
@@ -83,7 +100,11 @@ function Sheet({ sheet }) {
     if (d.axis === 'x') return
     const now = performance.now()
     // velocity from the last move, so a fast short flick can still be told from a slow drag
-    if (now > d.lastT) { d.vy = (y - d.lastY) / (now - d.lastT); d.lastY = y; d.lastT = now }
+    if (now > d.lastT) {
+      d.vy = (y - d.lastY) / (now - d.lastT)
+      d.lastY = y
+      d.lastT = now
+    }
     if (dy > 0 && el.scrollTop <= 0) {
       e.preventDefault()
       d.delta = dy
@@ -97,22 +118,27 @@ function Sheet({ sheet }) {
       el.style.transform = 'translateY(0px)'
     }
   }
-  const onTouchStart = e => begin(e.target, e.touches[0].clientX, e.touches[0].clientY)
-  const onTouchMove = e => move(e, e.touches[0].clientX, e.touches[0].clientY)
+  const onTouchStart = (e) => begin(e.target, e.touches[0].clientX, e.touches[0].clientY)
+  const onTouchMove = (e) => move(e, e.touches[0].clientX, e.touches[0].clientY)
   const onTouchEnd = () => {
-    const el = ref.current, d = drag.current
+    const el = ref.current,
+      d = drag.current
     if (d.startY === null) return
     el.style.transition = 'transform .2s'
     // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.js, #897).
     // A release that has not moved for a moment carries no speed.
     const vy = performance.now() - d.lastT > 80 ? 0 : d.vy
-    if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
-    else el.style.transform = ''
+    if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked) {
+      el.style.transform = 'translateY(110%)'
+      setTimeout(() => closeSheet(sheet.id), 180)
+    } else el.style.transform = ''
     drag.current = idle()
   }
   // Mouse drag (desktop testing / trackpads): same swipe-to-dismiss behaviour.
-  const onMouseDown = e => { if (e.button === 0) begin(e.target, e.clientX, e.clientY) }
-  const onMouseMove = e => move(e, e.clientX, e.clientY)
+  const onMouseDown = (e) => {
+    if (e.button === 0) begin(e.target, e.clientX, e.clientY)
+  }
+  const onMouseMove = (e) => move(e, e.clientX, e.clientY)
   const onMouseUp = () => onTouchEnd()
 
   // non-passive touchmove so preventDefault works (bottom sheets only; centered dialogs have no ref)
@@ -139,11 +165,23 @@ function Sheet({ sheet }) {
     const opener = document.activeElement
     const title = el.querySelector('h1, h2, h3')?.textContent?.trim()
     if (title) el.setAttribute('aria-label', title)
-    if (!el.contains(opener)) { try { el.focus({ preventScroll: true }) } catch (e) { /* no focus here */ } }
+    if (!el.contains(opener)) {
+      try {
+        el.focus({ preventScroll: true })
+      } catch {
+        /* no focus here */
+      }
+    }
     return () => {
       const a = document.activeElement
-      if (a && a !== document.body && !el.contains(a)) return   // something else took it meanwhile
-      if (canTakeFocusBack(opener)) { try { opener.focus({ preventScroll: true }) } catch (e) { /* gone */ } }
+      if (a && a !== document.body && !el.contains(a)) return // something else took it meanwhile
+      if (canTakeFocusBack(opener)) {
+        try {
+          opener.focus({ preventScroll: true })
+        } catch {
+          /* gone */
+        }
+      }
     }
   }, [])
   const dialog = { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }
@@ -156,16 +194,40 @@ function Sheet({ sheet }) {
   if (sheet.kind === 'center') {
     return (
       <div>
-        <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
-        <div className={'center' + (sheet.wide ? ' wide' : '')} ref={box} {...dialog}>{sheet.render(close)}</div>
+        <div
+          className="mback"
+          onClick={() => {
+            if (!sheet.locked) close()
+          }}
+        />
+        <div className={'center' + (sheet.wide ? ' wide' : '')} ref={box} {...dialog}>
+          {sheet.render(close)}
+        </div>
       </div>
     )
   }
   return (
     <div>
-      <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
-      <div className="sheet" ref={el => { ref.current = el; box.current = el }} {...dialog} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
-        onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
+      <div
+        className="mback"
+        onClick={() => {
+          if (!sheet.locked) close()
+        }}
+      />
+      <div
+        className="sheet"
+        ref={(el) => {
+          ref.current = el
+          box.current = el
+        }}
+        {...dialog}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onMouseDown={onMouseDown}
+        onMouseMove={onMouseMove}
+        onMouseUp={onMouseUp}
+        onMouseLeave={onMouseUp}
+      >
         <div className="grab" />
         {sheet.render(close)}
       </div>
@@ -174,8 +236,8 @@ function Sheet({ sheet }) {
 }
 
 export default function Modals() {
-  const sheets = useUI(s => s.sheets)
-  const closeSheet = useUI(s => s.closeSheet)
+  const sheets = useUI((s) => s.sheets)
+  const closeSheet = useUI((s) => s.closeSheet)
   const prevLen = useRef(0)
   const suppressPop = useRef(false)
   const pushedEntries = useRef(0)
@@ -198,13 +260,19 @@ export default function Modals() {
         // back from a jump by it, so the sheet's entry gets one, and a key like the router's own.
         const idx = history.state?.__TSR_index
         const key = Math.random().toString(36).slice(2, 10)
-        history.pushState(typeof idx === 'number' ? { openGymSheet: true, __TSR_index: idx + 1, key, __TSR_key: key } : { openGymSheet: true }, '')
+        history.pushState(
+          typeof idx === 'number'
+            ? { openGymSheet: true, __TSR_index: idx + 1, key, __TSR_key: key }
+            : { openGymSheet: true },
+          '',
+        )
         pushedEntries.current++
       }
     } else if (sheets.length < prev) {
       const closedEntries = sheetEntries.current.splice(sheets.length, prev - sheets.length)
-      const rewind = closedEntries.filter(entry =>
-        entry.live && !(typeof entry.openedAt === 'string' && location.href !== entry.openedAt)).length
+      const rewind = closedEntries.filter(
+        (entry) => entry.live && !(typeof entry.openedAt === 'string' && location.href !== entry.openedAt),
+      ).length
       if (rewind > 0) {
         pushedEntries.current = Math.max(0, pushedEntries.current - rewind)
         suppressPop.current = true
@@ -217,7 +285,10 @@ export default function Modals() {
 
   useEffect(() => {
     const onPop = () => {
-      if (suppressPop.current) { suppressPop.current = false; return }
+      if (suppressPop.current) {
+        suppressPop.current = false
+        return
+      }
       if (pushedEntries.current <= 0) return
       pushedEntries.current--
       // The browser has already spent one pushed entry. Mark the latest live active
@@ -239,13 +310,23 @@ export default function Modals() {
   // lock the page behind any open sheet (iOS-safe)
   useEffect(() => {
     if (!sheets.length) return
-    const onKey = e => {
-      if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]
+        if (top && !top.locked) useUI.getState().closeSheet(top.id)
+      }
       // Tab stays inside the sheet on top (lib/focus-trap.ts).
       if (e.key === 'Tab') {
         const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
         const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
-        if (to) { e.preventDefault(); try { to.focus() } catch (err) { /* */ } }
+        if (to) {
+          e.preventDefault()
+          try {
+            to.focus()
+          } catch {
+            /* */
+          }
+        }
       }
     }
     window.addEventListener('keydown', onKey)
@@ -262,10 +343,15 @@ export default function Modals() {
     // stays up under the sheet, or leaves the viewport displaced when it finally goes. The
     // sheet owns the screen now; a field inside the sheet (the picker search) is left alone.
     const a = document.activeElement
-    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.closest?.('#modal-root')) a.blur?.()
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.closest?.('#modal-root'))
+      a.blur?.()
     const y = window.scrollY || 0
     const b = document.body.style
-    b.position = 'fixed'; b.top = -y + 'px'; b.left = '0'; b.right = '0'; b.width = '100%'
+    b.position = 'fixed'
+    b.top = -y + 'px'
+    b.left = '0'
+    b.right = '0'
+    b.width = '100%'
     return () => {
       // A workout layout change can move the anchor while this sheet is open.
       const restoreY = -(parseFloat(b.top) || 0)
@@ -280,7 +366,10 @@ export default function Modals() {
       window.scrollTo(0, restoreY)
       // iOS scrolls asynchronously; a restore issued in the same task as the un-pin can be applied
       // a frame late or against the still-short layout. Say it once more on the next frame.
-      if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(() => { if (document.body.style.position !== 'fixed') window.scrollTo(0, restoreY) })
+      if (typeof window.requestAnimationFrame === 'function')
+        window.requestAnimationFrame(() => {
+          if (document.body.style.position !== 'fixed') window.scrollTo(0, restoreY)
+        })
       // If the sheet closed with the keyboard still up (tap "+" in the picker, then finish),
       // iOS scrolls the page again while the keyboard dismisses — after the line above ran.
       // Ask once more when that animation is over. The window-level guard in
@@ -300,7 +389,9 @@ export default function Modals() {
       // its own anchor back (WorkoutScrollAnchor); it says so, and the re-assert stands down.
       const hadKeyboard = keyboardOpen()
       let anchored = false
-      const onAnchor = () => { anchored = true }
+      const onAnchor = () => {
+        anchored = true
+      }
       window.addEventListener('workout-scroll-anchor', onAnchor, { once: true })
       window.setTimeout(() => {
         window.removeEventListener('workout-scroll-anchor', onAnchor)
@@ -313,7 +404,9 @@ export default function Modals() {
   if (!sheets.length) return null
   return (
     <div id="modal-root" className="open">
-      {sheets.map(s => <Sheet key={s.id} sheet={s} />)}
+      {sheets.map((s) => (
+        <Sheet key={s.id} sheet={s} />
+      ))}
     </div>
   )
 }

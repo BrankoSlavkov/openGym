@@ -5,9 +5,9 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 
 const SRC = resolve(process.cwd(), 'src')
-const SKIP = new Set(['generated', 'exercise-desc', 'exercise-names', 'instr', 'locales'])
+const SKIP = new Set(['generated', 'exercise-desc', 'instr', 'locales'])
 
-/** Every source file under src/ that calls stylex.create, with its text (comments stripped). */
+/** Atomic StyleX sources. Selector styles are checked through their compiled stylesheet. */
 export function stylexSources(dir = SRC) {
   const out = []
   for (const name of readdirSync(dir)) {
@@ -18,8 +18,12 @@ export function stylexSources(dir = SRC) {
     }
     if (!/\.(ts|tsx|jsx|js)$/.test(name) || /\.test\./.test(name)) continue
     const raw = readFileSync(full, 'utf8')
+    if (name.endsWith('.selectors.styles.ts')) continue
     if (!raw.includes('stylex.create(')) continue
-    out.push({ file: relative(SRC, full), src: raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1') })
+    out.push({
+      file: relative(SRC, full),
+      src: raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1'),
+    })
   }
   return out
 }
@@ -33,7 +37,10 @@ export function styleObjects(src) {
     let depth = 0
     for (let j = m.index + m[0].length - 1; j < src.length; j++) {
       if (src[j] === '{') depth++
-      else if (src[j] === '}' && --depth === 0) { out.push({ name: m[1], body: src.slice(m.index + m[0].length - 1, j + 1) }); break }
+      else if (src[j] === '}' && --depth === 0) {
+        out.push({ name: m[1], body: src.slice(m.index + m[0].length - 1, j + 1) })
+        break
+      }
     }
   }
   return out

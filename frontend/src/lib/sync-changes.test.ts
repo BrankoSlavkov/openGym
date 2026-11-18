@@ -4,13 +4,18 @@ import { countChanges, syncFingerprint } from './sync-changes.ts'
 
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
 const state = (over = {}) => ({
-  _ts: 100, unit: 'kg', restSec: 90, week: { 1: ['r1'] },
+  _ts: 100,
+  unit: 'kg',
+  restSec: 90,
+  week: { 1: ['r1'] },
   workouts: [workout('w1'), workout('w2', '2026-09-02')],
   bodyweight: [{ d: '2026-09-01', kg: 80 }],
   routines: [{ id: 'r1', name: 'Push', ex: [] }],
-  customEx: [], exWeights: { sq: { w: 100 } }, ...over,
+  customEx: [],
+  exWeights: { sq: { w: 100 } },
+  ...over,
 })
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 
 describe('counting what the server has not seen', () => {
   it('nothing, when the copy is the one the server has', () => {
@@ -21,10 +26,10 @@ describe('counting what the server has not seen', () => {
   it('one per added, edited or removed entry', () => {
     const fp = syncFingerprint(state())
     const S = state()
-    S.workouts.push(workout('w3', '2026-09-03'))              // added
-    S.workouts[0].entries.push({ ex: 'bench', sets: [] })      // edited
-    S.bodyweight = []                                          // removed
-    S.routines[0].name = 'Push A'                              // edited
+    S.workouts.push(workout('w3', '2026-09-03')) // added
+    S.workouts[0].entries.push({ ex: 'bench', sets: [] }) // edited
+    S.bodyweight = [] // removed
+    S.routines[0].name = 'Push A' // edited
     expect(countChanges(S, fp)).toBe(4)
   })
 

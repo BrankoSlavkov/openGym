@@ -17,38 +17,73 @@ const mocks = vi.hoisted(() => {
   // fresh [] per answer would re-render it forever.
   const state = { S: null, user: null, sync: null, config: null, webauthn: true, sheets: [], kept: [] }
   state.passkeyLogin = vi.fn(async () => ({ id: 'u1', name: 'andi' }))
-  state.api = vi.fn(async path => (path === '/api/account/password' ? { set: false, setAt: null, passkeys: 1, name: 'andi', nameTaken: false } : {}))
+  state.api = vi.fn(async (path) =>
+    path === '/api/account/password' ? { set: false, setAt: null, passkeys: 1, name: 'andi', nameTaken: false } : {},
+  )
   state.snapshot = () => ({
-    S: state.S, user: state.user, sync: state.sync, config: state.config, coachLocal: null,
-    update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
-    syncNow: vi.fn(), unsyncedChanges: () => ({ owed: false, count: 0 }), keptChanges: async () => state.kept,
-    disconnectServer: vi.fn(), signOut: vi.fn(), signOutAll: vi.fn(), adoptProfile: vi.fn(),
+    S: state.S,
+    user: state.user,
+    sync: state.sync,
+    config: state.config,
+    update: vi.fn(),
+    replaceState: vi.fn(),
+    setUser: vi.fn(),
+    pullState: vi.fn(),
+    pushState: vi.fn(),
+    resetDemo: vi.fn(),
+    syncNow: vi.fn(),
+    unsyncedChanges: () => ({ owed: false, count: 0 }),
+    keptChanges: async () => state.kept,
+    signOut: vi.fn(),
+    signOutAll: vi.fn(),
+    adoptProfile: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: (render, opts) => { mocks.sheets.push({ render, opts }); return {} } })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const snap = () => ({
+    toast: vi.fn(),
+    openSheet: (render, opts) => {
+      mocks.sheets.push({ render, opts })
+      return {}
+    },
+  })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', () => ({
-  api: (...a) => mocks.api(...a), webauthnOK: () => mocks.webauthn, passkeyLogin: (...a) => mocks.passkeyLogin(...a), passkeyRegister: vi.fn(), IS_ANDROID: false,
-  passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  api: (...a) => mocks.api(...a),
+  webauthnOK: () => mocks.webauthn,
+  passkeyLogin: (...a) => mocks.passkeyLogin(...a),
+  passkeyRegister: vi.fn(),
+  IS_ANDROID: false,
+  passkeyAssertion: vi.fn(),
+  passwordLogin: vi.fn(),
+  passwordRegister: vi.fn(),
+  passwordResetRedeem: vi.fn(),
 }))
-vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
+vi.mock('../lib/push.ts', () => ({
+  pushSupported: () => false,
+  enablePush: vi.fn(),
+  disablePush: vi.fn(),
+  sendTestPush: vi.fn(),
+}))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
-  importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  confirmSheet: vi.fn(),
+  importFromApp: vi.fn(),
+  importFromHevy: vi.fn(),
+  equipmentProfileSheet: vi.fn(),
+  menuSheet: vi.fn(),
+  askAddDeviceData: vi.fn(),
 }))
 
 globalThis.__APP_VERSION__ ??= 'test'
@@ -62,21 +97,48 @@ function mount(el) {
   act(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
-const section = (page, title) => [...page.querySelectorAll('.sect')].find(s => s.querySelector('.sect-t')?.textContent === title)
-const titles = el => [...el.querySelectorAll('.lrow-t')].map(t => t.textContent)
-const rowByTitle = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
+const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const section = (page, title) =>
+  [...page.querySelectorAll('.sect')].find((s) => s.querySelector('.sect-t')?.textContent === title)
+const titles = (el) => [...el.querySelectorAll('.lrow-t')].map((t) => t.textContent)
+const rowByTitle = (el, title) =>
+  [...el.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === title)
 
 beforeEach(() => {
-  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
+  mocks.S = {
+    unit: 'kg',
+    restSec: 90,
+    restPauseSec: 15,
+    sound: false,
+    effort: 'none',
+    gifSize: 'full',
+    workouts: [],
+    routines: [],
+    exWeights: {},
+  }
   mocks.user = { id: 'u1', name: 'andi' }
-  mocks.sync = { status: 'ok', offline: false, pending: false, auth: false, lastError: null, lastSynced: Date.now(), server: null }
+  mocks.sync = {
+    status: 'ok',
+    offline: false,
+    pending: false,
+    auth: false,
+    lastError: null,
+    lastSynced: Date.now(),
+    server: null,
+  }
   mocks.config = { password_login: true }
   mocks.webauthn = true
   mocks.sheets.length = 0
   mocks.passkeyLogin.mockClear()
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('Settings with password sign-in', () => {
   it('a signed-in browser gets a Password row in Account — and none on an instance without it', async () => {
@@ -84,7 +146,9 @@ describe('Settings with password sign-in', () => {
     await settle()
     const account = section(page, 'Account')
     expect(titles(account)).toContain('Password')
-    expect(rowByTitle(account, 'Password').textContent).toContain('Not set. Handy for signing in where passkeys don’t work.')
+    expect(rowByTitle(account, 'Password').textContent).toContain(
+      'Not set. Handy for signing in where passkeys don’t work.',
+    )
 
     mocks.config = null
     const off = mount(<Settings page="account" />)
@@ -99,7 +163,7 @@ describe('Settings with password sign-in', () => {
     const page = mount(<Settings page="account" />)
     const account = section(page, 'Account')
     expect(titles(account)).toEqual(['Create new profile', 'Sign in with password'])
-    act(() => rowByTitle(account, 'Sign in with password').click())
+    void act(() => rowByTitle(account, 'Sign in with password').click())
     const sheet = mount(mocks.sheets.at(-1).render(() => {}))
     expect(sheet.querySelector('h3').textContent).toBe('Sign in with password')
 
@@ -115,30 +179,50 @@ describe('Settings with password sign-in', () => {
     mocks.sync = null
     const page = mount(<Settings page="account" />)
     const account = section(page, 'Account')
-    expect(titles(account)).toEqual(['Create passkey profile', 'Sign in with passkey', 'Create profile with a password', 'Sign in with password', 'Use a code from your other device'])
-    act(() => rowByTitle(account, 'Create profile with a password').click())
+    expect(titles(account)).toEqual([
+      'Create passkey profile',
+      'Sign in with passkey',
+      'Create profile with a password',
+      'Sign in with password',
+      'Use a code from your other device',
+    ])
+    void act(() => rowByTitle(account, 'Create profile with a password').click())
     const sheet = mount(mocks.sheets.at(-1).render(() => {}))
     expect(sheet.querySelector('h3').textContent).toBe('Create your profile')
     expect(sheet.querySelector('input[name="new-password"]')).toBeTruthy()
-    act(() => rowByTitle(account, 'Use a code from your other device').click())
+    void act(() => rowByTitle(account, 'Use a code from your other device').click())
     const code = mount(mocks.sheets.at(-1).render(() => {}))
     expect(code.querySelector('h3').textContent).toBe('Add this device')
 
     mocks.config = null
     const off = mount(<Settings page="account" />)
-    expect(titles(section(off, 'Account'))).toEqual(['Create passkey profile', 'Sign in with passkey', 'Use a code from your other device'])
+    expect(titles(section(off, 'Account'))).toEqual([
+      'Create passkey profile',
+      'Sign in with passkey',
+      'Use a code from your other device',
+    ])
   })
 
   it('"Sign in" after the server ended the session asks which way; the passkey is one tap on it', async () => {
-    mocks.sync = { status: 'auth', offline: false, pending: true, auth: true, lastError: { status: 401 }, lastSynced: 0, server: null }
+    mocks.sync = {
+      status: 'auth',
+      offline: false,
+      pending: true,
+      auth: true,
+      lastError: { status: 401 },
+      lastSynced: 0,
+      server: null,
+    }
     const page = mount(<Settings page="account" />)
     const row = rowByTitle(section(page, 'Server & sync'), 'Sign in')
     expect(row).toBeTruthy()
-    act(() => row.click())
+    void act(() => row.click())
     expect(mocks.passkeyLogin).not.toHaveBeenCalled()
     const sheet = mount(mocks.sheets.at(-1).render(() => {}))
-    const passkey = [...sheet.querySelectorAll('button')].find(b => b.textContent === 'Sign in with passkey')
-    await act(async () => { passkey.click() })
+    const passkey = [...sheet.querySelectorAll('button')].find((b) => b.textContent === 'Sign in with passkey')
+    await act(async () => {
+      passkey.click()
+    })
     expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)
   })
 })

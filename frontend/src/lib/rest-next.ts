@@ -6,7 +6,6 @@ import { nextSetAfter } from './spoken-cues.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
-import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 
@@ -28,17 +27,17 @@ export function restNextLine(S, forIdx) {
   let what = ''
   if (mode === 'cardio') {
     const min = Number(s.min) || 0
-    if (min > 0) what = t('{0} min', fmtNum(min))
+    if (min > 0) what = `${fmtNum(min)} min`
   } else if (mode === 'time') {
     const sec = Number(s.sec ?? entry.target?.sec) || 0
-    const hold = sec > 0 ? t('{0} s', sec) : ''
+    const hold = sec > 0 ? `${sec} s` : ''
     what = [w > 0 ? `${fmtNum(w)} ${unit}` : '', hold].filter(Boolean).join(', ')
   } else if (r > 0) {
-    what = w > 0 ? `${fmtNum(w)} ${unit} × ${r}` : tn('{0} rep', '{0} reps', r)
-    if (side) what += ' ' + t('per side')
+    what = w > 0 ? `${fmtNum(w)} ${unit} × ${r}` : r === 1 ? `${r} rep` : `${r} reps`
+    if (side) what += ' ' + 'per side'
   }
-  return [name, isWarmupRow(s) ? t('Warm-up') : '', what].filter(Boolean).join(', ')
+  return [name, isWarmupRow(s) ? 'Warm-up' : '', what].filter(Boolean).join(', ')
 }
 
 /** The notification's title at the end of a rest: the next set when there is one. */
-export const restOverTitle = line => (line ? t('Rest’s over: {0}', line) : t('Rest’s over. Next set!'))
+export const restOverTitle = (line) => (line ? `Rest’s over: ${line}` : 'Rest’s over. Next set!')

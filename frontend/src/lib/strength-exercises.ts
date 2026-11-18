@@ -13,9 +13,9 @@ import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay 
 import { musclesOf, muscleWeightsOf } from './muscles.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { exerciseNameFor } from './i18n-core.ts'
+import { exerciseNameFor } from './exercise-name.ts'
 
-const round1 = value => Math.round(value * 10) / 10
+const round1 = (value) => Math.round(value * 10) / 10
 
 // Same retained-strength curve the muscle map uses, applied to one exercise's age.
 function strengthFromAge(ageMs) {
@@ -32,7 +32,7 @@ function lastWorkSetAt(S, id) {
     const ts = workoutAt(workout)
     if (!Number.isFinite(ts) || ts <= latest) continue
     const entries = entriesForExercise(workout, id)
-    if (entries.some(entry => (entry.sets || []).some(s => hasCompletedWork(s) && !isWarmupRow(s)))) latest = ts
+    if (entries.some((entry) => (entry.sets || []).some((s) => hasCompletedWork(s) && !isWarmupRow(s)))) latest = ts
   }
   return Number.isFinite(latest) ? latest : null
 }
@@ -40,19 +40,20 @@ function lastWorkSetAt(S, id) {
 function snapshotWeights(entry) {
   const catalogue = entry && typeof entry === 'object' ? EXIDX[entry.id] : null
   if (catalogue) return musclesOf(catalogue)
-  const direct = entry && typeof entry === 'object'
-    ? (entry.muscleWeights || entry.muscleSnapshot?.muscleWeights)
-    : null
+  const direct = entry && typeof entry === 'object' ? entry.muscleWeights || entry.muscleSnapshot?.muscleWeights : null
   if (direct && typeof direct === 'object' && !Array.isArray(direct) && Object.keys(direct).length) {
     // Read through the muscle model, so a snapshot from before the 1.4.5 split (#638) names the
     // shoulder heads and the lats like everything else.
-    const model = entry.muscleSnapshot?.muscleWeights === direct ? entry.muscleSnapshot : { mv: entry.mv, muscleWeights: direct }
+    const model =
+      entry.muscleSnapshot?.muscleWeights === direct ? entry.muscleSnapshot : { mv: entry.mv, muscleWeights: direct }
     const read = muscleWeightsOf(model)
     if (Object.keys(read).length) return Object.fromEntries(Object.entries(read).filter(([, w]) => w > 0))
-    return Object.fromEntries(Object.entries(direct).filter(([, value]) => {
-      const weight = Number(value)
-      return Number.isFinite(weight) && weight > 0
-    }))
+    return Object.fromEntries(
+      Object.entries(direct).filter(([, value]) => {
+        const weight = Number(value)
+        return Number.isFinite(weight) && weight > 0
+      }),
+    )
   }
   return musclesOf(entry)
 }
@@ -84,21 +85,24 @@ function workoutDay(workout) {
 
 function entriesWithId(S, id) {
   let order = 0
-  return (S?.workouts || []).flatMap(workout => entriesForExercise(workout, id).map(entry => ({
-    entry,
-    day: workoutDay(workout),
-    // -Infinity, not NaN: isNewerOccurrence compares these with `!==` then `>`, and a NaN pair
-    // would answer "not equal, not greater" instead of falling through to insertion order.
-    timestamp: Number.isFinite(workoutAt(workout)) ? workoutAt(workout) : -Infinity,
-    order: order++,
-  })))
+  return (S?.workouts || []).flatMap((workout) =>
+    entriesForExercise(workout, id).map((entry) => ({
+      entry,
+      day: workoutDay(workout),
+      // -Infinity, not NaN: isNewerOccurrence compares these with `!==` then `>`, and a NaN pair
+      // would answer "not equal, not greater" instead of falling through to insertion order.
+      timestamp: Number.isFinite(workoutAt(workout)) ? workoutAt(workout) : -Infinity,
+      order: order++,
+    })),
+  )
 }
 
-const hasSavedMetadata = entry => Boolean(
-  entry?.n
-  || (entry?.muscleWeights && Object.keys(entry.muscleWeights).length)
-  || (entry?.muscleSnapshot && Object.keys(entry.muscleSnapshot).length),
-)
+const hasSavedMetadata = (entry) =>
+  Boolean(
+    entry?.n ||
+    (entry?.muscleWeights && Object.keys(entry.muscleWeights).length) ||
+    (entry?.muscleSnapshot && Object.keys(entry.muscleSnapshot).length),
+  )
 
 function isNewerOccurrence(a, b) {
   if (!b) return true
@@ -129,7 +133,7 @@ function representativeEntry(occurrences) {
  */
 export function strengthExerciseRows(S, now) {
   const workouts = S?.workouts || []
-  const ids = [...new Set(workouts.flatMap(w => (w.entries || []).map(e => e.id)))]
+  const ids = [...new Set(workouts.flatMap((w) => (w.entries || []).map((e) => e.id)))]
   const rows = []
   for (const id of ids) {
     const best = best1RM(S, id)

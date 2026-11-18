@@ -6,7 +6,7 @@
 // personal, so it stays out of shared plan bundles (lib/plan-share.js) on purpose. Profiles
 // written before the field existed simply have no list, hence every reader tolerates undefined.
 
-export const favIds = S => (Array.isArray(S?.favEx) ? S.favEx : [])
+export const favIds = (S) => (Array.isArray(S?.favEx) ? S.favEx : [])
 
 export const isFav = (S, id) => favIds(S).includes(id)
 
@@ -14,7 +14,7 @@ export const isFav = (S, id) => favIds(S).includes(id)
 export function toggleFav(s, id) {
   const list = favIds(s)
   const on = !list.includes(id)
-  s.favEx = on ? [...list, id] : list.filter(x => x !== id)
+  s.favEx = on ? [...list, id] : list.filter((x) => x !== id)
   return on
 }
 
@@ -26,7 +26,7 @@ export function sortFavouritesFirst(list, S) {
   const fav = favIds(S)
   if (!fav.length) return list
   const set = new Set(fav)
-  return [...list.filter(e => set.has(e.id)), ...list.filter(e => !set.has(e.id))]
+  return [...list.filter((e) => set.has(e.id)), ...list.filter((e) => !set.has(e.id))]
 }
 
 /**
@@ -37,9 +37,9 @@ export function sortFavouritesFirst(list, S) {
  */
 export function sortYoursFirst(list, S, usage) {
   const fav = new Set(favIds(S))
-  const group = e => (fav.has(e.id) ? 0 : usage?.[e.id] ? 1 : 2)
-  if (!fav.size && !list.some(e => usage?.[e.id])) return list
-  return [0, 1, 2].flatMap(g => list.filter(e => group(e) === g))
+  const group = (e) => (fav.has(e.id) ? 0 : usage?.[e.id] ? 1 : 2)
+  if (!fav.size && !list.some((e) => usage?.[e.id])) return list
+  return [0, 1, 2].flatMap((g) => list.filter((e) => group(e) === g))
 }
 
 /** How often each exercise sits in a routine or a logged workout: id -> count. */

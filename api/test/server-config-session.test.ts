@@ -60,9 +60,9 @@ test('GET /api/config: the login flags are public, the Coach block needs a sessi
   assert.equal(signedIn.coach.enabled, true);
   assert.equal(signedIn.coach.provider, 'fixture');
 
-  // The paired mobile app carries the same token in a header, and boot() reads this route with it.
-  const paired: any = await config({ Authorization: `Bearer ${mint(UID)}` });
-  assert.equal(paired.coach.provider, 'fixture');
+  // A session token sent as a Bearer is no session: only the cookie signs in.
+  const bearer: any = await config({ Authorization: `Bearer ${mint(UID)}` });
+  assert.equal(bearer.signed_in, false);
 
   // A signature that does not verify is a stranger, not a session.
   const forged = await config({ Cookie: 'gymsid=u_cfg_1:99999999999999:0.notarealmac' });
@@ -73,7 +73,7 @@ test('GET /api/config: the login flags are public, the Coach block needs a sessi
    the app had to ask to learn that nobody is signed in. `signed_in` is that answer, on the route
    the app reads first anyway. It has to say exactly what /api/me would: a `false` beside a
    session that /api/me accepts would leave a signed-in browser on the sign-in screen. And
-   /api/me keeps its 401: paired phones, older apps and scripts read the status. */
+   /api/me keeps its 401: scripts read the status. */
 test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me keeps its 401', async t => {
   const h = await startServer(t);
   const both = async headers => {
@@ -88,7 +88,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
   const cases = [
     ['nobody', undefined, false],
     ['a cookie', { Cookie: `gymsid=${mint(UID)}` }, true],
-    ['a paired phone', { Authorization: `Bearer ${mint(UID)}` }, true],
+    ['a session token as a Bearer', { Authorization: `Bearer ${mint(UID)}` }, false],
     ['a forged cookie', { Cookie: 'gymsid=u_cfg_1:99999999999999:0.notarealmac' }, false],
     ['an expired cookie', { Cookie: `gymsid=${expired}` }, false],
     ['a profile that does not exist', { Cookie: `gymsid=${mint('u_nobody')}` }, false]
@@ -119,14 +119,7 @@ test('no Coach configured: no block for anyone, signed in or not', async t => {
   assert.equal(signedIn.coach, null, 'the key says "asked with a session"; null says "no Coach here"');
 });
 
-test('GET /api/config: DEFAULT_LANG is public when set, absent when unset or malformed (#303)', async t => {
+test('GET /api/config: no default language, even with the old DEFAULT_LANG set', async t => {
   const set = await startServer(t, { DEFAULT_LANG: 'pt-BR' });
-  const anon = await fetch(`${set.api}/api/config`).then(r => r.json());
-  assert.deepEqual(anon, { invite_only: true, allow_guest: false, signed_in: false, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
-
-  const bad = await startServer(t, { DEFAULT_LANG: '<script>' });
-  assert.equal('default_lang' in await fetch(`${bad.api}/api/config`).then(r => r.json()), false);
-
-  const unset = await startServer(t, { DEFAULT_LANG: '' });
-  assert.equal('default_lang' in await fetch(`${unset.api}/api/config`).then(r => r.json()), false);
+  assert.equal('default_lang' in await fetch(`${set.api}/api/config`).then(r => r.json()), false);
 });

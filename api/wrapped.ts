@@ -1,13 +1,11 @@
 // "Your year in openGym" (frontend lib/wrapped.js): the one December web push for people who use
-// openGym in a browser against this server. The phones plan a local notification of their own
-// (frontend lib/wrapped-notify.js) and say so in the profile (S.wrapped.phone), so nobody gets both.
+// openGym in a browser against this server.
 //
 // THE RULE. On Dec 1, from 18:00 to the end of the day on the server's clock, every user who
 //   - has a push subscription (sendPush has somewhere to send it),
 //   - has not switched it off (S.wrappedNotify !== false, Settings → Notifications),
 //   - has the Motivation module on (S.modules.motivation !== false, Settings → Modules),
-//   - logged at least one workout that year,
-//   - and has no phone that planned its own for that year,
+//   - and logged at least one workout that year
 // gets one push, once: `user.wrappedPush` in db.json holds the year it went out for, so a restart,
 // a second tick or a redeploy that evening sends nothing more. A server down all evening sends
 // none that year; the in-app card on Home is there either way.
@@ -35,13 +33,9 @@ export function wrappedSummary(S) {
     const d = list[i]?.d;
     if (typeof d === 'string' && ISO.test(d)) years.add(Number(d.slice(0, 4)));
   }
-  const phone = S?.wrapped && typeof S.wrapped === 'object' && Number.isInteger(S.wrapped.phone) ? S.wrapped.phone : null;
-  const lang = typeof S?.lang === 'string' && /^[A-Za-z-]{2,10}$/.test(S.lang) ? S.lang : 'en';
   return {
     // Settings → Modules: with Motivation off, the year in review is not news to push.
     notify: S?.wrappedNotify !== false && S?.modules?.motivation !== false,
-    phone,
-    lang,
     years: [...years].sort((a: number, b: number) => b - a).slice(0, MAX_YEARS),
   };
 }
@@ -50,20 +44,12 @@ export function wrappedSummary(S) {
 export function wrappedPushOwed(user, sum, year) {
   if (!year || !user || user.disabled || !sum) return false;
   if (user.wrappedPush === year) return false;
-  if (!sum.notify || sum.phone === year) return false;
+  if (!sum.notify) return false;
   return sum.years.includes(year);
 }
 
-// de-CH is de with ß written ss, as in the frontend (lib/i18n-core.js DERIVED_LOCALES).
-const copyFor = lang => {
-  if (lang === 'de-CH') {
-    const de = WRAPPED_COPY.de || WRAPPED_COPY.en;
-    return { title: de.title.replace(/ß/g, 'ss'), body: de.body.replace(/ß/g, 'ss') };
-  }
-  return WRAPPED_COPY[lang] || WRAPPED_COPY.en;
-};
 /** The push itself: a fixed title and body with the year in, nothing from the profile. */
-export function wrappedPush(lang, year) {
-  const c = copyFor(lang);
+export function wrappedPush(year) {
+  const c = WRAPPED_COPY;
   return { title: c.title.replace('{0}', () => String(year)), body: c.body, tag: 'wrapped' };
 }

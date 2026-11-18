@@ -2,7 +2,18 @@
 // Treadmill incline per cardio set (Discord "Add incline level for treadmill"): optional on the
 // set, offered where a grade means something, and carried everywhere a cardio set is read back.
 import { describe, it, expect } from 'vitest'
-import { INCLINE_MAX, clampIncline, inclineFits, hasIncline, inclineFrom, LEVEL_MAX, clampLevel, levelFits, levelFrom, cardioCol } from './incline.ts'
+import {
+  INCLINE_MAX,
+  clampIncline,
+  inclineFits,
+  hasIncline,
+  inclineFrom,
+  LEVEL_MAX,
+  clampLevel,
+  levelFits,
+  levelFrom,
+  cardioCol,
+} from './incline.ts'
 import { EXIDX } from './exercises.ts'
 import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.ts'
@@ -10,15 +21,15 @@ import { workoutText } from './workout-text.ts'
 import { finishCardio } from './finish-compare.ts'
 import { parseWorkoutCSV } from './import-csv.ts'
 
-const TREADMILL = '2259'      // walking on treadmill
-const INCLINE_WALK = '3666'   // walking on incline treadmill
-const ELLIPTICAL = '2192'     // elliptical machine walk
-const STEPMILL = '2311'       // walking on stepmill
-const RUN = '0685'            // run
-const BIKE = '2138'           // stationary bike run v. 3
-const ROWER = '1161'          // rowing (with rowing machine)
-const ROPE = '2612'           // jump rope
-const JACKS = '3094'          // jumping jack
+const TREADMILL = '2259' // walking on treadmill
+const INCLINE_WALK = '3666' // walking on incline treadmill
+const ELLIPTICAL = '2192' // elliptical machine walk
+const STEPMILL = '2311' // walking on stepmill
+const RUN = '0685' // run
+const BIKE = '2138' // stationary bike run v. 3
+const ROWER = '1161' // rowing (with rowing machine)
+const ROPE = '2612' // jump rope
+const JACKS = '3094' // jumping jack
 
 describe('clampIncline', () => {
   it('keeps a grade on the half percent between 0 and 40', () => {
@@ -41,7 +52,8 @@ describe('clampIncline', () => {
 
 describe('inclineFits', () => {
   it('offers the incline on treadmills, walking, running, stairs and ellipticals', () => {
-    for (const id of [TREADMILL, INCLINE_WALK, ELLIPTICAL, STEPMILL, RUN]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(true)
+    for (const id of [TREADMILL, INCLINE_WALK, ELLIPTICAL, STEPMILL, RUN])
+      expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(true)
   })
   it('not on a bike, a rower, a rope or jumping jacks', () => {
     for (const id of [BIKE, ROWER, ROPE, JACKS]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(false)
@@ -57,12 +69,16 @@ describe('inclineFits', () => {
 
 describe('a set with an incline', () => {
   it('reads with its grade, and a flat or older set reads exactly as before', () => {
-    expect(setLabel(TREADMILL, { min: 30, speed: 5.5, incline: 12, done: true })).toBe('30 min @ 5.5 km/h · 12% incline')
+    expect(setLabel(TREADMILL, { min: 30, speed: 5.5, incline: 12, done: true })).toBe(
+      '30 min @ 5.5 km/h · 12% incline',
+    )
     expect(setLabel(TREADMILL, { min: 30, speed: 5.5, incline: 7.5 })).toBe('30 min @ 5.5 km/h · 7.5% incline')
     expect(setLabel(TREADMILL, { min: 30, speed: 5.5, incline: 0 })).toBe('30 min @ 5.5 km/h')
     expect(setLabel(TREADMILL, { min: 30, speed: 5.5 })).toBe('30 min @ 5.5 km/h')
     // In mph too: the grade is a percentage either way.
-    expect(setLabel(TREADMILL, { min: 30, speed: 16.09344, incline: 4 }, null, 'mph')).toBe('30 min @ 10 mph · 4% incline')
+    expect(setLabel(TREADMILL, { min: 30, speed: 16.09344, incline: 4 }, null, 'mph')).toBe(
+      '30 min @ 10 mph · 4% incline',
+    )
   })
 
   it('knows which sets carry one and what a new row takes over', () => {
@@ -77,8 +93,27 @@ describe('a set with an incline', () => {
 
   it('is prefilled from last time, and a session with no grade last time opens flat', () => {
     const cfg = { id: TREADMILL, sets: 2, min: 20, speed: 8 }
-    const last = sets => ({ exWeights: {}, workouts: [{ id: 'w1', d: '2026-10-01', start: 0, end: 1, entries: [{ id: TREADMILL, target: { sets: 2, min: 20, speed: 8 }, sets }] }] })
-    expect(buildSets(last([{ min: 25, speed: 5, incline: 10, done: true }, { min: 10, speed: 6, done: true }]), cfg)).toEqual([
+    const last = (sets) => ({
+      exWeights: {},
+      workouts: [
+        {
+          id: 'w1',
+          d: '2026-10-01',
+          start: 0,
+          end: 1,
+          entries: [{ id: TREADMILL, target: { sets: 2, min: 20, speed: 8 }, sets }],
+        },
+      ],
+    })
+    expect(
+      buildSets(
+        last([
+          { min: 25, speed: 5, incline: 10, done: true },
+          { min: 10, speed: 6, done: true },
+        ]),
+        cfg,
+      ),
+    ).toEqual([
       { min: 25, speed: 5, incline: 10, done: false },
       { min: 10, speed: 6, done: false },
     ])
@@ -92,18 +127,39 @@ describe('a set with an incline', () => {
     ])
   })
 
-  it('opens at the routine\'s own incline when last time had none, and last time\'s grade wins (Discord)', () => {
+  it("opens at the routine's own incline when last time had none, and last time's grade wins (Discord)", () => {
     const cfg = { id: TREADMILL, sets: 1, min: 20, speed: 8, incline: 6 }
-    const last = sets => ({ exWeights: {}, workouts: [{ id: 'w1', d: '2026-10-01', start: 0, end: 1, entries: [{ id: TREADMILL, target: { sets: 1, min: 20, speed: 8 }, sets }] }] })
+    const last = (sets) => ({
+      exWeights: {},
+      workouts: [
+        {
+          id: 'w1',
+          d: '2026-10-01',
+          start: 0,
+          end: 1,
+          entries: [{ id: TREADMILL, target: { sets: 1, min: 20, speed: 8 }, sets }],
+        },
+      ],
+    })
     expect(buildSets({ exWeights: {}, workouts: [] }, cfg)).toEqual([{ min: 20, speed: 8, incline: 6, done: false }])
-    expect(buildSets(last([{ min: 25, speed: 5, done: true }]), cfg)).toEqual([{ min: 25, speed: 5, incline: 6, done: false }])
-    expect(buildSets(last([{ min: 25, speed: 5, incline: 10, done: true }]), cfg)).toEqual([{ min: 25, speed: 5, incline: 10, done: false }])
+    expect(buildSets(last([{ min: 25, speed: 5, done: true }]), cfg)).toEqual([
+      { min: 25, speed: 5, incline: 6, done: false },
+    ])
+    expect(buildSets(last([{ min: 25, speed: 5, incline: 10, done: true }]), cfg)).toEqual([
+      { min: 25, speed: 5, incline: 10, done: false },
+    ])
   })
 
-  it('reads in the routine\'s line and travels in a shared plan, clamped', () => {
-    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }, 'kg')).toBe('1 × 30 min @ 5 km/h · 12% incline')
+  it("reads in the routine's line and travels in a shared plan, clamped", () => {
+    expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }, 'kg')).toBe(
+      '1 × 30 min @ 5 km/h · 12% incline',
+    )
     expect(exLine({ id: TREADMILL, sets: 1, min: 30, speed: 5 }, 'kg')).toBe('1 × 30 min @ 5 km/h')
-    const S = { unit: 'kg', customEx: [], routines: [{ id: 'r1', name: 'Walk', ex: [{ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }] }] }
+    const S = {
+      unit: 'kg',
+      customEx: [],
+      routines: [{ id: 'r1', name: 'Walk', ex: [{ id: TREADMILL, sets: 1, min: 30, speed: 5, incline: 12 }] }],
+    }
     const file = buildPlanBundle(S, 'Walk')
     expect(file.routines[0].ex[0].incline).toBe(12)
     file.routines[0].ex[0].incline = 90
@@ -115,21 +171,44 @@ describe('a set with an incline', () => {
   it('comes along on a warm-up added in front of it and on a copied row', () => {
     const rows = insertWarmupRow([{ min: 20, speed: 5, incline: 8, done: false }], 'cardio', { min: 20, speed: 5 })
     expect(rows[0]).toMatchObject({ min: 20, speed: 5, incline: 8, phase: 'warmup' })
-    expect(copyRowAt([{ min: 20, speed: 5, incline: 8, done: true }], 0)[1]).toEqual({ min: 20, speed: 5, incline: 8, done: false })
+    expect(copyRowAt([{ min: 20, speed: 5, incline: 8, done: true }], 0)[1]).toEqual({
+      min: 20,
+      speed: 5,
+      incline: 8,
+      done: false,
+    })
   })
 
   it('is in the workout copied as text', () => {
-    const w = { id: 'w', d: '2026-10-01', start: 0, end: 30 * 60000, name: 'Walk', vol: 0,
-      entries: [{ id: TREADMILL, target: { mode: 'cardio' }, sets: [{ min: 30, speed: 5.5, incline: 12, done: true }] }] }
+    const w = {
+      id: 'w',
+      d: '2026-10-01',
+      start: 0,
+      end: 30 * 60000,
+      name: 'Walk',
+      vol: 0,
+      entries: [
+        { id: TREADMILL, target: { mode: 'cardio' }, sets: [{ min: 30, speed: 5.5, incline: 12, done: true }] },
+      ],
+    }
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'treadmill' })).toContain('30 min @ 5.5 km/h · 12% incline')
   })
 
   it('is in the finish summary, which lists the cardio the lift rows leave out', () => {
-    const w = { entries: [
-      { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 5, done: true }] },
-      { id: TREADMILL, target: { sets: 2, min: 20, speed: 8 }, sets: [{ min: 20, speed: 5, incline: 9, done: true }, { min: 20, speed: 5, done: false }] },
-      { id: BIKE, target: { mode: 'cardio' }, sets: [{ min: 20, speed: 25, done: false }] },
-    ] }
+    const w = {
+      entries: [
+        { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 5, done: true }] },
+        {
+          id: TREADMILL,
+          target: { sets: 2, min: 20, speed: 8 },
+          sets: [
+            { min: 20, speed: 5, incline: 9, done: true },
+            { min: 20, speed: 5, done: false },
+          ],
+        },
+        { id: BIKE, target: { mode: 'cardio' }, sets: [{ min: 20, speed: 25, done: false }] },
+      ],
+    }
     const rows = finishCardio(w)
     expect(rows).toHaveLength(1)
     expect(rows[0].id).toBe(TREADMILL)
@@ -141,15 +220,17 @@ describe('a set with an incline', () => {
 
 describe('importing an incline', () => {
   // gravl writes the grade per set in an "Incline" column.
-  const head = 'Date,Start Date,Workout,Source,Workout Duration (min),Energy,Exercise,Superset,Set,Set Type,Reps,Weight (kg),Distance (km),Set Duration (sec),Incline,Steps,Effort,Workout Notes'
+  const head =
+    'Date,Start Date,Workout,Source,Workout Duration (min),Energy,Exercise,Superset,Set,Set Type,Reps,Weight (kg),Distance (km),Set Duration (sec),Incline,Steps,Effort,Workout Notes'
   it('reads the column onto a cardio set, clamped, and leaves an empty one out', () => {
-    const csv = [head,
+    const csv = [
+      head,
       '2026/01/22,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,12,,,',
       '2026/01/23,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,"8,5",,,',
       '2026/01/24,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,90,,,',
       '2026/01/25,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,,,,',
     ].join('\n')
-    const sets = parseWorkoutCSV(csv, { unit: 'kg' }).workouts.map(w => w.entries[0].sets[0])
+    const sets = parseWorkoutCSV(csv, { unit: 'kg' }).workouts.map((w) => w.entries[0].sets[0])
     expect(sets[0]).toEqual({ min: 30, speed: 6, incline: 12, done: true })
     expect(sets[1].incline).toBe(8.5)
     expect(sets[2].incline).toBe(INCLINE_MAX)
@@ -164,8 +245,10 @@ describe('importing an incline', () => {
 // Discord 2026-11-05: a resistance level for the machines that have a knob instead of a grade.
 describe('resistance level', () => {
   it('fits bikes, rowers, ellipticals and steppers, never a treadmill, a run or a rope', () => {
-    const fits = n => levelFits({ n, eq: '' })
-    expect(['stationary bike', 'rowing machine', 'elliptical', 'cross trainer', 'lever stepper', 'ski erg'].every(fits)).toBe(true)
+    const fits = (n) => levelFits({ n, eq: '' })
+    expect(
+      ['stationary bike', 'rowing machine', 'elliptical', 'cross trainer', 'lever stepper', 'ski erg'].every(fits),
+    ).toBe(true)
     expect(['run on treadmill', 'jump rope', 'riding outdoor bicycle', 'walking'].some(fits)).toBe(false)
     expect(levelFits({ n: 'run on treadmill', eq: 'stationary bike' })).toBe(false)
     expect(levelFits({ n: 'stationary bike run v. 3', eq: 'stationary bike' })).toBe(true)
@@ -185,7 +268,9 @@ describe('resistance level', () => {
     expect(cardioCol({ n: 'jump rope', eq: 'rope' })).toBeNull()
   })
   it('reads in the history and in the routine line', () => {
-    expect(setLabel('2138', { min: 20, speed: 25, level: 8, done: true }, { mode: 'cardio' })).toBe('20 min @ 25 km/h · Level 8')
+    expect(setLabel('2138', { min: 20, speed: 25, level: 8, done: true }, { mode: 'cardio' })).toBe(
+      '20 min @ 25 km/h · Level 8',
+    )
     expect(exLine({ id: '2138', mode: 'cardio', sets: 2, min: 20, speed: 25, level: 6 }, 'kg')).toContain('Level 6')
   })
 })

@@ -54,7 +54,7 @@ describe('capWords', () => {
 describe('fmtNum / fmtVol', () => {
   afterEach(() => setWeightDecimals(1))
 
-  it('rounds to the profile\'s decimals and groups thousands', () => {
+  it("rounds to the profile's decimals and groups thousands", () => {
     expect(fmtVol(7535.5, 'kg')).toBe('7,535.5 kg')
     expect(fmtNum(62.5)).toBe('62.5')
     expect(fmtNum(80)).toBe('80')

@@ -1,19 +1,40 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import {
-  rirOf, toScale, displayScale, avgRir, effortSummary, hasEffort, hasEstimableEffort, effortWeeks,
-  effortHistogram, isHardSet, HARD_RIR, MIN_RATED,
-  effortColor, EFFORT_BANDS, EFFORT_PRESETS
+  rirOf,
+  toScale,
+  displayScale,
+  avgRir,
+  effortSummary,
+  hasEffort,
+  hasEstimableEffort,
+  effortWeeks,
+  effortHistogram,
+  isHardSet,
+  HARD_RIR,
+  MIN_RATED,
+  effortColor,
+  EFFORT_BANDS,
+  EFFORT_PRESETS,
 } from './effort.ts'
 import { isoOf } from './format.ts'
 import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
 
-const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }
+const daysAgo = (n) => {
+  const d = new Date()
+  d.setDate(d.getDate() - n)
+  return d
+}
 // One workout on a day, with the sets given. Everything here is a finished set unless a set
 // says otherwise, because that is what the stats read.
 const W = (n, sets) => {
   const d = daysAgo(n)
-  return { id: 'w' + n, d: isoOf(d), start: +d, entries: [{ id: '0025', sets: sets.map(s => ({ w: 60, r: 8, done: true, ...s })) }] }
+  return {
+    id: 'w' + n,
+    d: isoOf(d),
+    start: +d,
+    entries: [{ id: '0025', sets: sets.map((s) => ({ w: 60, r: 8, done: true, ...s })) }],
+  }
 }
 const S = (...workouts) => ({ workouts })
 
@@ -25,7 +46,7 @@ describe('rirOf', () => {
   })
 
   it('keeps a rated 0 and rejects everything that only looks like one', () => {
-    expect(rirOf({ rir: 0 })).toBe(0)        // taken to failure — a rating, not "empty"
+    expect(rirOf({ rir: 0 })).toBe(0) // taken to failure — a rating, not "empty"
     expect(rirOf({ rpe: 10 })).toBe(0)
     expect(rirOf({})).toBe(null)
     expect(rirOf({ rir: null })).toBe(null)
@@ -68,7 +89,7 @@ describe('displayScale', () => {
 describe('avgRir', () => {
   it('averages the rated sets and ignores the rest', () => {
     expect(avgRir([{ rir: 1 }, { rir: 3 }])).toBe(2)
-    expect(avgRir([{ rir: 1 }, {}, { rpe: 7 }])).toBe(2)   // RPE 7 = RIR 3
+    expect(avgRir([{ rir: 1 }, {}, { rpe: 7 }])).toBe(2) // RPE 7 = RIR 3
   })
 
   it('is null rather than 0 when nothing was rated', () => {
@@ -81,8 +102,8 @@ describe('avgRir', () => {
 describe('effortSummary', () => {
   const st = S(
     W(2, [{ rir: 1 }, { rir: 3 }, { rir: 2 }]),
-    W(4, [{ rir: 0 }, { rpe: 6 }, {}]),          // RPE 6 = RIR 4, one set unrated
-    W(40, [{ rir: 5 }, { rir: 5 }])
+    W(4, [{ rir: 0 }, { rpe: 6 }, {}]), // RPE 6 = RIR 4, one set unrated
+    W(40, [{ rir: 5 }, { rir: 5 }]),
   )
 
   it('counts rated sets against every finished set, not against itself', () => {
@@ -94,38 +115,54 @@ describe('effortSummary', () => {
   it('leaves unrated sets out of the average instead of reading them as failure', () => {
     const r = effortSummary(S(W(2, [{ rir: 4 }, {}, {}, {}, {}, {}])), 0)
     expect(r.rated).toBe(1)
-    expect(r.avg).toBe(null)        // one rating is not an average
+    expect(r.avg).toBe(null) // one rating is not an average
   })
 
   it('waits for a real sample before reporting a number', () => {
-    const few = S(W(2, new Array(MIN_RATED - 1).fill({ rir: 2 })))
+    const few = S(W(2, Array.from({ length: MIN_RATED - 1 }).fill({ rir: 2 })))
     expect(effortSummary(few, 0).avg).toBe(null)
-    const enough = S(W(2, new Array(MIN_RATED).fill({ rir: 2 })))
+    const enough = S(W(2, Array.from({ length: MIN_RATED }).fill({ rir: 2 })))
     expect(effortSummary(enough, 0).avg).toBe(2)
   })
 
   it('counts the sets taken close to failure', () => {
     const r = effortSummary(st, 0)
-    expect(r.hard).toBe(4)                       // 1, 3, 2, 0 — the 4 and the two 5s are not
+    expect(r.hard).toBe(4) // 1, 3, 2, 0 — the 4 and the two 5s are not
     expect(r.hardPct).toBeCloseTo(4 / 7)
   })
 
   it('honours the window', () => {
     const r = effortSummary(st, 7)
-    expect(r.rated).toBe(5)                      // the 40-day-old session is out
+    expect(r.rated).toBe(5) // the 40-day-old session is out
     expect(effortSummary(st, 3).rated).toBe(3)
   })
 
   it('survives a profile with no training at all', () => {
-    expect(effortSummary({ workouts: [] }, 30)).toEqual({ done: 0, rated: 0, est: 0, covered: 0, hard: 0, avg: null, hardPct: null })
+    expect(effortSummary({ workouts: [] }, 30)).toEqual({
+      done: 0,
+      rated: 0,
+      est: 0,
+      covered: 0,
+      hard: 0,
+      avg: null,
+      hardPct: null,
+    })
   })
 
   it('uses phase as authoritative while retaining legacy boolean warm-up fallback', () => {
-    const summary = effortSummary(S(W(1, [
-      { rir: 0, phase: 'warmup' },
-      { rir: 1, phase: 'work', warmup: true },
-      { rir: 2 }, { rir: 2 }, { rir: 2 }, { rir: 2 },
-    ])), 0)
+    const summary = effortSummary(
+      S(
+        W(1, [
+          { rir: 0, phase: 'warmup' },
+          { rir: 1, phase: 'work', warmup: true },
+          { rir: 2 },
+          { rir: 2 },
+          { rir: 2 },
+          { rir: 2 },
+        ]),
+      ),
+      0,
+    )
     expect(summary.done).toBe(5)
     expect(summary.rated).toBe(5)
     expect(summary.hard).toBe(5)
@@ -171,8 +208,8 @@ describe('effortWeeks', () => {
     const pts = effortWeeks(S(W(1, [{ rir: 1 }, { rir: 3 }, {}])), 0)
     expect(pts).toHaveLength(1)
     expect(pts[0].rir).toBe(2)
-    expect(pts[0].n).toBe(2)        // rated
-    expect(pts[0].sets).toBe(3)     // trained
+    expect(pts[0].n).toBe(2) // rated
+    expect(pts[0].sets).toBe(3) // trained
   })
 
   it('drops a week that rests on a single tap', () => {
@@ -181,7 +218,7 @@ describe('effortWeeks', () => {
 
   it('comes back oldest first, whatever order the workouts arrived in', () => {
     const pts = effortWeeks(S(W(2, [{ rir: 1 }, { rir: 1 }]), W(30, [{ rir: 3 }, { rir: 3 }])), 0)
-    expect(pts.map(p => p.rir)).toEqual([3, 1])
+    expect(pts.map((p) => p.rir)).toEqual([3, 1])
     expect(pts[0].t).toBeLessThan(pts[1].t)
   })
 })
@@ -189,14 +226,14 @@ describe('effortWeeks', () => {
 describe('effortHistogram', () => {
   it('bins by whole steps and collapses the far end into a tail', () => {
     const h = effortHistogram(S(W(2, [{ rir: 0 }, { rir: 1.5 }, { rir: 4 }, { rir: 7 }])), 0)
-    expect(h.map(b => b.n)).toEqual([1, 1, 0, 0, 2])
+    expect(h.map((b) => b.n)).toEqual([1, 1, 0, 0, 2])
     expect(h[4].tail).toBe(true)
     expect(h[0].pct).toBe(0.25)
   })
 
   it('is all zeroes, not NaN, when nothing is rated', () => {
     const h = effortHistogram(S(W(2, [{}])), 0)
-    expect(h.every(b => b.n === 0 && b.pct === 0)).toBe(true)
+    expect(h.every((b) => b.n === 0 && b.pct === 0)).toBe(true)
   })
 })
 
@@ -205,16 +242,16 @@ describe('isHardSet', () => {
     expect(isHardSet({ rir: HARD_RIR })).toBe(true)
     expect(isHardSet({ rir: HARD_RIR + 0.5 })).toBe(false)
     expect(isHardSet({ rpe: 10 })).toBe(true)
-    expect(isHardSet({})).toBe(false)          // unrated is not hard, and not easy either
+    expect(isHardSet({})).toBe(false) // unrated is not hard, and not easy either
   })
 })
 
 describe('EFFORT_BANDS / EFFORT_PRESETS', () => {
   it('runs hardest-first and covers the whole scale with no gap', () => {
     // presets are the quick-pick buttons, top of the scale (0 RIR = failure) first
-    expect(EFFORT_PRESETS.map(p => p.rir)).toEqual([0, 0.5, 1, 2, 3, 4])
+    expect(EFFORT_PRESETS.map((p) => p.rir)).toEqual([0, 0.5, 1, 2, 3, 4])
     // only the last bucket is the collapsed "4+" tail
-    expect(EFFORT_PRESETS.map(p => p.tail)).toEqual([false, false, false, false, false, true])
+    expect(EFFORT_PRESETS.map((p) => p.tail)).toEqual([false, false, false, false, false, true])
     // the bands are contiguous: each band's ceiling is below the next band's floor, and the
     // last reaches infinity so no rating is ever left without a colour
     expect(EFFORT_BANDS[EFFORT_BANDS.length - 1].max).toBe(Infinity)
@@ -246,8 +283,8 @@ describe('effortColor', () => {
   it('colours a typed in-between value by the band it falls in, never leaving it blank', () => {
     // a half-step belongs to the harder band below it — the band ceilings are inclusive, so
     // 1.5 (between "one left" and "two left") reads as the tougher of the two, its band 1 colour
-    expect(effortColor(1.5)).toBe(effortColor(1))   // orange, not yellow
-    expect(effortColor(2.5)).toBe(effortColor(2))   // yellow, not green
+    expect(effortColor(1.5)).toBe(effortColor(1)) // orange, not yellow
+    expect(effortColor(2.5)).toBe(effortColor(2)) // yellow, not green
     // 0.25 sits between failure (0) and the half-rep band (0.5); by the same inclusive-ceiling
     // rule it reads as the harder one — the failure colour, never uncoloured
     expect(effortColor(0.25)).toBe(effortColor(0))
@@ -276,23 +313,23 @@ describe('picker preset labels', () => {
   // The picker labels each preset with its value on the active scale — the RIR presets shown
   // to an RPE profile read as 10, 9.5, 9, 8, 7, 6. This is what toScale computes per button.
   it('labels presets on the RIR scale unchanged', () => {
-    expect(EFFORT_PRESETS.map(p => toScale('rir', p.rir))).toEqual([0, 0.5, 1, 2, 3, 4])
+    expect(EFFORT_PRESETS.map((p) => toScale('rir', p.rir))).toEqual([0, 0.5, 1, 2, 3, 4])
   })
 
   it('labels the same presets as their RPE mirror for an RPE profile', () => {
-    expect(EFFORT_PRESETS.map(p => toScale('rpe', p.rir))).toEqual([10, 9.5, 9, 8, 7, 6])
+    expect(EFFORT_PRESETS.map((p) => toScale('rpe', p.rir))).toEqual([10, 9.5, 9, 8, 7, 6])
   })
 })
 
 describe('estimated fallback resolver', () => {
   // Built the way Stats.tsx builds it: 90-day anchors, logged first, estimate second.
-  const resolving = st => {
+  const resolving = (st) => {
     const anchors = anchorsByWorkout(st.workouts, {})
     return (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), {})
   }
 
   it('fills an unrated history with estimates, flagged', () => {
-    const st = S(W(2, [{}, {}, {}, {}, {}]))   // five unrated 60x8 sets, self-anchored at RIR 0
+    const st = S(W(2, [{}, {}, {}, {}, {}])) // five unrated 60x8 sets, self-anchored at RIR 0
     const r = effortSummary(st, 0, resolving(st))
     expect(r.done).toBe(5)
     expect(r.rated).toBe(0)
@@ -313,12 +350,20 @@ describe('estimated fallback resolver', () => {
   it('prefers a logged rating over any estimate', () => {
     // 100x8 anchors at ~127: unrated top sets estimate RIR 0, while the 60x8 sets
     // keep their logged RIR 8 instead of the estimated ~10.
-    const st = S(W(2, [{ w: 100, r: 8 }, { w: 100, r: 8 }, { w: 100, r: 8 }, { w: 60, r: 8, rir: 8 }, { w: 60, r: 8, rir: 8 }]))
+    const st = S(
+      W(2, [
+        { w: 100, r: 8 },
+        { w: 100, r: 8 },
+        { w: 100, r: 8 },
+        { w: 60, r: 8, rir: 8 },
+        { w: 60, r: 8, rir: 8 },
+      ]),
+    )
     const r = effortSummary(st, 0, resolving(st))
     expect(r.rated).toBe(2)
     expect(r.est).toBe(3)
     expect(r.covered).toBe(5)
-    expect(r.avg).toBeCloseTo(16 / 5, 1)   // top sets estimate ~0.01, not exactly 0: e1RM rounds to 1 decimal
+    expect(r.avg).toBeCloseTo(16 / 5, 1) // top sets estimate ~0.01, not exactly 0: e1RM rounds to 1 decimal
   })
 
   it('carries estimates through weeks and histogram', () => {
@@ -329,6 +374,6 @@ describe('estimated fallback resolver', () => {
     expect(weeks[0]).toMatchObject({ rir: 0, n: 5, est: 5, sets: 5 })
     const hist = effortHistogram(st, 0, resolve)
     expect(hist[0].n).toBe(5)
-    expect(hist.slice(1).every(b => b.n === 0)).toBe(true)
+    expect(hist.slice(1).every((b) => b.n === 0)).toBe(true)
   })
 })

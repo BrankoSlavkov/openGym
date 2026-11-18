@@ -6,7 +6,10 @@ import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const sheets = vi.hoisted(() => ({
-  exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn(),
+  exConfigSheet: vi.fn(),
+  exercisePicker: vi.fn(),
+  glyphPicker: vi.fn(),
+  confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.tsx', () => sheets)
@@ -17,7 +20,7 @@ import RoutineEdit, { ROUTINE_DRAG_SLOP, ROUTINE_LONG_PRESS_MS, reorderRoutineUn
 import { DEF, useStore } from '../store/useStore.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const configured = (id, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
 let root
 let host
@@ -34,10 +37,14 @@ const rows = () => [...host.querySelectorAll('[data-routine-row]')]
 function geometry(heights = rows().map(() => 70)) {
   const list = host.querySelector('.routine-list')
   let top = 100
-  const tops = [], bottoms = [], centers = []
+  const tops = [],
+    bottoms = [],
+    centers = []
   rows().forEach((row, i) => {
     const height = heights[i] ?? 70
-    tops.push(top); bottoms.push(top + height); centers.push(top + height / 2)
+    tops.push(top)
+    bottoms.push(top + height)
+    centers.push(top + height / 2)
     vi.spyOn(row, 'getBoundingClientRect').mockImplementation(() => rect(tops[i], height))
     top += height + 10
   })
@@ -50,42 +57,64 @@ function mount(entries) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
   return geometry()
 }
 function remountCurrentState() {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
   return geometry()
 }
 function pointer(target, type, { id = 7, kind = 'touch', primary = true, button = 0, x = 120, y = 120 } = {}) {
   const event = new Event(type, { bubbles: true, cancelable: true })
-  for (const [key, value] of Object.entries({ pointerId: id, pointerType: kind, isPrimary: primary, button, clientX: x, clientY: y })) {
+  for (const [key, value] of Object.entries({
+    pointerId: id,
+    pointerType: kind,
+    isPrimary: primary,
+    button,
+    clientX: x,
+    clientY: y,
+  })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  act(() => target.dispatchEvent(event))
+  void act(() => target.dispatchEvent(event))
   return event
 }
 function lift(row, y, x = 120) {
   pointer(row.querySelector('.item'), 'pointerdown', { x, y })
-  act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+  void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
 }
 const exercises = () => useStore.getState().S.routines[0].ex
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => window.setTimeout(() => cb(Date.now()), 16))
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(id => window.clearTimeout(id))
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb(Date.now()), 16))
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => window.clearTimeout(id))
   localStorage.clear()
-  Object.values(sheets).forEach(mock => mock.mockReset())
-  root = null; host = null
+  Object.values(sheets).forEach((mock) => mock.mockReset())
+  root = null
+  host = null
 })
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   host?.remove()
-  vi.clearAllTimers(); vi.restoreAllMocks(); vi.useRealTimers()
+  vi.clearAllTimers()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('routine long-press reorder', () => {
@@ -95,12 +124,12 @@ describe('routine long-press reorder', () => {
     const layout = mount([configured('1001'), configured('1002')])
     const item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { y: layout.centers[0] })
-    act(() => vi.advanceTimersByTime(379))
+    void act(() => vi.advanceTimersByTime(379))
     expect(host.querySelector('.is-dragging')).toBeNull()
     pointer(item, 'pointerup', { y: layout.centers[0] })
-    act(() => item.querySelector('.tap-main').click())
+    void act(() => item.querySelector('.tap-main').click())
     expect(sheets.exConfigSheet).toHaveBeenCalledOnce()
-    expect(exercises().map(e => e.id)).toEqual(['1001', '1002'])
+    expect(exercises().map((e) => e.id)).toEqual(['1001', '1002'])
   })
 
   it('lifts at exactly 380 ms and yields pre-lift movement strictly over 8 px to scrolling', () => {
@@ -109,25 +138,31 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointerdown', { x: 100, y: layout.centers[0] })
     const atEight = pointer(item, 'pointermove', { x: 108, y: layout.centers[0] })
     expect(atEight.defaultPrevented).toBe(false)
-    act(() => vi.advanceTimersByTime(380))
+    void act(() => vi.advanceTimersByTime(380))
     expect(rows()[0].classList.contains('is-dragging')).toBe(true)
     pointer(item, 'pointercancel', { x: 108, y: layout.centers[0] })
 
-    act(() => root.unmount()); host.remove(); root = null; host = null
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
     layout = mount([configured('1001'), configured('1002')])
     item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { x: 100, y: layout.centers[0] })
     const atNine = pointer(item, 'pointermove', { x: 109, y: layout.centers[0] })
-    act(() => vi.advanceTimersByTime(380))
+    void act(() => vi.advanceTimersByTime(380))
     expect(atNine.defaultPrevented).toBe(false)
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
 
   it('owns active movement, renders an indicator, and suppresses the compatibility click after cancel', () => {
     const layout = mount([configured('1001'), configured('1002'), configured('1003')])
-    const row = rows()[1], item = row.querySelector('.item')
-    const capture = vi.fn(), release = vi.fn()
-    item.setPointerCapture = capture; item.releasePointerCapture = release
+    const row = rows()[1],
+      item = row.querySelector('.item')
+    const capture = vi.fn(),
+      release = vi.fn()
+    item.setPointerCapture = capture
+    item.releasePointerCapture = release
     lift(row, layout.centers[1])
     expect(capture).toHaveBeenCalledWith(7)
     expect(row.classList.contains('is-dragging')).toBe(true)
@@ -136,9 +171,9 @@ describe('routine long-press reorder', () => {
     expect(move.defaultPrevented).toBe(true)
     pointer(item, 'pointercancel', { y: layout.centers[2] })
     expect(release).toHaveBeenCalledWith(7)
-    act(() => item.querySelector('.tap-main').click())
+    void act(() => item.querySelector('.tap-main').click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
-    expect(exercises().map(e => e.id)).toEqual(['1001', '1002', '1003'])
+    expect(exercises().map((e) => e.id)).toEqual(['1001', '1002', '1003'])
   })
 
   it('moves across measured slots and persists one complete changed order', () => {
@@ -146,12 +181,18 @@ describe('routine long-press reorder', () => {
     const before = localStorage.getItem('gym_state_v1')
     // On the instance: happy-dom binds Storage methods on first use, so a prototype spy misses once any test wrote first
     const writes = vi.spyOn(localStorage, 'setItem')
-    const row = rows()[0], item = row.querySelector('.item')
+    const row = rows()[0],
+      item = row.querySelector('.item')
     lift(row, layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex.map((e) => e.id)).toEqual([
+      'b',
+      'c',
+      'a',
+      'd',
+    ])
     expect(localStorage.getItem('gym_state_v1')).not.toBe(before)
     // one save of the copy (beside it the write id other tabs read, useStore persist)
     expect(writes.mock.calls.filter(([k]) => k === 'gym_state_v1')).toHaveLength(1)
@@ -163,9 +204,9 @@ describe('routine long-press reorder', () => {
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a'])
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a'])
 
-    act(() => item.querySelector('.tap-main').click())
+    void act(() => item.querySelector('.tap-main').click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
 
@@ -175,13 +216,13 @@ describe('routine long-press reorder', () => {
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a'])
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a'])
 
-    act(() => vi.advanceTimersByTime(200))
+    void act(() => vi.advanceTimersByTime(200))
     const target = rows()[1].querySelector('.item')
     pointer(target, 'pointerdown', { y: layout.centers[1] })
     pointer(target, 'pointerup', { y: layout.centers[1] })
-    act(() => target.querySelector('.tap-main').click())
+    void act(() => target.querySelector('.tap-main').click())
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(1)
   })
 
@@ -195,7 +236,7 @@ describe('routine long-press reorder', () => {
     const target = rows()[1].querySelector('.item')
     pointer(target, 'pointerdown', { y: layout.centers[1] })
     pointer(target, 'pointerup', { y: layout.centers[1] })
-    act(() => target.querySelector('.tap-main').click())
+    void act(() => target.querySelector('.tap-main').click())
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(1)
   })
 
@@ -203,28 +244,43 @@ describe('routine long-press reorder', () => {
     const pairA = configured('dup', { sg: 'pair', weight: 11, note: 'first', future: { a: 1 } })
     const pairB = configured('dup', { sg: 'pair', weight: 22, note: 'second', future: { b: 2 } })
     const layout = mount([pairA, pairB, configured('c'), configured('d')])
-    const row = rows()[1], item = row.querySelector('.item')
+    const row = rows()[1],
+      item = row.querySelector('.item')
     lift(row, layout.centers[1])
-    expect(rows().slice(0, 2).every(node => node.classList.contains('is-dragging'))).toBe(true)
+    expect(
+      rows()
+        .slice(0, 2)
+        .every((node) => node.classList.contains('is-dragging')),
+    ).toBe(true)
     pointer(item, 'pointermove', { y: layout.listRect.bottom - 1 })
     pointer(item, 'pointerup', { y: layout.listRect.bottom - 1 })
     expect(exercises()).toEqual([configured('c'), configured('d'), pairA, pairB])
 
-    act(() => root.unmount()); host.remove(); root = null; host = null
-    const splitLayout = mount([configured('a'), configured('b', { sg: 'g' }), configured('c', { sg: 'g' }), configured('tail')])
-    const tail = rows()[3], tailItem = tail.querySelector('.item')
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
+    const splitLayout = mount([
+      configured('a'),
+      configured('b', { sg: 'g' }),
+      configured('c', { sg: 'g' }),
+      configured('tail'),
+    ])
+    const tail = rows()[3],
+      tailItem = tail.querySelector('.item')
     lift(tail, splitLayout.centers[3])
     const betweenMembers = (splitLayout.bottoms[1] + splitLayout.tops[2]) / 2
     pointer(tailItem, 'pointermove', { y: betweenMembers })
     pointer(tailItem, 'pointerup', { y: betweenMembers })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'tail', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'tail', 'b', 'c'])
   })
 
   it('moves the selected duplicate occurrence rather than finding by catalogue id', () => {
     const first = configured('dup', { weight: 10, reps: 3, note: 'first' })
     const second = configured('dup', { weight: 20, reps: 9, note: 'second' })
     const layout = mount([first, configured('middle'), second, configured('tail')])
-    const row = rows()[2], item = row.querySelector('.item')
+    const row = rows()[2],
+      item = row.querySelector('.item')
     lift(row, layout.centers[2])
     pointer(item, 'pointermove', { y: layout.tops[0] + 1 })
     pointer(item, 'pointerup', { y: layout.tops[0] + 1 })
@@ -234,23 +290,35 @@ describe('routine long-press reorder', () => {
   it('cancels without persistence on outside release, lost capture, Escape, blur, hidden document, or second pointer', () => {
     const cancelCases = ['outside', 'lost', 'escape', 'blur', 'hidden', 'second']
     for (const cancel of cancelCases) {
-      if (root) { act(() => root.unmount()); host.remove(); root = null; host = null }
+      if (root) {
+        void act(() => root.unmount())
+        host.remove()
+        root = null
+        host = null
+      }
       const layout = mount([configured('a'), configured('b'), configured('c')])
-      const row = rows()[0], item = row.querySelector('.item')
+      const row = rows()[0],
+        item = row.querySelector('.item')
       const before = localStorage.getItem('gym_state_v1')
       lift(row, layout.centers[0])
       pointer(item, 'pointermove', { y: layout.centers[2] })
       if (cancel === 'outside') pointer(item, 'pointerup', { x: layout.listRect.right + 20, y: layout.centers[2] })
       if (cancel === 'lost') pointer(item, 'lostpointercapture', { y: layout.centers[2] })
-      if (cancel === 'escape') act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
-      if (cancel === 'blur') act(() => window.dispatchEvent(new Event('blur')))
+      if (cancel === 'escape')
+        void act(() =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+        )
+      if (cancel === 'blur') void act(() => window.dispatchEvent(new Event('blur')))
       if (cancel === 'hidden') {
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
-        act(() => document.dispatchEvent(new Event('visibilitychange')))
+        void act(() => document.dispatchEvent(new Event('visibilitychange')))
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
       }
       if (cancel === 'second') pointer(rows()[1].querySelector('.item'), 'pointerdown', { id: 8, y: layout.centers[1] })
-      expect(exercises().map(e => e.id), cancel).toEqual(['a', 'b', 'c'])
+      expect(
+        exercises().map((e) => e.id),
+        cancel,
+      ).toEqual(['a', 'b', 'c'])
       expect(localStorage.getItem('gym_state_v1'), cancel).toBe(before)
       expect(host.querySelector('.is-dragging'), cancel).toBeNull()
     }
@@ -260,44 +328,46 @@ describe('routine long-press reorder', () => {
     const layout = mount([configured('a'), configured('b')])
     const down = host.querySelector('button.re-down')
     pointer(down, 'pointerdown', { y: layout.centers[0] })
-    act(() => vi.advanceTimersByTime(380))
+    void act(() => vi.advanceTimersByTime(380))
     expect(host.querySelector('.is-dragging')).toBeNull()
-    act(() => down.click())
-    expect(exercises().map(e => e.id)).toEqual(['b', 'a'])
+    void act(() => down.click())
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'a'])
     const item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { primary: false, y: layout.centers[0] })
-    act(() => vi.advanceTimersByTime(380))
+    void act(() => vi.advanceTimersByTime(380))
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
 
   it('autoscrolls only after lift and stops frames on cancel', () => {
-    const layout = mount([configured('a'), configured('b'), configured('c'), configured('d')])
+    mount([configured('a'), configured('b'), configured('c'), configured('d')])
     host.style.overflowY = 'auto'
     Object.defineProperty(host, 'clientHeight', { configurable: true, value: 320 })
     Object.defineProperty(host, 'scrollHeight', { configurable: true, value: 900 })
     host.scrollTop = 100
     vi.spyOn(host, 'getBoundingClientRect').mockImplementation(() => rect(0, 320))
-    const row = rows()[2], item = row.querySelector('.item')
+    const row = rows()[2],
+      item = row.querySelector('.item')
     pointer(item, 'pointerdown', { y: 310 })
-    act(() => vi.advanceTimersByTime(16))
+    void act(() => vi.advanceTimersByTime(16))
     expect(host.scrollTop).toBe(100)
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS - 16 + 16))
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS - 16 + 16))
     expect(host.scrollTop).toBeGreaterThan(100)
     pointer(item, 'pointercancel', { y: 310 })
     const stopped = host.scrollTop
-    act(() => vi.advanceTimersByTime(64))
+    void act(() => vi.advanceTimersByTime(64))
     expect(host.scrollTop).toBe(stopped)
   })
 
   it('fails closed when row geometry disappears during an active drag', () => {
     const layout = mount([configured('a'), configured('b'), configured('c')])
-    const row = rows()[0], item = row.querySelector('.item')
+    const row = rows()[0],
+      item = row.querySelector('.item')
     const before = localStorage.getItem('gym_state_v1')
     lift(row, layout.centers[0])
     rows()[1].getBoundingClientRect.mockReturnValue(undefined)
     pointer(item, 'pointermove', { y: layout.centers[2] })
     pointer(item, 'pointerup', { y: layout.centers[2] })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'b', 'c'])
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
@@ -307,8 +377,9 @@ describe('routine long-press reorder', () => {
     const item = rows()[0].querySelector('.item')
     const before = localStorage.getItem('gym_state_v1')
     pointer(item, 'pointerdown', { y: layout.centers[0] })
-    act(() => root.unmount()); root = null
-    act(() => vi.advanceTimersByTime(1000))
+    void act(() => root.unmount())
+    root = null
+    void act(() => vi.advanceTimersByTime(1000))
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
 
     const activeLayout = mount([configured('a'), configured('b')])
@@ -316,8 +387,9 @@ describe('routine long-press reorder', () => {
     const release = vi.fn()
     activeItem.releasePointerCapture = release
     lift(rows()[0], activeLayout.centers[0])
-    act(() => root.unmount()); root = null
-    act(() => vi.advanceTimersByTime(1000))
+    void act(() => root.unmount())
+    root = null
+    void act(() => vi.advanceTimersByTime(1000))
     expect(release).toHaveBeenCalledWith(7)
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
   })
@@ -328,16 +400,19 @@ describe('routine long-press reorder', () => {
     lift(rows()[3], layout.centers[3])
     pointer(item, 'pointermove', { y: layout.tops[1] + 1 })
     pointer(item, 'pointerup', { y: layout.tops[1] + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'd', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'd', 'b', 'c'])
 
-    act(() => root.unmount()); host.remove(); root = null; host = null
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
     layout = mount([configured('a'), configured('b'), configured('c')])
     const before = localStorage.getItem('gym_state_v1')
     item = rows()[1].querySelector('.item')
     lift(rows()[1], layout.centers[1])
     pointer(item, 'pointermove', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
     pointer(item, 'pointerup', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'b', 'c'])
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
   })
 
@@ -348,10 +423,13 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
     const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
-    act(() => root.unmount()); host.remove(); root = null; host = null
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
     useStore.setState({ S: saved, user: null })
     remountCurrentState()
-    expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a'])
+    expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a'])
   })
 
   it('cancels active ownership for a second pointer outside the list and pending lost capture', () => {
@@ -362,16 +440,19 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointermove', { y: layout.centers[2] })
     pointer(document.body, 'pointerdown', { id: 8, y: 20 })
     pointer(item, 'pointerup', { y: layout.centers[2] })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'b', 'c'])
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
 
-    act(() => root.unmount()); host.remove(); root = null; host = null
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
     layout = mount([configured('a'), configured('b')])
     item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { y: layout.centers[0] })
     pointer(item, 'lostpointercapture', { y: layout.centers[0] })
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
 
@@ -380,23 +461,30 @@ describe('routine long-press reorder', () => {
     let item = rows()[0].querySelector('.item')
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] })
-    act(() => useStore.getState().update(s => {
-      const current = s.routines[0]
-      s.routines[0] = { ...current, ex: clone(current.ex) }
-    }))
+    act(() =>
+      useStore.getState().update((s) => {
+        const current = s.routines[0]
+        s.routines[0] = { ...current, ex: clone(current.ex) }
+      }),
+    )
     pointer(item, 'pointerup', { y: layout.centers[2] })
-    expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
+    expect(exercises().map((e) => e.id)).toEqual(['a', 'b', 'c'])
     expect(host.querySelector('.is-dragging')).toBeNull()
 
-    act(() => root.unmount()); host.remove(); root = null; host = null
+    void act(() => root.unmount())
+    host.remove()
+    root = null
+    host = null
     layout = mount([configured('a'), configured('b')])
     item = rows()[0].querySelector('.item')
     pointer(item, 'pointerdown', { y: layout.centers[0] })
-    act(() => useStore.getState().update(s => {
-      const current = s.routines[0]
-      s.routines[0] = { ...current, ex: clone(current.ex) }
-    }))
-    act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    act(() =>
+      useStore.getState().update((s) => {
+        const current = s.routines[0]
+        s.routines[0] = { ...current, ex: clone(current.ex) }
+      }),
+    )
+    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
 
@@ -409,24 +497,26 @@ describe('routine long-press reorder', () => {
     ]
     for (const control of controls) {
       pointer(control, 'pointerdown', { y: layout.centers[1] })
-      act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+      void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
       expect(host.querySelector('.is-dragging')).toBeNull()
       pointer(control, 'pointerup', { y: layout.centers[1] })
     }
   })
 
   it('falls back to page/window autoscroll without a nested scroll host', () => {
-    const layout = mount([configured('a'), configured('b'), configured('c')])
+    mount([configured('a'), configured('b'), configured('c')])
     const rootElement = document.documentElement
     Object.defineProperty(document, 'scrollingElement', { configurable: true, value: rootElement })
     Object.defineProperty(rootElement, 'clientHeight', { configurable: true, value: 300 })
     Object.defineProperty(rootElement, 'scrollHeight', { configurable: true, value: 900 })
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 300 })
     Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 100 })
-    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation((_, delta) => { window.scrollY += delta })
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation((_, delta) => {
+      window.scrollY += delta
+    })
     const item = rows()[2].querySelector('.item')
     lift(rows()[2], 295)
-    act(() => vi.advanceTimersByTime(16))
+    void act(() => vi.advanceTimersByTime(16))
     expect(scrollBy).toHaveBeenCalled()
     expect(window.scrollY).toBeGreaterThan(100)
     pointer(item, 'pointercancel', { y: 295 })
@@ -435,19 +525,29 @@ describe('routine long-press reorder', () => {
   it('invalidates ownership before cleanup synchronously emits lost capture', () => {
     const layout = mount([configured('a'), configured('b')])
     const item = rows()[0].querySelector('.item')
-    const release = vi.fn(pointerId => pointer(document, 'lostpointercapture', { id: pointerId, y: layout.centers[0] }))
+    const release = vi.fn((pointerId) =>
+      pointer(document, 'lostpointercapture', { id: pointerId, y: layout.centers[0] }),
+    )
     item.releasePointerCapture = release
     lift(rows()[0], layout.centers[0])
-    act(() => root.unmount()); root = null
+    void act(() => root.unmount())
+    root = null
     expect(release).toHaveBeenCalledTimes(1)
   })
 })
 
 describe('reorderRoutineUnit', () => {
   it('splices complete units at canonical slots and cleans true orphans', () => {
-    const items = [configured('a', { sg: 'pair' }), configured('b', { sg: 'pair' }), configured('c', { sg: 'orphan' }), configured('d')]
+    const items = [
+      configured('a', { sg: 'pair' }),
+      configured('b', { sg: 'pair' }),
+      configured('c', { sg: 'orphan' }),
+      configured('d'),
+    ]
     expect(reorderRoutineUnit(items, 3, 1)).toBe(true)
-    expect(items.map(e => e.id)).toEqual(['a', 'b', 'd', 'c'])
-    expect(items[0].sg).toBe('pair'); expect(items[1].sg).toBe('pair'); expect(items[3].sg).toBeUndefined()
+    expect(items.map((e) => e.id)).toEqual(['a', 'b', 'd', 'c'])
+    expect(items[0].sg).toBe('pair')
+    expect(items[1].sg).toBe('pair')
+    expect(items[3].sg).toBeUndefined()
   })
 })

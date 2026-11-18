@@ -1,6 +1,5 @@
-/* When a scheduled review is due: the one rule, shared by the server's tick (../cadence.js) and
- * the phone that brings its own API key (frontend/src/lib/coach-local.ts), which has no server
- * to run the tick for it. Pure: the caller hands in the clock, the run marker and the zone. */
+/* When a scheduled review is due: the rule the server's tick (../cadence.ts) runs. Pure: the
+ * caller hands in the clock, the run marker and the zone. */
 
 export interface ReviewCoach {
   cadence?: 'off' | { everyWorkouts?: number; weekly?: { day?: number; time?: string } } | null
@@ -26,13 +25,13 @@ export interface ReviewHistoryEntry {
 export function isDue(coach: ReviewCoach, S: ReviewState, now: ReviewClock | null, reviewedAt = 0, tz: string | null = null): boolean {
   const cadence = coach.cadence;
   if (!cadence || cadence === 'off') return false;
-  // Settings → Modules: the AI Coach switched off pauses the reviews, on a server and on a phone.
+  // Settings → Modules: the AI Coach switched off pauses the reviews.
   if (S?.modules?.coach === false) return false;
   const lastAt = Math.max(coach.lastReview?.at || 0, reviewedAt);
 
   // Nothing new to read is the most common reason not to run, and it applies to both modes.
   const workouts = S.workouts || [];
-  // A workout's `end` is on the same clock as the review's timestamp; its `d` is the phone's
+  // A workout's `end` is on the same clock as the review's timestamp; its `d` is the device's
   // local day, which can run ahead of the server's UTC day, so the date only stands in for a
   // workout that has no end.
   const since = workouts.filter(w => !lastAt || (w.end ? w.end > lastAt : (w.d ?? '') > new Date(lastAt).toISOString().slice(0, 10)));

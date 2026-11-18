@@ -33,19 +33,22 @@ export const FORM_KEYS = ['sleep', 'energy', 'sore', 'stress']
 // The two that read the other way round: 5 is bad.
 const INVERTED = new Set(['sore', 'stress'])
 // At or below this average (on the 1-to-5 "how good" scale) the check-in offers to go lighter.
-export const ROUGH_AT = 2.5
+const ROUGH_AT = 2.5
 export const LIGHTER_KINDS = ['load', 'sets']
 export const LIGHTER_PCT = 10
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const rating = v => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const rating = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null)
 
 /** A stored entry read back: { sleep, energy, sore, stress, lighter } with what is missing as null, or null for none. */
 export function readForm(entry) {
   if (!isMap(entry)) return null
   const out = {}
   let any = false
-  for (const k of FORM_KEYS) { out[k] = rating(entry[k]); if (out[k] != null) any = true }
+  for (const k of FORM_KEYS) {
+    out[k] = rating(entry[k])
+    if (out[k] != null) any = true
+  }
   if (!any) return null
   out.lighter = LIGHTER_KINDS.includes(entry.lighter) ? entry.lighter : null
   return out
@@ -57,13 +60,19 @@ export const formOf = (S, iso) => readForm(isMap(S?.dayForm) ? S.dayForm[iso] : 
 /** Every answered day, oldest first: [{ d, ...form }]. */
 export function formDays(S) {
   const map = isMap(S?.dayForm) ? S.dayForm : {}
-  return Object.keys(map).sort().map(d => { const f = readForm(map[d]); return f ? { d, ...f } : null }).filter(Boolean)
+  return Object.keys(map)
+    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+    .map((d) => {
+      const f = readForm(map[d])
+      return f ? { d, ...f } : null
+    })
+    .filter(Boolean)
 }
 
 /** How good a day looks, 1 (rough) to 5 (great): the mean of the answers given, soreness and stress turned round. null for none. */
 export function formScore(f) {
   if (!f) return null
-  const vals = FORM_KEYS.map(k => (f[k] == null ? null : INVERTED.has(k) ? 6 - f[k] : f[k])).filter(v => v != null)
+  const vals = FORM_KEYS.map((k) => (f[k] == null ? null : INVERTED.has(k) ? 6 - f[k] : f[k])).filter((v) => v != null)
   if (!vals.length) return null
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
 }
@@ -71,7 +80,7 @@ export function formScore(f) {
 /** Whether the answers make a rough day: two answers at least, and a score at or under ROUGH_AT. */
 export function isRough(f) {
   if (!f) return false
-  const given = FORM_KEYS.filter(k => f[k] != null).length
+  const given = FORM_KEYS.filter((k) => f[k] != null).length
   const score = formScore(f)
   return given >= 2 && score != null && score <= ROUGH_AT
 }
@@ -86,7 +95,7 @@ export function checkinMode(S, today) {
 }
 
 /** Whether the Daily form card asks once whether to switch the check-in on: never asked, and training. */
-export const offerCheckin = S => !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
+export const offerCheckin = (S) => !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
 
 /** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. */
 export function withForm(map, iso, f, now = Date.now()) {
@@ -99,21 +108,7 @@ export function withForm(map, iso, f, now = Date.now()) {
   return { ...(isMap(map) ? map : {}), [iso]: entry }
 }
 
-/**
- * Hours of sleep (from the phone's health store) as the check-in's 1-to-5: under 5 h is 1, then
- * one step per hour, 8 h and more is 5. null without a number.
- */
-export function sleepRatingOf(hours) {
-  const h = Number(hours)
-  if (!(h > 0)) return null
-  if (h < 5) return 1
-  if (h < 6) return 2
-  if (h < 7) return 3
-  if (h < 8) return 4
-  return 5
-}
-
-const openWork = entry => (entry?.sets || []).filter(s => !isWarmupRow(s) && !hasCompletedWork(s))
+const openWork = (entry) => (entry?.sets || []).filter((s) => !isWarmupRow(s) && !hasCompletedWork(s))
 
 /**
  * The changes "go lighter" makes to `active`, in the Coach's change format (lib/coach-adapt.js):
@@ -127,7 +122,7 @@ export function lighterChanges(active, kind) {
     if (!open.length) return
     const id = 'lighter-' + i
     if (kind === 'load') {
-      const weighted = open.some(s => Number(s.w) > 0 || Number(s.sides?.L?.w) > 0)
+      const weighted = open.some((s) => Number(s.w) > 0 || Number(s.sides?.L?.w) > 0)
       if (weighted) out.push({ id, type: 'weight', entry: i, exId: e.id, pct: -LIGHTER_PCT })
     } else if (kind === 'sets' && open.length >= 2) {
       out.push({ id, type: 'sets', entry: i, exId: e.id, sets: open.length - 1 })
@@ -144,7 +139,11 @@ export function goLighter(s, kind) {
   if (!s?.active || !LIGHTER_KINDS.includes(kind)) return 0
   const changes = lighterChanges(s.active, kind)
   if (!changes.length) return 0
-  const { applied } = applyAdapt(s, { kind: 'adapt', changes }, changes.map(c => c.id))
+  const { applied } = applyAdapt(
+    s,
+    { kind: 'adapt', changes },
+    changes.map((c) => c.id),
+  )
   if (!applied.length) return 0
   setSessionNoProg(s.active, true)
   s.active.lighter = kind
@@ -161,8 +160,9 @@ export const canGoLighter = (active, kind) => lighterChanges(active, kind).lengt
  */
 export function dailyFormSource(S, from, to) {
   if (!S || !isOn(S, 'health')) return []
-  return formDays(S).filter(f => f.d >= from && f.d <= to)
-    .map(f => ({ d: f.d, score: Math.round(((formScore(f) - 1) / 4) * 100) / 100 }))
+  return formDays(S)
+    .filter((f) => f.d >= from && f.d <= to)
+    .map((f) => ({ d: f.d, score: Math.round(((formScore(f) - 1) / 4) * 100) / 100 }))
 }
 
 /** Hands the check-ins to the deload suggestion. Called once at start-up (main.jsx). */

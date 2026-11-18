@@ -1,11 +1,23 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
-import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, matchesMuscleGroups, exerciseMuscleSnapshot, loadOf, slugWeight, expandSlug, GENERIC } from './muscles.ts'
+import {
+  MUSCLES,
+  MUSCLE_NAME,
+  canonicalMuscle,
+  muscleWeightsOf,
+  musclesOf,
+  muscleGroupsOf,
+  matchesMuscleGroups,
+  exerciseMuscleSnapshot,
+  loadOf,
+  slugWeight,
+  expandSlug,
+  GENERIC,
+} from './muscles.ts'
 import { EXDB, EXIDX } from './exercises.ts'
 import { targetOf } from './muscle-targets.ts'
 
 // The shoulder in three heads and the lats on their own (#638, v1.4.5).
-const byName = n => EXDB.find(e => e.n === n)
 
 describe('the muscles the map draws', () => {
   it('has the three heads and the lats, and no whole shoulder of its own', () => {
@@ -32,11 +44,11 @@ describe('the muscles the map draws', () => {
 
 describe('the catalogue names the head', () => {
   it('a lateral raise trains the side, a face pull the rear, an overhead press the front and side', () => {
-    const raise = EXDB.find(e => /^dumbbell lateral raise$/.test(e.n))
+    const raise = EXDB.find((e) => /^dumbbell lateral raise$/.test(e.n))
     expect(Object.keys(musclesOf(raise))).toContain('side-delts')
-    const face = EXDB.find(e => /face pull/.test(e.n) && e.tg)
+    const face = EXDB.find((e) => /face pull/.test(e.n) && e.tg)
     expect(musclesOf(face)['rear-delts']).toBe(1)
-    const press = EXDB.find(e => /^barbell (standing )?(overhead|military) press$/.test(e.n) && e.tg)
+    const press = EXDB.find((e) => /^barbell (standing )?(overhead|military) press$/.test(e.n) && e.tg)
     const m = musclesOf(press)
     expect(m['front-delts']).toBe(1)
     expect(m['side-delts']).toBeGreaterThan(0)
@@ -65,7 +77,14 @@ describe('the catalogue names the head', () => {
 
 describe('data from before the split still counts', () => {
   it('a custom exercise tagged "Shoulders" trains all three heads, the front most', () => {
-    const ex = { id: 'c1', custom: true, n: 'My press', bp: 'shoulders', primaries: ['deltoids'], secondaries: ['triceps'] }
+    const ex = {
+      id: 'c1',
+      custom: true,
+      n: 'My press',
+      bp: 'shoulders',
+      primaries: ['deltoids'],
+      secondaries: ['triceps'],
+    }
     const w = muscleWeightsOf(ex)
     expect(w['front-delts']).toBe(1)
     expect(w['side-delts']).toBeGreaterThan(0)
@@ -87,7 +106,11 @@ describe('data from before the split still counts', () => {
   })
 
   it('an old history snapshot keeps its shoulders and back', () => {
-    const entry = { id: 'gone', sets: [{ done: true }, { done: true }], muscleSnapshot: { n: 'Old', muscleWeights: { deltoids: 1, 'upper-back': 0.4 } } }
+    const entry = {
+      id: 'gone',
+      sets: [{ done: true }, { done: true }],
+      muscleSnapshot: { n: 'Old', muscleWeights: { deltoids: 1, 'upper-back': 0.4 } },
+    }
     const load = loadOf([{ id: 'gone', ex: entry, sets: 2 }])
     expect(load['front-delts']).toBe(2)
     expect(load.lats).toBeCloseTo(0.8)

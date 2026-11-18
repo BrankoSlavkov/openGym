@@ -1,11 +1,25 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
-import { readRecovery, recoverySessionsOf, recoveryOn, recoveryDays, withRecovery, recoveryLine, recoveryTotals, recoveryCountsStreak } from './recovery-sessions.ts'
+import {
+  readRecovery,
+  recoverySessionsOf,
+  recoveryOn,
+  recoveryDays,
+  withRecovery,
+  recoveryLine,
+  recoveryTotals,
+  recoveryCountsStreak,
+} from './recovery-sessions.ts'
 import { streakInfo } from './streak.ts'
 
 describe('recovery sessions', () => {
   it('reads a session back and refuses a broken one', () => {
-    expect(readRecovery({ d: '2026-11-01', kind: 'sauna', min: '20.4', note: ' hot ' })).toEqual({ d: '2026-11-01', kind: 'sauna', min: 20, note: 'hot' })
+    expect(readRecovery({ d: '2026-11-01', kind: 'sauna', min: '20.4', note: ' hot ' })).toEqual({
+      d: '2026-11-01',
+      kind: 'sauna',
+      min: 20,
+      note: 'hot',
+    })
     expect(readRecovery({ d: '2026-11-01', kind: 'lava', min: 5 }).kind).toBe('other')
     expect(readRecovery({ d: '2026-11-01', kind: 'sauna', min: 0 })).toBeNull()
     expect(readRecovery({ d: 'nope', min: 5 })).toBeNull()
@@ -17,9 +31,12 @@ describe('recovery sessions', () => {
     m = withRecovery(m, 'b', { d: '2026-11-03', kind: 'cold', min: 3 }, 2)
     m = withRecovery(m, 'c', { d: '2026-11-01', kind: 'massage', min: 45 }, 3)
     const S = { recoverySessions: m }
-    expect(recoverySessionsOf(S).map(r => r.id)).toEqual(['b', 'c', 'a'])
-    expect(recoveryOn(S, '2026-11-01').map(r => r.kind)).toEqual(['massage', 'sauna'])
-    expect([...recoveryDays(S)].sort()).toEqual(['2026-11-01', '2026-11-03'])
+    expect(recoverySessionsOf(S).map((r) => r.id)).toEqual(['b', 'c', 'a'])
+    expect(recoveryOn(S, '2026-11-01').map((r) => r.kind)).toEqual(['massage', 'sauna'])
+    expect([...recoveryDays(S)].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      '2026-11-01',
+      '2026-11-03',
+    ])
     expect(recoveryTotals(S, '2026-11-01', '2026-11-02')).toEqual({ sauna: 15, massage: 45 })
   })
   it('a removal is a stamped empty entry, so it syncs', () => {
@@ -28,14 +45,15 @@ describe('recovery sessions', () => {
     expect(recoverySessionsOf({ recoverySessions: m })).toEqual([])
   })
   it('reads as a line', () => {
-    expect(recoveryLine({ kind: 'cold', min: 3 }, (s, n) => s.replace('{0}', n))).toBe('Ice bath · 3 min')
+    expect(recoveryLine({ kind: 'cold', min: 3 })).toBe('Ice bath · 3 min')
   })
 })
 
 describe('recovery and the week streak', () => {
   // Weeks of 2026-10-12, 10-19 (sauna only), 10-26.
   const S = {
-    weekStart: 1, streakRule: { rule: 'off' },
+    weekStart: 1,
+    streakRule: { rule: 'off' },
     workouts: [{ d: '2026-10-13' }, { d: '2026-10-27' }],
     recoverySessions: { s: { d: '2026-10-21', kind: 'sauna', min: 20, _ts: 1 }, x: { _ts: 2 } },
   }

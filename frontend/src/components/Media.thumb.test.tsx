@@ -20,21 +20,32 @@ function mount(el) {
   act(() => root.render(el))
   return { host, root }
 }
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('Thumb', () => {
   it('shows the still, and the neutral tile once it fails to load', () => {
     const { host } = mount(<Thumb ex={{ id: 'a', img: 'a.jpg' }} />)
     const img = host.querySelector('img.thumb')
     expect(img.getAttribute('src')).toMatch(/a\.jpg$/)
-    act(() => { img.dispatchEvent(new Event('error')) })
+    act(() => {
+      img.dispatchEvent(new Event('error'))
+    })
     expect(host.querySelector('img')).toBeNull()
     expect(host.querySelector('.thumb.thumb-x')).toBeTruthy()
   })
 
   it('another exercise in the same place tries its own still', () => {
     const { host, root } = mount(<Thumb ex={{ id: 'a', img: 'a.jpg' }} />)
-    act(() => { host.querySelector('img').dispatchEvent(new Event('error')) })
+    act(() => {
+      host.querySelector('img').dispatchEvent(new Event('error'))
+    })
     act(() => root.render(<Thumb ex={{ id: 'b', img: 'b.jpg' }} />))
     expect(host.querySelector('img.thumb').getAttribute('src')).toMatch(/b\.jpg$/)
   })

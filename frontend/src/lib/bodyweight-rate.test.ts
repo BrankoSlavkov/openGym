@@ -7,12 +7,13 @@ import { isoOf } from './format.ts'
 // #759: the weekly rate of change over the last three weeks, and a corridor to hold it against.
 const NOW = new Date('2026-10-21T09:00:00').getTime()
 // Local days, as weightRate reads them (toISOString gave the UTC day: off by one in UTC+14).
-const day = i => isoOf(new Date(NOW - i * 86400000))
+const day = (i) => isoOf(new Date(NOW - i * 86400000))
 // Every other day for three weeks, losing 0.1 kg a day, with a water swing on top.
-const log = (perDay = -0.1, start = 85) => Array.from({ length: 11 }, (_, k) => {
-  const i = 20 - k * 2
-  return { d: day(i), w: start + perDay * (20 - i) + (k % 2 ? 0.4 : -0.4), t: 1 }
-})
+const log = (perDay = -0.1, start = 85) =>
+  Array.from({ length: 11 }, (_, k) => {
+    const i = 20 - k * 2
+    return { d: day(i), w: start + perDay * (20 - i) + (k % 2 ? 0.4 : -0.4), t: 1 }
+  })
 
 describe('weekly rate', () => {
   it('is the slope over the window, per week and in percent of body weight', () => {
@@ -20,7 +21,7 @@ describe('weekly rate', () => {
     expect(r.enough).toBe(true)
     expect(r.n).toBe(11)
     expect(r.perWeek).toBeCloseTo(-0.7, 0)
-    expect(r.pct).toBeCloseTo(r.perWeek / r.mean * 100, 6)
+    expect(r.pct).toBeCloseTo((r.perWeek / r.mean) * 100, 6)
   })
 
   it('lets no single morning flip it', () => {
@@ -34,7 +35,7 @@ describe('weekly rate', () => {
     expect(weightRate(log().slice(0, 5), { now: NOW })).toEqual({ enough: false, n: 5 })
     const crowded = Array.from({ length: 8 }, (_, i) => ({ d: day(i), w: 80 + i / 10 }))
     expect(weightRate(crowded, { now: NOW }).enough).toBe(false)
-    const old = log().map(b => ({ ...b, d: day(40 + Number(b.d.slice(8)) % 20) }))
+    const old = log().map((b) => ({ ...b, d: day(40 + (Number(b.d.slice(8)) % 20)) }))
     expect(weightRate(old, { now: NOW }).n).toBe(0)
     expect(weightRate(undefined, { now: NOW })).toEqual({ enough: false, n: 0 })
   })
@@ -44,8 +45,18 @@ describe('target corridor', () => {
   const rate = (pct, perWeek = pct) => ({ enough: true, pct, perWeek })
   it('reads sizes, in any order, into a signed range', () => {
     expect(rateCorridor({ dir: 'lose', by: '%', lo: 1, hi: 0.5 })).toEqual({ dir: 'lose', by: '%', min: -1, max: -0.5 })
-    expect(rateCorridor({ dir: 'gain', by: 'w', lo: 0.1, hi: 0.25 })).toEqual({ dir: 'gain', by: 'w', min: 0.1, max: 0.25 })
-    expect(rateCorridor({ dir: 'hold', by: '%', lo: 0, hi: 0.2 })).toEqual({ dir: 'hold', by: '%', min: -0.2, max: 0.2 })
+    expect(rateCorridor({ dir: 'gain', by: 'w', lo: 0.1, hi: 0.25 })).toEqual({
+      dir: 'gain',
+      by: 'w',
+      min: 0.1,
+      max: 0.25,
+    })
+    expect(rateCorridor({ dir: 'hold', by: '%', lo: 0, hi: 0.2 })).toEqual({
+      dir: 'hold',
+      by: '%',
+      min: -0.2,
+      max: 0.2,
+    })
     expect(rateCorridor({ dir: 'gain', lo: 0, hi: 0 })).toBeNull()
     expect(rateCorridor(null)).toBeNull()
   })

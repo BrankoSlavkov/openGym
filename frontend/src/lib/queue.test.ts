@@ -5,15 +5,29 @@ import { queueDone, queueRemaining, queueNext, queueView, weekTally, pinState, q
 // The DONE RULE is shared with the api's reminder copy (and any planner writing S.queue); these
 // cases are the ones every copy must agree on. Dates are plain strings; a reader asked without a
 // `today` takes the clock's, which is past every fixture date here but the 2099 ones.
-const routines = [{ id: 'd1', name: 'US W1 D1' }, { id: 'd2', name: 'US W1 D2' }, { id: 'd3', name: 'US W1 D3' }, { id: 'own', name: 'Core' }]
+const routines = [
+  { id: 'd1', name: 'US W1 D1' },
+  { id: 'd2', name: 'US W1 D2' },
+  { id: 'd3', name: 'US W1 D3' },
+  { id: 'own', name: 'Core' },
+]
 const SINCE = Date.parse('2026-09-07T08:00:00')
 const TODAY = '2026-09-09'
 const S = (over = {}) => ({
-  routines, workouts: [],
+  routines,
+  workouts: [],
   queue: { ids: ['d1', 'd2', 'd3'], since: SINCE, startsOn: '2026-09-07', label: 'US W1' },
   ...over,
 })
-const w = (over = {}) => ({ id: 'w', d: '2026-09-08', start: SINCE + 3600000, routineIds: [], routineId: null, name: '', ...over })
+const w = (over = {}) => ({
+  id: 'w',
+  d: '2026-09-08',
+  start: SINCE + 3600000,
+  routineIds: [],
+  routineId: null,
+  name: '',
+  ...over,
+})
 
 describe('DONE RULE', () => {
   it('a finished workout on the routine, started at or after the apply, marks it done', () => {
@@ -21,7 +35,7 @@ describe('DONE RULE', () => {
     expect(queueRemaining(S({ workouts: [w({ routineIds: ['d1'], start: SINCE })] }))).toEqual(['d2', 'd3'])
   })
 
-  it('a workout from before the apply is last week\'s, unless its name says otherwise', () => {
+  it("a workout from before the apply is last week's, unless its name says otherwise", () => {
     const old = w({ routineIds: ['d1'], start: SINCE - 1, name: 'Push' })
     expect(queueDone(S({ workouts: [old] }))).toEqual([])
     // Adopted weeks: the workout predates `since`, but the merged session name carries the
@@ -30,7 +44,7 @@ describe('DONE RULE', () => {
     expect(queueDone(S({ workouts: [adopted] }))).toEqual(['d1'])
   })
 
-  it('a past week\'s workout that carries this week\'s name does not count — the name clause is bounded to the week', () => {
+  it("a past week's workout that carries this week's name does not count — the name clause is bounded to the week", () => {
     // A planner may reuse its routine ids and names (W1 again after a restart): the sessions
     // trained under the ORIGINAL W1 must not tick the NEW W1 done on the day it is applied.
     const lastMonth = w({ routineIds: ['d2'], start: SINCE - 8 * 86400000, d: '2026-08-30', name: 'US W1 D2' })
@@ -48,7 +62,7 @@ describe('DONE RULE', () => {
     expect(queueDone(st, TODAY)).toEqual([])
     expect(queueRemaining(st, TODAY)).toEqual(['d1', 'd2', 'd3'])
     expect(pinState(st, 'd2', TODAY)).toBe('open')
-    expect(queueView(st, TODAY).items.map(i => i.state)).toEqual(['next', 'later', 'later'])
+    expect(queueView(st, TODAY).items.map((i) => i.state)).toEqual(['next', 'later', 'later'])
     // a week left with only that session is still live today
     const one = S({ queue: { ...S().queue, ids: ['d2'] }, workouts: [tomorrow] })
     expect(queueNext(one, TODAY, TODAY)).toBe('d2')
@@ -67,8 +81,11 @@ describe('DONE RULE', () => {
     // A combined session's name joins its routines with ' + ', but a routine can itself be NAMED
     // 'Push + Pull'. Splitting the name gave ['Push', 'Pull'], neither of which is the routine,
     // so a workout logged with an early clock on it never ticked its session done.
-    const rs = [{ id: 'pp', name: 'Push + Pull' }, { id: 'd2', name: 'US W1 D2' }]
-    const st = name => ({
+    const rs = [
+      { id: 'pp', name: 'Push + Pull' },
+      { id: 'd2', name: 'US W1 D2' },
+    ]
+    const st = (name) => ({
       routines: rs,
       queue: { ids: ['pp', 'd2'], since: SINCE, startsOn: '2026-09-07', label: 'US W1' },
       workouts: [w({ routineIds: ['pp'], start: SINCE - 1, name })],
@@ -86,9 +103,17 @@ describe('DONE RULE', () => {
   it('a since of zero is no clock, so a workout from years before the week credits nothing', () => {
     // At 0 the time clause was true of every workout ever logged: a week carrying it (with a
     // startsOn, which keeps it readable) arrived complete, and Home fell back to the weekday plan.
-    const ancient = w({ d: '2020-01-02', start: Date.parse('2020-01-02T08:00:00'), routineIds: ['d1', 'd2', 'd3'], name: 'Full body' })
+    const ancient = w({
+      d: '2020-01-02',
+      start: Date.parse('2020-01-02T08:00:00'),
+      routineIds: ['d1', 'd2', 'd3'],
+      name: 'Full body',
+    })
     for (const since of [0, null]) {
-      const st = S({ queue: { ids: ['d1', 'd2', 'd3'], since, startsOn: '2026-09-07', label: 'US W1' }, workouts: [ancient] })
+      const st = S({
+        queue: { ids: ['d1', 'd2', 'd3'], since, startsOn: '2026-09-07', label: 'US W1' },
+        workouts: [ancient],
+      })
       expect(queueDone(st)).toEqual([])
       expect(queueView(st, TODAY).complete).toBe(false)
       expect(queueNext(st, TODAY, TODAY)).toBe('d1')
@@ -99,7 +124,9 @@ describe('DONE RULE', () => {
     // a real apply time is a clock as before
     expect(queueDone(S({ workouts: [ancient, w({ routineIds: ['d1'] })] }))).toEqual(['d1'])
     // a strict pass counts by its clock alone: with none it is unreadable, not stuck on its first session
-    expect(queueOf(S({ queue: { ids: ['d1', 'd2'], since: 0, startsOn: '2026-09-07', label: 'R', strict: true } }))).toBe(null)
+    expect(
+      queueOf(S({ queue: { ids: ['d1', 'd2'], since: 0, startsOn: '2026-09-07', label: 'R', strict: true } })),
+    ).toBe(null)
   })
 
   it('the routine id has to be on the workout — a name alone is not enough', () => {
@@ -196,7 +223,7 @@ describe('pins — a session given a day (S.dayPlan[iso] = queue routine id)', (
     expect(pinState(S(), undefined)).toBeNull()
     expect(pinState(S({ queue: null }), 'd1')).toBeNull()
     // A pinned session whose routine the planner deleted is not a pin any more.
-    expect(pinState(S({ routines: routines.filter(r => r.id !== 'd1') }), 'd1')).toBeNull()
+    expect(pinState(S({ routines: routines.filter((r) => r.id !== 'd1') }), 'd1')).toBeNull()
   })
 
   it('a pin dated between today and a future startsOn is honoured on its day, and skipped on the start day', () => {
@@ -215,11 +242,11 @@ describe('pins — a session given a day (S.dayPlan[iso] = queue routine id)', (
     ])
     // Pinned to today: it is 'next', and the would-be first session is 'later'.
     const today = queueView(S({ dayPlan: { [TODAY]: 'd3' } }), TODAY)
-    expect(today.items.map(i => i.state)).toEqual(['later', 'later', 'next'])
+    expect(today.items.map((i) => i.state)).toEqual(['later', 'later', 'next'])
     // All pinned elsewhere: no 'next' at all today.
     const all = queueView(S({ dayPlan: { [FRI]: 'd1', '2026-09-12': 'd2', '2026-09-13': 'd3' } }), TODAY)
-    expect(all.items.map(i => i.state)).toEqual(['pinned', 'pinned', 'pinned'])
-    expect(all.items.map(i => i.on)).toEqual([FRI, '2026-09-12', '2026-09-13'])
+    expect(all.items.map((i) => i.state)).toEqual(['pinned', 'pinned', 'pinned'])
+    expect(all.items.map((i) => i.on)).toEqual([FRI, '2026-09-12', '2026-09-13'])
     // A fulfilled pin is just done.
     const done = queueView(S({ dayPlan: { [FRI]: 'd1' }, workouts: [w({ routineIds: ['d1'] })] }), TODAY)
     expect(done.items[0]).toEqual({ id: 'd1', name: 'US W1 D1', state: 'done' })
@@ -253,14 +280,14 @@ describe('queueView', () => {
 
   it('a complete week has every chip done and nothing remaining', () => {
     const v = queueView(S({ workouts: [w({ routineIds: ['d1', 'd2', 'd3'] })] }), TODAY)
-    expect(v.items.map(i => i.state)).toEqual(['done', 'done', 'done'])
+    expect(v.items.map((i) => i.state)).toEqual(['done', 'done', 'done'])
     expect(v).toMatchObject({ remaining: [], complete: true })
   })
 
   it('a session whose routine no longer exists is dropped from the week, not pinned as next forever', () => {
     // Deleted in the editor (the app never rewrites S.queue): it can never be started or logged.
     const v = queueView(S({ queue: { ...S().queue, ids: ['gone', 'd1', 'd2'] } }), TODAY)
-    expect(v.items.map(i => i.id)).toEqual(['d1', 'd2'])
+    expect(v.items.map((i) => i.id)).toEqual(['d1', 'd2'])
     expect(v.items[0].state).toBe('next')
     expect(queueRemaining(S({ queue: { ...S().queue, ids: ['gone', 'd1'] } }))).toEqual(['d1'])
     expect(queueNext(S({ queue: { ...S().queue, ids: ['gone', 'd1'] } }), TODAY, TODAY)).toBe('d1')
@@ -280,35 +307,52 @@ describe('queueView', () => {
 
 describe('weekTally — the streak card fraction', () => {
   // Monday-start weeks (no S.weekStart); TODAY is Wednesday 2026-09-09, the queue applied Monday.
-  const own = (d, over = {}) => w({ id: 'own-' + d, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['own'], name: 'Core', ...over })
+  const own = (d, over = {}) =>
+    w({ id: 'own-' + d, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['own'], name: 'Core', ...over })
 
-  it('without a queue: this calendar week\'s workouts over the weekdays with a plan, as before', () => {
-    const s = S({ queue: null, week: { 1: ['own'], 3: ['own', 'd1'], 5: [] }, workouts: [own('2026-09-07'), own('2026-09-05')] })
+  it("without a queue: this calendar week's workouts over the weekdays with a plan, as before", () => {
+    const s = S({
+      queue: null,
+      week: { 1: ['own'], 3: ['own', 'd1'], 5: [] },
+      workouts: [own('2026-09-07'), own('2026-09-05')],
+    })
     expect(weekTally(s, TODAY)).toEqual({ done: 1, planned: 2 })
     expect(weekTally(S({ queue: null }), TODAY)).toEqual({ done: 0, planned: 0 })
   })
 
   it('the own half of a merged session stays done after its routine is deleted; only the plan forgets it', () => {
-    const noOwn = routines.filter(r => r.id !== 'own')
+    const noOwn = routines.filter((r) => r.id !== 'own')
     const merged = w({ routineIds: ['d1', 'own'], name: 'US W1 D1 + Core' })
     expect(weekTally(S({ routines: noOwn, workouts: [merged] }), TODAY)).toEqual({ done: 2, planned: 3 })
-    expect(weekTally(S({ routines: noOwn, week: { 3: ['own'] }, workouts: [merged] }), TODAY)).toEqual({ done: 2, planned: 3 })
+    expect(weekTally(S({ routines: noOwn, week: { 3: ['own'] }, workouts: [merged] }), TODAY)).toEqual({
+      done: 2,
+      planned: 3,
+    })
     // the same training as two workouts counts 2 — merged must not count less
-    const split = [w({ id: 'a', routineIds: ['d1'], name: 'US W1 D1' }), w({ id: 'b', start: SINCE + 7200000, routineIds: ['own'], name: 'Core' })]
+    const split = [
+      w({ id: 'a', routineIds: ['d1'], name: 'US W1 D1' }),
+      w({ id: 'b', start: SINCE + 7200000, routineIds: ['own'], name: 'Core' }),
+    ]
     expect(weekTally(S({ routines: noOwn, workouts: split }), TODAY)).toEqual({ done: 2, planned: 3 })
   })
 
   it('a weekday pointing only at a deleted routine is not a planned day — the strip shows it as rest', () => {
     expect(weekTally(S({ queue: null, week: { 3: ['gone'] } }), TODAY)).toEqual({ done: 0, planned: 0 })
-    expect(weekTally(S({ queue: null, week: { 3: ['gone', 'own'], 5: 'gone' } }), TODAY)).toEqual({ done: 0, planned: 1 })
+    expect(weekTally(S({ queue: null, week: { 3: ['gone', 'own'], 5: 'gone' } }), TODAY)).toEqual({
+      done: 0,
+      planned: 1,
+    })
     expect(weekTally(S({ week: { 3: ['gone'] } }), TODAY)).toEqual({ done: 0, planned: 3 })
   })
 
-  it('a coach week alone: the queue\'s sessions, done by the DONE RULE, whatever calendar week they fell in', () => {
+  it("a coach week alone: the queue's sessions, done by the DONE RULE, whatever calendar week they fell in", () => {
     expect(weekTally(S(), TODAY)).toEqual({ done: 0, planned: 3 })
     expect(weekTally(S({ workouts: [w({ routineIds: ['d1'] })] }), TODAY)).toEqual({ done: 1, planned: 3 })
     // Ran long: a session logged last week still counts — the coach week is the unit.
-    const s = S({ queue: { ...S().queue, since: SINCE - 7 * 86400000, startsOn: '2026-08-31' }, workouts: [w({ routineIds: ['d1'], d: '2026-09-04', start: SINCE - 5 * 86400000 })] })
+    const s = S({
+      queue: { ...S().queue, since: SINCE - 7 * 86400000, startsOn: '2026-08-31' },
+      workouts: [w({ routineIds: ['d1'], d: '2026-09-04', start: SINCE - 5 * 86400000 })],
+    })
     expect(weekTally(s, TODAY)).toEqual({ done: 1, planned: 3 })
   })
 
@@ -316,17 +360,23 @@ describe('weekTally — the streak card fraction', () => {
     const s = S({ week: { 3: ['own'] }, workouts: [w({ routineIds: ['d1'] }), own('2026-09-09')] })
     expect(weekTally(s, TODAY)).toEqual({ done: 2, planned: 4 })
     // …but last week's Core is last week's.
-    expect(weekTally(S({ week: { 3: ['own'] }, workouts: [own('2026-09-02')] }), TODAY)).toEqual({ done: 0, planned: 4 })
+    expect(weekTally(S({ week: { 3: ['own'] }, workouts: [own('2026-09-02')] }), TODAY)).toEqual({
+      done: 0,
+      planned: 4,
+    })
   })
 
-  it('a weekday that holds only queue routines (the planner\'s old pointers) adds no day', () => {
+  it("a weekday that holds only queue routines (the planner's old pointers) adds no day", () => {
     expect(weekTally(S({ week: { 1: ['d1'], 3: ['d2'], 5: ['d3'] } }), TODAY)).toEqual({ done: 0, planned: 3 })
     expect(weekTally(S({ week: { 1: ['d1', 'own'] } }), TODAY)).toEqual({ done: 0, planned: 4 })
     // …even when the planner has since deleted that routine: the pointer is still not your day.
-    expect(weekTally(S({ queue: { ...S().queue, ids: ['d1', 'd2', 'gone'] }, week: { 5: ['gone'] } }), TODAY)).toEqual({ done: 0, planned: 2 })
+    expect(weekTally(S({ queue: { ...S().queue, ids: ['d1', 'd2', 'gone'] }, week: { 5: ['gone'] } }), TODAY)).toEqual({
+      done: 0,
+      planned: 2,
+    })
   })
 
-  it('a merged session counts for both sides — following the app\'s own daily proposal all week ends at 4 / 4', () => {
+  it("a merged session counts for both sides — following the app's own daily proposal all week ends at 4 / 4", () => {
     // Wednesday's today row is 'US W1 D2 + Core' (the queue session with the weekday's own
     // routine riding along) and Start logs it as ONE workout: the coach session is credited
     // through the queue, the Core day as training on top — the two units `planned` counted.
@@ -334,7 +384,13 @@ describe('weekTally — the streak card fraction', () => {
     expect(weekTally(S({ week: { 3: ['own'] }, workouts: [merged] }), TODAY)).toEqual({ done: 2, planned: 4 })
     const week = [
       w({ id: 'mon', d: '2026-09-07', start: SINCE + 3600000, routineIds: ['d1'], name: 'US W1 D1' }),
-      w({ id: 'wed', d: '2026-09-09', start: SINCE + 2 * 86400000, routineIds: ['d2', 'own'], name: 'US W1 D2 + Core' }),
+      w({
+        id: 'wed',
+        d: '2026-09-09',
+        start: SINCE + 2 * 86400000,
+        routineIds: ['d2', 'own'],
+        name: 'US W1 D2 + Core',
+      }),
       w({ id: 'fri', d: '2026-09-11', start: SINCE + 4 * 86400000, routineIds: ['d3'], name: 'US W1 D3' }),
     ]
     expect(weekTally(S({ week: { 3: ['own'] }, workouts: week }), '2026-09-13')).toEqual({ done: 4, planned: 4 })
@@ -361,19 +417,32 @@ describe('weekTally — the streak card fraction', () => {
     expect(queueDone(S({ workouts: [before] }))).toEqual([])
   })
 
-  it('a queue waiting on a future startsOn is next week\'s plan: the card counts this calendar week alone', () => {
+  it("a queue waiting on a future startsOn is next week's plan: the card counts this calendar week alone", () => {
     // W1 finished Thursday; the planner applied W2 (four sessions) Thursday night for Monday.
     // Friday's card says what this week did — 3 of the 0 own days planned — not 3 / 4 or 3 / 7.
-    const w1 = ['2026-09-07', '2026-09-08', '2026-09-10'].map((d, i) => w({ id: 'w' + i, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['d' + (i + 1)], name: 'US W1 D' + (i + 1) }))
-    const w2 = { ids: ['d1', 'd2', 'd3', 'own'], since: Date.parse('2026-09-10T21:00:00'), startsOn: '2026-09-14', label: 'US W2' }
+    const w1 = ['2026-09-07', '2026-09-08', '2026-09-10'].map((d, i) =>
+      w({ id: 'w' + i, d, start: Date.parse(d + 'T18:00:00'), routineIds: ['d' + (i + 1)], name: 'US W1 D' + (i + 1) }),
+    )
+    const w2 = {
+      ids: ['d1', 'd2', 'd3', 'own'],
+      since: Date.parse('2026-09-10T21:00:00'),
+      startsOn: '2026-09-14',
+      label: 'US W2',
+    }
     expect(weekTally(S({ queue: w2, workouts: w1 }), '2026-09-11')).toEqual({ done: 3, planned: 0 })
     // Your own weekday is still this week's, and the waiting queue does not hide it.
-    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-11')).toEqual({ done: 3, planned: 1 })
+    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-11')).toEqual({
+      done: 3,
+      planned: 1,
+    })
     // Monday it is active: four sessions, and 'own' is now the queue's, so the weekday adds nothing.
-    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-14')).toEqual({ done: 0, planned: 4 })
+    expect(weekTally(S({ queue: w2, week: { 5: ['own'] }, workouts: w1 }), '2026-09-14')).toEqual({
+      done: 0,
+      planned: 4,
+    })
   })
 
-  it('follows the week-start setting: a Sunday workout is this week\'s for a Sunday start, last week\'s for Monday', () => {
+  it("follows the week-start setting: a Sunday workout is this week's for a Sunday start, last week's for Monday", () => {
     const s = S({ queue: null, week: { 0: ['own'] }, workouts: [own('2026-09-06')] })
     expect(weekTally({ ...s, weekStart: 0 }, TODAY)).toEqual({ done: 1, planned: 1 })
     expect(weekTally({ ...s, weekStart: 1 }, TODAY)).toEqual({ done: 0, planned: 1 })
@@ -426,6 +495,6 @@ describe('queueOf — the shared normalization', () => {
 
   it('a repeated id is one chip, not two', () => {
     const st = S({ queue: { ids: ['d1', 'd1', 'd2'], since: SINCE, startsOn: '2026-09-07', label: 'US W1' } })
-    expect(queueView(st, TODAY).items.map(i => i.id)).toEqual(['d1', 'd2'])
+    expect(queueView(st, TODAY).items.map((i) => i.id)).toEqual(['d1', 'd2'])
   })
 })

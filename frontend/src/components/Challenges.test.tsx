@@ -8,33 +8,59 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { ChallengesCard, ChallengesStatsCard } from './Challenges.tsx'
 import { monthKeyOf, shiftMonth } from '../lib/challenges.ts'
 import { searchSettings } from '../views/settings-pages.ts'
-import { buildWidgetSnapshot } from '../lib/widgets.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 // Mid-month, so the "new month" line stays out of it unless a test wants it.
 const NOW = new Date(2026, 10, 15, 12)
 const KEY = monthKeyOf(NOW)
-const pad = n => String(n).padStart(2, '0')
-const wo = (day, id = '0025') => ({ id: 'w' + day + id, d: `${KEY}-${pad(day)}`, start: new Date(2026, 10, day, 18).getTime(), end: new Date(2026, 10, day, 19).getTime(), entries: [{ id, sets: [{ w: 60, r: 10, done: true }] }] })
-const PICKED = [{ id: 'workouts', n: 3 }, { id: 'newex', n: 3 }, { id: 'muscles', n: 6 }]
+const pad = (n) => String(n).padStart(2, '0')
+const wo = (day, id = '0025') => ({
+  id: 'w' + day + id,
+  d: `${KEY}-${pad(day)}`,
+  start: new Date(2026, 10, day, 18).getTime(),
+  end: new Date(2026, 10, day, 19).getTime(),
+  entries: [{ id, sets: [{ w: 60, r: 10, done: true }] }],
+})
+const PICKED = [
+  { id: 'workouts', n: 3 },
+  { id: 'newex', n: 3 },
+  { id: 'muscles', n: 6 },
+]
 
-let root, host, matches = false
-function Home() { const S = useStore(s => s.S); return <ChallengesCard S={S} now={NOW} /> }
-function Stats() { const S = useStore(s => s.S); return <ChallengesStatsCard S={S} now={NOW} /> }
-const render = (C = Home) => { act(() => root.render(<C />)); return host }
-const setS = patch => useStore.setState({ S: { ...useStore.getState().S, ...patch } })
+let root,
+  host,
+  matches = false
+function Home() {
+  const S = useStore((s) => s.S)
+  return <ChallengesCard S={S} now={NOW} />
+}
+function Stats() {
+  const S = useStore((s) => s.S)
+  return <ChallengesStatsCard S={S} now={NOW} />
+}
+const render = (C = Home) => {
+  void act(() => root.render(<C />))
+  return host
+}
+const setS = (patch) => useStore.setState({ S: { ...useStore.getState().S, ...patch } })
 const S = () => useStore.getState().S
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   matches = false
-  globalThis.matchMedia = () => ({ matches, addEventListener () {}, removeEventListener () {} })
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  globalThis.matchMedia = () => ({ matches, addEventListener(this: void) {}, removeEventListener(this: void) {} })
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
   const s = clone(DEF)
   Object.assign(s, { unit: 'kg', workouts: [wo(2), wo(4)], routines: [], week: {}, dayPlan: {} })
   useStore.setState({ S: s, user: null, tourSandbox: false })
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); delete globalThis.matchMedia })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+  delete globalThis.matchMedia
+})
 
 describe('Home card', () => {
   it('shows the month’s three with a bar each and keeps the picks', () => {
@@ -52,7 +78,11 @@ describe('Home card', () => {
     const row = () => el.querySelector('[data-challenge="workouts"]')
     expect(row().textContent).toContain('2 / 3')
     expect(el.querySelector('.streak-party')).toBeNull()
-    act(() => { useStore.getState().update(s => { s.workouts.push(wo(9)) }) })
+    act(() => {
+      useStore.getState().update((s) => {
+        s.workouts.push(wo(9))
+      })
+    })
     expect(row().textContent).toContain('3 / 3')
     expect(row().classList.contains('done')).toBe(true)
     expect(S().challenges[KEY].done).toEqual(['workouts'])
@@ -65,15 +95,31 @@ describe('Home card', () => {
     // the bar carries its true ratio, done in full
     expect(row().querySelector('.pbar i').style.getPropertyValue('--p')).toBe('1')
     expect(row().querySelector('.ch-ok')).toBeTruthy()
-    act(() => party.click())
+    void act(() => party.click())
     expect(el.querySelector('.streak-party')).toBeNull()
   })
 
   it('says gold when all three are done, and keeps still with reduced motion', () => {
     matches = true
-    setS({ challenges: { [KEY]: { picked: [{ id: 'workouts', n: 3 }, { id: 'weeks', n: 1 }, { id: 'newex', n: 1 }], done: ['weeks', 'newex'], at: 1 } } })
+    setS({
+      challenges: {
+        [KEY]: {
+          picked: [
+            { id: 'workouts', n: 3 },
+            { id: 'weeks', n: 1 },
+            { id: 'newex', n: 1 },
+          ],
+          done: ['weeks', 'newex'],
+          at: 1,
+        },
+      },
+    })
     const el = render()
-    act(() => { useStore.getState().update(s => { s.workouts.push(wo(9)) }) })
+    act(() => {
+      useStore.getState().update((s) => {
+        s.workouts.push(wo(9))
+      })
+    })
     const party = el.querySelector('.streak-party')
     expect(party.textContent).toContain('All three done. Gold month!')
     expect(party.classList.contains('still')).toBe(true)
@@ -83,11 +129,11 @@ describe('Home card', () => {
 
   it('folds to a line, and the × hides it until next month', () => {
     const el = render()
-    act(() => el.querySelector('.card-head-toggle').click())
+    void act(() => el.querySelector('.card-head-toggle').click())
     expect(S().challengesFold).toBe(true)
     expect(el.querySelector('.ch-list')).toBeNull()
     expect(el.querySelectorAll('.ch-mini span')).toHaveLength(3)
-    act(() => el.querySelector('button[aria-label="Hide until next month"]').click())
+    void act(() => el.querySelector('button[aria-label="Hide until next month"]').click())
     expect(S().challengesHidden).toBe(KEY)
     expect(el.querySelector('[data-challenges]')).toBeNull()
     setS({ challengesHidden: shiftMonth(KEY, -1) })
@@ -112,21 +158,24 @@ describe('Home card', () => {
     const prev = shiftMonth(KEY, -1)
     setS({ challenges: { [prev]: { picked: PICKED, done: [], at: 1 } } })
     const early = new Date(2026, 10, 2, 9)
-    function Early() { const st = useStore(s => s.S); return <ChallengesCard S={st} now={early} /> }
+    function Early() {
+      const st = useStore((s) => s.S)
+      return <ChallengesCard S={st} now={early} />
+    }
     const el = render(Early)
     expect(el.textContent).toContain('New month, new challenges.')
     expect(el.textContent).not.toMatch(/missed|failed/i)
   })
 
   it('is found in Settings search', () => {
-    expect(searchSettings('challenge', {}).map(r => r.title)).toContain('Monthly challenges')
+    expect(searchSettings('challenge', {}).map((r) => r.title)).toContain('Monthly challenges')
   })
 })
 
 // On Stats the card is folded to one line (stats redesign); a tap opens the rows and the shelf.
-const unfold = el => {
+const unfold = (el) => {
   const fold = el.querySelector('.card-fold')
-  if (fold.getAttribute('aria-expanded') !== 'true') act(() => fold.click())
+  if (fold.getAttribute('aria-expanded') !== 'true') void act(() => fold.click())
   return el
 }
 
@@ -144,7 +193,13 @@ describe('Stats', () => {
   })
 
   it('shows this month and the trophy shelf, gold months crowned', () => {
-    setS({ challenges: { [KEY]: { picked: PICKED, done: [], at: 1 }, '2026-10': { picked: PICKED, done: ['workouts', 'newex', 'muscles'], at: 1 }, '2026-09': { picked: PICKED, done: ['newex'], at: 1 } } })
+    setS({
+      challenges: {
+        [KEY]: { picked: PICKED, done: [], at: 1 },
+        '2026-10': { picked: PICKED, done: ['workouts', 'newex', 'muscles'], at: 1 },
+        '2026-09': { picked: PICKED, done: ['newex'], at: 1 },
+      },
+    })
     const el = unfold(render(Stats))
     expect(el.querySelector('[data-challenge-shelf]')).toBeTruthy()
     const months = el.querySelectorAll('.ch-month')
@@ -168,17 +223,5 @@ describe('Stats', () => {
     el = unfold(render(Stats))
     expect(el.textContent).toContain('Every challenge you finish puts a badge here')
     expect(el.querySelectorAll('.ch-shelf-empty .medal-locked')).toHaveLength(3)
-  })
-})
-
-describe('widgets', () => {
-  it('carry the month’s challenges, or null when they are off', () => {
-    setS({ challenges: { [KEY]: { picked: PICKED, done: [], at: 1 } } })
-    const snap = buildWidgetSnapshot(S(), { today: `${KEY}-15` })
-    expect(snap.challenges).toMatchObject({ month: KEY, done: 0, total: 3, line: '0 of 3 done' })
-    expect(snap.challenges.items[0]).toMatchObject({ id: 'workouts', count: '2 / 3', pct: 67, done: false })
-    expect(snap.challenges.next).toBe('3 workouts this month · 2 / 3')
-    expect(snap.labels.kinds.challenges).toBe('Challenges')
-    expect(buildWidgetSnapshot({ ...S(), monthlyChallenges: false }, { today: `${KEY}-15` }).challenges).toBeNull()
   })
 })

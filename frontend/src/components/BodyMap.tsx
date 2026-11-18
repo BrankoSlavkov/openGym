@@ -13,7 +13,6 @@ type BodyMapProps = {
 }
 import { useEffect, useState } from 'react'
 import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.ts'
-import { t } from '../lib/i18n.ts'
 import { regionLevel } from '../lib/body-geometry-level.ts'
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
@@ -82,11 +81,11 @@ function View({
             onKeyDown={heard(slug, i) ? (event) => activate(event, slug) : undefined}
             role={heard(slug, i) ? 'button' : undefined}
             tabIndex={heard(slug, i) ? 0 : undefined}
-            aria-label={heard(slug, i) ? t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]) : undefined}
+            aria-label={heard(slug, i) ? MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME] : undefined}
             aria-pressed={heard(slug, i) ? isSel(selected, slug) : undefined}
             aria-hidden={onMuscle && !heard(slug, i) ? 'true' : undefined}
           >
-            <title>{t(MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME])}</title>
+            <title>{MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]}</title>
           </path>
         )),
       )}
@@ -136,12 +135,12 @@ export default function BodyMap({
 
 export function BodyMapLegend() {
   return (
-    <div className="hm-legend" aria-label={`${t('Less')} ${t('More')}`}>
-      {t('Less')} <div className="hm-c l0" />
+    <div className="hm-legend" aria-label={`${'Less'} ${'More'}`}>
+      Less <div className="hm-c l0" />
       <div className="hm-c l1" />
       <div className="hm-c l2" />
       <div className="hm-c l3" />
-      <div className="hm-c l4" /> {t('More')}
+      <div className="hm-c l4" /> More
     </div>
   )
 }

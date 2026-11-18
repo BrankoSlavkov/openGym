@@ -6,7 +6,13 @@ import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIDX } from '../lib/exercises.ts'
 import { MUSCLES, levelsOf } from '../lib/muscles.ts'
-import { FATIGUE_STATES, STRENGTH_FLOOR, fatigueHalfLifeOf, FATIGUE_SETS_PER_UNIT, resolveSetRir } from '../lib/recovery.ts'
+import {
+  FATIGUE_STATES,
+  STRENGTH_FLOOR,
+  fatigueHalfLifeOf,
+  FATIGUE_SETS_PER_UNIT,
+  resolveSetRir,
+} from '../lib/recovery.ts'
 import { fatigueStateOf } from '../lib/recovery-view.ts'
 import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
@@ -14,7 +20,7 @@ import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 
 const DAY = 86400000
-const HOUR = 3600000
+
 const BASE_NOW = Date.UTC(2026, 0, 22, 12)
 const LEGACY_SNAPSHOT_ID = 'legacy-snapshot-only'
 
@@ -24,34 +30,46 @@ const mocks = vi.hoisted(() => ({
   mapMounts: 0,
   exerciseHistorySheet: vi.fn(),
   S: {
-    unit: 'kg', body: 'male', effort: 'rir', targetW: null,
-    bodyweight: [], routines: [], workouts: [],
+    unit: 'kg',
+    body: 'male',
+    effort: 'rir',
+    targetW: null,
+    bodyweight: [],
+    routines: [],
+    workouts: [],
   },
 }))
 
 // Passed through untouched; the spy only counts how often the Effort card reads a set.
-vi.mock('../lib/recovery.ts', async importOriginal => {
+vi.mock('../lib/recovery.ts', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, resolveSetRir: vi.fn(actual.resolveSetRir) }
 })
 
 vi.mock('../store/useStore.ts', () => ({
-  useStore: selector => selector({ S: mocks.S }),
+  useStore: (selector) => selector({ S: mocks.S }),
 }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
-  bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {},
+  bwSheet: () => {},
+  goalSheet: () => {},
+  calendarSheet: () => {},
+  workoutDetailSheet: () => {},
   exerciseHistorySheet: mocks.exerciseHistorySheet,
-  WorkoutRow: () => React.createElement('div'), bwDeltaColor: () => 'inherit', weighInsSheet: () => {},
+  WorkoutRow: () => React.createElement('div'),
+  bwDeltaColor: () => 'inherit',
+  weighInsSheet: () => {},
 }))
-vi.mock('../components/LineChart.tsx', () => ({ default: props => {
-  mocks.charts.push(props)
-  return React.createElement('div')
-} }))
+vi.mock('../components/LineChart.tsx', () => ({
+  default: (props) => {
+    mocks.charts.push(props)
+    return React.createElement('div')
+  },
+}))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/Icon.tsx', () => ({ default: props => React.createElement('span', props) }))
+vi.mock('../components/Icon.tsx', () => ({ default: (props) => React.createElement('span', props) }))
 vi.mock('../components/BodyMap.tsx', () => ({
-  default: props => {
+  default: (props) => {
     mocks.maps.push(props)
     React.useEffect(() => {
       mocks.mapMounts += 1
@@ -60,10 +78,14 @@ vi.mock('../components/BodyMap.tsx', () => ({
     return React.createElement(
       'div',
       { 'data-body-map': true, 'data-selected-muscle': props.selected || '' },
-      React.createElement('button', {
-        'data-muscle': 'chest',
-        onClick: () => props.onMuscle?.('chest'),
-      }, 'Chest'),
+      React.createElement(
+        'button',
+        {
+          'data-muscle': 'chest',
+          onClick: () => props.onMuscle?.('chest'),
+        },
+        'Chest',
+      ),
     )
   },
   BodyMapLegend: () => React.createElement('div', { 'data-balance-legend': true }),
@@ -97,13 +119,17 @@ function lifecycleWorkouts(now = BASE_NOW) {
   // stimulus 30 seconds before its .5 crossing so the real interval update flips it.
   // (The 30-day-old balance session sits outside the 28-day chronic window.)
   const loneGain = (6 + 4) / (6 / 4 + 4)
-  const fatigueEdge = now - (
-    fatigueHalfLifeOf('chest') * Math.log2(6 / FATIGUE_SETS_PER_UNIT * loneGain / Math.LN2) - 30000
-  )
+  const fatigueEdge =
+    now - (fatigueHalfLifeOf('chest') * Math.log2(((6 / FATIGUE_SETS_PER_UNIT) * loneGain) / Math.LN2) - 30000)
   const balanceEdge = now - (30 * DAY - 30000)
   const strengthEdge = now - (14 * DAY - 30000)
   return [
-    workout('fatigue-edge', fatigueEdge, [entry('1254', Array.from({ length: 6 }, () => set(true, { rir: 0 })))]),
+    workout('fatigue-edge', fatigueEdge, [
+      entry(
+        '1254',
+        Array.from({ length: 6 }, () => set(true, { rir: 0 })),
+      ),
+    ]),
     workout('balance-edge', balanceEdge, [entry('1254', [set(true, { rir: 2 })])]),
     workout('strength-edge', strengthEdge, [entry('1001', [set(true, { rir: 2 })])]),
     workout('abs-completed', now - 20 * DAY, [entry('1002', [set(true, { rir: 2 })])]),
@@ -113,13 +139,33 @@ function lifecycleWorkouts(now = BASE_NOW) {
 
 function allFatiguedWorkout(now = BASE_NOW, wid = 'all-fatigued') {
   const ids = [
-    '1018', '1012', '1167', '1013', '3011', '1413', '1399', '1016', '1005',
-    '1010', '1003', '1001', '1511', '1494', '1002', '1000', '1396',
+    '1018',
+    '1012',
+    '1167',
+    '1013',
+    '3011',
+    '1413',
+    '1399',
+    '1016',
+    '1005',
+    '1010',
+    '1003',
+    '1001',
+    '1511',
+    '1494',
+    '1002',
+    '1000',
+    '1396',
   ]
   return workout(
     wid,
     now,
-    ids.map(id => entry(id, Array.from({ length: 12 }, () => set(true)))),
+    ids.map((id) =>
+      entry(
+        id,
+        Array.from({ length: 12 }, () => set(true)),
+      ),
+    ),
   )
 }
 
@@ -177,12 +223,16 @@ function installDom() {
 
 async function mountStats() {
   installDom()
-  await act(async () => { root.render(React.createElement(React.Fragment, null, React.createElement(Stats), React.createElement(Modals))) })
+  await act(async () => {
+    root.render(React.createElement(React.Fragment, null, React.createElement(Stats), React.createElement(Modals)))
+  })
 }
 
 async function unmountStats() {
   if (!root) return
-  await act(async () => { root.unmount() })
+  await act(async () => {
+    root.unmount()
+  })
   root = null
   container = null
   dom.close()
@@ -190,13 +240,15 @@ async function unmountStats() {
 }
 
 function muscleCard() {
-  return [...container.querySelectorAll('.card')].find(card =>
-    [...card.querySelectorAll('.seg button')].some(button =>
-      ['Sets', 'Fatigue', 'Strength'].includes(button.textContent.trim())))
+  return [...container.querySelectorAll('.card')].find((card) =>
+    [...card.querySelectorAll('.seg button')].some((button) =>
+      ['Sets', 'Fatigue', 'Strength'].includes(button.textContent.trim()),
+    ),
+  )
 }
 
 function buttonWithText(scope, text) {
-  return [...scope.querySelectorAll('button')].find(button => button.textContent.trim() === text)
+  return [...scope.querySelectorAll('button')].find((button) => button.textContent.trim() === text)
 }
 
 function viewButton(text) {
@@ -205,24 +257,33 @@ function viewButton(text) {
 
 // The period of the Sets view is a menu button since the stats redesign ("Period: Week"); it opens
 // the shared picker sheet, mounted here by Modals.
-const periodButton = () => [...muscleCard().querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || '').startsWith('Period:'))
+const periodButton = () =>
+  [...muscleCard().querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') || '').startsWith('Period:'))
 async function pickPeriod(text) {
   await click(periodButton())
-  await click([...document.querySelector('#modal-root').querySelectorAll('.sect-b button')].find(b => b.textContent.trim() === text))
+  await click(
+    [...document.querySelector('#modal-root').querySelectorAll('.sect-b button')].find(
+      (b) => b.textContent.trim() === text,
+    ),
+  )
 }
-const expectPeriod = text => expect(periodButton()?.getAttribute('aria-label')).toBe('Period: ' + text)
+const expectPeriod = (text) => expect(periodButton()?.getAttribute('aria-label')).toBe('Period: ' + text)
 
 async function click(button) {
   expect(button, `expected a button named ${button?.textContent || 'unknown'}`).toBeTruthy()
-  await act(async () => { button.dispatchEvent(new dom.MouseEvent('click', { bubbles: true })) })
+  await act(async () => {
+    button.dispatchEvent(new dom.MouseEvent('click', { bubbles: true }))
+  })
 }
 
 async function tick(milliseconds) {
-  await act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
 }
 
 const lastMap = () => mocks.maps.at(-1)
-const expectPressed = button => expect(button?.getAttribute('aria-pressed')).toBe('true')
+const expectPressed = (button) => expect(button?.getAttribute('aria-pressed')).toBe('true')
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -307,9 +368,9 @@ describe('Stats muscle recovery view runtime', () => {
     expect(card.querySelector('.knob').getAttribute('style')).toContain(`${pct}%`)
     // The value rides above the marker; the scale runs 0–100 with each zone named.
     expect(card.querySelector('.fval').textContent).toBe(`${pct}%`)
-    const ends = [...card.querySelectorAll('.fends span')].map(el => el.textContent)
+    const ends = [...card.querySelectorAll('.fends span')].map((el) => el.textContent)
     expect(ends).toEqual(['0%', '100%'])
-    const zones = [...card.querySelectorAll('.fzones .z')].map(el => el.textContent)
+    const zones = [...card.querySelectorAll('.fzones .z')].map((el) => el.textContent)
     expect(zones).toEqual(['Ready', 'Recovering', 'Fatigued'])
     expect(card.textContent).toContain('Recovering in')
     expect(card.textContent).toContain('Ready in')
@@ -322,19 +383,20 @@ describe('Stats muscle recovery view runtime', () => {
     expect(list).toBeTruthy()
     const rows = [...list.querySelectorAll('[data-eta]')]
     expect(rows.length).toBeGreaterThan(0)
-    expect(rows.map(r => r.dataset.eta)).toContain('chest')
+    expect(rows.map((r) => r.dataset.eta)).toContain('chest')
     expect(rows[0].getAttribute('aria-label')).toMatch(/ready in ~\d+/)
-    await click(rows.find(r => r.dataset.eta === 'chest'))
+    await click(rows.find((r) => r.dataset.eta === 'chest'))
     expect(muscleCard().querySelector('.fdetail').textContent).toContain('Chest')
   })
 
   it('derives a pound-profile bodyweight in kg and passes it into the rendered Fatigue map', async () => {
-    const bodyweightWorkout = workout('bodyweight', BASE_NOW, [
-      entry('0001', [{ done: true, w: 0, r: 10 }]),
-    ])
+    const bodyweightWorkout = workout('bodyweight', BASE_NOW, [entry('0001', [{ done: true, w: 0, r: 10 }])])
     resetFixture([bodyweightWorkout])
     mocks.S.unit = 'lb'
-    mocks.S.bodyweight = [{ d: '2026-01-20', w: 180 }, { d: '2026-01-22', w: 220.462262 }]
+    mocks.S.bodyweight = [
+      { d: '2026-01-20', w: 180 },
+      { d: '2026-01-22', w: 220.462262 },
+    ]
 
     await mountStats()
     await click(viewButton('Fatigue'))
@@ -354,25 +416,29 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Fatigue'))
     const fatigueMap = lastMap()
     expect(Object.keys(fatigueMap.load)).toEqual(MUSCLES)
-    expect(Object.values(fatigueMap.load).every(value => value > 0.5)).toBe(true)
-    expect(Object.values(levelsOf(fatigueMap.load, fatigueMap.thresholds)).every(level => level === 4)).toBe(true)
+    expect(Object.values(fatigueMap.load).every((value) => value > 0.5)).toBe(true)
+    expect(Object.values(levelsOf(fatigueMap.load, fatigueMap.thresholds)).every((level) => level === 4)).toBe(true)
 
     await unmountStats()
     resetFixture([allSubfullWorkout()])
     await mountStats()
     await click(viewButton('Strength'))
     const strengthMap = lastMap()
-    expect(Object.values(strengthMap.load).every(value => value < 1)).toBe(true)
+    expect(Object.values(strengthMap.load).every((value) => value < 1)).toBe(true)
     expect(Math.min(...Object.values(strengthMap.load))).toBe(STRENGTH_FLOOR)
     expect(strengthMap.thresholds.at(-1)).toEqual({ at: 1, level: 4 })
   })
 
   it('keeps zero-weight snapshots out of recovery maps and last-trained recency', async () => {
-    resetFixture([workout('zero-mapped', BASE_NOW, [{
-      id: 'deleted-zero-mapped',
-      muscleSnapshot: { n: 'Zero mapped', muscleWeights: { chest: 1, biceps: 0 } },
-      sets: [set(true)],
-    }])])
+    resetFixture([
+      workout('zero-mapped', BASE_NOW, [
+        {
+          id: 'deleted-zero-mapped',
+          muscleSnapshot: { n: 'Zero mapped', muscleWeights: { chest: 1, biceps: 0 } },
+          sets: [set(true)],
+        },
+      ]),
+    ])
     await mountStats()
 
     expect(lastMap().load).toEqual({ chest: 1 })
@@ -384,20 +450,26 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Strength'))
     expect(lastMap().load.chest).toBe(1)
     expect(lastMap().load.biceps).toBe(STRENGTH_FLOOR)
-    const bicepsRow = [...muscleCard().querySelectorAll('.sbar-row')]
-      .find(row => row.querySelector('.sbar-n')?.textContent === 'Biceps')
+    const bicepsRow = [...muscleCard().querySelectorAll('.sbar-row')].find(
+      (row) => row.querySelector('.sbar-n')?.textContent === 'Biceps',
+    )
     expect(bicepsRow.querySelector('.sbar-v').textContent).toContain('not trained')
   })
 })
 
 describe('Stats estimated effort', () => {
-  const effortHead = () => [...container.querySelectorAll('.card h2')]
-    .find(h => h.textContent.trim().startsWith('Effort'))
+  const effortHead = () =>
+    [...container.querySelectorAll('.card h2')].find((h) => h.textContent.trim().startsWith('Effort'))
 
   it('badges estimated numbers on unrated import history', async () => {
-    resetFixture([workout('unrated', BASE_NOW, [
-      entry('0025', Array.from({ length: 6 }, () => set(true, { w: 80, r: 8 }))),
-    ])])
+    resetFixture([
+      workout('unrated', BASE_NOW, [
+        entry(
+          '0025',
+          Array.from({ length: 6 }, () => set(true, { w: 80, r: 8 })),
+        ),
+      ]),
+    ])
     await mountStats()
     const head = effortHead()
     expect(head, 'expected an Effort card for estimable history').toBeTruthy()
@@ -408,21 +480,31 @@ describe('Stats estimated effort', () => {
 
   // The summary, the weekly curve and the histogram share one reading per set.
   it('reads each set once for the whole card', async () => {
-    resetFixture([workout('unrated', BASE_NOW, [
-      entry('0025', Array.from({ length: 6 }, () => set(true, { w: 80, r: 8 }))),
-    ])])
+    resetFixture([
+      workout('unrated', BASE_NOW, [
+        entry(
+          '0025',
+          Array.from({ length: 6 }, () => set(true, { w: 80, r: 8 })),
+        ),
+      ]),
+    ])
     resolveSetRir.mockClear()
     await mountStats()
     expect(effortHead().textContent).toContain('estimated')
-    const sets = resolveSetRir.mock.calls.map(c => c[0])
+    const sets = resolveSetRir.mock.calls.map((c) => c[0])
     expect(sets.length).toBeGreaterThan(0)
     expect(new Set(sets).size).toBe(sets.length)
   })
 
   it('keeps the logged view badge-free on rated history', async () => {
-    resetFixture([workout('rated', BASE_NOW, [
-      entry('0025', Array.from({ length: 6 }, () => set(true, { w: 80, r: 8, rir: 2 }))),
-    ])])
+    resetFixture([
+      workout('rated', BASE_NOW, [
+        entry(
+          '0025',
+          Array.from({ length: 6 }, () => set(true, { w: 80, r: 8, rir: 2 })),
+        ),
+      ]),
+    ])
     await mountStats()
     const head = effortHead()
     expect(head, 'expected an Effort card for rated history').toBeTruthy()
@@ -432,16 +514,22 @@ describe('Stats estimated effort', () => {
   it('estimates the unrated rest when the only ratings are imported failures', async () => {
     // The v1.4.0 import case: six sets taken to failure across six sessions, every
     // other set unrated. Averaging rated sets only would read 0 RIR / 100% hard.
-    const day = (ago, w, fw) => workout(`import-${ago}`, BASE_NOW - ago * DAY, [
-      entry('0025', [
-        set(true, { w, r: 8 }), set(true, { w, r: 8 }),
-        set(true, { w: 40, r: 5 }),
-        set(true, { w: fw, r: 9, failure: true }),
-      ]),
-    ])
+    const day = (ago, w, fw) =>
+      workout(`import-${ago}`, BASE_NOW - ago * DAY, [
+        entry('0025', [
+          set(true, { w, r: 8 }),
+          set(true, { w, r: 8 }),
+          set(true, { w: 40, r: 5 }),
+          set(true, { w: fw, r: 9, failure: true }),
+        ]),
+      ])
     resetFixture([
-      day(80, 60, 62.5), day(65, 60, 62.5), day(50, 62.5, 65),
-      day(35, 62.5, 65), day(15, 65, 67.5), day(5, 65, 67.5),
+      day(80, 60, 62.5),
+      day(65, 60, 62.5),
+      day(50, 62.5, 65),
+      day(35, 62.5, 65),
+      day(15, 65, 67.5),
+      day(5, 65, 67.5),
     ])
     await mountStats()
     const card = effortHead()?.closest('.card')
@@ -455,8 +543,9 @@ describe('Stats estimated effort', () => {
     expect(parseFloat(avg)).toBeGreaterThan(0)
     expect(card.querySelector('.effort-sub b').textContent).not.toBe('100%')
     // The failures stay a visible share at the hard end of the stacked bar's key.
-    const zeroBin = [...card.querySelectorAll('.sstack-legend li')]
-      .find(li => li.querySelector('.slegend-l')?.textContent.trim() === 'RIR 0')
+    const zeroBin = [...card.querySelectorAll('.sstack-legend li')].find(
+      (li) => li.querySelector('.slegend-l')?.textContent.trim() === 'RIR 0',
+    )
     expect(zeroBin?.querySelector('.slegend-v').textContent).toMatch(/^6 · /)
 
     // The resolver applies on every window, not just the default 90d.
@@ -474,12 +563,17 @@ describe('Stats strength exercise rows', () => {
     resetFixture(exercisePickerWorkouts())
     await mountStats()
     const thrown = []
-    dom.addEventListener('error', e => { thrown.push(e.error || e.message); e.preventDefault() })
+    dom.addEventListener('error', (e) => {
+      thrown.push(e.error || e.message)
+      e.preventDefault()
+    })
 
     await click(viewButton('Strength'))
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
     expect(muscleCard().textContent).toContain('Exercises · Chest')
-    const row = [...muscleCard().querySelectorAll('.sbar-row[role="button"]')].find(el => el.textContent.includes('Est. 1RM'))
+    const row = [...muscleCard().querySelectorAll('.sbar-row[role="button"]')].find((el) =>
+      el.textContent.includes('Est. 1RM'),
+    )
     expect(row, 'expected a tappable exercise row for the chest').toBeTruthy()
     expect(row.textContent).toContain('barbell bench press')
 
@@ -489,7 +583,9 @@ describe('Stats strength exercise rows', () => {
     expect(mocks.exerciseHistorySheet).toHaveBeenCalledWith('0025')
 
     // The keyboard path of tappable() must land in the same place.
-    await act(async () => { row.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    await act(async () => {
+      row.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
     expect(thrown).toEqual([])
     expect(mocks.exerciseHistorySheet).toHaveBeenCalledTimes(2)
   })
@@ -501,7 +597,9 @@ describe('Stats strength exercise rows', () => {
     await mountStats()
     await click(viewButton('Strength'))
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
-    const row = [...muscleCard().querySelectorAll('.sbar-row[role="button"]')].find(el => el.textContent.includes('Est. 1RM'))
+    const row = [...muscleCard().querySelectorAll('.sbar-row[role="button"]')].find((el) =>
+      el.textContent.includes('Est. 1RM'),
+    )
     expect(row).toBeTruthy()
     const pct = row.querySelector('.sbar-v').textContent.match(/(\d+)%/)[1]
     expect(Number(pct)).toBeLessThan(100)
@@ -513,56 +611,68 @@ describe('Stats strength exercise rows', () => {
 
 describe('Stats exercise progress picker', () => {
   it('keeps a legacy reps record whose load is stored only in topW', async () => {
-    resetFixture([workout('legacy-topw', BASE_NOW, [
-      { id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] },
-    ])])
+    resetFixture([workout('legacy-topw', BASE_NOW, [{ id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] }])])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
     expect(card.textContent).toContain('70 kg')
-    const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
+    const progressChart = mocks.charts.find((chart) => chart.points?.some((point) => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
     expect(progressChart.points[0].y).toBe(70)
   })
 
   it('keeps the strongest topW across repeated legacy records', async () => {
-    resetFixture([workout('legacy-topw-duplicates', BASE_NOW, [
-      { id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] },
-      { id: '0025', target: { mode: 'reps' }, topW: 60, sets: [] },
-    ])])
+    resetFixture([
+      workout('legacy-topw-duplicates', BASE_NOW, [
+        { id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] },
+        { id: '0025', target: { mode: 'reps' }, topW: 60, sets: [] },
+      ]),
+    ])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
     expect(card.textContent).toContain('70 kg')
-    const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
+    const progressChart = mocks.charts.find((chart) => chart.points?.some((point) => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
     expect(progressChart.points[0].y).toBe(70)
   })
 
   it('keeps a legacy topW when a modern occurrence shares the workout', async () => {
-    resetFixture([workout('modern-and-legacy', BASE_NOW, [
-      entry('0025', [set(true, { w: 50, r: 5 })]),
-      { id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] },
-    ])])
+    resetFixture([
+      workout('modern-and-legacy', BASE_NOW, [
+        entry('0025', [set(true, { w: 50, r: 5 })]),
+        { id: '0025', target: { mode: 'reps' }, topW: 70, sets: [] },
+      ]),
+    ])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
     expect(card.textContent).toContain('70 kg')
-    const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 70))
+    const progressChart = mocks.charts.find((chart) => chart.points?.some((point) => point.y === 70))
     expect(progressChart?.points).toHaveLength(1)
     expect(progressChart.points[0].y).toBe(70)
   })
 
   it('aggregates duplicate exercise occurrences into one progress point', async () => {
-    resetFixture([workout('duplicate', BASE_NOW, [
-      entry('0025', [set(true, { w: 60, r: 5 })]),
-      entry('0025', [set(true, { w: 80, r: 5 })]),
-    ])])
+    resetFixture([
+      workout('duplicate', BASE_NOW, [
+        entry('0025', [set(true, { w: 60, r: 5 })]),
+        entry('0025', [set(true, { w: 80, r: 5 })]),
+      ]),
+    ])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
     expect(card.textContent).toContain('80 kg')
-    const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 80))
+    const progressChart = mocks.charts.find((chart) => chart.points?.some((point) => point.y === 80))
     expect(progressChart?.points).toHaveLength(1)
     expect(progressChart.points[0].y).toBe(80)
     // the table lists the day once, with its top set (stats redesign)
@@ -572,15 +682,19 @@ describe('Stats exercise progress picker', () => {
   })
 
   it('aggregates repeated assisted occurrences by the lightest load', async () => {
-    resetFixture([workout('assisted-duplicate', BASE_NOW, [
-      entry('0017', [set(true, { w: 30, r: 8 })]),
-      entry('0017', [set(true, { w: 20, r: 8 })]),
-    ])])
+    resetFixture([
+      workout('assisted-duplicate', BASE_NOW, [
+        entry('0017', [set(true, { w: 30, r: 8 })]),
+        entry('0017', [set(true, { w: 20, r: 8 })]),
+      ]),
+    ])
     await mountStats()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
     expect(card.textContent).toContain('20 kg')
-    const progressChart = mocks.charts.find(chart => chart.points?.some(point => point.y === 20))
+    const progressChart = mocks.charts.find((chart) => chart.points?.some((point) => point.y === 20))
     expect(progressChart?.points).toHaveLength(1)
     expect(progressChart.points[0].y).toBe(20)
   })
@@ -590,8 +704,12 @@ describe('Stats exercise progress picker', () => {
     await mountStats()
     expect(EXIDX[LEGACY_SNAPSHOT_ID]).toBeUndefined()
 
-    const card = [...container.querySelectorAll('.card')].find(el => el.querySelector('h2')?.textContent.trim() === 'Exercise progress')
-    const selector = [...card.querySelectorAll('button')].find(button => button.querySelector('.lrow-t')?.textContent.trim() === 'Exercise')
+    const card = [...container.querySelectorAll('.card')].find(
+      (el) => el.querySelector('h2')?.textContent.trim() === 'Exercise progress',
+    )
+    const selector = [...card.querySelectorAll('button')].find(
+      (button) => button.querySelector('.lrow-t')?.textContent.trim() === 'Exercise',
+    )
     await click(selector)
 
     const modal = document.querySelector('#modal-root')
@@ -606,12 +724,14 @@ describe('Stats exercise progress picker', () => {
     expect(modal.textContent).toContain('Legacy shoulder press')
     expect(input.compareDocumentPosition(optionButtons()[0]) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
+    // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set
-    const setSearch = async value => act(async () => {
-      setter.call(input, value)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-      input.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    const setSearch = async (value) =>
+      act(async () => {
+        setter.call(input, value)
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      })
 
     // A focused search can leave a newly narrowed result below the visual viewport. The
     // correction must advance the sheet's own scroll position, not the page behind it.
@@ -652,7 +772,9 @@ describe('Stats exercise progress picker', () => {
     expect(modal.textContent).toContain('Barbell Full Squat')
     expect(modal.textContent).not.toContain('Barbell Bench Press')
 
-    const matching = [...modal.querySelectorAll('button')].find(button => button.textContent.includes('Barbell Full Squat'))
+    const matching = [...modal.querySelectorAll('button')].find((button) =>
+      button.textContent.includes('Barbell Full Squat'),
+    )
     await click(matching)
 
     expect(useUI.getState().sheets).toHaveLength(0)

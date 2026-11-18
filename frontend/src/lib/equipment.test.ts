@@ -1,12 +1,26 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test, it } from 'vitest'
-import { activeProfile, exAvailable, eqAvailable, profileEquipment, newProfile, ACC_V, ALL_EQUIPMENT, ACCESSORIES, accessoriesOf } from './equipment.ts'
+import {
+  activeProfile,
+  exAvailable,
+  eqAvailable,
+  profileEquipment,
+  newProfile,
+  ACC_V,
+  ALL_EQUIPMENT,
+  ACCESSORIES,
+  accessoriesOf,
+} from './equipment.ts'
 import { EXIDX } from './exercises.ts'
 
 // QA 1.3.11: an imported custom exercise is stored with eq "custom", which no profile can tick, so
 // any active profile hid it from the Library, the picker and the muscle explorer for good.
 describe('exAvailable', () => {
-  const S = { equipFilterOn: true, activeEquipId: 'home', equipProfiles: [{ id: 'home', name: 'Home', equipment: ['dumbbell'] }] }
+  const S = {
+    equipFilterOn: true,
+    activeEquipId: 'home',
+    equipProfiles: [{ id: 'home', name: 'Home', equipment: ['dumbbell'] }],
+  }
 
   test('the active profile decides for catalogue equipment', () => {
     expect(exAvailable(S, { eq: 'dumbbell' })).toBe(true)
@@ -45,7 +59,12 @@ describe('owning no dumbbells', () => {
   })
 
   test('holds under a profile that has dumbbells ticked, and goes when switched off', () => {
-    const S = { ...NONE, equipFilterOn: true, activeEquipId: 'home', equipProfiles: [{ id: 'home', name: 'Home', equipment: ['dumbbell', 'barbell'], accV: ACC_V }] }
+    const S = {
+      ...NONE,
+      equipFilterOn: true,
+      activeEquipId: 'home',
+      equipProfiles: [{ id: 'home', name: 'Home', equipment: ['dumbbell', 'barbell'], accV: ACC_V }],
+    }
     expect(activeProfile(S).name).toBe('Home')
     expect(exAvailable(S, { n: 'dumbbell curl', eq: 'dumbbell' })).toBe(false)
     expect(exAvailable(S, { n: 'barbell curl', eq: 'barbell' })).toBe(true)
@@ -59,7 +78,11 @@ describe('owning no dumbbells', () => {
 // equipment value alone let a dumbbells-only profile see a bench and a bare one see a bar.
 describe('bench and pull-up bar', () => {
   const ex = (n, eq) => ({ n, eq })
-  const profile = equipment => ({ equipFilterOn: true, activeEquipId: 'p', equipProfiles: [{ id: 'p', name: 'P', equipment, accV: ACC_V }] })
+  const profile = (equipment) => ({
+    equipFilterOn: true,
+    activeEquipId: 'p',
+    equipProfiles: [{ id: 'p', name: 'P', equipment, accV: ACC_V }],
+  })
 
   test('are read off the exercise name, whatever its equipment tag says', () => {
     expect(accessoriesOf(ex('dumbbell bench press', 'dumbbell'))).toEqual(['bench'])
@@ -119,7 +142,11 @@ describe('profiles saved before the bench and the bar existed (#464)', () => {
 // Discord (deamondo, 10-23): a body-weight-only profile still listed the inverted row, and a
 // dumbbell fly showed without a bench, because neither name says what it hangs from or lies on.
 describe('kit the name does not mention (catalogue "needs")', () => {
-  const profile = equipment => ({ equipFilterOn: true, activeEquipId: 'p', equipProfiles: [{ id: 'p', name: 'P', equipment, accV: ACC_V }] })
+  const profile = (equipment) => ({
+    equipFilterOn: true,
+    activeEquipId: 'p',
+    equipProfiles: [{ id: 'p', name: 'P', equipment, accV: ACC_V }],
+  })
 
   test('an inverted row needs a bar, the table version does not', () => {
     expect(accessoriesOf(EXIDX['0499'])).toEqual(['pull-up bar'])

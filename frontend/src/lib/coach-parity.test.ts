@@ -34,7 +34,7 @@ const CONFIGS = [
   { side: false },
   { side: true, bodyweight: true, mode: 'reps' },
   { reps: 8, sets: 3 },
-  { repsMax: 20, reps: 12 }
+  { repsMax: 20, reps: 12 },
 ]
 
 describe('server/client reading rules agree', () => {
@@ -78,12 +78,18 @@ import { ROUTINE_GLYPHS, LEGACY_ROUTINE_GLYPHS, glyphStr } from '../../../api/co
 
 describe('routine glyphs', () => {
   it('the server offers exactly the glyphs the picker offers, each a real icon', () => {
-    expect([...ROUTINE_GLYPHS].sort()).toEqual([...GLYPHS].sort())
-    ROUTINE_GLYPHS.forEach(g => expect(ICON_NAMES).toContain(g))
+    expect([...ROUTINE_GLYPHS].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual(
+      [...GLYPHS].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    )
+    ROUTINE_GLYPHS.forEach((g) => expect(ICON_NAMES).toContain(g))
   })
   it('the server keeps every icon key a routine can hold, and the app shows each as itself', () => {
-    expect([...ROUTINE_GLYPHS, ...LEGACY_ROUTINE_GLYPHS].sort()).toEqual([...KNOWN_GLYPHS].sort())
-    KNOWN_GLYPHS.forEach(g => {
+    expect(
+      [...ROUTINE_GLYPHS, ...LEGACY_ROUTINE_GLYPHS].sort((a, b) =>
+        String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+      ),
+    ).toEqual([...KNOWN_GLYPHS].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
+    KNOWN_GLYPHS.forEach((g) => {
       expect(glyphStr(g)).toBe(g)
       expect(glyphOf(g)).toBe(g)
     })

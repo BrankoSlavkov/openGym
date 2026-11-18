@@ -17,8 +17,7 @@
 // And never when the browser says data costs something: Data Saver, a cellular connection, or a
 // 2G-class one. Safari and Firefox say nothing about the connection, and there it runs; the set is
 // bounded by the plan (a few MB for a typical one) and each file goes once.
-//
-// Not in the phone app: it has no service worker, and its media comes from the CDN.
+
 import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
 
 // The worker's media cache, src/sw.ts MEDIA. Duplicated because the worker is not bundled;
@@ -35,8 +34,14 @@ const MAX_FAILURES = 3
 export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX) {
   if (!base) return []
   const ids = new Set()
-  ;(S?.routines || []).forEach(r => (r?.ex || []).forEach(e => { if (e?.id) ids.add(e.id) }))
-  ;(S?.active?.entries || []).forEach(en => { if (en?.id) ids.add(en.id) })
+  ;(S?.routines || []).forEach((r) =>
+    (r?.ex || []).forEach((e) => {
+      if (e?.id) ids.add(e.id)
+    }),
+  )
+  ;(S?.active?.entries || []).forEach((en) => {
+    if (en?.id) ids.add(en.id)
+  })
   const origin = new URL(base).origin
   const urls = new Set()
   for (const id of ids) {
@@ -65,7 +70,11 @@ const STANDALONE = '(display-mode: standalone)'
  */
 export function installedApp(win = globalThis, nav = win?.navigator) {
   if (nav?.standalone === true) return true
-  try { return !!win?.matchMedia?.(STANDALONE)?.matches } catch { return false }
+  try {
+    return !!win?.matchMedia?.(STANDALONE)?.matches
+  } catch {
+    return false
+  }
 }
 
 /** Whether the connection is one to spend a few megabytes on without asking. */
@@ -85,7 +94,7 @@ export function prefetchAllowed(nav = globalThis.navigator) {
  */
 export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch, allowed = prefetchAllowed } = {}) {
   const missing = cache
-    ? (await Promise.all(urls.map(async u => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(Boolean)
+    ? (await Promise.all(urls.map(async (u) => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(Boolean)
     : urls.slice()
   let next = 0
   let fetched = 0
@@ -97,8 +106,13 @@ export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch,
         const res = await fetchImpl(u, { priority: 'low' })
         // Read to the end, so the worker's copy of the same stream is complete as well.
         await res.arrayBuffer()
-        if (res.ok) { fetched++; failures = 0 } else failures++
-      } catch (e) { failures++ }
+        if (res.ok) {
+          fetched++
+          failures = 0
+        } else failures++
+      } catch {
+        failures++
+      }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, lane))
@@ -109,7 +123,10 @@ export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch,
  * Keep the plan's media offline for as long as the page is open, while it runs as the installed
  * app. `store` is the zustand store (getState/subscribe). Returns a function that stops it.
  */
-export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = globalThis, nav = win?.navigator, cachesApi = globalThis.caches } = {}) {
+export function startMediaPrefetch(
+  store,
+  { delay = PREFETCH_DELAY_MS, win = globalThis, nav = win?.navigator, cachesApi = globalThis.caches } = {},
+) {
   const sw = nav?.serviceWorker
   if (!sw || !cachesApi) return () => {}
   let timer = null
@@ -130,18 +147,22 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
     try {
       const r = await prefetchMedia(urls, { cache: await cachesApi.open(MEDIA_CACHE), allowed })
       if (r.fetched === r.missing) done = key
-    } catch (e) { /* best effort: the next change or reconnect tries again */ }
-    finally { running = false }
+    } catch {
+      /* best effort: the next change or reconnect tries again */
+    } finally {
+      running = false
+    }
   }
   const schedule = () => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
-      if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(() => run(), { timeout: 30000 })
-      else run()
+      if (typeof globalThis.requestIdleCallback === 'function')
+        globalThis.requestIdleCallback(() => run(), { timeout: 30000 })
+      else void run()
     }, delay)
   }
   let seen = store.getState().S
-  const unsubscribe = store.subscribe(st => {
+  const unsubscribe = store.subscribe((st) => {
     const S = st.S
     if (S?.routines === seen?.routines && S?.active === seen?.active) return
     seen = S
@@ -149,7 +170,11 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   })
   // A tab moved into the app's window becomes the installed app without a reload.
   let mode = null
-  try { mode = win?.matchMedia?.(STANDALONE) || null } catch { /* no display modes to follow */ }
+  try {
+    mode = win?.matchMedia?.(STANDALONE) || null
+  } catch {
+    /* no display modes to follow */
+  }
   globalThis.addEventListener?.('online', schedule)
   sw.addEventListener?.('controllerchange', schedule)
   mode?.addEventListener?.('change', schedule)

@@ -7,7 +7,17 @@ import { ownItems } from './shared-items.ts'
 import { buildPlanBundle } from './plan-share.ts'
 
 // Your own photo or video on a built-in exercise (#259, #534).
-const ref = (c = 'a', extra = {}) => ({ kind: 'video', hash: c.repeat(64), mime: 'video/mp4', size: 1000, width: 720, height: 1280, dur: 6, poster: { hash: 'f'.repeat(64), mime: 'image/webp', size: 100, width: 360, height: 640 }, ...extra })
+const ref = (c = 'a', extra = {}) => ({
+  kind: 'video',
+  hash: c.repeat(64),
+  mime: 'video/mp4',
+  size: 1000,
+  width: 720,
+  height: 1280,
+  dur: 6,
+  poster: { hash: 'f'.repeat(64), mime: 'image/webp', size: 100, width: 360, height: 640 },
+  ...extra,
+})
 
 describe('one per exercise, shown first once added', () => {
   it('sets, reads, flips and clears', () => {
@@ -27,7 +37,9 @@ describe('one per exercise, shown first once added', () => {
 
   it('refuses what is not a picture or a clip', () => {
     const S = {}
-    expect(setExMedia(S, '0025', { kind: 'audio', hash: 'b'.repeat(64), mime: 'audio/wav', size: 10, width: 1, height: 1 })).toBe(false)
+    expect(
+      setExMedia(S, '0025', { kind: 'audio', hash: 'b'.repeat(64), mime: 'audio/wav', size: 10, width: 1, height: 1 }),
+    ).toBe(false)
     expect(setExMedia(S, '0025', { hash: 'nope' })).toBe(false)
     expect(setExMedia(S, '', ref())).toBe(false)
     expect(exMediaOf({ exMedia: { x: { m: { hash: 'bad' } } } }, 'x')).toBe(null)
@@ -46,12 +58,15 @@ describe('kept and synced like every other file of yours', () => {
     const S = {}
     setExMedia(S, '0025', ref())
     expect(stateMediaRefs(S)).toHaveLength(1)
-    expect([...referencedHashes(S)].sort()).toEqual(['a'.repeat(64), 'f'.repeat(64)])
+    expect(
+      [...referencedHashes(S)].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual(['a'.repeat(64), 'f'.repeat(64)])
   })
 
   it('two devices that each set one keep both; the later edit of one exercise wins', () => {
     expect(STAMPED_MAPS).toContain('exMedia')
-    const a = {}, b = {}
+    const a = {},
+      b = {}
     setExMedia(a, '0025', ref('a'), 10)
     setExMedia(b, '0652', ref('b'), 11)
     clearExMedia(b, '0025', 1)
@@ -65,8 +80,19 @@ describe('private: never shared on its own', () => {
   it('the community library offers none of it, and a plan file carries none of it', () => {
     const S = { routines: [{ id: 'r', name: 'A', ex: [{ id: '0025', sets: 3, reps: 8 }] }], customEx: [], workouts: [] }
     setExMedia(S, '0025', ref())
-    const types = ['exercise', 'plan', 'photo', 'formvideo', 'progress', 'sound', 'equipment', 'tip', 'look', 'measures']
-    const shared = JSON.stringify(types.flatMap(type => ownItems(S, type)))
+    const types = [
+      'exercise',
+      'plan',
+      'photo',
+      'formvideo',
+      'progress',
+      'sound',
+      'equipment',
+      'tip',
+      'look',
+      'measures',
+    ]
+    const shared = JSON.stringify(types.flatMap((type) => ownItems(S, type)))
     expect(shared).not.toContain('a'.repeat(64))
     expect(JSON.stringify(buildPlanBundle(S, 'x'))).not.toContain('a'.repeat(64))
   })

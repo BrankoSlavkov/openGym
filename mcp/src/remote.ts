@@ -2,9 +2,8 @@
    OPENGYM_TOKEN and no OPENGYM_DATA on stdio, and always over HTTP (http.js). The MCP server then
    needs no access to ./data, which holds every profile on the instance, and can run anywhere.
 
-   A scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which hands it only its
-   categories; a paired session reads the app's own /api/me and /api/data. Either way the document
-   is fetched again only when the revision moved (one small request per tool call otherwise). */
+   The scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which hands it only its
+   categories. The document is fetched again only when the revision moved (one small request per tool call otherwise). */
 import { apiFetch, profilePaths, isScoped } from "./api-client.ts";
 import type {
   ApiConfig,

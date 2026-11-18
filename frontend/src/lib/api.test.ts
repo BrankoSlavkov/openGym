@@ -1,9 +1,8 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
+import { passkeyError } from './api.ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { webauthnOK, bio, BIO, passkeyError, api } from './api.ts'
-import de from '../locales/de.js'
-import { _setLangState } from './i18n-core.ts'
+import { webauthnOK, api } from './api.ts'
 
 const originalPublicKeyCredential = window.PublicKeyCredential
 const originalCredentials = navigator.credentials
@@ -41,57 +40,83 @@ describe('api()', () => {
   it('a failed request throws with the status and the parsed body attached', async () => {
     const { api } = await import('./api.ts')
     const original = globalThis.fetch
-    globalThis.fetch = async () => ({ ok: false, status: 409, json: async () => ({ error: 'conflict', rev: 3, state: { _rev: 3 } }) })
+    globalThis.fetch = async () => ({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: 'conflict', rev: 3, state: { _rev: 3 } }),
+    })
     try {
       await expect(api('/api/data', { method: 'PUT', body: '{}' })).rejects.toMatchObject({
-        message: 'conflict', status: 409, data: { error: 'conflict', rev: 3, state: { _rev: 3 } }
+        message: 'conflict',
+        status: 409,
+        data: { error: 'conflict', rev: 3, state: { _rev: 3 } },
       })
-    } finally { globalThis.fetch = original }
+    } finally {
+      globalThis.fetch = original
+    }
   })
 })
 
-// Every API route answers JSON. A 2xx that is not JSON is somebody else answering — Capacitor's
-// local server on a phone without a pairing, an auth proxy's login page, a proxy that sends /api/*
+// Every API route answers JSON. A 2xx that is not JSON is somebody else answering — an auth
+// proxy's login page, a proxy that sends /api/*
 // to index.html — and must never read as a server that took the change.
-describe('api() refuses an answer that is not the server\'s', () => {
-  const html = () => new Response('<!doctype html><title>Sign in</title>', { status: 200, headers: { 'content-type': 'text/html' } })
-  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+describe("api() refuses an answer that is not the server's", () => {
+  const html = () =>
+    new Response('<!doctype html><title>Sign in</title>', { status: 200, headers: { 'content-type': 'text/html' } })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
 
   it('a 200 page of HTML is an error with the status it came with', async () => {
     const { api } = await import('./api.ts')
     vi.stubGlobal('fetch', async () => html())
-    await expect(api('/api/data', { method: 'PUT', body: '{}' })).rejects.toMatchObject({ code: 'bad-response', status: 200 })
+    await expect(api('/api/data', { method: 'PUT', body: '{}' })).rejects.toMatchObject({
+      code: 'bad-response',
+      status: 200,
+    })
     await expect(api('/api/me')).rejects.toMatchObject({ code: 'bad-response', status: 200 })
   })
 
   it('a JSON answer still comes back as it is', async () => {
     const { api } = await import('./api.ts')
-    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ ok: true, rev: 4 }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ ok: true, rev: 4 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
     await expect(api('/api/data', { method: 'PUT', body: '{}' })).resolves.toEqual({ ok: true, rev: 4 })
   })
 
   it('a refused request whose body is not JSON keeps its HTTP status', async () => {
     const { api } = await import('./api.ts')
-    vi.stubGlobal('fetch', async () => new Response('<html>Bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } }))
+    vi.stubGlobal(
+      'fetch',
+      async () => new Response('<html>Bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } }),
+    )
     await expect(api('/api/data')).rejects.toMatchObject({ status: 502, message: 'HTTP 502', data: {} })
-  })
-
-  it('pairing with something that is not an openGym server fails instead of saving an empty pairing', async () => {
-    const { pairRedeem } = await import('./api.ts')
-    vi.stubGlobal('fetch', async () => html())
-    await expect(pairRedeem('https://gym.example.com', 'ABCD2345')).rejects.toMatchObject({ code: 'bad-response' })
-    vi.stubGlobal('fetch', async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }))
-    await expect(pairRedeem('https://gym.example.com', 'ABCD2345')).rejects.toMatchObject({ code: 'bad-response' })
   })
 })
 
 // A request that never answers used to hold every later push and pull behind it, silently, for
 // as long as the socket hung. It gives up instead — with no status, so it reads as offline.
 describe('api() gives up on a request that never answers', () => {
-  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
   const hang = () => {
     const seen = []
-    vi.stubGlobal('fetch', vi.fn((url, init) => { seen.push(init.signal); return new Promise(() => {}) }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url, init) => {
+        seen.push(init.signal)
+        return new Promise(() => {})
+      }),
+    )
     return seen
   }
 
@@ -142,9 +167,26 @@ describe('api() gives up on a request that never answers', () => {
 // to reach the browser's prompt, or a prompt nobody sees any more could still answer.
 describe('passkeyAssertion', () => {
   const originalCredentials = navigator.credentials
-  afterEach(() => { vi.unstubAllGlobals(); setCapability(navigator, 'credentials', originalCredentials) })
-  const options = () => new Response(JSON.stringify({ cid: 'c1', options: { challenge: 'AAAA', allowCredentials: [] } }), { status: 200, headers: { 'content-type': 'application/json' } })
-  const assertion = { id: 'k1', rawId: new Uint8Array([1]).buffer, type: 'public-key', response: { clientDataJSON: new Uint8Array([2]).buffer, authenticatorData: new Uint8Array([3]).buffer, signature: new Uint8Array([4]).buffer, userHandle: null } }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setCapability(navigator, 'credentials', originalCredentials)
+  })
+  const options = () =>
+    new Response(JSON.stringify({ cid: 'c1', options: { challenge: 'AAAA', allowCredentials: [] } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  const assertion = {
+    id: 'k1',
+    rawId: new Uint8Array([1]).buffer,
+    type: 'public-key',
+    response: {
+      clientDataJSON: new Uint8Array([2]).buffer,
+      authenticatorData: new Uint8Array([3]).buffer,
+      signature: new Uint8Array([4]).buffer,
+      userHandle: null,
+    },
+  }
 
   it('hands the signal to the prompt, and answers with the challenge id and the assertion', async () => {
     const { passkeyAssertion } = await import('./api.ts')
@@ -165,11 +207,14 @@ describe('passkeyAssertion', () => {
     const { passkeyAssertion } = await import('./api.ts')
     vi.stubGlobal('fetch', async () => options())
     setCapability(navigator, 'credentials', {
-      get: ({ signal }) => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))
+      get: ({ signal }) =>
+        new Promise((resolve, reject) =>
+          signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))),
+        ),
     })
     const ctl = new AbortController()
     const p = passkeyAssertion({ signal: ctl.signal })
-    await new Promise(r => setTimeout(r, 0))
+    await new Promise((r) => setTimeout(r, 0))
     ctl.abort()
     await expect(p).rejects.toMatchObject({ name: 'AbortError' })
   })
@@ -181,11 +226,12 @@ describe('passkeyAssertion', () => {
 // The passkey routes answer in English with a stable `code`; the toast used to show the English
 // line ("unknown passkey, create a profile first") in every language.
 describe('passkeyError', () => {
-  afterEach(() => _setLangState('en', {}, null, null))
   const refused = (code, message) => Object.assign(new Error(message), { status: 400, data: { error: message, code } })
 
   it('an answer without a code is shown as it came, and nothing at all falls back', () => {
-    expect(passkeyError(refused(undefined, 'credential already registered'), 'Sign-in failed')).toBe('credential already registered')
+    expect(passkeyError(refused(undefined, 'credential already registered'), 'Sign-in failed')).toBe(
+      'credential already registered',
+    )
     expect(passkeyError({}, 'Sign-in failed')).toBe('Sign-in failed')
   })
 })
@@ -193,16 +239,28 @@ describe('passkeyError', () => {
 // Self-hosting (Discord tcmac 10-21): an api service whose ORIGIN is not the address in the
 // browser refuses every write, and the app used to show "cross-origin request refused".
 describe('a write refused for the wrong address', () => {
-  const KEY = 'This server only takes changes made at {0}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).'
-  afterEach(() => { _setLangState('en', {}, null, null); vi.unstubAllGlobals() })
-  const answer = (status, body) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })))
+  const KEY =
+    'This server only takes changes made at {0}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).'
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+  const answer = (status, body) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }),
+      ),
+    )
 
   it('a passkey refused for the same reason says the same', () => {
-    const e = Object.assign(new Error('Unexpected authentication response origin ...'), { status: 400, data: { code: 'origin-mismatch', expected: 'https://gym.example.com' } })
+    const e = Object.assign(new Error('Unexpected authentication response origin ...'), {
+      status: 400,
+      data: { code: 'origin-mismatch', expected: 'https://gym.example.com' },
+    })
     expect(passkeyError(e, 'x')).toBe(KEY.replace('{0}', 'https://gym.example.com'))
   })
-  it('any other refusal keeps the server\'s words', async () => {
+  it("any other refusal keeps the server's words", async () => {
     answer(403, { error: 'forbidden' })
-    expect((await api('/api/data', { method: 'PUT', body: '{}' }).catch(x => x)).message).toBe('forbidden')
+    expect((await api('/api/data', { method: 'PUT', body: '{}' }).catch((x) => x)).message).toBe('forbidden')
   })
 })

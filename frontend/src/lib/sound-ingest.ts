@@ -19,13 +19,14 @@ export const RATE = 22050
 export const MAX_SEC = 30
 export const RAW_MAX_MB = 15
 export const PEAK = 0.9
-const THRESHOLD = 0.01          // about -40 dB: quieter than this at either end is trimmed
-const KEEP = 0.01               // s of quiet kept before the first and after the last sound
-const FADE = 0.05               // s of fade where a long sound is cut
+const THRESHOLD = 0.01 // about -40 dB: quieter than this at either end is trimmed
+const KEEP = 0.01 // s of quiet kept before the first and after the last sound
+const FADE = 0.05 // s of fade where a long sound is cut
 
 /** [start, end) of the part of `x` louder than THRESHOLD, with KEEP either side; null when silent. */
-export function audibleRange (x, rate = RATE, threshold = THRESHOLD) {
-  let a = 0, b = x.length - 1
+export function audibleRange(x, rate = RATE, threshold = THRESHOLD) {
+  let a = 0,
+    b = x.length - 1
   while (a < x.length && Math.abs(x[a]) < threshold) a++
   if (a >= x.length) return null
   while (b > a && Math.abs(x[b]) < threshold) b--
@@ -34,7 +35,7 @@ export function audibleRange (x, rate = RATE, threshold = THRESHOLD) {
 }
 
 /** The samples trimmed, cut at `maxSec` (with a fade) and brought to PEAK. Null when silent. */
-export function shapeSound (x, rate = RATE, maxSec = MAX_SEC) {
+export function shapeSound(x, rate = RATE, maxSec = MAX_SEC) {
   const r = audibleRange(x, rate)
   if (!r) return null
   let out = x.slice(r[0], Math.min(r[1], r[0] + Math.round(maxSec * rate)))
@@ -44,26 +45,44 @@ export function shapeSound (x, rate = RATE, maxSec = MAX_SEC) {
   }
   let max = 0
   for (const v of out) max = Math.max(max, Math.abs(v))
-  if (max > 0) { const k = PEAK / max; out = out.map(v => v * k) }
+  if (max > 0) {
+    const k = PEAK / max
+    out = out.map((v) => v * k)
+  }
   return out
 }
 
 /** 16-bit mono PCM WAV of `x` (-1..1) at `rate`. */
-export function encodeWav (x, rate = RATE) {
+export function encodeWav(x, rate = RATE) {
   const data = x.length * 2
   const buf = new ArrayBuffer(44 + data)
   const v = new DataView(buf)
-  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
-  str(0, 'RIFF'); v.setUint32(4, 36 + data, true); str(8, 'WAVE')
-  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
-  str(36, 'data'); v.setUint32(40, data, true)
-  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), true)
+  const str = (o, s) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i))
+  }
+  str(0, 'RIFF')
+  v.setUint32(4, 36 + data, true)
+  str(8, 'WAVE')
+  str(12, 'fmt ')
+  v.setUint32(16, 16, true)
+  v.setUint16(20, 1, true)
+  v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true)
+  v.setUint32(28, rate * 2, true)
+  v.setUint16(32, 2, true)
+  v.setUint16(34, 16, true)
+  str(36, 'data')
+  v.setUint32(40, data, true)
+  for (let i = 0; i < x.length; i++)
+    v.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), true)
   return new Uint8Array(buf)
 }
 
 /** The picked file decoded, in mono at RATE. Uses an OfflineAudioContext, so nothing plays. */
-export async function decodeToMono (file, { Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext } = {}) {
+export async function decodeToMono(
+  file,
+  { Offline = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext } = {},
+) {
   if (typeof Offline !== 'function') throw new MediaError('unreadable')
   const bytes = await file.arrayBuffer()
   let decoded
@@ -73,7 +92,9 @@ export async function decodeToMono (file, { Offline = globalThis.OfflineAudioCon
       const p = probe.decodeAudioData(bytes, resolve, reject)
       if (p && typeof p.then === 'function') p.then(resolve, reject)
     })
-  } catch { throw new MediaError('unreadable') }
+  } catch {
+    throw new MediaError('unreadable')
+  }
   if (!decoded || !(decoded.length > 0)) throw new MediaError('unreadable')
   // Rendering through a mono context at RATE mixes down and resamples in one go.
   const frames = Math.max(1, Math.ceil(Math.min(decoded.duration, MAX_SEC + 10) * RATE))
@@ -91,7 +112,7 @@ export async function decodeToMono (file, { Offline = globalThis.OfflineAudioCon
  * and `blob` the WAV for the local store. Throws MediaError.
  */
 // `maxSec`: a shorter cut for a voice clip (lib/voice-clips.js CLIP_SEC).
-export async function ingestSoundFile (file, { decode = decodeToMono, maxSec = MAX_SEC } = {}) {
+export async function ingestSoundFile(file, { decode = decodeToMono, maxSec = MAX_SEC } = {}) {
   if (!file) throw new MediaError('unreadable')
   if (file.size > RAW_MAX_MB * MB) throw new MediaError('too-large', { mb: RAW_MAX_MB })
   const mono = await decode(file)
@@ -100,7 +121,16 @@ export async function ingestSoundFile (file, { decode = decodeToMono, maxSec = M
   const wav = encodeWav(shaped)
   const blob = new Blob([wav], { type: 'audio/wav' })
   const hash = await sha256Hex(blob)
-  const dur = Math.round(shaped.length / RATE * 10) / 10
-  const media = normalizeMediaRef({ kind: 'audio', hash, mime: 'audio/wav', size: blob.size, width: 1, height: 1, dur, at: Date.now() })
+  const dur = Math.round((shaped.length / RATE) * 10) / 10
+  const media = normalizeMediaRef({
+    kind: 'audio',
+    hash,
+    mime: 'audio/wav',
+    size: blob.size,
+    width: 1,
+    height: 1,
+    dur,
+    at: Date.now(),
+  })
   return { media, blob, dur }
 }

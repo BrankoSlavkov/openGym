@@ -21,7 +21,10 @@ describe('catalogue defaults leave existing plans alone', () => {
   })
 
   it('a session that logged a plank as reps saves as a reps routine', () => {
-    const w = { id: 'w', entries: [{ id: PLANK, target: { sets: 3, reps: 10, weight: 0 }, sets: [{ w: 0, r: 12, done: true }] }] }
+    const w = {
+      id: 'w',
+      entries: [{ id: PLANK, target: { sets: 3, reps: 10, weight: 0 }, sets: [{ w: 0, r: 12, done: true }] }],
+    }
     const cfg = routineFromSession(w, 'Core').ex[0]
     expect(modeOf(cfg)).toBe('reps')
     expect(cfg).toMatchObject({ reps: 12 })
@@ -29,7 +32,12 @@ describe('catalogue defaults leave existing plans alone', () => {
   })
 
   it('a one-arm row logged as one row a set is not turned per side', () => {
-    const w = { id: 'w', entries: [{ id: ROW, target: { mode: 'reps', sets: 3, reps: 10, weight: 20 }, sets: [{ w: 20, r: 10, done: true }] }] }
+    const w = {
+      id: 'w',
+      entries: [
+        { id: ROW, target: { mode: 'reps', sets: 3, reps: 10, weight: 20 }, sets: [{ w: 20, r: 10, done: true }] },
+      ],
+    }
     expect(routineFromSession(w, 'Pull').ex[0].side).toBeUndefined()
   })
 })

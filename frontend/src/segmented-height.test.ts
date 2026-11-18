@@ -1,10 +1,9 @@
 // Segmented controls were 30px tall app-wide (Stats tabs, CSV range, cardio mode; night QA 10-19),
 // under the 32px the rest of the controls keep. The inline variant in list rows stays compact.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = appCss.replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('segmented control height', () => {
   it('gives every segment at least 32px', () => {

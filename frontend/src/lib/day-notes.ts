@@ -24,7 +24,7 @@ export const DAY_NOTE_LABEL = { sick: 'Sick', travel: 'Travelling', rest: 'Rest 
 // Icons the set already has (components/Icon.tsx): under the weather, away, asleep, ouch.
 export const DAY_NOTE_ICON = { sick: 'cloud', travel: 'globe', rest: 'moon', injured: 'warning' }
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** A stored entry read back: { tag, text } with the junk left out, or null for none or a cleared one. */
@@ -50,13 +50,15 @@ export const canNoteDay = (iso, today = todayISO()) => ISO.test(String(iso || ''
  */
 export function withDayNote(map, iso, note, now = Date.now()) {
   const clean = readDayNote(note)
-  const entry = clean ? { ...(clean.tag ? { tag: clean.tag } : {}), ...(clean.text ? { text: clean.text } : {}), _ts: now } : { _ts: now }
+  const entry = clean
+    ? { ...(clean.tag ? { tag: clean.tag } : {}), ...(clean.text ? { text: clean.text } : {}), _ts: now }
+    : { _ts: now }
   return { ...(isMap(map) ? map : {}), [iso]: entry }
 }
 
 /** The label a note reads as in a list or a tooltip: its quick pick, its text, or both. */
-export function dayNoteLine(note, tr = s => s) {
+export function dayNoteLine(note) {
   if (!note) return ''
-  const label = note.tag ? tr(DAY_NOTE_LABEL[note.tag]) : ''
+  const label = note.tag ? DAY_NOTE_LABEL[note.tag] : ''
   return label && note.text ? `${label} · ${note.text}` : label || note.text
 }

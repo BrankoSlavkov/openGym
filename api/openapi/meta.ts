@@ -15,9 +15,7 @@ HMAC-signed session cookies. This document is generated from the route definitio
 ### Authentication
 Sign-in is by **passkey** (WebAuthn, via \`@simplewebauthn/server\`). A successful
 \`register/verify\` or \`login/verify\` sets the session cookie; every authenticated
-route then works with that cookie. The paired mobile app has no shared cookie jar,
-so it redeems a short pairing code (\`/api/pair/redeem\`) for the *same* signed token
-and sends it as \`Authorization: Bearer <token>\` instead.
+route then works with that cookie.
 
 An instance started with \`PASSWORD_LOGIN=1\` also offers **name-and-password
 sign-in** (tag \`password\`): opt-in per profile, scrypt-hashed, throttled, with an
@@ -36,7 +34,7 @@ was named by its name or its e-mail), and an identifier that names no account is
 paused the same way, as typed. A password check counts from the moment it
 starts, so checks sent at once get no more tries than checks sent one by one. A
 paused caller gets \`429 {"error": …, "code": "locked", "retryAfter": <s>}\` with a
-\`Retry-After\` header. Passkey sign-up and sign-in and the pairing routes are not
+\`Retry-After\` header. Passkey sign-up and sign-in are not
 throttled (their failures reach the audit log at most ten a minute per address).
 The two routes that redeem a one-time device link (tag \`passkeys\`) share
 the per-address budget, and wrong codes pause the address for link redemption only,
@@ -49,7 +47,7 @@ The address is the socket's, or with \`TRUST_PROXY=1\` the one a trusted proxy p
 counted by /64. Counters live in memory and reset on restart.
 
 ### Sessions
-The cookie/bearer value is \`<payload>.<hmac>\` where the payload is
+The cookie value is \`<payload>.<hmac>\` where the payload is
 \`<uid>:<expiry-ms>:<session-version>\`, signed with a per-instance secret
 (HMAC-SHA256). Sessions last \`SESSION_DAYS\` (default 90). \`POST /api/logout/all\`
 bumps the user's session version, which invalidates every token ever issued for
@@ -59,16 +57,9 @@ the account.
 State-changing browser requests must come from the app's own origin. The server
 checks \`Sec-Fetch-Site\` (falling back to \`Origin\` vs the configured \`ORIGIN\`);
 a mismatch is refused with \`403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}\` on any
-non-GET route, the passkey routes included. Exempt: \`pair/redeem\`, which the mobile
-app calls from its own origin (the code in the body is the credential, and the token
-comes back in the body, never as a cookie), and any request a Bearer token
-authenticates by itself: a valid session token, with no session cookie beside it, on
-any route but the sign-in ones — the four passkey routes, the password and reset-code
-routes and the two device-link routes, which act on the credential in the body, never
-on a Bearer. A cross-origin request whose Bearer does not buy the exemption is refused
-before any handler runs: \`401 {"error":"not signed in"}\` when that Bearer does not
-verify and is the only credential (a paired app whose token was revoked or expired),
-the 403 otherwise.
+non-GET route, the passkey routes included. Exempt: the scoped-token write
+(\`PUT /api/token/data\`) and the connector's OAuth routes, which read only the credential
+they are sent and no cookie.
 The passkey routes were exempt before, on the grounds that the challenge id is a
 credential; but it is bound to nothing else, so a hostile page could complete the
 attacker's own passkey sign-in in the victim's browser (login CSRF) and the answer
@@ -96,8 +87,6 @@ exempt for the same reason: a hostile page knows a valid name and password of it
 - \`OIDC_ISSUER\` + \`OIDC_CLIENT_ID\` (and usually \`OIDC_CLIENT_SECRET\`): adds the \`oidc\`
   routes and \`oidc\` in \`GET /api/config\`. \`OIDC_ONLY=1\` refuses passkey and password
   sign-ups, and passkey and password sign-ins for everyone but admins (\`403 oidc-only\`).
-- \`DEFAULT_LANG\` (e.g. \`pt-BR\`; unset by default): \`default_lang\` in \`GET /api/config\`,
-  the language of the sign-in screen and of every profile that never picked one.
 - \`TRUST_PROXY=1\`: the throttle reads the client address from proxy headers (set by
   the bundled \`docker-compose.yml\`, where only the web container can reach the API).
 - \`INTEGRATIONS\` (unset by default, e.g. \`webhook\`): the providers of the \`integrations\`
@@ -142,7 +131,6 @@ export const SERVERS = [
 export const TAGS = [
   { name: 'meta', description: 'Health and public configuration' },
   { name: 'auth', description: 'Passkey (WebAuthn) registration and login, sessions' },
-  { name: 'pairing', description: 'Mobile-app pairing (code from a signed-in browser tab)' },
   {
     name: 'oidc',
     description: 'Sign in with an identity provider (OpenID Connect), next to passkeys. Every route here is a 404 unless the server runs with `OIDC_ISSUER` and `OIDC_CLIENT_ID` (docs/SELF_HOSTING.md, "Sign in with your identity provider").'
@@ -192,7 +180,7 @@ export const TAGS = [
   }
 ];
 
-export const SECURITY = [{ cookieAuth: [] }, { bearerAuth: [] }];
+export const SECURITY = [{ cookieAuth: [] }];
 
 export const SECURITY_SCHEMES = {
   cookieAuth: {
@@ -204,11 +192,6 @@ On HTTPS deployments it is issued as **\`__Host-gymsid\`** (host-locked,
 Secure); the unprefixed \`gymsid\` is what a plain-http \`localhost\` instance
 uses, and is still accepted for pre-upgrade sessions. HttpOnly + SameSite=Lax;
 browser clients never handle the value directly.`
-  },
-  bearerAuth: {
-    type: 'http',
-    scheme: 'bearer',
-    description: 'The same signed session token, carried as `Authorization: Bearer <token>` by the paired mobile app (obtained from `POST /api/pair/redeem`). Bearer requests skip the CSRF origin check; a browser never attaches this header on its own.'
   },
   tokenAuth: {
     type: 'http',

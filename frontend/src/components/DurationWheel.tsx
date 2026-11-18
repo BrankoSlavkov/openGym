@@ -2,7 +2,7 @@
 // An iOS-style duration picker: two scroll wheels, minutes and seconds, any value in [min, max].
 //
 // Each wheel is a plain scroller with CSS scroll snapping, so a flick keeps its native momentum
-// on iPhone Safari and in the Android WebView, and a mouse wheel or a trackpad scrolls it on a
+// on iPhone Safari and Android Chrome, and a mouse wheel or a trackpad scrolls it on a
 // desktop. Where it comes to rest is the value: a short pause in the scroll events (or the
 // `scrollend` event, where there is one) reads the row under the highlight band and reports it.
 // A value outside the range (15:30 on a 15:00 wheel, 0:03 on a 5-second minimum) is reported
@@ -15,12 +15,11 @@
 // The wheels are laid out left to right in every language (minutes first, the way a duration is
 // written in digits); the unit labels follow the page direction.
 //
-//   <DurationWheel value={sec} onChange={setSec} max={900} off={t('Off')} />
+//   <DurationWheel value={sec} onChange={setSec} max={900} off="Off" />
 //   durationSheet({ title, value, max, off, onDone: sec => … })   // the sheet with a Done button
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './DurationWheel.styles.ts'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import { vibrate } from '../lib/sound.ts'
 import { useUI } from '../store/useUI.ts'
 import { REST_MAX, clampDuration, splitDuration, joinDuration, fmtDuration, durationText } from '../lib/duration.ts'
@@ -32,18 +31,30 @@ export const WHEEL_ITEM = 40
 // has no `scrollend` (Safari before 18.x, older WebViews).
 export const SETTLE_MS = 120
 
-const pad2 = n => String(n).padStart(2, '0')
+const pad2 = (n) => String(n).padStart(2, '0')
 
 /**
  * One wheel. `index` is what the parent holds; `onPick(i)` is called when the wheel comes to
  * rest on another row. `nonce` re-syncs the wheel to `index` after a pick the parent clamped.
  * `rowRef.current()` answers the row under the band right now, settled or not.
  */
-export function WheelColumn({ count, index, onPick, label, unit, format = String, valueText, disabledAt, step = 10, nonce = 0, rowRef }) {
+function WheelColumn({
+  count,
+  index,
+  onPick,
+  label,
+  unit,
+  format = String,
+  valueText,
+  disabledAt,
+  step = 10,
+  nonce = 0,
+  rowRef,
+}) {
   const scroller = useRef(null)
-  const live = useRef(index)          // the row under the band right now
+  const live = useRef(index) // the row under the band right now
   const touching = useRef(false)
-  const programmatic = useRef(false)  // a scroll we started: no tick, no pick on the way
+  const programmatic = useRef(false) // a scroll we started: no tick, no pick on the way
   const settleTimer = useRef(null)
   const frame = useRef(0)
   const mounted = useRef(false)
@@ -51,8 +62,8 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
   const latest = useRef({ index, onPick, count })
   latest.current = { index, onPick, count }
 
-  const clampIdx = i => Math.max(0, Math.min(count - 1, i))
-  const rowAt = el => clampIdx(Math.round(el.scrollTop / WHEEL_ITEM))
+  const clampIdx = (i) => Math.max(0, Math.min(count - 1, i))
+  const rowAt = (el) => clampIdx(Math.round(el.scrollTop / WHEEL_ITEM))
   if (rowRef) rowRef.current = () => clampIdx(live.current)
 
   // The rows near the band lean back like a drum: smaller and fainter the further they are.
@@ -124,10 +135,17 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
       settleTimer.current = setTimeout(settle, SETTLE_MS)
     }
     const onEnd = () => settle()
-    const down = () => { touching.current = true; programmatic.current = false }
-    const up = () => { touching.current = false; clearTimeout(settleTimer.current); settleTimer.current = setTimeout(settle, SETTLE_MS) }
+    const down = () => {
+      touching.current = true
+      programmatic.current = false
+    }
+    const up = () => {
+      touching.current = false
+      clearTimeout(settleTimer.current)
+      settleTimer.current = setTimeout(settle, SETTLE_MS)
+    }
     // A mouse wheel moves one row per notch; a trackpad's small deltas scroll natively.
-    const onWheel = e => {
+    const onWheel = (e) => {
       if (e.ctrlKey) return
       const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50
       if (!notch || !e.deltaY) return
@@ -136,7 +154,10 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
       if (next === live.current) return
       programmatic.current = false
       if (typeof el.scrollTo === 'function') el.scrollTo({ top: next * WHEEL_ITEM, behavior: 'smooth' })
-      else { el.scrollTop = next * WHEEL_ITEM; onScroll() }
+      else {
+        el.scrollTop = next * WHEEL_ITEM
+        onScroll()
+      }
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     el.addEventListener('scrollend', onEnd)
@@ -159,7 +180,7 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
   }, [settle, paint])
 
   // Tapping a row above or below the band rolls it in, like on iOS; it counts once it settles.
-  const tapRow = i => {
+  const tapRow = (i) => {
     const el = scroller.current
     if (!el || i === live.current) return
     programmatic.current = false
@@ -167,10 +188,15 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
     else onPick(i)
   }
 
-  const key = e => {
+  const key = (e) => {
     const big = Math.max(1, step)
     const to = {
-      ArrowUp: index + 1, ArrowDown: index - 1, PageUp: index + big, PageDown: index - big, Home: 0, End: count - 1,
+      ArrowUp: index + 1,
+      ArrowDown: index - 1,
+      PageUp: index + big,
+      PageDown: index - big,
+      Home: 0,
+      End: count - 1,
     }[e.key]
     if (to === undefined) return
     e.preventDefault()
@@ -179,24 +205,41 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
   }
 
   return (
-    <div className={'dw-col ' + stylex.props(styles.column).className} role="spinbutton" tabIndex={0} aria-label={label}
-      aria-valuenow={index} aria-valuemin={0} aria-valuemax={count - 1} aria-valuetext={valueText}
-      onKeyDown={key}>
+    <div
+      className={'dw-col ' + stylex.props(styles.column).className}
+      role="spinbutton"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuenow={index}
+      aria-valuemin={0}
+      aria-valuemax={count - 1}
+      aria-valuetext={valueText}
+      onKeyDown={key}
+    >
       <div className={'dw-scroll ' + stylex.props(styles.dwScroll).className} ref={scroller}>
         <div className={'dw-pad ' + stylex.props(styles.dwPad).className} aria-hidden="true" />
         {Array.from({ length: count }, (_, i) => {
           const selected = i === shown
           const unavailable = !!disabledAt?.(i)
           const item = stylex.props(styles.item, selected && styles.selected, unavailable && styles.unavailable)
-          return <div key={i} aria-hidden="true"
-            className={'dw-it ' + (selected ? 'on ' : '') + (unavailable ? 'out ' : '') + item.className}
-            onClick={() => tapRow(i)}>
-            <span className="dw-n">{format(i)}</span>
-          </div>
+          return (
+            <div
+              key={i}
+              aria-hidden="true"
+              className={'dw-it ' + (selected ? 'on ' : '') + (unavailable ? 'out ' : '') + item.className}
+              onClick={() => tapRow(i)}
+            >
+              <span className="dw-n">{format(i)}</span>
+            </div>
+          )
         })}
         <div className={'dw-pad ' + stylex.props(styles.dwPad).className} aria-hidden="true" />
       </div>
-      {unit && <span className={'dw-unit ' + stylex.props(styles.dwUnit).className} aria-hidden="true">{unit}</span>}
+      {unit && (
+        <span className={'dw-unit ' + stylex.props(styles.dwUnit).className} aria-hidden="true">
+          {unit}
+        </span>
+      )}
     </div>
   )
 }
@@ -208,30 +251,59 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
  * duration the wheels show right now, also while one is still rolling to rest: a Done tapped
  * straight after a flick must not save the value from before it.
  */
-export default function DurationWheel({ value, onChange, min = 0, max = REST_MAX, off = null, className = '', readRef }) {
+export default function DurationWheel({
+  value,
+  onChange,
+  min = 0,
+  max = REST_MAX,
+  off = null,
+  className = '',
+  readRef,
+}) {
   const v = clampDuration(value, min, max)
   const { m, s } = splitDuration(v)
   const maxM = Math.floor(max / 60)
   const [nonce, setNonce] = useState(0)
   const live = useRef({ m, s })
   live.current = { m, s }
-  const mRow = useRef(null), sRow = useRef(null)
-  if (readRef) readRef.current = () => joinDuration(mRow.current ? mRow.current() : m, sRow.current ? sRow.current() : s, min, max)
+  const mRow = useRef(null),
+    sRow = useRef(null)
+  if (readRef)
+    readRef.current = () => joinDuration(mRow.current ? mRow.current() : m, sRow.current ? sRow.current() : s, min, max)
   const pick = (mm, ss) => {
     const next = joinDuration(mm, ss, min, max)
-    setNonce(n => n + 1)            // the wheels go back to what was kept, if it was clamped
+    setNonce((n) => n + 1) // the wheels go back to what was kept, if it was clamped
     if (next !== v) onChange(next)
   }
   const text = durationText(v, { off })
   return (
     <div className={'dw ' + stylex.props(styles.wheel).className + ' ' + className} data-nodrag="" dir="ltr">
       <span className={'dw-band ' + stylex.props(styles.dwBand).className} aria-hidden="true" />
-      <WheelColumn count={maxM + 1} index={m} nonce={nonce} step={5} rowRef={mRow}
-        onPick={i => pick(i, live.current.s)} label={t('Minutes')} unit={t('min')} valueText={text}
-        disabledAt={i => i * 60 > max || (i + 1) * 60 - 1 < min} />
-      <WheelColumn count={60} index={s} nonce={nonce} step={10} format={pad2} rowRef={sRow}
-        onPick={i => pick(live.current.m, i)} label={t('Seconds')} unit={t('sec')} valueText={text}
-        disabledAt={i => m * 60 + i > max || m * 60 + i < min} />
+      <WheelColumn
+        count={maxM + 1}
+        index={m}
+        nonce={nonce}
+        step={5}
+        rowRef={mRow}
+        onPick={(i) => pick(i, live.current.s)}
+        label="Minutes"
+        unit="min"
+        valueText={text}
+        disabledAt={(i) => i * 60 > max || (i + 1) * 60 - 1 < min}
+      />
+      <WheelColumn
+        count={60}
+        index={s}
+        nonce={nonce}
+        step={10}
+        format={pad2}
+        rowRef={sRow}
+        onPick={(i) => pick(live.current.m, i)}
+        label="Seconds"
+        unit="sec"
+        valueText={text}
+        disabledAt={(i) => m * 60 + i > max || m * 60 + i < min}
+      />
     </div>
   )
 }
@@ -242,27 +314,45 @@ export default function DurationWheel({ value, onChange, min = 0, max = REST_MAX
  * other time picker in the app.
  */
 export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5, className = '' }) {
-  const clamp = n => Math.max(min, Math.min(max, Math.round((Number(n) || 0) / step) * step))
+  const clamp = (n) => Math.max(min, Math.min(max, Math.round((Number(n) || 0) / step) * step))
   const v = clamp(value)
-  const h = Math.floor(v / 60), mi = (v % 60) / step
+  const h = Math.floor(v / 60),
+    mi = (v % 60) / step
   const [nonce, setNonce] = useState(0)
   const live = useRef({ h, mi })
   live.current = { h, mi }
   const pick = (hh, mm) => {
     const next = clamp(hh * 60 + mm * step)
-    setNonce(n => n + 1)
+    setNonce((n) => n + 1)
     if (next !== v) onChange(next)
   }
   const text = durationText(v * 60)
   return (
     <div className={'dw ' + stylex.props(styles.wheel).className + ' ' + className} data-nodrag="" dir="ltr">
       <span className={'dw-band ' + stylex.props(styles.dwBand).className} aria-hidden="true" />
-      <WheelColumn count={Math.floor(max / 60) + 1} index={h} nonce={nonce} step={1}
-        onPick={i => pick(i, live.current.mi)} label={t('Hours')} unit={t('h')} valueText={text}
-        disabledAt={i => i * 60 > max || i * 60 + 59 < min} />
-      <WheelColumn count={60 / step} index={mi} nonce={nonce} step={3} format={i => pad2(i * step)}
-        onPick={i => pick(live.current.h, i)} label={t('Minutes')} unit={t('min')} valueText={text}
-        disabledAt={i => h * 60 + i * step > max || h * 60 + i * step < min} />
+      <WheelColumn
+        count={Math.floor(max / 60) + 1}
+        index={h}
+        nonce={nonce}
+        step={1}
+        onPick={(i) => pick(i, live.current.mi)}
+        label="Hours"
+        unit="h"
+        valueText={text}
+        disabledAt={(i) => i * 60 > max || i * 60 + 59 < min}
+      />
+      <WheelColumn
+        count={60 / step}
+        index={mi}
+        nonce={nonce}
+        step={3}
+        format={(i) => pad2(i * step)}
+        onPick={(i) => pick(live.current.h, i)}
+        label="Minutes"
+        unit="min"
+        valueText={text}
+        disabledAt={(i) => h * 60 + i * step > max || h * 60 + i * step < min}
+      />
     </div>
   )
 }
@@ -272,18 +362,43 @@ export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5
 function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
   const [v, setV] = useState(clampDuration(value, min, max))
   const read = useRef(null)
-  return <>
-    <h3>{title}</h3>
-    <div className={'dw-read ' + stylex.props(styles.readout).className} aria-hidden="true">{fmtDuration(v, { off })}</div>
-    <DurationWheel value={v} onChange={setV} min={min} max={max} off={off} readRef={read} />
-    {footer && <p className={'dim small ' + stylex.props(styles.footer).className}>{footer}</p>}
-    <Button variant="primary" onClick={() => { const now = read.current ? read.current() : v; close(); onDone(now) }}>{t('Done')}</Button>
-    <div style={{ height: 8 }} />
-  </>
+  return (
+    <>
+      <h3>{title}</h3>
+      <div className={'dw-read ' + stylex.props(styles.readout).className} aria-hidden="true">
+        {fmtDuration(v, { off })}
+      </div>
+      <DurationWheel value={v} onChange={setV} min={min} max={max} off={off} readRef={read} />
+      {footer && <p className={'dim small ' + stylex.props(styles.footer).className}>{footer}</p>}
+      <Button
+        variant="primary"
+        onClick={() => {
+          const now = read.current ? read.current() : v
+          close()
+          onDone(now)
+        }}
+      >
+        Done
+      </Button>
+      <div style={{ height: 8 }} />
+    </>
+  )
 }
 
 /** Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value. */
 export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone }) {
-  return useUI.getState().openSheet(close =>
-    <DurationSheet title={title} value={value} min={min} max={max} off={off} footer={footer} onDone={onDone} close={close} />)
+  return useUI
+    .getState()
+    .openSheet((close) => (
+      <DurationSheet
+        title={title}
+        value={value}
+        min={min}
+        max={max}
+        off={off}
+        footer={footer}
+        onDone={onDone}
+        close={close}
+      />
+    ))
 }

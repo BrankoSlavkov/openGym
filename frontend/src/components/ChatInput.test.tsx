@@ -33,26 +33,35 @@ describe('ChatInput', () => {
     scroll = 30
     vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scroll)
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
-    host = document.createElement('div'); host.className = 'chat'
+    host = document.createElement('div')
+    host.className = 'chat'
     document.body.appendChild(host)
     root = createRoot(host)
   })
-  afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks() })
+  afterEach(() => {
+    void act(() => root.unmount())
+    host.remove()
+    vi.restoreAllMocks()
+  })
 
   function Harness({ onSend }) {
     const [v, setV] = useState('')
     const [x, setX] = useState(false)
     return <ChatInput value={v} onChange={setV} onSend={onSend} expanded={x} setExpanded={setX} />
   }
-  const type = (el, value) => act(() => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, value)
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  const key = (el, k, shift = false) => act(() => { el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true, cancelable: true })) })
+  const type = (el, value) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const key = (el, k, shift = false) =>
+    act(() => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true, cancelable: true }))
+    })
 
   it('grows with a long message, offers the tall editor, and Enter sends only from the small box', () => {
     const onSend = vi.fn()
-    act(() => root.render(<Harness onSend={onSend} />))
+    void act(() => root.render(<Harness onSend={onSend} />))
     const ta = host.querySelector('textarea')
     expect(ta.style.height).toBe('44px')
     expect(host.querySelector('.composer-grow')).toBeNull()
@@ -62,11 +71,11 @@ describe('ChatInput', () => {
     expect(host.style.getPropertyValue('--composer-extra')).toBe('156px')
     const grow = host.querySelector('.composer-grow')
     expect(grow.getAttribute('aria-label')).toBe('Make the box bigger')
-    act(() => grow.click())
+    void act(() => grow.click())
     expect(ta.style.height).toBe('560px')
     key(ta, 'Enter')
     expect(onSend).not.toHaveBeenCalled()
-    act(() => host.querySelector('.composer-grow').click())
+    void act(() => host.querySelector('.composer-grow').click())
     expect(ta.style.height).toBe('200px')
     key(ta, 'Enter', true)
     expect(onSend).not.toHaveBeenCalled()

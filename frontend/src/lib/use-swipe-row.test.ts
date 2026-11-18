@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { commitFor, shapeOffset, armedFor, axisOf, inEdgeZone, velocityOf, REVEAL, OPEN_MIN, EDGE, BAND } from './use-swipe-row.ts'
+import {
+  commitFor,
+  shapeOffset,
+  armedFor,
+  axisOf,
+  inEdgeZone,
+  velocityOf,
+  REVEAL,
+  OPEN_MIN,
+  EDGE,
+  BAND,
+} from './use-swipe-row.ts'
 
 // Offsets and velocities are logical (negative = toward the start of the line: left in English,
 // right in Arabic), so one table covers both directions; the component turns them into pixels.
@@ -11,7 +22,7 @@ describe('commitFor', () => {
     expect(commitFor(-0.59 * W, W, 0)).toBe('open-delete')
     expect(commitFor(-0.4 * W, W, -0.6)).toBe('delete')
     expect(commitFor(-0.39 * W, W, -0.6)).toBe('open-delete')
-    expect(commitFor(-0.4 * W, W, -0.5)).toBe('open-delete')   // a flick has to beat 0.5 px/ms
+    expect(commitFor(-0.4 * W, W, -0.5)).toBe('open-delete') // a flick has to beat 0.5 px/ms
   })
 
   it('copies past 40 % of the row, or a flick toward the end past 25 %', () => {
@@ -58,7 +69,7 @@ describe('axisOf', () => {
   it('waits for 8 px, and sideways has to beat vertical 1.5 to 1', () => {
     expect(axisOf(7, 0)).toBeNull()
     expect(axisOf(8, 0)).toBe('x')
-    expect(axisOf(15, 10)).toBe('y')     // a 34° diagonal is a scroll
+    expect(axisOf(15, 10)).toBe('y') // a 34° diagonal is a scroll
     expect(axisOf(16, 10)).toBe('x')
     expect(axisOf(0, 9)).toBe('y')
   })
@@ -76,7 +87,13 @@ describe('inEdgeZone', () => {
 describe('velocityOf', () => {
   it('reads px/ms between the first and last sample', () => {
     expect(velocityOf([[0, 0]])).toBe(0)
-    expect(velocityOf([[0, 0], [50, -40], [100, -80]])).toBeCloseTo(-0.8)
+    expect(
+      velocityOf([
+        [0, 0],
+        [50, -40],
+        [100, -80],
+      ]),
+    ).toBeCloseTo(-0.8)
   })
 })
 
@@ -86,7 +103,7 @@ describe('a row with nothing on the end side', () => {
     expect(shapeOffset(10, W, false)).toBeGreaterThan(0)
     expect(shapeOffset(10, W, false)).toBeLessThan(10)
     expect(shapeOffset(300, W, false)).toBe(BAND)
-    expect(shapeOffset(-100, W, false)).toBe(shapeOffset(-100, W))   // the start side is untouched
+    expect(shapeOffset(-100, W, false)).toBe(shapeOffset(-100, W)) // the start side is untouched
   })
   it('never arms, opens or acts toward the end, however far or fast', () => {
     expect(armedFor(W, W, false)).toBeNull()

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/* Can the oldest browser we ship to parse the bundle? The iOS app's deployment target is 15.5,
- * so its WebView is Safari 15.5, and one regex lookbehind (Safari 16.4) in one chunk was enough
- * for 1.4.2 to never get past the splash on iOS 15.5 to 16.3: the chunk fails to parse, the
- * module graph dies, React never mounts.
+/* Can the oldest browser we ship to parse the bundle? The oldest Safari we target is 15.5, and
+ * one regex lookbehind (Safari 16.4) in one chunk was enough for 1.4.2 to never get past the
+ * splash on iOS 15.5 to 16.3: the chunk fails to parse, the module graph dies, React never
+ * mounts.
  *
  * vite.config.js already asks the transpiler for safari15 (build.target), but some syntax it
  * cannot lower (a lookbehind has no rewrite) and some it turns into a `new RegExp(...)` that dies

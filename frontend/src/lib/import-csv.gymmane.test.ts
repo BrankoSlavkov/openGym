@@ -23,13 +23,16 @@ describe('a GymMane CSV', () => {
   })
 
   it('reads weight, reps and RPE, not the volume or 1RM columns', () => {
-    const bench = w.entries.find(e => e.id === '0025')
-    expect(bench.sets).toEqual([{ w: 60, r: 8, done: true, rpe: 8 }, { w: 60, r: 7, done: true, rpe: 9 }])
+    const bench = w.entries.find((e) => e.id === '0025')
+    expect(bench.sets).toEqual([
+      { w: 60, r: 8, done: true, rpe: 8 },
+      { w: 60, r: 7, done: true, rpe: 9 },
+    ])
   })
 
   it('takes duration_s as the set time and muscle as the body part of a new exercise', () => {
-    const run = w.entries.find(e => e.sets[0].min)
+    const run = w.entries.find((e) => e.sets[0].min)
     expect(run.sets[0]).toMatchObject({ min: 20, speed: 9.6 })
-    expect(p.customEx.find(c => c.n === 'cable kickback thing').bp).toBe('upper legs')
+    expect(p.customEx.find((c) => c.n === 'cable kickback thing').bp).toBe('upper legs')
   })
 })

@@ -19,16 +19,23 @@ function render(sheet) {
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save')
-const hasStep = host => host.textContent.includes('Step (kg)')
+const save = (host) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')
+const hasStep = (host) => host.textContent.includes('Step (kg)')
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useUI.setState({ sheets: [] })
-  useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+  useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(([root, host]) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('the progression step on bodyweight work (#583)', () => {
   it('push-ups with nothing added: no step, a word on how it climbs, and Save works even with a step of 0 stored', () => {
@@ -38,7 +45,7 @@ describe('the progression step on bodyweight work (#583)', () => {
     expect(hasStep(host)).toBe(false)
     expect(host.textContent).toContain('it goes up in reps, then sets')
     expect(save(host).disabled).toBe(false)
-    act(() => save(host).click())
+    void act(() => save(host).click())
     // what was stored stays as it was
     expect(onSave.mock.calls[0][0]).toMatchObject({ prog: 'linear' })
   })

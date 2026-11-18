@@ -3,7 +3,14 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { passkeyError, PasskeysRow, PasskeysSheet, DeviceLinkSheet, DeviceLinkRedeemSheet, PairSheet } from './Passkeys.tsx'
+import {
+  passkeyError,
+  PasskeysRow,
+  PasskeysSheet,
+  DeviceLinkSheet,
+  DeviceLinkRedeemSheet,
+  PairSheet,
+} from './Passkeys.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -12,7 +19,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    code sheet with its proof, QR and expiry; and the other device's redeem sheet. The API and the passkey prompts are stand-ins; what each step
    sends, and what it says back in the UI language, is the point. */
 const mocks = vi.hoisted(() => {
-  const state = { webauthn: true, sheets: [], answers: {}, calls: [], store: {}, MOBILE: false }
+  const state = { webauthn: true, sheets: [], answers: {}, calls: [], store: {} }
   state.toast = vi.fn()
   state.setUser = vi.fn()
   state.adoptProfile = vi.fn(async () => ({}))
@@ -25,20 +32,26 @@ const mocks = vi.hoisted(() => {
     state.calls.push({ path, method, body: init?.body ? JSON.parse(init.body) : null })
     const a = state.answers[method + ' ' + path.split('?')[0]]
     if (a instanceof Error) throw a
-    return typeof a === 'function' ? a() : a ?? {}
+    return typeof a === 'function' ? a() : (a ?? {})
   })
   state.snapshot = () => ({ ...state.store, setUser: state.setUser, adoptProfile: state.adoptProfile })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
-  useStore.setState = patch => Object.assign(mocks.store, patch)
+  useStore.setState = (patch) => Object.assign(mocks.store, patch)
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: (...a) => mocks.toast(...a), openSheet: (render, opts) => { mocks.sheets.push({ render, opts }); return {} } })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const snap = () => ({
+    toast: (...a) => mocks.toast(...a),
+    openSheet: (render, opts) => {
+      mocks.sheets.push({ render, opts })
+      return {}
+    },
+  })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
@@ -48,10 +61,11 @@ vi.mock('../lib/api.ts', () => ({
   passkeyAssertion: (...a) => mocks.passkeyAssertion(...a),
   createPasskey: (...a) => mocks.createPasskey(...a),
   // PasswordAuth.tsx, for passwordError, imports these too.
-  passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  passwordLogin: vi.fn(),
+  passwordRegister: vi.fn(),
+  passwordResetRedeem: vi.fn(),
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: (...a) => mocks.copyText(...a) }))
-vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: mocks.askAddDeviceData }))
 
 const fail = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
@@ -66,7 +80,7 @@ function mount(el) {
   act(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
+const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
 function type(el, value) {
   act(() => {
     Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
@@ -74,31 +88,57 @@ function type(el, value) {
   })
 }
 const byPlaceholder = (host, p) => host.querySelector(`input[placeholder="${p}"]`)
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
-const click = async (host, text) => { act(() => button(host, text).click()); await settle() }
-const submit = async host => { act(() => { host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) }); await settle() }
-const alertText = host => host.querySelector('[role="alert"]')?.textContent || null
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
+const click = async (host, text) => {
+  void act(() => button(host, text).click())
+  await settle()
+}
+const submit = async (host) => {
+  act(() => {
+    host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  })
+  await settle()
+}
+const alertText = (host) => host.querySelector('[role="alert"]')?.textContent || null
 // The sheet a tap opened, mounted on its own.
-const openedSheet = (i = mocks.sheets.length - 1) => { const close = vi.fn(); return { host: mount(mocks.sheets[i].render(close)), close } }
+const openedSheet = (i = mocks.sheets.length - 1) => {
+  const close = vi.fn()
+  return { host: mount(mocks.sheets[i].render(close)), close }
+}
 // The last sheet mounted goes away, as when it is closed.
-const unmountLast = () => act(() => { const m = mounted.pop(); m.root.unmount(); m.host.remove() })
+const unmountLast = () =>
+  act(() => {
+    const m = mounted.pop()
+    m.root.unmount()
+    m.host.remove()
+  })
 // A passkey prompt that stays open until the test answers it, and says whether it was called off.
 function openPrompt() {
   const p = {}
-  mocks.passkeyAssertion.mockImplementationOnce(({ signal } = {}) => new Promise((resolve, reject) => {
-    p.signal = signal
-    p.answer = () => resolve({ cid: 'login-cid', credential: { id: 'k1' } })
-    p.fail = e => reject(e)
-  }))
+  mocks.passkeyAssertion.mockImplementationOnce(
+    ({ signal } = {}) =>
+      new Promise((resolve, reject) => {
+        p.signal = signal
+        p.answer = () => resolve({ cid: 'login-cid', credential: { id: 'k1' } })
+        p.fail = (e) => reject(e)
+      }),
+  )
   return p
 }
 
 const LIST = {
   passkeys: [
-    { id: 'k/1+', name: 'Laptop', created: new Date(2025, 8, 1, 12).toISOString(), lastUsed: new Date().toISOString(), transports: ['internal'] },
-    { id: 'k2', name: null, created: null, lastUsed: null, transports: [] }
+    {
+      id: 'k/1+',
+      name: 'Laptop',
+      created: new Date(2025, 8, 1, 12).toISOString(),
+      lastUsed: new Date().toISOString(),
+      transports: ['internal'],
+    },
+    { id: 'k2', name: null, created: null, lastUsed: null, transports: [] },
   ],
-  password: false, lastWayIn: false
+  password: false,
+  lastWayIn: false,
 }
 
 beforeEach(() => {
@@ -107,9 +147,26 @@ beforeEach(() => {
   mocks.answers = {}
   mocks.calls.length = 0
   mocks.store = { user: { id: 'u1', name: 'Ana' }, linkCode: null }
-  for (const f of [mocks.toast, mocks.setUser, mocks.adoptProfile, mocks.passkeyAssertion, mocks.createPasskey, mocks.copyText, mocks.askAddDeviceData]) f.mockClear()
+  for (const f of [
+    mocks.toast,
+    mocks.setUser,
+    mocks.adoptProfile,
+    mocks.passkeyAssertion,
+    mocks.createPasskey,
+    mocks.copyText,
+    mocks.askAddDeviceData,
+  ])
+    f.mockClear()
 })
-afterEach(() => { vi.useRealTimers(); act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => {
+  vi.useRealTimers()
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 describe('passkeyError', () => {
   it('words this feature’s refusals, and hands the proof refusals to the password sheet’s wording', () => {
@@ -125,7 +182,9 @@ describe('passkeyError', () => {
 describe('Settings: the passkey list', () => {
   it('the row counts them, and says what none means', () => {
     expect(mount(<PasskeysRow state={LIST} changed={() => {}} />).textContent).toContain('2 passkeys')
-    expect(mount(<PasskeysRow state={{ ...LIST, passkeys: [LIST.passkeys[0]] }} changed={() => {}} />).textContent).toContain('1 passkey')
+    expect(
+      mount(<PasskeysRow state={{ ...LIST, passkeys: [LIST.passkeys[0]] }} changed={() => {}} />).textContent,
+    ).toContain('1 passkey')
     expect(mount(<PasskeysRow state={{ ...LIST, passkeys: [] }} changed={() => {}} />).textContent).toMatch(/None yet/)
     expect(mount(<PasskeysRow state={null} />).textContent).toBe('')
   })
@@ -134,7 +193,7 @@ describe('Settings: the passkey list', () => {
     mocks.answers['GET /api/account/passkeys'] = LIST
     const host = mount(<PasskeysSheet close={() => {}} changed={() => {}} />)
     await settle()
-    const rows = [...host.querySelectorAll('.lrow')].map(r => r.textContent)
+    const rows = [...host.querySelectorAll('.lrow')].map((r) => r.textContent)
     expect(rows[0]).toMatch(/^Laptop/)
     expect(rows[0]).toMatch(/Added 1 Sept? 2025 · Last used \d+ \S+$/)
     expect(rows[0]).not.toContain(String(new Date().getFullYear()))
@@ -147,7 +206,7 @@ describe('Settings: the passkey list', () => {
     const host = mount(<PasskeysSheet close={() => {}} changed={() => {}} />)
     await settle()
     expect(host.textContent).toMatch(/only way in/)
-    act(() => host.querySelector('.lrow').click())
+    void act(() => host.querySelector('.lrow').click())
     const { host: edit } = openedSheet()
     expect(button(edit, 'Remove passkey')).toBeUndefined()
     expect(edit.textContent).toMatch(/only way in/)
@@ -158,13 +217,20 @@ describe('Settings: the passkey list', () => {
     const changed = vi.fn()
     const host = mount(<PasskeysSheet close={() => {}} changed={changed} />)
     await settle()
-    act(() => host.querySelector('.lrow').click())
+    void act(() => host.querySelector('.lrow').click())
     const { host: edit, close } = openedSheet()
     expect(edit.querySelector('h3').textContent).toBe('Laptop')
-    mocks.answers['POST /api/account/passkeys/rename'] = { ...LIST, passkeys: [{ ...LIST.passkeys[0], name: 'Work laptop' }, LIST.passkeys[1]] }
+    mocks.answers['POST /api/account/passkeys/rename'] = {
+      ...LIST,
+      passkeys: [{ ...LIST.passkeys[0], name: 'Work laptop' }, LIST.passkeys[1]],
+    }
     type(byPlaceholder(edit, 'Name, e.g. Work laptop'), 'Work laptop')
     await submit(edit)
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/account/passkeys/rename', method: 'POST', body: { id: 'k/1+', name: 'Work laptop' } })
+    expect(mocks.calls.at(-1)).toEqual({
+      path: '/api/account/passkeys/rename',
+      method: 'POST',
+      body: { id: 'k/1+', name: 'Work laptop' },
+    })
     expect(close).toHaveBeenCalled()
     expect(changed).toHaveBeenCalledTimes(1)
   })
@@ -179,12 +245,12 @@ describe('Settings: removing a passkey', () => {
     const changed = vi.fn()
     const host = mount(<PasskeysSheet close={() => {}} changed={changed} />)
     await settle()
-    act(() => host.querySelector('.lrow').click())
+    void act(() => host.querySelector('.lrow').click())
     const edit = openedSheet()
-    act(() => button(edit.host, 'Remove passkey').click())
+    void act(() => button(edit.host, 'Remove passkey').click())
     return { ...openedSheet(), edit, changed }
   }
-  const deletes = () => mocks.calls.filter(c => c.method === 'DELETE')
+  const deletes = () => mocks.calls.filter((c) => c.method === 'DELETE')
 
   it('says sessions stay, sends nothing until the passkey confirms, then removes with that proof', async () => {
     const { host, close, edit, changed } = await openRemove()
@@ -200,7 +266,13 @@ describe('Settings: removing a passkey', () => {
     mocks.answers['DELETE /api/account/passkeys'] = { ...LIST, passkeys: [LIST.passkeys[1]], lastWayIn: true }
     await click(host, 'Confirm with a passkey')
     expect(mocks.passkeyAssertion).toHaveBeenCalledTimes(1)
-    expect(deletes()).toEqual([{ path: '/api/account/passkeys?id=k%2F1%2B', method: 'DELETE', body: { cid: 'login-cid', credential: { id: 'k1' } } }])
+    expect(deletes()).toEqual([
+      {
+        path: '/api/account/passkeys?id=k%2F1%2B',
+        method: 'DELETE',
+        body: { cid: 'login-cid', credential: { id: 'k1' } },
+      },
+    ])
     expect(close).toHaveBeenCalled()
     expect(edit.close).toHaveBeenCalled()
     expect(changed).toHaveBeenCalledTimes(1)
@@ -263,7 +335,9 @@ describe('Settings: removing a passkey', () => {
     unmountLast()
     expect(prompt.signal.aborted).toBe(true)
     // A browser that answers anyway: the answer is for a sheet that is gone.
-    await act(async () => { prompt.answer() })
+    await act(async () => {
+      prompt.answer()
+    })
     await settle()
     expect(deletes()).toEqual([])
     expect(mocks.toast).not.toHaveBeenCalled()
@@ -286,13 +360,21 @@ describe('Settings: adding a passkey', () => {
     type(byPlaceholder(host, 'Name, e.g. Work laptop'), 'YubiKey')
     mocks.answers['POST /api/account/passkeys/options'] = { cid: 'add-cid', options: { challenge: 'abc' } }
     await click(host, 'Confirm with a passkey')
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/account/passkeys/options', method: 'POST', body: { cid: 'login-cid', credential: { id: 'k1' } } })
+    expect(mocks.calls.at(-1)).toEqual({
+      path: '/api/account/passkeys/options',
+      method: 'POST',
+      body: { cid: 'login-cid', credential: { id: 'k1' } },
+    })
     // Nothing is created until the second tap.
     expect(mocks.createPasskey).not.toHaveBeenCalled()
     mocks.answers['POST /api/account/passkeys/verify'] = LIST
     await click(host, 'Create passkey')
     expect(mocks.createPasskey).toHaveBeenCalledWith({ challenge: 'abc' })
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/account/passkeys/verify', method: 'POST', body: { cid: 'add-cid', credential: { id: 'new-key', response: {} }, name: 'YubiKey' } })
+    expect(mocks.calls.at(-1)).toEqual({
+      path: '/api/account/passkeys/verify',
+      method: 'POST',
+      body: { cid: 'add-cid', credential: { id: 'new-key', response: {} }, name: 'YubiKey' },
+    })
     expect(close).toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith('Passkey added')
   })
@@ -339,7 +421,7 @@ describe('Settings: a code for another device', () => {
     const other = mount(<DeviceLinkSheet close={() => {}} />)
     await settle()
     expect(other.textContent).toMatch(/This browser cannot confirm with your passkey/)
-    expect(mocks.calls.filter(c => c.method !== 'GET')).toEqual([])
+    expect(mocks.calls.filter((c) => c.method !== 'GET')).toEqual([])
   })
 
   it('after the proof shows the code and copies the link', async () => {
@@ -348,7 +430,11 @@ describe('Settings: a code for another device', () => {
     const host = mount(<DeviceLinkSheet close={() => {}} />)
     await settle()
     await click(host, 'Confirm with a passkey')
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/account/device-link', method: 'POST', body: { cid: 'login-cid', credential: { id: 'k1' } } })
+    expect(mocks.calls.at(-1)).toEqual({
+      path: '/api/account/device-link',
+      method: 'POST',
+      body: { cid: 'login-cid', credential: { id: 'k1' } },
+    })
     const link = window.location.origin + window.location.pathname + '?link=K7WQ-2MZP-4HXA'
     expect(host.textContent).toContain('K7WQ-2MZP-4HXA')
     expect(host.textContent).toMatch(/works once, for 10 minutes/)
@@ -370,83 +456,10 @@ describe('Settings: a code for another device', () => {
   })
 })
 
-// #551: the phone app paired to a server makes the code too, to sign in on a computer.
-describe('a code for another device, from the paired phone app', () => {
-  afterEach(() => { mocks.MOBILE = false; mocks.store = {} })
-  it('confirms with the password only, and the link points at the paired server', async () => {
-    mocks.MOBILE = true
-    mocks.store = { sync: { server: 'https://gym.example.com' } }
-    mocks.answers['GET /api/account/passkeys'] = { ...LIST, password: true }
-    mocks.answers['POST /api/account/device-link'] = { code: 'K7WQ-2MZP-4HXA', expires: Date.now() + 600000 }
-    const host = mount(<DeviceLinkSheet close={() => {}} />)
-    await settle()
-    expect(button(host, 'Confirm with a passkey')).toBeUndefined()
-    type(byPlaceholder(host, 'Current password'), 'correct horse battery staple')
-    await submit(host)
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/account/device-link', method: 'POST', body: { current: 'correct horse battery staple' } })
-    await click(host, 'Copy link')
-    expect(mocks.copyText).toHaveBeenCalledWith('https://gym.example.com/?link=K7WQ-2MZP-4HXA')
-  })
-  it('without a password says where to make it instead, and sends nothing', async () => {
-    mocks.MOBILE = true
-    mocks.answers['GET /api/account/passkeys'] = { ...LIST, password: false }
-    const host = mount(<DeviceLinkSheet close={() => {}} />)
-    await settle()
-    expect(host.textContent).toContain('Make the code in a browser signed in to this profile')
-    expect(mocks.calls.filter(c => c.method !== 'GET')).toEqual([])
-  })
-})
-
-// Pairing the phone app: the code becomes a token the server keeps renewing, so it is minted only
-// after the same proof as a device link (api/server.js POST /api/pair/create).
-describe('Settings: pairing the mobile app', () => {
-  afterEach(() => { mocks.MOBILE = false })
-  it('asks for the proof first, and only then shows the code', async () => {
-    mocks.answers['GET /api/account/passkeys'] = LIST
-    mocks.answers['POST /api/pair/create'] = { code: 'K7WQ2MZP' }
-    const host = mount(<PairSheet close={() => {}} />)
-    await settle()
-    expect(host.textContent).not.toContain('K7WQ2MZP')
-    expect(mocks.calls.filter(c => c.method !== 'GET')).toEqual([])
-    await click(host, 'Confirm with a passkey')
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/pair/create', method: 'POST', body: { cid: 'login-cid', credential: { id: 'k1' } } })
-    expect(host.textContent).toContain('K7WQ2MZP')
-    expect(host.textContent).toMatch(/expires in 5 minutes/)
-  })
-  it('takes the password where that is the proof, and words a refusal', async () => {
-    mocks.answers['GET /api/account/passkeys'] = { passkeys: [], password: true, lastWayIn: true }
-    mocks.answers['POST /api/pair/create'] = fail(403, { error: 'your current password is not right', code: 'current-wrong' })
-    const host = mount(<PairSheet close={() => {}} />)
-    await settle()
-    expect(button(host, 'Confirm with a passkey')).toBeUndefined()
-    type(byPlaceholder(host, 'Current password'), 'nope')
-    await submit(host)
-    expect(mocks.calls.at(-1)).toEqual({ path: '/api/pair/create', method: 'POST', body: { current: 'nope' } })
-    expect(alertText(host)).toBeTruthy()
-    expect(host.querySelector('.card')).toBeNull()
-  })
-  it('a closed passkey prompt is no error and makes no code', async () => {
-    mocks.answers['GET /api/account/passkeys'] = LIST
-    const host = mount(<PairSheet close={() => {}} />)
-    await settle()
-    mocks.passkeyAssertion.mockRejectedValueOnce(named('NotAllowedError'))
-    await click(host, 'Confirm with a passkey')
-    expect(alertText(host)).toBeNull()
-    expect(mocks.calls.filter(c => c.method !== 'GET')).toEqual([])
-  })
-  it('on the paired phone without a password says where to do it, and sends nothing', async () => {
-    mocks.MOBILE = true
-    mocks.answers['GET /api/account/passkeys'] = { ...LIST, password: false }
-    const host = mount(<PairSheet close={() => {}} />)
-    await settle()
-    expect(host.textContent).toContain('Make the code in a browser signed in to this profile')
-    expect(mocks.calls.filter(c => c.method !== 'GET')).toEqual([])
-  })
-})
-
 describe('the other device: redeeming a code', () => {
   const OPTIONS = { cid: 'link-cid', options: { challenge: 'xyz' }, id: 'u1', name: 'Ana' }
-  const CAUTION = 'Only continue if this code comes from a device of your own. This browser is then signed in to “Ana”, and what you log here goes to that profile.'
+  const CAUTION =
+    'Only continue if this code comes from a device of your own. This browser is then signed in to “Ana”, and what you log here goes to that profile.'
 
   it('checks a code from the link at once, then creates the passkey and signs in like a passkey sign-in', async () => {
     mocks.store = { user: null, linkCode: 'K7WQ-2MZP-4HXA' }
@@ -455,7 +468,11 @@ describe('the other device: redeeming a code', () => {
     const close = vi.fn()
     const host = mount(<DeviceLinkRedeemSheet close={close} />)
     await settle()
-    expect(mocks.calls[0]).toEqual({ path: '/api/device-link/options', method: 'POST', body: { code: 'K7WQ-2MZP-4HXA' } })
+    expect(mocks.calls[0]).toEqual({
+      path: '/api/device-link/options',
+      method: 'POST',
+      body: { code: 'K7WQ-2MZP-4HXA' },
+    })
     expect(host.textContent).toContain('for the profile “Ana”')
     // A guest is told where this device ends up, and that the code has to be their own.
     expect(host.textContent).toContain(CAUTION)
@@ -463,10 +480,14 @@ describe('the other device: redeeming a code', () => {
     expect(byPlaceholder(host, 'Code from your other device').value).toBe('K7WQ-2MZP-4HXA')
     await submit(host)
     // The options already here are used as they are: the prompt opens straight from the tap.
-    expect(mocks.calls.filter(c => c.path === '/api/device-link/options')).toHaveLength(1)
+    expect(mocks.calls.filter((c) => c.path === '/api/device-link/options')).toHaveLength(1)
     expect(mocks.createPasskey).toHaveBeenCalledWith({ challenge: 'xyz' })
     expect(mocks.calls.at(-1).path).toBe('/api/device-link/verify')
-    expect(mocks.calls.at(-1).body).toMatchObject({ code: 'K7WQ-2MZP-4HXA', cid: 'link-cid', credential: { id: 'new-key' } })
+    expect(mocks.calls.at(-1).body).toMatchObject({
+      code: 'K7WQ-2MZP-4HXA',
+      cid: 'link-cid',
+      credential: { id: 'new-key' },
+    })
     expect(mocks.setUser).toHaveBeenCalledWith({ id: 'u1', name: 'Ana', admin: false }, { adopt: { alwaysAsk: true } })
     // What this device logged goes into that profile only when asked, even into an empty one.
     expect(mocks.adoptProfile).toHaveBeenCalledWith(mocks.askAddDeviceData, { alwaysAsk: true })
@@ -500,7 +521,7 @@ describe('the other device: redeeming a code', () => {
     await submit(host)
     expect(alertText(host)).toBe('not verified')
     await submit(host)
-    expect(mocks.calls.filter(c => c.path === '/api/device-link/options')).toHaveLength(2)
+    expect(mocks.calls.filter((c) => c.path === '/api/device-link/options')).toHaveLength(2)
   })
 
   it('the same account adding this browser keeps its copy as it is', async () => {
@@ -533,7 +554,9 @@ describe('the other device: redeeming a code', () => {
     mocks.answers['POST /api/device-link/verify'] = { user: { id: 'u1', name: 'Ana', admin: false } }
     const host = mount(<DeviceLinkRedeemSheet close={() => {}} />)
     await settle()
-    expect(host.textContent).toContain('This code is for a different profile that is also called “Ana”, not the one this browser is signed in as. Adding it there signs yours out here.')
+    expect(host.textContent).toContain(
+      'This code is for a different profile that is also called “Ana”, not the one this browser is signed in as. Adding it there signs yours out here.',
+    )
     expect(host.textContent).toContain(CAUTION)
     await submit(host)
     // Went on anyway: signed in to that profile, never greeted as if it were the one before.

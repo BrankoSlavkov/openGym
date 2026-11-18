@@ -2,7 +2,11 @@
 import { describe, it, expect } from 'vitest'
 import { decide, stampAfter, sameSession } from './live-session.ts'
 
-const W = (id, start = 1, sets = 0) => ({ id, start, entries: [{ id: 'bench', sets: Array.from({ length: sets }, () => ({ w: 60, r: 5, done: true })) }] })
+const W = (id, start = 1, sets = 0) => ({
+  id,
+  start,
+  entries: [{ id: 'bench', sets: Array.from({ length: sets }, () => ({ w: 60, r: 5, done: true })) }],
+})
 
 describe('stampAfter', () => {
   it('is now when the clock is ahead of what was seen', () => expect(stampAfter(500, 100)).toBe(500))
@@ -17,9 +21,6 @@ describe('sameSession', () => {
 describe('decide', () => {
   it('takes a workout started on another device', () => {
     expect(decide({ active: null, at: 0, dirty: false }, { active: W('a'), at: 10 })).toBe('adopt')
-  })
-  it('takes a newer copy of the same workout (a set ticked on the phone)', () => {
-    expect(decide({ active: W('a', 1, 1), at: 10, dirty: false }, { active: W('a', 1, 2), at: 20 })).toBe('adopt')
   })
   it('takes a finish from another device', () => {
     expect(decide({ active: W('a', 1, 3), at: 10, dirty: false }, { active: null, at: 30 })).toBe('adopt')

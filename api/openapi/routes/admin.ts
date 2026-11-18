@@ -17,11 +17,11 @@ export const adminRecoveryCode = {
   tags: ['admin', 'passkeys'],
   summary: 'Admin: make a one-time recovery code (#584)',
   description: `For someone who lost every way in, on any instance (with or without
-\`PASSWORD_LOGIN\`). Returns a code (12 characters from the pairing alphabet, 60 bits),
+\`PASSWORD_LOGIN\`). Returns a code (12 characters without 0/O/1/I, 60 bits),
 shown once, stored only as a SHA-256, valid for 24 h. The person redeems it like a
 device link (\`POST /api/device-link/options\` and \`/verify\`): the device they use gets a
 new passkey for the profile and is signed in. Making it bumps the profile's session
-version (every session, pending pairing code and device link ends); passkeys and the
+version (every session and device link ends); passkeys and the
 password stay. A newer code replaces an older one.
 
 Any admin may make one for a profile that is not an admin; only the owner for an
@@ -79,10 +79,10 @@ export const adminPasswordReset = {
   operationId: 'adminPasswordReset',
   tags: ['admin', 'password'],
   summary: 'Admin: issue a one-time password reset code',
-  description: `Returns a code (12 characters from the pairing alphabet, 60 bits) that is shown
+  description: `Returns a code (12 characters without 0/O/1/I, 60 bits) that is shown
 once, stored only as a SHA-256, valid for 24 h and good for one
 \`POST /api/login/password-reset\`. Issuing it removes the profile's current password
-and bumps its session version (every session and pending pairing code ends);
+and bumps its session version (every session ends);
 passkeys keep working. A newer code replaces an older one. Admin accounts are
 refused; an admin sets their own password in Settings. Audited as
 \`admin.password.reset\`.`,

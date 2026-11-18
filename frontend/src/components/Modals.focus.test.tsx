@@ -11,20 +11,41 @@ const mocks = vi.hoisted(() => {
   const listeners = new Set()
   const state = {
     sheets: [],
-    closeSheet(id) { state.sheets = state.sheets.filter(s => s.id !== id); listeners.forEach(l => l()) },
+    closeSheet(this: void, id) {
+      state.sheets = state.sheets.filter((s) => s.id !== id)
+      listeners.forEach((l) => l())
+    },
   }
-  return { state, subscribe(l) { listeners.add(l); return () => listeners.delete(l) }, setSheets(s) { state.sheets = s; listeners.forEach(l => l()) } }
+  return {
+    state,
+    subscribe(this: void, l) {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    setSheets(this: void, s) {
+      state.sheets = s
+      listeners.forEach((l) => l())
+    },
+  }
 })
 vi.mock('../store/useUI.ts', async () => {
   const React = await import('react')
-  const useUI = (sel = s => s) => React.useSyncExternalStore(mocks.subscribe, () => sel(mocks.state), () => sel(mocks.state))
+  const useUI = (sel = (s) => s) =>
+    React.useSyncExternalStore(
+      mocks.subscribe,
+      () => sel(mocks.state),
+      () => sel(mocks.state),
+    )
   useUI.getState = () => mocks.state
   return { useUI }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root, opener
-const set = sheets => act(async () => { mocks.setSheets(sheets) })
+const set = (sheets) =>
+  act(async () => {
+    mocks.setSheets(sheets)
+  })
 const dialogs = () => [...document.querySelectorAll('#modal-root [role="dialog"]')]
 
 beforeEach(async () => {
@@ -36,14 +57,28 @@ beforeEach(async () => {
   host = document.getElementById('host')
   root = createRoot(host)
   mocks.state.sheets = []
-  await act(async () => { root.render(<Modals />) })
+  await act(async () => {
+    root.render(<Modals />)
+  })
 })
 afterEach(async () => {
-  await act(async () => { root.unmount() })
+  await act(async () => {
+    root.unmount()
+  })
   vi.restoreAllMocks()
 })
 
-const weighIn = { id: 1, kind: 'sheet', render: () => <><h3>Log body weight</h3><input id="w" /><button id="save">Save</button></> }
+const weighIn = {
+  id: 1,
+  kind: 'sheet',
+  render: () => (
+    <>
+      <h3>Log body weight</h3>
+      <input id="w" />
+      <button id="save">Save</button>
+    </>
+  ),
+}
 
 describe('a sheet as a dialog', () => {
   it('is a modal dialog named after its heading, for a bottom sheet and a centred one', async () => {
@@ -52,7 +87,18 @@ describe('a sheet as a dialog', () => {
     expect(d.className).toBe('sheet')
     expect(d.getAttribute('aria-modal')).toBe('true')
     expect(d.getAttribute('aria-label')).toBe('Log body weight')
-    await set([{ id: 2, kind: 'center', render: () => <><h3>Workout complete!</h3><button>Nice!</button></> }])
+    await set([
+      {
+        id: 2,
+        kind: 'center',
+        render: () => (
+          <>
+            <h3>Workout complete!</h3>
+            <button>Nice!</button>
+          </>
+        ),
+      },
+    ])
     expect(dialogs()[0].className).toContain('center')
     expect(dialogs()[0].getAttribute('aria-label')).toBe('Workout complete!')
   })
@@ -77,11 +123,20 @@ describe('a sheet as a dialog', () => {
     expect(document.activeElement).not.toBe(document.getElementById('field'))
   })
 
-  it('a second sheet opened from the first gives the focus back to the first one\'s button', async () => {
+  it("a second sheet opened from the first gives the focus back to the first one's button", async () => {
     opener.focus()
     await set([weighIn])
     document.getElementById('save').focus()
-    const second = { id: 3, kind: 'sheet', render: () => <><h3>Sure?</h3><button id="yes">Yes</button></> }
+    const second = {
+      id: 3,
+      kind: 'sheet',
+      render: () => (
+        <>
+          <h3>Sure?</h3>
+          <button id="yes">Yes</button>
+        </>
+      ),
+    }
     await set([weighIn, second])
     expect(document.activeElement).toBe(dialogs()[1])
     await set([weighIn])
@@ -94,7 +149,9 @@ describe('a sheet as a dialog', () => {
     // happy-dom has no layout, so nothing counts as on screen: the sheet keeps the focus itself.
     opener.focus()
     const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-    await act(async () => { window.dispatchEvent(ev) })
+    await act(async () => {
+      window.dispatchEvent(ev)
+    })
     expect(ev.defaultPrevented).toBe(true)
     expect(dialogs()[0].contains(document.activeElement)).toBe(true)
   })

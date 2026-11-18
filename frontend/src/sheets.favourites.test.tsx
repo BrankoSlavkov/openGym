@@ -24,8 +24,8 @@ function renderTop() {
   return host
 }
 
-const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textContent)
-const starOf = host => host.querySelector('.fav-btn')
+const names = (host) => [...host.querySelectorAll('.item .tt')].map((el) => el.textContent)
+const starOf = (host) => host.querySelector('.fav-btn')
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -35,7 +35,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
 })
 
 describe('exercise detail star', () => {
@@ -44,21 +46,25 @@ describe('exercise detail star', () => {
     exerciseDetailSheet(ex)
     const host = renderTop()
     expect(starOf(host).getAttribute('aria-label')).toBe('Add to favourites')
-    act(() => starOf(host).click())
+    void act(() => starOf(host).click())
     expect(S().favEx).toEqual([ex.id])
     expect(useUI.getState().toastMsg).toBe('Added to favourites')
     expect(starOf(host).getAttribute('aria-label')).toBe('Remove from favourites')
     expect(starOf(host).getAttribute('aria-pressed')).toBe('true')
-    act(() => starOf(host).click())
+    void act(() => starOf(host).click())
     expect(S().favEx).toEqual([])
     expect(useUI.getState().toastMsg).toBe('Removed from favourites')
   })
 
   it('tolerates a profile written before the field existed', () => {
-    useStore.setState(s => { const next = { ...s.S }; delete next.favEx; return { S: next } })
+    useStore.setState((s) => {
+      const next = { ...s.S }
+      delete next.favEx
+      return { S: next }
+    })
     exerciseDetailSheet(EXDB[0])
     const host = renderTop()
-    act(() => starOf(host).click())
+    void act(() => starOf(host).click())
     expect(S().favEx).toEqual([EXDB[0].id])
   })
 })
@@ -71,45 +77,45 @@ describe('config sheet star', () => {
     exConfigSheet(ex, null, vi.fn())
     const host = renderTop()
     expect(starOf(host).getAttribute('aria-label')).toBe('Add to favourites')
-    act(() => starOf(host).click())
+    void act(() => starOf(host).click())
     expect(S().favEx).toEqual([ex.id])
     expect(starOf(host).getAttribute('aria-pressed')).toBe('true')
     useUI.setState({ sheets: [] })
     exercisePicker(vi.fn())
-    const row = [...renderTop().querySelectorAll('.item')].find(r => r.querySelector('.tt')?.textContent === ex.n)
+    const row = [...renderTop().querySelectorAll('.item')].find((r) => r.querySelector('.tt')?.textContent === ex.n)
     expect(row.querySelector('.tt .fav-star')).not.toBeNull()
   })
 })
 
 describe('exercise picker', () => {
   it('lists favourites first and marks them, keeping the rest in catalogue order', () => {
-    const plain = names((exercisePicker(vi.fn()), renderTop())).slice(1)   // drop "Create your own"
+    const plain = names((exercisePicker(vi.fn()), renderTop())).slice(1) // drop "Create your own"
     useUI.setState({ sheets: [] })
     const fav = [plain[7], plain[3]]
-    const favIds = fav.map(n => EXDB.find(e => e.n === n).id)
-    useStore.setState(s => ({ S: { ...s.S, favEx: favIds } }))
+    const favIds = fav.map((n) => EXDB.find((e) => e.n === n).id)
+    useStore.setState((s) => ({ S: { ...s.S, favEx: favIds } }))
     exercisePicker(vi.fn())
     const host = renderTop()
     const shown = names(host).slice(1)
     // Favourites keep the list's own order among themselves — not the order they were starred in.
-    expect(shown.slice(0, 2)).toEqual(plain.filter(n => fav.includes(n)))
-    expect(shown.slice(2)).toEqual(plain.filter(n => !fav.includes(n)))
+    expect(shown.slice(0, 2)).toEqual(plain.filter((n) => fav.includes(n)))
+    expect(shown.slice(2)).toEqual(plain.filter((n) => !fav.includes(n)))
     const rows = [...host.querySelectorAll('.item')].slice(1)
-    expect(rows.slice(0, 2).every(r => r.querySelector('.tt .fav-star'))).toBe(true)
+    expect(rows.slice(0, 2).every((r) => r.querySelector('.tt .fav-star'))).toBe(true)
     expect(rows[2].querySelector('.tt .fav-star')).toBeNull()
   })
 
   it('offers a Favourites chip only when there are favourites, and it filters to them', () => {
     exercisePicker(vi.fn())
     let host = renderTop()
-    const chip = h => [...h.querySelectorAll('.chips .chip')].find(b => b.textContent.startsWith('Favourites'))
+    const chip = (h) => [...h.querySelectorAll('.chips .chip')].find((b) => b.textContent.startsWith('Favourites'))
     expect(chip(host)).toBeUndefined()
     useUI.setState({ sheets: [] })
-    useStore.setState(s => ({ S: { ...s.S, favEx: [EXDB[5].id, EXDB[9].id] } }))
+    useStore.setState((s) => ({ S: { ...s.S, favEx: [EXDB[5].id, EXDB[9].id] } }))
     exercisePicker(vi.fn())
     host = renderTop()
     expect(chip(host).textContent).toBe('Favourites (2)')
-    act(() => chip(host).click())
+    void act(() => chip(host).click())
     expect(names(host)).toEqual([EXDB[5].n, EXDB[9].n])
   })
 })

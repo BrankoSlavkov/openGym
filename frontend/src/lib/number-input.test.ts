@@ -1,22 +1,15 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState, DATE_LOCALES } from './i18n-core.ts'
+import { describe, expect, it } from 'vitest'
 import { fmtNum } from './format.ts'
 import { canonicalNumber, decimalSeparator, localiseNumber, numberSeparators } from './number-input.ts'
-
-afterEach(() => _setLangState('en', null, null, null))
-
 describe('the separator a number field shows', () => {
-  // The whole point (P3): the field and the text beside it can never disagree, because both ask
-  // the same Intl locale. Checked for every language the app ships, not a hand-kept list.
-  it.each(Object.keys(DATE_LOCALES))('%s: a field shows 72.5 exactly as the text prints it', lang => {
-    _setLangState(lang, {}, null, null)
+  it('a field shows 72.5 exactly as the text prints it', () => {
     expect(localiseNumber('72.5')).toBe(fmtNum(72.5))
     expect(localiseNumber('0.5')).toBe(fmtNum(0.5))
   })
 
-  it.each([['en', '.'], ['de-CH', '.'], ['ar', '.'], ['fa', '.'], ['bn', '.'], ['hi', '.'], ['zh', '.']])('%s uses "%s"', (lang, sep) => {
-    _setLangState(lang, {}, null, null)
+  it('uses "."', () => {
+    const sep = '.'
     expect(decimalSeparator()).toBe(sep)
     expect(localiseNumber('72.5')).toBe('72' + sep + '5')
     expect(localiseNumber('33.')).toBe('33' + sep)
@@ -31,9 +24,7 @@ describe('the separator a number field shows', () => {
 })
 
 describe('what a number field reads back', () => {
-  const LANGS = ['en', 'de', 'ru', 'fr', 'ar']
-  it.each(LANGS)('%s: typed "," and "." both mean the decimal separator', lang => {
-    _setLangState(lang, {}, null, null)
+  it('typed "," and "." both mean the decimal separator', () => {
     for (const typed of ['7', '72', '72,', '72.', '72,5', '72.5', '0,25', '.5', ',5']) {
       expect(canonicalNumber(typed)).toBe(typed.replace(',', '.'))
     }
@@ -45,9 +36,8 @@ describe('what a number field reads back', () => {
     expect(canonicalNumber('72.5,')).toBe('72.5')
   })
 
-  it.each(LANGS)('%s: a pasted number with thousands separators keeps its size', lang => {
-    _setLangState(lang, {}, null, null)
-    const paste = s => Number(canonicalNumber(s, { bulk: true }))
+  it('a pasted number with thousands separators keeps its size', () => {
+    const paste = (s) => Number(canonicalNumber(s, { bulk: true }))
     expect(paste('1.234,5')).toBe(1234.5)
     expect(paste('1,234.5')).toBe(1234.5)
     expect(paste('1.234.567')).toBe(1234567)

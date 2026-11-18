@@ -153,7 +153,7 @@ export const pushTest = {
   operationId: 'pushTest',
   tags: ['push'],
   summary: 'Send a test notification',
-  description: 'Sends a test push to all of the caller\'s subscriptions (localized with the `lang` in their synced state). Returns 200 even if delivery to individual endpoints fails; dead endpoints (404/410, and 403 for a subscription made against a VAPID key the instance no longer has) are pruned as a side effect.',
+  description: 'Sends a test push to all of the caller\'s subscriptions. Returns 200 even if delivery to individual endpoints fails; dead endpoints (404/410, and 403 for a subscription made against a VAPID key the instance no longer has) are pruned as a side effect.',
   responses: {
       '429': R.err('Too many test pushes (`locked`, with `retryAfter` and the Retry-After header).'),
       '200': {

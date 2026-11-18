@@ -2,32 +2,26 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './DisplayRows.styles.ts'
 import { useState } from 'react'
-import { t } from '../lib/i18n.ts'
-import { readDisplay, applyDisplay, followsSystemText, systemTextScale } from '../lib/display-prefs.ts'
-import type { TextScaleBridge, TextSize } from '../lib/display-prefs.ts'
+import { readDisplay, applyDisplay } from '../lib/display-prefs.ts'
+import type { TextSize } from '../lib/display-prefs.ts'
 import { useUI } from '../store/useUI.ts'
 import Icon from './Icon.tsx'
 import { Button, Row, Segmented } from './ui.tsx'
 
-export const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest'] as const
+const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest'] as const
 
-export function textSizeOptions(win?: TextScaleBridge) {
-  const phone = followsSystemText(win)
+function textSizeOptions() {
   const labels: Record<TextSize, string> = {
-    smallest: t('Smallest'),
-    small: t('Small'),
-    default: phone ? t('Like the phone') : t('Default'),
-    large: t('Large'),
-    larger: t('Larger'),
-    largest: t('Largest'),
+    smallest: 'Smallest',
+    small: 'Small',
+    default: 'Default',
+    large: 'Large',
+    larger: 'Larger',
+    largest: 'Largest',
   }
   const subs: Partial<Record<TextSize, string | null>> = {
-    // The phone's own size, as the percentage the page uses for it now.
-    default: phone
-      ? t('Follows your phone’s text size, now {0}.', Math.round(systemTextScale(win) * 100) + ' %')
-      : null,
-    larger: t('For reading mid-set without your glasses.'),
-    largest: t('Big enough to read from the bench.'),
+    larger: 'For reading mid-set without your glasses.',
+    largest: 'Big enough to read from the bench.',
   }
   return TEXT_ORDER.map((value) => ({ value, label: labels[value], subtitle: subs[value] || null }))
 }
@@ -36,7 +30,7 @@ export function textSizeOptions(win?: TextScaleBridge) {
  * The text size picker: a tap applies at once and the sheet stays open, so the preview on top
  * (and the sheet, and the app behind it) already shows the size before you leave. Done closes.
  */
-export function TextSizeSheet({
+function TextSizeSheet({
   value,
   onChange,
   close,
@@ -53,13 +47,13 @@ export function TextSizeSheet({
   }
   return (
     <>
-      <h3>{t('Text size')}</h3>
+      <h3>Text size</h3>
       <div className={'tsz-preview ' + stylex.props(styles.tszPreview).className} aria-live="polite" data-text-preview>
-        <div className={'tsz-p-t ' + stylex.props(styles.tszPT).className}>{t('Heavy squats, then pizza.')}</div>
-        <div className={'tsz-p-s ' + stylex.props(styles.tszPS).className}>{t('Set {0} of {1}', 2, 4)} · 80 kg × 8</div>
-        <div className={'tsz-p-f ' + stylex.props(styles.tszPF).className}>{t('This is how the app reads now.')}</div>
+        <div className={'tsz-p-t ' + stylex.props(styles.tszPT).className}>Heavy squats, then pizza.</div>
+        <div className={'tsz-p-s ' + stylex.props(styles.tszPS).className}>{`Set ${2} of ${4}`} · 80 kg × 8</div>
+        <div className={'tsz-p-f ' + stylex.props(styles.tszPF).className}>This is how the app reads now.</div>
       </div>
-      <div className="sect-b" role="radiogroup" aria-label={t('Text size')}>
+      <div className="sect-b" role="radiogroup" aria-label="Text size">
         {opts.map((o) => (
           <button
             key={o.value}
@@ -78,7 +72,7 @@ export function TextSizeSheet({
       </div>
       <div style={{ height: 12 }} />
       <Button variant="primary" onClick={close}>
-        {t('Done')}
+        Done
       </Button>
       <div style={{ height: 8 }} />
     </>
@@ -101,14 +95,14 @@ export default function DisplayRows() {
       <Row
         icon="sparkles"
         iconTint="var(--teal)"
-        title={t('Motion')}
-        subtitle={t('Less: no sliding, bouncing or snow. Things just appear.')}
+        title="Motion"
+        subtitle="Less: no sliding, bouncing or snow. Things just appear."
       >
         <Segmented
           className="seg-inline"
           options={[
-            { value: 'system', label: t('Like the phone') },
-            { value: 'less', label: t('Less') },
+            { value: 'system', label: 'Like the phone' },
+            { value: 'less', label: 'Less' },
           ]}
           value={d.motion}
           onChange={(v) => set({ motion: v })}
@@ -117,7 +111,7 @@ export default function DisplayRows() {
       <Row
         icon="note"
         iconTint="var(--blue)"
-        title={t('Text size')}
+        title="Text size"
         value={cur?.label}
         accessory="chevron"
         onClick={openText}

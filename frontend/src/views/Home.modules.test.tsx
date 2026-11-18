@@ -11,8 +11,14 @@ import Home from './Home.tsx'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  bwSheet: vi.fn(),
+  goalSheet: vi.fn(),
+  dayOverrideSheet: vi.fn(),
+  calendarSheet: vi.fn(),
+  startFlow: vi.fn(),
+  bwDeltaColor: () => '',
+  weighInsSheet: vi.fn(),
 }))
 
 let host, root
@@ -22,32 +28,45 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
 const today = new Date().toISOString().slice(0, 10)
 const mountWith = (modules, extra = {}) => {
-  useStore.setState(s => ({
-    S: { ...s.S, routines: [{ id: 'r1', name: 'Push', ex: [] }], workouts: [{ id: 'w1', d: today, start: Date.now() - 4e6, end: Date.now() - 3e6, entries: [] }],
-      bodyweight: [{ d: today, w: 80, t: Date.now() }], dayPlan: {}, week: {}, active: null, modules, homeMuscleSets: false, ...extra },
+  useStore.setState((s) => ({
+    S: {
+      ...s.S,
+      routines: [{ id: 'r1', name: 'Push', ex: [] }],
+      workouts: [{ id: 'w1', d: today, start: Date.now() - 4e6, end: Date.now() - 3e6, entries: [] }],
+      bodyweight: [{ d: today, w: 80, t: Date.now() }],
+      dayPlan: {},
+      week: {},
+      active: null,
+      modules,
+      homeMuscleSets: false,
+      ...extra,
+    },
     user: null,
   }))
-  act(() => root.render(<Home />))
+  void act(() => root.render(<Home />))
 }
-const heads = () => [...host.querySelectorAll('.card-head-title')].map(el => el.textContent)
+const heads = () => [...host.querySelectorAll('.card-head-title')].map((el) => el.textContent)
 
 describe('Home follows the modules', () => {
   it('Everything: the weight card and the streak are there, no check-in', () => {
     mountWith(undefined)
     expect(heads()).toContain('Body weight')
     expect(heads()).not.toContain('Check in')
-    expect(heads().some(h => /week streak/.test(h))).toBe(true)
+    expect(heads().some((h) => /week streak/.test(h))).toBe(true)
   })
 
   it('Just training: none of them, and the week strip and today row stay', () => {
     mountWith(presetModules('training'))
     expect(heads()).not.toContain('Body weight')
     expect(heads()).not.toContain('Check in')
-    expect(heads().some(h => /week streak/.test(h))).toBe(false)
+    expect(heads().some((h) => /week streak/.test(h))).toBe(false)
     expect(host.querySelector('[data-tour="today"]')).toBeTruthy()
     expect(host.querySelector('.week')).toBeTruthy()
   })

@@ -56,10 +56,7 @@ type UIStore = { getState: () => { openSheet: (render: (close: () => void) => Re
 import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef } from 'react'
 import Icon from './Icon.tsx'
 import Button from './Button.tsx'
-import Stepper from './Stepper.tsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
-import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
-import { t, useLang } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { cleanNum } from '../lib/format.ts'
 import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
@@ -71,7 +68,7 @@ import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
 export const numWidthCh = (s: string) =>
   Math.max(
     1,
-    [...s].reduce((n, c) => n + (c === '.' || c === ',' ? 0.5 : 1), 0),
+    Array.from(s).reduce((n, c) => n + (c === '.' || c === ',' ? 0.5 : 1), 0),
   )
 
 // Numeric input. A text field with a decimal keypad rather than type="number": that one reports
@@ -97,8 +94,6 @@ export function NumberField(props: NumberFieldProps) {
     onKeyDown,
     ...rest
   } = props
-  // Re-render on a language switch even under a memoised parent: the separator shown is the language's.
-  useLang()
   const [draft, setDraft] = useState<string | null>(null)
   const committed = useRef<number | null>(null)
   // Focus selects the number so typing replaces it. In WebKit (Safari, the iOS app) the release
@@ -237,7 +232,7 @@ export const SearchField = forwardRef<
       {!!value && (
         /* type="button": inside a form the first button is what Enter presses, and that must be
            the form's own Search, not this (the gym map's search cleared itself on Enter). */
-        <button type="button" className="clear" onClick={onClear} aria-label={t('Clear')}>
+        <button type="button" className="clear" onClick={onClear} aria-label="Clear">
           <Icon name="xmark" />
         </button>
       )}
@@ -636,7 +631,7 @@ export function MenuButton<T extends ChoiceValue>({
       trailingIcon="chevronDown"
       className={'menu-btn' + (className ? ' ' + className : '')}
       aria-haspopup="dialog"
-      aria-label={title + ': ' + (cur?.label ?? '')}
+      aria-label={(title as string) + ': ' + ((cur?.label ?? '') as string)}
       onClick={() => openSelectSheet({ title, value, options, onChange })}
     >
       {cur?.label}
@@ -676,11 +671,9 @@ function SelectSheet<T extends ChoiceValue>({
     sync()
     viewport.addEventListener('resize', sync)
     viewport.addEventListener('scroll', sync)
-    window.addEventListener(NATIVE_KEYBOARD_EVENT, sync)
     return () => {
       viewport.removeEventListener('resize', sync)
       viewport.removeEventListener('scroll', sync)
-      window.removeEventListener(NATIVE_KEYBOARD_EVENT, sync)
       const sheet = inputRef.current?.closest<HTMLElement>('.sheet')
       sheet?.style.removeProperty('--picker-keyboard-bottom')
       sheet?.style.removeProperty('--picker-visual-height')
@@ -787,7 +780,7 @@ export function MultiSelectRow<T extends ChoiceValue>({
   doneLabel?: ReactNode
 }) {
   const selected = options.filter((o) => values.includes(o.value))
-  const summary = selected.length ? selected.map((o) => o.label).join(', ') : noneLabel || ''
+  const summary = selected.length ? selected.map((o) => String(o.label as string | number)).join(', ') : noneLabel || ''
   const open = () => {
     const { openSheet } = require_ui()
     openSheet((close) => (

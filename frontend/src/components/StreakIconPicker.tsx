@@ -5,7 +5,6 @@ import { styles } from './StreakIconPicker.styles.ts'
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { choicesFor, keyFor, inkFor, iconChoice, pickValue, firstEmoji, EMOJI_IDEAS } from '../lib/streak-icons.ts'
 import { StreakFlame, Freezes, FreezeGlyph } from './Streak.tsx'
 import Icon from './Icon.tsx'
@@ -17,41 +16,71 @@ import { Button, Row } from './ui.tsx'
    default back. */
 
 const NAMES = () => ({
-  flame: t('Flame'), bolt: t('Bolt'), starFill: t('Star'), heart: t('Heart'), rocket: t('Rocket'), crown: t('Crown'),
-  trophy: t('Trophy'), sun: t('Sun'), dumbbell: t('Dumbbell'), kettlebell: t('Kettlebell'),
-  snowflake: t('Snowflake'), shield: t('Shield'), cloud: t('Cloud'), moon: t('Moon'), hourglass: t('Hourglass'), tree: t('Tree'), gift: t('Gift'),
+  flame: 'Flame',
+  bolt: 'Bolt',
+  starFill: 'Star',
+  heart: 'Heart',
+  rocket: 'Rocket',
+  crown: 'Crown',
+  trophy: 'Trophy',
+  sun: 'Sun',
+  dumbbell: 'Dumbbell',
+  kettlebell: 'Kettlebell',
+  snowflake: 'Snowflake',
+  shield: 'Shield',
+  cloud: 'Cloud',
+  moon: 'Moon',
+  hourglass: 'Hourglass',
+  tree: 'Tree',
+  gift: 'Gift',
 })
-const title = kind => (kind === 'freeze' ? t('Streak freeze') : t('Streak flame'))
+const title = (kind) => (kind === 'freeze' ? 'Streak freeze' : 'Streak flame')
 
 /** The small preview of a choice, for the Settings row's value. */
-export function StreakIconValue ({ kind }) {
-  const own = iconChoice(useStore(s => s.S), kind)
-  return <span className={'sip-val' + (own ? ' is-own' : '')}>
-    {kind === 'freeze' ? <FreezeGlyph /> : <StreakFlame />}
-  </span>
+function StreakIconValue({ kind }) {
+  const own = iconChoice(
+    useStore((s) => s.S),
+    kind,
+  )
+  return (
+    <span className={'sip-val' + (own ? ' is-own' : '')}>{kind === 'freeze' ? <FreezeGlyph /> : <StreakFlame />}</span>
+  )
 }
 
 /** The two rows under Icons. */
-export function StreakIconRows () {
-  return <>
-    {['flame', 'freeze'].map(kind => <Row key={kind} icon={kind === 'freeze' ? 'snowflake' : 'flame'} iconTint={kind === 'freeze' ? 'var(--teal)' : 'var(--orange)'}
-      title={title(kind)} value={<StreakIconValue kind={kind} />} accessory="chevron"
-      onClick={() => useUI.getState().openSheet(close => <StreakIconPicker kind={kind} close={close} />)} />)}
-  </>
+export function StreakIconRows() {
+  return (
+    <>
+      {['flame', 'freeze'].map((kind) => (
+        <Row
+          key={kind}
+          icon={kind === 'freeze' ? 'snowflake' : 'flame'}
+          iconTint={kind === 'freeze' ? 'var(--teal)' : 'var(--orange)'}
+          title={title(kind)}
+          value={<StreakIconValue kind={kind} />}
+          accessory="chevron"
+          onClick={() => useUI.getState().openSheet((close) => <StreakIconPicker kind={kind} close={close} />)}
+        />
+      ))}
+    </>
+  )
 }
 
-export function StreakIconPicker ({ kind }) {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
+export function StreakIconPicker({ kind }) {
+  const S = useStore((s) => s.S)
+  const update = useStore((s) => s.update)
   const own = iconChoice(S, kind)
   const [typed, setTyped] = useState(own?.k === 'emoji' ? own.v : '')
   const [bad, setBad] = useState(false)
   const key = keyFor(kind)
-  const set = pick => {
+  const set = (pick) => {
     const v = pickValue(kind, pick)
-    update(s => { if (v) s[key] = v; else delete s[key] })
+    update((s) => {
+      if (v) s[key] = v
+      else delete s[key]
+    })
   }
-  const onType = e => {
+  const onType = (e) => {
     const raw = e.target.value
     setTyped(raw)
     const em = firstEmoji(raw)
@@ -60,40 +89,104 @@ export function StreakIconPicker ({ kind }) {
   }
   const current = own ? own.k + ':' + own.v : 'def'
   const names = NAMES()
-  return <div className="sip">
-    <h3>{title(kind)}</h3>
-    {/* The preview: the streak line and a frozen week, tinted from the pick, in this theme. */}
-    <div className={'sip-preview ' + stylex.props(styles.sipPreview).className} aria-hidden="true">
-      <div className={'sip-p-line ' + stylex.props(componentStyles.sipPLine).className}><StreakFlame /><b>{t('{0} week streak', 12)}</b><Freezes n={2} /></div>
-      <div className={'sip-p-week ' + stylex.props(componentStyles.sipPWeek).className}>
-        {Array.from({ length: 7 }, (_, i) => <span key={i} className="cal-d wk-frozen"><span>{i + 13}</span></span>)}
-        <span className="cal-wk"><span className="wk-frz"><FreezeGlyph /></span></span>
+  return (
+    <div className="sip">
+      <h3>{title(kind)}</h3>
+      {/* The preview: the streak line and a frozen week, tinted from the pick, in this theme. */}
+      <div className={'sip-preview ' + stylex.props(styles.sipPreview).className} aria-hidden="true">
+        <div className={'sip-p-line ' + stylex.props(componentStyles.sipPLine).className}>
+          <StreakFlame />
+          <b>{`${12} week streak`}</b>
+          <Freezes n={2} />
+        </div>
+        <div className={'sip-p-week ' + stylex.props(componentStyles.sipPWeek).className}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <span key={i} className="cal-d wk-frozen">
+              <span>{i + 13}</span>
+            </span>
+          ))}
+          <span className="cal-wk">
+            <span className="wk-frz">
+              <FreezeGlyph />
+            </span>
+          </span>
+        </div>
       </div>
-    </div>
-    <div className="small muted sip-cap">{t('The colors around it follow your pick, in light and dark.')}</div>
+      <div className="small muted sip-cap">The colors around it follow your pick, in light and dark.</div>
 
-    <div className="sip-h small muted">{t('openGym icons')}</div>
-    <div className="glyph-grid sip-grid" role="radiogroup" aria-label={t('openGym icons')}>
-      {choicesFor(kind).map(ch => {
-        const on = ch.def ? current === 'def' : current === 'icon:' + ch.v
-        return <button key={ch.v} type="button" role="radio" aria-checked={on} aria-label={names[ch.v] || t('Default')}
-          className={'glyph-cell sip-cell' + (on ? ' on' : '')} style={{ '--sip-c': ch.c, '--sip-cl': inkFor(ch.c, 'light') }}
-          onClick={() => { setTyped(''); setBad(false); set(ch.def ? null : { k: 'icon', v: ch.v }) }}>
-          {ch.def && kind === 'flame' ? <StreakFlame plain /> : <Icon name={ch.v} />}
-        </button>
-      })}
-    </div>
+      <div className="sip-h small muted">openGym icons</div>
+      <div className="glyph-grid sip-grid" role="radiogroup" aria-label="openGym icons">
+        {choicesFor(kind).map((ch) => {
+          const on = ch.def ? current === 'def' : current === 'icon:' + ch.v
+          return (
+            <button
+              key={ch.v}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={names[ch.v] || 'Default'}
+              className={'glyph-cell sip-cell' + (on ? ' on' : '')}
+              style={{ '--sip-c': ch.c, '--sip-cl': inkFor(ch.c, 'light') }}
+              onClick={() => {
+                setTyped('')
+                setBad(false)
+                set(ch.def ? null : { k: 'icon', v: ch.v })
+              }}
+            >
+              {ch.def && kind === 'flame' ? <StreakFlame plain /> : <Icon name={ch.v} />}
+            </button>
+          )
+        })}
+      </div>
 
-    <div className="sip-h small muted">{t('Or any emoji')}</div>
-    <div className={'sip-emoji ' + stylex.props(styles.sipEmoji).className}>
-      {EMOJI_IDEAS[kind].map(e => <button key={e} type="button" className={'glyph-cell sip-cell sip-e' + (current === 'emoji:' + e ? ' on' : '')}
-        aria-pressed={current === 'emoji:' + e} onClick={() => { setTyped(e); setBad(false); set({ k: 'emoji', v: e }) }}>{e}</button>)}
-    </div>
-    <input className="input sip-input" value={typed} onChange={onType} maxLength={24} inputMode="text" autoComplete="off"
-      aria-label={t('Or any emoji')} placeholder={t('Type or paste an emoji')} aria-invalid={bad} aria-describedby={bad ? 'sip-bad' : undefined} />
-    {bad && <div id="sip-bad" className="small sip-bad" role="status">{t('That one is not an emoji. Any emoji works, letters do not.')}</div>}
+      <div className="sip-h small muted">Or any emoji</div>
+      <div className={'sip-emoji ' + stylex.props(styles.sipEmoji).className}>
+        {EMOJI_IDEAS[kind].map((e) => (
+          <button
+            key={e}
+            type="button"
+            className={'glyph-cell sip-cell sip-e' + (current === 'emoji:' + e ? ' on' : '')}
+            aria-pressed={current === 'emoji:' + e}
+            onClick={() => {
+              setTyped(e)
+              setBad(false)
+              set({ k: 'emoji', v: e })
+            }}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+      <input
+        className="input sip-input"
+        value={typed}
+        onChange={onType}
+        maxLength={24}
+        inputMode="text"
+        autoComplete="off"
+        aria-label="Or any emoji"
+        placeholder="Type or paste an emoji"
+        aria-invalid={bad}
+        aria-describedby={bad ? 'sip-bad' : undefined}
+      />
+      {bad && (
+        <div id="sip-bad" className="small sip-bad" role="status">
+          That one is not an emoji. Any emoji works, letters do not.
+        </div>
+      )}
 
-    <div style={{ height: 14 }} />
-    <Button icon="reset" disabled={!own} onClick={() => { setTyped(''); setBad(false); set(null) }}>{t('Reset to default')}</Button>
-  </div>
+      <div style={{ height: 14 }} />
+      <Button
+        icon="reset"
+        disabled={!own}
+        onClick={() => {
+          setTyped('')
+          setBad(false)
+          set(null)
+        }}
+      >
+        Reset to default
+      </Button>
+    </div>
+  )
 }

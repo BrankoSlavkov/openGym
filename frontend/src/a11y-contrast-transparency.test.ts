@@ -1,9 +1,11 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const read = (f) => readFileSync(resolve(process.cwd(), 'src', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const read = (f) =>
+  (f === 'index.css' ? appCss : readFileSync(resolve(process.cwd(), 'src', f), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
 
 // The body of the first top-level block whose prelude matches `head`, braces counted.
 function block(css, head) {
@@ -23,10 +25,28 @@ const rule = (css, sel) => {
 }
 const token = (decls, name) => decls.match(new RegExp(`${name}:\\s*([^;}]+)`))?.[1]?.trim()
 
-const hex = (h) => { h = h.replace('#', ''); if (h.length === 3) h = [...h].map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) }
-const rgba = (v) => { const m = v.match(/rgba\(([^)]+)\)/); const p = m[1].split(',').map(Number); return { rgb: p.slice(0, 3), a: p[3] } }
-const lum = (rgb) => { const l = rgb.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] }
-const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+const hex = (h) => {
+  h = h.replace('#', '')
+  if (h.length === 3) h = [...h].map((c) => c + c).join('')
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
+}
+const rgba = (v) => {
+  const m = v.match(/rgba\(([^)]+)\)/)
+  const p = m[1].split(',').map(Number)
+  return { rgb: p.slice(0, 3), a: p[3] }
+}
+const lum = (rgb) => {
+  const l = rgb.map((c) => {
+    c /= 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+}
+const ratio = (a, b) => {
+  const x = lum(a),
+    y = lum(b)
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
 const over = ({ rgb, a }, bg) => rgb.map((c, i) => c * a + bg[i] * (1 - a))
 
 describe('Increase Contrast (#707)', () => {
@@ -52,8 +72,11 @@ describe('Increase Contrast (#707)', () => {
     const accents = [...css.matchAll(/:root\[data-accent="(\w+)"\]\s*\{\s*--acc:var\(--(\w+)\)[^}]*--on-acc:(#\w+)/g)]
     expect(accents.length).toBeGreaterThanOrEqual(8)
     const darkInk = token(rule(hc, ':root:not([data-theme="light"])'), '--on-acc')
-    const lightInks = Object.fromEntries([...css.matchAll(/((?::root\[data-theme="light"\]\[data-accent="\w+"\],?\s*)+)\{\s*--on-acc:(#\w+)/g)]
-      .flatMap((m) => [...m[1].matchAll(/data-accent="(\w+)"/g)].map((a) => [a[1], m[2]])))
+    const lightInks = Object.fromEntries(
+      [...css.matchAll(/((?::root\[data-theme="light"\]\[data-accent="\w+"\],?\s*)+)\{\s*--on-acc:(#\w+)/g)].flatMap(
+        (m) => [...m[1].matchAll(/data-accent="(\w+)"/g)].map((a) => [a[1], m[2]]),
+      ),
+    )
     for (const [, name, colour, ink] of accents) {
       const dark = hex(token(rule(hc, ':root'), `--${colour}`))
       const light = hex(token(rule(hc, ':root[data-theme="light"]'), `--${colour}`))
@@ -70,8 +93,9 @@ describe('Reduce Transparency (#708)', () => {
   it.each(['index.css'])('%s: no surface keeps its blur', (file) => {
     const css = read(file)
     const reduce = block(css, /@media\s*\(prefers-reduced-transparency:\s*reduce\)/)
-    const off = [...reduce.matchAll(/([^{}]+)\{[^}]*(?:^|;)\s*backdrop-filter:none/g)]
-      .flatMap((m) => m[1].split(',').map((s) => s.trim()))
+    const off = [...reduce.matchAll(/([^{}]+)\{[^}]*(?:^|;)\s*backdrop-filter:none/g)].flatMap((m) =>
+      m[1].split(',').map((s) => s.trim()),
+    )
     const blurred = [...css.matchAll(/([^{}]+)\{[^}]*backdrop-filter:[^;}]*blur\(/g)]
       .flatMap((m) => m[1].split(',').map((s) => s.trim()))
       .filter((s) => !s.startsWith('@'))
@@ -84,16 +108,23 @@ describe('Reduce Transparency (#708)', () => {
 describe('Reduce Transparency in StyleX', () => {
   it('every blurred StyleX surface drops its blur when asked', async () => {
     const { stylexSources } = await import('./stylex-sources.test-util.ts')
-    const props = stylexSources().flatMap(({ file, src }) => [...src.matchAll(/(WebkitBackdropFilter|backdropFilter): (\{[^}]*\}|[^,\n]+)/g)]
-      .filter(m => /blur\(|glass/.test(m[2])).map(m => ({ file, prop: m[1], value: m[2] })))
+    const props = stylexSources().flatMap(({ file, src }) =>
+      [...src.matchAll(/(WebkitBackdropFilter|backdropFilter): (\{[^}]*\}|[^,\n]+)/g)]
+        .filter((m) => /blur\(|glass/.test(m[2]))
+        .map((m) => ({ file, prop: m[1], value: m[2] })),
+    )
     expect(props.length).toBeGreaterThan(0)
-    for (const p of props) expect(p.value, `${p.file} ${p.prop}`).toMatch(/prefers-reduced-transparency: ?reduce\)'?\]?: 'none'|\[solid\]: 'none'/)
+    for (const p of props)
+      expect(p.value, `${p.file} ${p.prop}`).toMatch(
+        /prefers-reduced-transparency: ?reduce\)'?\]?: 'none'|\[solid\]: 'none'/,
+      )
   })
 })
 
 describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
   const css = read('index.css')
-  const dark = rule(css, ':root'), light = rule(css, ':root[data-theme="light"]')
+  const dark = rule(css, ':root'),
+    light = rule(css, ':root[data-theme="light"]')
   const mix = (a, b, p) => a.map((c, i) => c * p + b[i] * (1 - p))
   const text = (c, bg) => ratio(over(rgba(c), bg), bg)
 
@@ -111,15 +142,22 @@ describe('Text that was under 4.5:1 (Liquid Glass pass)', () => {
 
   it('a ticked set keeps its text at 4.5:1 once faded', () => {
     const k = +rule(css, '.setrow.done>*:not(.n)').match(/opacity:\s*([\d.]+)/)[1]
-    for (const [theme, t] of [['dark', dark], ['light', light]]) {
-      const card = hex(token(t, '--surface')), label = hex(token(t, '--label'))
+    for (const [theme, t] of [
+      ['dark', dark],
+      ['light', light],
+    ]) {
+      const card = hex(token(t, '--surface')),
+        label = hex(token(t, '--label'))
       expect(ratio(mix(label, card, k), card), theme).toBeGreaterThanOrEqual(4.5)
     }
   })
 
   it('search placeholders read on the grey field', () => {
     expect(text(token(dark, '--label-2'), hex(token(dark, '--surface-2')))).toBeGreaterThanOrEqual(4.5)
-    const v = rule(css, ':root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder')
+    const v = rule(
+      css,
+      ':root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder',
+    )
     const field = over({ rgb: [118, 118, 128], a: 0.12 }, hex(token(light, '--bg')))
     expect(text(v.match(/color:\s*(rgba\([^)]+\))/)[1], field)).toBeGreaterThanOrEqual(4.5)
   })
@@ -134,17 +172,19 @@ describe('small text that is read, not decoration', () => {
     expect(rule(css, '.hm-legend')).toContain('color:var(--label-2)')
   })
   it('the light theme\'s "done" green reads at 4.5:1 on a white card', () => {
-    const light = [...css.matchAll(/:root\[data-theme="light"\]\s*\{([^}]*)\}/g)].map(m => m[1]).find(b => b.includes('--win-ink'))
+    const light = [...css.matchAll(/:root\[data-theme="light"\]\s*\{([^}]*)\}/g)]
+      .map((m) => m[1])
+      .find((b) => b.includes('--win-ink'))
     expect(ratio(hex(token(light, '--win-ink')), [255, 255, 255])).toBeGreaterThanOrEqual(4.5)
   })
 })
 
 describe('status colours as words use their ink shade (light theme, QA 1.4.5)', () => {
-  const src = f => readFileSync(resolve(process.cwd(), 'src', f), 'utf8')
-  it('the running clock under the tab bar\'s Start button', () => {
+  const src = (f) => readFileSync(resolve(process.cwd(), 'src', f), 'utf8')
+  it("the running clock under the tab bar's Start button", () => {
     expect(rule(read('index.css'), '#tabbar button.start.rec span')).toContain('color:var(--orange-ink)')
   })
-  it('Home\'s Resume tag and the balance check\'s verdicts', () => {
+  it("Home's Resume tag and the balance check's verdicts", () => {
     expect(src('views/Home.tsx')).toMatch(/className="tag" style=\{\{ color: 'var\(--orange-ink\)'/)
     const sb = src('views/StructuralBalance.tsx')
     for (const ink of ['--green-ink', '--gold-ink', '--red-ink']) expect(sb).toContain(`var(${ink})`)

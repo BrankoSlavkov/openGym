@@ -27,9 +27,9 @@ function finishedRow(set) {
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
   // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
   if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
-  const { planSec, weightOrigin, restSec: _ownRest, ...rest } = set
+  const { planSec, weightOrigin: _weightOrigin, restSec: _ownRest, ...rest } = set
   if (sideMarked) {
-    const side = ({ weightOrigin: _, ...kept }) => kept
+    const side = ({ weightOrigin: __, ...kept }) => kept
     rest.sides = { ...rest.sides, L: side(rest.sides.L), R: side(rest.sides.R) }
   }
   return planSec == null || rest.done ? rest : { ...rest, sec: planSec }
@@ -51,27 +51,28 @@ function finishedRow(set) {
 // Those stay logged but do not stretch the clock. Time paused on purpose (#976,
 // lib/workout-pause.js) is never a break.
 export const FORGOTTEN_GAP_MS = 20 * 60 * 1000
-export const LONG_BREAK_MS = 2 * 60 * 60 * 1000
+const LONG_BREAK_MS = 2 * 60 * 60 * 1000
 const BURST_MS = 20 * 1000
 
 // How long a ticked row itself took: a cardio row its minutes, a hold its seconds (both sides of
 // a per-side hold). A 30-minute treadmill finisher ticked at its end follows the last lift by
 // more than the gap without the session being over, so that time is not counted as a break.
 function rowLengthMs(set) {
-  const n = v => (Number(v) > 0 ? Number(v) : 0)
+  const n = (v) => (Number(v) > 0 ? Number(v) : 0)
   if (isSideSet(set)) return (n(set.sides.L?.sec) + n(set.sides.R?.sec)) * 1000
   return n(set.min) * 60000 + n(set.sec) * 1000
 }
 
 // A run after a break that is only the log catching up: two or more ticks, each within seconds
 // of the one before.
-const isBurst = run => run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - run.ticks[i - 1].at < BURST_MS)
+const isBurst = (run) =>
+  run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - run.ticks[i - 1].at < BURST_MS)
 
 export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
   const ticks = (active?.entries || [])
-    .flatMap(e => e.sets || [])
-    .filter(s => hasCompletedWork(s) && Number.isFinite(s.at))
-    .map(s => ({ at: s.at, len: rowLengthMs(s) }))
+    .flatMap((e) => e.sets || [])
+    .filter((s) => hasCompletedWork(s) && Number.isFinite(s.at))
+    .map((s) => ({ at: s.at, len: rowLengthMs(s) }))
     .sort((a, b) => a.at - b.at)
   if (!ticks.length) return now
   const spans = pauseSpans(active, now)
@@ -85,7 +86,10 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
     const last = runs[runs.length - 1]
     const pause = last ? breakMs(last.reach, t.at - t.len) : 0
     if (!last || pause > gap) runs.push({ ticks: [t], reach: t.at + t.len, breakBefore: pause })
-    else { last.ticks.push(t); last.reach = Math.max(last.reach, t.at + t.len) }
+    else {
+      last.ticks.push(t)
+      last.reach = Math.max(last.reach, t.at + t.len)
+    }
   }
   let reach = runs[0].reach
   for (const run of runs.slice(1)) {
@@ -107,8 +111,11 @@ export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w)
 export function sessionPrs(H, entries, { formula } = {}) {
   const prs = []
   const e1prs = []
-  ;(entries || []).forEach(e => {
-    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter(w => w > 0)
+  ;(entries || []).forEach((e) => {
+    const loads = (e.sets || [])
+      .filter((s) => s.done && !isWarmupRow(s))
+      .map((s) => s.w)
+      .filter((w) => w > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
     const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)
@@ -120,43 +127,45 @@ export function sessionPrs(H, entries, { formula } = {}) {
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.js),
 // for an entry that does not carry one yet.
 export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor } = {}) {
-  const entries = (active?.entries || []).map(entry => {
-    const completed = {
-      id: entry.id,
-      // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
-      sets: (entry.sets || []).map(finishedRow),
-      topW: bestWeightForEntry(entry) || null,
-      target: entry.target || null,
-      // Which routine this entry came from, and whether it counts for progression. Written
-      // only when set/true, so a single-routine non-excluded session is byte-for-byte the
-      // shape it always was. Without this the whitelist drops both at finish.
-      ...(entry.rid ? { rid: entry.rid } : {}),
-      ...(entry.noProg === true ? { noProg: true } : {}),
-      // What the routine asked for when the session was built (session-start.ts), next to the
-      // target the prescription moved — how the next session tells an edited plan (#275).
-      ...(entry.planned ? { planned: entry.planned } : {}),
-      // The superset the exercise was done in, so the history can show the pairing. Without it
-      // the workout forgot at finish what it had been all session.
-      ...(entry.sg ? { sg: entry.sg } : {}),
-    }
-    // Which machine brand it was done on, for an exercise kept per gym (#988): what tells the
-    // next session at another gym with the same brand that these numbers are its numbers too.
-    const brand = cleanBrand(entry.brand) || (typeof brandFor === 'function' ? cleanBrand(brandFor(entry.id)) : '')
-    if (brand) completed.brand = brand
-    const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
-    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
-      completed.muscleSnapshot = { ...snapshot }
-    }
-    // What you typed about this exercise today, and whether you asked to see it again next
-    // time. Written only when there is something to keep, so an untouched entry is byte-for-byte
-    // the shape it always was.
-    const note = (entry.note || '').trim()
-    if (note) {
-      completed.note = note
-      if (entry.notePin) completed.notePin = true
-    }
-    return completed
-  }).filter(entry => entry.sets.some(hasCompletedWork))
+  const entries = (active?.entries || [])
+    .map((entry) => {
+      const completed = {
+        id: entry.id,
+        // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
+        sets: (entry.sets || []).map(finishedRow),
+        topW: bestWeightForEntry(entry) || null,
+        target: entry.target || null,
+        // Which routine this entry came from, and whether it counts for progression. Written
+        // only when set/true, so a single-routine non-excluded session is byte-for-byte the
+        // shape it always was. Without this the whitelist drops both at finish.
+        ...(entry.rid ? { rid: entry.rid } : {}),
+        ...(entry.noProg === true ? { noProg: true } : {}),
+        // What the routine asked for when the session was built (session-start.ts), next to the
+        // target the prescription moved — how the next session tells an edited plan (#275).
+        ...(entry.planned ? { planned: entry.planned } : {}),
+        // The superset the exercise was done in, so the history can show the pairing. Without it
+        // the workout forgot at finish what it had been all session.
+        ...(entry.sg ? { sg: entry.sg } : {}),
+      }
+      // Which machine brand it was done on, for an exercise kept per gym (#988): what tells the
+      // next session at another gym with the same brand that these numbers are its numbers too.
+      const brand = cleanBrand(entry.brand) || (typeof brandFor === 'function' ? cleanBrand(brandFor(entry.id)) : '')
+      if (brand) completed.brand = brand
+      const snapshot = typeof snapshotFor === 'function' ? snapshotFor(entry) : null
+      if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) && Object.keys(snapshot).length) {
+        completed.muscleSnapshot = { ...snapshot }
+      }
+      // What you typed about this exercise today, and whether you asked to see it again next
+      // time. Written only when there is something to keep, so an untouched entry is byte-for-byte
+      // the shape it always was.
+      const note = (entry.note || '').trim()
+      if (note) {
+        completed.note = note
+        if (entry.notePin) completed.notePin = true
+      }
+      return completed
+    })
+    .filter((entry) => entry.sets.some(hasCompletedWork))
   // An exercise left without a single set drops out above, and its partner is then a superset
   // of one. cleanupSg clears the tag it no longer shares with a neighbour; the entries are this
   // function's own copies, so the running session is left alone.
@@ -168,7 +177,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
   // it only makes sense when the *whole* session is excluded. Derived from the completed
   // entries, not read from `active` (which no longer carries the flag). A mixed session omits
   // it — that case is new territory only the per-entry `noProg` readers handle.
-  const allNoProg = entries.length > 0 && entries.every(e => e.noProg === true)
+  const allNoProg = entries.length > 0 && entries.every((e) => e.noProg === true)
 
   return {
     id: active.id,
@@ -186,9 +195,13 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     ...(sessionNote ? { note: sessionNote } : {}),
     // Circuits, AMRAPs, EMOMs and intervals run on the clock (lib/circuit.js runResult): rounds,
     // the AMRAP score, the round times, so the history can show them and the next run compare.
-    ...(Array.isArray(active.circuits) && active.circuits.length ? { circuits: active.circuits.map(c => ({ ...c })) } : {}),
+    ...(Array.isArray(active.circuits) && active.circuits.length
+      ? { circuits: active.circuits.map((c) => ({ ...c })) }
+      : {}),
     // The gym it was done at (#808, lib/gym-inventory.js): { id, name }, so editing it later loads
     // that gym's plates and the history can say where. Only when there are gyms.
-    ...(active.gym && typeof active.gym === 'object' && active.gym.id != null ? { gym: { id: active.gym.id, name: String(active.gym.name || '') } } : {}),
+    ...(active.gym && typeof active.gym === 'object' && active.gym.id != null
+      ? { gym: { id: active.gym.id, name: String(active.gym.name || '') } }
+      : {}),
   }
 }

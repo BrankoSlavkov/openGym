@@ -91,10 +91,6 @@ arrives through \`GET /api/coach/status\`.`,
               refine: z.string().max(4000).openapi({
                 description: `A change asked for in plain words, applied to the proposal now waiting. Cut to
 the instance's \`maxMessageLen\` (1000 unless the admin changed it; 200–4000).`
-              }).optional(),
-              lang: z.string().regex(new RegExp('^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$')).openapi({
-                description: `The language the app is showing, which the Coach writes in. Absent or not a
-language tag, the profile's stored \`lang\` is used.`
               }).optional()
             }), example: {
               intake: { goal: 'muscle', experience: 'novice', daysPerWeek: 3, equipment: ['dumbbell', 'barbell'] }
@@ -128,11 +124,6 @@ the reason, both delivered through \`GET /api/coach/status\`.`,
               note: z.string().max(4000).openapi({
                 description: `Anything the profile wants the Coach to know this time round. Cut to the
 instance's \`maxMessageLen\` (1000 unless the admin changed it; 200–4000).`
-              }).optional(),
-              vitals: representative(z.record(z.string(), z.unknown()).nullable()).openapi({ description: 'Device health summary shared for this request only; ignored if it is not an object.' }).optional(),
-              lang: z.string().regex(new RegExp('^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$')).openapi({
-                description: `The language the app is showing, which the Coach writes in. Absent or not a
-language tag, the profile's stored \`lang\` is used.`
               }).optional()
             }) }
         }
@@ -166,9 +157,7 @@ it like a logged workout.`,
           'application/json': { schema: z.object({
               text: z.string().openapi({ description: 'The question. Cut at the instance\'s message length.' }),
               today: z.record(z.string(), z.unknown()).openapi({ description: 'The session running on the device (`entries` with their sets), or absent.' }).optional(),
-              vitals: representative(z.record(z.string(), z.unknown()).nullable()).openapi({ description: 'Device health summary shared for this request only; ignored if it is not an object.' }).optional(),
-              routines: representative(z.array(z.record(z.string(), z.unknown())).nullable()).openapi({ description: 'Matching routine-library candidates. The server retains at most eight.' }).optional(),
-              lang: z.string().regex(new RegExp('^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$')).openapi({ description: 'The language the app is showing, which the Coach answers in.' }).optional()
+              routines: representative(z.array(z.record(z.string(), z.unknown())).nullable()).openapi({ description: 'Matching routine-library candidates. The server retains at most eight.' }).optional()
             }) }
         }
       }
@@ -207,8 +196,7 @@ own running session and resolves the proposal; the server never holds the sessio
               entry: z.number().int().min(0).openapi({ description: 'The index in `today.entries` of the exercise asked about.' }),
               reason: z.enum(['pain', 'busy', 'short', 'great', 'tired', 'other']).optional(),
               text: z.string().openapi({ description: 'What the lifter typed, optional. Cut at the instance\'s message length.' }).optional(),
-              activeId: z.string().openapi({ description: 'The running session\'s id, handed back on the proposal.' }).optional(),
-              lang: z.string().regex(new RegExp('^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$')).openapi({ description: 'The language the app is showing, which the Coach answers in.' }).optional()
+              activeId: z.string().openapi({ description: 'The running session\'s id, handed back on the proposal.' }).optional()
             }) }
         }
       }
@@ -239,11 +227,7 @@ session is read.`,
       body: {
         content: {
           'application/json': { schema: z.object({
-              workoutId: z.string().max(40).nullable().openapi({ description: 'The workout to read; null or absent means the latest.' }).optional(),
-              lang: z.string().regex(new RegExp('^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$')).openapi({
-                description: `The language the app is showing, which the Coach writes in. Absent or not a
-language tag, the profile's stored \`lang\` is used.`
-              }).optional()
+              workoutId: z.string().max(40).nullable().openapi({ description: 'The workout to read; null or absent means the latest.' }).optional()
             }) }
         }
       }

@@ -2,12 +2,22 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { todayISO, fmtDate, weekKey, weekStartOf } from '../lib/format.ts'
 import { programmeStatus } from '../lib/programmes.ts'
 import {
-  deloadCycleOf, deloadWhy, nextDeloadWeek, deloadSuggestion, plusWeeks, pushBack, skipDeload, addDeload,
-  dismissSuggestion, setDeloadEvery, setDeloadAuto, EVERY_CHOICES, DELOAD_SET_SHARE,
+  deloadCycleOf,
+  deloadWhy,
+  nextDeloadWeek,
+  deloadSuggestion,
+  plusWeeks,
+  pushBack,
+  skipDeload,
+  addDeload,
+  dismissSuggestion,
+  setDeloadEvery,
+  setDeloadAuto,
+  EVERY_CHOICES,
+  DELOAD_SET_SHARE,
 } from '../lib/deload-cycle.ts'
 import CardHead from './CardHead.tsx'
 import { Button, Row, Segmented, Switch } from './ui.tsx'
@@ -19,9 +29,9 @@ import { Button, Row, Segmented, Switch } from './ui.tsx'
 
 const pct = Math.round((1 - DELOAD_SET_SHARE) * 100)
 
-export function DeloadCard ({ S }) {
+export function DeloadCard({ S }) {
   const today = todayISO()
-  const update = useStore(s => s.update)
+  const update = useStore((s) => s.update)
   const view = useMemo(() => {
     if (programmeStatus(S, today)?.current) return null
     const cur = weekKey(today, weekStartOf(S))
@@ -32,49 +42,141 @@ export function DeloadCard ({ S }) {
     return sug ? { kind: 'ask', wk: sug.week, reason: sug.reason } : null
   }, [S.deloadCycle, S.workouts, S.weekStart, S.programme, S.programmes, today]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!view) return null
-  const toast = (msg, undo) => useUI.getState().toast(msg, undo ? { action: t('Undo'), onAction: () => update(s => { s.deloadCycle = undo }) } : undefined)
+  const toast = (msg, undo) =>
+    useUI.getState().toast(
+      msg,
+      undo
+        ? {
+            action: 'Undo',
+            onAction: () =>
+              update((s) => {
+                s.deloadCycle = undo
+              }),
+          }
+        : undefined,
+    )
   const before = S.deloadCycle ? JSON.parse(JSON.stringify(S.deloadCycle)) : undefined
-  const act = (fn, msg) => { update(s => { fn(s) }); toast(msg, before) }
+  const act = (fn, msg) => {
+    update((s) => {
+      fn(s)
+    })
+    toast(msg, before)
+  }
   if (view.kind === 'ask') {
-    const why = view.reason === 'both' ? t('Your numbers dipped for two weeks and your check-ins say tired.')
-      : view.reason === 'form' ? t('Your check-ins say tired, and the numbers are not climbing.')
-        : t('Your numbers dipped for two weeks running.')
-    return <div className="card deload-card" data-deload="ask">
-      <CardHead icon="battery" tint="var(--indigo)" eyebrow={t('Deload week?')} title={t('A lighter week might do more than a harder one.')} sub={why} />
-      <div className="card-head-indent row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <Button size="sm" variant="tinted" onClick={() => act(s => addDeload(s, view.wk), t('Next week is a deload. Enjoy it.'))}>{t('Make next week one')}</Button>
-        <Button size="sm" variant="ghost" onClick={() => act(s => dismissSuggestion(s, today), t('Fair enough. Asking again next week.'))}>{t('Not now')}</Button>
+    const why =
+      view.reason === 'both'
+        ? 'Your numbers dipped for two weeks and your check-ins say tired.'
+        : view.reason === 'form'
+          ? 'Your check-ins say tired, and the numbers are not climbing.'
+          : 'Your numbers dipped for two weeks running.'
+    return (
+      <div className="card deload-card" data-deload="ask">
+        <CardHead
+          icon="battery"
+          tint="var(--indigo)"
+          eyebrow="Deload week?"
+          title="A lighter week might do more than a harder one."
+          sub={why}
+        />
+        <div className="card-head-indent row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <Button
+            size="sm"
+            variant="tinted"
+            onClick={() => act((s) => addDeload(s, view.wk), 'Next week is a deload. Enjoy it.')}
+          >
+            Make next week one
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => act((s) => dismissSuggestion(s, today), 'Fair enough. Asking again next week.')}
+          >
+            Not now
+          </Button>
+        </div>
       </div>
-    </div>
+    )
   }
   const now = view.kind === 'now'
-  return <div className="card deload-card" data-deload={view.kind}>
-    <CardHead icon="battery" tint="var(--indigo)" eyebrow={now ? t('Deload week') : t('Next week: deload')}
-      title={now ? t('{0}% fewer sets, same weights. Recharge.', pct) : t('Next week runs {0}% fewer sets. Same weights.', pct)}
-      sub={now ? t('It stays out of your progression, so nothing goes up or down.') : t('Starts {0}.', fmtDate(view.wk))} />
-    <div className="card-head-indent row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      <Button size="sm" variant="tinted" icon="calendar" onClick={() => act(s => pushBack(s, view.wk), t('Moved to the week of {0}.', fmtDate(plusWeeks(view.wk, 1))))}>{t('Push it back a week')}</Button>
-      <Button size="sm" variant="ghost" onClick={() => act(s => skipDeload(s, view.wk), now ? t('Full week it is.') : t('Skipped. Next week trains as usual.'))}>{now ? t('Not this week') : t('Skip this one')}</Button>
+  return (
+    <div className="card deload-card" data-deload={view.kind}>
+      <CardHead
+        icon="battery"
+        tint="var(--indigo)"
+        eyebrow={now ? 'Deload week' : 'Next week: deload'}
+        title={now ? `${pct}% fewer sets, same weights. Recharge.` : `Next week runs ${pct}% fewer sets. Same weights.`}
+        sub={now ? 'It stays out of your progression, so nothing goes up or down.' : `Starts ${fmtDate(view.wk)}.`}
+      />
+      <div className="card-head-indent row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Button
+          size="sm"
+          variant="tinted"
+          icon="calendar"
+          onClick={() => act((s) => pushBack(s, view.wk), `Moved to the week of ${fmtDate(plusWeeks(view.wk, 1))}.`)}
+        >
+          Push it back a week
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() =>
+            act((s) => skipDeload(s, view.wk), now ? 'Full week it is.' : 'Skipped. Next week trains as usual.')
+          }
+        >
+          {now ? 'Not this week' : 'Skip this one'}
+        </Button>
+      </div>
     </div>
-  </div>
+  )
 }
 
 /** Settings → Advanced: the rhythm and the automatic suggestion. */
-export function DeloadRows () {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
+export function DeloadRows() {
+  const S = useStore((s) => s.S)
+  const update = useStore((s) => s.update)
   const c = deloadCycleOf(S)
   const next = c.every ? nextDeloadWeek(S) : null
-  return <>
-    <Row icon="battery" iconTint="var(--indigo)" title={t('Deload weeks')}
-      subtitle={c.every ? (next ? t('Every {0} weeks. Next one: week of {1}.', c.every, fmtDate(next)) : t('Every {0} weeks.', c.every)) : t('A lighter week on a rhythm, no programme needed.')}>
-      <Segmented className="seg-inline" value={String(c.every)}
-        options={EVERY_CHOICES.map(n => ({ value: String(n), label: n ? String(n) : t('Off') }))}
-        onChange={v => update(s => { setDeloadEvery(s, Number(v)) })} />
-    </Row>
-    <Row icon="sparkles" iconTint="var(--indigo)" title={t('Suggest a deload when I need one')}
-      subtitle={t('When your numbers dip two weeks running (and your check-ins say tired, if you log them), Home asks.')}>
-      <Switch aria-label={t('Suggest a deload when I need one')} checked={c.auto} onChange={v => update(s => { setDeloadAuto(s, v) })} />
-    </Row>
-  </>
+  return (
+    <>
+      <Row
+        icon="battery"
+        iconTint="var(--indigo)"
+        title="Deload weeks"
+        subtitle={
+          c.every
+            ? next
+              ? `Every ${c.every} weeks. Next one: week of ${fmtDate(next)}.`
+              : `Every ${c.every} weeks.`
+            : 'A lighter week on a rhythm, no programme needed.'
+        }
+      >
+        <Segmented
+          className="seg-inline"
+          value={String(c.every)}
+          options={EVERY_CHOICES.map((n) => ({ value: String(n), label: n ? String(n) : 'Off' }))}
+          onChange={(v) =>
+            update((s) => {
+              setDeloadEvery(s, Number(v))
+            })
+          }
+        />
+      </Row>
+      <Row
+        icon="sparkles"
+        iconTint="var(--indigo)"
+        title="Suggest a deload when I need one"
+        subtitle="When your numbers dip two weeks running (and your check-ins say tired, if you log them), Home asks."
+      >
+        <Switch
+          aria-label="Suggest a deload when I need one"
+          checked={c.auto}
+          onChange={(v) =>
+            update((s) => {
+              setDeloadAuto(s, v)
+            })
+          }
+        />
+      </Row>
+    </>
+  )
 }

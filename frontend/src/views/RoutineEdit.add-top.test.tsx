@@ -9,7 +9,12 @@ import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../sheets.tsx', () => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), glyphPicker: vi.fn(), confirmSheet: vi.fn() }))
+vi.mock('../sheets.tsx', () => ({
+  exConfigSheet: vi.fn(),
+  exercisePicker: vi.fn(),
+  glyphPicker: vi.fn(),
+  confirmSheet: vi.fn(),
+}))
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
@@ -28,23 +33,37 @@ function mount(ex) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter initialEntries={['/plan/r/r1']}>
+        <RoutineEdit />
+      </TestRouter>,
+    ),
+  )
 }
-const addButton = () => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add exercise')
+const addButton = () => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Add exercise')
 const stored = () => useStore.getState().S.routines[0].ex
 
-beforeEach(() => { vi.clearAllMocks() })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
 describe('RoutineEdit — Add exercise at the top', () => {
   it('sits above the first exercise, with the list heading', () => {
-    mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }, { id: '0025', sets: 3, mode: 'reps', reps: 8, weight: 60 }])
+    mount([
+      { id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 },
+      { id: '0025', sets: 3, mode: 'reps', reps: 8, weight: 60 },
+    ])
     const add = addButton()
     const firstRow = host.querySelector('[data-routine-row]')
     expect(add.compareDocumentPosition(firstRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(add.closest('.routine-ex-h').querySelector('h4').textContent).toBe('Exercises')
     // and there is only the one
-    expect([...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Add exercise').length).toBe(1)
+    expect([...host.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Add exercise').length).toBe(1)
   })
 
   it('is there on an empty routine too', () => {
@@ -55,15 +74,15 @@ describe('RoutineEdit — Add exercise at the top', () => {
 
   it('adds at the defaults from "+", and through the settings from a tap', () => {
     mount([])
-    act(() => addButton().click())
+    void act(() => addButton().click())
     const onPick = exercisePicker.mock.calls[0][0]
     const ex = EXIDX['0025']
-    act(() => onPick(ex, true))
-    expect(stored().map(e => e.id)).toEqual(['0025'])
-    act(() => onPick(ex, false))
+    void act(() => onPick(ex, true))
+    expect(stored().map((e) => e.id)).toEqual(['0025'])
+    void act(() => onPick(ex, false))
     expect(exConfigSheet).toHaveBeenCalledOnce()
     const save = exConfigSheet.mock.calls[0][2]
-    act(() => save({ sets: 4, reps: 6, mode: 'reps', weight: 50 }))
+    void act(() => save({ sets: 4, reps: 6, mode: 'reps', weight: 50 }))
     expect(stored()).toHaveLength(2)
     expect(stored()[1]).toMatchObject({ id: '0025', sets: 4, reps: 6 })
   })

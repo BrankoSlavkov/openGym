@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const at = pathname => appBase({ pathname })
+const at = (pathname) => appBase({ pathname })
 
 describe('the app knows where it is served from', () => {
   it('is the site root for an ordinary deployment', () => {
@@ -37,12 +37,16 @@ describe('the app knows where it is served from', () => {
 })
 
 describe('the "left" beacon of the web app', () => {
-  afterEach(() => { vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    history.replaceState(null, '', '/')
+  })
 
   it('goes to the API of the copy it was served from, as JSON', async () => {
     history.replaceState(null, '', '/myGym/')
     const sendBeacon = vi.fn(() => true)
-    vi.stubGlobal('navigator', { ...navigator, sendBeacon })
+    // oxlint-disable-next-line typescript/no-misused-spread -- The fixture deliberately copies enumerable overrides, not browser prototypes.
+    vi.stubGlobal('navigator', { ...Object.assign({}, navigator), sendBeacon })
     expect(beacon('/api/activity', { active: false })).toBe(true)
     const [url, blob] = sendBeacon.mock.calls[0]
     expect(url).toBe('/myGym/api/activity')
@@ -51,7 +55,8 @@ describe('the "left" beacon of the web app', () => {
   })
 
   it('a browser without sendBeacon just skips it', () => {
-    vi.stubGlobal('navigator', { ...navigator, sendBeacon: undefined })
+    // oxlint-disable-next-line typescript/no-misused-spread -- The fixture deliberately copies enumerable overrides, not browser prototypes.
+    vi.stubGlobal('navigator', { ...Object.assign({}, navigator), sendBeacon: undefined })
     expect(beacon('/api/activity', { active: false })).toBe(false)
   })
 })
@@ -63,7 +68,8 @@ const NGINX = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../
 // Each { } block's own directives, its nested blocks left out. Comments go first, and so do
 // ${VAR} placeholders, whose braces are envsubst's, not nginx's.
 function blocksOf(conf) {
-  const out = [], stack = ['']
+  const out = [],
+    stack = ['']
   for (const ch of conf.replace(/#.*$/gm, '').replace(/\$\{\w+\}/g, 'X')) {
     if (ch === '{') stack.push('')
     else if (ch === '}') out.push(stack.pop())
@@ -78,7 +84,7 @@ describe('the cache lifetime nginx gives an image', () => {
   it('is said once, by the explicit header, with no expires beside it', () => {
     expect(NGINX.replace(/#.*$/gm, '')).not.toMatch(/\bexpires\b/)
     // the exercise media's own block and every other image's
-    const media = blocksOf(NGINX).filter(b => /\bimmutable\b/.test(b) && !/31536000/.test(b))
+    const media = blocksOf(NGINX).filter((b) => /\bimmutable\b/.test(b) && !/31536000/.test(b))
     expect(media.length).toBe(2)
     for (const b of media) expect(b).toMatch(/\badd_header\s+Cache-Control\s+"public, max-age=2592000, immutable"\s*;/)
   })
@@ -98,7 +104,12 @@ describe('the cache lifetime nginx gives a build chunk', () => {
   })
   it('matches hashed chunks only', () => {
     const re = new RegExp(/location ~\* (\S+) \{/.exec(NGINX.slice(at))[1], 'i')
-    for (const u of ['/assets/index-DdAX9ec6.js', '/gym/assets/rolldown-runtime-QTnfLwEv.js', '/assets/index-zMZnqmc9.css', '/assets/pt-BR-p55Y2oCC.js'])
+    for (const u of [
+      '/assets/index-DdAX9ec6.js',
+      '/gym/assets/rolldown-runtime-QTnfLwEv.js',
+      '/assets/index-zMZnqmc9.css',
+      '/assets/pt-BR-p55Y2oCC.js',
+    ])
       expect(re.test(u), u).toBe(true)
     for (const u of ['/sw.js', '/index.html', '/manifest.json', '/assets/index.js', '/icon-180.png'])
       expect(re.test(u), u).toBe(false)
@@ -117,7 +128,8 @@ describe('the exercise media', () => {
       const at = conf.indexOf(`location ^~ ${base}/exercise-media/ {`)
       expect(at).toBeGreaterThan(-1)
       const blocks = blocksOf(conf.slice(at))
-      const nested = blocks[0], outer = blocks[1]
+      const nested = blocks[0],
+        outer = blocks[1]
       for (const b of [outer, nested]) {
         expect(b).toMatch(CORP)
         expect(b).toMatch(/\badd_header\s+X-Content-Type-Options\s+"nosniff"\s+always\s*;/)
@@ -131,8 +143,12 @@ describe('the exercise media', () => {
 // The template as nginx gets it for a given BASE_PATH, comments left out. Its PCRE patterns are
 // valid JavaScript too, apart from \Q…\E (PCRE's quotes for literal text), which `quoted` turns
 // into the same text escaped. Otherwise they run here the way nginx runs them.
-const render = base => NGINX.replace(/#.*$/gm, '').replace(/\$\{BASE_PATH\}/g, base).replace(/\$\{\w+\}/g, 'X')
-const quoted = pattern => pattern.replace(/\\Q([\s\S]*?)(?:\\E|$)/g, (_, text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
+const render = (base) =>
+  NGINX.replace(/#.*$/gm, '')
+    .replace(/\$\{BASE_PATH\}/g, base)
+    .replace(/\$\{\w+\}/g, 'X')
+const quoted = (pattern) =>
+  pattern.replace(/\\Q([\s\S]*?)(?:\\E|$)/g, (_, text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))
 
 // A proxy that passes its prefix through (BASE_PATH=/gym) has both /api blocks matching
 // /gym/api/..., but the API's routes are /api/... . The prefix used to be forwarded as-is, and
@@ -158,9 +174,10 @@ describe('what nginx forwards to the API', () => {
   })
 
   it('no block hands the API the target as it came in', () => {
-    const passes = [...render('/gym').matchAll(/\bproxy_pass\s+([^;]+);/g)].map(m => m[1])
-      .filter(to => to.startsWith('$api_upstream'))
-    expect(passes.length).toBe(3)   // /api/, /api/media/ and the OAuth discovery documents
+    const passes = [...render('/gym').matchAll(/\bproxy_pass\s+([^;]+);/g)]
+      .map((m) => m[1])
+      .filter((to) => to.startsWith('$api_upstream'))
+    expect(passes.length).toBe(3) // /api/, /api/media/ and the OAuth discovery documents
     for (const to of passes) expect(to).toBe('$api_upstream$api_request_uri')
   })
 
@@ -234,7 +251,7 @@ describe('the file nginx looks for under BASE_PATH', () => {
 // server, so no location can leave it out.
 describe('the redirects nginx sends', () => {
   it('carry a relative Location, for every location', () => {
-    const [server] = blocksOf(NGINX).filter(b => /\blisten\b/.test(b))
+    const [server] = blocksOf(NGINX).filter((b) => /\blisten\b/.test(b))
     expect(server).toMatch(/\babsolute_redirect\s+off\s*;/)
     expect(NGINX.replace(/#.*$/gm, '')).not.toMatch(/\babsolute_redirect\s+on\b/)
   })
@@ -245,25 +262,29 @@ describe('the redirects nginx sends', () => {
 // script nginx's entrypoint runs before it renders the template. Run here with sh, as it is there.
 describe('the web container refuses a BASE_PATH it cannot serve', () => {
   const WEB = join(dirname(fileURLToPath(import.meta.url)), '../../../web')
-  const check = value => {
+  const check = (value) => {
     const env = { PATH: process.env.PATH }
     if (value !== undefined) env.BASE_PATH = value
     return spawnSync('sh', [join(WEB, '05-check-base-path.sh')], { env, encoding: 'utf8' })
   }
 
-  it.each([[undefined], [''], ['/gym'], ['/a/b'], ['/g+ym']])('starts with BASE_PATH=%s', value => {
+  it.each([[undefined], [''], ['/gym'], ['/a/b'], ['/g+ym']])('starts with BASE_PATH=%s', (value) => {
     const r = check(value)
     expect(r.status).toBe(0)
     expect(r.stderr).toBe('')
   })
 
-  it.each([['/gym/', 'ends with "/"'], ['/', 'ends with "/"'], ['gym', 'does not start with "/"'], ['gym/', 'ends with "/"']])(
-    'refuses BASE_PATH=%s, and says why', (value, why) => {
-      const r = check(value)
-      expect(r.status).toBe(1)
-      expect(r.stderr).toContain(`BASE_PATH="${value}" ${why}`)
-      expect(r.stderr).toContain('BASE_PATH=/gym')
-    })
+  it.each([
+    ['/gym/', 'ends with "/"'],
+    ['/', 'ends with "/"'],
+    ['gym', 'does not start with "/"'],
+    ['gym/', 'ends with "/"'],
+  ])('refuses BASE_PATH=%s, and says why', (value, why) => {
+    const r = check(value)
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain(`BASE_PATH="${value}" ${why}`)
+    expect(r.stderr).toContain('BASE_PATH=/gym')
+  })
 
   it('is installed where the entrypoint runs it, and executable', () => {
     // Not executable, the entrypoint skips it with a log line and nginx starts anyway. Its 05
@@ -281,7 +302,7 @@ describe('the web container refuses a BASE_PATH it cannot serve', () => {
     const dockerfile = readFileSync(join(WEB, 'Dockerfile'), 'utf8')
     expect(dockerfile).toMatch(/^FROM --platform=\$BUILDPLATFORM node:26-alpine AS build$/m)
     expect(dockerfile).toMatch(/^FROM nginxinc\/nginx-unprivileged:1-alpine$/m)
-    const users = [...dockerfile.matchAll(/^USER \S+$/gm)].map(m => m[0])
+    const users = [...dockerfile.matchAll(/^USER \S+$/gm)].map((m) => m[0])
     expect(users.at(-1)).toBe('USER 101')
     const root = dockerfile.search(/^USER root$/m)
     const upgrade = dockerfile.search(/^RUN apk upgrade --no-cache/m)
@@ -300,9 +321,9 @@ describe('the web container refuses a BASE_PATH it cannot serve', () => {
 // path is a protocol-relative URL, and every API call, the passkey sign-in included, went to
 // evil.example.
 const ORIGIN = 'https://gym.test'
-const lands = base => new URL(base.replace(/\/$/, '') + '/api/login/verify', ORIGIN).origin
+const lands = (base) => new URL(base.replace(/\/$/, '') + '/api/login/verify', ORIGIN).origin
 
-describe('the base never leaves the page\'s origin', () => {
+describe("the base never leaves the page's origin", () => {
   it.each([
     ['//evil.example/', '/evil.example/'],
     ['//evil.example//', '/evil.example/'],
@@ -340,7 +361,10 @@ describe('the base never leaves the page\'s origin', () => {
 // and the last one to evil.example.
 describe('api() on a page whose path starts with two slashes', () => {
   const home = location.href
-  afterEach(() => { vi.unstubAllGlobals(); window.happyDOM.setURL(home) })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    window.happyDOM.setURL(home)
+  })
 
   it.each([
     ['//', '/api/login/options'],
@@ -349,7 +373,9 @@ describe('api() on a page whose path starts with two slashes', () => {
     ['//evil.example/..%2F/', '/evil.example/..%2F/api/login/options'],
   ])('a page at %s still calls this origin, never the host its path names', async (path, expected) => {
     window.happyDOM.setURL(ORIGIN + path)
-    const fetchMock = vi.fn(async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }))
+    const fetchMock = vi.fn(
+      async () => new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }),
+    )
     vi.stubGlobal('fetch', fetchMock)
     await api('/api/login/options', { method: 'POST', body: '{}' })
     expect(fetchMock).toHaveBeenCalledTimes(1)

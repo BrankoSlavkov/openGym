@@ -1,6 +1,18 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.ts'
+import {
+  recordBaseline,
+  recordKindsOf,
+  entryRecords,
+  savedEntryRecords,
+  recordHint,
+  repRecordTable,
+  repsRecordAt,
+  repFactor,
+  liveRecordsOn,
+  recordHintsOn,
+  recordSoundOn,
+} from './set-records.ts'
 import { sessionPrs, isWeightPr } from './finish-workout.ts'
 import { estimate1RM } from './onerm.ts'
 
@@ -18,7 +30,10 @@ describe('record baseline', () => {
     expect(b.weight).toBe(80)
     expect(b.e1rm).toBe(estimate1RM(80, 5))
     expect(b.volume).toBe(560)
-    expect(b.points).toEqual([{ w: 80, r: 5, rir: null }, { w: 70, r: 8, rir: null }])
+    expect(b.points).toEqual([
+      { w: 80, r: 5, rir: null },
+      { w: 70, r: 8, rir: null },
+    ])
   })
   it('is empty for an exercise never logged, so the first session sets no trophies', () => {
     const b = recordBaseline(S0([]), BENCH)
@@ -110,7 +125,7 @@ describe('record hint', () => {
   it('says the share of the best estimate and the reps to a rep record', () => {
     const best = estimate1RM(100, 5)
     const h = recordHint({ w: 80, r: 6 }, b)
-    expect(h.pct).toBe(Math.round(estimate1RM(80, 6) / best * 100))
+    expect(h.pct).toBe(Math.round((estimate1RM(80, 6) / best) * 100))
     expect(h.moreReps).toBe(3)
     expect(h.record).toEqual([])
   })
@@ -127,8 +142,8 @@ describe('record hint', () => {
   it('follows the formula the profile chose', () => {
     const e = recordHint({ w: 80, r: 8 }, recordBaseline(S, BENCH, { formula: 'epley' }), 'epley')
     const z = recordHint({ w: 80, r: 8 }, recordBaseline(S, BENCH, { formula: 'brzycki' }), 'brzycki')
-    expect(e.pct).toBe(Math.round(estimate1RM(80, 8, 'epley') / estimate1RM(100, 5, 'epley') * 100))
-    expect(z.pct).toBe(Math.round(estimate1RM(80, 8, 'brzycki') / estimate1RM(100, 5, 'brzycki') * 100))
+    expect(e.pct).toBe(Math.round((estimate1RM(80, 8, 'epley') / estimate1RM(100, 5, 'epley')) * 100))
+    expect(z.pct).toBe(Math.round((estimate1RM(80, 8, 'brzycki') / estimate1RM(100, 5, 'brzycki')) * 100))
   })
 })
 

@@ -5,7 +5,6 @@ import type { MouseEventHandler } from 'react'
 type MediaExercise = { id?: string; custom?: boolean; url?: string; gif?: string; img?: string; [key: string]: unknown }
 import { isCustomEx } from '../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
-import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { Thumb } from './Media.tsx'
@@ -31,7 +30,7 @@ export default function WorkoutThumb({
   dense?: boolean
   sayAs?: string
 }) {
-  const label = dense ? t('How to do it') : t('Expand')
+  const label = dense ? 'How to do it' : 'Expand'
   // The list views show one per exercise, so the name says whose it is (P4).
   return (
     <button

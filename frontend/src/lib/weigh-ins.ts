@@ -18,8 +18,8 @@
 //     after its removal comes back, as everywhere else in the sync (lib/sync-merge.js).
 //   - `w` is a mirror: the day's one value as the profile's "Daily value" setting
 //     (S.bwDaily: 'first', the default, since a morning weight is the one worth comparing,
-//     'avg' or 'last') picks it from the readings. Every chart, the trend, the goal line, the
-//     widgets, Wrapped, the Coach and the MCP server read `w` and so all agree.
+//     'avg' or 'last') picks it from the readings. Every chart, the trend, the goal line,
+//     Wrapped, the Coach and the MCP server read `w` and so all agree.
 //   - `t` is the latest stamp of the day: of its readings and of its removals.
 //
 // A day with no `ins` is a weigh-in from before: one reading, no time, id '0' (readingsOf).
@@ -30,24 +30,30 @@
 // that edit is taken as a correction of the reading the daily value came from (absorbLegacyEdit),
 // the way that app's user saw it. Deleting a day there deletes the whole day, as it did.
 
-export const DAILY_MODES = ['first', 'avg', 'last']
+const DAILY_MODES = ['first', 'avg', 'last']
 export const DEFAULT_TIME = '08:00'
 const LEGACY_ID = '0'
 
-const list = v => (Array.isArray(v) ? v : [])
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const num = v => Number(v) || 0
-const round1 = n => Math.round(Number(n) * 10) / 10
-const round2 = n => Math.round(Number(n) * 100) / 100
-const p2 = n => String(n).padStart(2, '0')
+const list = (v) => (Array.isArray(v) ? v : [])
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const num = (v) => Number(v) || 0
+const round1 = (n) => Math.round(Number(n) * 10) / 10
+const round2 = (n) => Math.round(Number(n) * 100) / 100
+const p2 = (n) => String(n).padStart(2, '0')
 
 /** The profile's choice of daily value; anything unknown reads as 'first'. */
-export const dailyModeOf = S => (DAILY_MODES.includes(S?.bwDaily) ? S.bwDaily : 'first')
+export const dailyModeOf = (S) => (DAILY_MODES.includes(S?.bwDaily) ? S.bwDaily : 'first')
 
 /** Local calendar day of a time in ms, 'YYYY-MM-DD'. */
-export const dayOf = ms => { const x = new Date(ms); return `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}` }
+export const dayOf = (ms) => {
+  const x = new Date(ms)
+  return `${x.getFullYear()}-${p2(x.getMonth() + 1)}-${p2(x.getDate())}`
+}
 /** Local time of day of a time in ms, 'HH:MM'. */
-export const timeOf = ms => { const x = new Date(ms); return `${p2(x.getHours())}:${p2(x.getMinutes())}` }
+export const timeOf = (ms) => {
+  const x = new Date(ms)
+  return `${p2(x.getHours())}:${p2(x.getMinutes())}`
+}
 /** A clean 'HH:MM', or null. */
 export function cleanTime(v) {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(v ?? '').trim())
@@ -70,12 +76,13 @@ export function hashId(str) {
 }
 
 /** A new reading id: short, random, unique enough within a day. */
-export const newReadingId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3)
+const newReadingId = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3)
 
 // Readings by time of day; one without a time first (an old weigh-in was nearly always the
 // morning's), then by when it was entered.
 const byTime = (a, b) => {
-  const x = a.at || '', y = b.at || ''
+  const x = a.at || '',
+    y = b.at || ''
   return x < y ? -1 : x > y ? 1 : num(a.t) - num(b.t)
 }
 
@@ -101,11 +108,10 @@ export function readingsOf(e) {
 }
 
 /** How many readings a day holds. */
-export const readingCount = e => readingsOf(e).length
 
 /** The one value of a day from its readings: the first, the average or the last. */
 export function dailyValue(readings, mode = 'first') {
-  const rs = list(readings).filter(r => Number(r?.w) > 0)
+  const rs = list(readings).filter((r) => Number(r?.w) > 0)
   if (!rs.length) return null
   if (mode === 'last') return Number(rs[rs.length - 1].w)
   if (mode === 'avg') return round2(rs.reduce((s, r) => s + Number(r.w), 0) / rs.length)
@@ -113,7 +119,7 @@ export function dailyValue(readings, mode = 'first') {
 }
 
 /** The latest stamp a day's readings and removals explain. */
-export function stampOf(e) {
+function stampOf(e) {
   let m = 0
   for (const r of list(e?.ins)) m = Math.max(m, num(r?.t))
   if (isMap(e?.gone)) for (const v of Object.values(e.gone)) m = Math.max(m, num(v))
@@ -127,16 +133,18 @@ export function stampOf(e) {
  */
 export function absorbLegacyEdit(e, mode = 'first') {
   if (!isMap(e) || !Array.isArray(e.ins) || !e.ins.length) return e
-  const st = stampOf(e), t = num(e.t)
+  const st = stampOf(e),
+    t = num(e.t)
   if (t === st || !(Number(e.w) > 0)) return e
   const rs = readingsOf(e)
   if (!rs.length || Number(e.w) === dailyValue(rs, mode)) return e
   const pick = mode === 'last' ? rs[rs.length - 1] : rs[0]
-  const r = e.ins.find(x => String(x?.id) === pick.id)
+  const r = e.ins.find((x) => String(x?.id) === pick.id)
   if (!r) return e
   r.w = round1(e.w)
   r.t = Math.max(t, st + 1)
-  if (e.src) r.src = e.src; else delete r.src
+  if (e.src) r.src = e.src
+  else delete r.src
   e.t = r.t
   return e
 }
@@ -152,10 +160,16 @@ export function settleDay(e, mode = 'first', { absorb = true } = {}) {
   if (!Array.isArray(e.ins)) return Number(e.w) > 0 ? e : null
   if (absorb) absorbLegacyEdit(e, mode)
   const gone = isMap(e.gone) ? e.gone : {}
-  const rs = e.ins.map(cleanReading).filter(r => r && !(num(gone[r.id]) > 0 && num(gone[r.id]) >= num(r.t))).sort(byTime)
+  const rs = e.ins
+    .map(cleanReading)
+    .filter((r) => r && !(num(gone[r.id]) > 0 && num(gone[r.id]) >= num(r.t)))
+    .sort(byTime)
   // One id once: the later edit of it.
   const seen = new Map()
-  for (const r of rs) { const cur = seen.get(r.id); if (!cur || num(r.t) > num(cur.t)) seen.set(r.id, r) }
+  for (const r of rs) {
+    const cur = seen.get(r.id)
+    if (!cur || num(r.t) > num(cur.t)) seen.set(r.id, r)
+  }
   e.ins = [...seen.values()].sort(byTime)
   if (!e.ins.length) return null
   if (isMap(e.gone)) {
@@ -163,15 +177,18 @@ export function settleDay(e, mode = 'first', { absorb = true } = {}) {
     if (!Object.keys(e.gone).length) delete e.gone
   }
   e.w = dailyValue(e.ins, mode)
-  e.t = Math.max(stampOf(e), e.ins.some(r => r.t == null) ? num(e.t) : 0)
-  if (e.ins.every(r => r.src)) e.src = e.ins[0].src; else delete e.src
+  e.t = Math.max(stampOf(e), e.ins.some((r) => r.t == null) ? num(e.t) : 0)
+  if (e.ins.every((r) => r.src)) e.src = e.ins[0].src
+  else delete e.src
   return e
 }
 
 /** settleDay on every day of S.bodyweight (S mutated), for a change of S.bwDaily and after merges. */
 export function settleAll(S, mode = dailyModeOf(S)) {
   if (!Array.isArray(S?.bodyweight)) return S
-  S.bodyweight = S.bodyweight.map(e => (isMap(e) && Array.isArray(e.ins) ? settleDay(e, mode) : e)).filter(e => e != null)
+  S.bodyweight = S.bodyweight
+    .map((e) => (isMap(e) && Array.isArray(e.ins) ? settleDay(e, mode) : e))
+    .filter((e) => e != null)
   return S
 }
 
@@ -191,7 +208,7 @@ function toReadings(e, mode) {
 }
 
 const OWN = { absorb: false }
-const sortDays = S => S.bodyweight.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
+const sortDays = (S) => S.bodyweight.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 
 /**
  * Adds a reading to S.bodyweight (mutated): on day `d` at time `at` ('HH:MM'). A reading at the
@@ -199,7 +216,11 @@ const sortDays = S => S.bodyweight.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 
  * them was read in from elsewhere. `t` is when it was entered; `id`, `src` and `sid` as in the
  * header. Returns the reading, or null when the weight is no weight.
  */
-export function addWeighIn(S, { d, at = null, w, t = Date.now(), id = null, src = null, sid = null } = {}, mode = dailyModeOf(S)) {
+export function addWeighIn(
+  S,
+  { d, at = null, w, t = Date.now(), id = null, src = null, sid = null } = {},
+  mode = dailyModeOf(S),
+) {
   const n = round1(w)
   if (!(n > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return null
   if (!Array.isArray(S.bodyweight)) S.bodyweight = []
@@ -207,22 +228,28 @@ export function addWeighIn(S, { d, at = null, w, t = Date.now(), id = null, src 
   const r = { id: String(id || newReadingId()), at: tm, w: n, t: num(t) }
   if (src) r.src = src
   if (sid) r.sid = String(sid)
-  let day = S.bodyweight.find(b => b && b.d === d)
+  let day = S.bodyweight.find((b) => b && b.d === d)
   let kept = r.id
   if (!day) {
     day = { d, w: n, t: r.t, ins: [r] }
     S.bodyweight.push(day)
   } else {
     toReadings(day, mode)
-    const same = day.ins.find(x => x && (String(x.id) === r.id || (!src && !x.src && tm && cleanTime(x.at) === tm)))
-    if (same) { kept = String(same.id); Object.assign(same, r, { id: same.id }); if (!src) { delete same.src; delete same.sid } }
-    else day.ins.push(r)
+    const same = day.ins.find((x) => x && (String(x.id) === r.id || (!src && !x.src && tm && cleanTime(x.at) === tm)))
+    if (same) {
+      kept = String(same.id)
+      Object.assign(same, r, { id: same.id })
+      if (!src) {
+        delete same.src
+        delete same.sid
+      }
+    } else day.ins.push(r)
     if (isMap(day.gone)) delete day.gone[r.id]
     day.t = Math.max(num(day.t), r.t)
   }
   settleDay(day, mode, OWN)
   sortDays(S)
-  return day.ins.find(x => x.id === kept) || r
+  return day.ins.find((x) => x.id === kept) || r
 }
 
 /**
@@ -231,11 +258,11 @@ export function addWeighIn(S, { d, at = null, w, t = Date.now(), id = null, src 
  * { d, reading, day } (`day` the whole day when it went), or null.
  */
 export function removeWeighIn(S, d, id, now = Date.now(), mode = dailyModeOf(S)) {
-  const i = list(S?.bodyweight).findIndex(b => b && b.d === d)
+  const i = list(S?.bodyweight).findIndex((b) => b && b.d === d)
   if (i < 0) return null
   const day = S.bodyweight[i]
   const rs = readingsOf(day)
-  const reading = rs.find(r => r.id === String(id))
+  const reading = rs.find((r) => r.id === String(id))
   if (!reading) return null
   if (rs.length <= 1) {
     S.bodyweight.splice(i, 1)
@@ -243,7 +270,7 @@ export function removeWeighIn(S, d, id, now = Date.now(), mode = dailyModeOf(S))
   }
   toReadings(day, mode)
   const at = Math.max(num(now), stampOf(day) + 1, num(day.t) + 1)
-  day.ins = day.ins.filter(r => String(r.id) !== reading.id)
+  day.ins = day.ins.filter((r) => String(r.id) !== reading.id)
   day.gone = { ...(isMap(day.gone) ? day.gone : {}), [reading.id]: at }
   settleDay(day, mode, OWN)
   day.t = at
@@ -258,13 +285,17 @@ export function removeWeighIn(S, d, id, now = Date.now(), mode = dailyModeOf(S))
 export function restoreWeighIn(S, undo, now = Date.now(), mode = dailyModeOf(S)) {
   if (!undo?.reading) return false
   if (!Array.isArray(S.bodyweight)) S.bodyweight = []
-  const day = S.bodyweight.find(b => b && b.d === undo.d)
+  const day = S.bodyweight.find((b) => b && b.d === undo.d)
   if (!day) {
-    if (undo.day) { S.bodyweight.push(JSON.parse(JSON.stringify(undo.day))); sortDays(S); return true }
+    if (undo.day) {
+      S.bodyweight.push(JSON.parse(JSON.stringify(undo.day)))
+      sortDays(S)
+      return true
+    }
     addWeighIn(S, { ...undo.reading, d: undo.d, t: Math.max(num(now), num(undo.reading.t) + 1) }, mode)
     return true
   }
-  if (readingsOf(day).some(r => r.id === undo.reading.id)) return false
+  if (readingsOf(day).some((r) => r.id === undo.reading.id)) return false
   toReadings(day, mode)
   const t = Math.max(num(now), stampOf(day) + 1, num(day.t) + 1)
   day.ins.push({ ...undo.reading, t })
@@ -280,8 +311,8 @@ export function restoreWeighIn(S, undo, now = Date.now(), mode = dailyModeOf(S))
  * or null. Mutates S.
  */
 export function editWeighIn(S, d, id, { d: to = d, at, w } = {}, now = Date.now(), mode = dailyModeOf(S)) {
-  const day = list(S?.bodyweight).find(b => b && b.d === d)
-  const old = day && readingsOf(day).find(r => r.id === String(id))
+  const day = list(S?.bodyweight).find((b) => b && b.d === d)
+  const old = day && readingsOf(day).find((r) => r.id === String(id))
   if (!old) return null
   const next = { w: w != null ? w : old.w, at: at !== undefined ? at : old.at }
   if (to !== d) {
@@ -290,7 +321,7 @@ export function editWeighIn(S, d, id, { d: to = d, at, w } = {}, now = Date.now(
     return r ? { d: to, id: r.id } : null
   }
   toReadings(day, mode)
-  const r = day.ins.find(x => String(x.id) === old.id)
+  const r = day.ins.find((x) => String(x.id) === old.id)
   r.w = round1(next.w)
   r.at = cleanTime(next.at)
   r.t = Math.max(num(now), stampOf(day) + 1)
@@ -313,7 +344,8 @@ export function mergeDay(a, b, mode = 'first') {
   const A = absorbLegacyEdit(JSON.parse(JSON.stringify(a)), mode)
   const B = absorbLegacyEdit(JSON.parse(JSON.stringify(b)), mode)
   const gone = {}
-  for (const g of [A.gone, B.gone]) if (isMap(g)) for (const [k, v] of Object.entries(g)) if (num(v) > num(gone[k])) gone[k] = num(v)
+  for (const g of [A.gone, B.gone])
+    if (isMap(g)) for (const [k, v] of Object.entries(g)) if (num(v) > num(gone[k])) gone[k] = num(v)
   const by = new Map()
   for (const r of [...readingsOf(A), ...readingsOf(B)]) {
     const cur = by.get(r.id)
@@ -327,7 +359,7 @@ export function mergeDay(a, b, mode = 'first') {
 }
 
 /** The date and time to show for a reading: "07:12", or '' without a time. */
-export const readingTime = r => cleanTime(r?.at) || ''
+export const readingTime = (r) => cleanTime(r?.at) || ''
 
 /** Every reading of S.bodyweight as one flat list, oldest first: [{ d, id, at, w, t, src }]. */
 export function allReadings(bodyweight) {
@@ -345,7 +377,7 @@ export function allReadings(bodyweight) {
  */
 export function defaultTimeFor(S, d, today, now = Date.now()) {
   if (d === today) return timeOf(now)
-  const day = list(S?.bodyweight).find(b => b && b.d === d)
+  const day = list(S?.bodyweight).find((b) => b && b.d === d)
   const first = day ? readingsOf(day)[0] : null
   return first?.at || DEFAULT_TIME
 }

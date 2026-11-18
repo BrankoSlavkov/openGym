@@ -5,7 +5,10 @@ import { ownedFloor } from './dumbbells.ts'
 
 const EPS = 1e-9
 export type LoadGrid = number | number[] | ((weight: number) => number) | null | undefined
-interface Rung { wb?: boolean; wp?: unknown }
+interface Rung {
+  wb?: boolean
+  wp?: unknown
+}
 const tidy = (x: number) => Math.round(x * 1000) / 1000
 
 /**
@@ -32,7 +35,7 @@ export function rungWeight(rung: Rung, work: number, grid: LoadGrid, floor = 0) 
   if (rung.wb) return Math.min(work, Math.max(0, floor))
   const pct = Number(rung.wp)
   if (!(pct > 0)) return 0
-  return Math.min(work, Math.max(0, floor, snapDown(work * pct / 100, grid)))
+  return Math.min(work, Math.max(0, floor, snapDown((work * pct) / 100, grid)))
 }
 
 /** Whether a set row was made from a rung (a generated or a saved warm-up), not by halving. */

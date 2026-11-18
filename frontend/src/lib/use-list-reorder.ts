@@ -19,37 +19,50 @@ export function useListReorder(count, onMove) {
   const gesture = useRef(null)
   const onMoveRef = useRef(onMove)
   onMoveRef.current = onMove
-  const [drag, setDrag] = useState(null)   // { from, to, dy, stride } while a row is held
+  const [drag, setDrag] = useState(null) // { from, to, dy, stride } while a row is held
 
-  useEffect(() => () => { gesture.current = null }, [])
+  useEffect(
+    () => () => {
+      gesture.current = null
+    },
+    [],
+  )
 
-  const end = commit => {
+  const end = (commit) => {
     const g = gesture.current
     if (!g) return
     gesture.current = null
-    try { g.el.releasePointerCapture?.(g.id) } catch { /* already released */ }
+    try {
+      g.el.releasePointerCapture?.(g.id)
+    } catch {
+      /* already released */
+    }
     setDrag(null)
     if (commit && g.to !== g.from) onMoveRef.current(g.from, g.to)
   }
 
-  const rowsOf = () => [...(listRef.current?.children || [])].filter(el => el.hasAttribute('data-reorder-row'))
+  const rowsOf = () => [...(listRef.current?.children || [])].filter((el) => el.hasAttribute('data-reorder-row'))
 
-  const handle = i => ({
+  const handle = (i) => ({
     'data-reorder-handle': '',
-    onPointerDown: e => {
+    onPointerDown: (e) => {
       if (e.button != null && e.button !== 0) return
       const rows = rowsOf()
       if (!rows[i]) return
       e.preventDefault()
       e.stopPropagation()
-      const rects = rows.map(row => row.getBoundingClientRect())
+      const rects = rows.map((row) => row.getBoundingClientRect())
       // The distance from one row to the next, gap included, is how far a passed row slides.
       const stride = rects.length > 1 ? Math.abs(rects[1].top - rects[0].top) || rects[0].height : rects[0].height
       gesture.current = { id: e.pointerId, el: e.currentTarget, from: i, to: i, y0: e.clientY, rects, stride }
-      try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* unsupported */ }
+      try {
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      } catch {
+        /* unsupported */
+      }
       setDrag({ from: i, to: i, dy: 0, stride })
     },
-    onPointerMove: e => {
+    onPointerMove: (e) => {
       const g = gesture.current
       if (!g || e.pointerId !== g.id) return
       e.preventDefault()
@@ -60,10 +73,12 @@ export function useListReorder(count, onMove) {
       g.to = g.rects.reduce((n, r, k) => n + (k !== g.from && r.top + r.height / 2 < mid ? 1 : 0), 0)
       setDrag({ from: g.from, to: g.to, dy, stride: g.stride })
     },
-    onPointerUp: e => { if (gesture.current && e.pointerId === gesture.current.id) end(true) },
+    onPointerUp: (e) => {
+      if (gesture.current && e.pointerId === gesture.current.id) end(true)
+    },
     onPointerCancel: () => end(false),
-    onClick: e => e.stopPropagation(),
-    onKeyDown: e => {
+    onClick: (e) => e.stopPropagation(),
+    onKeyDown: (e) => {
       const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
       if (!d) return
       e.preventDefault()
@@ -74,9 +89,10 @@ export function useListReorder(count, onMove) {
 
   // The held row follows the pointer; the rows between where it was and where it would land
   // slide one place towards the gap it left.
-  const rowStyle = i => {
+  const rowStyle = (i) => {
     if (!drag) return undefined
-    if (i === drag.from) return { transform: `translateY(${drag.dy}px)`, zIndex: 2, position: 'relative', transition: 'none' }
+    if (i === drag.from)
+      return { transform: `translateY(${drag.dy}px)`, zIndex: 2, position: 'relative', transition: 'none' }
     if (drag.from < drag.to && i > drag.from && i <= drag.to) return { transform: `translateY(${-drag.stride}px)` }
     if (drag.to < drag.from && i >= drag.to && i < drag.from) return { transform: `translateY(${drag.stride}px)` }
     return { transform: 'translateY(0)' }

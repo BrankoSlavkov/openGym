@@ -10,12 +10,12 @@
 // Anything else springs back.
 
 // Apple's projection from the Designing Fluid Interfaces sample: px/ms in, px out.
-export const projectPx = (vyPxPerMs, rate = 0.998) => vyPxPerMs * rate / (1 - rate)
+export const projectPx = (vyPxPerMs, rate = 0.998) => (vyPxPerMs * rate) / (1 - rate)
 
 // The least the finger has to travel before a release can close the sheet at all.
 export const MIN_PULL = 48
 // How far the projection has to land: a share of the sheet, with a floor for small sheets.
-export const landingFor = height => Math.max(160, 0.4 * (Number(height) > 0 ? height : 0))
+const landingFor = (height) => Math.max(160, 0.4 * (Number(height) > 0 ? height : 0))
 
 /**
  * Whether a pull released `delta` px below where it started, moving `vy` px/ms (positive is down),

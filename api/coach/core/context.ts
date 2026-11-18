@@ -11,7 +11,7 @@
  *               swap fits the place you are standing in. Sizes only, never the gym's name.
  *   challenges  this month's three goals and which are done, so a plan can lean toward them.
  *
- * No clock is read: `now` is handed in (epoch ms), so the server, the phone and the tests agree.
+ * No clock is read: `now` is handed in (epoch ms), so the server and the tests agree.
  */
 import { LIB_BY_ID } from './library.ts';
 
@@ -38,7 +38,6 @@ interface MuscleCount { muscle: string; sets7d: number; sets28d: number; sets72h
 interface LiftRecord { best: number; bestOn: string | null; recent: number; before: number; n: number }
 interface HealthContext {
   checkins?: ({ d: string } & Partial<Record<(typeof FORM)[number], number>>)[];
-  vitals?: NonNullable<ReturnType<typeof cleanVitals>>;
   bloodPressure?: { d: string; sys: number; dia: number; pulse?: number };
 }
 
@@ -224,10 +223,9 @@ export function measurementsOf(S: ContextState | null | undefined, now: number) 
 const FORM = ['sleep', 'energy', 'sore', 'stress'] as const;
 /**
  * How the person has been feeling, only when they switched `health` on: the daily-form check-ins
- * of the last 14 days (1 to 5 each, lib/daily-form.js), the phone's own vitals summary when it sent
- * one (sleep, resting heart rate, HRV, steps: latest and usual), and the latest blood pressure.
+ * of the last 14 days (1 to 5 each, lib/daily-form.js) and the latest blood pressure.
  */
-export function healthOf(S: ContextState | null | undefined, now: number, vitals?: unknown) {
+export function healthOf(S: ContextState | null | undefined, now: number) {
   const t = Number.isFinite(now) ? now : Date.now();
   const from = iso(t - 14 * DAY);
   const form = Object.entries(isMap(S?.dayForm) ? S.dayForm : {})
@@ -242,28 +240,11 @@ export function healthOf(S: ContextState | null | undefined, now: number, vitals
     .slice(-14);
   const out: HealthContext = {};
   if (form.length) out.checkins = form;
-  const v = cleanVitals(vitals);
-  if (v) out.vitals = v;
   const bp = list(S?.measurements).filter((m): m is Row & { d: string } => isMap(m) && typeof m.d === 'string')
     .map(m => ({ d: m.d.slice(0, 10), v: isMap(m.v) ? m.v : m }))
     .filter(m => fin(m.v.bpSys) > 0 && fin(m.v.bpDia) > 0)
     .sort((a, b) => (a.d < b.d ? -1 : 1)).pop();
   if (bp) out.bloodPressure = { d: bp.d, sys: Math.round(fin(bp.v.bpSys)), dia: Math.round(fin(bp.v.bpDia)), ...(fin(bp.v.pulse) > 0 ? { pulse: Math.round(fin(bp.v.pulse)) } : {}) };
-  return Object.keys(out).length ? out : null;
-}
-
-/** The phone's vitals summary (frontend lib/vitals.js vitalsSummary), bounded field by field. */
-export function cleanVitals(v: unknown) {
-  if (!isMap(v)) return null;
-  const LIM = { sleep: 24 * 60, rhr: 250, hrv: 400, steps: 200000 };
-  const out: Record<string, { v: number; d?: string; usual?: number }> = {};
-  for (const [k, max] of Object.entries(LIM)) {
-    const e = v[k];
-    if (!isMap(e)) continue;
-    const val = fin(e.v);
-    if (!(val > 0 && val <= max)) continue;
-    out[k] = { v: Math.round(val), ...(typeof e.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.d) ? { d: e.d } : {}), ...(fin(e.usual) > 0 && fin(e.usual) <= max ? { usual: Math.round(fin(e.usual)) } : {}) };
-  }
   return Object.keys(out).length ? out : null;
 }
 

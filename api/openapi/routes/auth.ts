@@ -16,10 +16,7 @@ export const getMe = {
   operationId: 'getMe',
   tags: ['auth'],
   summary: 'Who am I?',
-  description: `Resolves the current session to a user. A paired phone (bearer token) whose token is
-past half of \`SESSION_DAYS\` also receives a fresh \`token\` to use from now on; it carries
-the account's current session version, so "sign out everywhere" revokes it like the old
-one. Cookie sessions never get one.
+  description: `Resolves the current session to a user.
 
 Without a session the answer is \`401\`, on every version. The web app reads
 \`signed_in\` in \`GET /api/config\` first and does not ask here when that is \`false\`,
@@ -29,8 +26,7 @@ so a guest's start logs no failed request.`,
         description: 'A valid session.',
         content: {
           'application/json': { schema: z.object({
-              user: SessionUser.optional(),
-              token: z.string().openapi({ description: 'Bearer sessions past half their lifetime only: the renewed token.' }).optional()
+              user: SessionUser.optional()
             }) }
         }
       },
@@ -265,11 +261,10 @@ export const logoutAll = {
   operationId: 'logoutAll',
   tags: ['auth'],
   summary: 'Sign out everywhere',
-  description: `Bumps the account's session version, which invalidates **every** cookie and
-Bearer token ever issued for it, on every device, including a copy someone
+  description: `Bumps the account's session version, which invalidates **every** cookie ever
+issued for it, on every device, including a copy someone
 walked off with. Passkeys are untouched; signing back in works immediately.
-Also clears the caller's own cookie. Unredeemed pairing codes for the account
-are voided too.`,
+Also clears the caller's own cookie.`,
   responses: {
       '200': {
         description: 'All sessions revoked.',
@@ -297,16 +292,12 @@ uploaded photos and videos (\`DATA_DIR/uploads/<uid>/\`) and any Coach credentia
 stored for them. Not reversible. The body carries the account's name, typed back
 by its owner, and the same proof as setting a password (see OwnerProof): a
 passkey assertion made for this request, or the current password while
-\`PASSWORD_LOGIN\` is on. A paired phone (Bearer token) cannot hold a passkey for
-the server, so for a profile with no password that counts the pairing itself is
-the proof (audited as \`device\`; the app asks the phone's own screen lock first);
-a profile with one sends the current password from the phone too. Cookie
-sessions always need the proof. The name and the last-admin rule are checked
+\`PASSWORD_LOGIN\` is on. The name and the last-admin rule are checked
 before the proof is asked. The last admin is refused while any other profile remains (the
 instance would be left with nobody to run it); the only profile on an instance
-may delete itself. Clears the caller's cookie; every other session and Bearer
-token of the account stops working with it. Audited as \`auth.account.delete\`,
-with the name and the proof it was made with (\`passkey\`, \`password\`, \`device\`); a refused proof as
+may delete itself. Clears the caller's cookie; every other session of the account
+stops working with it. Audited as \`auth.account.delete\`,
+with the name and the proof it was made with (\`passkey\`, \`password\`); a refused proof as
 \`auth.proof.fail\` with \`act: account-delete\`.`,
   request: {
       body: {

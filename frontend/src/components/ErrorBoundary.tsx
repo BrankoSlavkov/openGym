@@ -2,8 +2,7 @@ import { Component } from 'react'
 import * as stylex from '@stylexjs/stylex'
 import type { PropsWithChildren } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
-import { markDiscarded } from '../lib/watch-sync.ts'
+
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
@@ -42,11 +41,11 @@ export default class ErrorBoundary extends Component<PropsWithChildren, { failed
           <div className="ico">
             <Icon name="info" />
           </div>
-          <div {...stylex.props(styles.title)}>{t('Something went wrong')}</div>
-          {t('This screen could not be drawn. Your data is safe on this device.')}
+          <div {...stylex.props(styles.title)}>Something went wrong</div>
+          This screen could not be drawn. Your data is safe on this device.
         </div>
         <Button variant="primary" icon="reset" onClick={() => location.reload()}>
-          {t('Reload openGym')}
+          Reload openGym
         </Button>
         {active && (
           <>
@@ -56,14 +55,14 @@ export default class ErrorBoundary extends Component<PropsWithChildren, { failed
               icon="trash"
               onClick={() => {
                 // The watch hears it was discarded, not finished (#776).
-                markDiscarded(useStore.getState().S.active?.id)
+
                 useStore.getState().update((s: { active: unknown }) => {
                   s.active = null
                 })
                 location.reload()
               }}
             >
-              {t('Discard the running workout')}
+              Discard the running workout
             </Button>
           </>
         )}

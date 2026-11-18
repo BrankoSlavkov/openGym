@@ -40,9 +40,11 @@ reworked several times).
 
 - **Removed parts** (`removed` / `dropped`, phone and watch apps, native code, translations,
   website, docs, Capacitor): skip. A shared-code change that only exists to serve a removed part
-  (a new native bridge, a `MOBILE`-only branch) is skipped too; say so in the report.
-- **Translations:** we keep `t('English text')` calls but no locale packs. Port new strings as plain
-  `t()` calls; never add locale files.
+  (a new native bridge, a `MOBILE`-only branch, pairing, bearer sessions, the health store,
+  widgets, a phone-only Settings row, a test of any of these) is skipped too; say so in the report.
+- **Translations:** none. Port new strings as plain English: `t('Save')` becomes `'Save'`,
+  `t('{0} sets', n)` a template literal, `tn(one, other, n)` an `n === 1` conditional (FORK.md).
+  Never add locale files, `t()` or a language setting.
 - **`same` / `moved` files:** apply the intent to our version. Our file may be TypeScript, may use
   TanStack Router instead of react-router-dom, and may carry fork-only changes (see
   `git log -- <our path>`); keep those. Don't paste upstream's file over ours.

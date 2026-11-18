@@ -5,9 +5,7 @@
 // LICENCE. The catalogue's pictures are licensed from Gym visual (catalogue/media/NOTICE.md).
 // What may go on paper is what the web app and every self-hosted server already serve: the
 // 180 px stills (lib/exercises.js imgSrc, exercise-media/still/). Never an animation, never an
-// asset pack, never the larger files the store apps carry: those exist only inside the app
-// package, and a PDF is a file anyone can pass on. So the source here is always imgSrc, on the
-// phone too, and every loaded file is decoded and refused when it is larger than 180 px on either
+// larger file: a PDF is a file anyone can pass on. So the source here is always imgSrc, and every loaded file is decoded and refused when it is larger than 180 px on either
 // side (a fork or a build that pointed IMG_BASE at bigger files prints text instead). When a
 // catalogue picture is on the page, the licence's attribution goes at the end of it (MEDIA_CREDIT).
 //
@@ -23,7 +21,7 @@ import { mediaOf } from './media-refs.ts'
 /** The largest catalogue picture a printout may carry, in px on either side. */
 export const PRINT_PICTURE_MAX_PX = 180
 /** How long the whole set of pictures may take before printing goes ahead without the rest. */
-export const PRINT_PICTURES_TIMEOUT_MS = 8000
+const PRINT_PICTURES_TIMEOUT_MS = 8000
 // A custom photo without a poster is used as it is only up to this size: the page crosses the
 // native bridge as one string.
 const CUSTOM_MAX_BYTES = 1.5 * 1024 * 1024
@@ -31,22 +29,24 @@ const CONCURRENCY = 4
 
 // The attribution the media licence asks for, word for word as Settings shows it (agreement §8c),
 // so it is not translated.
-export const MEDIA_CREDIT = 'Exercise media © Aliaksandr Makatserchyk, Gym visual, gymvisual.com. Media licensed for use in openGym only.'
+export const MEDIA_CREDIT =
+  'Exercise media © Aliaksandr Makatserchyk, Gym visual, gymvisual.com. Media licensed for use in openGym only.'
 
 // A grey square: the stand-in the layout check (scripts/pdf/render-samples.mjs) and the tests
 // print in place of every picture, so a page can be looked at without the licensed files.
-export const PLACEHOLDER_PICTURE = 'data:image/svg+xml;base64,' + btoa(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">'
-  + '<rect width="180" height="180" fill="#d5d8de"/><path d="M40 130l35-45 25 30 15-18 25 33z" fill="#b3b8c2"/></svg>')
+export const PLACEHOLDER_PICTURE =
+  'data:image/svg+xml;base64,' +
+  btoa(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">' +
+      '<rect width="180" height="180" fill="#d5d8de"/><path d="M40 130l35-45 25 30 15-18 25 33z" fill="#b3b8c2"/></svg>',
+  )
 
 // What may stand in a printed <img src>: an image data: URL and nothing else.
-export const isPrintPicture = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/.test(v)
+export const isPrintPicture = (v) => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/.test(v)
 
 /** The exercise ids a printout shows: one routine's, or every routine's with exercises. */
 export function printedExerciseIds(S, routineId) {
-  const routines = routineId
-    ? (S?.routines || []).filter(r => r.id === routineId)
-    : (S?.routines || [])
+  const routines = routineId ? (S?.routines || []).filter((r) => r.id === routineId) : S?.routines || []
   const ids = new Set()
   for (const r of routines) for (const e of r?.ex || []) if (e?.id) ids.add(e.id)
   return [...ids]
@@ -71,7 +71,7 @@ export function printPictureSource(S, id, index = EXIDX) {
   return { kind: 'catalogue', url: imgSrc(ex, figureOf(S)) }
 }
 
-// A file as a data: URL, in plain JS (no FileReader, so it runs the same in every WebView and in
+// A file as a data: URL, in plain JS (no FileReader, so it runs the same in every browser and in
 // the tests). `mime` is what the file is known to be, when the blob itself does not say.
 async function blobToDataURL(blob, mime) {
   const bytes = new Uint8Array(await blob.arrayBuffer())
@@ -89,7 +89,9 @@ async function decodedSize(blob) {
       const size = { width: bmp.width, height: bmp.height }
       bmp.close?.()
       return size
-    } catch { /* not decodable this way: try an <img> */ }
+    } catch {
+      /* not decodable this way: try an <img> */
+    }
   }
   if (typeof Image !== 'function' || typeof URL?.createObjectURL !== 'function') return null
   const url = URL.createObjectURL(blob)
@@ -98,7 +100,11 @@ async function decodedSize(blob) {
     img.src = url
     await img.decode()
     return { width: img.naturalWidth, height: img.naturalHeight }
-  } catch { return null } finally { URL.revokeObjectURL(url) }
+  } catch {
+    return null
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 async function loadOne(src, { fetchImpl, store, decode }) {
@@ -127,13 +133,21 @@ async function loadOne(src, { fetchImpl, store, decode }) {
  *  - `placeholder` a grey square for every exercise with a picture (layout checks, tests)
  *  - `fetchImpl`, `store`, `decode` for tests
  */
-export async function loadPrintPictures(S, {
-  routineId, placeholder = false, timeoutMs = PRINT_PICTURES_TIMEOUT_MS,
-  fetchImpl = globalThis.fetch, store, decode = decodedSize, index = EXIDX,
-} = {}) {
+export async function loadPrintPictures(
+  S,
+  {
+    routineId,
+    placeholder = false,
+    timeoutMs = PRINT_PICTURES_TIMEOUT_MS,
+    fetchImpl = globalThis.fetch,
+    store,
+    decode = decodedSize,
+    index = EXIDX,
+  } = {},
+) {
   const out = {}
   const jobs = printedExerciseIds(S, routineId)
-    .map(id => [id, printPictureSource(S, id, index)])
+    .map((id) => [id, printPictureSource(S, id, index)])
     .filter(([, src]) => src)
   if (placeholder) {
     for (const [id] of jobs) out[id] = PLACEHOLDER_PICTURE
@@ -142,7 +156,11 @@ export async function loadPrintPictures(S, {
   if (!jobs.length) return out
   let mediaStore = store
   if (!mediaStore && jobs.some(([, src]) => src.kind === 'custom')) {
-    try { mediaStore = (await import('./media-store.ts')).mediaStore } catch { mediaStore = null }
+    try {
+      mediaStore = (await import('./media-store.ts')).mediaStore
+    } catch {
+      mediaStore = null
+    }
   }
   const deps = { fetchImpl, store: mediaStore || { get: async () => null }, decode }
   let done = false
@@ -151,12 +169,18 @@ export async function loadPrintPictures(S, {
     while (!done && queue.length) {
       const [id, src] = queue.shift()
       let url = null
-      try { url = await loadOne(src, deps) } catch { url = null }
+      try {
+        url = await loadOne(src, deps)
+      } catch {
+        url = null
+      }
       if (url && !done) out[id] = url
     }
   }
   let timer
-  const deadline = new Promise(resolve => { timer = setTimeout(resolve, timeoutMs) })
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(resolve, timeoutMs)
+  })
   await Promise.race([Promise.all(Array.from({ length: Math.min(CONCURRENCY, jobs.length) }, worker)), deadline])
   clearTimeout(timer)
   done = true
@@ -168,8 +192,16 @@ export async function loadPrintPictures(S, {
 // browser would remember. Not in the profile: it is about this printer, not the plan.
 export const PRINT_PICTURES_KEY = 'gym_print_pictures_v1'
 export function readPrintPictures(storage = globalThis.localStorage) {
-  try { return storage?.getItem(PRINT_PICTURES_KEY) !== '0' } catch { return true }
+  try {
+    return storage?.getItem(PRINT_PICTURES_KEY) !== '0'
+  } catch {
+    return true
+  }
 }
 export function writePrintPictures(on, storage = globalThis.localStorage) {
-  try { storage?.setItem(PRINT_PICTURES_KEY, on ? '1' : '0') } catch { /* private mode: this run only */ }
+  try {
+    storage?.setItem(PRINT_PICTURES_KEY, on ? '1' : '0')
+  } catch {
+    /* private mode: this run only */
+  }
 }

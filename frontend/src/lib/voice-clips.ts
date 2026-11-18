@@ -20,15 +20,20 @@ import { MOMENTS } from './voice-styles.ts'
 export const CLIPS_PER_MOMENT = 3
 export const CLIP_SEC = 10
 const NAME_MAX = 40
-const cleanName = n => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
+const cleanName = (n) =>
+  String(n ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, NAME_MAX)
 
 /** A moment's clips as they may be played: { id, name, m } with a usable audio ref. */
-export function voiceClipsOf (S, moment) {
+export function voiceClipsOf(S, moment) {
   if (!MOMENTS.includes(moment)) return []
   const out = []
   const seen = new Set()
   for (const e of Array.isArray(S?.sounds) ? S.sounds : []) {
-    if (!e || typeof e !== 'object' || e.voice !== moment || typeof e.id !== 'string' || !e.id || seen.has(e.id)) continue
+    if (!e || typeof e !== 'object' || e.voice !== moment || typeof e.id !== 'string' || !e.id || seen.has(e.id))
+      continue
     const m = normalizeMediaRef(e.m)
     if (!m || m.kind !== 'audio') continue
     seen.add(e.id)
@@ -39,21 +44,26 @@ export function voiceClipsOf (S, moment) {
 }
 
 /** Every voice clip of the profile, all moments. */
-export const allVoiceClips = S => MOMENTS.flatMap(m => voiceClipsOf(S, m))
+export const allVoiceClips = (S) => MOMENTS.flatMap((m) => voiceClipsOf(S, m))
 
 /** Adds a clip to a store draft; its id, or null when the moment has its CLIPS_PER_MOMENT already. */
-export function addVoiceClip (s, moment, { name, m }, id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)) {
+export function addVoiceClip(
+  s,
+  moment,
+  { name, m },
+  id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+) {
   if (!MOMENTS.includes(moment) || voiceClipsOf(s, moment).length >= CLIPS_PER_MOMENT) return null
   s.sounds = [...(Array.isArray(s.sounds) ? s.sounds : []), { id, name: cleanName(name) || 'Clip', m, voice: moment }]
   return id
 }
 
-export function removeVoiceClip (s, id) {
-  s.sounds = (Array.isArray(s.sounds) ? s.sounds : []).filter(e => !(e?.id === id && typeof e.voice === 'string'))
+export function removeVoiceClip(s, id) {
+  s.sounds = (Array.isArray(s.sounds) ? s.sounds : []).filter((e) => !(e?.id === id && typeof e.voice === 'string'))
 }
 
 /** One of a moment's clips at random; null when it has none. */
-export function pickClip (S, moment, rnd = Math.random) {
+export function pickClip(S, moment, rnd = Math.random) {
   const list = voiceClipsOf(S, moment)
   if (!list.length) return null
   return list[Math.min(list.length - 1, Math.floor(rnd() * list.length))]

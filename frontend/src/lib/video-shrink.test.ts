@@ -3,10 +3,18 @@
 // Videos made smaller on the device before upload (lib/video-shrink.js): the server's cap was too
 // tight for clips as phones film them.
 import { describe, expect, it, vi } from 'vitest'
-import { recorderType, shouldShrink, scaledSize, bitrateFor, shrinkVideo, MAX_BITRATE, MIN_BITRATE } from './video-shrink.ts'
+import {
+  recorderType,
+  shouldShrink,
+  scaledSize,
+  bitrateFor,
+  shrinkVideo,
+  MAX_BITRATE,
+  MIN_BITRATE,
+} from './video-shrink.ts'
 import { MB } from './media-limits.ts'
 
-const MR = supported => Object.assign(function () {}, { isTypeSupported: t => supported.includes(t) })
+const MR = (supported) => Object.assign(function () {}, { isTypeSupported: (t) => supported.includes(t) })
 const file = (size, type = 'video/mp4', name = 'clip.mp4') => ({ size, type, name })
 const limits = { videoMB: 100, videoSec: 60 }
 
@@ -42,7 +50,7 @@ describe('what is shrunk', () => {
   it('aims the bitrate inside the cap', () => {
     expect(bitrateFor(60, 100)).toBe(MAX_BITRATE)
     const b = bitrateFor(60, 5)
-    expect(b * 60 / 8).toBeLessThan(5 * MB)
+    expect((b * 60) / 8).toBeLessThan(5 * MB)
     expect(bitrateFor(600, 1)).toBe(MIN_BITRATE)
   })
 })
@@ -52,33 +60,64 @@ describe('shrinkVideo', () => {
   const setup = ({ duration = 4, outSize = 1000, width = 1920, height = 1080 } = {}) => {
     const listeners = {}
     const video = {
-      duration, videoWidth: width, videoHeight: height, currentTime: 0, ended: false,
-      setAttribute () {}, removeAttribute () {}, load () {}, pause () {},
-      addEventListener: (ev, fn) => { (listeners[ev] ||= []).push(fn) },
-      removeEventListener: (ev, fn) => { listeners[ev] = (listeners[ev] || []).filter(f => f !== fn) },
-      fire: ev => (listeners[ev] || []).slice().forEach(f => f()),
-      play: async () => { setTimeout(() => { video.currentTime = duration; video.ended = true; video.fire('ended') }, 5) },
-      requestVideoFrameCallback: fn => setTimeout(fn, 1),
-      set src (v) { setTimeout(() => video.fire('loadedmetadata'), 1) },
+      duration,
+      videoWidth: width,
+      videoHeight: height,
+      currentTime: 0,
+      ended: false,
+      setAttribute(this: void) {},
+      removeAttribute(this: void) {},
+      load(this: void) {},
+      pause(this: void) {},
+      addEventListener: (ev, fn) => {
+        ;(listeners[ev] ||= []).push(fn)
+      },
+      removeEventListener: (ev, fn) => {
+        listeners[ev] = (listeners[ev] || []).filter((f) => f !== fn)
+      },
+      fire: (ev) => (listeners[ev] || []).slice().forEach((f) => f()),
+      play: async () => {
+        setTimeout(() => {
+          video.currentTime = duration
+          video.ended = true
+          video.fire('ended')
+        }, 5)
+      },
+      // oxlint-disable-next-line typescript/no-implied-eval -- The fixture executes the compiled browser script in an isolated test environment.
+      requestVideoFrameCallback: (fn) => setTimeout(fn, 1),
+      set src(v) {
+        setTimeout(() => video.fire('loadedmetadata'), 1)
+      },
     }
     const ctx = { drawImage: vi.fn() }
     const canvas = { getContext: () => ctx, captureStream: () => ({}) }
-    const doc = { createElement: tag => (tag === 'video' ? video : canvas) }
+    const doc = { createElement: (tag) => (tag === 'video' ? video : canvas) }
     const made = {}
-    function Rec (stream, opts) { made.opts = opts; this.state = 'inactive' }
-    Rec.isTypeSupported = t => t === 'video/mp4;codecs=avc1.42E01E'
-    Rec.prototype.start = function () { this.state = 'recording' }
-    Rec.prototype.stop = function () { this.state = 'inactive'; this.ondataavailable({ data: new Blob([new Uint8Array(outSize)]) }); setTimeout(() => this.onstop(), 1) }
+    function Rec(stream, opts) {
+      made.opts = opts
+      this.state = 'inactive'
+    }
+    Rec.isTypeSupported = (t) => t === 'video/mp4;codecs=avc1.42E01E'
+    Rec.prototype.start = function () {
+      this.state = 'recording'
+    }
+    Rec.prototype.stop = function () {
+      this.state = 'inactive'
+      this.ondataavailable({ data: new Blob([new Uint8Array(outSize)]) })
+      setTimeout(() => this.onstop(), 1)
+    }
     return { doc, MR: Rec, ctx, made }
   }
+  // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
   globalThis.URL.createObjectURL ||= () => 'blob:x'
+  // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
   globalThis.URL.revokeObjectURL ||= () => {}
 
   it('plays the clip onto a 1280 px canvas and hands back a smaller MP4, with progress', async () => {
     const { doc, MR: Rec, ctx, made } = setup()
     const progress = []
     const big = new File([new Uint8Array(5000)], 'big.mov', { type: 'video/quicktime' })
-    const out = await shrinkVideo(big, { limits, onProgress: p => progress.push(p), doc, MR: Rec })
+    const out = await shrinkVideo(big, { limits, onProgress: (p) => progress.push(p), doc, MR: Rec })
     expect(out.type).toBe('video/mp4')
     expect(out.size).toBe(1000)
     expect(ctx.drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1280, 720)

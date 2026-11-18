@@ -15,11 +15,9 @@ import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../
 import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.ts'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.ts'
 import { mergeStates } from './sync-merge.ts'
-import { watchAccent } from './watch-sync.ts'
-import { garminLook } from './garmin-snapshot.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
-const blank = () => ({ workouts: [], routines: [], bodyweight: [], customEx: [] })
+const clone = (v) => JSON.parse(JSON.stringify(v))
+
 const KEY = 'gym_state_v1'
 
 describe('the two defaults', () => {
@@ -44,12 +42,15 @@ describe('a fresh install (no data at all)', () => {
   it('freshState and a start over wear the brand green', () => {
     expect(freshState().accent).toBe('brand')
     expect(accentValue(freshState())).toBe('brand')
-    expect(restartedState({ lang: 'de', accent: 'sky' }).accent).toBe('brand')
+    expect(restartedState({ accent: 'sky' }).accent).toBe('brand')
   })
 })
 
 describe('a copy saved on this device before 1.4.5', () => {
-  beforeEach(() => { localStorage.clear(); vi.resetModules() })
+  beforeEach(() => {
+    localStorage.clear()
+    vi.resetModules()
+  })
   afterEach(() => localStorage.clear())
   const boot = async () => (await import('../store/useStore.ts')).useStore.getState().S
 
@@ -102,7 +103,8 @@ describe('a copy that arrives from elsewhere', () => {
     const local = { ...fresh, _ts: 20, workouts: [{ id: 'w2', d: '2026-11-01', entries: [] }] }
     expect(mergeStates(server, local, { prefer: 'a' }).accent).toBe('lime')
     // the same with a server copy that never had the field
-    const old = { ...server }; delete old.accent
+    const old = { ...server }
+    delete old.accent
     expect(Object.assign(clone(DEF), mergeStates(old, local, { prefer: 'a' })).accent).not.toBe('brand')
   })
   it('a backup or a server document laid over DEF without the field: the old green', () => {
@@ -111,7 +113,8 @@ describe('a copy that arrives from elsewhere', () => {
     expect(sanitizeAccent(Object.assign(clone(DEF), { ...backup, accent: 'brand' })).accent).toBe('brand')
   })
   it('two devices of one profile that never picked: both stay on the old green', () => {
-    const a = { ...clone(DEF), _ts: 10 }, b = { ...clone(DEF), _ts: 20 }
+    const a = { ...clone(DEF), _ts: 10 },
+      b = { ...clone(DEF), _ts: 20 }
     expect(mergeStates(a, b).accent).toBe('lime')
   })
   it('an older app on the other end reads "brand" as a key it does not know and draws its own default', () => {
@@ -124,10 +127,15 @@ describe('a copy that arrives from elsewhere', () => {
 })
 
 describe('a backup imported on this device', () => {
-  afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
+  afterEach(() => {
+    localStorage.clear()
+    useStore.setState({ S: clone(DEF), user: null, ready: false })
+  })
   it('a backup from before 1.4.5 keeps its old green, a fresh one its brand green', () => {
     useStore.setState({ S: freshState(), user: null, ready: true })
-    useStore.getState().importBackup({ unit: 'kg', workouts: [{ id: 'w1', d: '2026-09-01', entries: [] }], routines: [] })
+    useStore
+      .getState()
+      .importBackup({ unit: 'kg', workouts: [{ id: 'w1', d: '2026-09-01', entries: [] }], routines: [] })
     expect(useStore.getState().S.accent).toBe('lime')
     useStore.getState().importBackup({ ...freshState(), workouts: [{ id: 'w2', d: '2026-09-02', entries: [] }] })
     expect(useStore.getState().S.accent).toBe('brand')
@@ -135,10 +143,16 @@ describe('a backup imported on this device', () => {
 })
 
 describe('another account on this device', () => {
-  afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
+  afterEach(() => {
+    localStorage.clear()
+    useStore.setState({ S: clone(DEF), user: null, ready: false })
+  })
   it('starts its new profile on the brand green, and the account’s own copy brings its accent', () => {
     localStorage.setItem('gym_owner', 'user-1')
-    useStore.setState({ S: { ...clone(DEF), accent: 'pink', workouts: [{ id: 'w1', d: '2026-09-01', entries: [] }] }, user: { id: 'user-1' } })
+    useStore.setState({
+      S: { ...clone(DEF), accent: 'pink', workouts: [{ id: 'w1', d: '2026-09-01', entries: [] }] },
+      user: { id: 'user-1' },
+    })
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     expect(useStore.getState().S.accent).toBe('brand')
     expect(restoredStateFor(useStore.getState().S, { workouts: [{ id: 'w9' }] }).accent).toBe('lime')
@@ -149,11 +163,6 @@ describe('the brand green everywhere it is drawn', () => {
   it('carries the brand’s near-black, readable well past the 4.5:1 text bar', () => {
     expect(accentPair('brand')).toEqual({ accent: '#a3e635', ink: '#0c0e12' })
     expect(contrast('#a3e635', '#0c0e12')).toBeGreaterThan(12)
-  })
-  it('goes to the watches as it is, with its ink', () => {
-    expect(watchAccent({ accent: 'brand' })).toEqual({ accent: '#a3e635', onAccent: '#0c0e12' })
-    expect(watchAccent({ accent: 'lime' })).toEqual({ accent: '#30d158', onAccent: '#000000' })
-    expect(garminLook(watchAccent({ accent: 'brand' }))).toMatchObject({ accent: '#a3e635', onAccent: '#0c0e12' })
   })
   it('the ink of every preset reads at 3:1 (button text, large) or better on its swatch', () => {
     for (const [k, c] of Object.entries(ACCENTS)) expect(contrast(c, ACCENT_INK[k]), k).toBeGreaterThanOrEqual(3)

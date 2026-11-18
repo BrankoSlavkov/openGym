@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const PAGES = ['Admin', 'History', 'Measurements', 'CoachSetup', 'Muscles', 'ProgressPhotos', 'StructuralBalance']
+const PAGES = ['Admin', 'History', 'Measurements', 'Muscles', 'ProgressPhotos', 'StructuralBalance']
 
-const titleAfterBack = name => {
+const titleAfterBack = (name) => {
   const src = readFileSync(fileURLToPath(new URL(`./${name}.tsx`, import.meta.url)), 'utf8')
   const at = src.indexOf('<Icon name="chevronLeft" /></button>')
   expect(at, `${name} has a back chevron`).toBeGreaterThan(-1)

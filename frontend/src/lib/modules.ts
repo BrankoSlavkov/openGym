@@ -8,8 +8,7 @@
 //   - S.modules is { [id]: boolean }, only the choices someone made. A missing key is on, so a
 //     profile from before 1.4.4 keeps every surface it had.
 //   - Off hides the module's surfaces (cards, Stats parts, Settings pages and rows, search hits,
-//     notifications, widget fields) and pauses what it would send (health sync, the watch, the
-//     webhooks, scheduled Coach reviews). It never deletes anything: switched back on, it is all
+//     notifications) and pauses what it would send (the webhooks, scheduled Coach reviews). It never deletes anything: switched back on, it is all
 //     there, and the paused syncs catch up.
 //   - The Coach and the MCP server read the data whatever the modules say: hiding is about the
 //     screen, the data is the same (docs/MODULES.md).
@@ -21,34 +20,92 @@
 
 /* `title` and `desc` are English keys, translated where they are shown. Order is the page's. */
 export const MODULES = [
-  { id: 'effort', group: 'training', icon: 'gauge', tint: 'var(--purple)', title: 'Effort',
-    desc: 'Rate each set in RIR or RPE, and see in Stats how hard you really push.' },
-  { id: 'plates', group: 'training', icon: 'plate', tint: 'var(--orange)', title: 'Plates and warm-ups',
-    desc: 'The plates to load under every set, and warm-ups that build themselves.' },
-  { id: 'strength', group: 'training', icon: 'medal', tint: 'var(--yellow)', title: 'Strength levels',
-    desc: 'Beginner to Elite for your main lifts, measured against your body weight.' },
-  { id: 'videos', group: 'training', icon: 'camera', tint: 'var(--teal)', title: 'Form videos',
-    desc: 'Film a set and watch it back right under the row.' },
-  { id: 'watch', group: 'training', icon: 'watch', tint: 'var(--grey)', title: 'Watch',
-    desc: 'Log sets from your wrist on an Apple Watch, Wear OS or Garmin watch.' },
-  { id: 'body', group: 'body', icon: 'scale', tint: 'var(--teal)', title: 'Body',
-    desc: 'Weigh-ins, measurements, progress photos and your weight goal.' },
-  { id: 'health', group: 'body', icon: 'heart', tint: 'var(--red)', title: 'Health',
-    desc: 'Apple Health or Health Connect, heart rate and recovery tips.' },
-  { id: 'motivation', group: 'extras', icon: 'flame', tint: 'var(--orange)', title: 'Motivation',
-    desc: 'Streaks, challenges, badges, recaps and your year in openGym.' },
-  { id: 'coach', group: 'extras', icon: 'sparkles', tint: 'var(--green)', title: 'AI Coach',
-    desc: 'Reviews your training and suggests changes. You still say yes or no.' },
-  { id: 'integrations', group: 'extras', icon: 'webhook', tint: 'var(--indigo)', title: 'Integrations',
-    desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
-  { id: 'community', group: 'extras', icon: 'globe', tint: 'var(--blue)', title: 'Community',
-    desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.' },
+  {
+    id: 'effort',
+    group: 'training',
+    icon: 'gauge',
+    tint: 'var(--purple)',
+    title: 'Effort',
+    desc: 'Rate each set in RIR or RPE, and see in Stats how hard you really push.',
+  },
+  {
+    id: 'plates',
+    group: 'training',
+    icon: 'plate',
+    tint: 'var(--orange)',
+    title: 'Plates and warm-ups',
+    desc: 'The plates to load under every set, and warm-ups that build themselves.',
+  },
+  {
+    id: 'strength',
+    group: 'training',
+    icon: 'medal',
+    tint: 'var(--yellow)',
+    title: 'Strength levels',
+    desc: 'Beginner to Elite for your main lifts, measured against your body weight.',
+  },
+  {
+    id: 'videos',
+    group: 'training',
+    icon: 'camera',
+    tint: 'var(--teal)',
+    title: 'Form videos',
+    desc: 'Film a set and watch it back right under the row.',
+  },
+  {
+    id: 'body',
+    group: 'body',
+    icon: 'scale',
+    tint: 'var(--teal)',
+    title: 'Body',
+    desc: 'Weigh-ins, measurements, progress photos and your weight goal.',
+  },
+  {
+    id: 'health',
+    group: 'body',
+    icon: 'heart',
+    tint: 'var(--red)',
+    title: 'Health',
+    desc: 'Daily check-ins, heart rate and recovery tips.',
+  },
+  {
+    id: 'motivation',
+    group: 'extras',
+    icon: 'flame',
+    tint: 'var(--orange)',
+    title: 'Motivation',
+    desc: 'Streaks, challenges, badges, recaps and your year in openGym.',
+  },
+  {
+    id: 'coach',
+    group: 'extras',
+    icon: 'sparkles',
+    tint: 'var(--green)',
+    title: 'AI Coach',
+    desc: 'Reviews your training and suggests changes. You still say yes or no.',
+  },
+  {
+    id: 'integrations',
+    group: 'extras',
+    icon: 'webhook',
+    tint: 'var(--indigo)',
+    title: 'Integrations',
+    desc: 'Webhooks for Home Assistant and friends, and the MCP server.',
+  },
+  {
+    id: 'community',
+    group: 'extras',
+    icon: 'globe',
+    tint: 'var(--blue)',
+    title: 'Community',
+    desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.',
+  },
 ] as const
 export type ModuleId = (typeof MODULES)[number]['id']
 export type ModuleState = { modules?: unknown }
 export type ModuleChoices = Partial<Record<ModuleId, boolean>>
-export const MODULE_IDS = MODULES.map(m => m.id)
-export const MODULE = Object.fromEntries(MODULES.map(m => [m.id, m]))
+export const MODULE_IDS = MODULES.map((m) => m.id)
+const MODULE = Object.fromEntries(MODULES.map((m) => [m.id, m]))
 
 export const GROUPS = [
   { id: 'training', title: 'Training' },
@@ -57,28 +114,24 @@ export const GROUPS = [
 ] as const
 
 /* The presets, smallest first. Each names the modules it turns on; every other one is off. */
-const TRAINING: readonly ModuleId[] = ['effort', 'plates', 'watch']
+const TRAINING: readonly ModuleId[] = ['effort', 'plates']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
-  { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and your health apps.', on: [...TRAINING, 'strength', 'body', 'health'] },
+  {
+    id: 'body',
+    title: 'Training and body',
+    desc: 'Plus weigh-ins, measurements, photos and your health apps.',
+    on: [...TRAINING, 'strength', 'body', 'health'],
+  },
   { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, and more.', on: MODULE_IDS },
 ] as const
 export type PresetId = (typeof PRESETS)[number]['id']
-export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))
+const PRESET = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
-// Modules this build cannot have at all (lib/build-caps.ts: the Coach, Integrations and Community
-// in openGym Offline, which has no network). Off whatever S.modules says, and not offered on the
-// Modules page; the choice itself is kept, so the same profile on a normal build is unchanged.
-let unavailable = new Set<string>()
-export function setUnavailableModules(ids: readonly string[]) { unavailable = new Set<string>(Array.isArray(ids) ? ids : []) }
-/** Whether this build has module `id` at all. */
-export const moduleBuilt = (id: string) => !unavailable.has(id)
-
 /** Whether module `id` is on for this profile. Unknown ids are on (a newer client's module). */
 export function isOn(S: ModuleState | null | undefined, id: string) {
-  if (unavailable.has(id)) return false
   const v = isMap(S?.modules) ? S.modules[id] : undefined
   if (typeof v === 'boolean') return v
   return true
@@ -86,7 +139,7 @@ export function isOn(S: ModuleState | null | undefined, id: string) {
 
 /** { [id]: boolean } for every module, as this profile has them now. */
 export function moduleStates(S: ModuleState | null | undefined): ModuleChoices {
-  return Object.fromEntries(MODULE_IDS.map(id => [id, isOn(S, id)]))
+  return Object.fromEntries(MODULE_IDS.map((id) => [id, isOn(S, id)]))
 }
 
 /** The full modules map a preset stands for. */
@@ -94,23 +147,21 @@ export function presetModules(presetId: string): ModuleChoices | null {
   const p = PRESET[presetId]
   if (!p) return null
   const on = new Set<ModuleId>(p.on)
-  return Object.fromEntries(MODULE_IDS.map(id => [id, on.has(id)]))
+  return Object.fromEntries(MODULE_IDS.map((id) => [id, on.has(id)]))
 }
 
 /** 'training' | 'body' | 'all' when the modules match a preset exactly, else 'custom'. */
 export function presetOf(S: ModuleState | null | undefined): PresetId | 'custom' {
   const now = moduleStates(S)
-  // A module this build lacks is left out of the comparison: "Everything" is still everything here.
-  const ids = MODULE_IDS.filter(moduleBuilt)
   for (const p of PRESETS) {
     const want = presetModules(p.id)
-    if (want && ids.every(id => now[id] === want[id])) return p.id
+    if (want && MODULE_IDS.every((id) => now[id] === want[id])) return p.id
   }
   return 'custom'
 }
 
 /** How many modules are on. */
-export const onCount = (S: ModuleState | null | undefined) => MODULE_IDS.filter(id => isOn(S, id)).length
+export const onCount = (S: ModuleState | null | undefined) => MODULE_IDS.filter((id) => isOn(S, id)).length
 
 /**
  * Writes a preset or one module into a draft state (useStore update). Every key is written
@@ -128,5 +179,5 @@ export function setModule(s: ModuleState, id: string, on: boolean) {
 
 /** The modules a change from `S` to `next` (a modules map) switches off. */
 export function turnedOff(S: ModuleState | null | undefined, next: ModuleChoices) {
-  return MODULE_IDS.filter(id => isOn(S, id) && next[id] === false)
+  return MODULE_IDS.filter((id) => isOn(S, id) && next[id] === false)
 }

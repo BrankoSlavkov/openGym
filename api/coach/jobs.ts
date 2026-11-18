@@ -31,7 +31,7 @@ import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.ts';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.ts';
 
 // The prompt assembly, the plan fingerprint and the invoke→parse→validate→repair loop all
-// live in ./core now, where the phone can import them too. Re-exported so nothing that
+// live in ./core now. Re-exported so nothing that
 // reached them through this module has to move.
 export { hashPlan, buildPrompt };
 
@@ -250,19 +250,15 @@ export function enqueue(uid, opts) {
     intake: opts.intake || null,
     note: clampMessage(opts.note),
     refine: clampMessage(opts.refine),
-    // A question's running session, sent by the phone (the server never holds `active`). Kept on
+    // A question's running session, sent by the app (the server never holds `active`). Kept on
     // the in-memory job only, never in the user's file; the payload builder bounds it.
     today: (opts.kind === 'ask' || opts.kind === 'adapt') && opts.today && typeof opts.today === 'object' ? opts.today : null,
-    // The phone's health summary (sleep, heart rate, steps), only sent when the person shares
-    // health with the Coach. In memory like `today`; the payload builder bounds it (cleanVitals).
-    vitals: (opts.kind === 'ask' || opts.kind === 'review') && opts.vitals && typeof opts.vitals === 'object' ? opts.vitals : null,
     // Library routines the app found for a question (core/routine-library.js cleanHits bounds them).
     routines: opts.kind === 'ask' && Array.isArray(opts.routines) ? opts.routines.slice(0, 8) : null,
-    // An adapt job's exercise and reason, and the session it belongs to (so the phone can tell a
+    // An adapt job's exercise and reason, and the session it belongs to (so the app can tell a
     // proposal for this workout from one for a workout that has ended).
     focus: opts.kind === 'adapt' && opts.focus && typeof opts.focus === 'object' ? { entry: opts.focus.entry, reason: opts.focus.reason } : null,
     activeId: opts.kind === 'adapt' && typeof opts.activeId === 'string' ? opts.activeId.slice(0, 64) : null,
-    lang: payloadLib.langTag(opts.lang),              // the language the app was showing (#303)
     state: 'queued',
     startedAt: Date.now()
   };
@@ -385,12 +381,8 @@ async function execute(job) {
     workoutId: job.workoutId,
     today: job.today,
     focus: job.focus,
-    vitals: job.vitals,
     routines: job.routines,
     web: useWeb,
-    // The app says which language it is in. A scheduled review has no app behind it: a profile
-    // that never picked a language then gets the instance's DEFAULT_LANG, like its screens do.
-    lang: job.lang || (S.langAuto === true ? payloadLib.langTag(process.env.DEFAULT_LANG) : null),
     // The room's medians ride along on a review or a debrief when the admin allows it and
     // this person opted in; null otherwise, and the payload then carries no `cohort` at all.
     cohort: (job.kind === 'review' || job.kind === 'debrief') ? cohortForPayload(job.uid) : null
@@ -435,8 +427,7 @@ async function execute(job) {
       expiresAt: Date.now() + PENDING_DAYS * 86400000,
       planHash: hashPlan(payloadLib.canonicalPlan(S)),
       iteration: job.refine ? (pendingCreate?.iteration || 1) + 1 : 1,
-      // Nobody asked for a scheduled one, so nobody is watching for it: a phone app has no web
-      // push, and says so itself when it next comes to the foreground (lib/coach-schedule.js).
+      // Nobody asked for a scheduled one, so nobody is watching for it.
       ...(job.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}),
       // A debrief names the session it read, so the card can show it after the fact.
       ...(job.kind === 'debrief' ? { workout: payloadLib.workoutMeta(S, job.workoutId) } : {}),

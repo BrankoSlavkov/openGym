@@ -24,35 +24,55 @@ function workout(dayAgo, entries) {
   return { id: 'x' + iso, d: iso, start: NOW - dayAgo * DAY, unit: 'kg', entries }
 }
 
-const bench = { id: 'bench', n: 'Bench Press', muscleWeights: { chest: 1, triceps: 0.4, deltoids: 0.4 }, sets: [
-  { phase: 'warmup', w: 40, r: 8, done: true, unit: 'kg' },
-  { phase: 'work', w: 80, r: 8, done: true, unit: 'kg' },
-  { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
-] }
+const bench = {
+  id: 'bench',
+  n: 'Bench Press',
+  muscleWeights: { chest: 1, triceps: 0.4, deltoids: 0.4 },
+  sets: [
+    { phase: 'warmup', w: 40, r: 8, done: true, unit: 'kg' },
+    { phase: 'work', w: 80, r: 8, done: true, unit: 'kg' },
+    { phase: 'work', w: 85, r: 6, done: true, unit: 'kg' },
+  ],
+}
 // est 85x6 -> 102.0 ; 80x8 -> 101.3 ; warmup 40x8 -> 50.7 (must never win)
 
-const squat = { id: 'squat', n: 'Squat', muscleWeights: { quadriceps: 1, glutes: 0.4 }, sets: [
-  { phase: 'work', w: 100, r: 5, done: true, unit: 'kg' },
-] }
+const squat = {
+  id: 'squat',
+  n: 'Squat',
+  muscleWeights: { quadriceps: 1, glutes: 0.4 },
+  sets: [{ phase: 'work', w: 100, r: 5, done: true, unit: 'kg' }],
+}
 // est 100x5 -> 116.7 ; trained 30 days ago -> quadriceps decayed (30d - 14d = 16d / 28d half-life)
 
-const fly = { id: 'fly', n: 'Cable Crossovers', muscleWeights: { chest: 0.4, deltoids: 1 }, sets: [
-  { phase: 'work', w: 20, r: 12, done: true, unit: 'kg' },
-] }
+const fly = {
+  id: 'fly',
+  n: 'Cable Crossovers',
+  muscleWeights: { chest: 0.4, deltoids: 1 },
+  sets: [{ phase: 'work', w: 20, r: 12, done: true, unit: 'kg' }],
+}
 // est 20x12 -> 28 ; chest is SECONDARY here
 
-const pushdown = { id: 'pushdown', n: 'Triceps Pushdown', muscleWeights: { triceps: 1 }, sets: [
-  { phase: 'work', w: 30, r: 10, done: true, unit: 'kg' },
-] }
+const pushdown = {
+  id: 'pushdown',
+  n: 'Triceps Pushdown',
+  muscleWeights: { triceps: 1 },
+  sets: [{ phase: 'work', w: 30, r: 10, done: true, unit: 'kg' }],
+}
 // est 30x10 -> 40
 
-const undone = { id: 'undone', n: 'Undone Lift', muscleWeights: { 'upper-back': 1 }, sets: [
-  { phase: 'work', w: 200, r: 5, done: false, unit: 'kg' },
-] }
+const undone = {
+  id: 'undone',
+  n: 'Undone Lift',
+  muscleWeights: { 'upper-back': 1 },
+  sets: [{ phase: 'work', w: 200, r: 5, done: false, unit: 'kg' }],
+}
 
-const noLoad = { id: 'stretch', n: 'Chest Stretch', muscleWeights: { chest: 0.4 }, sets: [
-  { phase: 'work', w: 0, r: 10, done: true },
-] }
+const noLoad = {
+  id: 'stretch',
+  n: 'Chest Stretch',
+  muscleWeights: { chest: 0.4 },
+  sets: [{ phase: 'work', w: 0, r: 10, done: true }],
+}
 
 const unitState = (workouts) => ({ unit: 'kg', workouts })
 
@@ -66,7 +86,12 @@ describe('strengthExerciseRows', () => {
     ])
     const rows = strengthExerciseRows(S, NOW)
     // undone (no completed set) and stretch (no load) have no estimate -> omitted
-    expect(rows.map(r => r.id).sort()).toEqual(['bench', 'fly', 'pushdown', 'squat'])
+    expect(rows.map((r) => r.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'bench',
+      'fly',
+      'pushdown',
+      'squat',
+    ])
     // strongest expected current first: bench 102 > squat ~78.5 > pushdown 40 > fly 28
     expect(rows[0].id).toBe('bench')
     expect(rows.at(-1).id).toBe('fly')
@@ -110,8 +135,8 @@ describe('strengthExerciseRows', () => {
   it('applies the exercise own decay to the expected current 1RM', () => {
     const S = unitState([workout(3, [bench]), workout(30, [squat])])
     const rows = strengthExerciseRows(S, NOW)
-    const benchRow = rows.find(r => r.id === 'bench')
-    const squatRow = rows.find(r => r.id === 'squat')
+    const benchRow = rows.find((r) => r.id === 'bench')
+    const squatRow = rows.find((r) => r.id === 'squat')
     // bench last done 3 days ago -> still inside the 14-day full-retention plateau
     expect(benchRow.decay).toBe(1)
     expect(benchRow.current).toBe(102)
@@ -126,7 +151,7 @@ describe('strengthExerciseRows', () => {
     // speaks for the exercise, so bench still shows its own decline.
     const S = unitState([workout(30, [bench]), workout(3, [fly])])
     const rows = strengthExerciseRows(S, NOW)
-    const benchRow = rows.find(r => r.id === 'bench')
+    const benchRow = rows.find((r) => r.id === 'bench')
     const benchDecay = 0.5 ** (16 / 28)
     expect(benchRow.decay).toBeCloseTo(benchDecay, 4)
     expect(benchRow.current).toBeCloseTo(Math.round(102 * benchDecay * 10) / 10, 2)
@@ -146,7 +171,13 @@ describe('strengthExerciseRows', () => {
     const S = unitState([workout(3, [preparation, work])])
     const before = structuredClone(S)
     const row = strengthExerciseRows(S, NOW)[0]
-    expect(row).toMatchObject({ id: 'deleted-duplicate', name: 'Working copy', primary: 'back', est: 116.7, current: 116.7 })
+    expect(row).toMatchObject({
+      id: 'deleted-duplicate',
+      name: 'Working copy',
+      primary: 'back',
+      est: 116.7,
+      current: 116.7,
+    })
     expect(strengthExerciseRowsForMuscle(S, NOW, 'back')[0]).toMatchObject({ id: 'deleted-duplicate', weight: 1 })
     expect(strengthExerciseRowsForMuscle(S, NOW, 'chest')).toEqual([])
     expect(S).toEqual(before)
@@ -163,10 +194,7 @@ describe('strengthExerciseRows', () => {
       muscleSnapshot: { n: 'Older copy', muscleWeights: { chest: 1 } },
       sets: [{ phase: 'work', w: 90, r: 5, done: true }],
     }
-    const S = unitState([
-      workout(3, [newest]),
-      workout(30, [older]),
-    ])
+    const S = unitState([workout(3, [newest]), workout(30, [older])])
     const row = strengthExerciseRows(S, NOW)[0]
     expect(row).toMatchObject({ id: 'deleted-by-date', name: 'Newest copy', primary: 'back' })
     expect(strengthExerciseRowsForMuscle(S, NOW, 'back')[0]).toMatchObject({ name: 'Newest copy', weight: 1 })
@@ -178,9 +206,12 @@ describe('strengthExerciseRowsForMuscle', () => {
   it('lists primary and secondary exercises for the tapped muscle, with that muscle decay', () => {
     const S = unitState([workout(3, [bench, fly, pushdown])])
     const rows = strengthExerciseRowsForMuscle(S, NOW, 'chest')
-    expect(rows.map(r => r.id).sort()).toEqual(['bench', 'fly'])
-    const benchRow = rows.find(r => r.id === 'bench')
-    const flyRow = rows.find(r => r.id === 'fly')
+    expect(rows.map((r) => r.id).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'bench',
+      'fly',
+    ])
+    const benchRow = rows.find((r) => r.id === 'bench')
+    const flyRow = rows.find((r) => r.id === 'fly')
     expect(benchRow.weight).toBe(1)
     expect(benchRow.primary).toBe('chest')
     expect(flyRow.weight).toBe(0.4)
@@ -192,7 +223,7 @@ describe('strengthExerciseRowsForMuscle', () => {
   it('the tapped muscle filters the list; the row decay stays the exercise own', () => {
     const S = unitState([workout(3, [bench]), workout(30, [fly])])
     const rows = strengthExerciseRowsForMuscle(S, NOW, 'triceps')
-    const benchRow = rows.find(r => r.id === 'bench')
+    const benchRow = rows.find((r) => r.id === 'bench')
     // bench trains triceps secondarily (0.4), so it appears under the tapped triceps -
     // but the decay is bench's own (3 days ago -> full), not triceps' stale muscle value.
     expect(benchRow.weight).toBe(0.4)

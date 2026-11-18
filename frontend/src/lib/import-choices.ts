@@ -17,11 +17,15 @@
 import { EXIDX, canonicalExId } from './exercises.ts'
 import { normalizeAliases } from './exercise-aliases.ts'
 
-export const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
+export const nameKey = (n) =>
+  String(n || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
 export const inRange = (d, from, to) => (!from || d >= from) && (!to || d <= to)
 
-const isCatalogue = id => !!EXIDX[id] && !EXIDX[id].custom
-const ownList = customEx => (Array.isArray(customEx) ? customEx.filter(c => c && c.id) : [])
+const isCatalogue = (id) => !!EXIDX[id] && !EXIDX[id].custom
+const ownList = (customEx) => (Array.isArray(customEx) ? customEx.filter((c) => c && c.id) : [])
 
 /**
  * The pick for a name: undefined (no pick, match as usual), null (keep it as your own exercise),
@@ -36,7 +40,7 @@ export function pickFor(matches, name, customEx) {
   if (typeof id !== 'string') return undefined
   const canon = canonicalExId(id)
   if (isCatalogue(canon)) return canon
-  return ownList(customEx).some(c => c.id === id) ? id : undefined
+  return ownList(customEx).some((c) => c.id === id) ? id : undefined
 }
 
 /** The names you gave exercises, as picks: every other name points at its exercise. */
@@ -64,9 +68,15 @@ export function choiceOpts(S, { picks, skip, from, to, notes = true, effort = tr
     else if (p && (p.id === null || typeof p.id === 'string')) matches.set(k, p.id)
   }
   return {
-    unit: S?.unit || 'kg', customEx: S?.customEx || [], matches, bands: S?.bands || [],
-    ...(skip?.size ? { skip } : {}), ...(from ? { from } : {}), ...(to ? { to } : {}),
-    ...(notes === false ? { notes: false } : {}), ...(effort === false ? { effort: false } : {}),
+    unit: S?.unit || 'kg',
+    customEx: S?.customEx || [],
+    matches,
+    bands: S?.bands || [],
+    ...(skip?.size ? { skip } : {}),
+    ...(from ? { from } : {}),
+    ...(to ? { to } : {}),
+    ...(notes === false ? { notes: false } : {}),
+    ...(effort === false ? { effort: false } : {}),
   }
 }
 
@@ -76,14 +86,14 @@ function forget(S, k) {
     let next = null
     for (const id of Object.keys(S.exAliases)) {
       const list = normalizeAliases(S.exAliases[id])
-      const kept = list.filter(n => nameKey(n) !== k)
+      const kept = list.filter((n) => nameKey(n) !== k)
       if (kept.length !== list.length) (next ||= { ...S.exAliases })[id] = kept
     }
     if (next) S.exAliases = next
   }
   for (const c of ownList(S.customEx)) {
     const list = normalizeAliases(c.aliases)
-    const kept = list.filter(n => nameKey(n) !== k)
+    const kept = list.filter((n) => nameKey(n) !== k)
     if (kept.length !== list.length) c.aliases = kept
   }
 }
@@ -106,8 +116,11 @@ export function rememberPicks(S, picks) {
       S.exAliases = { ...(S.exAliases || {}), [id]: normalizeAliases([...normalizeAliases(S.exAliases?.[id]), name]) }
       n++
     } else {
-      const c = ownList(S.customEx).find(x => x.id === p.id)
-      if (c) { c.aliases = normalizeAliases([...normalizeAliases(c.aliases), name]); n++ }
+      const c = ownList(S.customEx).find((x) => x.id === p.id)
+      if (c) {
+        c.aliases = normalizeAliases([...normalizeAliases(c.aliases), name])
+        n++
+      }
     }
   }
   return n
@@ -119,13 +132,17 @@ export function rememberPicks(S, picks) {
  */
 export function combineNames(...lists) {
   const by = new Map()
-  for (const list of lists) for (const x of list || []) {
-    if (!x?.key) continue
-    const have = by.get(x.key)
-    if (!have) { by.set(x.key, { ...x }); continue }
-    have.sets += x.sets || 0
-    have.workouts += x.workouts || 0
-    if (!have.id && x.id) have.id = x.id
-  }
+  for (const list of lists)
+    for (const x of list || []) {
+      if (!x?.key) continue
+      const have = by.get(x.key)
+      if (!have) {
+        by.set(x.key, { ...x })
+        continue
+      }
+      have.sets += x.sets || 0
+      have.workouts += x.workouts || 0
+      if (!have.id && x.id) have.id = x.id
+    }
   return [...by.values()].sort((a, b) => b.sets - a.sets || a.name.localeCompare(b.name))
 }

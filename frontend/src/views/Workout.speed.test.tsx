@@ -13,35 +13,49 @@ vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const BIKE = '2138'   // stationary bike, cardio
+const BIKE = '2138' // stationary bike, cardio
 let root, container
 
 function mount(settings = {}) {
   if (root) unmount()
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
   S.active = {
-    id: 'speed-test', d: '2026-09-23', start: Date.now(), routineId: null, name: 'Cardio', bw: null, cur: 0,
+    id: 'speed-test',
+    d: '2026-09-23',
+    start: Date.now(),
+    routineId: null,
+    name: 'Cardio',
+    bw: null,
+    cur: 0,
     entries: [{ id: BIKE, target: { sets: 1, min: 20, speed: 8 }, sets: [{ min: 20, speed: 8, done: false }] }],
   }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
 function unmount() {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   container.remove()
   root = null
 }
-afterEach(() => { if (root) unmount() })
+afterEach(() => {
+  if (root) unmount()
+})
 
 // The speed column is the second stepper of the set row, after the minutes.
 const speedCell = () => container.querySelector('.setrow').querySelectorAll('.stp')[1]
 const shown = () => speedCell().querySelector('input').value
 const header = () => container.querySelector('.sethead .r-sp').textContent
 const stored = () => useStore.getState().S.active.entries[0].sets[0].speed
-const tap = label => act(() => speedCell().querySelector(`button[aria-label*=": ${label}"]`).click())
+const tap = (label) => act(() => speedCell().querySelector(`button[aria-label*=": ${label}"]`).click())
 function type(value) {
   const input = speedCell().querySelector('input')
   act(() => {
@@ -54,9 +68,9 @@ describe('cardio speed in the set row', () => {
   it('reads, steps and takes typing in mph for a profile in pounds, and stores km/h', () => {
     mount({ unit: 'lb' })
     expect(header()).toBe('Speed (mph)')
-    expect(shown()).toBe('4.97')   // 8 km/h
+    expect(shown()).toBe('4.97') // 8 km/h
     // A tap is half a mile an hour, not half a kilometre.
-    tap('Increase')
+    void tap('Increase')
     expect(stored()).toBe(8.8)
     expect(shown()).toBe('5.47')
     type('6')
@@ -78,7 +92,7 @@ describe('cardio speed in the set row', () => {
     mount()
     expect(header()).toBe('Speed (km/h)')
     expect(shown()).toBe('8')
-    tap('Increase')
+    void tap('Increase')
     expect(stored()).toBe(8.5)
     type('10.25')
     expect(stored()).toBe(10.25)
@@ -88,8 +102,20 @@ describe('cardio speed in the set row', () => {
 // The line under the exercise reads the past in the same unit as the row it sits over, whether
 // it holds the last time or the best set (#173).
 describe('the reference line in mph', () => {
-  const past = { id: 'w0', d: '2026-09-20', start: Date.now() - 3 * 86400000, end: Date.now() - 3 * 86400000 + 1800000, name: 'Cardio',
-    entries: [{ id: BIKE, target: { mode: 'cardio', sets: 1, min: 20, speed: 16.09344 }, sets: [{ min: 20, speed: 16.09344, done: true }] }] }
+  const past = {
+    id: 'w0',
+    d: '2026-09-20',
+    start: Date.now() - 3 * 86400000,
+    end: Date.now() - 3 * 86400000 + 1800000,
+    name: 'Cardio',
+    entries: [
+      {
+        id: BIKE,
+        target: { mode: 'cardio', sets: 1, min: 20, speed: 16.09344 },
+        sets: [{ min: 20, speed: 16.09344, done: true }],
+      },
+    ],
+  }
   const refText = () => container.querySelector('.refline')?.textContent || ''
 
   it('shows last time and the best set in mph for a profile in pounds', () => {

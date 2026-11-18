@@ -13,28 +13,47 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { webauthn: true, config: null, sheets: [] }
   state.snapshot = () => ({
-    config: state.config, S: {},
-    setUser: vi.fn(), adoptProfile: vi.fn(), setGuest: vi.fn(), loadConfig: vi.fn(async () => state.config),
-    pushState: vi.fn(), pullState: vi.fn(),
+    config: state.config,
+    S: {},
+    setUser: vi.fn(),
+    adoptProfile: vi.fn(),
+    setGuest: vi.fn(),
+    loadConfig: vi.fn(async () => state.config),
+    pushState: vi.fn(),
+    pullState: vi.fn(),
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: render => { mocks.sheets.push(render); return {} } })
-  const useUI = selector => selector ? selector(snap()) : snap()
+  const snap = () => ({
+    toast: vi.fn(),
+    openSheet: (render) => {
+      mocks.sheets.push(render)
+      return {}
+    },
+  })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
 vi.mock('../lib/api.ts', () => ({
-  webauthnOK: () => mocks.webauthn, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), BIO: 'your fingerprint', bio: () => 'your fingerprint',
-  api: vi.fn(), passkeyAssertion: vi.fn(), passwordLogin: vi.fn(), passwordRegister: vi.fn(), passwordResetRedeem: vi.fn(),
+  webauthnOK: () => mocks.webauthn,
+  passkeyLogin: vi.fn(),
+  passkeyRegister: vi.fn(),
+  BIO: 'your fingerprint',
+  bio: () => 'your fingerprint',
+  api: vi.fn(),
+  passkeyAssertion: vi.fn(),
+  passwordLogin: vi.fn(),
+  passwordRegister: vi.fn(),
+  passwordResetRedeem: vi.fn(),
 }))
-vi.mock('../lib/oidc.ts', async orig => ({ ...(await orig()), startWebSignIn: vi.fn() }))
+vi.mock('../lib/oidc.ts', async (orig) => ({ ...(await orig()), startWebSignIn: vi.fn() }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
@@ -47,18 +66,29 @@ function mount(el) {
   act(() => root.render(el))
   return host
 }
-const buttons = host => [...host.querySelectorAll('button')].map(b => b.textContent)
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
+const buttons = (host) => [...host.querySelectorAll('button')].map((b) => b.textContent)
+const button = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 
-beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.sheets.length = 0 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+beforeEach(() => {
+  mocks.webauthn = true
+  mocks.config = null
+  mocks.sheets.length = 0
+})
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach(({ root, host }) => {
+      root.unmount()
+      host.remove()
+    })
+  })
+})
 
 import { startWebSignIn, takeOidcReturn } from '../lib/oidc.ts'
 
 describe('Login with an identity provider', () => {
   it('no oidc in the config: no provider button', () => {
     const page = mount(<Login />)
-    expect(buttons(page).some(b => /Sign in with (?!passkey)/.test(b))).toBe(false)
+    expect(buttons(page).some((b) => /Sign in with (?!passkey)/.test(b))).toBe(false)
   })
 
   it('offers the provider first, passkeys still there, and leaves for it on a tap', () => {
@@ -68,7 +98,7 @@ describe('Login with an identity provider', () => {
     expect(all[0]).toBe('Sign in with Authentik')
     expect(all).toContain('Sign in with passkey')
     expect(all).toContain('Create new profile')
-    act(() => button(page, 'Sign in with Authentik').click())
+    void act(() => button(page, 'Sign in with Authentik').click())
     expect(startWebSignIn).toHaveBeenCalled()
     expect(buttons(page)[0]).toBe('Off to Authentik…')
   })
@@ -77,7 +107,7 @@ describe('Login with an identity provider', () => {
     mocks.config = { oidc: { label: 'VoidAuth', only: true }, allow_guest: false }
     const page = mount(<Login />)
     expect(buttons(page)).toEqual(['Sign in with VoidAuth', 'Admin? Use your passkey'])
-    act(() => button(page, 'Admin? Use your passkey').click())
+    void act(() => button(page, 'Admin? Use your passkey').click())
     expect(buttons(page)).toContain('Sign in with passkey')
     expect(page.textContent).not.toContain('Create new profile')
   })
@@ -92,10 +122,12 @@ describe('Login with an identity provider', () => {
 
   it('says why the provider sign-in was refused, but not for a cancel', () => {
     mocks.config = { oidc: { label: 'Pocket ID' } }
-    takeOidcReturn({ search: '?oidc-error=group', hash: '#/', pathname: '/' }, { replaceState() {} })
+    takeOidcReturn({ search: '?oidc-error=group', hash: '#/', pathname: '/' }, { replaceState(this: void) {} })
     const page = mount(<Login />)
-    expect(page.querySelector('[role=alert]').textContent).toContain('Pocket ID let you in, but this server only takes certain groups')
-    takeOidcReturn({ search: '?oidc-error=cancelled', hash: '#/', pathname: '/' }, { replaceState() {} })
+    expect(page.querySelector('[role=alert]').textContent).toContain(
+      'Pocket ID let you in, but this server only takes certain groups',
+    )
+    takeOidcReturn({ search: '?oidc-error=cancelled', hash: '#/', pathname: '/' }, { replaceState(this: void) {} })
     const again = mount(<Login />)
     expect(again.querySelector('[role=alert]')).toBe(null)
   })

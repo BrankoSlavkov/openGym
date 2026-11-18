@@ -15,8 +15,8 @@ import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { editCompletedSession } from '../lib/session-edit.ts'
 
-const clone = value => JSON.parse(JSON.stringify(value))
-const routine = id => ({ id, name: id, ex: [] })
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const routine = (id) => ({ id, name: id, ex: [] })
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
 const httpError = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 const sync = () => JSON.parse(localStorage.getItem('gym_sync'))
@@ -40,12 +40,15 @@ describe('pull against a revisioned server', () => {
     const local = { ...clone(DEF), _ts: 100, workouts: [workout('w1')], active: { id: 'running' } }
     signedIn(local)
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 }, rev: 2 })
+    api.mockResolvedValueOnce({
+      state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 },
+      rev: 2,
+    })
 
     await useStore.getState().pullState()
 
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'w2'])
     expect(useStore.getState().S._ts).toBe(200)
     expect(useStore.getState().S.active).toEqual({ id: 'running' })
     expect(sync()).toEqual({ rev: 2, ts: 200 })
@@ -59,7 +62,7 @@ describe('pull against a revisioned server', () => {
     await useStore.getState().pullState()
 
     expect(api).toHaveBeenCalledTimes(1)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1'])
   })
 
   it('pushes when only this device changed', async () => {
@@ -81,7 +84,10 @@ describe('pull against a revisioned server', () => {
   it('merges and pushes once against the server revision when both sides changed', async () => {
     signedIn({ ...clone(DEF), _ts: 300, workouts: [workout('w1')], restSec: 75 })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockResolvedValueOnce({ state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('from-phone', '2026-09-02')], _rev: 2 }, rev: 2 })
+    api.mockResolvedValueOnce({
+      state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('from-phone', '2026-09-02')], _rev: 2 },
+      rev: 2,
+    })
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pullState()
@@ -89,9 +95,9 @@ describe('pull against a revisioned server', () => {
     expect(gets()).toHaveLength(1)
     expect(puts()).toHaveLength(1)
     expect(puts()[0].baseRev).toBe(2)
-    expect(puts()[0].state.workouts.map(w => w.id)).toEqual(['w1', 'from-phone'])
+    expect(puts()[0].state.workouts.map((w) => w.id)).toEqual(['w1', 'from-phone'])
     expect(puts()[0].state.restSec).toBe(75)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'from-phone'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'from-phone'])
     expect(sync().rev).toBe(3)
     expect(sync().ts).toBe(useStore.getState().S._ts)
     expect(localStorage.getItem('gym_dirty')).toBeNull()
@@ -104,7 +110,7 @@ describe('pull against a revisioned server', () => {
     await useStore.getState().pullState()
 
     expect(puts()).toHaveLength(0)
-    expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['r'])
+    expect(useStore.getState().S.routines.map((r) => r.id)).toEqual(['r'])
     expect(sync()).toEqual({ rev: 5, ts: 50 })
   })
 
@@ -128,7 +134,7 @@ describe('pull against a revisioned server', () => {
     await useStore.getState().pullState()
 
     expect(useStore.getState().user).toEqual({ id: 'user-1' })
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1'])
     expect(sync()).toEqual({ rev: 1, ts: 100 })
     expect(localStorage.getItem('gym_dirty')).toBeNull()
     expect(useStore.getState().sync).toMatchObject({ status: 'auth', auth: true, lastError: { status: 401 } })
@@ -150,7 +156,13 @@ describe('push against a revisioned server', () => {
   it('a 409 merges the server copy it carries and pushes again against that revision', async () => {
     signedIn({ ...clone(DEF), _ts: 300, workouts: [workout('w1')], restSec: 75 })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 } }))
+    api.mockRejectedValueOnce(
+      httpError(409, {
+        error: 'conflict',
+        rev: 2,
+        state: { ...clone(DEF), _ts: 200, workouts: [workout('w1'), workout('w2')], _rev: 2 },
+      }),
+    )
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()
@@ -158,9 +170,9 @@ describe('push against a revisioned server', () => {
     expect(puts()).toHaveLength(2)
     expect(puts()[0].baseRev).toBe(1)
     expect(puts()[1].baseRev).toBe(2)
-    expect(puts()[1].state.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
+    expect(puts()[1].state.workouts.map((w) => w.id)).toEqual(['w1', 'w2'])
     expect(puts()[1].state.restSec).toBe(75)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['w1', 'w2'])
     expect(sync().rev).toBe(3)
     expect(localStorage.getItem('gym_dirty')).toBeNull()
   })
@@ -168,14 +180,24 @@ describe('push against a revisioned server', () => {
   it('gives up after two conflicts in a row and leaves the copy dirty for the next pull', async () => {
     signedIn({ ...clone(DEF), _ts: 300, workouts: [workout('w1')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    const conflict = rev => httpError(409, { error: 'conflict', rev, state: { ...clone(DEF), _ts: 200, workouts: [workout('w' + rev)], _rev: rev } })
+    const conflict = (rev) =>
+      httpError(409, {
+        error: 'conflict',
+        rev,
+        state: { ...clone(DEF), _ts: 200, workouts: [workout('w' + rev)], _rev: rev },
+      })
     api.mockRejectedValueOnce(conflict(2)).mockRejectedValueOnce(conflict(3)).mockRejectedValueOnce(conflict(4))
 
     await useStore.getState().pushState()
 
     expect(puts()).toHaveLength(3)
     expect(localStorage.getItem('gym_dirty')).toBe('1')
-    expect(useStore.getState().S.workouts.map(w => w.id).sort()).toEqual(['w1', 'w2', 'w3'])
+    expect(
+      useStore
+        .getState((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
+        .S.workouts.map((w) => w.id)
+        .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+    ).toEqual(['w1', 'w2', 'w3'])
   })
 
   it('a replace meant for the server goes without a baseRev, the change after it with one', async () => {
@@ -190,7 +212,9 @@ describe('push against a revisioned server', () => {
     expect('baseRev' in puts()[0]).toBe(false)
     expect(sync().rev).toBe(5)
 
-    useStore.getState().update(s => { s.restSec = 45 })
+    useStore.getState().update((s) => {
+      s.restSec = 45
+    })
     await vi.advanceTimersByTimeAsync(2000)
     expect(puts()).toHaveLength(2)
     expect(puts()[1].baseRev).toBe(5)
@@ -199,11 +223,18 @@ describe('push against a revisioned server', () => {
   it('a push asked for during a push runs once after it, and the caller waits for it', async () => {
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     let release
-    api.mockImplementationOnce(() => new Promise(r => { release = () => r({ ok: true, rev: 1 }) }))
+    api.mockImplementationOnce(
+      () =>
+        new Promise((r) => {
+          release = () => r({ ok: true, rev: 1 })
+        }),
+    )
     api.mockResolvedValue({ ok: true, rev: 2 })
 
     const first = useStore.getState().pushState()
-    useStore.getState().update(s => { s.restSec = 30 }, false)
+    useStore.getState().update((s) => {
+      s.restSec = 30
+    }, false)
     const second = useStore.getState().pushState()
     const third = useStore.getState().pushState()
     expect(puts()).toHaveLength(1)
@@ -232,13 +263,17 @@ describe('ordering', () => {
     useStore.setState({ S: clone(DEF), user: { id: 'user-1' }, ready: false })
     api.mockResolvedValue({ ok: true, rev: 1 })
 
-    useStore.getState().update(s => { s.restSec = 30 })
+    useStore.getState().update((s) => {
+      s.restSec = 30
+    })
     await vi.advanceTimersByTimeAsync(5000)
     expect(puts()).toHaveLength(0)
 
     // what boot does last, on every path
     useStore.setState({ ready: true })
-    useStore.getState().update(s => { s.restSec = 45 })
+    useStore.getState().update((s) => {
+      s.restSec = 45
+    })
     await vi.advanceTimersByTimeAsync(2000)
     expect(puts()).toHaveLength(1)
     expect(puts()[0].state.restSec).toBe(45)
@@ -254,7 +289,9 @@ describe('ordering', () => {
       if (path === '/api/config') return { allow_guest: true }
       if (path === '/api/me') return { user: { id: 'user-1', name: 'One' } }
       if (path === '/api/data' && !opts) {
-        useStore.getState().update(s => { s.restSec = 30 })   // a change while the pull is in flight
+        useStore.getState().update((s) => {
+          s.restSec = 30
+        }) // a change while the pull is in flight
         return { state: { ...clone(DEF), _ts: 10, routines: [routine('r')], _rev: 1 }, rev: 1 }
       }
       return { ok: true, rev: 2 }
@@ -268,9 +305,9 @@ describe('ordering', () => {
     expect(puts()).toHaveLength(1)
     expect(puts()[0].baseRev).toBe(1)
     expect(puts()[0].state.restSec).toBe(30)
-    expect(puts()[0].state.routines.map(r => r.id)).toEqual(['r'])
+    expect(puts()[0].state.routines.map((r) => r.id)).toEqual(['r'])
     expect(useStore.getState().S.restSec).toBe(30)
-    expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['r'])
+    expect(useStore.getState().S.routines.map((r) => r.id)).toEqual(['r'])
     expect(useStore.getState().ready).toBe(true)
   })
 
@@ -278,9 +315,13 @@ describe('ordering', () => {
     vi.useFakeTimers()
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockImplementation(async (path, opts) => opts ? { ok: true, rev: 2 } : { state: { ...clone(DEF), _ts: 100, routines: [routine('r')], _rev: 2 }, rev: 2 })
+    api.mockImplementation(async (path, opts) =>
+      opts ? { ok: true, rev: 2 } : { state: { ...clone(DEF), _ts: 100, routines: [routine('r')], _rev: 2 }, rev: 2 },
+    )
 
-    useStore.getState().update(s => { s.restSec = 30 })   // arms the 1.5 s push
+    useStore.getState().update((s) => {
+      s.restSec = 30
+    }) // arms the 1.5 s push
     const pull = useStore.getState().pullState()
     await vi.advanceTimersByTimeAsync(10)
     await pull
@@ -301,7 +342,7 @@ describe('ordering', () => {
       document.dispatchEvent(new Event('visibilitychange'))
     }
 
-    await vi.advanceTimersByTimeAsync(16000)   // clear of any pull an earlier test made
+    await vi.advanceTimersByTimeAsync(16000) // clear of any pull an earlier test made
     visible()
     await vi.advanceTimersByTimeAsync(10)
     expect(gets()).toHaveLength(1)
@@ -333,12 +374,16 @@ describe('ordering', () => {
    of the edit, so the merge keeps it over the old version by id, whichever copy is newer as a
    whole (lib/sync-merge.js). */
 describe('an edited workout between devices', () => {
-  const lift = w => ({ id: 'sq', target: { mode: 'reps' }, sets: [{ w, r: 5, done: true }] })
+  const lift = (w) => ({ id: 'sq', target: { mode: 'reps' }, sets: [{ w, r: 5, done: true }] })
   const logged = (w = 40) => ({ ...workout('w1'), end: 2, entries: [lift(w)], prs: [] })
-  const weightsIn = state => state.workouts.map(x => [x.id, x.entries[0]?.sets[0]?.w])
-  const edit = w => {
-    useStore.getState().update(s => { editCompletedSession(s, 'w1') })
-    useStore.getState().update(s => { s.active.entries[0].sets[0].w = w })
+  const weightsIn = (state) => state.workouts.map((x) => [x.id, x.entries[0]?.sets[0]?.w])
+  const edit = (w) => {
+    useStore.getState().update((s) => {
+      editCompletedSession(s, 'w1')
+    })
+    useStore.getState().update((s) => {
+      s.active.entries[0].sets[0].w = w
+    })
     return useStore.getState().saveHistoryEdit()
   }
 
@@ -355,14 +400,25 @@ describe('an edited workout between devices', () => {
 
     // Meanwhile a phone logged another workout. Its copy is newer as a whole and still holds
     // the workout as it was before the edit.
-    const phone = { ...clone(DEF), _ts: Date.now() + 60000, workouts: [logged(), { ...workout('w2', '2026-09-02'), entries: [lift(45)] }], _rev: 2 }
+    const phone = {
+      ...clone(DEF),
+      _ts: Date.now() + 60000,
+      workouts: [logged(), { ...workout('w2', '2026-09-02'), entries: [lift(45)] }],
+      _rev: 2,
+    }
     api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: phone }))
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
     await useStore.getState().pushState()
 
-    expect(weightsIn(puts().at(-1).state)).toEqual([['w1', 50], ['w2', 45]])
+    expect(weightsIn(puts().at(-1).state)).toEqual([
+      ['w1', 50],
+      ['w2', 45],
+    ])
     expect(puts().at(-1).baseRev).toBe(2)
-    expect(weightsIn(useStore.getState().S)).toEqual([['w1', 50], ['w2', 45]])
+    expect(weightsIn(useStore.getState().S)).toEqual([
+      ['w1', 50],
+      ['w2', 45],
+    ])
     expect(localStorage.getItem('gym_dirty')).toBeNull()
   })
 
@@ -381,7 +437,10 @@ describe('an edited workout between devices', () => {
     expect(puts().at(-1).state.restSec).toBe(75)
 
     // And a pull that finds both sides changed merges the same way.
-    useStore.getState().update(s => { s.workouts = [logged()]; s.restSec = 60 }, false)
+    useStore.getState().update((s) => {
+      s.workouts = [logged()]
+      s.restSec = 60
+    }, false)
     api.mockResolvedValueOnce({ state: { ...server, _rev: 4 }, rev: 4 })
     api.mockResolvedValueOnce({ ok: true, rev: 5 })
     await useStore.getState().pullState()
@@ -394,9 +453,13 @@ describe('an edited workout between devices', () => {
     signedIn({ ...clone(DEF), _ts: 100, workouts: [logged()] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     api.mockResolvedValueOnce({ ok: true, rev: 2 })
-    useStore.getState().update(s => { editCompletedSession(s, 'w1') })
-    useStore.getState().update(s => { s.active.entries[0].sets[0].w = 50 })
-    await useStore.getState().pushState()   // the draft is where the server has it: nothing owed
+    useStore.getState().update((s) => {
+      editCompletedSession(s, 'w1')
+    })
+    useStore.getState().update((s) => {
+      s.active.entries[0].sets[0].w = 50
+    })
+    await useStore.getState().pushState() // the draft is where the server has it: nothing owed
 
     // The phone deletes the workout; this device learns of it while its editor is open.
     api.mockResolvedValueOnce({ state: { ...clone(DEF), _ts: Date.now() + 60000, workouts: [], _rev: 3 }, rev: 3 })
@@ -415,7 +478,13 @@ describe('an edited workout between devices', () => {
     signedIn({ ...clone(DEF), _ts: 100, workouts: [logged()] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
     edit(50)
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...clone(DEF), _ts: Date.now() + 60000, workouts: [], _rev: 2 } }))
+    api.mockRejectedValueOnce(
+      httpError(409, {
+        error: 'conflict',
+        rev: 2,
+        state: { ...clone(DEF), _ts: Date.now() + 60000, workouts: [], _rev: 2 },
+      }),
+    )
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()
@@ -431,7 +500,9 @@ describe('removals and settings across a conflict', () => {
     vi.setSystemTime(10000)
     // A deleted W through the store (update records when), then pushed.
     signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('W'), workout('keep')] })
-    useStore.getState().update(s => { s.workouts = s.workouts.filter(w => w.id !== 'W') }, false)
+    useStore.getState().update((s) => {
+      s.workouts = s.workouts.filter((w) => w.id !== 'W')
+    }, false)
     const fromA = clone(useStore.getState().S)
     expect(fromA.deleted).toEqual({ workouts: { W: 10000 } })
 
@@ -441,15 +512,21 @@ describe('removals and settings across a conflict', () => {
     api.mockReset()
     signedIn({ ...clone(DEF), _ts: 100, workouts: [workout('W'), workout('keep')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    useStore.getState().update(s => { s.restSec = 45 }, false)
+    useStore.getState().update((s) => {
+      s.restSec = 45
+    }, false)
     api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...fromA, _rev: 2 } }))
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()
 
-    expect(puts().at(-1).state.workouts.map(w => w.id)).toEqual(['keep'])
+    expect(
+      puts()
+        .at(-1)
+        .state.workouts.map((w) => w.id),
+    ).toEqual(['keep'])
     expect(puts().at(-1).state.restSec).toBe(45)
-    expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['keep'])
+    expect(useStore.getState().S.workouts.map((w) => w.id)).toEqual(['keep'])
   })
 
   it('a day of the plan set offline survives the other device syncing something later', async () => {
@@ -457,7 +534,9 @@ describe('removals and settings across a conflict', () => {
     vi.setSystemTime(10000)
     signedIn({ ...clone(DEF), _ts: 100 })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    useStore.getState().update(s => { s.week = { ...s.week, 3: ['upperB'] } }, false)
+    useStore.getState().update((s) => {
+      s.week = { ...s.week, 3: ['upperB'] }
+    }, false)
     // the other device logged a weigh-in after it (its copy is newer as a whole)
     const other = { ...clone(DEF), _ts: 50000, bodyweight: [{ d: '2026-09-05', w: 80, t: 50000 }], _rev: 2 }
     api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: other }))
@@ -467,7 +546,7 @@ describe('removals and settings across a conflict', () => {
 
     const sent = puts().at(-1).state
     expect(sent.week).toEqual({ 3: ['upperB'] })
-    expect(sent.bodyweight.map(e => e.d)).toEqual(['2026-09-05'])
+    expect(sent.bodyweight.map((e) => e.d)).toEqual(['2026-09-05'])
   })
 })
 
@@ -481,11 +560,25 @@ describe('a rotation pass a merge leaves complete', () => {
       rotation: { id: 'rot', sequence: ['a', 'b'], label: '' },
       queue: { ids: ['a', 'b'], since: now - 5 * 86400000, startsOn: '2026-09-07', label: '', rotationId: 'rot' },
     }
-    const done = (id, d) => ({ id: 'w-' + id, d, start: now - 86400000, routineIds: [id], routineId: id, name: id, entries: [] })
+    const done = (id, d) => ({
+      id: 'w-' + id,
+      d,
+      start: now - 86400000,
+      routineIds: [id],
+      routineId: id,
+      name: id,
+      entries: [],
+    })
     // this device trained A, the other trained B: each copy alone still has a session to go
     signedIn({ ...clone(DEF), ...clone(plan), _ts: 300, workouts: [done('a', '2026-09-10')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
-    api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...clone(DEF), ...clone(plan), _ts: 200, workouts: [done('b', '2026-09-11')], _rev: 2 } }))
+    api.mockRejectedValueOnce(
+      httpError(409, {
+        error: 'conflict',
+        rev: 2,
+        state: { ...clone(DEF), ...clone(plan), _ts: 200, workouts: [done('b', '2026-09-11')], _rev: 2 },
+      }),
+    )
     api.mockResolvedValueOnce({ ok: true, rev: 3 })
 
     await useStore.getState().pushState()

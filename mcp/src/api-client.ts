@@ -1,22 +1,21 @@
 /* The one way the MCP server writes: through the openGym api, as the app's own devices do.
    Reads stay on the data directory (state.js). A write goes over HTTP because PUT /api/data is
    the only place a profile's document is compared and written in one step — a second process
-   renaming the same file underneath it has no lock to take, so a phone's push landing in between
-   would be lost — and because that route is what stamps a change so every device's next merge
+   renaming the same file underneath it has no lock to take, so another device's push landing in
+   between would be lost — and because that route is what stamps a change so every device's next merge
    keeps it (api/sync-stamps.js names "an API client" as one of the writers it stamps for).
 
-   The credential is a paired session (scripts/pair.mjs): the same token the phone app holds,
-   good for SESSION_DAYS and revoked by "Sign out everywhere". It is a full sign-in to the
-   profile, so it only ever travels over https — plain http to this machine aside, the exception
-   passkeys make too — and it is never put into a result or an error message. */
+   The credential is a scoped API token (ogt_…, Settings → API tokens, api/tokens.ts). It only
+   ever travels over https — plain http to this machine aside, the exception passkeys make too —
+   and it is never put into a result or an error message. */
 
 import { currentProfile } from "./state.ts";
 import { errorInfo } from "./types.ts";
 import type { ApiConfig, ApiResponse, FetchOptions } from "./types.ts";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
-// What a session token is made of (api/server.js makeSession: `uid:exp:ver` and a base64url MAC).
-// Checked before it goes into a header, because the header check's own error quotes the value.
+// What a token is made of. Checked before it goes into a header, because the header check's own
+// error quotes the value.
 const TOKEN_CHARS = /^[A-Za-z0-9._:~+/=-]+$/;
 const TIMEOUT_MS = 15000;
 
@@ -38,22 +37,23 @@ export function apiBase(raw: unknown) {
   if (u.protocol !== "https:" && !(u.protocol === "http:" && LOOPBACK.has(u.hostname))) {
     throw fail(
       "ENOCONFIG",
-      "OPENGYM_URL must be https:// (plain http only for localhost): the token it carries is a full sign-in to your profile",
+      "OPENGYM_URL must be https:// (plain http only for localhost): the token it carries reads and writes your profile",
     );
   }
   // A subpath install (/gym) keeps its path; the routes hang off it.
   return u.origin + u.pathname.replace(/\/+$/, "");
 }
 
-/** Whether a token is a scoped one (Settings → API tokens, api/tokens.js), not a paired session. */
+/** Whether a token is a scoped one (Settings → API tokens, api/tokens.ts). */
 export const isScoped = (token: unknown) => typeof token === "string" && token.startsWith("ogt_");
 
-/** The routes a token reads and writes the profile through: a scoped token has its own
- *  (/api/token/*, which hand it only its categories); a paired session uses the app's. */
-export const profilePaths = (cfg: ApiConfig) =>
-  isScoped(cfg.token)
-    ? { me: "/api/token/me", data: "/api/token/data", rev: "/api/token/data/rev" }
-    : { me: "/api/me", data: "/api/data", rev: "/api/data/rev" };
+/** The routes a token reads and writes the profile through (/api/token/*, which hand it only its
+ *  categories). */
+export const profilePaths = (_cfg?: ApiConfig) => ({
+  me: "/api/token/me",
+  data: "/api/token/data",
+  rev: "/api/token/data/rev",
+});
 
 /** { base, token } from the environment, or ENOCONFIG saying what to set. Inside a request the
  *  HTTP server took (http.js), the token that request carried, whatever the environment says. */
@@ -66,6 +66,12 @@ export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     throw fail(
       "ENOCONFIG",
       'logging workouts writes through your openGym server: set OPENGYM_URL and OPENGYM_TOKEN in this MCP server\'s config (mcp/README.md, "Logging workouts")',
+    );
+  }
+  if (!isScoped(token)) {
+    throw fail(
+      "ENOCONFIG",
+      "OPENGYM_TOKEN must be an openGym API token (ogt_…): make one in Settings → API tokens",
     );
   }
   if (!TOKEN_CHARS.test(token)) {
@@ -96,8 +102,8 @@ export async function apiFetch<T = ApiResponse>(
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(timeoutMs),
-      // Never followed: a redirect to http:// or to another host would replay the profile (or,
-      // pairing, the code) there, whatever OPENGYM_URL promised.
+      // Never followed: a redirect to http:// or to another host would replay the token there,
+      // whatever OPENGYM_URL promised.
       redirect: "manual",
     });
   } catch (e) {
@@ -126,9 +132,7 @@ export async function apiFetch<T = ApiResponse>(
   if (res.status === 401) {
     throw fail(
       "EAUTH",
-      isScoped(cfg.token)
-        ? "the openGym server did not accept this token: it was revoked, it expired, or the profile signed out everywhere. Make a new one in Settings → API tokens."
-        : "the openGym server did not accept OPENGYM_TOKEN: it expired or was signed out everywhere. Pair again (node mcp/scripts/pair.mjs) and update the config.",
+      "the openGym server did not accept this token: it was revoked, it expired, or the profile signed out everywhere. Make a new one in Settings → API tokens.",
     );
   }
   if (res.status === 403 && data?.code === "scope") {

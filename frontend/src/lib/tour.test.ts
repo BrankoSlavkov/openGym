@@ -2,18 +2,50 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
-  STEPS, FLOWS, TUTORIALS, TUTORIAL_COPY, tourSteps, stepFrom, indexOfStep, readTour, noteStep, markTourDone, markOffered, markResumeAsked,
-  markTutorialDone, tutorialDone, shouldOffer, resumeAt, placeCard, visiblePart, reached, passOver, routeOf,
-  openTour, closeTour, tourState, tourRunning, startTour, tourBack,
+  STEPS,
+  FLOWS,
+  TUTORIALS,
+  TUTORIAL_COPY,
+  tourSteps,
+  stepFrom,
+  indexOfStep,
+  readTour,
+  noteStep,
+  markTourDone,
+  markOffered,
+  markResumeAsked,
+  markTutorialDone,
+  tutorialDone,
+  shouldOffer,
+  resumeAt,
+  placeCard,
+  visiblePart,
+  reached,
+  passOver,
+  routeOf,
+  openTour,
+  closeTour,
+  tourState,
+  tourRunning,
+  startTour,
+  tourBack,
 } from './tour.ts'
 
 const fresh = { workouts: [], routines: [], active: null }
-beforeEach(() => { localStorage.clear(); closeTour() })
-afterEach(() => { localStorage.clear(); closeTour() })
+beforeEach(() => {
+  localStorage.clear()
+  closeTour()
+})
+afterEach(() => {
+  localStorage.clear()
+  closeTour()
+})
 
 describe('steps', () => {
   it('runs Home, Plan, Library, the workout, Stats, Settings and a closing card, in that order', () => {
-    const routes = tourSteps({}).map(s => s.route).filter((r, i, all) => r !== all[i - 1])
+    const routes = tourSteps({})
+      .map((s) => s.route)
+      .filter((r, i, all) => r !== all[i - 1])
     expect(routes).toEqual(['/home', '/plan', '/library', '/workout', '/home', '/stats', '/home', '/settings', null])
     expect(tourSteps({}).at(-1)).toMatchObject({ id: 'done', anchor: null })
   })
@@ -23,15 +55,23 @@ describe('steps', () => {
         if (s.go) expect(s.anchor, flow + ' ' + s.id).toBeTruthy()
         const prev = steps[i - 1]
         if (!prev || s.sandbox === 'practice' || prev.sandbox === 'practice') return
-        const a = routeOf(prev, { made: 'r1' }), b = routeOf(s, { made: 'r1' })
+        const a = routeOf(prev, { made: 'r1' }),
+          b = routeOf(s, { made: 'r1' })
         // a stop on another screen than the one before it comes right after a way there
-        if (a && b && a !== b) expect(reached(prev, b) || prev.id === 'p-save', flow + ': ' + prev.id + ' → ' + s.id).toBe(true)
+        if (a && b && a !== b)
+          expect(reached(prev, b) || prev.id === 'p-save', flow + ': ' + prev.id + ' → ' + s.id).toBe(true)
       })
     }
     // the tab bar's own buttons, the gear and the back buttons
-    expect(STEPS.filter(s => s.go).map(s => s.anchor)).toEqual(['tab-plan', 'tab-library', 'tab-stats', 'tab-home', 'settings-gear'])
+    expect(STEPS.filter((s) => s.go).map((s) => s.anchor)).toEqual([
+      'tab-plan',
+      'tab-library',
+      'tab-stats',
+      'tab-home',
+      'settings-gear',
+    ])
     // into the practice workout through the Start button, which the tour takes for itself
-    expect(STEPS.find(s => s.id === 'start')).toMatchObject({ anchor: 'start', intercept: true, route: '/library' })
+    expect(STEPS.find((s) => s.id === 'start')).toMatchObject({ anchor: 'start', intercept: true, route: '/library' })
   })
   it('the tutorials each open with a card that says what they do and end with one', () => {
     expect(TUTORIALS).toEqual(['plan', 'custom', 'edit', 'backup'])
@@ -39,53 +79,59 @@ describe('steps', () => {
       const steps = tourSteps({}, f)
       expect(steps[0], f).toMatchObject({ anchor: null, route: null })
       expect(steps.at(-1), f).toMatchObject({ anchor: null })
-      expect(new Set(steps.map(s => s.id)).size).toBe(steps.length)
+      expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length)
       expect(TUTORIAL_COPY[f]()[0]).toBeTruthy()
     }
   })
   it('the plan is built in a copy right up to its Save, and only what comes after is real', () => {
     const steps = tourSteps({}, 'plan')
-    const save = steps.findIndex(s => s.commit)
-    const first = steps.findIndex(s => s.sandbox === 'plan')
+    const save = steps.findIndex((s) => s.commit)
+    const first = steps.findIndex((s) => s.sandbox === 'plan')
     expect(steps[first].id).toBe('p-new')
-    expect(steps.slice(first, save + 1).every(s => s.sandbox === 'plan')).toBe(true)
-    expect(steps.slice(save + 1).some(s => s.sandbox)).toBe(false)
+    expect(steps.slice(first, save + 1).every((s) => s.sandbox === 'plan')).toBe(true)
+    expect(steps.slice(save + 1).some((s) => s.sandbox)).toBe(false)
   })
   it('the data tutorial runs on its pretend copy all the way, and the backup one only points', () => {
     const edit = tourSteps({}, 'edit')
-    expect(edit.slice(0, -1).every(s => s.sandbox === 'edit')).toBe(true)
+    expect(edit.slice(0, -1).every((s) => s.sandbox === 'edit')).toBe(true)
     expect(edit.at(-1).sandbox).toBeUndefined()
     const backup = tourSteps({}, 'backup')
-    expect(backup.some(s => s.open || s.tap || s.free || s.sandbox)).toBe(false)
+    expect(backup.some((s) => s.open || s.tap || s.free || s.sandbox)).toBe(false)
   })
   // v1.4.4: date & time, duration, sharing and Delete moved behind the detail sheet's one
   // "Workout options" row (sheets.tsx WorkoutDetail), so the stop points at that row now.
   it('walks the workout sheet top to bottom: Edit, the note, then the Workout options row', () => {
-    const sheet = tourSteps({}, 'edit').filter(s => s.back === 'e-row')
-    expect(sheet.map(s => [s.id, s.anchor])).toEqual([['e-edit', 'wd-edit'], ['e-note', 'wd-note'], ['e-options', 'wd-options']])
-    expect(sheet.every(s => s.sheet)).toBe(true)
+    const sheet = tourSteps({}, 'edit').filter((s) => s.back === 'e-row')
+    expect(sheet.map((s) => [s.id, s.anchor])).toEqual([
+      ['e-edit', 'wd-edit'],
+      ['e-note', 'wd-note'],
+      ['e-options', 'wd-options'],
+    ])
+    expect(sheet.every((s) => s.sheet)).toBe(true)
   })
   it('leaves out what a profile has nothing to show for, and keeps it for one that has', () => {
-    const empty = tourSteps({}).map(s => s.id)
+    const empty = tourSteps({}).map((s) => s.id)
     expect(empty).not.toContain('plan-body')
     expect(empty).not.toContain('stats-records')
     expect(empty).not.toContain('rest')
-    const full = tourSteps({ plannedDays: true, rest: true, swipe: true, balance: true, workouts: true }).map(s => s.id)
-    expect(full).toEqual(STEPS.map(s => s.id))
+    const full = tourSteps({ plannedDays: true, rest: true, swipe: true, balance: true, workouts: true }).map(
+      (s) => s.id,
+    )
+    expect(full).toEqual(STEPS.map((s) => s.id))
   })
   it('only the workout stops run on the practice session, and they sit together', () => {
     const steps = tourSteps({ rest: true, swipe: true })
-    const idx = steps.map((s, i) => (s.sandbox === 'practice' ? i : -1)).filter(i => i >= 0)
+    const idx = steps.map((s, i) => (s.sandbox === 'practice' ? i : -1)).filter((i) => i >= 0)
     expect(idx.length).toBeGreaterThan(3)
     expect(idx.at(-1) - idx[0] + 1).toBe(idx.length)
-    expect(steps.filter(s => s.sandbox === 'practice').every(s => s.route === '/workout')).toBe(true)
+    expect(steps.filter((s) => s.sandbox === 'practice').every((s) => s.route === '/workout')).toBe(true)
   })
   it('moves one stop at a time and says when it runs off either end', () => {
     const steps = tourSteps({})
     expect(stepFrom(steps, 0, 1)).toBe(1)
     expect(stepFrom(steps, 0, -1)).toBe(-1)
     expect(stepFrom(steps, steps.length - 1, 1)).toBe(-1)
-    expect(indexOfStep(steps, 'lib-search')).toBe(steps.findIndex(s => s.id === 'lib-search'))
+    expect(indexOfStep(steps, 'lib-search')).toBe(steps.findIndex((s) => s.id === 'lib-search'))
     // a stop this profile does not have (the record came from another one) starts from the top
     expect(indexOfStep(steps, 'plan-body')).toBe(0)
   })
@@ -107,7 +153,7 @@ describe('the record on this device', () => {
     expect(resumeAt(readTour())).toBe('stats')
     markResumeAsked()
     expect(resumeAt(readTour())).toBe(null)
-    noteStep('look')   // they said yes and went on: a new halfway point asks again
+    noteStep('look') // they said yes and went on: a new halfway point asks again
     expect(resumeAt(readTour())).toBe('look')
     markTourDone()
     expect(resumeAt(readTour())).toBe(null)
@@ -153,7 +199,10 @@ describe('open or not', () => {
 })
 
 describe('ways to another screen', () => {
-  const step = id => Object.values(FLOWS).flat().find(s => s.id === id)
+  const step = (id) =>
+    Object.values(FLOWS)
+      .flat()
+      .find((s) => s.id === id)
   it('is reached on its path, or one its pattern matches', () => {
     expect(reached(step('go-plan'), '/plan')).toBe(true)
     expect(reached(step('go-plan'), '/plan/r/x')).toBe(false)
@@ -167,7 +216,7 @@ describe('ways to another screen', () => {
     expect(passOver(step('c-go'), { path: '/home', has })).toBe(false)
     expect(passOver(step('b-up'), { path: '/settings', has })).toBe(true)
     expect(passOver(step('b-up'), { path: '/settings/about', has })).toBe(false)
-    expect(passOver(step('p-views'), { path: '/plan', has: n => n === 'plan-new' })).toBe(true)
+    expect(passOver(step('p-views'), { path: '/plan', has: (n) => n === 'plan-new' })).toBe(true)
   })
   it('the new routine’s own screen is worked out from the one the tour made', () => {
     expect(routeOf(step('p-name'), { made: 'r9' })).toBe('/plan/r/r9')
@@ -178,7 +227,12 @@ describe('ways to another screen', () => {
 describe('visiblePart', () => {
   const view = { top: 40, bottom: 760, vw: 390 }
   it('is the box when it is on screen, clipped to the band', () => {
-    expect(visiblePart({ top: 100, left: 10, width: 100, height: 40 }, view)).toEqual({ top: 100, left: 10, width: 100, height: 40 })
+    expect(visiblePart({ top: 100, left: 10, width: 100, height: 40 }, view)).toEqual({
+      top: 100,
+      left: 10,
+      width: 100,
+      height: 40,
+    })
     expect(visiblePart({ top: 20, left: 10, width: 100, height: 100 }, view)).toMatchObject({ top: 40, height: 80 })
   })
   it('is nothing for a box scrolled away, a sliver at the edge or nothing at all', () => {
@@ -193,7 +247,10 @@ describe('placeCard', () => {
   const card = { w: 300, h: 160 }
   const view = { vw: 390, vh: 800, top: 40, bottom: 30 }
   it('goes under the spotlight when it fits', () => {
-    expect(placeCard({ top: 100, left: 20, width: 200, height: 50 }, card, view)).toMatchObject({ side: 'below', top: 162 })
+    expect(placeCard({ top: 100, left: 20, width: 200, height: 50 }, card, view)).toMatchObject({
+      side: 'below',
+      top: 162,
+    })
   })
   it('goes over it near the bottom (the Start button)', () => {
     const p = placeCard({ top: 700, left: 150, width: 90, height: 60 }, card, view)
@@ -201,7 +258,11 @@ describe('placeCard', () => {
     expect(p.top + card.h).toBeLessThanOrEqual(700)
   })
   it('stays inside the screen and the phone’s insets at 320 px', () => {
-    const p = placeCard({ top: 300, left: 280, width: 40, height: 40 }, { w: 288, h: 200 }, { vw: 320, vh: 568, top: 20, bottom: 20 })
+    const p = placeCard(
+      { top: 300, left: 280, width: 40, height: 40 },
+      { w: 288, h: 200 },
+      { vw: 320, vh: 568, top: 20, bottom: 20 },
+    )
     expect(p.left).toBeGreaterThanOrEqual(16)
     expect(p.left + 288).toBeLessThanOrEqual(320 - 16)
   })

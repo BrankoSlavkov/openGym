@@ -18,10 +18,20 @@ import { bestSetOf } from './onerm.ts'
 import { sanitizeHr } from './heart-rate.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
-import { t, tn, exerciseNameClass } from './i18n-core.ts'
+import { exerciseNameClass } from './exercise-name.ts'
 import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.ts'
-import { isoRun } from './bidi.ts'
-import { workoutCardModel, wrapText, fitSize, mapColors, drawView, drawIcon, TROPHY, FLAME, FLAME_COLOR, CARD_FONT } from './workout-card.ts'
+import {
+  workoutCardModel,
+  wrapText,
+  fitSize,
+  mapColors,
+  drawView,
+  drawIcon,
+  TROPHY,
+  FLAME,
+  FLAME_COLOR,
+  CARD_FONT,
+} from './workout-card.ts'
 
 export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker']
 export const SHARE_LOOKS = ['dark', 'light', 'accent']
@@ -34,34 +44,52 @@ export const SHARE_FORMATS = {
 }
 export const SHARE_FORMAT_IDS = Object.keys(SHARE_FORMATS)
 // Everything that can be switched off, in the order the sheet lists the switches.
-export const SHARE_ELEMENTS = ['title', 'date', 'duration', 'volume', 'sets', 'prs', 'exercises', 'map', 'streak', 'hr', 'logo']
+export const SHARE_ELEMENTS = [
+  'title',
+  'date',
+  'duration',
+  'volume',
+  'sets',
+  'prs',
+  'exercises',
+  'map',
+  'streak',
+  'hr',
+  'logo',
+]
 export const MAX_LIFTS = 8
 const PAD = 96
-const HEART = 'M12 20c-.4 0-.8-.1-1-.4l-6.2-6a4.6 4.6 0 0 1 0-6.6 4.4 4.4 0 0 1 6.2 0l1 1 1-1a4.4 4.4 0 0 1 6.2 0 4.6 4.6 0 0 1 0 6.6l-6.2 6c-.2.3-.6.4-1 .4Z'
+const HEART =
+  'M12 20c-.4 0-.8-.1-1-.4l-6.2-6a4.6 4.6 0 0 1 0-6.6 4.4 4.4 0 0 1 6.2 0l1 1 1-1a4.4 4.4 0 0 1 6.2 0 4.6 4.6 0 0 1 0 6.6l-6.2 6c-.2.3-.6.4-1 .4Z'
 
 /** Which elements are on: every one, minus the ids in `hidden` (the profile's list). */
 export function shownElements(hidden = []) {
   const off = new Set(Array.isArray(hidden) ? hidden : [])
-  return Object.fromEntries(SHARE_ELEMENTS.map(id => [id, !off.has(id)]))
+  return Object.fromEntries(SHARE_ELEMENTS.map((id) => [id, !off.has(id)]))
 }
 
 /** The session's heart rate: the one the watch or the health hub saved for it, else the sets' own. */
 export function workoutHr(w) {
   const own = sanitizeHr(w?.hr)
   if (own) return own
-  let sum = 0, n = 0, max = 0
+  let sum = 0,
+    n = 0,
+    max = 0
   for (const e of w?.entries || []) {
     for (const s of e?.sets || []) {
       const hr = sanitizeHr(s?.hr)
       if (!hr || isWarmupRow(s)) continue
-      sum += hr.avg; n++; max = Math.max(max, hr.max)
+      sum += hr.avg
+      n++
+      max = Math.max(max, hr.max)
     }
   }
   return n ? { avg: Math.round(sum / n), max } : null
 }
 
 // The finished sides of a per-side set as sets of their own, everything else as it is.
-const flatSets = sets => sets.flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x?.done === true) : [s]))
+const flatSets = (sets) =>
+  sets.flatMap((s) => (isSideSet(s) ? [s.sides.L, s.sides.R].filter((x) => x?.done === true) : [s]))
 
 /**
  * The best set of one exercise in this workout, as the card writes it: "100 kg × 5" for a
@@ -69,10 +97,10 @@ const flatSets = sets => sets.flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R
  * longest hold or the longest cardio set otherwise. null when nothing was finished.
  */
 export function bestSetLabel(entry, opts = {}) {
-  return isoRun(bestSetText(entry, opts))
+  return bestSetText(entry, opts)
 }
 function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
-  const sets = (entry?.sets || []).filter(s => hasCompletedWork(s) && !isWarmupRow(s))
+  const sets = (entry?.sets || []).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
   if (!sets.length) return null
   const cfg = { ...(entry.target || {}), id: entry.target?.id ?? entry.id }
   const mode = modeOf(cfg)
@@ -81,13 +109,17 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
     const best = bw ? null : bestSetOf(entry)
     if (best && best.w > 0) return `${fmtNum(best.w)} ${unit} × ${best.r}`
     // Added weight beats more reps on a body-weight lift: "+10 × 6" says more than "12 reps".
-    const score = s => (Number(s.w) > 0 ? 1e6 + Number(s.w) * 1000 : 0) + (Number(s.r) || 0)
+    const score = (s) => (Number(s.w) > 0 ? 1e6 + Number(s.w) * 1000 : 0) + (Number(s.r) || 0)
     const top = flatSets(sets).reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
     if (!top || !(Number(top.r) > 0)) return null
     const r = Math.round(Number(top.r))
-    return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : t('{0} reps', r)
+    return Number(top.w) > 0
+      ? bw
+        ? `+${fmtNum(top.w)} ${unit} × ${r}`
+        : `${fmtNum(top.w)} ${unit} × ${r}`
+      : `${r} reps`
   }
-  const score = s => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
+  const score = (s) => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
   const top = sets.reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
   return top ? setLabel(entry.id, top, entry.target, speedUnit) : null
 }
@@ -103,29 +135,53 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
   const prs = new Set(w.prs || [])
   const entries = w.entries || []
   const lifts = []
-  for (const i of sessionSections(entries).flatMap(section => section.units).flat()) {
+  for (const i of sessionSections(entries)
+    .flatMap((section) => section.units)
+    .flat()) {
     const stored = entries[i]
     if (!stored) continue
     const entry = state ? viewEntry(state, stored) : stored
     const sets = (entry.sets || []).reduce((n, s) => n + (isWarmupRow(s) ? 0 : doneUnits(s)), 0)
     if (!sets) continue
     const best = bestSetLabel(entry, { unit: state ? exUnitOf(state, entry.id) : unit, speedUnit })
-    const seen = lifts.find(l => l.id === entry.id)
-    if (seen) { seen.sets += sets; continue }
+    const seen = lifts.find((l) => l.id === entry.id)
+    if (seen) {
+      seen.sets += sets
+      continue
+    }
     const name = nameOf(entry)
-    lifts.push({ id: entry.id, name: exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets, best, pr: prs.has(entry.id) })
+    lifts.push({
+      id: entry.id,
+      name: exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name,
+      sets,
+      best,
+      pr: prs.has(entry.id),
+    })
   }
   const ms = workoutDuration(w)
   const hr = workoutHr(w)
-  const records = lifts.filter(l => l.pr).length
+  const records = lifts.filter((l) => l.pr).length
   const stats = [
-    ...(ms >= 60000 ? [{ id: 'duration', label: t('Duration'), value: fmtDur(ms) }] : []),
-    { id: 'volume', label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
-    { id: 'sets', label: t('Sets'), value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
-    { id: 'prs', label: t('PRs'), value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
-    ...(hr ? [{ id: 'hr', label: t('Heart rate'), value: t('{0} bpm', hr.avg), icon: 'heart' }] : []),
+    ...(ms >= 60000 ? [{ id: 'duration', label: 'Duration', value: fmtDur(ms) }] : []),
+    {
+      id: 'volume',
+      label: 'Volume',
+      value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit),
+    },
+    { id: 'sets', label: 'Sets', value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
+    { id: 'prs', label: 'PRs', value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
+    ...(hr ? [{ id: 'hr', label: 'Heart rate', value: `${hr.avg} bpm`, icon: 'heart' }] : []),
   ]
-  return { title: base.title, date: base.date, stats, lifts, records: base.records, streak: base.streak, levels: base.levels, hr }
+  return {
+    title: base.title,
+    date: base.date,
+    stats,
+    lifts,
+    records: base.records,
+    streak: base.streak,
+    levels: base.levels,
+    hr,
+  }
 }
 
 /* ---------------------------------------------------------------- photo placement -- */
@@ -141,15 +197,18 @@ export const ZOOM_MAX = 4
  */
 export function photoRect(iw, ih, W, H, pan = {}) {
   const s = Math.max(W / iw, H / ih) * clamp(pan.zoom || 1, 1, ZOOM_MAX)
-  const w = iw * s, h = ih * s
-  const ox = w - W, oy = h - H
-  return { x: -ox / 2 - clamp(pan.x, -1, 1) * ox / 2, y: -oy / 2 - clamp(pan.y, -1, 1) * oy / 2, w, h }
+  const w = iw * s,
+    h = ih * s
+  const ox = w - W,
+    oy = h - H
+  return { x: -ox / 2 - (clamp(pan.x, -1, 1) * ox) / 2, y: -oy / 2 - (clamp(pan.y, -1, 1) * oy) / 2, w, h }
 }
 
 /** The pan after a drag of dx, dy card pixels: the photo follows the finger, and stops at its edges. */
 export function panBy(pan, dx, dy, iw, ih, W, H) {
   const r = photoRect(iw, ih, W, H, { ...pan, x: 0, y: 0 })
-  const ox = r.w - W, oy = r.h - H
+  const ox = r.w - W,
+    oy = r.h - H
   return {
     zoom: clamp(pan.zoom || 1, 1, ZOOM_MAX),
     x: ox > 0.5 ? clamp((pan.x || 0) - (2 * dx) / ox, -1, 1) : 0,
@@ -158,7 +217,11 @@ export function panBy(pan, dx, dy, iw, ih, W, H) {
 }
 
 /** The pan at another zoom, clamped. */
-export const zoomTo = (pan, zoom) => ({ x: clamp(pan.x, -1, 1), y: clamp(pan.y, -1, 1), zoom: clamp(zoom, 1, ZOOM_MAX) })
+export const zoomTo = (pan, zoom) => ({
+  x: clamp(pan.x, -1, 1),
+  y: clamp(pan.y, -1, 1),
+  zoom: clamp(zoom, 1, ZOOM_MAX),
+})
 
 /**
  * How much a photo needs darkening under white text, 0 to 1, from the RGBA pixels of the part
@@ -167,7 +230,8 @@ export const zoomTo = (pan, zoom) => ({ x: clamp(pan.x, -1, 1), y: clamp(pan.y, 
  */
 export function shadeFor(data) {
   if (!data || data.length < 4) return 0.6
-  let sum = 0, n = 0
+  let sum = 0,
+    n = 0
   for (let i = 0; i + 3 < data.length; i += 4) {
     if (data[i + 3] < 8) continue
     sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255
@@ -179,13 +243,19 @@ export function shadeFor(data) {
 
 /* ---------------------------------------------------------------- colours -- */
 
-const lum = c => {
+const lum = (c) => {
   const p = parseColor(c)
   if (!p) return 0
-  const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }
+  const f = (v) => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
   return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2])
 }
-const rgba = (c, a) => { const p = parseColor(c) || [0, 0, 0]; return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})` }
+const rgba = (c, a) => {
+  const p = parseColor(c) || [0, 0, 0]
+  return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})`
+}
 
 /**
  * The colours for a template and a look. A photo is always white type on the darkened photo. A
@@ -194,21 +264,73 @@ const rgba = (c, a) => { const p = parseColor(c) || [0, 0, 0]; return `rgba(${p[
  */
 export function sharePalette(template, look, acc = BRAND.green) {
   const a = parseColor(acc) ? acc : BRAND.green
-  const white = { label: '#ffffff', label2: 'rgba(255, 255, 255, 0.78)', tile: 'rgba(255, 255, 255, 0.14)', sep: 'rgba(255, 255, 255, 0.2)', surface: '#101010', acc: a, accText: a, light: false }
+  const white = {
+    label: '#ffffff',
+    label2: 'rgba(255, 255, 255, 0.78)',
+    tile: 'rgba(255, 255, 255, 0.14)',
+    sep: 'rgba(255, 255, 255, 0.2)',
+    surface: '#101010',
+    acc: a,
+    accText: a,
+    light: false,
+  }
   if (template === 'photo') return { ...white, bg: '#000000' }
   if (template === 'sticker') {
-    if (look === 'light') return { ...white, label: '#000000', label2: 'rgba(0, 0, 0, 0.66)', surface: '#ffffff', accText: accTextOnLight(a), light: true, bg: null }
+    if (look === 'light')
+      return {
+        ...white,
+        label: '#000000',
+        label2: 'rgba(0, 0, 0, 0.66)',
+        surface: '#ffffff',
+        accText: accTextOnLight(a),
+        light: true,
+        bg: null,
+      }
     if (look === 'accent') return { ...white, label: a, label2: rgba(a, 0.86), bg: null, shadow: true }
     return { ...white, bg: null, shadow: true }
   }
   if (look === 'light') {
-    return { bg: '#f2f2f7', surface: '#f2f2f7', tile: '#ffffff', label: '#000000', label2: '#6c6c70', sep: '#d8d8de', acc: a, accText: accTextOnLight(a), glow: rgba(a, 0.16), light: true }
+    return {
+      bg: '#f2f2f7',
+      surface: '#f2f2f7',
+      tile: '#ffffff',
+      label: '#000000',
+      label2: '#6c6c70',
+      sep: '#d8d8de',
+      acc: a,
+      accText: accTextOnLight(a),
+      glow: rgba(a, 0.16),
+      light: true,
+    }
   }
   if (look === 'accent') {
     const ink = lum(a) > 0.36 ? '#000000' : '#ffffff'
-    return { bg: a, surface: a, tile: rgba(ink, 0.12), label: ink, label2: rgba(ink, 0.72), sep: rgba(ink, 0.2), acc: ink, accText: ink, glow: rgba(ink === '#000000' ? '#ffffff' : '#000000', 0.18), light: ink === '#000000', onAccent: true }
+    return {
+      bg: a,
+      surface: a,
+      tile: rgba(ink, 0.12),
+      label: ink,
+      label2: rgba(ink, 0.72),
+      sep: rgba(ink, 0.2),
+      acc: ink,
+      accText: ink,
+      glow: rgba(ink === '#000000' ? '#ffffff' : '#000000', 0.18),
+      light: ink === '#000000',
+      onAccent: true,
+    }
   }
-  return { bg: '#000000', surface: '#000000', tile: '#1c1c1e', label: '#ffffff', label2: '#98989f', sep: '#2c2c2e', acc: a, accText: a, glow: rgba(a, 0.24), light: false }
+  return {
+    bg: '#000000',
+    surface: '#000000',
+    tile: '#1c1c1e',
+    label: '#ffffff',
+    label2: '#98989f',
+    sep: '#2c2c2e',
+    acc: a,
+    accText: a,
+    glow: rgba(a, 0.24),
+    light: false,
+  }
 }
 
 // The colours one can pick in the sheet (TestFlight 11-08: "a different colour as background or
@@ -221,7 +343,7 @@ export const SHARE_HI_PRESETS = ['auto', 'brand', 'white', 'black']
 const NAMED = { brand: BRAND.ink, black: '#000000', white: '#ffffff' }
 const HI_NAMED = { brand: BRAND.green, white: '#ffffff', black: '#000000' }
 const INK_NAMED = { white: '#ffffff', black: '#000000', brand: BRAND.green }
-const hex = v => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
+const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
 
 /** A picked colour as a CSS colour: a preset's, a custom #rrggbb, or null for the look's own. */
 export function pickedColor(v, named, acc) {
@@ -241,7 +363,11 @@ function contrastOf(a, b) {
  * left on 'auto' turns black or white for a picked background, so it stays readable; a highlight
  * too close to the paper falls back to the type's colour. A photo keeps its photo behind.
  */
-export function customPalette(base, { template = 'classic', bg = 'auto', ink = 'auto', hi = 'auto' } = {}, acc = BRAND.green) {
+export function customPalette(
+  base,
+  { template = 'classic', bg = 'auto', ink = 'auto', hi = 'auto' } = {},
+  acc = BRAND.green,
+) {
   const out = { ...base }
   const own = template === 'classic' || template === 'lifts'
   if (own && bg === 'clear') {
@@ -255,7 +381,17 @@ export function customPalette(base, { template = 'classic', bg = 'auto', ink = '
     if (b) {
       const dark = lum(b) <= 0.36
       const t0 = dark ? '#ffffff' : '#000000'
-      Object.assign(out, { bg: b, surface: b, tile: rgba(t0, 0.12), label: t0, label2: rgba(t0, 0.72), sep: rgba(t0, 0.2), glow: null, light: !dark, onAccent: false })
+      Object.assign(out, {
+        bg: b,
+        surface: b,
+        tile: rgba(t0, 0.12),
+        label: t0,
+        label2: rgba(t0, 0.72),
+        sep: rgba(t0, 0.2),
+        glow: null,
+        light: !dark,
+        onAccent: false,
+      })
       out.accText = contrastOf(out.acc, b) >= 3 ? out.acc : t0
       if (contrastOf(out.acc, b) < 1.6) out.acc = t0
     }
@@ -284,13 +420,27 @@ export function customPalette(base, { template = 'classic', bg = 'auto', ink = '
  * weight, size)` a width in px, `map` { aspect } of one body view or null, `photo` true when a
  * photo is behind the photo template. Returns { width, height, transparent, items }.
  */
-export function layoutShareCard(model, { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false }) {
+export function layoutShareCard(
+  model,
+  { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false },
+) {
   const tpl = SHARE_TEMPLATES.includes(template) ? template : 'classic'
   const F = SHARE_FORMATS[format] || SHARE_FORMATS.story
   const width = F.width
   const small = format === 'square'
-  const ctx = { model, show, measure, rtl, width, small, start: rtl ? width - PAD : PAD, end: rtl ? PAD : width - PAD, dir: rtl ? -1 : 1, inner: width - PAD * 2 }
-  ctx.stats = model.stats.filter(s => show[s.id] !== false && !(s.id === 'prs' && !show.prs))
+  const ctx = {
+    model,
+    show,
+    measure,
+    rtl,
+    width,
+    small,
+    start: rtl ? width - PAD : PAD,
+    end: rtl ? PAD : width - PAD,
+    dir: rtl ? -1 : 1,
+    inner: width - PAD * 2,
+  }
+  ctx.stats = model.stats.filter((s) => show[s.id] !== false && !(s.id === 'prs' && !show.prs))
   ctx.hasMap = !!(map && model.levels && show.map)
   ctx.aspect = map?.aspect || 1.76
   if (tpl === 'sticker') return stickerLayout(ctx)
@@ -305,7 +455,7 @@ export function layoutShareCard(model, { template = 'classic', format = 'story',
   return pageLayout(ctx, items, F, height, tpl)
 }
 
-const lh = size => Math.round(size * 1.28)
+const lh = (size) => Math.round(size * 1.28)
 function textItem(ctx, items, str, y, size, weight, color, extra = {}) {
   items.push({ kind: 'text', text: str, x: ctx.start, y: y + size, size, weight, color, ...extra })
   return y + lh(size)
@@ -313,23 +463,33 @@ function textItem(ctx, items, str, y, size, weight, color, extra = {}) {
 // The heading: the title (two lines at most) and the date under it.
 function headH(ctx, sizes) {
   let h = 0
-  if (ctx.show.title && ctx.model.title) h += wrapText(ctx.model.title, ctx.inner, s => ctx.measure(s, 700, sizes.title), sizes.titleLines).length * lh(sizes.title)
+  if (ctx.show.title && ctx.model.title)
+    h +=
+      wrapText(ctx.model.title, ctx.inner, (s) => ctx.measure(s, 700, sizes.title), sizes.titleLines).length *
+      lh(sizes.title)
   if (ctx.show.date && ctx.model.date) h += 6 + lh(sizes.date)
   return h
 }
 function head(ctx, items, y, sizes, colors = {}) {
   if (ctx.show.title && ctx.model.title) {
-    for (const line of wrapText(ctx.model.title, ctx.inner, s => ctx.measure(s, 700, sizes.title), sizes.titleLines)) y = textItem(ctx, items, line, y, sizes.title, 700, colors.title || 'label', { track: -0.02 })
+    for (const line of wrapText(ctx.model.title, ctx.inner, (s) => ctx.measure(s, 700, sizes.title), sizes.titleLines))
+      y = textItem(ctx, items, line, y, sizes.title, 700, colors.title || 'label', { track: -0.02 })
   }
-  if (ctx.show.date && ctx.model.date) y = textItem(ctx, items, ctx.model.date, y + 6, sizes.date, 500, colors.date || 'label2')
+  if (ctx.show.date && ctx.model.date)
+    y = textItem(ctx, items, ctx.model.date, y + 6, sizes.date, 500, colors.date || 'label2')
   return y
 }
 
 // The numbers in rows, value over label: up to four in a row, five go three and two, so a number
 // never shrinks to nothing next to its neighbours.
-const chunk = (list, per) => { const out = []; for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per)); return out }
-const rowsOf = (n, max) => (n <= max ? [n] : chunk(Array.from({ length: n }), Math.ceil(n / Math.ceil(n / max))).map(r => r.length))
-const statLineH = size => Math.round(size * 1.05) + 12 + lh(28)
+const chunk = (list, per) => {
+  const out = []
+  for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per))
+  return out
+}
+const rowsOf = (n, max) =>
+  n <= max ? [n] : chunk(Array.from({ length: n }), Math.ceil(n / Math.ceil(n / max))).map((r) => r.length)
+const statLineH = (size) => Math.round(size * 1.05) + 12 + lh(28)
 function statRowH(ctx, size) {
   const rows = rowsOf(ctx.stats.length, 4)
   return ctx.stats.length ? rows.length * statLineH(size) + (rows.length - 1) * 22 : 0
@@ -343,7 +503,9 @@ function statRow(ctx, items, y, size) {
   // One size for every number on the card, the one the tightest of them fits at.
   const widest = Math.max(...rows)
   const colW = (ctx.inner - gap * (widest - 1)) / widest
-  const vSize = Math.min(...ctx.stats.map(s => fitSize(s.value, colW - (s.icon ? size * 0.9 : 0), ctx.measure, 700, size, 26)))
+  const vSize = Math.min(
+    ...ctx.stats.map((s) => fitSize(s.value, colW - (s.icon ? size * 0.9 : 0), ctx.measure, 700, size, 26)),
+  )
   rows.forEach((count, r) => {
     const ry = y + r * (statLineH(size) + 22)
     for (let c = 0; c < count; c++, i++) {
@@ -356,9 +518,19 @@ function statRow(ctx, items, y, size) {
         items.push({ kind: s.icon, x: ctx.rtl ? x - ic : x, y: base - ic + Math.round(ic * 0.04), size: ic })
         tx = x + (ic + 10) * ctx.dir
       }
-      const [value] = wrapText(s.value, colW - Math.abs(tx - x), t2 => ctx.measure(t2, 700, vSize), 1)
-      items.push({ kind: 'text', text: value, x: tx, y: base, size: vSize, weight: 700, color: 'label', num: true, track: -0.01 })
-      const [label] = wrapText(s.label, colW, t2 => ctx.measure(t2, 500, 28), 1)
+      const [value] = wrapText(s.value, colW - Math.abs(tx - x), (t2) => ctx.measure(t2, 700, vSize), 1)
+      items.push({
+        kind: 'text',
+        text: value,
+        x: tx,
+        y: base,
+        size: vSize,
+        weight: 700,
+        color: 'label',
+        num: true,
+        track: -0.01,
+      })
+      const [label] = wrapText(s.label, colW, (t2) => ctx.measure(t2, 500, 28), 1)
       items.push({ kind: 'text', text: label, x, y: base + 12 + 28 + 2, size: 28, weight: 500, color: 'label2' })
     }
   })
@@ -367,8 +539,8 @@ function statRow(ctx, items, y, size) {
 
 // The numbers as tiles: two to a row on a story or a 4:5 (three when there are five), up to
 // three on a square. A short last row's tiles share its whole width.
-const tileRows = ctx => rowsOf(ctx.stats.length, ctx.small ? 3 : ctx.stats.length >= 5 ? 3 : 2)
-const tileH = ctx => (ctx.small ? 128 : ctx.stats.length >= 5 ? 150 : 164)
+const tileRows = (ctx) => rowsOf(ctx.stats.length, ctx.small ? 3 : ctx.stats.length >= 5 ? 3 : 2)
+const tileH = (ctx) => (ctx.small ? 128 : ctx.stats.length >= 5 ? 150 : 164)
 function tilesH(ctx) {
   if (!ctx.stats.length) return 0
   const rows = tileRows(ctx)
@@ -391,15 +563,33 @@ function tiles(ctx, items, y) {
       items.push({ kind: 'tile', x, y: ty, w, h: th })
       const tx = ctx.rtl ? x + w - 28 : x + 28
       const room = w - 56
-      const [label] = wrapText(s.label, room, t2 => ctx.measure(t2, 500, labelSize), 1)
-      items.push({ kind: 'text', text: label, x: tx, y: ty + 24 + labelSize, size: labelSize, weight: 500, color: 'label2' })
+      const [label] = wrapText(s.label, room, (t2) => ctx.measure(t2, 500, labelSize), 1)
+      items.push({
+        kind: 'text',
+        text: label,
+        x: tx,
+        y: ty + 24 + labelSize,
+        size: labelSize,
+        weight: 500,
+        color: 'label2',
+      })
       const ic = s.icon ? Math.round(statMax * 0.8) : 0
       const icGap = ic ? 12 : 0
       const size = fitSize(s.value, room - ic - icGap, ctx.measure, 700, statMax, 20)
       const base = ty + th - 26
       if (ic) items.push({ kind: s.icon, x: ctx.rtl ? tx - ic : tx, y: base - ic + Math.round(ic * 0.06), size: ic })
-      const [value] = wrapText(s.value, room - ic - icGap, t2 => ctx.measure(t2, 700, size), 1)
-      items.push({ kind: 'text', text: value, x: tx + (ic + icGap) * ctx.dir, y: base, size, weight: 700, color: 'label', num: true, track: -0.01 })
+      const [value] = wrapText(s.value, room - ic - icGap, (t2) => ctx.measure(t2, 700, size), 1)
+      items.push({
+        kind: 'text',
+        text: value,
+        x: tx + (ic + icGap) * ctx.dir,
+        y: base,
+        size,
+        weight: 700,
+        color: 'label',
+        num: true,
+        track: -0.01,
+      })
     }
   })
   return y + tilesH(ctx)
@@ -409,7 +599,10 @@ function mapItems(ctx, items, y, h, align = 'center') {
   const gap = Math.round(h * 0.06)
   let viewH = h
   let viewW = viewH / ctx.aspect
-  if (viewW * 2 + gap > ctx.inner) { viewW = (ctx.inner - gap) / 2; viewH = viewW * ctx.aspect }
+  if (viewW * 2 + gap > ctx.inner) {
+    viewW = (ctx.inner - gap) / 2
+    viewH = viewW * ctx.aspect
+  }
   const total = viewW * 2 + gap
   const left = align === 'start' ? (ctx.rtl ? ctx.width - PAD - total : PAD) : (ctx.width - total) / 2
   items.push({ kind: 'map', view: 'front', x: left, y, w: viewW, h: viewH })
@@ -421,8 +614,16 @@ function streakLine(ctx, items, y, size = 40) {
   if (!(ctx.show.streak && ctx.model.streak > 0)) return y
   const ic = Math.round(size * 1.35)
   items.push({ kind: 'flame', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y - Math.round(size * 0.12), size: ic })
-  const [line] = wrapText(t('{0} week streak', ctx.model.streak), ctx.inner - ic - 14, s => ctx.measure(s, 600, size), 1)
-  items.push({ kind: 'text', text: line, x: ctx.start + (ic + 12) * ctx.dir, y: y + size, size, weight: 600, color: 'label' })
+  const [line] = wrapText(`${ctx.model.streak} week streak`, ctx.inner - ic - 14, (s) => ctx.measure(s, 600, size), 1)
+  items.push({
+    kind: 'text',
+    text: line,
+    x: ctx.start + (ic + 12) * ctx.dir,
+    y: y + size,
+    size,
+    weight: 600,
+    color: 'label',
+  })
   return y + Math.round(size * 1.75)
 }
 const streakH = (ctx, size = 40) => (ctx.show.streak && ctx.model.streak > 0 ? Math.round(size * 1.75) : 0)
@@ -438,13 +639,24 @@ function liftRow(ctx, items, y, lift, { size, right, rightColor = 'label2', righ
     items.push({ kind: 'trophy', x: ctx.rtl ? x - ic : x, y: y + Math.round(size * 0.08), size: ic })
     x += (ic + 14) * ctx.dir
   }
-  const [name] = wrapText(lift.name, Math.max(80, nameRoom), s => ctx.measure(s, 500, size), 1)
+  const [name] = wrapText(lift.name, Math.max(80, nameRoom), (s) => ctx.measure(s, 500, size), 1)
   items.push({ kind: 'text', text: name, x, y: y + size, size, weight: 500, color: 'label' })
-  if (right) items.push({ kind: 'text', text: right, x: ctx.end, y: y + size, size, weight: rightWeight, color: rightColor, anchor: 'end', num: true })
+  if (right)
+    items.push({
+      kind: 'text',
+      text: right,
+      x: ctx.end,
+      y: y + size,
+      size,
+      weight: rightWeight,
+      color: rightColor,
+      anchor: 'end',
+      num: true,
+    })
 }
 
 function moreLine(ctx, items, y, n, size) {
-  return textItem(ctx, items, t('and {0} more', n), y, size, 500, 'label2')
+  return textItem(ctx, items, `and ${n} more`, y, size, 500, 'label2')
 }
 
 // Classic and Lifts: the page from the top of the safe area down, the logo at its bottom. Classic
@@ -453,7 +665,9 @@ function moreLine(ctx, items, y, n, size) {
 function pageLayout(ctx, items, F, height, tpl) {
   const { model, show, small } = ctx
   const lifted = tpl === 'lifts'
-  const sizes = small ? { title: 64, titleLines: 1, date: 32 } : { title: format4(F) ? 76 : 88, titleLines: 2, date: 38 }
+  const sizes = small
+    ? { title: 64, titleLines: 1, date: 32 }
+    : { title: format4(F) ? 76 : 88, titleLines: 2, date: 38 }
   let y = F.top
   items.push({ kind: 'bar', x: ctx.start, y, w: 84 * ctx.dir, h: 10 })
   y += 10 + (small ? 30 : 44)
@@ -468,15 +682,19 @@ function pageLayout(ctx, items, F, height, tpl) {
   const room = bottom - footH - sh - y - (small ? 20 : 36)
 
   const lifts = show.exercises ? model.lifts : []
-  const rowSize = lifted ? (small ? 36 : 44) : (small ? 32 : 40)
+  const rowSize = lifted ? (small ? 36 : 44) : small ? 32 : 40
   const rowH = lifted ? lh(rowSize) + (small ? 18 : 26) : lh(rowSize) + (small ? 10 : 16)
   const moreSize = small ? 28 : 32
   const listTop = small ? 20 : 34
   const cap = Math.min(lifted ? MAX_LIFTS : 8, lifts.length)
-  const listH = n => (n ? listTop + n * rowH + (lifts.length > n ? lh(moreSize) : 0) : 0)
-  const rowsIn = r => { let n = cap; while (n > 0 && listH(n) > r) n--; return n }
+  const listH = (n) => (n ? listTop + n * rowH + (lifts.length > n ? lh(moreSize) : 0) : 0)
+  const rowsIn = (r) => {
+    let n = cap
+    while (n > 0 && listH(n) > r) n--
+    return n
+  }
   // A new record without the list: its own short block, as the old card had.
-  const recs = !lifts.length && show.prs ? model.lifts.filter(l => l.pr) : []
+  const recs = !lifts.length && show.prs ? model.lifts.filter((l) => l.pr) : []
   const recSize = small ? 32 : 40
   const recH = lh(recSize) + 12
   const recHead = 24 + lh(small ? 28 : 32) + 10
@@ -491,7 +709,8 @@ function pageLayout(ctx, items, F, height, tpl) {
   // which `left` names for the sheet to say.
   const minBoth = small ? 150 : 220
   const firstRows = Math.min(cap, small ? 2 : 3)
-  let rows, mapH = 0
+  let rows,
+    mapH = 0
   if (ctx.hasMap && !lifted) {
     const avail = room - recBlock - mapGap
     let n = firstRows
@@ -506,7 +725,10 @@ function pageLayout(ctx, items, F, height, tpl) {
       // Lifts lists first: it keeps at least its first rows and the map takes what is left.
       let n = rows
       while (n > firstRows && room - recBlock - listH(n) - mapGap < minBoth) n--
-      if (room - recBlock - listH(n) - mapGap >= minBoth) { rows = n; spare = room - recBlock - listH(n) - mapGap }
+      if (room - recBlock - listH(n) - mapGap >= minBoth) {
+        rows = n
+        spare = room - recBlock - listH(n) - mapGap
+      }
     }
     if (ctx.hasMap && spare >= (lifts.length ? minBoth : minMap)) mapH = Math.min(maxMap, spare)
   }
@@ -518,10 +740,17 @@ function pageLayout(ctx, items, F, height, tpl) {
   if (rows > 0) {
     y += listTop
     lifts.slice(0, rows).forEach((lift, i) => {
-      if (lifted && i > 0) items.push({ kind: 'sep', x: PAD, y: y - Math.round((rowH - lh(rowSize)) / 2) - 1, w: ctx.inner })
-      liftRow(ctx, items, y, lift, lifted
-        ? { size: rowSize, right: lift.best || '', rightColor: lift.pr ? 'accText' : 'label', rightWeight: 700 }
-        : { size: rowSize, right: tn('{0} set', '{0} sets', lift.sets) })
+      if (lifted && i > 0)
+        items.push({ kind: 'sep', x: PAD, y: y - Math.round((rowH - lh(rowSize)) / 2) - 1, w: ctx.inner })
+      liftRow(
+        ctx,
+        items,
+        y,
+        lift,
+        lifted
+          ? { size: rowSize, right: lift.best || '', rightColor: lift.pr ? 'accText' : 'label', rightWeight: 700 }
+          : { size: rowSize, right: lift.sets === 1 ? `${lift.sets} set` : `${lift.sets} sets` },
+      )
       y += rowH
     })
     if (lifts.length > rows) y = moreLine(ctx, items, y - (lifted ? 10 : 0), lifts.length - rows, moreSize)
@@ -529,8 +758,11 @@ function pageLayout(ctx, items, F, height, tpl) {
   if (mapH && lifted) y = mapItems(ctx, items, y + mapGap, mapH)
   if (recRows) {
     y += 24
-    y = textItem(ctx, items, t('New personal records'), y, small ? 28 : 32, 600, 'accText') + 10
-    for (const r of recs.slice(0, recRows)) { liftRow(ctx, items, y, r, { size: recSize }); y += recH }
+    y = textItem(ctx, items, 'New personal records', y, small ? 28 : 32, 600, 'accText') + 10
+    for (const r of recs.slice(0, recRows)) {
+      liftRow(ctx, items, y, r, { size: recSize })
+      y += recH
+    }
   }
   if (sh) streakLine(ctx, items, Math.max(y + 24, bottom - footH - sh), strS)
   if (show.logo) {
@@ -539,7 +771,7 @@ function pageLayout(ctx, items, F, height, tpl) {
   }
   return { width: ctx.width, height, rtl: ctx.rtl, transparent: false, items, left }
 }
-const format4 = F => F.height === 1350
+const format4 = (F) => F.height === 1350
 
 // Names joined with a dot, broken between names (never in one), the last line cut with "…".
 export function joinLines(names, width, measure, max) {
@@ -548,14 +780,22 @@ export function joinLines(names, width, measure, max) {
   let line = ''
   for (const name of names) {
     const next = line ? line + SEP + name : name
-    if (measure(next) <= width || !line) { line = next; continue }
+    if (measure(next) <= width || !line) {
+      line = next
+      continue
+    }
     lines.push(line)
     line = name
-    if (lines.length === max) { line = ''; break }
+    if (lines.length === max) {
+      line = ''
+      break
+    }
   }
   if (line && lines.length < max) lines.push(line)
   const cut = lines.join(SEP) !== names.join(SEP)
-  return lines.map((l, i) => (i === lines.length - 1 && (cut || measure(l) > width) ? wrapText(l + ' …', width, measure, 1)[0] : l))
+  return lines.map((l, i) =>
+    i === lines.length - 1 && (cut || measure(l) > width) ? wrapText(l + ' …', width, measure, 1)[0] : l,
+  )
 }
 
 // Photo: everything at the bottom on the darkened photo, the top left to the picture. What is
@@ -563,7 +803,7 @@ export function joinLines(names, width, measure, max) {
 // map gets smaller, then whatever still does not fit is left out and named in `left` (the sheet
 // says so). The logo is last, on its dark badge, with nothing under or over it (TestFlight 11-08:
 // a line ran over it, and on a photo it read as see-through).
-export const PHOTO_BRAND_H = 86
+const PHOTO_BRAND_H = 86
 function photoLayout(ctx, items, F, height) {
   const { model, show, small } = ctx
   const statSize = small ? 50 : 60
@@ -572,20 +812,35 @@ function photoLayout(ctx, items, F, height) {
   const gap = small ? 22 : 34
   const bottom = height - F.bottom
   const room = bottom - F.top
-  const plan = { listMax: small ? 1 : 2, mapH: ctx.hasMap ? (small ? 170 : 260) : 0, titleLines: small ? 1 : 2, list: lifts0.length > 0, streak: true }
+  const plan = {
+    listMax: small ? 1 : 2,
+    mapH: ctx.hasMap ? (small ? 170 : 260) : 0,
+    titleLines: small ? 1 : 2,
+    list: lifts0.length > 0,
+    streak: true,
+  }
   const left = []
   const measureAll = () => {
-    const sizes = small ? { title: 64, titleLines: plan.titleLines, date: 32 } : { title: 84, titleLines: plan.titleLines, date: 36 }
+    const sizes = small
+      ? { title: 64, titleLines: plan.titleLines, date: 32 }
+      : { title: 84, titleLines: plan.titleLines, date: 36 }
     const lifts = plan.list ? lifts0 : []
-    const listLines = lifts.length ? joinLines(lifts.map(l => l.name), ctx.inner, s2 => ctx.measure(s2, 500, listSize), plan.listMax) : []
-    const recs = show.prs && !lifts.length ? model.lifts.filter(l => l.pr) : []
-    const recLine = recs.length ? `${tnRecords(recs.length)}: ${recs.map(r => r.name).join(', ')}` : ''
+    const listLines = lifts.length
+      ? joinLines(
+          lifts.map((l) => l.name),
+          ctx.inner,
+          (s2) => ctx.measure(s2, 500, listSize),
+          plan.listMax,
+        )
+      : []
+    const recs = show.prs && !lifts.length ? model.lifts.filter((l) => l.pr) : []
+    const recLine = recs.length ? `${tnRecords(recs.length)}: ${recs.map((r) => r.name).join(', ')}` : ''
     const hh = headH(ctx, sizes)
     const blocks = [
       plan.mapH ? plan.mapH + gap : 0,
       hh ? hh + gap : 0,
       ctx.stats.length ? statRowH(ctx, statSize) + gap : 0,
-      listLines.length ? listLines.length * lh(listSize) + (lifts.some(l => l.pr) ? lh(listSize) : 0) + gap * 0.6 : 0,
+      listLines.length ? listLines.length * lh(listSize) + (lifts.some((l) => l.pr) ? lh(listSize) : 0) + gap * 0.6 : 0,
       recLine ? lh(listSize) + gap * 0.6 : 0,
       plan.streak ? streakH(ctx, small ? 32 : 36) : 0,
       show.logo ? PHOTO_BRAND_H : 0,
@@ -596,26 +851,44 @@ function photoLayout(ctx, items, F, height) {
     () => plan.listMax > 1 && (plan.listMax = 1),
     () => plan.mapH > (small ? 120 : 180) && (plan.mapH = small ? 120 : 180),
     () => plan.titleLines > 1 && (plan.titleLines = 1),
-    () => plan.mapH && (plan.mapH = 0, left.push('map')),
-    () => plan.list && (plan.list = false, left.push('exercises')),
-    () => plan.streak && streakH(ctx, 36) && (plan.streak = false, left.push('streak')),
+    () => plan.mapH && ((plan.mapH = 0), left.push('map')),
+    () => plan.list && ((plan.list = false), left.push('exercises')),
+    () => plan.streak && streakH(ctx, 36) && ((plan.streak = false), left.push('streak')),
   ]
   let m = measureAll()
-  for (const step of steps) { if (m.total <= room) break; if (step()) m = measureAll() }
+  for (const step of steps) {
+    if (m.total <= room) break
+    if (step()) m = measureAll()
+  }
   const { sizes, lifts, listLines, recLine, total } = m
   let y = Math.max(F.top, bottom - total)
   items.splice(1, 0, { kind: 'shade', y0: Math.max(0, y - (small ? 260 : 520)), y1: height, top: F.top })
-  if (plan.mapH) { y = mapItems(ctx, items, y, plan.mapH, 'start') + gap }
+  if (plan.mapH) {
+    y = mapItems(ctx, items, y, plan.mapH, 'start') + gap
+  }
   if (headH(ctx, sizes)) y = head(ctx, items, y, sizes) + gap
   if (ctx.stats.length) y = statRow(ctx, items, y, statSize) + gap
   if (listLines.length) {
     for (const line of listLines) y = textItem(ctx, items, line, y, listSize, 500, 'label2')
-    const prs = lifts.filter(l => l.pr)
+    const prs = lifts.filter((l) => l.pr)
     if (prs.length) {
       const ic = Math.round(listSize * 1.05)
       items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-      const [line] = wrapText(`${tnRecords(prs.length)}: ${prs.map(r => r.name).join(', ')}`, ctx.inner - ic - 12, s2 => ctx.measure(s2, 600, listSize), 1)
-      items.push({ kind: 'text', text: line, x: ctx.start + (ic + 12) * ctx.dir, y: y + listSize, size: listSize, weight: 600, color: 'label' })
+      const [line] = wrapText(
+        `${tnRecords(prs.length)}: ${prs.map((r) => r.name).join(', ')}`,
+        ctx.inner - ic - 12,
+        (s2) => ctx.measure(s2, 600, listSize),
+        1,
+      )
+      items.push({
+        kind: 'text',
+        text: line,
+        x: ctx.start + (ic + 12) * ctx.dir,
+        y: y + listSize,
+        size: listSize,
+        weight: 600,
+        color: 'label',
+      })
       y += lh(listSize)
     }
     y += gap * 0.6
@@ -623,17 +896,33 @@ function photoLayout(ctx, items, F, height) {
   if (recLine) {
     const ic = Math.round(listSize * 1.05)
     items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-    const [line] = wrapText(recLine, ctx.inner - ic - 12, s2 => ctx.measure(s2, 600, listSize), 1)
-    items.push({ kind: 'text', text: line, x: ctx.start + (ic + 12) * ctx.dir, y: y + listSize, size: listSize, weight: 600, color: 'label' })
+    const [line] = wrapText(recLine, ctx.inner - ic - 12, (s2) => ctx.measure(s2, 600, listSize), 1)
+    items.push({
+      kind: 'text',
+      text: line,
+      x: ctx.start + (ic + 12) * ctx.dir,
+      y: y + listSize,
+      size: listSize,
+      weight: 600,
+      color: 'label',
+    })
     y += lh(listSize) + gap * 0.6
   }
   if (plan.streak) y = streakLine(ctx, items, y, small ? 32 : 36)
   // The badge's top sits 42 px over the baseline and its foot 16 under it (size 36).
-  if (show.logo) items.push({ kind: 'brand', x: PAD, y: Math.min(height - 20, y + 54), w: ctx.inner, size: small ? 32 : 36, badge: true })
+  if (show.logo)
+    items.push({
+      kind: 'brand',
+      x: PAD,
+      y: Math.min(height - 20, y + 54),
+      w: ctx.inner,
+      size: small ? 32 : 36,
+      badge: true,
+    })
   return { width: ctx.width, height, rtl: ctx.rtl, transparent: false, items, left }
 }
 // "PRs: Bench press, Squat": the count is right there in the names.
-const tnRecords = () => t('PRs')
+const tnRecords = () => 'PRs'
 
 // Sticker: the numbers alone on a transparent canvas, cut to their own height, to lay over a
 // photo that is already in Instagram.
@@ -642,20 +931,39 @@ function stickerLayout(ctx) {
   const sizes = { title: 72, titleLines: 2, date: 34 }
   const pad = 64
   let y = pad
-  if (ctx.show.logo) { items.push({ kind: 'brand', x: PAD, y: y + 34, w: ctx.inner, size: 34, badge: true }); y += 34 + 40 }
+  if (ctx.show.logo) {
+    items.push({ kind: 'brand', x: PAD, y: y + 34, w: ctx.inner, size: 34, badge: true })
+    y += 34 + 40
+  }
   if (headH(ctx, sizes)) y = head(ctx, items, y, sizes) + 30
   if (ctx.stats.length) y = statRow(ctx, items, y, 64) + 26
-  const prs = ctx.show.prs ? ctx.model.lifts.filter(l => l.pr) : []
+  const prs = ctx.show.prs ? ctx.model.lifts.filter((l) => l.pr) : []
   if (ctx.show.exercises && ctx.model.lifts.length) {
     const shown = ctx.model.lifts.slice(0, 5)
-    for (const lift of shown) { liftRow(ctx, items, y, lift, { size: 36, right: lift.best || '', rightColor: 'label', rightWeight: 700 }); y += lh(36) + 10 }
+    for (const lift of shown) {
+      liftRow(ctx, items, y, lift, { size: 36, right: lift.best || '', rightColor: 'label', rightWeight: 700 })
+      y += lh(36) + 10
+    }
     if (ctx.model.lifts.length > shown.length) y = moreLine(ctx, items, y, ctx.model.lifts.length - shown.length, 30)
     y += 16
   } else if (prs.length) {
     const ic = 38
     items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-    const [line] = wrapText(`${tnRecords(prs.length)}: ${prs.map(r => r.name).join(', ')}`, ctx.inner - ic - 12, s => ctx.measure(s, 600, 36), 1)
-    items.push({ kind: 'text', text: line, x: ctx.start + (ic + 12) * ctx.dir, y: y + 36, size: 36, weight: 600, color: 'label' })
+    const [line] = wrapText(
+      `${tnRecords(prs.length)}: ${prs.map((r) => r.name).join(', ')}`,
+      ctx.inner - ic - 12,
+      (s) => ctx.measure(s, 600, 36),
+      1,
+    )
+    items.push({
+      kind: 'text',
+      text: line,
+      x: ctx.start + (ic + 12) * ctx.dir,
+      y: y + 36,
+      size: 36,
+      weight: 600,
+      color: 'label',
+    })
     y += lh(36) + 16
   }
   y = streakLine(ctx, items, y, 36)
@@ -671,13 +979,17 @@ function stickerLayout(ctx) {
  */
 export function drawShareCard(ctx, layout, colors, { map = null, photo = null, family = CARD_FONT } = {}) {
   const { width, height, items } = layout
-  const shades = mapColors({ label: colors.label, surface: colors.surface || colors.bg || '#000000', acc: colors.onAccent ? colors.label : colors.acc })
+  const shades = mapColors({
+    label: colors.label,
+    surface: colors.surface || colors.bg || '#000000',
+    acc: colors.onAccent ? colors.label : colors.acc,
+  })
   ctx.textBaseline = 'alphabetic'
   if (layout.transparent || !colors.bg) ctx.clearRect(0, 0, width, height)
   for (const item of items) {
     switch (item.kind) {
       case 'bg':
-        if (!colors.bg) break   // see-through (the sheet's Background → See-through)
+        if (!colors.bg) break // see-through (the sheet's Background → See-through)
         ctx.fillStyle = colors.bg
         ctx.fillRect(0, 0, width, height)
         break
@@ -740,13 +1052,19 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
         break
       }
       case 'trophy':
-        withShadow(ctx, colors, () => drawIcon(ctx, TROPHY, { ...item, color: colors.accText || colors.acc, width: 1.9 }))
+        withShadow(ctx, colors, () =>
+          drawIcon(ctx, TROPHY, { ...item, color: colors.accText || colors.acc, width: 1.9 }),
+        )
         break
       case 'heart':
-        withShadow(ctx, colors, () => drawIcon(ctx, HEART, { ...item, color: colors.onAccent ? colors.label : '#ff375f', fill: true }))
+        withShadow(ctx, colors, () =>
+          drawIcon(ctx, HEART, { ...item, color: colors.onAccent ? colors.label : '#ff375f', fill: true }),
+        )
         break
       case 'flame':
-        withShadow(ctx, colors, () => drawIcon(ctx, FLAME, { ...item, color: colors.onAccent ? colors.label : FLAME_COLOR, fill: true }))
+        withShadow(ctx, colors, () =>
+          drawIcon(ctx, FLAME, { ...item, color: colors.onAccent ? colors.label : FLAME_COLOR, fill: true }),
+        )
         break
       case 'brand':
         // The badge is solid: no sticker shadow under the lockup, it would read as a smudge.
@@ -775,7 +1093,6 @@ function paintText(ctx, item, colors, rtl, family) {
   ctx.fillStyle = colors[item.color] || colors.label
   ctx.font = `${item.weight} ${item.size}px ${family}`
   if ('letterSpacing' in ctx) ctx.letterSpacing = item.track ? `${(item.track * item.size).toFixed(1)}px` : '0px'
-  // One isolated run per line in Arabic and Persian (lib/bidi.js, as workout-card.ts drawText).
-  ctx.fillText(rtl ? isoRun(item.text, true) : item.text, item.x, item.y)
+  ctx.fillText(item.text, item.x, item.y)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
 }

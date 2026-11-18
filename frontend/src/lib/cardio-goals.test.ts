@@ -1,8 +1,19 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import {
-  kindOfName, kindOfEntry, kindOfSport, cardioWeekTotals, goalValue, cardioGoalsOf, withCardioGoals, readGoal,
-  shownUnit, toShown, fromShown, suggestedShown, unitsOf,
+  kindOfName,
+  kindOfEntry,
+  kindOfSport,
+  cardioWeekTotals,
+  goalValue,
+  cardioGoalsOf,
+  withCardioGoals,
+  readGoal,
+  shownUnit,
+  toShown,
+  fromShown,
+  suggestedShown,
+  unitsOf,
 } from './cardio-goals.ts'
 import { cardioWeeks, cardioGoalOf } from './lifetime.ts'
 import { stampChange, mergeStates } from './sync-merge.ts'
@@ -12,16 +23,36 @@ const done = (o) => ({ ...o, done: true })
 describe('which activity an exercise is', () => {
   it('reads the catalogue names', () => {
     const cases = {
-      'run on treadmill': 'run', 'walking on treadmill': 'walk', 'sprint': 'run', 'briskly walking': 'walk',
-      'stationary bike walk': 'ride', 'assault bike run': 'ride', 'aquabike': 'ride', 'riding outdoor bicycle': 'ride',
-      'elliptical machine walk': 'elliptical', 'walk wave machine': 'elliptical', 'cycle cross trainer': 'elliptical',
-      'walking on stepmill': 'stairs', 'lever stepper': 'stairs', 'rowing (with rowing machine)': 'row',
-      'swimming crawl style': 'swim', 'jump rope': 'rope', 'ski ergometer': 'ski',
+      'run on treadmill': 'run',
+      'walking on treadmill': 'walk',
+      sprint: 'run',
+      'briskly walking': 'walk',
+      'stationary bike walk': 'ride',
+      'assault bike run': 'ride',
+      aquabike: 'ride',
+      'riding outdoor bicycle': 'ride',
+      'elliptical machine walk': 'elliptical',
+      'walk wave machine': 'elliptical',
+      'cycle cross trainer': 'elliptical',
+      'walking on stepmill': 'stairs',
+      'lever stepper': 'stairs',
+      'rowing (with rowing machine)': 'row',
+      'swimming crawl style': 'swim',
+      'jump rope': 'rope',
+      'ski ergometer': 'ski',
     }
     for (const [name, kind] of Object.entries(cases)) expect([name, kindOfName(name)]).toEqual([name, kind])
   })
   it('leaves drills on the spot and other cardio without a kind', () => {
-    for (const name of ['high knee run', 'place jog', 'marching on spot', 'burpee', 'battling ropes', 'ski step', 'butt kicks']) {
+    for (const name of [
+      'high knee run',
+      'place jog',
+      'marching on spot',
+      'burpee',
+      'battling ropes',
+      'ski step',
+      'butt kicks',
+    ]) {
       expect([name, kindOfName(name)]).toEqual([name, null])
     }
   })
@@ -33,7 +64,12 @@ describe('which activity an exercise is', () => {
     expect(kindOfName('Natation')).toBe('swim')
   })
   it('finds your own exercise by its id in the profile', () => {
-    const S = { customEx: [{ id: 'c1', n: 'Pool laps', bp: 'cardio' }, { id: 'c2', n: 'Morning swim', bp: 'cardio' }] }
+    const S = {
+      customEx: [
+        { id: 'c1', n: 'Pool laps', bp: 'cardio' },
+        { id: 'c2', n: 'Morning swim', bp: 'cardio' },
+      ],
+    }
     expect(kindOfEntry({ id: 'c2' }, S)).toBe('swim')
     expect(kindOfEntry({ id: 'c1' }, S)).toBe(null)
     expect(kindOfEntry({ id: '2259' }, S)).toBe('walk')
@@ -51,8 +87,20 @@ const S0 = () => ({
   customEx: [{ id: 'sw', n: 'Pool swim', bp: 'cardio' }],
   workouts: [
     // Treadmill run by speed (10 km/h × 30 min = 5 km) and by distance, plus a bench set.
-    { d: '2026-11-03', entries: [{ id: '2197', sets: [done({ min: 30, speed: 10 }), { min: 20, speed: 10, done: false }] }, { id: '0025', sets: [done({ w: 60, r: 5 })] }] },
-    { d: '2026-11-05', entries: [{ id: '0685', sets: [done({ min: 25, km: 4 })] }, { id: '2141', sets: [done({ min: 15, speed: 8 })] }] },
+    {
+      d: '2026-11-03',
+      entries: [
+        { id: '2197', sets: [done({ min: 30, speed: 10 }), { min: 20, speed: 10, done: false }] },
+        { id: '0025', sets: [done({ w: 60, r: 5 })] },
+      ],
+    },
+    {
+      d: '2026-11-05',
+      entries: [
+        { id: '0685', sets: [done({ min: 25, km: 4 })] },
+        { id: '2141', sets: [done({ min: 15, speed: 8 })] },
+      ],
+    },
     { d: '2026-11-08', entries: [{ id: 'sw', sets: [done({ min: 40, km: 1.5 })] }] },
     { d: '2026-10-28', entries: [{ id: '0685', sets: [done({ min: 40, km: 8 })] }] },
   ],
@@ -104,21 +152,46 @@ describe('the goals, and the number from before 1.4.5', () => {
     expect(cardioGoalsOf({ cardioGoal: 1e9 })).toEqual([])
   })
   it('keeps the list order and takes the minutes from S.cardioGoal', () => {
-    const S = { cardioGoal: 300, cardioGoals: [{ kind: 'run', unit: 'km', v: 20 }, { kind: 'any', unit: 'min', v: 150 }] }
-    expect(cardioGoalsOf(S)).toEqual([{ kind: 'run', unit: 'km', v: 20 }, { kind: 'any', unit: 'min', v: 300 }])
+    const S = {
+      cardioGoal: 300,
+      cardioGoals: [
+        { kind: 'run', unit: 'km', v: 20 },
+        { kind: 'any', unit: 'min', v: 150 },
+      ],
+    }
+    expect(cardioGoalsOf(S)).toEqual([
+      { kind: 'run', unit: 'km', v: 20 },
+      { kind: 'any', unit: 'min', v: 300 },
+    ])
     // An older app set it to None.
     expect(cardioGoalsOf({ ...S, cardioGoal: 0 })).toEqual([{ kind: 'run', unit: 'km', v: 20 }])
   })
   it('drops broken and doubled goals', () => {
-    const S = { cardioGoals: [{ kind: 'run', unit: 'km', v: 5 }, { kind: 'run', unit: 'km', v: 9 }, { kind: 'any', unit: 'km', v: 3 }, { kind: 'nope', unit: 'min', v: 3 }, { kind: 'swim', unit: 'n', v: -1 }, null, 'x'] }
+    const S = {
+      cardioGoals: [
+        { kind: 'run', unit: 'km', v: 5 },
+        { kind: 'run', unit: 'km', v: 9 },
+        { kind: 'any', unit: 'km', v: 3 },
+        { kind: 'nope', unit: 'min', v: 3 },
+        { kind: 'swim', unit: 'n', v: -1 },
+        null,
+        'x',
+      ],
+    }
     expect(cardioGoalsOf(S)).toEqual([{ kind: 'run', unit: 'km', v: 5 }])
     expect(readGoal({ kind: 'stairs', unit: 'km', v: 1 })).toBe(null)
     expect(unitsOf('swim')).toEqual(['min', 'km', 'n'])
   })
   it('writes the list and mirrors the minutes into S.cardioGoal', () => {
     const S = { cardioGoal: 150 }
-    withCardioGoals(S, [{ kind: 'swim', unit: 'km', v: 2 }, { kind: 'any', unit: 'min', v: 200 }])
-    expect(S.cardioGoals).toEqual([{ kind: 'swim', unit: 'km', v: 2 }, { kind: 'any', unit: 'min', v: 200 }])
+    withCardioGoals(S, [
+      { kind: 'swim', unit: 'km', v: 2 },
+      { kind: 'any', unit: 'min', v: 200 },
+    ])
+    expect(S.cardioGoals).toEqual([
+      { kind: 'swim', unit: 'km', v: 2 },
+      { kind: 'any', unit: 'min', v: 200 },
+    ])
     expect(cardioGoalOf(S)).toBe(200)
     withCardioGoals(S, [{ kind: 'swim', unit: 'km', v: 2 }])
     expect(S.cardioGoal).toBe(0)
@@ -138,7 +211,14 @@ describe('units on screen', () => {
     expect(shownUnit({ kind: 'swim', unit: 'n' }, {})).toBe('n')
   })
   it('converts both ways without drifting', () => {
-    for (const [v, u] of [[6, 'mi'], [10, 'km'], [1500, 'm'], [1000, 'yd'], [26.2, 'mi']]) expect(toShown(fromShown(v, u), u)).toBe(v)
+    for (const [v, u] of [
+      [6, 'mi'],
+      [10, 'km'],
+      [1500, 'm'],
+      [1000, 'yd'],
+      [26.2, 'mi'],
+    ])
+      expect(toShown(fromShown(v, u), u)).toBe(v)
     expect(fromShown(1000, 'm')).toBe(1)
     expect(suggestedShown('any', 'min')).toBe(150)
     expect(suggestedShown('swim', 'm')).toBe(1000)
@@ -147,14 +227,37 @@ describe('units on screen', () => {
 })
 
 describe('two devices', () => {
-  const clone = o => JSON.parse(JSON.stringify(o))
-  const edit = (S, fn, wall) => { const next = clone(S); fn(next); next._ts = stampChange(S, next, wall); return next }
+  const clone = (o) => JSON.parse(JSON.stringify(o))
+  const edit = (S, fn, wall) => {
+    const next = clone(S)
+    fn(next)
+    next._ts = stampChange(S, next, wall)
+    return next
+  }
   const base = { _ts: 1000, unit: 'kg', cardioGoal: 150, workouts: [], routines: [] }
   it('an older app changing the minutes keeps the goals the new one added', () => {
-    const phone = edit(base, s => { withCardioGoals(s, [...cardioGoalsOf(s), { kind: 'swim', unit: 'km', v: 2 }]) }, 3000)
-    const old = edit(base, s => { s.cardioGoal = 300 }, 5000)
-    for (const [a, b] of [[phone, old], [old, phone]]) {
-      expect(cardioGoalsOf(mergeStates(a, b))).toEqual([{ kind: 'any', unit: 'min', v: 300 }, { kind: 'swim', unit: 'km', v: 2 }])
+    const phone = edit(
+      base,
+      (s) => {
+        withCardioGoals(s, [...cardioGoalsOf(s), { kind: 'swim', unit: 'km', v: 2 }])
+      },
+      3000,
+    )
+    const old = edit(
+      base,
+      (s) => {
+        s.cardioGoal = 300
+      },
+      5000,
+    )
+    for (const [a, b] of [
+      [phone, old],
+      [old, phone],
+    ]) {
+      expect(cardioGoalsOf(mergeStates(a, b))).toEqual([
+        { kind: 'any', unit: 'min', v: 300 },
+        { kind: 'swim', unit: 'km', v: 2 },
+      ])
     }
   })
 })

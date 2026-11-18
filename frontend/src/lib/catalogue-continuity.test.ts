@@ -8,12 +8,12 @@ import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 describe('catalogue continuity', () => {
   it('still knows every exercise id openGym shipped before v1.4.0', () => {
     expect(V13_IDS).toHaveLength(1324)
-    const gone = V13_IDS.filter(id => !EXIDX[id])
+    const gone = V13_IDS.filter((id) => !EXIDX[id])
     expect(gone).toEqual([])
   })
 
   it('never lists one id twice', () => {
-    expect(new Set(EXDB.map(e => e.id)).size).toBe(EXDB.length)
+    expect(new Set(EXDB.map((e) => e.id)).size).toBe(EXDB.length)
   })
 
   it('links every second drawing both ways, never to an unrelated exercise', () => {

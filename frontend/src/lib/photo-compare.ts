@@ -18,7 +18,8 @@ export function compareRows(n: number) {
   n = Math.max(0, Math.min(COMPARE_MAX, Math.floor(n) || 0))
   if (!n) return []
   const rows = Math.ceil(n / 3)
-  const base = Math.floor(n / rows), extra = n % rows
+  const base = Math.floor(n / rows),
+    extra = n % rows
   return Array.from({ length: rows }, (_, i) => base + (i < extra ? 1 : 0))
 }
 
@@ -28,7 +29,10 @@ export function compareRows(n: number) {
  * nothing is known.
  */
 export function cellAspect(photos: ({ width: number; height: number } | null)[] | null | undefined) {
-  const r = (photos || []).map(p => (p && p.width > 0 && p.height > 0 ? p.width / p.height : null)).filter((value): value is number => value !== null).sort((a, b) => a - b)
+  const r = (photos || [])
+    .map((p) => (p && p.width > 0 && p.height > 0 ? p.width / p.height : null))
+    .filter((value): value is number => value !== null)
+    .sort((a, b) => a - b)
   if (!r.length) return 3 / 4
   const mid = r.length % 2 ? r[(r.length - 1) / 2]! : (r[r.length / 2 - 1]! + r[r.length / 2]!) / 2
   return Math.max(0.5, Math.min(2, mid))
@@ -41,7 +45,8 @@ const clamp01 = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v))
  * cover with object-position `pos` ({ x, y } from 0 to 1, 0.5 the middle) shows it.
  */
 export function coverCrop(srcW: number, srcH: number, aspect: number, pos: { x?: number; y?: number } = {}) {
-  let sw = srcW, sh = srcH
+  let sw = srcW,
+    sh = srcH
   if (srcW / srcH > aspect) sw = srcH * aspect
   else sh = srcW / aspect
   return { sx: (srcW - sw) * clamp01(pos.x ?? 0.5), sy: (srcH - sh) * clamp01(pos.y ?? 0.5), sw, sh }
@@ -51,10 +56,20 @@ export function coverCrop(srcW: number, srcH: number, aspect: number, pos: { x?:
  * A drag of (dx, dy) screen pixels over a cell of cellW x cellH: the new position, so the photo
  * follows the finger. Only the side that overflows the cell moves.
  */
-export function panBy(pos: { x?: number; y?: number } | null | undefined, dx: number, dy: number, srcW: number, srcH: number, cellW: number, cellH: number) {
+export function panBy(
+  pos: { x?: number; y?: number } | null | undefined,
+  dx: number,
+  dy: number,
+  srcW: number,
+  srcH: number,
+  cellW: number,
+  cellH: number,
+) {
   const scale = Math.max(cellW / srcW, cellH / srcH)
-  const overX = srcW * scale - cellW, overY = srcH * scale - cellH
-  const x = clamp01(pos?.x ?? 0.5), y = clamp01(pos?.y ?? 0.5)
+  const overX = srcW * scale - cellW,
+    overY = srcH * scale - cellH
+  const x = clamp01(pos?.x ?? 0.5),
+    y = clamp01(pos?.y ?? 0.5)
   return {
     x: overX > 0.5 ? clamp01(x - dx / overX) : 0.5,
     y: overY > 0.5 ? clamp01(y - dy / overY) : 0.5,
@@ -62,4 +77,5 @@ export function panBy(pos: { x?: number; y?: number } | null | undefined, dx: nu
 }
 
 /** Photos picked for a comparison, oldest first (the picker keeps tap order). */
-export const byDate = <T extends { d: string; start?: number }>(list: T[] | null | undefined) => [...(list || [])].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.start || 0) - (b.start || 0)))
+export const byDate = <T extends { d: string; start?: number }>(list: T[] | null | undefined) =>
+  [...(list || [])].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.start || 0) - (b.start || 0)))

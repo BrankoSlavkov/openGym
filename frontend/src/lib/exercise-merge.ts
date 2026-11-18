@@ -30,14 +30,25 @@ import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.ts'
 import { NOTE_MAX } from './history.ts'
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const list = v => (Array.isArray(v) ? v : [])
-const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = (v) => (Array.isArray(v) ? v : [])
+const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
 const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit']
 // What an Undo puts back whole.
-const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'balanceOverrides', ...MOVE_MAPS]
+const RESTORE = [
+  'routines',
+  'programmes',
+  'customEx',
+  'exWeights',
+  'exNotes',
+  'exAliases',
+  'exShownName',
+  'favEx',
+  'balanceOverrides',
+  ...MOVE_MAPS,
+]
 
 /** Where `id` went, following merges of merges; `id` itself when it was never merged. */
 export function mergedInto(S, id) {
@@ -60,36 +71,43 @@ export function mergedAway(S) {
   return out.size ? out : null
 }
 
-const exOf = (S, id) => list(S?.customEx).find(c => c?.id === id) || EXIDX[id] || null
-const entryHas = (w, id) => list(w?.entries).some(e => e?.id === id)
-const routineHas = (r, id) => list(r?.ex).some(c => c?.id === id || list(c?.subs).includes(id))
-const programmeHas = (p, id) => list(p?.weeks).some(wk => isMap(wk?.t) && Object.keys(wk.t).some(k => k === id || k.endsWith(':' + id)))
+const exOf = (S, id) => list(S?.customEx).find((c) => c?.id === id) || EXIDX[id] || null
+const entryHas = (w, id) => list(w?.entries).some((e) => e?.id === id)
+const routineHas = (r, id) => list(r?.ex).some((c) => c?.id === id || list(c?.subs).includes(id))
+const programmeHas = (p, id) =>
+  list(p?.weeks).some((wk) => isMap(wk?.t) && Object.keys(wk.t).some((k) => k === id || k.endsWith(':' + id)))
 
 /**
  * What a merge of `fromId` into `toId` would move, for the confirm sheet: counts of workouts,
  * logged sets, routines and programmes, and whether a note or aliases come along.
  */
 export function mergePreview(S, fromId, toId) {
-  const workouts = list(S?.workouts).filter(w => entryHas(w, fromId))
-  const sets = workouts.reduce((n, w) => n + list(w.entries).filter(e => e?.id === fromId)
-    .reduce((m, e) => m + list(e.sets).filter(s => s?.done).length, 0), 0)
+  const workouts = list(S?.workouts).filter((w) => entryHas(w, fromId))
+  const sets = workouts.reduce(
+    (n, w) =>
+      n +
+      list(w.entries)
+        .filter((e) => e?.id === fromId)
+        .reduce((m, e) => m + list(e.sets).filter((s) => s?.done).length, 0),
+    0,
+  )
   return {
     workouts: workouts.length,
     sets,
-    routines: list(S?.routines).filter(r => routineHas(r, fromId)).length,
-    programmes: Object.values(isMap(S?.programmes) ? S.programmes : {}).filter(p => programmeHas(p, fromId)).length,
+    routines: list(S?.routines).filter((r) => routineHas(r, fromId)).length,
+    programmes: Object.values(isMap(S?.programmes) ? S.programmes : {}).filter((p) => programmeHas(p, fromId)).length,
     note: !!(S?.exNotes?.[fromId] || '').trim(),
-    custom: list(S?.customEx).some(c => c?.id === fromId),
+    custom: list(S?.customEx).some((c) => c?.id === fromId),
     same: fromId === toId,
   }
 }
 
-/** Why a merge cannot happen, as an English key for t(), or null when it can. */
+/** Why a merge cannot happen, or null when it can. */
 export function mergeBlocked(S, fromId, toId) {
   if (!fromId || !toId || fromId === toId) return 'Pick a different exercise.'
   if (mergedInto(S, toId) === fromId) return 'Pick a different exercise.'
   if (!exOf(S, toId)) return 'Pick a different exercise.'
-  if (list(S?.active?.entries).some(e => e?.id === fromId)) return 'Finish your current workout first'
+  if (list(S?.active?.entries).some((e) => e?.id === fromId)) return 'Finish your current workout first'
   return null
 }
 
@@ -99,7 +117,8 @@ function retarget(e, toId, toEx) {
   e.id = toId
   if (toEx && isCustomEx(toEx)) {
     const snap = exerciseMuscleSnapshot(toEx)
-    if (Object.keys(snap).length) e.muscleSnapshot = snap; else delete e.muscleSnapshot
+    if (Object.keys(snap).length) e.muscleSnapshot = snap
+    else delete e.muscleSnapshot
     if (toEx.n) e.n = toEx.n
   } else {
     delete e.muscleSnapshot
@@ -119,25 +138,28 @@ function redirect(S, fromId, toId, { stamp = false, now = Date.now() } = {}) {
   for (const w of list(S.workouts)) {
     if (!entryHas(w, fromId)) continue
     for (const e of list(w.entries)) if (e?.id === fromId) retarget(e, toId, toEx)
-    if (Array.isArray(w.prs) && w.prs.includes(fromId)) w.prs = [...new Set(w.prs.map(id => (id === fromId ? toId : id)))]
+    if (Array.isArray(w.prs) && w.prs.includes(fromId))
+      w.prs = [...new Set(w.prs.map((id) => (id === fromId ? toId : id)))]
     if (stamp) stampWorkout(w, now)
     changed.push(w.id != null ? w.id : `${w.d}|${w.start}`)
   }
   for (const r of list(S.routines)) {
     if (!routineHas(r, fromId)) continue
-    r.ex = list(r.ex).map(c => {
+    r.ex = list(r.ex).map((c) => {
       if (!c) return c
       const next = c.id === fromId ? { ...c, id: toId } : { ...c }
       if (Array.isArray(next.subs)) {
-        const subs = [...new Set(next.subs.map(id => (id === fromId ? toId : id)))].filter(id => id !== next.id)
-        if (subs.length) next.subs = subs; else delete next.subs
+        const subs = [...new Set(next.subs.map((id) => (id === fromId ? toId : id)))].filter((id) => id !== next.id)
+        if (subs.length) next.subs = subs
+        else delete next.subs
         // A backup's own plan (#978) follows it to its new id, unless the target has one already.
         if (isMap(next.subCfg)) {
           const cfg = { ...next.subCfg }
           if (cfg[fromId] && !cfg[toId]) cfg[toId] = cfg[fromId]
           delete cfg[fromId]
           for (const k of Object.keys(cfg)) if (!subs.includes(k)) delete cfg[k]
-          if (Object.keys(cfg).length) next.subCfg = cfg; else delete next.subCfg
+          if (Object.keys(cfg).length) next.subCfg = cfg
+          else delete next.subCfg
         }
       }
       return next
@@ -170,10 +192,11 @@ function redirect(S, fromId, toId, { stamp = false, now = Date.now() } = {}) {
 export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } = {}) {
   const blocked = mergeBlocked(S, fromId, toId)
   if (blocked) throw new Error(blocked)
-  const fromEx = exOf(S, fromId), toEx = exOf(S, toId)
+  const fromEx = exOf(S, fromId),
+    toEx = exOf(S, toId)
   const before = {}
   for (const f of RESTORE) before[f] = clone(S[f])
-  before.workouts = clone(list(S.workouts).filter(w => entryHas(w, fromId)))
+  before.workouts = clone(list(S.workouts).filter((w) => entryHas(w, fromId)))
   before.exMerged = clone(S.exMerged?.[fromId] || null)
 
   redirect(S, fromId, toId, { stamp: true, now })
@@ -181,7 +204,8 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   // The kept working weight: the better of the two (lighter on an assistance machine).
   const ew = isMap(S.exWeights) ? { ...S.exWeights } : {}
   if (ew[fromId]) {
-    const a = Number(ew[fromId]?.w) || 0, b = Number(ew[toId]?.w) || 0
+    const a = Number(ew[fromId]?.w) || 0,
+      b = Number(ew[toId]?.w) || 0
     if (!b || (a && betterWeight(toId, a, b) === a && a !== b)) ew[toId] = { ...ew[fromId] }
     delete ew[fromId]
     S.exWeights = ew
@@ -189,7 +213,7 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   // The standing note: both, the target's first.
   if (isMap(S.exNotes) && (S.exNotes[fromId] || '').trim()) {
     const notes = { ...S.exNotes }
-    const joined = [notes[toId], notes[fromId]].map(x => (x || '').trim()).filter(Boolean)
+    const joined = [notes[toId], notes[fromId]].map((x) => (x || '').trim()).filter(Boolean)
     notes[toId] = [...new Set(joined)].join('\n').slice(0, NOTE_MAX)
     delete notes[fromId]
     S.exNotes = notes
@@ -197,20 +221,25 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   // Aliases: the target's, the source's, and the source's own names, so searching for it lands here.
   {
     const al = isMap(S.exAliases) ? { ...S.exAliases } : {}
-    const ownNames = [fromEx?.n, ...names].filter(n => typeof n === 'string' && n.trim())
-    const next = normalizeAliases([...exerciseAliases(toEx || { id: toId }, al), ...(fromEx ? exerciseAliases(fromEx, al) : []), ...ownNames])
-      .filter(n => n.toLocaleLowerCase() !== String(toEx?.n || '').toLocaleLowerCase())
+    const ownNames = [fromEx?.n, ...names].filter((n) => typeof n === 'string' && n.trim())
+    const next = normalizeAliases([
+      ...exerciseAliases(toEx || { id: toId }, al),
+      ...(fromEx ? exerciseAliases(fromEx, al) : []),
+      ...ownNames,
+    ]).filter((n) => n.toLocaleLowerCase() !== String(toEx?.n || '').toLocaleLowerCase())
     if (next.length) al[toId] = next
     delete al[fromId]
     S.exAliases = al
   }
   // The favourite star moves with it.
-  if (Array.isArray(S.favEx) && S.favEx.includes(fromId)) S.favEx = [...new Set(S.favEx.map(id => (id === fromId ? toId : id)))]
+  if (Array.isArray(S.favEx) && S.favEx.includes(fromId))
+    S.favEx = [...new Set(S.favEx.map((id) => (id === fromId ? toId : id)))]
   // Per-exercise settings: the target keeps its own.
   for (const f of MOVE_MAPS) {
     if (!isMap(S[f]) || !(fromId in S[f])) continue
     const m = { ...S[f] }
-    if (!(toId in m) && m[fromId] != null) m[toId] = isMap(m[fromId]) && m[fromId]._ts != null ? { ...m[fromId], _ts: now } : m[fromId]
+    if (!(toId in m) && m[fromId] != null)
+      m[toId] = isMap(m[fromId]) && m[fromId]._ts != null ? { ...m[fromId], _ts: now } : m[fromId]
     delete m[fromId]
     S[f] = m
   }
@@ -218,14 +247,19 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     let touched = false
     const m = {}
     for (const [k, v] of Object.entries(S.balanceOverrides)) {
-      if (isMap(v) && v.id === fromId) { m[k] = { ...v, id: toId, _ts: now }; touched = true } else m[k] = v
+      if (isMap(v) && v.id === fromId) {
+        m[k] = { ...v, id: toId, _ts: now }
+        touched = true
+      } else m[k] = v
     }
     if (touched) S.balanceOverrides = m
   }
   // The source itself: a custom exercise goes (its picture to an own target that has none).
-  if (list(S.customEx).some(c => c?.id === fromId)) {
-    const src = S.customEx.find(c => c.id === fromId)
-    S.customEx = S.customEx.filter(c => c?.id !== fromId).map(c => (c.id === toId && src?.media && !c.media ? { ...c, media: src.media } : c))
+  if (list(S.customEx).some((c) => c?.id === fromId)) {
+    const src = S.customEx.find((c) => c.id === fromId)
+    S.customEx = S.customEx
+      .filter((c) => c?.id !== fromId)
+      .map((c) => (c.id === toId && src?.media && !c.media ? { ...c, media: src.media } : c))
   }
   S.exMerged = { ...(isMap(S.exMerged) ? S.exMerged : {}), [fromId]: { into: toId, _ts: now } }
   return { undo: { fromId, toId, before } }
@@ -242,9 +276,9 @@ export function undoMerge(S, undo, { now = Date.now() } = {}) {
     if (before[f] === undefined) delete S[f]
     else S[f] = clone(before[f])
   }
-  const keyOf = w => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
-  const back = new Map(list(before.workouts).map(w => [keyOf(w), w]))
-  S.workouts = list(S.workouts).map(w => {
+  const keyOf = (w) => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
+  const back = new Map(list(before.workouts).map((w) => [keyOf(w), w]))
+  S.workouts = list(S.workouts).map((w) => {
     const old = back.get(keyOf(w))
     if (!old) return w
     const restored = clone(old)
@@ -268,7 +302,7 @@ export function applyExerciseMerges(S) {
     const toId = mergedInto(S, fromId)
     if (!toId || toId === fromId) continue
     n += redirect(S, fromId, toId).length
-    if (list(S.customEx).some(c => c?.id === fromId)) S.customEx = S.customEx.filter(c => c?.id !== fromId)
+    if (list(S.customEx).some((c) => c?.id === fromId)) S.customEx = S.customEx.filter((c) => c?.id !== fromId)
   }
   return n
 }

@@ -2,8 +2,19 @@
 // A weight unit per exercise (#657): shown and typed in its own unit, stored in the profile's.
 import { describe, expect, it } from 'vitest'
 import {
-  exUnitOf, exConverted, withExUnit, shownWeight, storedWeight, exView, viewTarget, storedTarget,
-  viewRow, storedRow, viewEntry, storedEntry, storedBar,
+  exUnitOf,
+  exConverted,
+  withExUnit,
+  shownWeight,
+  storedWeight,
+  exView,
+  viewTarget,
+  storedTarget,
+  viewRow,
+  storedRow,
+  viewEntry,
+  storedEntry,
+  storedBar,
 } from './ex-unit.ts'
 import { convertStateUnit, convertExact, convertStep } from './units.ts'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.ts'
@@ -19,17 +30,30 @@ import { cleanNum } from './format.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.ts'
 import { exUnitTag } from './ex-unit.ts'
 
-const BENCH = '0025'   // barbell bench press
-const CURL = '0294'    // dumbbell curl
-const FLY = '0596'     // lever seated fly
-const SQUAT = '0043'   // barbell squat, never pinned here
+const BENCH = '0025' // barbell bench press
+const CURL = '0294' // dumbbell curl
+const FLY = '0596' // lever seated fly
+const SQUAT = '0043' // barbell squat, never pinned here
 
 const pin = (unit, id, to, extra = {}) => ({
-  unit, workouts: [], routines: [], exWeights: {}, exUnit: withExUnit({}, id, to, 1), ...extra,
+  unit,
+  workouts: [],
+  routines: [],
+  exWeights: {},
+  exUnit: withExUnit({}, id, to, 1),
+  ...extra,
 })
 const session = (d, id, sets, target = {}) => ({
-  id: 'w' + d, d, start: new Date(d + 'T10:00:00').getTime(),
-  entries: [{ id, target: { sets: sets.length, reps: 5, mode: 'reps', ...target }, sets: sets.map(([w, r]) => ({ w, r, done: true })) }],
+  id: 'w' + d,
+  d,
+  start: new Date(d + 'T10:00:00').getTime(),
+  entries: [
+    {
+      id,
+      target: { sets: sets.length, reps: 5, mode: 'reps', ...target },
+      sets: sets.map(([w, r]) => ({ w, r, done: true })),
+    },
+  ],
 })
 
 describe('the pin', () => {
@@ -107,7 +131,15 @@ describe('converting at the edge', () => {
     const side = { sides: { L: { w: 20, r: 5 }, R: { w: 20, r: 5 } }, w: 20, r: 10 }
     expect(viewRow(S, BENCH, side).sides.L.w).toBe(44.092)
     expect(storedRow(S, BENCH, viewRow(S, BENCH, side), side).sides.R.w).toBe(20)
-    const cfg = { id: BENCH, sets: 3, reps: 5, weight: 61.25, inc: 2.5, warmup: [{ pct: 50, weight: 30 }], pyramidWeight: [0, 40] }
+    const cfg = {
+      id: BENCH,
+      sets: 3,
+      reps: 5,
+      weight: 61.25,
+      inc: 2.5,
+      warmup: [{ pct: 50, weight: 30 }],
+      pyramidWeight: [0, 40],
+    }
     const vt = viewTarget(S, BENCH, cfg)
     // The step is the usual lb one, not 5.51 lb.
     expect(vt.inc).toBe(5)
@@ -119,7 +151,13 @@ describe('converting at the edge', () => {
 
   it('an entry goes there and back whole', () => {
     const S = pin('lb', CURL, 'kg')
-    const e = { id: CURL, topW: 50, target: { weight: 50, inc: 5 }, planned: { sets: 3, weight: 50 }, sets: [{ w: 50, r: 8 }] }
+    const e = {
+      id: CURL,
+      topW: 50,
+      target: { weight: 50, inc: 5 },
+      planned: { sets: 3, weight: 50 },
+      sets: [{ w: 50, r: 8 }],
+    }
     const v = viewEntry(S, e)
     expect(v.target.inc).toBe(2.5)
     expect(v.sets[0].w).toBe(22.68)
@@ -138,11 +176,25 @@ describe('converting at the edge', () => {
 describe('the exercise as it sees the state', () => {
   it('reads its history, routine slot, kept weight and bar in its own unit, and leaves the rest alone', () => {
     const S = pin('kg', BENCH, 'lb', {
-      workouts: [{ ...session('2026-10-01', BENCH, [[61.25, 5]]), bw: 80, entries: [
-        session('2026-10-01', BENCH, [[61.25, 5]]).entries[0],
-        session('2026-10-01', SQUAT, [[100, 5]]).entries[0],
-      ] }],
-      routines: [{ id: 'r', ex: [{ id: BENCH, weight: 61.25 }, { id: SQUAT, weight: 100 }] }],
+      workouts: [
+        {
+          ...session('2026-10-01', BENCH, [[61.25, 5]]),
+          bw: 80,
+          entries: [
+            session('2026-10-01', BENCH, [[61.25, 5]]).entries[0],
+            session('2026-10-01', SQUAT, [[100, 5]]).entries[0],
+          ],
+        },
+      ],
+      routines: [
+        {
+          id: 'r',
+          ex: [
+            { id: BENCH, weight: 61.25 },
+            { id: SQUAT, weight: 100 },
+          ],
+        },
+      ],
       exWeights: { [BENCH]: { w: 61.25, d: '2026-10-01' }, [SQUAT]: { w: 100, d: '2026-10-01' } },
       barWeights: { [BENCH]: 15 },
     })
@@ -174,7 +226,7 @@ describe('the exercise as it sees the state', () => {
     // Another pin on the same history, and a history with a session added, get their own.
     expect(exView({ ...S, exUnit: withExUnit({}, BENCH, 'lb', 2) }, BENCH).workouts).toBe(V.workouts)
     const more = { ...S, workouts: [...S.workouts, session('2026-10-02', BENCH, [[70, 5]])] }
-    expect(exView(more, BENCH).workouts.map(w => w.entries[0].sets[0].w)).toEqual([135.033, 154.324])
+    expect(exView(more, BENCH).workouts.map((w) => w.entries[0].sets[0].w)).toEqual([135.033, 154.324])
     const lbProfile = pin('lb', BENCH, 'kg', { workouts: S.workouts })
     expect(exView(lbProfile, BENCH).workouts[0].entries[0].sets[0].w).toBe(27.783)
   })
@@ -194,7 +246,9 @@ describe('the exercise as it sees the state', () => {
   })
 
   it('a kg-pinned dumbbell on a lb profile walks the kg rack, and the step is 2.5 kg', () => {
-    const S = pin('lb', CURL, 'kg', { dumbbells: { kg: { weights: [10, 12.5, 15, 17.5], _ts: 1 }, lb: { weights: [20, 25, 30], _ts: 1 } } })
+    const S = pin('lb', CURL, 'kg', {
+      dumbbells: { kg: { weights: [10, 12.5, 15, 17.5], _ts: 1 }, lb: { weights: [20, 25, 30], _ts: 1 } },
+    })
     const V = exView(S, CURL)
     expect(ownedWeightsFor(V, { id: CURL })).toEqual([10, 12.5, 15, 17.5])
     expect(stepOwned(ownedWeightsFor(V, { id: CURL }), 12.5, 1)).toBe(15)
@@ -214,7 +268,9 @@ describe('the exercise as it sees the state', () => {
   })
 
   it('a programme’s %1RM rounds to the pinned unit’s step', () => {
-    const S = pin('kg', BENCH, 'lb', { workouts: [session('2026-10-01', BENCH, [[storedWeight(pin('kg', BENCH, 'lb'), BENCH, 225), 5]])] })
+    const S = pin('kg', BENCH, 'lb', {
+      workouts: [session('2026-10-01', BENCH, [[storedWeight(pin('kg', BENCH, 'lb'), BENCH, 225), 5]])],
+    })
     const w = pctWeight(exView(S, BENCH), BENCH, 75, { step: 5 })
     expect(w % 5).toBe(0)
     expect(w).toBe(195)
@@ -236,8 +292,19 @@ describe('building sessions in the pinned unit', () => {
       const top = shownWeight(S, BENCH, built.target.weight ?? cfg.weight)
       shownTops.push(top)
       for (const s of built.sets) expect(Number.isInteger(shownWeight(S, BENCH, s.w) * 2)).toBe(true)
-      const sets = built.sets.map(s => ({ ...s, r: Math.max(s.r || 0, 5), done: true }))
-      S = { ...S, workouts: [...S.workouts, { id: 'w' + i, d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id: BENCH, rid: 'r', target: built.target, planned: built.planned, sets }] }] }
+      const sets = built.sets.map((s) => ({ ...s, r: Math.max(s.r || 0, 5), done: true }))
+      S = {
+        ...S,
+        workouts: [
+          ...S.workouts,
+          {
+            id: 'w' + i,
+            d,
+            start: new Date(d + 'T10:00:00').getTime(),
+            entries: [{ id: BENCH, rid: 'r', target: built.target, planned: built.planned, sets }],
+          },
+        ],
+      }
     }
     expect(shownTops).toEqual([135, 140, 145, 150, 155, 160])
   })
@@ -252,8 +319,19 @@ describe('building sessions in the pinned unit', () => {
       const d = `2026-10-${String(1 + i * 2).padStart(2, '0')}`
       const built = buildPlannedEntry({ ...S, active: { d } }, cfg, routine)
       tops.push(shownWeight(S, CURL, built.target.weight ?? cfg.weight))
-      const sets = built.sets.map(s => ({ ...s, r: 10, done: true }))
-      S = { ...S, workouts: [...S.workouts, { id: 'w' + i, d, start: new Date(d + 'T10:00:00').getTime(), entries: [{ id: CURL, rid: 'r', target: built.target, planned: built.planned, sets }] }] }
+      const sets = built.sets.map((s) => ({ ...s, r: 10, done: true }))
+      S = {
+        ...S,
+        workouts: [
+          ...S.workouts,
+          {
+            id: 'w' + i,
+            d,
+            start: new Date(d + 'T10:00:00').getTime(),
+            entries: [{ id: CURL, rid: 'r', target: built.target, planned: built.planned, sets }],
+          },
+        ],
+      }
     }
     expect(tops).toEqual([12.5, 15, 17.5, 20])
   })
@@ -268,9 +346,22 @@ describe('building sessions in the pinned unit', () => {
   })
 
   it('freestyle repeats last time in the pinned unit', () => {
-    const S = pin('kg', BENCH, 'lb', { workouts: [session('2026-10-01', BENCH, [[20.4117, 8], [22.6796, 6]])] })
-    const built = buildSessionEntry({ ...S, active: { d: '2026-10-03', entries: [] } }, BENCH, { sets: 2, reps: 8 }, null, null)
-    expect(built.sets.map(s => shownWeight(S, BENCH, s.w))).toEqual([45, 50])
+    const S = pin('kg', BENCH, 'lb', {
+      workouts: [
+        session('2026-10-01', BENCH, [
+          [20.4117, 8],
+          [22.6796, 6],
+        ]),
+      ],
+    })
+    const built = buildSessionEntry(
+      { ...S, active: { d: '2026-10-03', entries: [] } },
+      BENCH,
+      { sets: 2, reps: 8 },
+      null,
+      null,
+    )
+    expect(built.sets.map((s) => shownWeight(S, BENCH, s.w))).toEqual([45, 50])
     expect(built.target.id).toBeUndefined()
   })
 })
@@ -280,12 +371,26 @@ describe('the profile switch', () => {
     const S = {
       unit: 'kg',
       exUnit: { ...withExUnit({}, BENCH, 'lb', 1), ...withExUnit({}, CURL, 'kg', 1) },
-      workouts: [{ id: 'w', d: '2026-10-01', entries: [
-        { id: BENCH, sets: [{ w: 20.4117, r: 5 }] },
-        { id: CURL, sets: [{ w: 35, r: 8 }] },
-        { id: SQUAT, sets: [{ w: 100, r: 5 }] },
-      ] }],
-      routines: [{ id: 'r', ex: [{ id: BENCH, weight: 61.235, inc: 2.268 }, { id: CURL, weight: 35, inc: 2.5 }] }],
+      workouts: [
+        {
+          id: 'w',
+          d: '2026-10-01',
+          entries: [
+            { id: BENCH, sets: [{ w: 20.4117, r: 5 }] },
+            { id: CURL, sets: [{ w: 35, r: 8 }] },
+            { id: SQUAT, sets: [{ w: 100, r: 5 }] },
+          ],
+        },
+      ],
+      routines: [
+        {
+          id: 'r',
+          ex: [
+            { id: BENCH, weight: 61.235, inc: 2.268 },
+            { id: CURL, weight: 35, inc: 2.5 },
+          ],
+        },
+      ],
       exWeights: { [CURL]: { w: 35, d: '2026-10-01' } },
     }
     const L = convertStateUnit(S, 'lb')
@@ -328,17 +433,30 @@ describe('sync', () => {
 describe('display', () => {
   it('a copied workout writes a pinned exercise in its unit, the volume in the profile’s', () => {
     const S = pin('kg', BENCH, 'lb')
-    const w = { id: 'w', d: '2026-10-01', start: 0, end: 0, name: 'Push', entries: [
-      { id: BENCH, sets: [{ w: 61.235, r: 5, done: true }, { w: 63.5029, r: 5, done: true }] },
-      { id: SQUAT, sets: [{ w: 100, r: 5, done: true }] },
-    ] }
-    const text = workoutText(w, { unit: 'kg', nameOf: e => e.id, state: S })
+    const w = {
+      id: 'w',
+      d: '2026-10-01',
+      start: 0,
+      end: 0,
+      name: 'Push',
+      entries: [
+        {
+          id: BENCH,
+          sets: [
+            { w: 61.235, r: 5, done: true },
+            { w: 63.5029, r: 5, done: true },
+          ],
+        },
+        { id: SQUAT, sets: [{ w: 100, r: 5, done: true }] },
+      ],
+    }
+    const text = workoutText(w, { unit: 'kg', nameOf: (e) => e.id, state: S })
     expect(text).toContain('135×5, 140×5 (lb)')
     expect(text.trim().endsWith('100×5')).toBe(true)
     // Volume stays a profile total: 61.235×5 + 63.5029×5 + 500 kg.
     expect(text).toContain('1,123.7 kg')
     // Without the state (an older caller), the stored numbers as before.
-    expect(workoutText(w, { unit: 'kg', nameOf: e => e.id })).toContain('61.2×5')
+    expect(workoutText(w, { unit: 'kg', nameOf: (e) => e.id })).toContain('61.2×5')
   })
 
   it('tags only exercises shown in another unit', () => {
@@ -349,10 +467,21 @@ describe('display', () => {
 })
 
 describe('shared plan files', () => {
-  const writer = () => pin('kg', BENCH, 'lb', {
-    routines: [{ id: 'r', name: 'Push', ex: [{ id: BENCH, sets: 3, reps: 5, weight: 20.4117 }, { id: SQUAT, sets: 3, reps: 5, weight: 100 }] }],
-    week: {}, customEx: [],
-  })
+  const writer = () =>
+    pin('kg', BENCH, 'lb', {
+      routines: [
+        {
+          id: 'r',
+          name: 'Push',
+          ex: [
+            { id: BENCH, sets: 3, reps: 5, weight: 20.4117 },
+            { id: SQUAT, sets: 3, reps: 5, weight: 100 },
+          ],
+        },
+      ],
+      week: {},
+      customEx: [],
+    })
   it('carry the pins of the plan’s exercises, the numbers in the file’s unit', () => {
     const b = buildPlanBundle(writer(), 'Push')
     expect(b.exUnit).toEqual({ [BENCH]: 'lb' })

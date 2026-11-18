@@ -9,31 +9,32 @@ const mocks = vi.hoisted(() => {
   const listeners = new Set()
   const state = {
     sheets: [],
-    closeSheet(id) {
-      state.sheets = state.sheets.filter(sheet => sheet.id !== id)
-      listeners.forEach(listener => listener())
+    closeSheet(this: void, id) {
+      state.sheets = state.sheets.filter((sheet) => sheet.id !== id)
+      listeners.forEach((listener) => listener())
     },
   }
   return {
     state,
-    subscribe(listener) {
+    subscribe(this: void, listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    setSheets(sheets) {
+    setSheets(this: void, sheets) {
       state.sheets = sheets
-      listeners.forEach(listener => listener())
+      listeners.forEach((listener) => listener())
     },
   }
 })
 
 vi.mock('../store/useUI.ts', async () => {
   const React = await import('react')
-  const useUI = (selector = state => state) => React.useSyncExternalStore(
-    mocks.subscribe,
-    () => selector(mocks.state),
-    () => selector(mocks.state),
-  )
+  const useUI = (selector = (state) => state) =>
+    React.useSyncExternalStore(
+      mocks.subscribe,
+      () => selector(mocks.state),
+      () => selector(mocks.state),
+    )
   useUI.getState = () => mocks.state
   return { useUI }
 })
@@ -68,11 +69,15 @@ function installDom() {
 }
 
 async function setSheets(sheets) {
-  await act(async () => { mocks.setSheets(sheets) })
+  await act(async () => {
+    mocks.setSheets(sheets)
+  })
 }
 
 async function popstate() {
-  await act(async () => { window.dispatchEvent(new dom.Event('popstate')) })
+  await act(async () => {
+    window.dispatchEvent(new dom.Event('popstate'))
+  })
 }
 
 function mouse(target, type, clientY, clientX = 0) {
@@ -88,11 +93,16 @@ function mouse(target, type, clientY, clientX = 0) {
 beforeEach(async () => {
   mocks.state.sheets = []
   installDom()
-  await act(async () => { root.render(React.createElement(Modals)) })
+  await act(async () => {
+    root.render(React.createElement(Modals))
+  })
 })
 
 afterEach(async () => {
-  if (root) await act(async () => { root.unmount() })
+  if (root)
+    await act(async () => {
+      root.unmount()
+    })
   root = null
   container = null
   dom = null
@@ -113,7 +123,9 @@ describe('Modals sheet history accounting', () => {
     await popstate()
     expect(mocks.state.sheets).toEqual([summary])
 
-    await act(async () => { mocks.state.closeSheet('summary') })
+    await act(async () => {
+      mocks.state.closeSheet('summary')
+    })
     expect(historyMock.go).not.toHaveBeenCalled()
   })
 
@@ -130,7 +142,7 @@ describe('Modals sheet history accounting', () => {
     await setSheets([sheet('one'), sheet('two')])
     await popstate()
 
-    expect(mocks.state.sheets.map(item => item.id)).toEqual(['one'])
+    expect(mocks.state.sheets.map((item) => item.id)).toEqual(['one'])
     expect(historyMock.pushState).toHaveBeenCalledTimes(2)
 
     await popstate()
@@ -179,17 +191,23 @@ describe('Modals scroll restoration', () => {
       await setSheets([])
       window.scrollTo.mockClear()
       window.dispatchEvent(new dom.Event('workout-scroll-anchor'))
-      await act(async () => { vi.advanceTimersByTime(350) })
+      await act(async () => {
+        vi.advanceTimersByTime(350)
+      })
       expect(window.scrollTo).not.toHaveBeenCalled()
-    } finally { vi.useRealTimers() }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
 describe('Modals mouse dragging', () => {
   it('leaves range sliders opted out of sheet dragging', async () => {
-    await setSheets([sheet('slider', {
-      render: () => React.createElement('input', { type: 'range' }),
-    })])
+    await setSheets([
+      sheet('slider', {
+        render: () => React.createElement('input', { type: 'range' }),
+      }),
+    ])
     const sheetEl = container.querySelector('.sheet')
     const slider = container.querySelector('input[type="range"]')
     sheetEl.scrollTop = 0
@@ -214,14 +232,19 @@ describe('Modals mouse dragging', () => {
 
     await act(async () => {
       mouse(sheetEl, 'mousedown', 10)
-      now = 300; mouse(sheetEl, 'mousemove', 60)
+      now = 300
+      mouse(sheetEl, 'mousemove', 60)
     })
     expect(sheetEl.style.transform).toBe('translateY(50px)')
 
-    await act(async () => { window.dispatchEvent(new dom.Event('mouseup')) })
+    await act(async () => {
+      window.dispatchEvent(new dom.Event('mouseup'))
+    })
     expect(sheetEl.style.transform).toBe('')
 
-    await act(async () => { mouse(sheetEl, 'mousemove', 120) })
+    await act(async () => {
+      mouse(sheetEl, 'mousemove', 120)
+    })
     expect(sheetEl.style.transform).toBe('')
     expect(mocks.state.sheets).toHaveLength(1)
   })
@@ -245,9 +268,12 @@ describe('Modals drag axis lock and dismiss', () => {
   })
 
   it('leaves horizontal chip strips to their own scrolling', async () => {
-    await setSheets([sheet('chips', {
-      render: () => React.createElement('div', { className: 'chips' }, React.createElement('button', { className: 'chip' }, 'a')),
-    })])
+    await setSheets([
+      sheet('chips', {
+        render: () =>
+          React.createElement('div', { className: 'chips' }, React.createElement('button', { className: 'chip' }, 'a')),
+      }),
+    ])
     const sheetEl = container.querySelector('.sheet')
     sheetEl.scrollTop = 0
 
@@ -271,10 +297,14 @@ describe('Modals drag axis lock and dismiss', () => {
     })
     expect(sheetEl.style.transform).toBe('translateY(100px)')
 
-    await act(async () => { mouse(sheetEl, 'mousemove', 5) })
+    await act(async () => {
+      mouse(sheetEl, 'mousemove', 5)
+    })
     expect(sheetEl.style.transform).toBe('translateY(0px)')
 
-    await act(async () => { window.dispatchEvent(new dom.Event('mouseup')) })
+    await act(async () => {
+      window.dispatchEvent(new dom.Event('mouseup'))
+    })
     expect(sheetEl.style.transform).toBe('')
     expect(mocks.state.sheets).toHaveLength(1)
   })
@@ -289,12 +319,16 @@ describe('Modals drag axis lock and dismiss', () => {
 
     await act(async () => {
       mouse(sheetEl, 'mousedown', 10)
-      now = 20; mouse(sheetEl, 'mousemove', 40)
-      now = 60; mouse(sheetEl, 'mousemove', 80)   // 70px in 60ms: ~1 px/ms
+      now = 20
+      mouse(sheetEl, 'mousemove', 40)
+      now = 60
+      mouse(sheetEl, 'mousemove', 80) // 70px in 60ms: ~1 px/ms
       window.dispatchEvent(new dom.Event('mouseup'))
     })
     expect(sheetEl.style.transform).toBe('translateY(110%)')
-    await act(async () => { vi.advanceTimersByTime(200) })
+    await act(async () => {
+      vi.advanceTimersByTime(200)
+    })
     expect(mocks.state.sheets).toHaveLength(0)
     vi.useRealTimers()
   })
@@ -308,7 +342,8 @@ describe('Modals drag axis lock and dismiss', () => {
 
     await act(async () => {
       mouse(sheetEl, 'mousedown', 10)
-      now = 400; mouse(sheetEl, 'mousemove', 80)
+      now = 400
+      mouse(sheetEl, 'mousemove', 80)
       window.dispatchEvent(new dom.Event('mouseup'))
     })
     expect(sheetEl.style.transform).toBe('')
@@ -321,7 +356,7 @@ describe('Modals scroll restore on close', () => {
   // The second, delayed restore exists for one reason — iOS scrolling the page again while the
   // keyboard dismisses — so it must only be armed when the keyboard is actually up (QA C1).
   async function openAndClose() {
-    Object.defineProperty(dom, 'scrollY', { configurable: true, value: 320 })   // a plain write fails once another test defined it read-only
+    Object.defineProperty(dom, 'scrollY', { configurable: true, value: 320 }) // a plain write fails once another test defined it read-only
     await setSheets([sheet('menu')])
     expect(document.body.style.position).toBe('fixed')
     dom.scrollTo.mockClear()
@@ -336,7 +371,9 @@ describe('Modals scroll restore on close', () => {
     await openAndClose()
     expect(dom.scrollTo).toHaveBeenCalledTimes(1)
     expect(dom.scrollTo).toHaveBeenCalledWith(0, 320)
-    await act(async () => { vi.advanceTimersByTime(400) })
+    await act(async () => {
+      vi.advanceTimersByTime(400)
+    })
     expect(dom.scrollTo).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })
@@ -347,7 +384,9 @@ describe('Modals scroll restore on close', () => {
     dom.visualViewport = { height: 460 }
     await openAndClose()
     expect(dom.scrollTo).toHaveBeenCalledTimes(1)
-    await act(async () => { vi.advanceTimersByTime(400) })
+    await act(async () => {
+      vi.advanceTimersByTime(400)
+    })
     expect(dom.scrollTo).toHaveBeenCalledTimes(2)
     expect(dom.scrollTo).toHaveBeenLastCalledWith(0, 320)
     vi.useRealTimers()
@@ -364,19 +403,22 @@ describe('pinning the page behind a sheet', () => {
     dom.visualViewport = { height: 460 }
     Object.defineProperty(dom, 'scrollY', { configurable: true, value: 343 })
     const rafs = []
-    dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
+    dom.requestAnimationFrame = (fn) => {
+      rafs.push(fn)
+      return rafs.length
+    }
     await setSheets([sheet('a')])
     expect(document.body.style.position).toBe('fixed')
     expect(document.body.style.top).toBe('-343px')
     expect(dom.scrollTo).not.toHaveBeenCalled()
     await setSheets([])
     expect(document.body.style.position).toBe('')
-    expect(dom.scrollTo).toHaveBeenCalledTimes(1)              // at once, in the same commit
+    expect(dom.scrollTo).toHaveBeenCalledTimes(1) // at once, in the same commit
     expect(dom.scrollTo).toHaveBeenCalledWith(0, 343)
-    rafs.forEach(fn => fn())
-    expect(dom.scrollTo).toHaveBeenCalledTimes(2)              // again on the next frame (iOS scrolls asynchronously)
+    rafs.forEach((fn) => fn())
+    expect(dom.scrollTo).toHaveBeenCalledTimes(2) // again on the next frame (iOS scrolls asynchronously)
     vi.advanceTimersByTime(400)
-    expect(dom.scrollTo).toHaveBeenCalledTimes(3)              // and after the keyboard's dismiss animation
+    expect(dom.scrollTo).toHaveBeenCalledTimes(3) // and after the keyboard's dismiss animation
     vi.useRealTimers()
   })
 
@@ -387,12 +429,15 @@ describe('pinning the page behind a sheet', () => {
   it('hands a scroll of its own over the moment the restores are done, and not a frame before', async () => {
     vi.useFakeTimers()
     dom.innerHeight = 800
-    dom.visualViewport = { height: 800 }                       // no keyboard: a menu sheet
+    dom.visualViewport = { height: 800 } // no keyboard: a menu sheet
     Object.defineProperty(dom, 'scrollY', { configurable: true, value: 974 })
     const rafs = []
-    dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
+    dom.requestAnimationFrame = (fn) => {
+      rafs.push(fn)
+      return rafs.length
+    }
     await setSheets([sheet('effort-picker')])
-    await setSheets([])                                        // the pick closes it and ticks the set
+    await setSheets([]) // the pick closes it and ticks the set
     expect(scrollRestorePending()).toBe(true)
 
     // The order is the whole point, so record it rather than counting: the handed-over scroll must
@@ -400,15 +445,15 @@ describe('pinning the page behind a sheet', () => {
     const order = []
     dom.scrollTo.mockImplementation(() => order.push('scrollTo'))
     afterScrollRestore(() => order.push('handed over'))
-    expect(order).toEqual([])                                  // not while the page is being put back
-    rafs.forEach(fn => fn())
-    expect(order).toEqual(['scrollTo'])                        // the next-frame re-assert, alone
+    expect(order).toEqual([]) // not while the page is being put back
+    rafs.forEach((fn) => fn())
+    expect(order).toEqual(['scrollTo']) // the next-frame re-assert, alone
     vi.advanceTimersByTime(400)
-    expect(order).toEqual(['scrollTo', 'handed over'])         // no keyboard, so no late re-assert
+    expect(order).toEqual(['scrollTo', 'handed over']) // no keyboard, so no late re-assert
     expect(order.indexOf('handed over')).toBeGreaterThan(order.lastIndexOf('scrollTo'))
     expect(scrollRestorePending()).toBe(false)
     vi.advanceTimersByTime(1000)
-    expect(order.at(-1)).toBe('handed over')                   // and nothing undoes it afterwards
+    expect(order.at(-1)).toBe('handed over') // and nothing undoes it afterwards
     vi.useRealTimers()
   })
 
@@ -418,39 +463,46 @@ describe('pinning the page behind a sheet', () => {
     dom.visualViewport = { height: 460 }
     Object.defineProperty(dom, 'scrollY', { configurable: true, value: 974 })
     const rafs = []
-    dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
+    dom.requestAnimationFrame = (fn) => {
+      rafs.push(fn)
+      return rafs.length
+    }
     await setSheets([sheet('effort-picker')])
     await setSheets([])
     const order = []
     dom.scrollTo.mockImplementation(() => order.push('scrollTo'))
     afterScrollRestore(() => order.push('handed over'))
-    rafs.forEach(fn => fn())
+    rafs.forEach((fn) => fn())
     vi.advanceTimersByTime(400)
     expect(order).toEqual(['scrollTo', 'scrollTo', 'handed over'])
     vi.useRealTimers()
   })
 
-  it('waits for a second sheet that closes inside the first one\'s window', async () => {
+  it("waits for a second sheet that closes inside the first one's window", async () => {
     vi.useFakeTimers()
     Object.defineProperty(dom, 'scrollY', { configurable: true, value: 974 })
     let rafs = []
-    dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
+    dom.requestAnimationFrame = (fn) => {
+      rafs.push(fn)
+      return rafs.length
+    }
     await setSheets([sheet('one')])
     await setSheets([])
     const order = []
     dom.scrollTo.mockImplementation(() => order.push('scrollTo'))
     afterScrollRestore(() => order.push('handed over'))
     vi.advanceTimersByTime(200)
-    await setSheets([sheet('two')])                            // and another one closes
+    await setSheets([sheet('two')]) // and another one closes
     await setSheets([])
-    rafs.forEach(fn => fn()); rafs = []
-    vi.advanceTimersByTime(160)                                // past the FIRST deadline
-    expect(order).not.toContain('handed over')                 // the sequence moved; so does the queue
-    vi.advanceTimersByTime(200)                                // past the second one
+    rafs.forEach((fn) => fn())
+    rafs = []
+    vi.advanceTimersByTime(160) // past the FIRST deadline
+    expect(order).not.toContain('handed over') // the sequence moved; so does the queue
+    vi.advanceTimersByTime(200) // past the second one
     expect(order.at(-1)).toBe('handed over')
     expect(order.indexOf('handed over')).toBeGreaterThan(order.lastIndexOf('scrollTo'))
     vi.advanceTimersByTime(1000)
-    expect(order.filter(x => x === 'handed over')).toHaveLength(1)
+    expect(order.filter((x) => x === 'handed over')).toHaveLength(1)
     vi.useRealTimers()
   })
 
@@ -467,7 +519,7 @@ describe('pinning the page behind a sheet', () => {
     await setSheets([])
     const ran = vi.fn()
     afterScrollRestore(ran)
-    vi.setSystemTime(Date.now() - 100)                         // the clock now reads 100 ms behind
+    vi.setSystemTime(Date.now() - 100) // the clock now reads 100 ms behind
     vi.advanceTimersByTime(360)
     expect(ran).toHaveBeenCalledTimes(1)
     expect(scrollRestorePending()).toBe(false)
@@ -479,11 +531,11 @@ describe('pinning the page behind a sheet', () => {
 
   it('runs a scroll of its own straight away when no sheet is closing', async () => {
     vi.useFakeTimers()
-    vi.advanceTimersByTime(1000)                               // whatever closed earlier is long done
+    vi.advanceTimersByTime(1000) // whatever closed earlier is long done
     expect(scrollRestorePending()).toBe(false)
     const ran = vi.fn()
     afterScrollRestore(ran)
-    expect(ran).toHaveBeenCalledTimes(1)                       // the plain checkbox tick's path
+    expect(ran).toHaveBeenCalledTimes(1) // the plain checkbox tick's path
     vi.useRealTimers()
   })
 })
@@ -496,26 +548,33 @@ describe('pinning the page behind a sheet', () => {
 describe('the restore window under StrictMode', () => {
   it('is not armed by a sheet opening, and still is by one closing', async () => {
     vi.useFakeTimers()
-    vi.advanceTimersByTime(1000)                               // whatever ran earlier is long done
-    await act(async () => { root.unmount() })
+    vi.advanceTimersByTime(1000) // whatever ran earlier is long done
+    await act(async () => {
+      root.unmount()
+    })
     root = createRoot(container)
     const rafs = []
-    dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
+    dom.requestAnimationFrame = (fn) => {
+      rafs.push(fn)
+      return rafs.length
+    }
 
     // Mounting with a sheet already up is the path StrictMode double-invokes: effect, cleanup,
     // effect, all in the one commit, with the sheet open throughout.
     mocks.state.sheets = [sheet('already-open')]
-    await act(async () => { root.render(React.createElement(React.StrictMode, null, React.createElement(Modals))) })
-    expect(document.body.style.position).toBe('fixed')         // the page is pinned, not restoring
+    await act(async () => {
+      root.render(React.createElement(React.StrictMode, null, React.createElement(Modals)))
+    })
+    expect(document.body.style.position).toBe('fixed') // the page is pinned, not restoring
 
     const onOpen = vi.fn()
     afterScrollRestore(onOpen)
-    expect(onOpen).toHaveBeenCalledTimes(1)                    // so a scroll of its own runs now
+    expect(onOpen).toHaveBeenCalledTimes(1) // so a scroll of its own runs now
 
     await setSheets([])
     const onClose = vi.fn()
     afterScrollRestore(onClose)
-    expect(onClose).not.toHaveBeenCalled()                     // and a real close still holds it
+    expect(onClose).not.toHaveBeenCalled() // and a real close still holds it
     vi.advanceTimersByTime(400)
     expect(onClose).toHaveBeenCalledTimes(1)
     vi.useRealTimers()

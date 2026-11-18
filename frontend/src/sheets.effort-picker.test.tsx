@@ -23,7 +23,13 @@ const openPicker = (kind, value, onPick) => {
   const root = createRoot(host)
   mounted.push(root)
   let closedByComponent = false
-  act(() => root.render(sheet.render(() => { closedByComponent = true })))
+  act(() =>
+    root.render(
+      sheet.render(() => {
+        closedByComponent = true
+      }),
+    ),
+  )
   return {
     host,
     closed: () => closedByComponent,
@@ -31,22 +37,32 @@ const openPicker = (kind, value, onPick) => {
     dismiss: () => act(() => root.unmount()),
   }
 }
-const presetRows = host => [...host.querySelectorAll('.menu-item')].filter(r => !r.classList.contains('effpick-free'))
-const buttonSaying = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-const field = host => host.querySelector('input')
-const tap = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const presetRows = (host) =>
+  [...host.querySelectorAll('.menu-item')].filter((r) => !r.classList.contains('effpick-free'))
+const buttonSaying = (host, text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const field = (host) => host.querySelector('input')
+const tap = (el) => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
 // React tracks the input's value through the prototype setter, so a bare el.value never reaches
 // onChange. Same helper the weight-input and custom-target sheet tests use.
-const type = (host, value) => act(() => {
-  const el = field(host)
-  Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
-  el.dispatchEvent(new Event('input', { bubbles: true }))
+const type = (host, value) =>
+  act(() => {
+    const el = field(host)
+    Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
 })
 
-beforeEach(() => { globalThis.IS_REACT_ACT_ENVIRONMENT = true })
-
 afterEach(() => {
-  mounted.forEach(r => { try { act(() => r.unmount()) } catch { /* already unmounted */ } })
+  mounted.forEach((r) => {
+    try {
+      void act(() => r.unmount())
+    } catch {
+      /* already unmounted */
+    }
+  })
   mounted.length = 0
   document.body.innerHTML = ''
   useUI.setState({ sheets: [] })
@@ -58,18 +74,18 @@ describe('the effort picker commits once', () => {
     const p = openPicker('rir', null, onPick)
     const rows = presetRows(p.host)
     expect(rows.length).toBeGreaterThan(1)
-    tap(rows[1])
+    void tap(rows[1])
     expect(onPick).toHaveBeenCalledTimes(1)
     expect(p.closed()).toBe(true)
     p.dismiss()
-    expect(onPick).toHaveBeenCalledTimes(1)      // the unmount must not log a second time
+    expect(onPick).toHaveBeenCalledTimes(1) // the unmount must not log a second time
   })
 
   it('typing an exact value logs nothing until the sheet goes away', () => {
     const onPick = vi.fn()
     const p = openPicker('rpe', null, onPick)
     type(p.host, '1')
-    expect(onPick).not.toHaveBeenCalled()        // this is the bug: `1` used to be a rating
+    expect(onPick).not.toHaveBeenCalled() // this is the bug: `1` used to be a rating
     type(p.host, '10')
     expect(onPick).not.toHaveBeenCalled()
     expect(p.closed()).toBe(false)
@@ -81,16 +97,16 @@ describe('the effort picker commits once', () => {
   it('one tap of + logs nothing', () => {
     const onPick = vi.fn()
     const p = openPicker('rir', null, onPick)
-    tap(p.host.querySelector('[aria-label="Increase"]'))
+    void tap(p.host.querySelector('[aria-label="Increase"]'))
     expect(onPick).not.toHaveBeenCalled()
-    expect(field(p.host).value).not.toBe('')     // the number moved on screen, though
+    expect(field(p.host).value).not.toBe('') // the number moved on screen, though
   })
 
   it('Done logs the typed value once, and the unmount after it does not repeat', () => {
     const onPick = vi.fn()
     const p = openPicker('rir', null, onPick)
     type(p.host, '3')
-    tap(buttonSaying(p.host, 'Done'))
+    void tap(buttonSaying(p.host, 'Done'))
     expect(onPick).toHaveBeenCalledTimes(1)
     expect(onPick).toHaveBeenCalledWith(3)
     expect(p.closed()).toBe(true)
@@ -111,7 +127,7 @@ describe('the effort picker commits once', () => {
   it('Clear rating logs null once', () => {
     const onPick = vi.fn()
     const p = openPicker('rir', 2, onPick)
-    tap(buttonSaying(p.host, 'Clear rating'))
+    void tap(buttonSaying(p.host, 'Clear rating'))
     expect(onPick).toHaveBeenCalledTimes(1)
     expect(onPick).toHaveBeenCalledWith(null)
     p.dismiss()
@@ -145,7 +161,7 @@ describe('the effort picker for cardio', () => {
     expect(host.textContent).not.toContain('reps')
     const rows = presetRows(host)
     expect(rows[0].textContent).toContain('10')
-    tap(rows.at(-1))
+    void tap(rows.at(-1))
     expect(onPick).toHaveBeenCalledWith(6)
   })
 

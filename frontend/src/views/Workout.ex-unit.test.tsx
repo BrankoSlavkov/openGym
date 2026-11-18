@@ -11,23 +11,31 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { withExUnit, shownWeight } from '../lib/ex-unit.ts'
 
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+  restOver: vi.fn(),
+}))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 
-const BENCH = '0025'   // barbell bench press
-const SQUAT = '0043'   // barbell squat
-const CURL = '0294'    // dumbbell curl
+const BENCH = '0025' // barbell bench press
+const SQUAT = '0043' // barbell squat
+const CURL = '0294' // dumbbell curl
 
-const work = w => ({ w, r: 5, done: false })
+const work = (w) => ({ w, r: 5, done: false })
 const entry = (id, sets, target = {}) => ({ id, target: { sets: sets.length, reps: 5, mode: 'reps', ...target }, sets })
 
 let root, container
-beforeEach(() => { useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null }) })
+beforeEach(() => {
+  useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
+})
 afterEach(() => {
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
   root = container = null
 })
@@ -37,17 +45,42 @@ function mount(entries, patch = {}) {
   S.unit = 'kg'
   S.workoutView = 'list'
   Object.assign(S, patch)
-  S.active = { id: 'u-test', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Units', bw: null, cur: 0, entries, workoutView: S.workoutView }
+  S.active = {
+    id: 'u-test',
+    d: '2026-10-09',
+    start: Date.now(),
+    routineId: null,
+    name: 'Units',
+    bw: null,
+    cur: 0,
+    entries,
+    workoutView: S.workoutView,
+  }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
-const heads = () => [...container.querySelectorAll('.sethead .w-sp')].map(el => el.textContent)
-const weights = () => [...container.querySelectorAll('.wl-unit')].map(u => [...u.querySelectorAll('.stp input')].filter((_, i) => i % 2 === 0).map(el => el.value))
+const heads = () => [...container.querySelectorAll('.sethead .w-sp')].map((el) => el.textContent)
+const weights = () =>
+  [...container.querySelectorAll('.wl-unit')].map((u) =>
+    [...u.querySelectorAll('.stp input')].filter((_, i) => i % 2 === 0).map((el) => el.value),
+  )
 const stored = (e = 0, i = 0) => useStore.getState().S.active.entries[e].sets[i].w
-const tapIn = (unit, label) => act(() => container.querySelectorAll('.wl-unit')[unit].querySelector('.stp [aria-label*=": ' + label + '"]').click())
+const tapIn = (unit, label) =>
+  act(() =>
+    container
+      .querySelectorAll('.wl-unit')
+      [unit].querySelector('.stp [aria-label*=": ' + label + '"]')
+      .click(),
+  )
 const LB = { exUnit: withExUnit({}, BENCH, 'lb', 1) }
 
 describe('a pinned exercise in a running session', () => {
@@ -59,11 +92,11 @@ describe('a pinned exercise in a running session', () => {
 
   it('steps by 5 lb and stores the exact kg', () => {
     mount([entry(BENCH, [work(61.235)])], LB)
-    tapIn(0, 'Increase')
+    void tapIn(0, 'Increase')
     expect(stored()).toBe(63.5029)
     expect(weights()).toEqual([['140']])
-    for (let i = 0; i < 20; i++) tapIn(0, 'Increase')
-    for (let i = 0; i < 20; i++) tapIn(0, 'Decrease')
+    for (let i = 0; i < 20; i++) void tapIn(0, 'Increase')
+    for (let i = 0; i < 20; i++) void tapIn(0, 'Decrease')
     expect(weights()).toEqual([['140']])
     expect(stored()).toBe(63.5029)
   })
@@ -72,13 +105,14 @@ describe('a pinned exercise in a running session', () => {
     mount([entry(BENCH, [work(61.235), work(61.235), work(61.235)])], LB)
     const input = container.querySelector('.stp input')
     act(() => {
+      // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
       set.call(input, '225')
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
     const S = useStore.getState().S
-    expect(S.active.entries[0].sets.map(s => s.w)).toEqual([102.0583, 102.0583, 102.0583])
-    expect(S.active.entries[0].sets.map(s => shownWeight(S, BENCH, s.w))).toEqual([225, 225, 225])
+    expect(S.active.entries[0].sets.map((s) => s.w)).toEqual([102.0583, 102.0583, 102.0583])
+    expect(S.active.entries[0].sets.map((s) => shownWeight(S, BENCH, s.w))).toEqual([225, 225, 225])
   })
 
   it('loads lb plates on the 45 lb bar', () => {
@@ -88,11 +122,14 @@ describe('a pinned exercise in a running session', () => {
   })
 
   it('walks the lb dumbbell rack on a kg profile', () => {
-    mount([entry(CURL, [work(storedOf(25))])], { exUnit: withExUnit({}, CURL, 'lb', 1), dumbbells: { lb: { weights: [20, 25, 30, 35], _ts: 1 }, kg: { weights: [10, 12], _ts: 1 } } })
-    tapIn(0, 'Increase')
+    mount([entry(CURL, [work(storedOf(25))])], {
+      exUnit: withExUnit({}, CURL, 'lb', 1),
+      dumbbells: { lb: { weights: [20, 25, 30, 35], _ts: 1 }, kg: { weights: [10, 12], _ts: 1 } },
+    })
+    void tapIn(0, 'Increase')
     expect(weights()).toEqual([['30']])
-    tapIn(0, 'Decrease')
-    tapIn(0, 'Decrease')
+    void tapIn(0, 'Decrease')
+    void tapIn(0, 'Decrease')
     expect(weights()).toEqual([['20']])
   })
 
@@ -102,20 +139,21 @@ describe('a pinned exercise in a running session', () => {
     mount([entry(BENCH, [work(61.3), work(61.3)])], LB)
     const reps = container.querySelectorAll('.stp input')[1]
     act(() => {
+      // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
       set.call(reps, '7')
       reps.dispatchEvent(new Event('input', { bubbles: true }))
     })
     const sets = useStore.getState().S.active.entries[0].sets
     expect(sets[0].r).toBe(7)
-    expect(sets.map(s => s.w)).toEqual([61.3, 61.3])
+    expect(sets.map((s) => s.w)).toEqual([61.3, 61.3])
   })
 
   it('a CSV round trip (20.41 kg) shows 45 lb, keeps 20.41 untouched, and + goes to 50', () => {
     mount([entry(BENCH, [work(20.41)])], LB)
     expect(weights()).toEqual([['45']])
     expect(stored()).toBe(20.41)
-    tapIn(0, 'Increase')
+    void tapIn(0, 'Increase')
     expect(weights()).toEqual([['50']])
   })
 
@@ -124,9 +162,11 @@ describe('a pinned exercise in a running session', () => {
     expect(weights()).toEqual([['20.41']])
     expect(stored()).toBe(20.4117)
     // Off the 2.5 grid, a tap adds the step as it always did (#175): 20.41 + 2.5.
-    tapIn(0, 'Increase')
+    void tapIn(0, 'Increase')
     expect(weights()).toEqual([['22.9']])
   })
 })
 
-function storedOf(lb) { return Math.round(lb * 0.45359237 * 1e4) / 1e4 }
+function storedOf(lb) {
+  return Math.round(lb * 0.45359237 * 1e4) / 1e4
+}

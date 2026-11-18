@@ -13,10 +13,22 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 
-const clone = value => JSON.parse(JSON.stringify(value))
-const sample = s => {
-  s.routines = [...s.routines, { id: 'tour-sample', name: 'Practice', ex: [{ id: '0025', sets: 3, reps: 8, weight: 20 }] }]
-  s.active = { id: 'tour-run', d: '2026-10-26', start: 1, routineIds: ['tour-sample'], name: 'Practice', cur: 0, entries: [], tour: true }
+const clone = (value) => JSON.parse(JSON.stringify(value))
+const sample = (s) => {
+  s.routines = [
+    ...s.routines,
+    { id: 'tour-sample', name: 'Practice', ex: [{ id: '0025', sets: 3, reps: 8, weight: 20 }] },
+  ]
+  s.active = {
+    id: 'tour-run',
+    d: '2026-10-26',
+    start: 1,
+    routineIds: ['tour-sample'],
+    name: 'Practice',
+    cur: 0,
+    entries: [],
+    tour: true,
+  }
 }
 
 beforeEach(() => {
@@ -34,7 +46,9 @@ afterEach(() => {
 
 describe('tour sandbox', () => {
   it('shows the sample session, writes none of it, and gives the real copy back untouched', async () => {
-    useStore.getState().update(s => { s.routines = [{ id: 'r1', name: 'Mine', ex: [] }] }, false)
+    useStore.getState().update((s) => {
+      s.routines = [{ id: 'r1', name: 'Mine', ex: [] }]
+    }, false)
     const real = useStore.getState().S
     const saved = localStorage.getItem('gym_state_v1')
     api.mockClear()
@@ -43,7 +57,10 @@ describe('tour sandbox', () => {
     expect(useStore.getState().tourSandbox).toBe(true)
     expect(useStore.getState().S.active.tour).toBe(true)
     // the screens edit it like any session: ticking a set, renaming, finishing
-    useStore.getState().update(s => { s.active.name = 'Renamed'; s.workouts.push({ id: 'w-tour', d: '2026-10-26', entries: [] }) })
+    useStore.getState().update((s) => {
+      s.active.name = 'Renamed'
+      s.workouts.push({ id: 'w-tour', d: '2026-10-26', entries: [] })
+    })
     await useStore.getState().pushState()
     await useStore.getState().pullState()
 
@@ -55,12 +72,14 @@ describe('tour sandbox', () => {
     expect(useStore.getState().S).toBe(real)
     expect(useStore.getState().S.active).toBeFalsy()
     expect(useStore.getState().S.workouts).toEqual([])
-    expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['r1'])
+    expect(useStore.getState().S.routines.map((r) => r.id)).toEqual(['r1'])
   })
 
   it('a push that was waiting when the tour began goes after it, with the real copy', async () => {
     vi.useFakeTimers()
-    useStore.getState().update(s => { s.routines = [{ id: 'r1', name: 'Mine', ex: [] }] })
+    useStore.getState().update((s) => {
+      s.routines = [{ id: 'r1', name: 'Mine', ex: [] }]
+    })
     useStore.getState().enterTourSandbox(sample)
     vi.advanceTimersByTime(5000)
     expect(api.mock.calls.filter(([, o]) => o?.method === 'PUT')).toHaveLength(0)
@@ -73,13 +92,15 @@ describe('tour sandbox', () => {
     const body = puts.at(-1)
     const state = body.state || body
     expect(state.active ?? null).toBe(null)
-    expect(state.routines.map(r => r.id)).toEqual(['r1'])
+    expect(state.routines.map((r) => r.id)).toEqual(['r1'])
   })
 
   it('entering twice keeps the first real copy', () => {
     const real = useStore.getState().S
     useStore.getState().enterTourSandbox(sample)
-    useStore.getState().enterTourSandbox(s => { s.active = null })
+    useStore.getState().enterTourSandbox((s) => {
+      s.active = null
+    })
     expect(useStore.getState().S.active.tour).toBe(true)
     useStore.getState().leaveTourSandbox()
     expect(useStore.getState().S).toBe(real)

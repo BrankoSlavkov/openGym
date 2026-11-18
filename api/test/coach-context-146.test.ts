@@ -2,7 +2,7 @@
  * each behind its switch under "What the Coach sees" (core/categories.js). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recordsOf, measurementsOf, healthOf, cleanVitals, rotationOf } from '../coach/core/context.ts';
+import { recordsOf, measurementsOf, healthOf, rotationOf } from '../coach/core/context.ts';
 import { shareOf, OPTIONAL_CATEGORIES } from '../coach/core/categories.ts';
 import { build } from '../coach/core/payload.ts';
 
@@ -41,17 +41,15 @@ test('measurements: latest and about eight weeks before, health keys and junk le
   assert.ok(!m.some(x => ['bpSys', 'bpDia', 'pulse', 't', 'note'].includes(x.key)));
 });
 
-test('health: check-ins of two weeks, bounded vitals, the latest blood pressure', () => {
+test('health: check-ins of two weeks, the latest blood pressure', () => {
   const S = {
     dayForm: { [day(1)]: { sleep: 2, energy: 3, sore: 9, stress: 4 }, [day(30)]: { sleep: 5 }, bogus: { sleep: 1 } },
     measurements: [{ d: day(3), bpSys: 120, bpDia: 80, pulse: 60 }]
   };
-  const h = healthOf(S, NOW, { sleep: { v: 380, d: day(1), usual: 450 }, steps: { v: -5 }, hrv: { v: 9999 }, evil: { v: 1 } });
+  const h = healthOf(S, NOW);
   assert.deepEqual(h.checkins, [{ d: day(1), sleep: 2, energy: 3, stress: 4 }]);
-  assert.deepEqual(h.vitals, { sleep: { v: 380, d: day(1), usual: 450 } });
   assert.deepEqual(h.bloodPressure, { d: day(3), sys: 120, dia: 80, pulse: 60 });
-  assert.equal(healthOf({}, NOW, null), null);
-  assert.equal(cleanVitals('nope'), null);
+  assert.equal(healthOf({}, NOW), null);
 });
 
 test('rotation: the loop and what is next, only when the plan runs as one', () => {
@@ -75,10 +73,10 @@ test('the payload carries each block only when its switch is on, and never healt
   assert.ok(on.records && on.records.length);
   assert.ok(on.measurements && on.measurements.length);
   assert.equal(on.health, undefined, 'health stays home until switched on');
-  const all = build({ ...S, coach: { share: { health: true, records: false, measurements: false } } }, { handle: 'h'.repeat(16), kind: 'review', now: NOW, vitals: { steps: { v: 8000 } } });
+  const all = build({ ...S, coach: { share: { health: true, records: false, measurements: false } } }, { handle: 'h'.repeat(16), kind: 'review', now: NOW });
   assert.equal(all.records, undefined);
   assert.equal(all.measurements, undefined);
-  assert.deepEqual(all.health.vitals, { steps: { v: 8000 } });
+  assert.deepEqual(all.health.checkins, [{ d: day(1), sleep: 2 }]);
   const create = build({ ...S, coach: { share: { health: true } } }, { handle: 'h'.repeat(16), kind: 'create', now: NOW });
   assert.equal(create.health, undefined, 'a new plan reads none of it');
 });

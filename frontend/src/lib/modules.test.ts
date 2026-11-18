@@ -1,10 +1,22 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { MODULES, MODULE_IDS, GROUPS, PRESETS, isOn, moduleStates, presetModules, presetOf, applyPreset, setModule, turnedOff, onCount } from './modules.ts'
+import {
+  MODULES,
+  MODULE_IDS,
+  GROUPS,
+  PRESETS,
+  isOn,
+  presetModules,
+  presetOf,
+  applyPreset,
+  setModule,
+  turnedOff,
+  onCount,
+} from './modules.ts'
 
 describe('modules', () => {
   it('every module belongs to a group, with an icon and copy', () => {
-    const groups = new Set(GROUPS.map(g => g.id))
+    const groups = new Set(GROUPS.map((g) => g.id))
     for (const m of MODULES) {
       expect(groups.has(m.group)).toBe(true)
       expect(m.icon && m.title && m.desc).toBeTruthy()
@@ -36,7 +48,9 @@ describe('modules', () => {
       const s = {}
       applyPreset(s, p.id)
       expect(presetOf(s)).toBe(p.id)
-      expect(Object.keys(s.modules).sort()).toEqual([...MODULE_IDS].sort())
+      expect(
+        Object.keys(s.modules).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
+      ).toEqual([...MODULE_IDS].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
     }
     expect(presetModules('nope')).toBe(null)
   })
@@ -60,7 +74,11 @@ describe('modules', () => {
   })
 
   it('names what a change switches off', () => {
-    expect(turnedOff({}, presetModules('training')).sort()).toEqual(['body', 'coach', 'community', 'health', 'integrations', 'motivation', 'strength', 'videos'])
+    expect(
+      turnedOff({}, presetModules('training')).sort((a, b) =>
+        String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
+      ),
+    ).toEqual(['body', 'coach', 'community', 'health', 'integrations', 'motivation', 'strength', 'videos'])
     expect(turnedOff({ modules: { body: false } }, { body: false, coach: false })).toEqual(['coach'])
   })
 })

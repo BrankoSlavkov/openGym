@@ -5,11 +5,10 @@
 // `#app .list` on specificity, so those lists showed two-up anyway. happy-dom does not apply
 // media queries or the cascade, so this resolves it from index.css itself: the desktop block's
 // rules and the base rules, highest specificity first and the later rule on a tie.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 
-const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = appCss.replace(/\/\*[\s\S]*?\*\//g, '')
 
 // The inside of one @media block, by brace depth.
 function mediaBody(query) {
@@ -25,20 +24,25 @@ function mediaBody(query) {
 }
 
 // Flat `selector{declarations}` rules, in source order.
-const rulesIn = (text, offset = 0) => [...text.matchAll(/([^{}@]+)\{([^{}]*)\}/g)]
-  .map(m => ({ selectors: m[1].split(',').map(s => s.trim()), decls: m[2], order: offset + m.index }))
+const rulesIn = (text, offset = 0) =>
+  [...text.matchAll(/([^{}@]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].split(',').map((s) => s.trim()),
+    decls: m[2],
+    order: offset + m.index,
+  }))
 
 const desktop = mediaBody('(min-width:1000px)')
 // Top-level rules only: every other @media block is left out, since none of them touches `.list`.
-const topLevel = rulesIn(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, m => ' '.repeat(m.length)))
-const rules = [...topLevel, ...rulesIn(desktop.body, desktop.start)].filter(r => /display:/.test(r.decls))
+const topLevel = rulesIn(css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, (m) => ' '.repeat(m.length)))
+const rules = [...topLevel, ...rulesIn(desktop.body, desktop.start)].filter((r) => /display:/.test(r.decls))
 
-const compound = text => ({
-  ids: [...text.matchAll(/#([\w-]+)/g)].map(m => m[1]),
-  classes: [...text.matchAll(/\.([\w-]+)/g)].map(m => m[1]),
+const compound = (text) => ({
+  ids: [...text.matchAll(/#([\w-]+)/g)].map((m) => m[1]),
+  classes: [...text.matchAll(/\.([\w-]+)/g)].map((m) => m[1]),
   other: text.replace(/#[\w-]+|\.[\w-]+/g, ''),
 })
-const fits = (c, el) => !c.other && c.ids.every(id => el.id === id) && c.classes.every(k => (el.classes || []).includes(k))
+const fits = (c, el) =>
+  !c.other && c.ids.every((id) => el.id === id) && c.classes.every((k) => (el.classes || []).includes(k))
 // Descendant selectors only, which is all the list rules use: the last compound is the element,
 // the others have to be found among its ancestors, in order.
 function matches(selector, el, ancestors) {
@@ -53,7 +57,7 @@ function matches(selector, el, ancestors) {
   }
   return true
 }
-const specificity = selector => {
+const specificity = (selector) => {
   const c = selector.split(/\s+/).map(compound)
   return [c.reduce((n, x) => n + x.ids.length, 0), c.reduce((n, x) => n + x.classes.length, 0)]
 }
@@ -75,7 +79,7 @@ function displayOf(classes, ancestors) {
 }
 
 const app = { id: 'app' }
-const page = cls => ({ classes: [cls] })
+const page = (cls) => ({ classes: [cls] })
 const modal = { id: 'modal-root' }
 
 describe('lists on a computer', () => {

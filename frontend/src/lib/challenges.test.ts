@@ -1,9 +1,29 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import {
-  monthKeyOf, shiftMonth, weeksOfMonth, factsFor, levelOf, stretch, pickChallenges, CHALLENGES, CHALLENGE_IDS,
-  monthChallenges, progressOf, newlyDone, savePicks, markDone, isGold, cleanChallenges, mergeChallenges,
-  shelfOf, MONTHS_KEPT, PICKS, challengesOn, hiddenFor, GROUP_IDS,
+  monthKeyOf,
+  shiftMonth,
+  weeksOfMonth,
+  factsFor,
+  levelOf,
+  stretch,
+  pickChallenges,
+  CHALLENGES,
+  CHALLENGE_IDS,
+  monthChallenges,
+  progressOf,
+  newlyDone,
+  savePicks,
+  markDone,
+  isGold,
+  cleanChallenges,
+  mergeChallenges,
+  shelfOf,
+  MONTHS_KEPT,
+  PICKS,
+  challengesOn,
+  hiddenFor,
+  GROUP_IDS,
 } from './challenges.ts'
 import { mergeStates } from './sync-merge.ts'
 import { convertStateUnit } from './units.ts'
@@ -11,16 +31,42 @@ import * as api from '../../../api/sync-stamps.ts'
 
 // Catalogue ids: barbell bench press, full squat, curl, cable row, floor crunch, band shoulder
 // press, pull-up, chin-up, push-up, run.
-const BENCH = '0025', SQUAT = '0043', CURL = '0031', ROW = '0861', CRUNCH = '0274', PRESS = '0997'
-const PULLUP = '0652', CHINUP = '1326', PUSHUP = '0662', RUN = '0685'
+const BENCH = '0025',
+  SQUAT = '0043',
+  CURL = '0031',
+  ROW = '0861',
+  CRUNCH = '0274',
+  PRESS = '0997'
+const PULLUP = '0652',
+  CHINUP = '1326',
+  PUSHUP = '0662',
+  RUN = '0685'
 
 const sets = (n, w, r) => Array.from({ length: n }, () => ({ w, r, done: true }))
 let seq = 0
-const wo = (d, entries, extra = {}) => ({ id: 'w' + (++seq), d, start: new Date(d + 'T18:00:00').getTime(), end: new Date(d + 'T19:00:00').getTime(), entries, ...extra })
-const lift = (d, w = 100, extra) => wo(d, [{ id: BENCH, sets: sets(3, w, 10) }, { id: SQUAT, sets: sets(3, w, 10) }], extra)
+const wo = (d, entries, extra = {}) => ({
+  id: 'w' + ++seq,
+  d,
+  start: new Date(d + 'T18:00:00').getTime(),
+  end: new Date(d + 'T19:00:00').getTime(),
+  entries,
+  ...extra,
+})
+const lift = (d, w = 100, extra) =>
+  wo(
+    d,
+    [
+      { id: BENCH, sets: sets(3, w, 10) },
+      { id: SQUAT, sets: sets(3, w, 10) },
+    ],
+    extra,
+  )
 const state = (o = {}) => ({ unit: 'kg', workouts: [], bodyweight: [], routines: [], week: {}, dayPlan: {}, ...o })
 // `n` workouts spread over a month's first 28 days.
-const month = (key, n, mk = d => lift(d)) => Array.from({ length: n }, (_, i) => mk(`${key}-${String(1 + Math.floor(i * 27 / Math.max(1, n))).padStart(2, '0')}`))
+const month = (key, n, mk = (d) => lift(d)) =>
+  Array.from({ length: n }, (_, i) =>
+    mk(`${key}-${String(1 + Math.floor((i * 27) / Math.max(1, n))).padStart(2, '0')}`),
+  )
 
 describe('months', () => {
   it('names the local month and steps over years', () => {
@@ -51,11 +97,12 @@ describe('the target', () => {
   })
 
   it('follows the user: more workouts usual, a bigger goal', () => {
-    const at = key => pickChallenges(state({ workouts: [...month('2026-08', 8), ...month('2026-09', 8), ...month('2026-10', 8)] }), key)
-    const light = at('2026-11').find(p => p.id === 'workouts') || at('2026-12').find(p => p.id === 'workouts')
-    const busy = s => {
+    const at = (key) =>
+      pickChallenges(state({ workouts: [...month('2026-08', 8), ...month('2026-09', 8), ...month('2026-10', 8)] }), key)
+    const light = at('2026-11').find((p) => p.id === 'workouts') || at('2026-12').find((p) => p.id === 'workouts')
+    const busy = (_s) => {
       const S = state({ workouts: [...month('2026-08', 16), ...month('2026-09', 16), ...month('2026-10', 16)] })
-      return [pickChallenges(S, '2026-11'), pickChallenges(S, '2026-12')].flat().find(p => p.id === 'workouts')
+      return [pickChallenges(S, '2026-11'), pickChallenges(S, '2026-12')].flat().find((p) => p.id === 'workouts')
     }
     expect(light.n).toBe(10)
     expect(busy().n).toBe(19)
@@ -73,7 +120,7 @@ describe('the target', () => {
     // 8 sessions a month, 6 sets of 10 at 100 kg: 48 t a month.
     const S = state({ workouts: [...month('2026-08', 8), ...month('2026-09', 8), ...month('2026-10', 8)] })
     expect(levelOf(S, '2026-11').volumeKg).toBe(48000)
-    const vol = st => CHALLENGES.find(c => c.id === 'volume').target(levelOf(st, '2026-11'), { unit: st.unit })
+    const vol = (st) => CHALLENGES.find((c) => c.id === 'volume').target(levelOf(st, '2026-11'), { unit: st.unit })
     expect(vol(S)).toEqual({ n: 53000, u: 'kg' })
     const lb = convertStateUnit(S, 'lb')
     const t = vol(lb)
@@ -84,51 +131,70 @@ describe('the target', () => {
 })
 
 describe('the pick', () => {
-  const regular = () => state({
-    workouts: [...month('2026-08', 10), ...month('2026-09', 10), ...month('2026-10', 10)],
-    bodyweight: [{ d: '2026-10-02', w: 80 }, { d: '2026-10-09', w: 80 }],
-  })
+  const regular = () =>
+    state({
+      workouts: [...month('2026-08', 10), ...month('2026-09', 10), ...month('2026-10', 10)],
+      bodyweight: [
+        { d: '2026-10-02', w: 80 },
+        { d: '2026-10-09', w: 80 },
+      ],
+    })
 
   it('is the same three for the same profile and month, and turns with the month', () => {
     const S = regular()
-    const a = pickChallenges(S, '2026-11'), b = pickChallenges(JSON.parse(JSON.stringify(S)), '2026-11')
+    const a = pickChallenges(S, '2026-11'),
+      b = pickChallenges(JSON.parse(JSON.stringify(S)), '2026-11')
     expect(a).toEqual(b)
     expect(a).toHaveLength(PICKS)
-    expect(new Set(a.map(p => p.id)).size).toBe(PICKS)
-    const months = ['2026-11', '2026-12', '2027-01', '2027-02'].map(k => pickChallenges(S, k).map(p => p.id).join())
+    expect(new Set(a.map((p) => p.id)).size).toBe(PICKS)
+    const months = ['2026-11', '2026-12', '2027-01', '2027-02'].map((k) =>
+      pickChallenges(S, k)
+        .map((p) => p.id)
+        .join(),
+    )
     expect(new Set(months).size).toBeGreaterThan(1)
   })
 
   it('takes a habit, an effort and something new when it can', () => {
     for (const k of ['2026-11', '2026-12', '2027-01']) {
-      const kinds = pickChallenges(regular(), k).map(p => CHALLENGES.find(c => c.id === p.id).kind)
+      const kinds = pickChallenges(regular(), k).map((p) => CHALLENGES.find((c) => c.id === p.id).kind)
       expect(kinds).toEqual(['habit', 'effort', 'explore'])
     }
   })
 
   it('offers pull-ups only to someone who does pull-ups, cardio only with cardio', () => {
-    const ids = S => new Set(['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'].flatMap(k => pickChallenges(S, k).map(p => p.id)))
+    const ids = (S) =>
+      new Set(
+        ['2026-11', '2026-12', '2027-01', '2027-02', '2027-03', '2027-04'].flatMap((k) =>
+          pickChallenges(S, k).map((p) => p.id),
+        ),
+      )
     const plain = ids(regular())
     expect(plain.has('pullups')).toBe(false)
     expect(plain.has('cardio')).toBe(false)
     expect(plain.has('pushups')).toBe(false)
     const S = regular()
-    S.workouts.push(wo('2026-10-20', [{ id: PULLUP, sets: sets(3, 0, 8) }, { id: RUN, sets: [{ min: 25, speed: 10, done: true }] }]))
+    S.workouts.push(
+      wo('2026-10-20', [
+        { id: PULLUP, sets: sets(3, 0, 8) },
+        { id: RUN, sets: [{ min: 25, speed: 10, done: true }] },
+      ]),
+    )
     const L = levelOf(S, '2026-11')
     expect(L.pullups).toBe(8)
     expect(L.cardioMin).toBeCloseTo(25 / 3)
-    const fits = CHALLENGES.filter(c => c.fits(L)).map(c => c.id)
+    const fits = CHALLENGES.filter((c) => c.fits(L)).map((c) => c.id)
     expect(fits).toContain('pullups')
     expect(fits).toContain('cardio')
-    const pull = CHALLENGES.find(c => c.id === 'pullups').target(L, {})
+    const pull = CHALLENGES.find((c) => c.id === 'pullups').target(L, {})
     expect(pull.n).toBe(20)
   })
 
   it('still finds three for someone brand new', () => {
     const p = pickChallenges(state({ workouts: [lift('2026-11-02')] }), '2026-11')
     expect(p).toHaveLength(3)
-    expect(p.map(x => x.id)).toEqual(expect.arrayContaining(['newex']))
-    expect(p.find(x => x.id === 'workouts')?.n ?? 4).toBe(4)
+    expect(p.map((x) => x.id)).toEqual(expect.arrayContaining(['newex']))
+    expect(p.find((x) => x.id === 'workouts')?.n ?? 4).toBe(4)
   })
 })
 
@@ -140,7 +206,10 @@ describe('progress, per challenge', () => {
     const early = new Date(2026, 10, 1, 0, 15).getTime()
     const S = state({
       workouts: [
-        lift('2026-10-31'), lift('2026-11-01'), lift('2026-11-30'), lift('2026-12-01'),
+        lift('2026-10-31'),
+        lift('2026-11-01'),
+        lift('2026-11-30'),
+        lift('2026-12-01'),
         // logged before `d` existed: the start's local day decides
         { id: 'x1', start: late, end: late + 3600e3, entries: [{ id: BENCH, sets: sets(1, 50, 5) }] },
         { id: 'x2', start: early, end: early + 3600e3, entries: [{ id: BENCH, sets: sets(1, 50, 5) }] },
@@ -157,7 +226,11 @@ describe('progress, per challenge', () => {
   })
 
   it('reads volume in kg whatever the unit, warm-ups left out', () => {
-    const S = state({ workouts: [wo('2026-11-05', [{ id: BENCH, sets: [{ w: 40, r: 10, done: true, phase: 'warmup' }, ...sets(2, 100, 10)] }])] })
+    const S = state({
+      workouts: [
+        wo('2026-11-05', [{ id: BENCH, sets: [{ w: 40, r: 10, done: true, phase: 'warmup' }, ...sets(2, 100, 10)] }]),
+      ],
+    })
     expect(F(S).volumeKg).toBe(2000)
     const lb = convertStateUnit(S, 'lb')
     expect(F(lb).volumeKg).toBeCloseTo(2000, 0)
@@ -171,12 +244,25 @@ describe('progress, per challenge', () => {
   it('counts records, pull-ups, push-ups and cardio minutes', () => {
     const S = state({
       workouts: [
-        wo('2026-11-03', [
-          { id: PULLUP, sets: [{ w: 0, r: 5, done: true, phase: 'warmup' }, ...sets(3, 0, 8), { w: 0, r: 8, done: false }] },
-          { id: CHINUP, sets: sets(2, 0, 6) },
-          { id: PUSHUP, sets: sets(2, 0, 20) },
-          { id: RUN, sets: [{ min: 20, speed: 10, done: true }, { min: 10, done: false }] },
-        ], { prs: [PULLUP, PULLUP, CHINUP] }),
+        wo(
+          '2026-11-03',
+          [
+            {
+              id: PULLUP,
+              sets: [{ w: 0, r: 5, done: true, phase: 'warmup' }, ...sets(3, 0, 8), { w: 0, r: 8, done: false }],
+            },
+            { id: CHINUP, sets: sets(2, 0, 6) },
+            { id: PUSHUP, sets: sets(2, 0, 20) },
+            {
+              id: RUN,
+              sets: [
+                { min: 20, speed: 10, done: true },
+                { min: 10, done: false },
+              ],
+            },
+          ],
+          { prs: [PULLUP, PULLUP, CHINUP] },
+        ),
         wo('2026-11-10', [{ id: RUN, mode: 'time', sets: [{ sec: 600, done: true }] }], { prs: [BENCH] }),
       ],
     })
@@ -184,7 +270,15 @@ describe('progress, per challenge', () => {
   })
 
   it('counts weigh-in days, not weigh-ins', () => {
-    const S = state({ workouts: [lift('2026-11-02')], bodyweight: [{ d: '2026-11-02', w: 80, t: 1 }, { d: '2026-11-02', w: 80.4, t: 2 }, { d: '2026-11-09', w: 80 }, { d: '2026-10-30', w: 81 }] })
+    const S = state({
+      workouts: [lift('2026-11-02')],
+      bodyweight: [
+        { d: '2026-11-02', w: 80, t: 1 },
+        { d: '2026-11-02', w: 80.4, t: 2 },
+        { d: '2026-11-09', w: 80 },
+        { d: '2026-10-30', w: 81 },
+      ],
+    })
     expect(F(S).weighDays).toBe(2)
   })
 
@@ -193,8 +287,15 @@ describe('progress, per challenge', () => {
       workouts: [
         wo('2024-03-01', [{ id: CURL, sets: sets(1, 20, 10) }], { source: 'import' }),
         lift('2026-10-01'),
-        wo('2026-11-04', [{ id: CURL, sets: sets(2, 20, 10) }, { id: ROW, sets: sets(2, 50, 10) }, { id: PRESS, sets: [{ w: 10, r: 10, done: false }] }]),
-        wo('2026-11-06', [{ id: ROW, sets: sets(1, 50, 10) }, { id: BENCH, sets: sets(1, 50, 10) }]),
+        wo('2026-11-04', [
+          { id: CURL, sets: sets(2, 20, 10) },
+          { id: ROW, sets: sets(2, 50, 10) },
+          { id: PRESS, sets: [{ w: 10, r: 10, done: false }] },
+        ]),
+        wo('2026-11-06', [
+          { id: ROW, sets: sets(1, 50, 10) },
+          { id: BENCH, sets: sets(1, 50, 10) },
+        ]),
       ],
     })
     // the row is new; the curl was imported years ago, the press never ticked
@@ -205,30 +306,55 @@ describe('progress, per challenge', () => {
     const S = state({
       workouts: [
         lift('2026-10-01'),
-        wo('2026-11-09', [{ id: ROW, sets: sets(1, 50, 10) }, { id: BENCH, sets: sets(1, 50, 10) }]),
-        wo('2026-11-04', [{ id: 'cx_sled', exercise: { n: 'Sled push' }, sets: sets(2, 80, 1) }, { id: ROW, sets: [{ w: 50, r: 10, done: false }] }]),
+        wo('2026-11-09', [
+          { id: ROW, sets: sets(1, 50, 10) },
+          { id: BENCH, sets: sets(1, 50, 10) },
+        ]),
+        wo('2026-11-04', [
+          { id: 'cx_sled', exercise: { n: 'Sled push' }, sets: sets(2, 80, 1) },
+          { id: ROW, sets: [{ w: 50, r: 10, done: false }] },
+        ]),
       ],
     })
-    expect(F(S).newExList).toEqual([{ id: 'cx_sled', d: '2026-11-04', name: 'Sled push' }, { id: ROW, d: '2026-11-09', name: null }])
+    expect(F(S).newExList).toEqual([
+      { id: 'cx_sled', d: '2026-11-04', name: 'Sled push' },
+      { id: ROW, d: '2026-11-09', name: null },
+    ])
     const [p] = progressOf(S, { key: '2026-11', picked: [{ id: 'newex', n: 3 }], done: [] })
     expect(p.have).toBe(2)
-    expect(p.items.map(x => x.id)).toEqual(['cx_sled', ROW])
+    expect(p.items.map((x) => x.id)).toEqual(['cx_sled', ROW])
     // the other challenges carry no list
     expect(progressOf(S, { key: '2026-11', picked: [{ id: 'workouts', n: 3 }], done: [] })[0].items).toBeUndefined()
   })
 
   it('ticks off a muscle group from a set that trains it, not from a helper muscle', () => {
-    const S = state({ workouts: [wo('2026-11-04', [{ id: BENCH, sets: sets(3, 60, 10) }, { id: SQUAT, sets: sets(3, 60, 10) }])] })
+    const S = state({
+      workouts: [
+        wo('2026-11-04', [
+          { id: BENCH, sets: sets(3, 60, 10) },
+          { id: SQUAT, sets: sets(3, 60, 10) },
+        ]),
+      ],
+    })
     // chest and legs: the squat's helpers (lower back, abs) and the press's (shoulders, triceps) do not count
     expect(F(S).groups).toBe(2)
-    S.workouts.push(wo('2026-11-05', [ROW, CURL, CRUNCH, PRESS].map(id => ({ id, sets: sets(2, 20, 10) }))))
+    S.workouts.push(
+      wo(
+        '2026-11-05',
+        [ROW, CURL, CRUNCH, PRESS].map((id) => ({ id, sets: sets(2, 20, 10) })),
+      ),
+    )
     expect(F(S).groups).toBe(GROUP_IDS.length)
   })
 })
 
 describe('done, stored and merged', () => {
   const key = '2026-11'
-  const picked = [{ id: 'workouts', n: 2 }, { id: 'newex', n: 3 }, { id: 'muscles', n: 6 }]
+  const picked = [
+    { id: 'workouts', n: 2 },
+    { id: 'newex', n: 3 },
+    { id: 'muscles', n: 6 },
+  ]
 
   it('keeps the picks once saved, even if the history before changes', () => {
     const s = state({ workouts: month('2026-10', 4) })
@@ -251,7 +377,7 @@ describe('done, stored and merged', () => {
     expect(markDone(s, key, ['workouts'], m.picked)).toBe(false)
     s.workouts.pop()
     const after = progressOf(s, monthChallenges(s, key))
-    expect(after.find(p => p.id === 'workouts')).toMatchObject({ have: 1, done: true, pct: 1 })
+    expect(after.find((p) => p.id === 'workouts')).toMatchObject({ have: 1, done: true, pct: 1 })
     expect(newlyDone(monthChallenges(s, key), after)).toEqual([])
   })
 
@@ -268,7 +394,15 @@ describe('done, stored and merged', () => {
   })
 
   it('cleans what any device sends: real months only, the last 24, capped lists', () => {
-    const v = { nope: {}, '2026-13': { picked }, '2026-11': { picked: [...picked, { id: 'weeks', n: 4 }, { id: 'BAD id', n: 1 }, { id: 'prs', n: -1 }], done: ['workouts', 'workouts', 'weeks', 7], at: 'x' } }
+    const v = {
+      nope: {},
+      '2026-13': { picked },
+      '2026-11': {
+        picked: [...picked, { id: 'weeks', n: 4 }, { id: 'BAD id', n: 1 }, { id: 'prs', n: -1 }],
+        done: ['workouts', 'workouts', 'weeks', 7],
+        at: 'x',
+      },
+    }
     for (let i = 0; i < 30; i++) v[shiftMonth('2024-01', i)] = { picked, done: ['newex'], at: i + 1 }
     const c = cleanChallenges(v)
     expect(Object.keys(c)).toHaveLength(MONTHS_KEPT)
@@ -293,31 +427,45 @@ describe('done, stored and merged', () => {
     const base = state()
     const phone = { ...base, _ts: 10, challenges: { '2026-11': { picked, done: ['workouts'], at: 1 } } }
     const laptop = { ...base, _ts: 20, challenges: { '2026-11': { picked, done: ['muscles'], at: 1 } } }
-    for (const [x, y] of [[phone, laptop], [laptop, phone]]) {
+    for (const [x, y] of [
+      [phone, laptop],
+      [laptop, phone],
+    ]) {
       expect(mergeStates(x, y).challenges['2026-11'].done).toEqual(['muscles', 'workouts'])
     }
   })
 
   it('is merged the same on the server (api/sync-stamps.js), and a push never takes a badge back', () => {
-    const R = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647) })()
+    const R = (() => {
+      let s = 7
+      return () => (s = (s * 16807) % 2147483647) / 2147483647
+    })()
     const ids = ['workouts', 'weeks', 'newex', 'muscles', 'prs']
     for (let i = 0; i < 200; i++) {
       const one = () => {
         const out = {}
         for (const k of ['2026-09', '2026-10', '2026-11']) {
           if (R() < 0.3) continue
-          const pk = ids.filter(() => R() < 0.6).slice(0, 3).map(id => ({ id, n: 1 + Math.floor(R() * 20) }))
-          out[k] = { picked: pk, done: pk.filter(() => R() < 0.5).map(p => p.id), at: Math.floor(R() * 5) }
+          const pk = ids
+            .filter(() => R() < 0.6)
+            .slice(0, 3)
+            .map((id) => ({ id, n: 1 + Math.floor(R() * 20) }))
+          out[k] = { picked: pk, done: pk.filter(() => R() < 0.5).map((p) => p.id), at: Math.floor(R() * 5) }
         }
         return out
       }
-      const a = one(), b = one()
+      const a = one(),
+        b = one()
       expect(api.mergeChallenges(a, b)).toEqual(mergeChallenges(a, b))
     }
     const cur = { _ts: 1, challenges: { '2026-11': { picked, done: ['workouts', 'muscles'], at: 1 } } }
     const next = { _ts: 2, challenges: { '2026-11': { picked, done: ['workouts'], at: 1 } } }
     for (const stamped of [true, false]) {
-      const out = api.stampPut(JSON.parse(JSON.stringify(cur)), JSON.parse(JSON.stringify(next)), { stamped, overRead: true, now: 5 })
+      const out = api.stampPut(JSON.parse(JSON.stringify(cur)), JSON.parse(JSON.stringify(next)), {
+        stamped,
+        overRead: true,
+        now: 5,
+      })
       expect(out.challenges['2026-11'].done).toEqual(['muscles', 'workouts'])
     }
   })

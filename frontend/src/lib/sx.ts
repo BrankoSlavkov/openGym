@@ -20,4 +20,3 @@ export function sx(
 }
 
 /** Class names joined, falsy ones left out. */
-export const cx = (...names: Legacy[]): string => names.filter(Boolean).join(' ')

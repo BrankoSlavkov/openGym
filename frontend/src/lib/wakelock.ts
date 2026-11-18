@@ -10,34 +10,43 @@ import { useEffect } from 'react'
 
 export const wakeLockSupported = () => 'wakeLock' in navigator
 
-let sentinel = null       // the live WakeLockSentinel, null when we hold nothing
-let wanted = false        // do we currently want the screen to stay on?
-let pending = false       // a request() is in flight — don't stack a second one
+let sentinel = null // the live WakeLockSentinel, null when we hold nothing
+let wanted = false // do we currently want the screen to stay on?
+let pending = false // a request() is in flight — don't stack a second one
 
 async function acquire() {
   if (!wanted || sentinel || pending || !wakeLockSupported()) return
-  if (document.visibilityState !== 'visible') return   // request() rejects on a hidden document
+  if (document.visibilityState !== 'visible') return // request() rejects on a hidden document
   pending = true
   try {
     const s = await navigator.wakeLock.request('screen')
-    if (!wanted) { s.release().catch(() => {}); return }   // released while we were awaiting
+    if (!wanted) {
+      s.release().catch(() => {})
+      return
+    } // released while we were awaiting
     sentinel = s
-    s.addEventListener('release', () => { if (sentinel === s) sentinel = null })
-  } catch (e) {
+    s.addEventListener('release', () => {
+      if (sentinel === s) sentinel = null
+    })
+  } catch {
     // iOS refuses in Low Power Mode, and some browsers refuse on low battery. Nothing to
     // do about it and nothing the user could act on — stay quiet and try again next time
     // the document becomes visible.
     sentinel = null
-  } finally { pending = false }
+  } finally {
+    pending = false
+  }
 }
 
-const onVisible = () => { if (document.visibilityState === 'visible') acquire() }
+const onVisible = () => {
+  if (document.visibilityState === 'visible') void acquire()
+}
 
 export function requestWakeLock() {
   if (wanted) return
   wanted = true
   document.addEventListener('visibilitychange', onVisible)
-  acquire()
+  void acquire()
 }
 
 export function releaseWakeLock() {
@@ -62,4 +71,5 @@ export function useWakeLock(enabled) {
  * a saved one), the setting is on, and the workout is not paused. A paused workout waits for you,
  * possibly for hours, and used to hold the screen awake the whole time (QA 1.4.5).
  */
-export const wantsWakeLock = S => !!S?.active && !S.active.editingWorkoutId && !S.active.pausedAt && S.keepAwake !== false
+export const wantsWakeLock = (S) =>
+  !!S?.active && !S.active.editingWorkoutId && !S.active.pausedAt && S.keepAwake !== false

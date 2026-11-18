@@ -8,9 +8,9 @@ import { useUI } from './useUI.ts'
 import { useStore } from './useStore.ts'
 
 let showNotification, getNotifications, requestPermission, subscription, originalSettings
-const hide = hidden => {
+const hide = (hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
   document.dispatchEvent(new Event('visibilitychange'))
 }
 const runOut = async () => {
@@ -32,7 +32,13 @@ beforeEach(() => {
   window.Notification = globalThis.Notification
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: { getRegistration: async () => ({ showNotification, getNotifications, pushManager: { getSubscription: async () => subscription } }) },
+    value: {
+      getRegistration: async () => ({
+        showNotification,
+        getNotifications,
+        pushManager: { getSubscription: async () => subscription },
+      }),
+    },
   })
 })
 afterEach(() => {
@@ -82,8 +88,28 @@ describe('the local rest-over alert follows the Push switch', () => {
 describe('the rest-over alert names the next set (Q6)', () => {
   it('the local notification and the server push both carry it', async () => {
     subscription = { endpoint: 'https://push.example/x' }
-    useStore.setState({ S: { ...useStore.getState().S, sound: false, unit: 'kg', active: { id: 'a', cur: 0, entries: [
-      { id: 'x1', n: 'Bench press', target: { mode: 'reps' }, sets: [{ w: 80, r: 8, done: true }, { w: 82.5, r: 6, done: false }] }] } } })
+    useStore.setState({
+      S: {
+        ...useStore.getState().S,
+        sound: false,
+        unit: 'kg',
+        active: {
+          id: 'a',
+          cur: 0,
+          entries: [
+            {
+              id: 'x1',
+              n: 'Bench press',
+              target: { mode: 'reps' },
+              sets: [
+                { w: 80, r: 8, done: true },
+                { w: 82.5, r: 6, done: false },
+              ],
+            },
+          ],
+        },
+      },
+    })
     useUI.getState().startRest(2, 0)
     hide(true)
     await vi.advanceTimersByTimeAsync(3000)

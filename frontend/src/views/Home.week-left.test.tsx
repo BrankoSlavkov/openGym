@@ -10,8 +10,14 @@ import Home from './Home.tsx'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  bwSheet: vi.fn(),
+  goalSheet: vi.fn(),
+  dayOverrideSheet: vi.fn(),
+  calendarSheet: vi.fn(),
+  startFlow: vi.fn(),
+  bwDeltaColor: () => '',
+  weighInsSheet: vi.fn(),
 }))
 
 let host, root
@@ -21,12 +27,34 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
-const routines = [{ id: 'A', name: 'Push', ex: [] }, { id: 'B', name: 'Pull', ex: [] }]
-const mountWith = patch => {
-  useStore.setState(s => ({ S: { ...s.S, routines, workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, queue: null, rotation: null, scheduleMode: null, weekStart: 1, ...patch }, user: null }))
-  act(() => root.render(<Home />))
+const routines = [
+  { id: 'A', name: 'Push', ex: [] },
+  { id: 'B', name: 'Pull', ex: [] },
+]
+const mountWith = (patch) => {
+  useStore.setState((s) => ({
+    S: {
+      ...s.S,
+      routines,
+      workouts: [],
+      bodyweight: [],
+      dayPlan: {},
+      week: {},
+      active: null,
+      queue: null,
+      rotation: null,
+      scheduleMode: null,
+      weekStart: 1,
+      ...patch,
+    },
+    user: null,
+  }))
+  void act(() => root.render(<Home />))
 }
 const line = () => host.querySelector('.wkleft')?.textContent
 
@@ -36,7 +64,10 @@ describe('workouts left this week on Home (#753)', () => {
     expect(line()).toBe('4 of 4 left this week')
   })
   it('says so when the week is done', () => {
-    mountWith({ week: { 1: ['A'] }, workouts: [{ id: 'w', d: todayISO(), start: Date.now(), name: 'Push', routineIds: ['A'], entries: [] }] })
+    mountWith({
+      week: { 1: ['A'] },
+      workouts: [{ id: 'w', d: todayISO(), start: Date.now(), name: 'Push', routineIds: ['A'], entries: [] }],
+    })
     expect(line()).toBe('All done this week. Nice.')
   })
   it('says nothing without a plan', () => {

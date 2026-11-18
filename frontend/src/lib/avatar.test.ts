@@ -1,9 +1,23 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import {
-  avatarOf, initialOf, setAvatarPhoto, setAvatarPreset, clearAvatar, sanitizeAvatar, AVATAR_PRESETS,
-  clampCrop, sourceRect, zoomAround, coverScale, hasImageMetadata, openAvatarImage, renderAvatar,
-  AVATAR_EDGE, AVATAR_MAX_BYTES, ZOOM_MAX
+  avatarOf,
+  initialOf,
+  setAvatarPhoto,
+  setAvatarPreset,
+  clearAvatar,
+  sanitizeAvatar,
+  AVATAR_PRESETS,
+  clampCrop,
+  sourceRect,
+  zoomAround,
+  coverScale,
+  hasImageMetadata,
+  openAvatarImage,
+  renderAvatar,
+  AVATAR_EDGE,
+  AVATAR_MAX_BYTES,
+  ZOOM_MAX,
 } from './avatar.ts'
 import { referencedHashes, uploadableFiles, keptHashes } from './media-refs.ts'
 import { stampEdits, mergeStates } from './sync-merge.ts'
@@ -12,16 +26,36 @@ import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
 import { bytes, latin1, jpeg, webpVp8 } from './media-samples.test-util.ts'
 
-const H = c => c.repeat(64)
-const ref = (hash = H('a'), extra = {}) => ({ kind: 'image', hash, mime: 'image/webp', size: 12000, width: 256, height: 256, at: 5, ...extra })
+const H = (c) => c.repeat(64)
+const ref = (hash = H('a'), extra = {}) => ({
+  kind: 'image',
+  hash,
+  mime: 'image/webp',
+  size: 12000,
+  width: 256,
+  height: 256,
+  at: 5,
+  ...extra,
+})
 
 // A JPEG as a phone writes it: SOI, an APP1 Exif segment with a GPS tag in it, then the frame.
-const u16be = n => [(n >> 8) & 255, n & 255]
+const u16be = (n) => [(n >> 8) & 255, n & 255]
 function jpegWithGps() {
   const exif = bytes('Exif', [0, 0], 'MM', [0, 42], [0, 0, 0, 8], 'GPSLatitude 47.3769 N GPSLongitude 8.5417 E')
   return bytes([0xff, 0xd8, 0xff, 0xe1], u16be(exif.length + 2), exif, jpeg(640, 480).subarray(2))
 }
-const webpWithExif = () => bytes('RIFF', [0, 0, 0, 0], 'WEBP', 'VP8X', [10, 0, 0, 0], [8, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'EXIF', [6, 0, 0, 0], 'GPS!!!')
+const webpWithExif = () =>
+  bytes(
+    'RIFF',
+    [0, 0, 0, 0],
+    'WEBP',
+    'VP8X',
+    [10, 0, 0, 0],
+    [8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    'EXIF',
+    [6, 0, 0, 0],
+    'GPS!!!',
+  )
 
 /* A canvas that records what was drawn and "encodes" to fixed bytes, as a browser's would: what
    comes out depends only on the pixels, never on the file that was picked. */
@@ -32,14 +66,21 @@ function fakeDeps({ out = webpVp8(256, 256), sizes = null } = {}) {
     createElement: () => {
       const c = { width: 0, height: 0, getContext: () => ({ drawImage: (...a) => drawn.push({ canvas: c, args: a }) }) }
       return c
-    }
+    },
   }
   const encodeImage = async (pic, edge, q) => {
     const size = sizes ? sizes[Math.min(n++, sizes.length - 1)] : out.length
     const b = size === out.length ? out : bytes(out, new Uint8Array(Math.max(0, size - out.length)))
     return { blob: new Blob([b], { type: 'image/webp' }), mime: 'image/webp', width: edge, height: edge, q }
   }
-  const decodeImage = async () => ({ source: { decoded: true }, width: 4000, height: 3000, close() { this.closed = true } })
+  const decodeImage = async () => ({
+    source: { decoded: true },
+    width: 4000,
+    height: 3000,
+    close() {
+      this.closed = true
+    },
+  })
   return { doc, encodeImage, decodeImage, drawn }
 }
 
@@ -63,7 +104,7 @@ describe('the avatar in the state', () => {
     expect(s.avatar).toEqual({ m: ref() })
     clearAvatar(s)
     expect('avatar' in s).toBe(false)
-    expect(new Set(AVATAR_PRESETS.map(p => p.id)).size).toBe(AVATAR_PRESETS.length)
+    expect(new Set(AVATAR_PRESETS.map((p) => p.id)).size).toBe(AVATAR_PRESETS.length)
   })
   it('falls back to the first letter, emoji and accents included', () => {
     expect(initialOf('ana')).toBe('A')
@@ -93,8 +134,9 @@ describe('the crop', () => {
   it('zooms around the fingers: the point under them stays put', () => {
     const c0 = { x: 0, y: 0, zoom: 1 }
     const c1 = zoomAround(pic, 200, c0, 2, 40, 20)
-    const before = sourceRect(pic, 200, c0), after = sourceRect(pic, 200, c1)
-    const at = (r, px, py) => [r.sx + (px + 100) * r.side / 200, r.sy + (py + 100) * r.side / 200]
+    const before = sourceRect(pic, 200, c0),
+      after = sourceRect(pic, 200, c1)
+    const at = (r, px, py) => [r.sx + ((px + 100) * r.side) / 200, r.sy + ((py + 100) * r.side) / 200]
     expect(at(after, 40, 20)[0]).toBeCloseTo(at(before, 40, 20)[0], 6)
     expect(at(after, 40, 20)[1]).toBeCloseTo(at(before, 40, 20)[1], 6)
   })
@@ -106,11 +148,33 @@ describe('no metadata leaves the device', () => {
     expect(hasImageMetadata(icc)).toBe(false)
     const mpf = bytes([0xff, 0xd8, 0xff, 0xe2, 0, 8], 'MPF', [0, 0, 0], [0xff, 0xda, 0, 2])
     expect(hasImageMetadata(mpf)).toBe(true)
-    const webpIcc = bytes('RIFF', [0, 0, 0, 0], 'WEBP', 'VP8X', [10, 0, 0, 0], [0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'ICCP', [4, 0, 0, 0], 'sRGB', 'VP8 ', [0, 0, 0, 0])
+    const webpIcc = bytes(
+      'RIFF',
+      [0, 0, 0, 0],
+      'WEBP',
+      'VP8X',
+      [10, 0, 0, 0],
+      [0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      'ICCP',
+      [4, 0, 0, 0],
+      'sRGB',
+      'VP8 ',
+      [0, 0, 0, 0],
+    )
     expect(hasImageMetadata(webpIcc)).toBe(false)
     expect(hasImageMetadata(jpegWithGps())).toBe(true)
-    expect(hasImageMetadata(jpeg())).toBe(true)   // the shared sample carries an APP1 Exif
-    const jfif = bytes([0xff, 0xd8, 0xff, 0xe0], u16be(16), 'JFIF', [0, 1, 1, 0, 0, 1, 0, 1, 0, 0], [0xff, 0xc0], u16be(17), [8, 1, 0, 1, 0, 3], new Uint8Array(9), [0xff, 0xda, 0, 2])
+    expect(hasImageMetadata(jpeg())).toBe(true) // the shared sample carries an APP1 Exif
+    const jfif = bytes(
+      [0xff, 0xd8, 0xff, 0xe0],
+      u16be(16),
+      'JFIF',
+      [0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
+      [0xff, 0xc0],
+      u16be(17),
+      [8, 1, 0, 1, 0, 3],
+      new Uint8Array(9),
+      [0xff, 0xda, 0, 2],
+    )
     expect(hasImageMetadata(jfif)).toBe(false)
     expect(hasImageMetadata(webpWithExif())).toBe(true)
     expect(hasImageMetadata(webpVp8())).toBe(false)
@@ -129,7 +193,13 @@ describe('no metadata leaves the device', () => {
     expect(stored).toEqual(webpVp8(256, 256))
     expect(String.fromCharCode(...stored)).not.toMatch(/Exif|GPS/)
     expect(out.blob.size).toBeLessThanOrEqual(AVATAR_MAX_BYTES)
-    expect(out.media).toMatchObject({ kind: 'image', mime: 'image/webp', width: AVATAR_EDGE, height: AVATAR_EDGE, size: stored.length })
+    expect(out.media).toMatchObject({
+      kind: 'image',
+      mime: 'image/webp',
+      width: AVATAR_EDGE,
+      height: AVATAR_EDGE,
+      size: stored.length,
+    })
     expect(out.media.hash).toBe(await sha256Hex(stored))
     // The original is decoded into a working canvas, the square is drawn from that canvas only.
     expect(d.drawn[0].args[0]).toEqual({ decoded: true })
@@ -143,16 +213,22 @@ describe('no metadata leaves the device', () => {
     const out = await renderAvatar(pic, 264, { zoom: 1 }, big)
     expect(out.blob.size).toBe(20000)
     const leak = fakeDeps({ out: webpWithExif() })
-    await expect(renderAvatar(await openAvatarImage(new Blob([jpeg()]), leak), 264, { zoom: 1 }, leak)).rejects.toMatchObject({ code: 'unreadable' })
+    await expect(
+      renderAvatar(await openAvatarImage(new Blob([jpeg()]), leak), 264, { zoom: 1 }, leak),
+    ).rejects.toMatchObject({ code: 'unreadable' })
     const never = fakeDeps({ sizes: [90000] })
-    await expect(renderAvatar(await openAvatarImage(new Blob([jpeg()]), never), 264, { zoom: 1 }, never)).rejects.toMatchObject({ code: 'too-large' })
+    await expect(
+      renderAvatar(await openAvatarImage(new Blob([jpeg()]), never), 264, { zoom: 1 }, never),
+    ).rejects.toMatchObject({ code: 'too-large' })
   })
 
   it('refuses what is not a still image before decoding anything', async () => {
     const d = fakeDeps()
     const wav = bytes('RIFF', [0, 0, 0, 0], 'WAVE', 'fmt ', [16, 0, 0, 0], [1, 0], new Uint8Array(40))
     await expect(openAvatarImage(new Blob([wav]), d)).rejects.toMatchObject({ code: 'type' })
-    await expect(openAvatarImage(new Blob([latin1('<svg onload=alert(1)>')]), d)).rejects.toMatchObject({ code: 'type' })
+    await expect(openAvatarImage(new Blob([latin1('<svg onload=alert(1)>')]), d)).rejects.toMatchObject({
+      code: 'type',
+    })
     await expect(openAvatarImage(new Blob([jpeg(20000, 20000)]), d)).rejects.toMatchObject({ code: 'photo-too-big' })
   })
 })
@@ -162,8 +238,8 @@ describe('the avatar syncs as a hash', () => {
     const S = { avatar: { m: ref(H('b')) }, customEx: [{ id: 'c', media: ref(H('c'), { mime: 'image/jpeg' }) }] }
     expect([...referencedHashes(S)]).toContain(H('b'))
     expect(keptHashes(S).has(H('b'))).toBe(true)
-    expect(uploadableFiles(S).map(f => f.hash)).toEqual([H('c'), H('b')])
-    expect(uploadableFiles(S, { avatar: false }).map(f => f.hash)).toEqual([H('c')])
+    expect(uploadableFiles(S).map((f) => f.hash)).toEqual([H('c'), H('b')])
+    expect(uploadableFiles(S, { avatar: false }).map((f) => f.hash)).toEqual([H('c')])
     expect([...referencedHashes({ avatar: { preset: 'flame' } })]).toEqual([])
   })
 
@@ -193,7 +269,7 @@ describe('the avatar in a backup', () => {
     const to = createMediaStore(memoryBackend())
     const read = await readBackupFile(new File([zip.blob], 'b.zip'))
     expect(read.state.avatar).toEqual({ m })
-    expect(read.files.map(f => f.hash)).toEqual([m.hash])
+    expect(read.files.map((f) => f.hash)).toEqual([m.hash])
     expect(await storeBackupMedia(read.files, { media: to })).toEqual({ stored: 1, skipped: 0 })
     const rec = await to.get(m.hash)
     expect(rec.pending).toBe(true)
@@ -206,10 +282,32 @@ describe('the avatar in a backup', () => {
     expect(sanitizeAvatar({ avatar: { preset: 'moon', junk: 1 } }).avatar).toEqual({ preset: 'moon' })
   })
 
-  it('a sound of one\'s own comes back from the zip too (it was exported, then skipped on import)', async () => {
+  it("a sound of one's own comes back from the zip too (it was exported, then skipped on import)", async () => {
     const from = createMediaStore(memoryBackend())
-    const wav = bytes('RIFF', [36 + 8, 0, 0, 0], 'WAVE', 'fmt ', [16, 0, 0, 0], [1, 0, 1, 0], [0x22, 0x56, 0, 0], [0x44, 0xac, 0, 0], [2, 0, 16, 0], 'data', [8, 0, 0, 0], new Uint8Array(8))
-    const m = { kind: 'audio', hash: await sha256Hex(wav), mime: 'audio/wav', size: wav.length, width: 1, height: 1, dur: 0.1, at: 1 }
+    const wav = bytes(
+      'RIFF',
+      [36 + 8, 0, 0, 0],
+      'WAVE',
+      'fmt ',
+      [16, 0, 0, 0],
+      [1, 0, 1, 0],
+      [0x22, 0x56, 0, 0],
+      [0x44, 0xac, 0, 0],
+      [2, 0, 16, 0],
+      'data',
+      [8, 0, 0, 0],
+      new Uint8Array(8),
+    )
+    const m = {
+      kind: 'audio',
+      hash: await sha256Hex(wav),
+      mime: 'audio/wav',
+      size: wav.length,
+      width: 1,
+      height: 1,
+      dur: 0.1,
+      at: 1,
+    }
     await from.put(m.hash, new Blob([wav], { type: 'audio/wav' }), { mime: 'audio/wav' })
     const S = { unit: 'kg', workouts: [], routines: [], bodyweight: [], sounds: [{ id: 's1', name: 'Gong', m }] }
     const zip = await exportBackupZip(S, { media: from })

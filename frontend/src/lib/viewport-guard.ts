@@ -16,9 +16,9 @@
  * on every other platform it is a no-op.
  */
 const KEYBOARD_MIN_PX = 100
-const SETTLE_MS = 350   // the keyboard's dismiss animation; the offset is only wrong after it
+const SETTLE_MS = 350 // the keyboard's dismiss animation; the offset is only wrong after it
 
-const isText = el => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+const isText = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
 
 export function viewportDisplacement(win = window) {
   const vv = win.visualViewport
@@ -31,7 +31,7 @@ export function viewportDisplacement(win = window) {
 export function keyboardOpen(win = window) {
   const vv = win.visualViewport
   if (!vv) return false
-  return (win.innerHeight - vv.height) > KEYBOARD_MIN_PX
+  return win.innerHeight - vv.height > KEYBOARD_MIN_PX
 }
 
 /** Realign the viewports if iOS left them apart. Returns true when a correction was issued. */
@@ -57,7 +57,7 @@ export function realign(win = window) {
   return true
 }
 
-const bodyPinned = win => win.document.body?.style?.position === 'fixed'
+const bodyPinned = (win) => win.document.body?.style?.position === 'fixed'
 
 /** The same correction while Modals.tsx has the body pinned (`position:fixed; top:-y`): the
  *  document has no scroll range then, so asking for the current position is a no-op and iOS
@@ -80,16 +80,29 @@ export function installViewportGuard(win = window) {
   if (!vv) return () => {}
   let wasOpen = keyboardOpen(win)
   const timers = new Set()
-  const later = (fn, ms) => { const t = win.setTimeout(() => { timers.delete(t); fn() }, ms); timers.add(t) }
-  const settle = () => { realign(win); later(() => realign(win), SETTLE_MS) }
+  const later = (fn, ms) => {
+    const t = win.setTimeout(() => {
+      timers.delete(t)
+      fn()
+    }, ms)
+    timers.add(t)
+  }
+  const settle = () => {
+    realign(win)
+    later(() => realign(win), SETTLE_MS)
+  }
 
   const onResize = () => {
     const open = keyboardOpen(win)
     if (wasOpen && !open) settle()
     wasOpen = open
   }
-  const onScroll = () => { if (!wasOpen) realign(win) }
-  const onFocusOut = e => { if (isText(e.target)) settle() }
+  const onScroll = () => {
+    if (!wasOpen) realign(win)
+  }
+  const onFocusOut = (e) => {
+    if (isText(e.target)) settle()
+  }
 
   vv.addEventListener('resize', onResize)
   vv.addEventListener('scroll', onScroll)
@@ -98,6 +111,6 @@ export function installViewportGuard(win = window) {
     vv.removeEventListener('resize', onResize)
     vv.removeEventListener('scroll', onScroll)
     win.document.removeEventListener('focusout', onFocusOut)
-    timers.forEach(t => win.clearTimeout(t))
+    timers.forEach((t) => win.clearTimeout(t))
   }
 }

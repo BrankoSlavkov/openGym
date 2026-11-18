@@ -22,14 +22,14 @@ const catalogueNames = {
   '0537': 'kettlebell one arm clean and jerk',
   '0527': 'kettlebell double jerk',
   '0538': 'kettlebell one arm jerk',
-  '0776': 'snatch pull'
+  '0776': 'snatch pull',
 }
 
 it('matches current catalogue names and classifies the audited lift family', () => {
   expect(Object.keys(OLYMPIC_LIFT_METADATA)).toEqual(Object.keys(catalogueNames))
   for (const [id, name] of Object.entries(catalogueNames)) {
-    expect(EXDB.find(exercise => exercise.id === id)?.n, id).toBe(name)
-    expect(CATALOGUE.find(exercise => exercise.id === id)).toMatchObject(OLYMPIC_LIFT_METADATA[id])
+    expect(EXDB.find((exercise) => exercise.id === id)?.n, id).toBe(name)
+    expect(CATALOGUE.find((exercise) => exercise.id === id)).toMatchObject(OLYMPIC_LIFT_METADATA[id])
     expect(OLYMPIC_LIFT_METADATA[id].bp).toBe('full body')
   }
 })
@@ -37,9 +37,17 @@ it('matches current catalogue names and classifies the audited lift family', () 
 it('keeps every overlay mapping canonical, multi-primary, and weighted for the lower body', () => {
   for (const [id, mapping] of Object.entries(OLYMPIC_LIFT_METADATA)) {
     expect(mapping.primaries.length, id).toBeGreaterThan(1)
-    expect(mapping.primaries.every(muscle => MUSCLES.includes(muscle)), id).toBe(true)
-    expect(mapping.secondaries.every(muscle => MUSCLES.includes(muscle) && !mapping.primaries.includes(muscle)), id).toBe(true)
-    expect(new Set([...mapping.primaries, ...mapping.secondaries]).size, id).toBe(mapping.primaries.length + mapping.secondaries.length)
+    expect(
+      mapping.primaries.every((muscle) => MUSCLES.includes(muscle)),
+      id,
+    ).toBe(true)
+    expect(
+      mapping.secondaries.every((muscle) => MUSCLES.includes(muscle) && !mapping.primaries.includes(muscle)),
+      id,
+    ).toBe(true)
+    expect(new Set([...mapping.primaries, ...mapping.secondaries]).size, id).toBe(
+      mapping.primaries.length + mapping.secondaries.length,
+    )
     expect(musclesOf(EXIDX[id]), id).toMatchObject({ quadriceps: 1, gluteal: 1 })
   }
 })
@@ -53,7 +61,7 @@ it('distinguishes overhead pressing from a pull and keeps trunk bracing secondar
 })
 
 it('preserves raw catalogue records and user corrections instead of overwriting saved metadata', () => {
-  const raw = EXDB.find(exercise => exercise.id === '0648')
+  const raw = EXDB.find((exercise) => exercise.id === '0648')
   expect(raw.bp).toBe('upper legs')
   expect(raw.primaries).toBeUndefined()
   registerCustom([{ ...raw, primaries: ['hamstring'], secondaries: [], bp: 'upper legs' }])

@@ -9,10 +9,10 @@ import { useUI } from '../store/useUI.ts'
 export function workoutOption(host, label) {
   const row = host.querySelector('[data-tour="wd-options"]')
   if (!row) throw new Error('no Workout options row')
-  act(() => row.click())
+  void act(() => row.click())
   const sheet = useUI.getState().sheets.at(-1)
   const menu = document.createElement('div')
   document.body.appendChild(menu)
   act(() => createRoot(menu).render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  return [...menu.querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === label)
+  return [...menu.querySelectorAll('.menu-item')].find((el) => el.querySelector('.tt')?.textContent === label)
 }

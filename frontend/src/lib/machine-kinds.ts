@@ -19,55 +19,198 @@
 // A kind spans equipment values but never kit: a Smith leg press is done in a Smith machine, so it
 // is "smith". "none" is an "assisted" row that needs no machine at all (a partner, a band, a towel);
 // it stays available under a refined profile, the way body weight does.
-import { t, tn } from './i18n-core.ts'
 import { EXDB } from './exercises-data.ts'
 
 export const MACHINE_EQ = ['leverage machine', 'sled machine', 'smith machine', 'assisted']
 export const NO_MACHINE = 'none'
 
-// The groups the picker shows, in order. Labels are functions so the string check sees each t().
+// The groups the picker shows, in order.
 export const MACHINE_GROUPS = [
-  { id: 'legs', label: () => t('Legs') },
-  { id: 'push', label: () => t('Push') },
-  { id: 'pull', label: () => t('Pull') },
-  { id: 'racks', label: () => t('Smith and assisted') },
-  { id: 'more', label: () => t('Everything else') },
+  { id: 'legs', label: () => 'Legs' },
+  { id: 'push', label: () => 'Push' },
+  { id: 'pull', label: () => 'Pull' },
+  { id: 'racks', label: () => 'Smith and assisted' },
+  { id: 'more', label: () => 'Everything else' },
 ]
 
 // One card per kind: its group, an equipment icon (no exercise pictures, on purpose) and the words
 // people type for it. Aliases are matched as typed, in English and lowercase; the translated label
 // is searched too.
 export const MACHINE_KINDS = [
-  { id: 'leg-press', group: 'legs', icon: 'legs', label: () => t('Leg press'), aliases: ['lp', '45', '45 degree', 'sled', 'horizontal', 'vertical'] },
-  { id: 'hack-squat', group: 'legs', icon: 'legs', label: () => t('Hack squat'), aliases: ['hack', 'reverse hack'] },
-  { id: 'squat-machine', group: 'legs', icon: 'legs', label: () => t('Squat machine'), aliases: ['pendulum', 'v-squat', 'v squat', 'power squat', 'seated squat'] },
-  { id: 'belt-squat', group: 'legs', icon: 'legs', label: () => t('Belt squat'), aliases: ['belt'] },
-  { id: 'leg-extension', group: 'legs', icon: 'legs', label: () => t('Leg extension'), aliases: ['quad', 'knee extension'] },
-  { id: 'leg-curl', group: 'legs', icon: 'legs', label: () => t('Leg curl'), aliases: ['hamstring', 'lying curl', 'seated curl'] },
-  { id: 'calf-raise', group: 'legs', icon: 'steps', label: () => t('Calf machine'), aliases: ['calf', 'calves', 'donkey', 'toe raise'] },
-  { id: 'hip-thrust', group: 'legs', icon: 'legs', label: () => t('Hip thrust machine'), aliases: ['glute bridge', 'thrust'] },
-  { id: 'hip-abduction', group: 'legs', icon: 'legs', label: () => t('Hip abductor and adductor'), aliases: ['abduction', 'adduction', 'inner thigh', 'outer thigh', 'abductor', 'adductor'] },
-  { id: 'glute-machine', group: 'legs', icon: 'figureStrength', label: () => t('Glute kickback'), aliases: ['kickback', 'glute', 'hip extension', 'reverse hyper'] },
-  { id: 'chest-press', group: 'push', icon: 'machine', label: () => t('Chest press'), aliases: ['bench press machine', 'incline press', 'chest'] },
-  { id: 'pec-deck', group: 'push', icon: 'machine', label: () => t('Pec deck and rear delt fly'), aliases: ['fly', 'butterfly', 'reverse fly', 'rear delt'] },
-  { id: 'shoulder-press', group: 'push', icon: 'machine', label: () => t('Shoulder press'), aliases: ['military', 'overhead press', 'ohp'] },
-  { id: 'lateral-raise', group: 'push', icon: 'machine', label: () => t('Lateral raise machine'), aliases: ['lateral', 'side raise', 'delts'] },
-  { id: 'triceps-machine', group: 'push', icon: 'arm', label: () => t('Triceps and dip machine'), aliases: ['triceps', 'dip', 'extension'] },
-  { id: 'lat-pulldown', group: 'pull', icon: 'pullup', label: () => t('Lat pulldown'), aliases: ['pulldown', 'lats', 'high row'] },
-  { id: 'seated-row', group: 'pull', icon: 'machine', label: () => t('Row machine'), aliases: ['seated row', 'low row', 'chest supported row', 'row'] },
-  { id: 't-bar-row', group: 'pull', icon: 'barbell', label: () => t('T-bar row'), aliases: ['t bar', 'tbar', 'chest supported t-bar'] },
-  { id: 'biceps-curl', group: 'pull', icon: 'arm', label: () => t('Biceps curl machine'), aliases: ['preacher', 'biceps', 'curl'] },
-  { id: 'back-extension', group: 'pull', icon: 'figureStrength', label: () => t('Back extension and GHD'), aliases: ['hyperextension', 'ghd', 'glute ham', 'roman chair'] },
-  { id: 'smith', group: 'racks', icon: 'barbell', label: () => t('Smith machine'), aliases: ['smith'] },
-  { id: 'assisted-pullup', group: 'racks', icon: 'pullup', label: () => t('Assisted pull-up and dip'), aliases: ['gravitron', 'assisted', 'pull-up', 'chin-up', 'dip'] },
-  { id: 'ab-machine', group: 'more', icon: 'abs', label: () => t('Ab and twist machines'), aliases: ['crunch', 'abs', 'torso rotation', 'twist'] },
-  { id: 'push-sled', group: 'more', icon: 'figureRun', label: () => t('Push and pull sled'), aliases: ['prowler', 'power sled', 'drag'] },
-  { id: 'cardio', group: 'more', icon: 'bike', label: () => t('Cardio machines'), aliases: ['treadmill', 'bike', 'rower', 'stepper', 'cross trainer'] },
-  { id: 'pilates', group: 'more', icon: 'stretch', label: () => t('Pilates reformer'), aliases: ['reformer', 'pilates'] },
-  { id: 'other', group: 'more', icon: 'machine', label: () => t('All other machines'), aliases: ['neck', 'shrug', 'pullover', 'gripper', 'other'] },
+  {
+    id: 'leg-press',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Leg press',
+    aliases: ['lp', '45', '45 degree', 'sled', 'horizontal', 'vertical'],
+  },
+  { id: 'hack-squat', group: 'legs', icon: 'legs', label: () => 'Hack squat', aliases: ['hack', 'reverse hack'] },
+  {
+    id: 'squat-machine',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Squat machine',
+    aliases: ['pendulum', 'v-squat', 'v squat', 'power squat', 'seated squat'],
+  },
+  { id: 'belt-squat', group: 'legs', icon: 'legs', label: () => 'Belt squat', aliases: ['belt'] },
+  {
+    id: 'leg-extension',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Leg extension',
+    aliases: ['quad', 'knee extension'],
+  },
+  {
+    id: 'leg-curl',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Leg curl',
+    aliases: ['hamstring', 'lying curl', 'seated curl'],
+  },
+  {
+    id: 'calf-raise',
+    group: 'legs',
+    icon: 'steps',
+    label: () => 'Calf machine',
+    aliases: ['calf', 'calves', 'donkey', 'toe raise'],
+  },
+  {
+    id: 'hip-thrust',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Hip thrust machine',
+    aliases: ['glute bridge', 'thrust'],
+  },
+  {
+    id: 'hip-abduction',
+    group: 'legs',
+    icon: 'legs',
+    label: () => 'Hip abductor and adductor',
+    aliases: ['abduction', 'adduction', 'inner thigh', 'outer thigh', 'abductor', 'adductor'],
+  },
+  {
+    id: 'glute-machine',
+    group: 'legs',
+    icon: 'figureStrength',
+    label: () => 'Glute kickback',
+    aliases: ['kickback', 'glute', 'hip extension', 'reverse hyper'],
+  },
+  {
+    id: 'chest-press',
+    group: 'push',
+    icon: 'machine',
+    label: () => 'Chest press',
+    aliases: ['bench press machine', 'incline press', 'chest'],
+  },
+  {
+    id: 'pec-deck',
+    group: 'push',
+    icon: 'machine',
+    label: () => 'Pec deck and rear delt fly',
+    aliases: ['fly', 'butterfly', 'reverse fly', 'rear delt'],
+  },
+  {
+    id: 'shoulder-press',
+    group: 'push',
+    icon: 'machine',
+    label: () => 'Shoulder press',
+    aliases: ['military', 'overhead press', 'ohp'],
+  },
+  {
+    id: 'lateral-raise',
+    group: 'push',
+    icon: 'machine',
+    label: () => 'Lateral raise machine',
+    aliases: ['lateral', 'side raise', 'delts'],
+  },
+  {
+    id: 'triceps-machine',
+    group: 'push',
+    icon: 'arm',
+    label: () => 'Triceps and dip machine',
+    aliases: ['triceps', 'dip', 'extension'],
+  },
+  {
+    id: 'lat-pulldown',
+    group: 'pull',
+    icon: 'pullup',
+    label: () => 'Lat pulldown',
+    aliases: ['pulldown', 'lats', 'high row'],
+  },
+  {
+    id: 'seated-row',
+    group: 'pull',
+    icon: 'machine',
+    label: () => 'Row machine',
+    aliases: ['seated row', 'low row', 'chest supported row', 'row'],
+  },
+  {
+    id: 't-bar-row',
+    group: 'pull',
+    icon: 'barbell',
+    label: () => 'T-bar row',
+    aliases: ['t bar', 'tbar', 'chest supported t-bar'],
+  },
+  {
+    id: 'biceps-curl',
+    group: 'pull',
+    icon: 'arm',
+    label: () => 'Biceps curl machine',
+    aliases: ['preacher', 'biceps', 'curl'],
+  },
+  {
+    id: 'back-extension',
+    group: 'pull',
+    icon: 'figureStrength',
+    label: () => 'Back extension and GHD',
+    aliases: ['hyperextension', 'ghd', 'glute ham', 'roman chair'],
+  },
+  { id: 'smith', group: 'racks', icon: 'barbell', label: () => 'Smith machine', aliases: ['smith'] },
+  {
+    id: 'assisted-pullup',
+    group: 'racks',
+    icon: 'pullup',
+    label: () => 'Assisted pull-up and dip',
+    aliases: ['gravitron', 'assisted', 'pull-up', 'chin-up', 'dip'],
+  },
+  {
+    id: 'ab-machine',
+    group: 'more',
+    icon: 'abs',
+    label: () => 'Ab and twist machines',
+    aliases: ['crunch', 'abs', 'torso rotation', 'twist'],
+  },
+  {
+    id: 'push-sled',
+    group: 'more',
+    icon: 'figureRun',
+    label: () => 'Push and pull sled',
+    aliases: ['prowler', 'power sled', 'drag'],
+  },
+  {
+    id: 'cardio',
+    group: 'more',
+    icon: 'bike',
+    label: () => 'Cardio machines',
+    aliases: ['treadmill', 'bike', 'rower', 'stepper', 'cross trainer'],
+  },
+  {
+    id: 'pilates',
+    group: 'more',
+    icon: 'stretch',
+    label: () => 'Pilates reformer',
+    aliases: ['reformer', 'pilates'],
+  },
+  {
+    id: 'other',
+    group: 'more',
+    icon: 'machine',
+    label: () => 'All other machines',
+    aliases: ['neck', 'shrug', 'pullover', 'gripper', 'other'],
+  },
 ]
-export const KIND_IDS = MACHINE_KINDS.map(k => k.id)
-export const KIND_BY_ID = Object.fromEntries(MACHINE_KINDS.map(k => [k.id, k]))
+export const KIND_IDS = MACHINE_KINDS.map((k) => k.id)
+export const KIND_BY_ID = Object.fromEntries(MACHINE_KINDS.map((k) => [k.id, k]))
 const KNOWN = new Set(KIND_IDS)
 
 /** The machine a catalogue exercise needs: a kind id, NO_MACHINE, or null (not a machine, or a custom one). */
@@ -79,7 +222,7 @@ export function machineKindOf(ex) {
 /** A profile's machine kinds, cleaned (a backup or another device may hold anything): known ids, each once. */
 export function profileMachines(p) {
   const list = Array.isArray(p?.machines) ? p.machines : []
-  return KIND_IDS.filter(id => list.includes(id))
+  return KIND_IDS.filter((id) => list.includes(id))
 }
 
 // How many catalogue exercises each kind has, and which equipment values it spans.
@@ -95,7 +238,7 @@ for (const e of EXDB) {
 /** The kinds an equipment list already reaches, before any refinement: a kind with a row on ticked kit. */
 export function kindsForEquipment(equipment) {
   const have = new Set(equipment || [])
-  return KIND_IDS.filter(k => [...(KIND_EQ[k] || [])].some(eq => have.has(eq)))
+  return KIND_IDS.filter((k) => [...(KIND_EQ[k] || [])].some((eq) => have.has(eq)))
 }
 
 /** The machines a profile counts as having: its own list, or what its equipment reaches. */
@@ -111,26 +254,32 @@ export function machinesOf(p) {
  * emptied (an empty list is "no refinement") and the machine values are unticked instead.
  */
 export function machineFields(equipment, kinds) {
-  const chosen = KIND_IDS.filter(id => (kinds || []).includes(id))
-  const rest = (equipment || []).filter(e => !MACHINE_EQ.includes(e))
-  const eqs = MACHINE_EQ.filter(eq => chosen.some(k => KIND_EQ[k]?.has(eq)))
+  const chosen = KIND_IDS.filter((id) => (kinds || []).includes(id))
+  const rest = (equipment || []).filter((e) => !MACHINE_EQ.includes(e))
+  const eqs = MACHINE_EQ.filter((eq) => chosen.some((k) => KIND_EQ[k]?.has(eq)))
   return { equipment: [...rest, ...eqs], machines: chosen }
 }
 
 /** A short line for the profile: "All machines", "No machines", "14 machines". */
 export function machinesSummary(p) {
   const n = machinesOf(p).length
-  if (n === KIND_IDS.length) return t('All machines')
-  if (!n) return t('No machines')
-  return tn('{0} machine', '{0} machines', n)
+  if (n === KIND_IDS.length) return 'All machines'
+  if (!n) return 'No machines'
+  return n === 1 ? `${n} machine` : `${n} machines`
 }
 
 /** Kinds matching a search: the translated name, the English one, or an alias. */
 export function searchKinds(q) {
-  const s = String(q || '').trim().toLowerCase()
+  const s = String(q || '')
+    .trim()
+    .toLowerCase()
   if (!s) return MACHINE_KINDS
-  return MACHINE_KINDS.filter(k => k.label().toLowerCase().includes(s) || k.id.replace(/-/g, ' ').includes(s)
-    || k.aliases.some(a => a.includes(s) || (s.length > 2 && s.includes(a) && a.length > 2)))
+  return MACHINE_KINDS.filter(
+    (k) =>
+      k.label().toLowerCase().includes(s) ||
+      k.id.replace(/-/g, ' ').includes(s) ||
+      k.aliases.some((a) => a.includes(s) || (s.length > 2 && s.includes(a) && a.length > 2)),
+  )
 }
 
 /**
@@ -142,7 +291,10 @@ export function searchKinds(q) {
 export function withoutKind(p, kind) {
   const have = machinesOf(p)
   if (!have.includes(kind)) return null
-  return machineFields(p?.equipment, have.filter(k => k !== kind))
+  return machineFields(
+    p?.equipment,
+    have.filter((k) => k !== kind),
+  )
 }
 
 /** The kind a "Not at my gym" button would take out of profile `p` for exercise `ex`, or null. */

@@ -5,14 +5,18 @@ import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry } from './workou
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
-const sessionEntries = session => Array.isArray(session?.entries) ? session.entries : []
+const sessionEntries = (session) => (Array.isArray(session?.entries) ? session.entries : [])
 
 function groupIds(ex) {
-  const next = ex.map(entry => ({ ...entry }))
+  const next = ex.map((entry) => ({ ...entry }))
   let i = 0
   while (i < next.length) {
     const raw = next[i].sg
-    if (raw == null || raw === '') { delete next[i].sg; i++; continue }
+    if (raw == null || raw === '') {
+      delete next[i].sg
+      i++
+      continue
+    }
     const start = i
     while (i + 1 < next.length && next[i + 1].sg === raw) i++
     const end = i
@@ -26,14 +30,14 @@ function groupIds(ex) {
   return next
 }
 
-const scalarGroup = value => {
+const scalarGroup = (value) => {
   if (typeof value !== 'string' && typeof value !== 'number') return null
   const text = String(value)
   return text ? text : null
 }
 
-const finite = value => Number.isFinite(Number(value)) ? Number(value) : null
-const positive = value => {
+const finite = (value) => (Number.isFinite(Number(value)) ? Number(value) : null)
+const positive = (value) => {
   const n = finite(value)
   return n != null && n > 0 ? n : null
 }
@@ -44,7 +48,7 @@ const positive = value => {
 // routine cannot encode partial completion or two different side prescriptions.
 function perSideReps(row, target) {
   if (!isSideSet(row)) return positive(row?.r)
-  const done = ['L', 'R'].filter(key => row.sides[key]?.done === true)
+  const done = ['L', 'R'].filter((key) => row.sides[key]?.done === true)
   if (done.length === 1) return evenTotal(target?.reps) ?? evenTotal(row.sides[done[0]]?.r)
   if (done.length < 2) return null
   return evenTotal(done.reduce((total, key) => total + (positive(row.sides[key]?.r) || 0), 0))
@@ -57,24 +61,28 @@ function evenTotal(value) {
 
 function perSideWeight(row) {
   if (!isSideSet(row)) return finite(row?.w)
-  const done = ['L', 'R'].filter(key => row.sides[key]?.done === true)
-  const weights = done.map(key => finite(row.sides[key]?.w)).filter(value => value != null)
+  const done = ['L', 'R'].filter((key) => row.sides[key]?.done === true)
+  const weights = done.map((key) => finite(row.sides[key]?.w)).filter((value) => value != null)
   return weights.length ? Math.max(...weights) : null
 }
 
 function copiedEntry(entry, source) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
-  const work = rows.filter(row => !isWarmupRow(row))
+  const work = rows.filter((row) => !isWarmupRow(row))
   // A saved entry can retain planned rows after an early finish. Match history.ts lastEntryFor:
   // only a fully completed work row may seed the copied target. A partially checked per-side row
   // is still retained by buildCompletedWorkout, but its two-limb state cannot fit a flat routine.
-  const row = work.filter(candidate => candidate?.done === true).at(-1) || null
-  const target = entry?.target && typeof entry.target === 'object'
-    ? structuredClone(entry.target)
-    : {}
+  const row = work.filter((candidate) => candidate?.done === true).at(-1) || null
+  const target = entry?.target && typeof entry.target === 'object' ? structuredClone(entry.target) : {}
   // Copy the mode that was logged, even if the catalogue's default has since changed (#678).
   const defaults = defaultConfig(entry?.id, modeForEntry(entry, modeOf({ ...target, id: entry?.id })))
-  const cfg = { ...defaults, ...target, id: entry?.id, sets: Math.max(1, setsFromRows({ ...defaults, ...target }, work.length) || 1), warmupSets: rows.filter(isWarmupRow).length }
+  const cfg = {
+    ...defaults,
+    ...target,
+    id: entry?.id,
+    sets: Math.max(1, setsFromRows({ ...defaults, ...target }, work.length) || 1),
+    warmupSets: rows.filter(isWarmupRow).length,
+  }
   const mode = modeOf(cfg)
   if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
   else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
@@ -132,9 +140,12 @@ const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnap
 // `routines` are the ones the session was built from, when they still exist: the rule each copied
 // exercise is read under comes from there (see copiedEntry).
 export function routineFromSession(session, name = session?.name, routines = []) {
-  const byId = new Map((Array.isArray(routines) ? routines : []).filter(r => r?.id != null).map(r => [r.id, r]))
-  const ex = groupIds(sessionEntries(session).filter(entry => entry?.sets?.length)
-    .map(entry => copiedEntry(entry, byId.get(entryRoutineId(session, entry)))))
+  const byId = new Map((Array.isArray(routines) ? routines : []).filter((r) => r?.id != null).map((r) => [r.id, r]))
+  const ex = groupIds(
+    sessionEntries(session)
+      .filter((entry) => entry?.sets?.length)
+      .map((entry) => copiedEntry(entry, byId.get(entryRoutineId(session, entry)))),
+  )
   if (!ex.length) throw new Error('no exercises')
   return { id: uid(), name: String(name || 'Workout').trim() || 'Workout', ex }
 }
@@ -155,25 +166,29 @@ export function routineAdditions(active, routines = []) {
   const groups = new Map()
   for (const entry of sessionEntries(active)) {
     if (entry?.addedInSession !== true || !entry.rid || !(entry.sets || []).some(hasCompletedWork)) continue
-    const routine = (Array.isArray(routines) ? routines : []).find(r => r?.id === entry.rid)
-    if (!routine || !Array.isArray(routine.ex) || routine.ex.some(x => x?.id === entry.id)) continue
+    const routine = (Array.isArray(routines) ? routines : []).find((r) => r?.id === entry.rid)
+    if (!routine || !Array.isArray(routine.ex) || routine.ex.some((x) => x?.id === entry.id)) continue
     if (!groups.has(routine.id)) groups.set(routine.id, { routine, entries: [] })
     const list = groups.get(routine.id).entries
-    if (!list.some(e => e.id === entry.id)) list.push(entry)
+    if (!list.some((e) => e.id === entry.id)) list.push(entry)
   }
   // The setup copied the way Save as routine copies it (copiedEntry): sets, reps and weight as
   // done today, never what only described today's session.
   return [...groups.values()].map(({ routine, entries }) => ({
-    routineId: routine.id, name: routine.name, ex: groupIds(entries.map(e => copiedEntry(e, routine))),
+    routineId: routine.id,
+    name: routine.name,
+    ex: groupIds(entries.map((e) => copiedEntry(e, routine))),
   }))
 }
 
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */
 export function addToRoutine(routine, ex) {
   if (!routine || !Array.isArray(routine.ex)) return 0
-  const fresh = (Array.isArray(ex) ? ex : []).filter(cfg => cfg?.id != null && !routine.ex.some(x => x?.id === cfg.id))
+  const fresh = (Array.isArray(ex) ? ex : []).filter(
+    (cfg) => cfg?.id != null && !routine.ex.some((x) => x?.id === cfg.id),
+  )
   // groupIds again: a superset tag of the copies must not collide with one the routine has.
-  routine.ex.push(...groupIds(fresh.map(cfg => structuredClone(cfg))))
+  routine.ex.push(...groupIds(fresh.map((cfg) => structuredClone(cfg))))
   return fresh.length
 }
 
@@ -183,9 +198,9 @@ export function addToRoutine(routine, ex) {
 // Only workouts with an exercise that has sets: those are the ones Save as routine can copy.
 export function routineSources(workouts, limit = 40) {
   const list = (Array.isArray(workouts) ? workouts : [])
-    .filter(w => w && sessionEntries(w).some(e => e?.id && Array.isArray(e.sets) && e.sets.length))
+    .filter((w) => w && sessionEntries(w).some((e) => e?.id && Array.isArray(e.sets) && e.sets.length))
     .map((w, i) => ({ w, i, at: Number(w.start) || Date.parse(w.d || '') || 0 }))
-    .sort((a, b) => (b.at - a.at) || (b.i - a.i))
+    .sort((a, b) => b.at - a.at || b.i - a.i)
   const seen = new Set()
   const out = []
   for (const { w } of list) {
@@ -193,7 +208,7 @@ export function routineSources(workouts, limit = 40) {
     const key = name ? 'n:' + name.toLowerCase() : 'd:' + (w.d || '') + ':' + (w.id || '')
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ w, exercises: sessionEntries(w).filter(e => e?.id && e.sets?.length).length })
+    out.push({ w, exercises: sessionEntries(w).filter((e) => e?.id && e.sets?.length).length })
     if (out.length >= limit) break
   }
   return out

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 class FakeCtx {
   constructor() {
-    this.state = 'suspended'      // what every browser hands back outside a user gesture
+    this.state = 'suspended' // what every browser hands back outside a user gesture
     this.currentTime = 0
     this.destination = {}
     this.tones = []
@@ -17,36 +17,74 @@ class FakeCtx {
     this.waves = 0
     FakeCtx.instances.push(this)
   }
-  resume() { this.resumes++; this.state = 'running'; return Promise.resolve() }
-  suspend() { this.suspends++; this.state = 'suspended'; return Promise.resolve() }
+  resume() {
+    this.resumes++
+    this.state = 'running'
+    return Promise.resolve()
+  }
+  suspend() {
+    this.suspends++
+    this.state = 'suspended'
+    return Promise.resolve()
+  }
   // Each gain remembers what it was asked to do, so the chime's loudness can be read back.
   createGain() {
     const events = []
     this.gains.push(events)
-    return { connect() {}, gain: {
-      setValueAtTime(v, at) { events.push(['set', v, at]) },
-      exponentialRampToValueAtTime(v, at) { events.push(['ramp', v, at]) },
-    } }
+    return {
+      connect(this: void) {},
+      gain: {
+        setValueAtTime(this: void, v, at) {
+          events.push(['set', v, at])
+        },
+        exponentialRampToValueAtTime(this: void, v, at) {
+          events.push(['ramp', v, at])
+        },
+      },
+    }
   }
   createOscillator() {
+    // oxlint-disable-next-line typescript/no-this-alias -- The oscillator fixture captures its owning audio context.
     const ctx = this
     const o = {
-      frequency: { value: 0, ramps: [], setValueAtTime() {}, linearRampToValueAtTime(v, at) { this.ramps.push([v, at]) } }, type: '', wave: null, connect() {},
-      setPeriodicWave(w) { o.wave = w },
-      start(at) { ctx.tones.push({ freq: o.frequency.value, at }); ctx.oscs.push(o); o.at = at },
-      stop(at) { o.until = at },
+      frequency: {
+        value: 0,
+        ramps: [],
+        setValueAtTime(this: void) {},
+        linearRampToValueAtTime(v, at) {
+          this.ramps.push([v, at])
+        },
+      },
+      type: '',
+      wave: null,
+      connect(this: void) {},
+      setPeriodicWave(this: void, w) {
+        o.wave = w
+      },
+      start(this: void, at) {
+        ctx.tones.push({ freq: o.frequency.value, at })
+        ctx.oscs.push(o)
+        o.at = at
+      },
+      stop(this: void, at) {
+        o.until = at
+      },
     }
     return o
   }
-  createPeriodicWave(real, imag) { this.waves++; return { real: [...real], imag: [...imag] } }
+  createPeriodicWave(real, imag) {
+    this.waves++
+    return { real: [...real], imag: [...imag] }
+  }
 }
 FakeCtx.instances = []
 
 let sound
 let session
 const ctx = () => FakeCtx.instances[0]
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15'
+const IPHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+
 const setDevice = (userAgent, maxTouchPoints = 0) => {
   Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true })
   Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true })
@@ -62,7 +100,9 @@ beforeEach(async () => {
   vi.resetModules()
   sound = await import('./sound.ts')
 })
-afterEach(() => { vi.useRealTimers() })
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('sounds off', () => {
   it('creates no audio context and leaves the audio session alone', () => {
@@ -79,12 +119,12 @@ describe('iOS: silent switch and interruptions (#152)', () => {
     expect(ctx().resumes).toBe(1)
     expect(ctx().state).toBe('running')
     expect(ctx().tones).toEqual([{ freq: 880, at: 0 }])
-    expect(session.type).toBe('auto')         // the silent-switch override is the setting's job
+    expect(session.type).toBe('auto') // the silent-switch override is the setting's job
   })
 
   it('resumes a context that a lock or app switch left suspended before scheduling the tone', () => {
     sound.beep(true, 880, 0.15)
-    ctx().state = 'interrupted'               // what iOS does on screen lock / app switch
+    ctx().state = 'interrupted' // what iOS does on screen lock / app switch
     sound.beep(true, 660, 0.1)
     expect(ctx().resumes).toBe(2)
     expect(ctx().state).toBe('running')
@@ -116,7 +156,8 @@ describe('iOS: silent switch and interruptions (#152)', () => {
 
 describe('the context sleeps between beeps', () => {
   it('suspends about a second after the last tone of a burst has ended', () => {
-    sound.beep(true, 880, 0.25, 0); sound.beep(true, 1320, 0.5, 0.35)   // last tone ends at 0.35 + 0.5 + 0.05 = 0.9s
+    sound.beep(true, 880, 0.25, 0)
+    sound.beep(true, 1320, 0.5, 0.35) // last tone ends at 0.35 + 0.5 + 0.05 = 0.9s
     vi.advanceTimersByTime(1500)
     expect(ctx().state).toBe('running')
     vi.advanceTimersByTime(500)
@@ -125,13 +166,14 @@ describe('the context sleeps between beeps', () => {
   })
 
   it('a later tone pushes the sleep out instead of cutting itself short', () => {
-    sound.beep(true, 660, 0.1)                // 3
+    sound.beep(true, 660, 0.1) // 3
     vi.advanceTimersByTime(1000)
-    sound.beep(true, 660, 0.1)                // 2
+    sound.beep(true, 660, 0.1) // 2
     vi.advanceTimersByTime(1000)
-    sound.beep(true, 660, 0.1)                // 1
+    sound.beep(true, 660, 0.1) // 1
     vi.advanceTimersByTime(1000)
-    sound.beep(true, 880, 0.15, 0); sound.beep(true, 880, 0.15, 0.25)   // 0: last tone ends at 0.25 + 0.15 + 0.05 = 0.45s
+    sound.beep(true, 880, 0.15, 0)
+    sound.beep(true, 880, 0.15, 0.25) // 0: last tone ends at 0.25 + 0.15 + 0.05 = 0.45s
     expect(ctx().suspends).toBe(0)
     vi.advanceTimersByTime(1400)
     expect(ctx().state).toBe('running')
@@ -140,9 +182,9 @@ describe('the context sleeps between beeps', () => {
     expect(ctx().suspends).toBe(1)
   })
 
-  it('a short tone scheduled during a longer one does not shorten the longer one\'s sleep', () => {
-    sound.beep(true, 880, 0.5)                // ends 0.55s → sleep at 1.55s
-    sound.beep(true, 660, 0.1)                // ends 0.15s → must not pull the sleep to 1.15s
+  it("a short tone scheduled during a longer one does not shorten the longer one's sleep", () => {
+    sound.beep(true, 880, 0.5) // ends 0.55s → sleep at 1.55s
+    sound.beep(true, 660, 0.1) // ends 0.15s → must not pull the sleep to 1.15s
     vi.advanceTimersByTime(1200)
     expect(ctx().state).toBe('running')
     vi.advanceTimersByTime(400)
@@ -173,78 +215,9 @@ describe('unlock from a tap', () => {
   })
 })
 
-describe('play on silent (Settings switch, WebKit only)', () => {
-  it('is offered on an iPhone with the audio-session API', () => {
-    expect(sound.playOnSilentSupported()).toBe(true)
-  })
-
-  it('is offered on an iPad, which calls itself a Mac with a touch screen', () => {
-    setDevice(MAC, 5)
-    expect(sound.playOnSilentSupported()).toBe(true)
-  })
-
-  it('is not offered on macOS Safari: it has the API but no ring/silent switch', () => {
-    setDevice(MAC, 0)
-    expect(sound.playOnSilentSupported()).toBe(false)
-  })
-
-  it('is not offered where navigator.audioSession does not exist', () => {
-    Object.defineProperty(navigator, 'audioSession', { value: undefined, configurable: true, writable: true })
-    expect(sound.playOnSilentSupported()).toBe(false)
-  })
-
-  it("on: the page's audio session becomes 'playback', which ignores the ring/silent switch", () => {
-    sound.setPlayOnSilent(true)
-    expect(session.type).toBe('playback')
-  })
-
-  it("off: hands the choice back to the browser ('auto')", () => {
-    sound.setPlayOnSilent(true)
-    sound.setPlayOnSilent(false)
-    expect(session.type).toBe('auto')
-  })
-
-  // Discord (baodor): the app paused the music on the rest sound. In the iPhone app the page's
-  // session is 'ambient' whatever the switch says: it mixes, and the native tone rings on silent.
-  it("in the iPhone app: always 'ambient', never the exclusive 'playback'", async () => {
-    vi.stubEnv('VITE_MOBILE', '1')
-    try {
-      sound.setPlayOnSilent(true)
-      expect(session.type).toBe('ambient')
-      sound.setPlayOnSilent(false)
-      expect(session.type).toBe('ambient')
-    } finally { vi.unstubAllEnvs() }
-  })
-
-  // Reddit (v1.4.5): an app WebKit that does not say iPhone (an iPad as a Mac) still mixes.
-  it("in the app: 'ambient' even where the user agent is not an iPhone's", () => {
-    vi.stubEnv('VITE_MOBILE', '1')
-    const ua = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent')
-    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', configurable: true })
-    try {
-      session.type = 'auto'
-      sound.setPlayOnSilent(true)
-      expect(session.type).toBe('ambient')
-    } finally {
-      vi.unstubAllEnvs()
-      if (ua) Object.defineProperty(navigator, 'userAgent', ua); else delete navigator.userAgent
-    }
-  })
-
-  it('is a no-op in a browser without navigator.audioSession', () => {
-    Object.defineProperty(navigator, 'audioSession', { value: undefined, configurable: true, writable: true })
-    expect(() => sound.setPlayOnSilent(true)).not.toThrow()
-  })
-
-  it('survives a browser that rejects the type', () => {
-    Object.defineProperty(navigator, 'audioSession', { value: Object.freeze({ type: 'auto' }), configurable: true, writable: true })
-    expect(() => sound.setPlayOnSilent(true)).not.toThrow()
-  })
-})
-
 // Discord, "Rest Timer Sound Notification too Quiet": the end of a rest has to carry over music.
 describe('the chime at the end of a rest or a hold', () => {
-  const peakOf = events => Math.max(...events.map(([, v]) => v))
+  const peakOf = (events) => Math.max(...events.map(([, v]) => v))
 
   it('makes no sound and no context with sounds off', () => {
     sound.chime(false)
@@ -253,7 +226,7 @@ describe('the chime at the end of a rest or a hold', () => {
 
   it('is high, low, high: none of the pitches of the countdown, a set tick or the finish fanfare', () => {
     sound.chime(true)
-    const freqs = ctx().tones.map(tn => tn.freq)
+    const freqs = ctx().tones.map((tn) => tn.freq)
     expect(freqs).toHaveLength(3)
     expect(freqs[0]).toBeGreaterThan(freqs[1])
     expect(freqs[2]).toBe(freqs[0])
@@ -289,7 +262,7 @@ describe('the chime at the end of a rest or a hold', () => {
   it('uses one brighter periodic wave for all its notes', () => {
     sound.chime(true)
     expect(ctx().waves).toBe(1)
-    expect(ctx().oscs.every(o => o.wave && o.wave.imag.filter(Boolean).length > 1)).toBe(true)
+    expect(ctx().oscs.every((o) => o.wave && o.wave.imag.filter(Boolean).length > 1)).toBe(true)
   })
 
   it('falls back to a triangle wave without createPeriodicWave', async () => {
@@ -299,7 +272,7 @@ describe('the chime at the end of a rest or a hold', () => {
     vi.resetModules()
     sound = await import('./sound.ts')
     sound.chime(true)
-    expect(ctx().oscs.map(o => o.type)).toEqual(['triangle', 'triangle', 'triangle'])
+    expect(ctx().oscs.map((o) => o.type)).toEqual(['triangle', 'triangle', 'triangle'])
   })
 
   it('leaves the plain beeps a sine at their old level', () => {
@@ -309,7 +282,7 @@ describe('the chime at the end of a rest or a hold', () => {
   })
 
   it('lets the context sleep once its last note is over', () => {
-    sound.chime(true)          // the last note ends at 0.44 + 0.5 + 0.05 = 0.99s
+    sound.chime(true) // the last note ends at 0.44 + 0.5 + 0.05 = 0.99s
     vi.advanceTimersByTime(1900)
     expect(ctx().state).toBe('running')
     vi.advanceTimersByTime(200)
@@ -328,13 +301,13 @@ describe('chime(enabled, classic) — the original three beeps', () => {
   it('is the same three tones and timing as the original beep() calls: 880, 880, 1320 Hz', () => {
     sound.chime(true, true)
     const tones = ctx().tones
-    expect(tones.map(tn => tn.freq)).toEqual([880, 880, 1320])
-    expect(tones.map(tn => tn.at)).toEqual([0, 0.25, 0.5])
+    expect(tones.map((tn) => tn.freq)).toEqual([880, 880, 1320])
+    expect(tones.map((tn) => tn.at)).toEqual([0, 0.25, 0.5])
   })
 
-  it('peaks at a plain beep\'s level, not the louder chime\'s', () => {
+  it("peaks at a plain beep's level, not the louder chime's", () => {
     sound.chime(true, true)
-    const peakOf = events => Math.max(...events.map(([, v]) => v))
+    const peakOf = (events) => Math.max(...events.map(([, v]) => v))
     for (const gain of ctx().gains) expect(peakOf(gain)).toBe(0.35)
   })
 
@@ -348,18 +321,25 @@ describe('chime(enabled, classic) — the original three beeps', () => {
   it('is a plain sine, not the brighter periodic wave', () => {
     sound.chime(true, true)
     expect(ctx().waves).toBe(0)
-    expect(ctx().oscs.every(o => o.type === 'sine' && o.wave === null)).toBe(true)
+    expect(ctx().oscs.every((o) => o.type === 'sine' && o.wave === null)).toBe(true)
   })
 })
 
 // #306: a few more end-of-rest sounds to pick from, each its own shape, none of them clipping.
 describe('the end-of-rest sounds (Settings → Sound)', () => {
-  const peakOf = events => Math.max(...events.map(([, v]) => v))
+  const peakOf = (events) => Math.max(...events.map(([, v]) => v))
   // The module keeps its context between sounds: start each one's record over.
-  const fresh = () => { const c = ctx(); if (c) { c.tones = []; c.gains = []; c.oscs = [] } }
+  const fresh = () => {
+    const c = ctx()
+    if (c) {
+      c.tones = []
+      c.gains = []
+      c.oscs = []
+    }
+  }
   // The loudest the notes of a sound can add up to, sampling each one's gain curve as Web Audio
   // would run it: up from 0.001 in 20 ms, held, then down to 0.001 by the note's end.
-  const loudest = name => {
+  const loudest = (name) => {
     const { notes, peak = 0.35, hold = 0 } = sound.REST_SOUNDS[name]
     const gain = (t, dur) => {
       const end = Math.max(0.02, dur * hold)
@@ -369,7 +349,11 @@ describe('the end-of-rest sounds (Settings → Sound)', () => {
       return peak * Math.pow(0.001 / peak, (t - end) / (dur - end))
     }
     let max = 0
-    for (let t = 0; t < 3; t += 0.001) max = Math.max(max, notes.reduce((a, [, dur, when]) => a + gain(t - when, dur), 0))
+    for (let t = 0; t < 3; t += 0.001)
+      max = Math.max(
+        max,
+        notes.reduce((a, [, dur, when]) => a + gain(t - when, dur), 0),
+      )
     return max
   }
 
@@ -391,30 +375,30 @@ describe('the end-of-rest sounds (Settings → Sound)', () => {
   it('plays each note at its own peak, in its own timbre', () => {
     sound.chime(true, 'bell')
     expect(ctx().gains.map(peakOf)).toEqual([0.55, 0.55])
-    expect(ctx().oscs.every(o => o.wave && o.wave.imag[3] === 0.5)).toBe(true)   // the bell's strong 3rd
+    expect(ctx().oscs.every((o) => o.wave && o.wave.imag[3] === 0.5)).toBe(true) // the bell's strong 3rd
     fresh()
     sound.chime(true, 'soft')
-    expect(ctx().oscs.every(o => o.type === 'sine')).toBe(true)
+    expect(ctx().oscs.every((o) => o.type === 'sine')).toBe(true)
     expect(Math.max(...ctx().gains.map(peakOf))).toBeLessThan(sound.CHIME_PEAK / 2)
   })
 
   it('glides the whistle upwards, and nothing else', () => {
     sound.chime(true, 'whistle')
-    expect(ctx().oscs.map(o => o.frequency.ramps.map(([v]) => v))).toEqual([[2100], [2500]])
+    expect(ctx().oscs.map((o) => o.frequency.ramps.map(([v]) => v))).toEqual([[2100], [2500]])
     fresh()
     sound.chime(true, 'bell')
-    expect(ctx().oscs.every(o => !o.frequency.ramps.length)).toBe(true)
+    expect(ctx().oscs.every((o) => !o.frequency.ramps.length)).toBe(true)
   })
 
   it('falls back to the chime for a name it does not know, and true still means classic', () => {
     sound.chime(true, 'kazoo')
-    expect(ctx().tones.map(tn => tn.freq)).toEqual([1319, 988, 1319])
+    expect(ctx().tones.map((tn) => tn.freq)).toEqual([1319, 988, 1319])
     fresh()
     sound.chime(true, true)
-    expect(ctx().tones.map(tn => tn.freq)).toEqual([880, 880, 1320])
+    expect(ctx().tones.map((tn) => tn.freq)).toEqual([880, 880, 1320])
   })
 
-  it('reads the profile\'s pick, with the old classic switch and an older app\'s later choice', () => {
+  it("reads the profile's pick, with the old classic switch and an older app's later choice", () => {
     expect(sound.restSoundOf({})).toBe('chime')
     expect(sound.restSoundOf(undefined)).toBe('chime')
     expect(sound.restSoundOf({ restSound: 'bell' })).toBe('bell')
@@ -432,9 +416,18 @@ describe('vibrate switch', () => {
   let calls
   beforeEach(() => {
     calls = []
-    Object.defineProperty(navigator, 'vibrate', { value: p => { calls.push(p); return true }, configurable: true, writable: true })
+    Object.defineProperty(navigator, 'vibrate', {
+      value: (p) => {
+        calls.push(p)
+        return true
+      },
+      configurable: true,
+      writable: true,
+    })
   })
-  afterEach(() => { delete navigator.vibrate })
+  afterEach(() => {
+    delete navigator.vibrate
+  })
 
   it('buzzes by default', () => {
     sound.vibrate([200, 100, 200])
@@ -464,69 +457,35 @@ describe('vibrate switch', () => {
     expect(sound.vibrateSupported()).toBe(false)
     expect(() => sound.vibrate(30)).not.toThrow()
   })
-
-  it('the iPhone app, without navigator.vibrate, buzzes through its native side', () => {
-    Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true, writable: true })
-    const native = []
-    sound.setNativeBuzzer(p => { native.push(p); return Promise.resolve(true) })
-    try {
-      expect(sound.vibrateSupported()).toBe(true)
-      sound.vibrate([200, 100, 200])
-      sound.setVibrate(false)
-      sound.vibrate(30)
-      expect(native).toEqual([[200, 100, 200]])
-    } finally {
-      sound.setNativeBuzzer(null)
-      sound.setVibrate(true)
-    }
-  })
 })
 
-// #375: the end of a rest or a hold, with "Vibrate when the phone is on silent" on in the Android
-// app, buzzes through the native alarm buzz App.tsx hands in; anything else is an ordinary buzz.
+// The end of a rest or a hold is an ordinary buzz.
 describe('alertBuzz', () => {
   let calls
-  const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve() }
   beforeEach(() => {
     calls = []
-    Object.defineProperty(navigator, 'vibrate', { value: p => { calls.push(p); return true }, configurable: true, writable: true })
+    Object.defineProperty(navigator, 'vibrate', {
+      value: (p) => {
+        calls.push(p)
+        return true
+      },
+      configurable: true,
+      writable: true,
+    })
   })
-  afterEach(() => { delete navigator.vibrate; sound.setAlarmBuzzer(null) })
+  afterEach(() => {
+    delete navigator.vibrate
+    sound.setVibrate(true)
+  })
 
-  it('without a native buzzer it is the ordinary buzz', () => {
+  it('buzzes the ordinary way', () => {
     sound.alertBuzz([200, 100, 200])
     expect(calls).toEqual([[200, 100, 200]])
   })
 
-  it('with one it goes there, and not also the ordinary way', async () => {
-    const native = vi.fn(async () => true)
-    sound.setAlarmBuzzer(native)
-    sound.alertBuzz([200, 100, 200])
-    await flush()
-    expect(native).toHaveBeenCalledWith([200, 100, 200])
-    expect(calls).toEqual([])
-  })
-
-  it('falls back to the ordinary buzz when the native one could not, or threw', async () => {
-    sound.setAlarmBuzzer(async () => false)
-    sound.alertBuzz([200])
-    await flush()
-    sound.setAlarmBuzzer(() => { throw new Error('bridge gone') })
-    sound.alertBuzz([300])
-    await flush()
-    sound.setAlarmBuzzer(() => Promise.reject(new Error('no plugin')))
-    sound.alertBuzz([400])
-    await flush()
-    expect(calls).toEqual([[200], [300], [400]])
-  })
-
-  it('Vibrate off is off for it too', async () => {
-    const native = vi.fn(async () => true)
-    sound.setAlarmBuzzer(native)
+  it('Vibrate off is off for it too', () => {
     sound.setVibrate(false)
     sound.alertBuzz([200, 100, 200])
-    await flush()
-    expect(native).not.toHaveBeenCalled()
     expect(calls).toEqual([])
   })
 })

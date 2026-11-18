@@ -41,22 +41,22 @@ import { vibrate } from './sound.ts'
 // gives a short rubber band that way, so it still feels alive but never shows an empty pane.
 
 export const EDGE = 24
-export const SLOP = 8
-export const RATIO = 1.5
+const SLOP = 8
+const RATIO = 1.5
 export const REVEAL = 76
 export const OPEN_MIN = 40
-export const DELETE_AT = 0.6
-export const DELETE_FLING_AT = 0.4
-export const COPY_AT = 0.4
-export const COPY_FLING_AT = 0.25
-export const FLING = 0.5
-export const RESIST = 0.35
+const DELETE_AT = 0.6
+const DELETE_FLING_AT = 0.4
+const COPY_AT = 0.4
+const COPY_FLING_AT = 0.25
+const FLING = 0.5
+const RESIST = 0.35
 /** How far a row with no end-side action gives toward the end before it stops. */
 export const BAND = 14
 const PEEK = 32
 
 /** +1 in a left-to-right page, -1 in a right-to-left one: logical offset × this = pixels. */
-export const lineDir = () => (typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1)
+const lineDir = () => (typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1)
 
 /** Whether a touch at clientX starts in the screen's edge zone (back gestures live there). */
 export const inEdgeZone = (x: number, width: number) => x < EDGE || x > width - EDGE

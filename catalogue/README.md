@@ -12,7 +12,6 @@ files, so a fix merged here is in the next release for everyone.
 | Path | What it holds |
 |---|---|
 | `exercises/<id>.json` | One exercise in English: name, body part, equipment, muscles, description, steps |
-| `i18n/<lang>.json` | Translations: `{ "<id>": { "name", "description", "instructions" } }` |
 | `media/still/<id>.webp`, `media/clip/<id>.mp4` | The picture and animation (180 px). Licensed, not editable, see below |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
 
@@ -43,8 +42,7 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
 
 - **name**: lowercase, equipment first ("dumbbell incline curl"). The app capitalises it.
 - **bodyPart, equipment, target, secondaryMuscles, category**: only the words listed at the top of
-  [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs). The app filters, translates
-  and draws the muscle map from them, so a new word needs app support first. Ask in an issue.
+  [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs). The app filters and draws the muscle map from them, so a new word needs app support first. Ask in an issue.
 - **description**: one or two sentences on what the movement is and what it trains.
 - **instructions**: 4 to 7 short steps, second person ("Brace your core..."). No em dashes.
 - **hold** (optional): `true` for an exercise that is only ever held, never repeated: a plank, a
@@ -69,29 +67,10 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
 - **textSource: "exercisedb"**: the original 1,324 entries. Their text came under MIT (see NOTICE.md).
   You can still improve them.
 
-## Translating
-
-Translations go in `i18n/<lang>.json`, keyed by id. Anything missing falls back to English, so
-partial work is welcome. Translate the name and as much of the steps as you like:
-
-```json
-{
-  "0025": {
-    "name": "Bankdrücken mit der Langhantel",
-    "description": "Der Klassiker auf der Flachbank ...",
-    "instructions": ["Leg dich so auf die Flachbank, dass ...", "..."]
-  }
-}
-```
-
-Languages: `ar bn cs da de es fa fr hi hu it ko pl pt pt-BR ru sv th tr uk zh zh-TW` (the app's languages).
-Names follow the language's own conventions. German capitalises nouns; the others are stored
-lowercase like English.
-
 ## Rules that keep this open
 
 1. **Write it yourself.** Don't copy names, descriptions or steps from other apps, websites, books
-   or datasets, and don't paste machine translation unreviewed. Short, correct, plain beats long.
+   or datasets. Short, correct, plain beats long.
 2. **The media is not open.** The pictures and animations are licensed from Gym visual for openGym
    only (see [media/NOTICE.md](media/NOTICE.md)). Don't add, edit or replace media files, don't copy
    them elsewhere, and don't feed them to any AI tool. Fixes to what an exercise *shows* go in an

@@ -8,13 +8,17 @@ import { isoOf } from './format.ts'
 import { streakRuleOf, ruleTimeline, ruleAt, setStreakRule, currentRule, HISTORY_MAX } from './streak-rule.ts'
 import { mergeStates, stampEdits } from './sync-merge.ts'
 
-const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }
+const day = (iso, n) => {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + n)
+  return isoOf(d)
+}
 const MON = '2026-06-01' // a Monday; week k starts at day(MON, 7k)
-const wk = k => day(MON, 7 * k)
+const wk = (k) => day(MON, 7 * k)
 // Trained in the listed weeks (a Tuesday each), with Monday weeks.
-const prof = (weeks, extra = {}) => ({ weekStart: 1, workouts: weeks.map(k => ({ d: day(wk(k), 1) })), ...extra })
+const prof = (weeks, extra = {}) => ({ weekStart: 1, workouts: weeks.map((k) => ({ d: day(wk(k), 1) })), ...extra })
 const rule = (r, since = null, history = []) => ({ streakRule: { rule: r, since, history } })
-const at = k => day(wk(k), 2) // a Wednesday of week k, "today"
+const at = (k) => day(wk(k), 2) // a Wednesday of week k, "today"
 
 // 8 trained weeks (two freezes earned under generous), then weeks 8 and 9 missed, 10 trained.
 const twoGaps = [0, 1, 2, 3, 4, 5, 6, 7, 10]
@@ -24,7 +28,8 @@ describe('each rule', () => {
     const got = streakInfo(prof(twoGaps), at(10))
     expect(got.current).toBe(9)
     expect(got.frozen).toEqual([wk(8), wk(9)])
-    expect(got.rule).toBe('generous'); expect(got.max).toBe(2)
+    expect(got.rule).toBe('generous')
+    expect(got.max).toBe(2)
   })
 
   it('gentle: one freeze at most, so two missed weeks in a row end the streak', () => {
@@ -33,14 +38,18 @@ describe('each rule', () => {
     expect(got.max).toBe(1)
     // One missed week is still covered.
     const one = streakInfo(prof([0, 1, 2, 3, 5], rule('gentle')), at(5))
-    expect(one.current).toBe(5); expect(one.frozen).toEqual([wk(4)])
+    expect(one.current).toBe(5)
+    expect(one.frozen).toEqual([wk(4)])
   })
 
   it('off: no freezes, any missed week starts over, and nothing to earn', () => {
     const got = streakInfo(prof([0, 1, 2, 3, 5], rule('off')), at(5))
     expect(got.current).toBe(1)
-    expect(got.freezes).toBe(0); expect(got.max).toBe(0); expect(got.toNextFreeze).toBe(0)
-    const log = new Map(); streakInfo(prof([0, 1, 2, 3, 5], rule('off')), at(5), log)
+    expect(got.freezes).toBe(0)
+    expect(got.max).toBe(0)
+    expect(got.toNextFreeze).toBe(0)
+    const log = new Map()
+    streakInfo(prof([0, 1, 2, 3, 5], rule('off')), at(5), log)
     expect(log.get(wk(4))).toMatchObject({ s: 'broke', rule: 'off' })
   })
 
@@ -83,7 +92,10 @@ describe('a switch counts from its week on, never back', () => {
     setStreakRule(S, 'off', day(wk(8), 4))
     expect(S.streakRule).toEqual({ rule: 'off', since: wk(8), history: [{ rule: 'generous', since: null }] })
     setStreakRule(S, 'generous', at(10))
-    expect(S.streakRule.history).toEqual([{ rule: 'generous', since: null }, { rule: 'off', since: wk(8) }])
+    expect(S.streakRule.history).toEqual([
+      { rule: 'generous', since: null },
+      { rule: 'off', since: wk(8) },
+    ])
     expect(ruleAt(ruleTimeline(S), wk(9))).toBe('off')
     expect(ruleAt(ruleTimeline(S), wk(7))).toBe('generous')
     expect(currentRule(S)).toBe('generous')
@@ -96,7 +108,7 @@ describe('a switch counts from its week on, never back', () => {
     expect(streakInfo(S, at(10)).current).toBe(1)
   })
 
-  it('follows the profile\'s own weeks: a since on a Wednesday is that week', () => {
+  it("follows the profile's own weeks: a since on a Wednesday is that week", () => {
     const S = prof(twoGaps, rule('off', day(wk(11), 2), [{ rule: 'generous', since: null }]))
     expect(streakInfo(S, at(11)).current).toBe(9)
   })
@@ -108,23 +120,45 @@ describe('a stored rule, cleaned', () => {
       expect(streakRuleOf({ streakRule: bad })).toBe(null)
       expect(currentRule({ streakRule: bad })).toBe('generous')
     }
-    expect(streakRuleOf({ streakRule: { rule: 'off', since: 'soon' } })).toEqual({ rule: 'off', since: null, history: [] })
+    expect(streakRuleOf({ streakRule: { rule: 'off', since: 'soon' } })).toEqual({
+      rule: 'off',
+      since: null,
+      history: [],
+    })
   })
 
   it('keeps only earlier history, in order, once per start, capped', () => {
-    const history = [{ rule: 'off', since: wk(5) }, { rule: 'nope', since: wk(1) }, { rule: 'gentle', since: wk(2) }, { rule: 'generous', since: wk(9) }, { rule: 'generous', since: wk(2) }]
-    expect(streakRuleOf({ streakRule: { rule: 'gentle', since: wk(8), history } }).history)
-      .toEqual([{ rule: 'generous', since: wk(2) }, { rule: 'off', since: wk(5) }])
+    const history = [
+      { rule: 'off', since: wk(5) },
+      { rule: 'nope', since: wk(1) },
+      { rule: 'gentle', since: wk(2) },
+      { rule: 'generous', since: wk(9) },
+      { rule: 'generous', since: wk(2) },
+    ]
+    expect(streakRuleOf({ streakRule: { rule: 'gentle', since: wk(8), history } }).history).toEqual([
+      { rule: 'generous', since: wk(2) },
+      { rule: 'off', since: wk(5) },
+    ])
     const long = Array.from({ length: 40 }, (_, i) => ({ rule: 'off', since: wk(i) }))
-    expect(streakRuleOf({ streakRule: { rule: 'gentle', since: wk(50), history: long } }).history).toHaveLength(HISTORY_MAX)
+    expect(streakRuleOf({ streakRule: { rule: 'gentle', since: wk(50), history: long } }).history).toHaveLength(
+      HISTORY_MAX,
+    )
   })
 })
 
 describe('sync and backup', () => {
   it('a merge keeps the rule changed last, whole', () => {
     const base = { _ts: 1, workouts: [], weekStart: 1 }
-    const a = stampEdits(base, { ...base, _ts: 2, streakRule: { rule: 'off', since: wk(8), history: [{ rule: 'generous', since: null }] } }, 1000)
-    const b = stampEdits(base, { ...base, _ts: 3, streakRule: { rule: 'gentle', since: wk(9), history: [{ rule: 'generous', since: null }] } }, 2000)
+    const a = stampEdits(
+      base,
+      { ...base, _ts: 2, streakRule: { rule: 'off', since: wk(8), history: [{ rule: 'generous', since: null }] } },
+      1000,
+    )
+    const b = stampEdits(
+      base,
+      { ...base, _ts: 3, streakRule: { rule: 'gentle', since: wk(9), history: [{ rule: 'generous', since: null }] } },
+      2000,
+    )
     expect(mergeStates(a, b).streakRule).toEqual(b.streakRule)
     expect(mergeStates(b, a).streakRule).toEqual(b.streakRule)
     // A copy from an older app that never had the field does not wipe it.
@@ -133,25 +167,11 @@ describe('sync and backup', () => {
   })
 
   it('survives a backup round trip, and a broken one counts as generous', () => {
-    const S = prof(twoGaps); setStreakRule(S, 'gentle', at(10))
+    const S = prof(twoGaps)
+    setStreakRule(S, 'gentle', at(10))
     const back = JSON.parse(JSON.stringify(S))
     expect(back.streakRule).toEqual(S.streakRule)
     expect(streakInfo(back, at(10)).current).toBe(streakInfo(S, at(10)).current)
     expect(streakInfo({ ...back, streakRule: { rule: 'x' } }, at(10)).current).toBe(9)
-  })
-})
-
-describe('one number everywhere', () => {
-  it('the watch, the widgets, the recap and the report read the streak from lib/streak.js only', async () => {
-    const { readFileSync, readdirSync, statSync } = await import('node:fs')
-    const { join, resolve } = await import('node:path')
-    const src = resolve(process.cwd(), 'src')
-    for (const f of ['lib/watch-sync.ts', 'lib/widgets.ts', 'lib/recap.ts']) expect(readFileSync(join(src, f), 'utf8')).toMatch(/import \{[^}]*streak(Info|Weeks)[^}]*\} from '\.\/streak\.ts'/)
-    // Nobody else keeps a freeze count of their own: the one walk is api/coach/core/streak.ts, which
-    // lib/streak.js and the trainer list on the server both run.
-    const walk = (d, out = []) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) { if (!['node_modules', 'locales', 'fixtures'].includes(n)) walk(p, out) } else if (/\.(ts|tsx|mjs)$/.test(n) && !/\.test\./.test(n)) out.push(p) } return out }
-    const files = [...walk(src), ...walk(resolve(process.cwd(), '../api')), ...walk(resolve(process.cwd(), '../mcp/src'))]
-    const own = files.filter(f => !/(lib|coach[\\/]core)[\\/]streak(-rule)?\.ts$/.test(f) && /freezes\s*(\+\+|--|[-+]=)/.test(readFileSync(f, 'utf8')))
-    expect(own).toEqual([])
   })
 })

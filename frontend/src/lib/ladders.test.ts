@@ -1,10 +1,29 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { LADDERS, allLadders, ladderOf, nextRung, prevRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.ts'
+import {
+  LADDERS,
+  allLadders,
+  ladderOf,
+  nextRung,
+  prevRung,
+  reachedRung,
+  saveLadder,
+  deleteLadder,
+  ownLadders,
+} from './ladders.ts'
 import { nextPrescription, POLICIES_FOR, LADDER_TOP } from './progression.ts'
 import { EXIDX } from './exercises.ts'
 
-const done = (d, id, reps, sets = 3) => ({ d, entries: [{ id, target: { id, sets, reps, prog: 'ladder', weight: 0 }, sets: Array.from({ length: sets }, () => ({ w: 0, r: reps, done: true })) }] })
+const done = (d, id, reps, sets = 3) => ({
+  d,
+  entries: [
+    {
+      id,
+      target: { id, sets, reps, prog: 'ladder', weight: 0 },
+      sets: Array.from({ length: sets }, () => ({ w: 0, r: reps, done: true })),
+    },
+  ],
+})
 
 describe('ladders', () => {
   it('every built-in rung is a catalogue exercise, easiest first', () => {
@@ -12,10 +31,10 @@ describe('ladders', () => {
       expect(l.steps.length).toBeGreaterThanOrEqual(4)
       for (const id of l.steps) expect(EXIDX[id], id).toBeTruthy()
     }
-    expect(nextRung({}, '0662')).toBe('0283')   // push-up → diamond push-up
+    expect(nextRung({}, '0662')).toBe('0283') // push-up → diamond push-up
     expect(prevRung({}, '0662')).toBe('3211')
-    expect(nextRung({}, '0725')).toBe(null)      // one-arm push-up: the top
-    expect(nextRung({}, '0025')).toBe(null)      // a barbell lift is in no ladder
+    expect(nextRung({}, '0725')).toBe(null) // one-arm push-up: the top
+    expect(nextRung({}, '0025')).toBe(null) // a barbell lift is in no ladder
   })
 
   it('your own chain wins for its exercises and can be edited and deleted', () => {
@@ -34,7 +53,7 @@ describe('ladders', () => {
   })
 
   it('knows the highest rung you logged', () => {
-    const push = LADDERS.find(l => l.id === 'push-up')
+    const push = LADDERS.find((l) => l.id === 'push-up')
     expect(reachedRung({ workouts: [] }, push)).toBe(-1)
     expect(reachedRung({ workouts: [done('2026-11-01', '0662', 8)] }, push)).toBe(3)
   })
@@ -42,7 +61,10 @@ describe('ladders', () => {
 
 describe('the Skill ladder rule', () => {
   const cfg = { id: '0662', sets: 3, reps: 12, repsMin: 5, weight: 0, bodyweight: true, prog: 'ladder', mode: 'reps' }
-  it('is a reps rule', () => { expect(POLICIES_FOR.reps).toContain('ladder'); expect(POLICIES_FOR.time).not.toContain('ladder') })
+  it('is a reps rule', () => {
+    expect(POLICIES_FOR.reps).toContain('ladder')
+    expect(POLICIES_FOR.time).not.toContain('ladder')
+  })
 
   it('starts at the bottom, climbs a rep per clean session, repeats a miss', () => {
     expect(nextPrescription({ workouts: [] }, cfg)).toMatchObject({ kind: 'first', reps: 5 })

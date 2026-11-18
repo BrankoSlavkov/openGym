@@ -1,36 +1,60 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Pure helpers over the state object S (ported 1:1 from the vanilla app).
-import { NEW_EX_DEFAULTS, newExDefaultsOf } from './new-ex-defaults.ts'
+import { newExDefaultsOf } from './new-ex-defaults.ts'
 import { syncSupersetMeta } from './superset-meta.ts'
 import { isOn } from './modules.ts'
-import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.ts'
+import { todayISO, isoOf, fmtNum } from './format.ts'
 import { fmtSpeed, speedUnitOf } from './speed.ts'
 import { cardioStartSpeed } from './cardio-kind.ts'
 import { fmtDist, fmtPace } from './distance.ts'
 import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.ts'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.ts'
-import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.ts'
+import {
+  isCardio,
+  isHold,
+  isDistanceEx,
+  isOneLimb,
+  isBodyweightEq,
+  isAssisted,
+  betterWeight,
+  exerciseOf,
+} from './exercises.ts'
 import { barWeightFor } from './bar.ts'
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.ts'
+import {
+  phaseForSet,
+  modeForSet,
+  modeForEntry,
+  isWarmupRow,
+  isFailureSet,
+  isDropSet,
+  isRestPauseSet,
+  normalizeMode,
+  completedVolumeOf,
+  hasCompletedWork,
+  nextDropWeight,
+  splitBurstReps,
+  splitClusterReps,
+  makeSideSet,
+  isSideSet,
+  syncSideAggregate,
+  WEIGHT_ORIGIN_MANUAL,
+  dropsOf,
+  clustersOf,
+} from './workout-model.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
 import { isRungRow, rungWeight } from './warmup-snap.ts'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
-const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+const objectOf = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
 // Completed-state-independent work rows whose authoritative mode matches the requested mode.
 const workRowsForMode = (entry = {}, mode = 'reps') => {
   const source = objectOf(entry)
   const target = objectOf(source.target || source)
   const expectedMode = normalizeMode(mode, 'reps')
-  return (Array.isArray(source.sets) ? source.sets : [])
-    .filter(set => phaseForSet(set) === 'work' && modeForSet(set, target) === expectedMode)
+  return (Array.isArray(source.sets) ? source.sets : []).filter(
+    (set) => phaseForSet(set) === 'work' && modeForSet(set, target) === expectedMode,
+  )
 }
-// i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
-// React. i18n.ts is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
-// for the hook — and it re-exports this very `t` from core, so nothing changes here except what
-// gets dragged along behind it.
-import { t } from './i18n-core.ts'
-import { isoRun, ltrRun } from './bidi.ts'
 import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
@@ -42,12 +66,10 @@ import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX 
 // throws away a legitimate start of 0 — and readers that feed the strength/recovery decay off it
 // dated start-less history up to 14 h out, in a direction set by the reader's timezone. NaN when
 // the workout carries neither a start nor a usable day.
-export const workoutAt = w => {
+export const workoutAt = (w) => {
   if (Number.isFinite(w?.start)) return w.start
   const day = w?.d
-  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
-    ? new Date(day + 'T12:00:00').getTime()
-    : NaN
+  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + 'T12:00:00').getTime() : NaN
 }
 
 // How an exercise is logged (issue #16). This used to be derived from the body part alone,
@@ -64,7 +86,7 @@ export function modeOf(cfg) {
   if (cfg?.min != null || cfg?.speed != null) return 'cardio'
   return isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
 }
-export const isTimed = cfg => modeOf(cfg) === 'time'
+export const isTimed = (cfg) => modeOf(cfg) === 'time'
 
 // Two flags that ride on top of a mode rather than making new ones (issues #31/#32), because
 // "bodyweight" and "per side" are true of a rep set and of a timed hold alike:
@@ -79,14 +101,14 @@ export const isTimed = cfg => modeOf(cfg) === 'time'
 //                means the same thing beats two that need a legend.
 // Both are absent on every plan, workout and backup written before they existed, and absent
 // reads as false, so nothing needs migrating.
-export const isBw = cfg => (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg && cfg.id))
-export const isPerSide = cfg => !!(cfg && cfg.side)
+export const isBw = (cfg) => (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg && cfg.id))
+export const isPerSide = (cfg) => !!(cfg && cfg.side)
 // What one side did, for display only. Half of an odd total is shown as it falls (8.5) rather
 // than rounded away: it means the sides were not even, which is worth seeing.
-export const sideReps = reps => (reps || 0) / 2
+export const sideReps = (reps) => (reps || 0) / 2
 // Unilateral work moves in pairs, so its rep target steps by two — 16, 18, 20 — and a total
 // that stayed odd would put a rep on one side and not the other.
-export const repStep = cfg => (isPerSide(cfg) ? 2 : 1)
+export const repStep = (cfg) => (isPerSide(cfg) ? 2 : 1)
 // How many planned sets a count of logged work rows stands for: the inverse of buildSets, which
 // lays a per-side timed hold out as one left and one right row per set. Without it a copy of
 // such a session (Repeat today, Save as routine) read 2 sets as 4 and buildSets doubled them
@@ -117,7 +139,7 @@ export function fmtSec(sec) {
 // lighter is a warm-up nobody rates.
 export const EFFORT = {
   rir: { f: 'rir', hd: 'RIR', step: 0.5, min: 0, max: 10 },
-  rpe: { f: 'rpe', hd: 'RPE', step: 0.5, min: 6, max: 10 }
+  rpe: { f: 'rpe', hd: 'RPE', step: 0.5, min: 6, max: 10 },
 }
 // One tap of an effort stepper. Empty is not 0 — an unlogged effort must not become "went to
 // failure" from one stray tap — so − on an empty cell leaves it empty, and + starts at the
@@ -136,19 +158,18 @@ export function stepEffort(kind, cur, dir) {
 }
 // A typed effort is capped but not floored — clamping up while someone types "10" would turn
 // the first keystroke into the floor and fight the input.
-export const capEffort = (kind, v) =>
-  (v == null || !EFFORT[kind] ? v : Math.min(EFFORT[kind].max, v))
+export const capEffort = (kind, v) => (v == null || !EFFORT[kind] ? v : Math.min(EFFORT[kind].max, v))
 // Which scale a profile logs. `showRir` is the boolean this replaced and is only consulted
 // when the profile has no answer of its own — an explicit 'none' has to win over it, or a
 // backup or another device that still carries the old flag would switch the column back on.
 // Settings → Modules: with Effort off there is no column to rate in; the ratings already logged stay.
-export const effortOf = S => {
+export const effortOf = (S) => {
   if (S && !isOn(S, 'effort')) return 'none'
   const e = S && S.effort
-  return e === 'none' || EFFORT[e] ? e : (S && S.showRir ? 'rir' : 'none')
+  return e === 'none' || EFFORT[e] ? e : S && S.showRir ? 'rir' : 'none'
 }
 // The "(RIR 2)" / "(RPE 8)" tail on a set summary, empty when nothing was logged.
-const effortTail = s => {
+const effortTail = (s) => {
   const k = s.rir != null ? 'rir' : s.rpe != null ? 'rpe' : null
   return k ? ` (${EFFORT[k].hd} ${fmtNum(s[k])})` : ''
 }
@@ -157,12 +178,8 @@ const effortTail = s => {
 // entry or a workout entry); passing an id alone keeps the old body-part behaviour.
 // `speedUnit` is the profile's (lib/speed.js speedUnitOf); without one a cardio set reads km/h.
 const EXPLICIT_MODES = new Set(['reps', 'time', 'cardio', 'distance'])
-// In Arabic and Persian the whole label is one isolated run (lib/bidi.js): left to right when it
-// is numbers and Latin, so "25×10 (RIR 2)" never turns into "10×25", and first-strong when it has
-// words of the page's script in it, with every weight×reps inside it a left-to-right run of its
-// own. Native surfaces (watch, Live Activity, tiles) take it through stripBidi.
 export function setLabel(id, s, cfg, speedUnit?: string) {
-  return isoRun(setLabelText(id, s, cfg, speedUnit))
+  return setLabelText(id, s, cfg, speedUnit)
 }
 function setLabelText(id, s, cfg, speedUnit) {
   // The id is the caller's when the config does not carry one: a freestyle target is built
@@ -171,23 +188,37 @@ function setLabelText(id, s, cfg, speedUnit) {
   let mode = modeOf(c)
   // A set saved by an older build carries no target with it; the set's own fields still say what
   // it was — seconds for a timed set, minutes for cardio — so those are not read back as "0 reps".
-  if (!cfg && !(s.r > 0)) { if (s.min > 0 || s.speed > 0) mode = 'cardio'; else if (s.sec > 0) mode = 'time'; else if (s.m > 0) mode = 'distance' }
+  if (!cfg && !(s.r > 0)) {
+    if (s.min > 0 || s.speed > 0) mode = 'cardio'
+    else if (s.sec > 0) mode = 'time'
+    else if (s.m > 0) mode = 'distance'
+  }
   // A target with no mode of its own takes it from the exercise, and an exercise can change: a
   // custom one moved to Cardio after months of rep sets read them all as "0 min @ 0 km/h", next
   // to the volume those same sets still count. A set with reps and nothing cardio was a rep set.
-  if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r > 0 && !(s.min > 0 || s.speed > 0 || s.sec > 0)) mode = 'reps'
+  if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r > 0 && !(s.min > 0 || s.speed > 0 || s.sec > 0))
+    mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r > 0) && !(s.sec > 0)) mode = 'distance'
   // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
-    return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+    return (
+      [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') +
+      (hasIncline(s) ? ' · ' + `${fmtNum(Number(s.incline))}% incline` : '') +
+      (hasLevel(s) ? ' · ' + `Level ${fmtNum(Number(s.level))}` : '')
+    )
   }
-  if (mode === 'cardio') return `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` + (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') + (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+  if (mode === 'cardio')
+    return (
+      `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` +
+      (hasIncline(s) ? ' · ' + `${fmtNum(Number(s.incline))}% incline` : '') +
+      (hasLevel(s) ? ' · ' + `Level ${fmtNum(Number(s.level))}` : '')
+    )
   // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
   // the history, the text export and the set menu all read it from here.
-  const fail = isFailureSet(s) ? ' ' + t('F') : ''
+  const fail = isFailureSet(s) ? ' ' + 'F' : ''
   if (mode === 'time') return fmtSec(s.sec) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '') + fail
   // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
   if (mode === 'distance') return fmtMetres(s.m) + (s.w > 0 ? ` · ${fmtNum(s.w)}` : '') + fail
@@ -197,10 +228,14 @@ function setLabelText(id, s, cfg, speedUnit) {
   // of added weight, since the number is no longer the whole load on its own. As entered, and a
   // one-arm exercise (one bell, so both meanings are the same number), read as they always did.
   const meaning = !bw && bellsIn(c) === 2 ? dbLoadOf(c.dbLoad) : null
-  const load = (w, reps) => (bw ? ltrRun((w > 0 ? `+${fmtNum(w)} × ` : '') + reps)
-    : meaning === 'each' ? `${t('{0} each', fmtNum(w || 0))} × ${reps}`
-      : meaning === 'total' ? `${t('{0} total', fmtNum(w || 0))} × ${reps}`
-        : ltrRun(`${fmtNum(w || 0)}×${reps}`))
+  const load = (w, reps) =>
+    bw
+      ? (w > 0 ? `+${fmtNum(w)} × ` : '') + reps
+      : meaning === 'each'
+        ? `${`${fmtNum(w || 0)} each`} × ${reps}`
+        : meaning === 'total'
+          ? `${`${fmtNum(w || 0)} total`} × ${reps}`
+          : `${fmtNum(w || 0)}×${reps}`
   // A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
   // down. The row's own `r` is the total either way; a planned set's bursts already add up to it
   // (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
@@ -211,9 +246,11 @@ function setLabelText(id, s, cfg, speedUnit) {
   // says whether the exercise plans rest-pause; a row added to it and given bursts live can only
   // be told apart by that, and reads as its plain total too, which is still what was lifted.
   const planned = c.intensifier?.type === 'restpause' || c.intensifier?.type === 'cluster'
-  const repsOf = side => {
+  const repsOf = (side) => {
     const reps = side.r || 0
-    const bursts = clustersOf(side).map(b => Number(b?.r) || 0).filter(r => r > 0)
+    const bursts = clustersOf(side)
+      .map((b) => Number(b?.r) || 0)
+      .filter((r) => r > 0)
     const sum = bursts.reduce((a, b) => a + b, 0)
     if (!bursts.length || sum > reps || (planned && sum !== reps)) return reps
     return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
@@ -222,24 +259,30 @@ function setLabelText(id, s, cfg, speedUnit) {
   // straight set reads as — reused for each side of a unilateral set below. A drop-set's drops
   // follow it ("100×8 ↘ 80×6"): the volume of the workout counts them, so the list has to show
   // them, or the total includes weight nobody can see where it came from.
-  const oneSide = side => {
-    const drops = dropsOf(side).filter(d => (Number(d?.r) || 0) > 0)
-    return load(side.w, repsOf(side)) + drops.map(d => ' ↘ ' + load(Number(d.w) || 0, Number(d.r))).join('')
+  const oneSide = (side) => {
+    const drops = dropsOf(side).filter((d) => (Number(d?.r) || 0) > 0)
+    return load(side.w, repsOf(side)) + drops.map((d) => ' ↘ ' + load(Number(d.w) || 0, Number(d.r))).join('')
   }
   // A unilateral set logged per side (issue #60) reads "L 15×8 · R 15×7" — the asymmetry is the
   // whole point, so both sides are shown rather than a single combined total.
   if (isSideSet(s)) {
     const partial = s.sides.L.done !== s.sides.R.done
-    return ['L', 'R'].map(key => {
-      const side = s.sides[key]
-      return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
-    }).join(' · ') + fail
+    return (
+      ['L', 'R']
+        .map((key) => {
+          const side = s.sides[key]
+          return `${key} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
+        })
+        .join(' · ') + fail
+    )
   }
   // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
   if (bands.length && !isSideSet(s)) {
     const names = bandText(bands)
-    return (Number(s.w) > 0 && !bw ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s)
+    return (
+      (Number(s.w) > 0 && !bw ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s)
+    )
   }
   // Bodyweight reads as what you did — "12", or "+10 × 12" once there is a belt involved —
   // rather than "0×12", which says a set was performed with no weight and means nothing.
@@ -270,7 +313,7 @@ export function lastLoggedShape(S, id) {
   const work = (S && id && !isCardio(id) ? lastEntryFor(S, id)?.sets : null) || []
   if (!work.length) return { time: false, side: false }
   return {
-    time: work.every(s => !(s.r > 0)) && work.some(s => s.sec > 0),
+    time: work.every((s) => !(s.r > 0)) && work.some((s) => s.sec > 0),
     side: work.every(isSideSet),
   }
 }
@@ -300,12 +343,12 @@ function ownStart(cfg, S) {
 // A double-progression range is stored as its top (`reps`) and its bottom (`repsMin`), and
 // reads as the range it is: "8–12". Printing the top alone made "Reps from 10, up to 15" read
 // as "2 × 15" in the plan and then open at 10. `fmt` formats each bound (a per-side split).
-const hasRange = cfg => cfg.repsMin > 0 && cfg.repsMin < cfg.reps
-const repsOf = (cfg, fmt = v => String(v)) => (hasRange(cfg) ? `${fmt(cfg.repsMin)}–${fmt(cfg.reps)}` : fmt(cfg.reps))
+const hasRange = (cfg) => cfg.repsMin > 0 && cfg.repsMin < cfg.reps
+const repsOf = (cfg, fmt = (v) => String(v)) => (hasRange(cfg) ? `${fmt(cfg.repsMin)}–${fmt(cfg.reps)}` : fmt(cfg.reps))
 
 /** "2 × 10", "3 × 8–12", "2 × 0:45": what a plan asks for per set, without its load. */
 export function setsRepsOf(cfg) {
-  return isoRun(setsRepsText(cfg))
+  return setsRepsText(cfg)
 }
 function setsRepsText(cfg) {
   const mode = modeOf(cfg)
@@ -322,7 +365,7 @@ function setsRepsText(cfg) {
 // One-line summary of a planned exercise ("3 × 10 · 60 kg"), shared by the routine editor
 // and the plan export so a mode is described the same way everywhere. `speedUnit` as setLabel.
 export function exLine(cfg, unit, speedUnit) {
-  return isoRun(exLineText(cfg, unit, speedUnit))
+  return exLineText(cfg, unit, speedUnit)
 }
 function exLineText(cfg, unit, speedUnit) {
   const mode = modeOf(cfg)
@@ -330,15 +373,23 @@ function exLineText(cfg, unit, speedUnit) {
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   // Back-off sets read as the sequence they open at: "3 × 6 · 26 → 24 → 22 kg".
   const backoff = mode === 'reps' && cfg.weight > 0 ? backoffStepOf(cfg, unit) : 0
-  const load = !cfg.weight ? ''
-    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
-  if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
+  const load = !cfg.weight
+    ? ''
+    : backoff
+      ? ' · ' + ((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
+      : ' · ' + ((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
+  if (mode === 'cardio')
+    return (
+      `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` +
+      (hasIncline(cfg) ? ' · ' + `${fmtNum(Number(cfg.incline))}% incline` : '') +
+      (hasLevel(cfg) ? ' · ' + `Level ${fmtNum(Number(cfg.level))}` : '')
+    )
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.
-  if (mode === 'time' || mode === 'distance') return `${setsRepsOf(cfg)}${load}${isPerSide(cfg) ? ' · ' + t('per side') : ''}`
+  if (mode === 'time' || mode === 'distance')
+    return `${setsRepsOf(cfg)}${load}${isPerSide(cfg) ? ' · ' + 'per side' : ''}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
-  const split = isPerSide(cfg) ? ' · ' + t('{0}/side', repsOf(cfg, v => fmtNum(sideReps(v)))) : ''
+  const split = isPerSide(cfg) ? ' · ' + `${repsOf(cfg, (v) => fmtNum(sideReps(v)))}/side` : ''
   return `${setsRepsOf(cfg)}${load}${split}`
 }
 
@@ -369,7 +420,7 @@ function freshSg(items, first, second) {
   const base = `sg-${Math.min(first, second)}-${Math.max(first, second)}`
   let sg = base
   let n = 2
-  while (items.some(e => e.sg === sg)) sg = `${base}-${n++}`
+  while (items.some((e) => e.sg === sg)) sg = `${base}-${n++}`
   return sg
 }
 
@@ -384,12 +435,14 @@ export function pairAdjacent(items, first, second, groupId) {
   }
   if (Math.abs(first - second) !== 1) throw new RangeError('Superset entries must be adjacent')
 
-  const next = items.map(e => ({ ...e }))
+  const next = items.map((e) => ({ ...e }))
   const left = Math.min(first, second)
   const right = Math.max(first, second)
   const group = groupId || next[left].sg || next[right].sg || freshSg(next, left, right)
   const members = new Set([...contiguousSgGroup(next, left), ...contiguousSgGroup(next, right)])
-  members.forEach(i => { next[i].sg = group })
+  members.forEach((i) => {
+    next[i].sg = group
+  })
   return next
 }
 
@@ -398,7 +451,7 @@ export function pairAdjacent(items, first, second, groupId) {
 export function unpairSuperset(items, idx) {
   if (!Array.isArray(items)) throw new TypeError('Superset entries must be an array')
   if (!Number.isInteger(idx) || !items[idx]) throw new RangeError('Superset entry index is invalid')
-  const next = items.map(e => ({ ...e }))
+  const next = items.map((e) => ({ ...e }))
   delete next[idx].sg
   next.forEach((e, i) => {
     if (e.sg && !(next[i - 1]?.sg === e.sg || next[i + 1]?.sg === e.sg)) delete e.sg
@@ -429,14 +482,15 @@ export function entryExcluded(w, entry) {
  */
 export function entryRoutineId(w, en) {
   if (en?.rid) return en.rid
-  if ((w?.entries || []).some(e => e && e.rid)) return null
+  if ((w?.entries || []).some((e) => e && e.rid)) return null
   return [].concat(w?.routineIds ?? [])[0] ?? w?.routineId ?? null
 }
 
 // The entry for one exercise in one saved workout. With a routine id it is that routine's own
 // entry — a combined A+B day can hold the same exercise twice, and the second one is not the
 // first one's history. Without, the first one, as it always was.
-const entryIn = (w, exId, rid) => (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid))
+const entryIn = (w, exId, rid) =>
+  (w.entries || []).find((e) => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid))
 
 /**
  * Whether "last time" is the exercise's last session in any workout rather than in the routine
@@ -445,7 +499,7 @@ const entryIn = (w, exId, rid) => (w.entries || []).find(e => e && e.id === exId
  * lift twice a week and wants Thursday to start from Monday. Read by the rows a session opens
  * with, the "Your last session" line and the progression baseline alike, so they never disagree.
  */
-export const lastAcrossRoutines = S => S?.lastFrom === 'any'
+export const lastAcrossRoutines = (S) => S?.lastFrom === 'any'
 
 /**
  * The last counting session of an exercise: `{ d, sets, target, rid?, planned? }`, or null.
@@ -482,7 +536,7 @@ function lastEntryIn(S, exId, rid) {
     // walks the working weight DOWN a little every session, and counting the ramp rows makes a
     // 3x5 come back as a 5-set exercise. Warm-ups are already excluded from volume, records and
     // progression; this is the same rule one level up.
-    const done = en.sets.filter(s => s.done && !isWarmupRow(s))
+    const done = en.sets.filter((s) => s.done && !isWarmupRow(s))
     // `target` is what the session prescribed; finished workouts carry it so labels and the
     // progression engine can read a session back the way it was logged. Older workouts have
     // none — modeOf() falls back to the body part for them, which is what they were.
@@ -492,7 +546,14 @@ function lastEntryIn(S, exId, rid) {
       // session is one the lifter set up) so "start from your last session" can carry them
       // over. `sets` stays work-only: every existing caller reads what it always read.
       const warmups = en.sets.filter(isWarmupRow)
-      return { d: w.d, sets: done, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}) }
+      return {
+        d: w.d,
+        sets: done,
+        target: en.target || null,
+        ...(slot ? { rid: slot } : {}),
+        ...(en.planned ? { planned: en.planned } : {}),
+        ...(warmups.length ? { warmups } : {}),
+      }
     }
   }
   return null
@@ -522,7 +583,7 @@ export function pinnedNoteFor(S, exId) {
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = (w.entries || []).find(e => e.id === exId)
+    const en = (w.entries || []).find((e) => e.id === exId)
     const note = (en?.note || '').trim()
     if (note && en.notePin) return { note, d: workouts[i].d }
   }
@@ -546,7 +607,7 @@ export function freestyleConfig(S, cfg) {
     ...cfg,
     ...lastTarget,
     id: cfg.id,
-    sets: Math.max(1, last.sets.length)
+    sets: Math.max(1, last.sets.length),
   }
 }
 export function bestWeightFor(S, exId, as) {
@@ -556,11 +617,13 @@ export function bestWeightFor(S, exId, as) {
   const H = as ? historyAs(S, exId, as) : S
   // 0 means "nothing logged with a load yet" and must not win a min() for an assisted machine.
   let best = 0
-  H.workouts.forEach(w => w.entries.forEach(e => {
-    if (e.id !== exId) return
-    const entryBest = bestWeightForEntry(e)
-    if (entryBest > 0) best = best > 0 ? betterWeight(exId, best, entryBest) : entryBest
-  }))
+  H.workouts.forEach((w) =>
+    w.entries.forEach((e) => {
+      if (e.id !== exId) return
+      const entryBest = bestWeightForEntry(e)
+      if (entryBest > 0) best = best > 0 ? betterWeight(exId, best, entryBest) : entryBest
+    }),
+  )
   return best
 }
 /**
@@ -590,21 +653,23 @@ export function effectiveRoutineIds(S, iso, today = todayISO()) {
   // A list on one date (written by an importer, never by the app): those routines, in order.
   // Whether they are one workout or separate ones is the weekday's choice (lib/day-sessions.js).
   if (Array.isArray(ov)) {
-    const ids = [...new Set(ov)].filter(id => S.routines.some(r => r.id === id))
+    const ids = [...new Set(ov)].filter((id) => S.routines.some((r) => r.id === id))
     if (ids.length) return ids
   }
   const pin = pinState(S, ov, today)
-  if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
+  if (!pin && ov && S.routines.some((r) => r.id === ov)) return [ov]
   const wd = new Date(iso + 'T12:00:00').getDay()
-  const weekday = [].concat(S.week[wd] || []).filter(id => S.routines.some(r => r.id === id))
+  const weekday = [].concat(S.week[wd] || []).filter((id) => S.routines.some((r) => r.id === id))
   const q = pin === 'open' ? ov : queueNext(S, iso, today)
   // The planner's weekday pointers stay hidden on the queue's day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
-  const own = q || queueLiveOn(S, iso, today) ? weekday.filter(id => !S.queue.ids.includes(id)) : weekday
+  const own = q || queueLiveOn(S, iso, today) ? weekday.filter((id) => !S.queue.ids.includes(id)) : weekday
   return q ? [q, ...own] : own
 }
 export function effectiveRoutines(S, iso) {
-  return effectiveRoutineIds(S, iso).map(id => S.routines.find(r => r.id === id)).filter(Boolean)
+  return effectiveRoutineIds(S, iso)
+    .map((id) => S.routines.find((r) => r.id === id))
+    .filter(Boolean)
 }
 export const effectiveRoutineId = (S, iso) => effectiveRoutineIds(S, iso)[0] ?? null
 export const effectiveRoutine = (S, iso) => effectiveRoutines(S, iso)[0] ?? null
@@ -627,7 +692,7 @@ export function nextTrainingDay(S, iso) {
     d.setDate(d.getDate() + i)
     const nextIso = isoOf(d)
     const routines = effectiveRoutines(S, nextIso)
-    if (routines.some(r => (r.ex || []).length)) {
+    if (routines.some((r) => (r.ex || []).length)) {
       return { iso: nextIso, weekday: d.getDay(), routines, routine: routines[0] }
     }
   }
@@ -666,11 +731,12 @@ function bandSeed(S, cfg, options = {}) {
   if (!cfg || modeOf(cfg) !== 'reps' || !usesBands(S, cfg.id, cfg)) return null
   const plan = setBandsOf({ bands: cfg.bands })
   const last = options.useTarget ? null : lastEntryFor(S, cfg.id, options.rid)
-  const lastWork = last ? (last.sets || []).filter(x => !isWarmupRow(x) && !isSideSet(x)) : []
-  const anyBands = lastWork.some(x => setBandsOf(x).length)
+  const lastWork = last ? (last.sets || []).filter((x) => !isWarmupRow(x) && !isSideSet(x)) : []
+  const anyBands = lastWork.some((x) => setBandsOf(x).length)
   if (!anyBands && !plan.length) return null
   const top = cfg.repsMax > 0 ? cfg.repsMax : cfg.reps
-  const climb = anyBands && cfg.prog !== 'off' && !(cfg.weight > 0) && top > 0 && lastWork.every(x => Number(x.r) >= top)
+  const climb =
+    anyBands && cfg.prog !== 'off' && !(cfg.weight > 0) && top > 0 && lastWork.every((x) => Number(x.r) >= top)
   const from = cfg.repsMin > 0 ? cfg.repsMin : cfg.reps
   return { plan, lastWork, anyBands, climb, from }
 }
@@ -694,7 +760,7 @@ export function seedBands(S, cfg, rows, options = {}) {
   const { plan, lastWork, anyBands, climb, from } = seed
   const list = bandsOf(S)
   let wi = 0
-  return rows.map(r => {
+  return rows.map((r) => {
     if (isWarmupRow(r) || isSideSet(r)) return r
     const prev = lastWork[wi] || lastWork[lastWork.length - 1]
     wi++
@@ -733,7 +799,7 @@ function buildWorkSets(S, cfg, options = {}) {
   // A deload routine must use its own prescription instead of carrying regular-session values
   // into the workout. Other planned sessions read the weight from history (and the reps too,
   // unless the plan owns them — see planReps below).
-  const prevAt = i => (!useTarget && last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null)
+  const prevAt = (i) => (!useTarget && last ? last.sets[i] || last.sets[last.sets.length - 1] : null)
   // `options.planReps`: a planned session opens at the routine's own reps, and history only
   // decides the weight (Settings → "Planned sessions start from", lib/session-start.js). Without
   // it every row copied last session's reps, so a plan edited from 15 to 10 — or trained at 15
@@ -746,7 +812,13 @@ function buildWorkSets(S, cfg, options = {}) {
       const prev = prevAt(i)
       // The grade is last time's when it had one, else the routine's own (set in the exercise's
       // settings, Discord "can not set incline"): a flat walk last time never hides it.
-      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+      sets.push({
+        min: prev ? prev.min : cfg.min || 20,
+        speed: prev ? prev.speed : cfg.speed || 8,
+        ...inclineFrom(hasIncline(prev) ? prev : cfg),
+        ...levelFrom(hasLevel(prev) ? prev : cfg),
+        done: false,
+      })
     }
     return sets
   }
@@ -756,7 +828,7 @@ function buildWorkSets(S, cfg, options = {}) {
     for (let i = 0; i < n; i++) {
       const prev = prevAt(i)
       const carried = prev && prev.m > 0 ? prev : null
-      sets.push({ m: carried ? carried.m : (cfg.m || 20), w: carried ? (carried.w || 0) : (cfg.weight || 0), done: false })
+      sets.push({ m: carried ? carried.m : cfg.m || 20, w: carried ? carried.w || 0 : cfg.weight || 0, done: false })
     }
     return sets
   }
@@ -772,7 +844,11 @@ function buildWorkSets(S, cfg, options = {}) {
       // exercise from reps to time must not seed the duration from a rep count.
       const prev = prevAt(i)
       const carried = prev && prev.sec > 0 ? prev : null
-      const row = { sec: carried ? carried.sec : (cfg.sec || 45), w: carried ? (carried.w || 0) : (cfg.weight || 0), done: false }
+      const row = {
+        sec: carried ? carried.sec : cfg.sec || 45,
+        w: carried ? carried.w || 0 : cfg.weight || 0,
+        done: false,
+      }
       if (isPerSide(cfg)) row.side = i % 2 === 0 ? 'L' : 'R'
       sets.push(row)
     }
@@ -788,10 +864,18 @@ function buildWorkSets(S, cfg, options = {}) {
     // day's number (#216). A progression policy overwrites this anyway (applyPrescription).
     // A deload uses the routine's target weight; a routine that never set one (weight 0) falls
     // back to the last regular load rather than prescribing an empty bar.
-    const lastRegular = last ? (last.sets[i] || last.sets[last.sets.length - 1]) : null
+    const lastRegular = last ? last.sets[i] || last.sets[last.sets.length - 1] : null
     const w = useTarget
-      ? (cfg.weight > 0 ? cfg.weight : (lastRegular && lastRegular.r > 0 ? lastRegular.w : cfg.weight))
-      : usable ? usable.w : (conf && conf.w > 0 ? conf.w : cfg.weight)
+      ? cfg.weight > 0
+        ? cfg.weight
+        : lastRegular && lastRegular.r > 0
+          ? lastRegular.w
+          : cfg.weight
+      : usable
+        ? usable.w
+        : conf && conf.w > 0
+          ? conf.w
+          : cfg.weight
     const row = { w, r: planReps || !usable ? cfg.reps : usable.r, done: false }
     // Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
     // in that same set last time, so the number to beat is already there.
@@ -800,8 +884,10 @@ function buildWorkSets(S, cfg, options = {}) {
       // A pyramid is never progressed, so a planned session builds it with `useTarget` and
       // `usable` is null there: the max set reads the same set last time directly.
       const seed = usable || (lastRegular && lastRegular.r > 0 ? lastRegular : null)
-      if (target === PYRAMID_MAX) { row.r = seed ? seed.r : 0; row.max = true }
-      else row.r = target
+      if (target === PYRAMID_MAX) {
+        row.r = seed ? seed.r : 0
+        row.max = true
+      } else row.r = target
       // Each set's weight is the plan's own for that set, else what that same set lifted last
       // time. The flat `weight` is no pyramid field the editor shows, so it is only the first
       // session's fallback — ahead of history it handed every set one hidden number (#445).
@@ -814,7 +900,8 @@ function buildWorkSets(S, cfg, options = {}) {
     // each seeded with half the total reps at the same weight. When "last time" was itself a
     // per-side set, carry its two sides over so an asymmetry you logged persists — both sides'
     // weights always, their reps only when the plan does not own them.
-    if (isPerSide(cfg)) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
+    if (isPerSide(cfg))
+      sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
     else sets.push(row)
   }
   return sets
@@ -841,7 +928,7 @@ function seedSideFromLast(row, prev, planReps) {
  * drops sitting underneath it. `grid` puts each drop on a loadable weight (nextDropWeight).
  */
 /** Whether a planned drop-set drops on the last work set only (`on: 'last'`) rather than on every one. */
-export const dropsOnLast = x => !!x && x.type === 'dropset' && x.on === 'last'
+export const dropsOnLast = (x) => !!x && x.type === 'dropset' && x.on === 'last'
 
 export function applyIntensifierPlan(sets, cfg, grid) {
   return applyFailurePlan(shapeRows(sets, cfg, grid), cfg)
@@ -857,7 +944,9 @@ export function applyIntensifierPlan(sets, cfg, grid) {
 export function applyFailurePlan(sets, cfg) {
   if (!cfg || cfg.lastToFailure !== true || modeOf(cfg) === 'cardio') return sets
   let last = -1
-  sets.forEach((s, i) => { if (!isWarmupRow(s)) last = i })
+  sets.forEach((s, i) => {
+    if (!isWarmupRow(s)) last = i
+  })
   // A timed per-side hold is an L row and an R row that read as one set: both halves are the set.
   const from = last > 0 && sets[last]?.side === 'R' && sets[last - 1]?.side === 'L' ? last - 1 : last
   if (last < 0) return sets
@@ -873,10 +962,21 @@ function shapeRows(sets, cfg, grid) {
     // and the progression stay what they were; only how each set is done changes.
     const size = Math.max(1, Math.round(cfg.intensifier.size) || 3)
     const restSec = Math.max(5, Math.round(cfg.intensifier.restSec) || 20)
-    const cut = row => ({ ...row, type: 'restpause', cluster: true, clusters: splitClusterReps(row.r, size).map(r => ({ r, restSec })) })
-    return sets.map(s => {
+    const cut = (row) => ({
+      ...row,
+      type: 'restpause',
+      cluster: true,
+      clusters: splitClusterReps(row.r, size).map((r) => ({ r, restSec })),
+    })
+    return sets.map((s) => {
       if (isWarmupRow(s) || modeForSet(s) === 'time') return s
-      if (isSideSet(s)) return syncSideAggregate({ ...s, type: 'restpause', cluster: true, sides: { L: cut(s.sides.L), R: cut(s.sides.R) } })
+      if (isSideSet(s))
+        return syncSideAggregate({
+          ...s,
+          type: 'restpause',
+          cluster: true,
+          sides: { L: cut(s.sides.L), R: cut(s.sides.R) },
+        })
       return cut(s)
     })
   }
@@ -885,16 +985,21 @@ function shapeRows(sets, cfg, grid) {
     const pct = cfg.intensifier.pct
     // Stamp a descending chain of drops onto a row (or one side of a per-side row): each drop is
     // pct% lighter than the last, at that row/side's own rep count.
-    const withDrops = row => {
+    const withDrops = (row) => {
       const drops = []
       let w = row.w || 0
-      for (let k = 0; k < count; k++) { w = nextDropWeight(w, pct, grid); drops.push({ w, r: row.r }) }
+      for (let k = 0; k < count; k++) {
+        w = nextDropWeight(w, pct, grid)
+        drops.push({ w, r: row.r })
+      }
       return { ...row, type: 'dropset', drops }
     }
     // Reddit: "drop sets only on the last set, in the plan". `on: 'last'` stamps the last work
     // row only; without it every work row drops, as plans always did.
     let lastWork = -1
-    sets.forEach((s, i) => { if (!isWarmupRow(s)) lastWork = i })
+    sets.forEach((s, i) => {
+      if (!isWarmupRow(s)) lastWork = i
+    })
     const onlyLast = dropsOnLast(cfg.intensifier)
     return sets.map((s, i) => {
       if (isWarmupRow(s) || (onlyLast && i !== lastWork)) return s
@@ -913,21 +1018,37 @@ function shapeRows(sets, cfg, grid) {
   // breaks down, not extra volume on top of it, precisely so this doesn't double-count.
   const restSec = Math.max(5, cfg.intensifier.restSec || 15)
   const totalReps = Math.max(1, Math.round(cfg.intensifier.totalReps) || 1)
-  const w = (sets.find(s => !isWarmupRow(s)) || sets[0] || {}).w || 0
+  const w = (sets.find((s) => !isWarmupRow(s)) || sets[0] || {}).w || 0
   const warmup = { w, r: Math.max(1, Math.round(cfg.reps) || 1), done: false, phase: 'warmup' }
-  const work = { w, r: totalReps, done: false, type: 'restpause', clusters: splitBurstReps(totalReps).map(r => ({ r, restSec })) }
+  const work = {
+    w,
+    r: totalReps,
+    done: false,
+    type: 'restpause',
+    clusters: splitBurstReps(totalReps).map((r) => ({ r, restSec })),
+  }
   if (isPerSide(cfg)) {
-    const source = sets.find(s => !isWarmupRow(s))
+    const source = sets.find((s) => !isWarmupRow(s))
     // The configured total covers both limbs; preserve it even for an odd total.
     const side = (key, reps) => ({
-      w: source?.sides?.[key]?.w ?? w, r: reps, done: false, type: 'restpause',
-      clusters: splitBurstReps(reps).map(r => ({ r, restSec })),
+      w: source?.sides?.[key]?.w ?? w,
+      r: reps,
+      done: false,
+      type: 'restpause',
+      clusters: splitBurstReps(reps).map((r) => ({ r, restSec })),
     })
     // The warm-up is per side too (issue #60): makeSideSet splits its combined reps the same
     // way the work set's are, each side its own reps/weight/effort and done tick.
-    return [makeSideSet(warmup), syncSideAggregate({ ...work, sides: {
-      L: side('L', Math.ceil(totalReps / 2)), R: side('R', Math.floor(totalReps / 2)),
-    } })]
+    return [
+      makeSideSet(warmup),
+      syncSideAggregate({
+        ...work,
+        sides: {
+          L: side('L', Math.ceil(totalReps / 2)),
+          R: side('R', Math.floor(totalReps / 2)),
+        },
+      }),
+    ]
   }
   return [warmup, work]
 }
@@ -948,15 +1069,15 @@ export function workoutVolume(w, { warmups = false, bodyweight = 0 } = {}) {
   // `bodyweight` (#794, lib/bw-load.js) is the session's body weight when the profile counts it:
   // a pull-up rep then moves that times the exercise's share plus the belt, an assisted one the
   // share less the machine's help (never below 0). Reps sets only; a hold has no tonnage.
-  ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
+  ;(Array.isArray(w?.entries) ? w.entries : []).forEach((e) => {
     const f = volumeFactor(e)
     const body = bodyweight > 0 ? bodyLoadOf(e?.id) : null
     const own = body ? bodyweight * body.share : 0
-    ;(Array.isArray(e?.sets) ? e.sets : []).forEach(s => {
+    ;(Array.isArray(e?.sets) ? e.sets : []).forEach((s) => {
       if (!warmups && isWarmupRow(s)) return
       if (body && modeForSet(s, e.target) === 'reps') {
         v += body.assisted
-          ? completedVolumeOf(withLoad(s, x => Math.max(0, own - x)))
+          ? completedVolumeOf(withLoad(s, (x) => Math.max(0, own - x)))
           : completedVolumeOf(s) * f + completedVolumeOf(withLoad(s, () => own))
       } else v += completedVolumeOf(s) * f
     })
@@ -967,17 +1088,16 @@ export function workoutVolume(w, { warmups = false, bodyweight = 0 } = {}) {
 const loadOf = (row, fn) => {
   if (!row || typeof row !== 'object') return row
   const out = { ...row, w: fn(Number(row.w) || 0) }
-  if (Array.isArray(row.drops)) out.drops = row.drops.map(d => ({ ...d, w: fn(Number(d?.w) || 0) }))
+  if (Array.isArray(row.drops)) out.drops = row.drops.map((d) => ({ ...d, w: fn(Number(d?.w) || 0) }))
   return out
 }
-const withLoad = (s, fn) => (isSideSet(s)
-  ? { ...s, sides: { L: loadOf(s.sides.L, fn), R: loadOf(s.sides.R, fn) } }
-  : loadOf(s, fn))
+const withLoad = (s, fn) =>
+  isSideSet(s) ? { ...s, sides: { L: loadOf(s.sides.L, fn), R: loadOf(s.sides.R, fn) } } : loadOf(s, fn)
 export { countsBodyweight }
 // Settings → Units → "Count warm-ups in volume" (#719), off by default. The saved `vol` stays
 // work sets only whatever it says, so the switch only changes what screens show and can be
 // flipped back without rewriting a single workout.
-export const countsWarmups = S => S?.volumeWarmups === true
+export const countsWarmups = (S) => S?.volumeWarmups === true
 // The volume a screen shows for one session: counted from its sets, so units and the warm-up
 // switch always apply. A legacy record without entries only has its cached number.
 // With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too.
@@ -990,11 +1110,12 @@ export function sessionVolume(w, S) {
   return Number.isFinite(v) ? Math.max(0, v) : 0
 }
 // Everything ever lifted, the Stats tile (Discord): each session counted the way it shows.
-export const lifetimeVolume = S => (Array.isArray(S?.workouts) ? S.workouts : []).reduce((n, w) => n + sessionVolume(w, S), 0)
+export const lifetimeVolume = (S) =>
+  (Array.isArray(S?.workouts) ? S.workouts : []).reduce((n, w) => n + sessionVolume(w, S), 0)
 // Finished sessions carry their canonical local calendar day in `d`. Keep it aligned with
 // History/calendar readers, and use the local start timestamp only for older records whose date
 // is missing or malformed. Invalid records stay out of the activity map.
-const timestampOf = value => {
+const timestampOf = (value) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim()) {
     const n = Number(value)
@@ -1025,23 +1146,33 @@ export function workoutDuration(w) {
 
 // A unilateral row counts as two toward the "x / y sets" progress — one per side — since each
 // side is logged and ticked on its own (issue #60). Every other row counts as one.
-export const setUnits = s => (isSideSet(s) ? 2 : 1)
+export const setUnits = (s) => (isSideSet(s) ? 2 : 1)
 // How many of a row's units are done: both sides independently for a per-side row, else 0/1.
-export const doneUnits = s => (isSideSet(s) ? (s.sides.L.done ? 1 : 0) + (s.sides.R.done ? 1 : 0) : (s.done ? 1 : 0))
+export const doneUnits = (s) => (isSideSet(s) ? (s.sides.L.done ? 1 : 0) + (s.sides.R.done ? 1 : 0) : s.done ? 1 : 0)
 // Total completion-units across a session's rows (both sides of every unilateral set counted).
-export const setUnitsTotal = entries => (entries || []).reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + setUnits(s), 0), 0)
+export const setUnitsTotal = (entries) =>
+  (entries || []).reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + setUnits(s), 0), 0)
 
 export function setsDone(w) {
   let n = 0
-  w.entries.forEach(e => e.sets.forEach(s => { n += doneUnits(s) }))
+  w.entries.forEach((e) =>
+    e.sets.forEach((s) => {
+      n += doneUnits(s)
+    }),
+  )
   return n
 }
 export function setsDoneActive(A) {
   let n = 0
-  if (A) A.entries.forEach(e => e.sets.forEach(s => { n += doneUnits(s) }))
+  if (A)
+    A.entries.forEach((e) =>
+      e.sets.forEach((s) => {
+        n += doneUnits(s)
+      }),
+    )
   return n
 }
-export const lastBW = S => (S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null)
+export const lastBW = (S) => (S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null)
 
 // Group consecutive items sharing a superset id (sg) into "units" of indices.
 // items may be routine exercises ({sg}) or active-workout entries ({sg}).
@@ -1066,12 +1197,17 @@ export function sessionSections(entries) {
   const sections = []
   list.forEach((e, i) => {
     const rid = e?.rid || null
-    let section = sections.find(x => x.rid === rid)
-    if (!section) { section = { rid, items: [] }; sections.push(section) }
+    let section = sections.find((x) => x.rid === rid)
+    if (!section) {
+      section = { rid, items: [] }
+      sections.push(section)
+    }
     section.items.push(i)
   })
   return sections.map(({ rid, items }) => ({
-    rid, items, units: supersetUnits(items.map(i => list[i])).map(unit => unit.map(k => items[k])),
+    rid,
+    items,
+    units: supersetUnits(items.map((i) => list[i])).map((unit) => unit.map((k) => items[k])),
   }))
 }
 
@@ -1081,14 +1217,14 @@ export function sessionSections(entries) {
 export function moveSupersetUnit(items, index, direction) {
   if (!Array.isArray(items) || (direction !== -1 && direction !== 1)) return null
   const units = supersetUnits(items)
-  const source = units.findIndex(unit => unit.includes(index))
+  const source = units.findIndex((unit) => unit.includes(index))
   const target = source + direction
   if (source < 0 || target < 0 || target >= units.length) return null
   const reordered = [...units]
   const selected = reordered[source]
   reordered[source] = reordered[target]
   reordered[target] = selected
-  return reordered.flat().map(i => items[i])
+  return reordered.flat().map((i) => items[i])
 }
 // The routine editor's up/down arrows (#377). A member of a superset moves inside it, past the
 // next member; at the superset's edge it leaves it — its position kept, its `sg` dropped — so the
@@ -1109,16 +1245,18 @@ export function moveRoutineEntry(items, index, direction) {
     next[other] = items[index]
     return next
   }
-  const { sg, ...left } = items[index]
+  const { sg: _sg, ...left } = items[index]
   next[index] = left
-  const rest = group.filter(i => i !== index)
+  const rest = group.filter((i) => i !== index)
   if (rest.length === 1) {
     const { sg: _gone, ...alone } = items[rest[0]]
     next[rest[0]] = alone
   }
   return next
 }
-export function unitOf(units, idx) { return units.find(u => u.includes(idx)) || [idx] }
+export function unitOf(units, idx) {
+  return units.find((u) => u.includes(idx)) || [idx]
+}
 
 // The week streak, with its freezes and badges, lives in lib/streak.js.
 export { streakWeeks } from './streak.ts'
@@ -1147,7 +1285,7 @@ export function cascadeWeight(rows, from, value, side, backoffStep = 0) {
   const next = rows.slice()
   const stepDown = backoffStep > 0 && value != null
   let k = 0
-  const setWeight = row => {
+  const setWeight = (row) => {
     const out = { ...row }
     if (value == null) delete out.w
     else out.w = stepDown ? backoffAt(value, k, backoffStep) : value
@@ -1209,7 +1347,12 @@ export function cascadeWeight(rows, from, value, side, backoffStep = 0) {
 // heaviest bell at or under it.
 // A function is the gym's own plates (plates.ts dropGrid), the heaviest load at or under `x`.
 // 1e-9 and the rounding: with a 0.1 step, 52.3 / 0.1 is 522.999… and 3 × 0.1 is 0.30000000000000004.
-const rungDown = (x, step) => (typeof step === 'function' ? step(x) : Array.isArray(step) ? ownedFloor(step, x) : Math.round(Math.floor(x / step + 1e-9) * step * 1000) / 1000)
+const rungDown = (x, step) =>
+  typeof step === 'function'
+    ? step(x)
+    : Array.isArray(step)
+      ? ownedFloor(step, x)
+      : Math.round(Math.floor(x / step + 1e-9) * step * 1000) / 1000
 
 // An assistance machine (exercises.ts isAssisted) ramps from the other side: the stack carries
 // part of your body weight, so less load is harder, and halving it made the warm-up harder than
@@ -1222,29 +1365,33 @@ function assistedRung(from, to, step) {
   if (!(top > to)) return to
   const x = to + (top - to) / 2
   if (Array.isArray(step) || typeof step === 'function') return x
-  return Math.max(to, Math.round(Math.ceil(x / step - 1e-9) * step * 1000) / 1000)   // 1e-9: 37.5 / 2.5 must stay 15, not 16
+  return Math.max(to, Math.round(Math.ceil(x / step - 1e-9) * step * 1000) / 1000) // 1e-9: 37.5 / 2.5 must stay 15, not 16
 }
 
 // `keep` says which rows stay as they are: a logged one always (rewriting performed work is data
 // loss), and during a workout a rung you typed yourself too (liveReramp below).
-export function rerampWarmups(rows, step = 2.5, floor = 0, assisted = false, keep = row => row.done) {
-  const firstWork = rows.findIndex(x => !isWarmupRow(x))
+export function rerampWarmups(rows, step = 2.5, floor = 0, assisted = false, keep = (row) => row.done) {
+  const firstWork = rows.findIndex((x) => !isWarmupRow(x))
   if (firstWork <= 0) return rows
   const target = rows[firstWork].w || 0
   if (!(target > 0)) return rows
   const out = rows.slice()
   let from = 0
   for (let i = 0; i < firstWork; i++) {
-    if (keep(out[i])) { from = out[i].w || 0; continue }
+    if (keep(out[i])) {
+      from = out[i].w || 0
+      continue
+    }
     // A rung of a generated or saved block (lib/warmup-ramp.js) keeps its own share of the work
     // weight instead of halving the gap: 60% stays 60% of whatever the work set now weighs.
-    const w = isRungRow(out[i]) && !assisted
-      ? rungWeight(out[i], target, step, floor)
-      : assisted
-      ? assistedRung(from, target, step)
-      : target > from
-        ? Math.min(target, Math.max(0, floor, rungDown(from + (target - from) / 2, step)))
-        : target
+    const w =
+      isRungRow(out[i]) && !assisted
+        ? rungWeight(out[i], target, step, floor)
+        : assisted
+          ? assistedRung(from, target, step)
+          : target > from
+            ? Math.min(target, Math.max(0, floor, rungDown(from + (target - from) / 2, step)))
+            : target
     // A per-side warm-up ramps the same bar for both limbs: set each side's weight and resync
     // the aggregate, so the L/R rows and the row's own `w` agree. A straight row sets `w` alone.
     out[i] = isSideSet(out[i])
@@ -1261,15 +1408,15 @@ export function rerampWarmups(rows, step = 2.5, floor = 0, assisted = false, kee
  * logged, or one you set yourself, stays exactly as it is.
  */
 export const liveReramp = (rows, step, floor = 0, assisted = false) =>
-  rerampWarmups(rows, step, floor, assisted, row => row.done || hasCompletedWork(row) || row.edited === true)
+  rerampWarmups(rows, step, floor, assisted, (row) => row.done || hasCompletedWork(row) || row.edited === true)
 
 export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
-  const firstWork = rows.findIndex(x => !isWarmupRow(x))
+  const firstWork = rows.findIndex((x) => !isWarmupRow(x))
   const at = firstWork === -1 ? rows.length : firstWork
-  const prev = at > 0 ? rows[at - 1] : null            // the warm-up this one ramps from
+  const prev = at > 0 ? rows[at - 1] : null // the warm-up this one ramps from
   const work = firstWork === -1 ? null : rows[firstWork]
-  const rampTo = to => {
-    const from = prev ? (prev.w || 0) : 0
+  const rampTo = (to) => {
+    const from = prev ? prev.w || 0 : 0
     // Nothing to ramp toward: bodyweight, cardio, a timed hold with no load.
     if (!(to > 0)) return 0
     if (isAssisted(target)) return assistedRung(from, to, step)
@@ -1282,31 +1429,40 @@ export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
     // under `floor` (barFloor), and never over the work weight even when the bar is heavier.
     return Math.min(to, Math.max(0, floor, rungDown(from + (to - from) / 2, step)))
   }
-  const warm = mode === 'cardio'
-    ? {
-      min: prev ? prev.min : (work ? work.min : (target.min || 20)),
-      speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)),
-      ...inclineFrom(prev || work),
-      ...levelFrom(prev || work),
-      done: false, phase: 'warmup', warmup: true,
-    }
-    : mode === 'distance'
+  const warm =
+    mode === 'cardio'
       ? {
-        m: prev ? prev.m : (work ? work.m : (target.m || 20)),
-        w: rampTo(work ? (work.w || 0) : (target.weight || 0)),
-        done: false, phase: 'warmup', warmup: true,
-      }
-    : mode === 'time'
-      ? {
-        sec: prev ? prev.sec : (work ? work.sec : (target.sec || 45)),
-        w: rampTo(work ? (work.w || 0) : (target.weight || 0)),
-        done: false, phase: 'warmup', warmup: true,
-      }
-      : {
-        w: rampTo(work ? (work.w || 0) : (target.weight || 0)),
-        r: work ? work.r : (prev ? prev.r : target.reps),
-        done: false, phase: 'warmup', warmup: true,
-      }
+          min: prev ? prev.min : work ? work.min : target.min || 20,
+          speed: prev ? prev.speed : work ? work.speed : target.speed || 8,
+          ...inclineFrom(prev || work),
+          ...levelFrom(prev || work),
+          done: false,
+          phase: 'warmup',
+          warmup: true,
+        }
+      : mode === 'distance'
+        ? {
+            m: prev ? prev.m : work ? work.m : target.m || 20,
+            w: rampTo(work ? work.w || 0 : target.weight || 0),
+            done: false,
+            phase: 'warmup',
+            warmup: true,
+          }
+        : mode === 'time'
+          ? {
+              sec: prev ? prev.sec : work ? work.sec : target.sec || 45,
+              w: rampTo(work ? work.w || 0 : target.weight || 0),
+              done: false,
+              phase: 'warmup',
+              warmup: true,
+            }
+          : {
+              w: rampTo(work ? work.w || 0 : target.weight || 0),
+              r: work ? work.r : prev ? prev.r : target.reps,
+              done: false,
+              phase: 'warmup',
+              warmup: true,
+            }
   // A unilateral exercise warms up per side too (issue #60): the warm-up row splits into L/R
   // like the work sets it ramps toward, each side logged and ticked on its own with its own
   // reps and effort. The reps `r` above is the combined total (the work set's, or the plan's
@@ -1328,7 +1484,7 @@ export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
 // drops and a rest-pause row would add its bursts into one inflated rep count. A per-side row
 // (#575) stays per side, the way insertWarmupRow adds a warm-up to a unilateral exercise: each
 // side keeps its own weight, reps and tick, so it can be made a work set again with nothing lost.
-export const canBeWarmup = row => !!row && !isWarmupRow(row) && !isDropSet(row) && !isRestPauseSet(row)
+export const canBeWarmup = (row) => !!row && !isWarmupRow(row) && !isDropSet(row) && !isRestPauseSet(row)
 
 // It is still the same set: its id (what the watches name it by, #1162), when it was ticked and
 // edited, and the heart rate measured on it stay. Without the id a late tick or correction from a
@@ -1341,8 +1497,13 @@ export function makeWarmupAt(rows, i) {
   const src = rows[i]
   if (!canBeWarmup(src)) return rows
   if (isSideSet(src)) {
-    const side = v => ({ w: v.w || 0, r: v.r, done: !!v.done })
-    const warm = syncSideAggregate({ phase: 'warmup', warmup: true, edited: true, sides: { L: side(src.sides.L), R: side(src.sides.R) } })
+    const side = (v) => ({ w: v.w || 0, r: v.r, done: !!v.done })
+    const warm = syncSideAggregate({
+      phase: 'warmup',
+      warmup: true,
+      edited: true,
+      sides: { L: side(src.sides.L), R: side(src.sides.R) },
+    })
     keepIdentity(warm, src)
     return placeRow(rows, i, warm)
   }
@@ -1354,13 +1515,13 @@ export function makeWarmupAt(rows, i) {
 export function makeWorkAt(rows, i) {
   const src = rows[i]
   if (!src || !isWarmupRow(src)) return rows
-  const { phase, warmup, edited: _edited, ...work } = src
+  const { phase: _phase, warmup: _warmup, edited: _edited, ...work } = src
   return placeRow(rows, i, work)
 }
 // Takes row i out and puts `row` where the work sets begin.
 const placeRow = (rows, i, row) => {
   const next = rows.filter((_, j) => j !== i)
-  const firstWork = next.findIndex(x => !isWarmupRow(x))
+  const firstWork = next.findIndex((x) => !isWarmupRow(x))
   next.splice(firstWork === -1 ? next.length : firstWork, 0, row)
   return next
 }
@@ -1375,21 +1536,20 @@ export function setSpanAt(rows, i) {
   return [i, 1]
 }
 
-
 // What a copied set leaves behind (v1.3.11, swipe right or "Copy this set"): the tick and when it
 // happened, a hold's set-aside plan, the manual-weight marker (the copy follows a weight change
 // above it like any inherited row) and the drop/burst sub-rows, which belong to the set that was
 // actually done, and so does the set's form video (lib/set-videos.js). Weight, reps, time,
 // speed, effort, the warm-up phase, a pyramid's Max and the side layout all come along.
 const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'media']
-const bare = src => {
+const bare = (src) => {
   const out = { ...src }
   for (const k of NOT_COPIED) delete out[k]
   return out
 }
 function copyOfRow(src) {
   if (isSideSet(src)) {
-    const side = sd => ({ ...bare(sd), done: false })
+    const side = (sd) => ({ ...bare(sd), done: false })
     return syncSideAggregate({ ...bare(src), sides: { L: side(src.sides.L), R: side(src.sides.R) }, done: false })
   }
   return { ...bare(src), done: false }
@@ -1399,7 +1559,7 @@ function copyOfRow(src) {
  *  A timed per-side hold is planned as an L row then an R row (buildSets), so copying either
  *  half copies the pair and puts it after the pair, keeping every L next to its R. */
 export function copySpanAt(rows, i) {
-  const work = r => r && !isWarmupRow(r) ? r.side : null
+  const work = (r) => (r && !isWarmupRow(r) ? r.side : null)
   const start = work(rows[i]) === 'R' && work(rows[i - 1]) === 'L' ? i - 1 : i
   const end = work(rows[start]) === 'L' && work(rows[start + 1]) === 'R' ? start + 1 : start
   return { start, end }
@@ -1431,19 +1591,21 @@ export function removeRowAt(rows, i) {
 }
 
 /** "Remove set": the last set, which for a timed per-side exercise is its last L/R pair. */
-export const removeLastSet = rows => rows.length ? removeRowAt(rows, rows.length - 1) : rows.slice()
+export const removeLastSet = (rows) => (rows.length ? removeRowAt(rows, rows.length - 1) : rows.slice())
 
 /** Completed non-warm-up sets across a workout's entries, counted the way setsDone counts them —
  *  each side of a unilateral row on its own — so "22 sets · 19 work" never reads as three
  *  warm-ups on a workout that had none. */
 export function workSetsDone(w) {
   return (w?.entries || []).reduce(
-    (n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0), 0,
+    (n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0),
+    0,
   )
 }
 
 const METRIC_MODES = ['reps', 'time', 'cardio', 'distance']
-const completedRowsForMode = (entry, mode) => workRowsForMode(entry, mode).filter(s => hasCompletedWork(s) && !isWarmupRow(s))
+const completedRowsForMode = (entry, mode) =>
+  workRowsForMode(entry, mode).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
 
 export function metricRowsForEntry(entry, mode) {
   const requested = typeof mode === 'string' ? mode.trim().toLowerCase() : ''
@@ -1463,22 +1625,22 @@ export function metricModeForEntry(entry, fallback = null) {
 /** Every saved occurrence of an exercise in one workout, in its stored order. */
 export function entriesForExercise(workout, exId) {
   if (exId == null || exId === '') return []
-  return (workout?.entries || []).filter(entry => entry?.id === exId)
+  return (workout?.entries || []).filter((entry) => entry?.id === exId)
 }
 
 /** Metric data for every occurrence in one workout, including legacy reps topW-only records. */
 export function metricEntriesForExercise(workout, exId) {
   return entriesForExercise(workout, exId)
-    .map(entry => ({ entry, mode: metricModeForEntry(entry) }))
+    .map((entry) => ({ entry, mode: metricModeForEntry(entry) }))
     .map(({ entry, mode }) => ({ entry, mode, rows: mode ? metricRowsForEntry(entry, mode) : [] }))
-    .filter(item => item.rows.length || (item.mode === 'reps' && bestWeightForEntry(item.entry) > 0))
+    .filter((item) => item.rows.length || (item.mode === 'reps' && bestWeightForEntry(item.entry) > 0))
 }
 
 /** Total reps from one completed row, counting only completed limbs of a per-side row. */
 export function completedRepsOf(set = {}) {
   if (isSideSet(set)) {
     return [set.sides.L, set.sides.R]
-      .filter(side => side?.done === true)
+      .filter((side) => side?.done === true)
       .reduce((total, side) => total + Math.max(0, Number(side.r) || 0), 0)
   }
   return set?.done === true ? Math.max(0, Number(set.r) || 0) : 0
@@ -1488,25 +1650,21 @@ export function completedRepsOf(set = {}) {
 
 export function bestWeightForEntry(entry = {}) {
   const target = entry.target || entry
-  const workRows = Array.isArray(entry.sets)
-    ? entry.sets.filter(s => phaseForSet(s) === 'work')
-    : []
+  const workRows = Array.isArray(entry.sets) ? entry.sets.filter((s) => phaseForSet(s) === 'work') : []
   const repsRows = metricRowsForEntry(entry, 'reps')
   // Reps rows are the authoritative load metric for a mixed entry. Otherwise use every
   // completed work row (timed holds can carry an added load too).
   const completedRows = repsRows.length
     ? repsRows
-    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
+    : workRows.filter((set) => hasCompletedWork(set) && !isWarmupRow(set))
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
   const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
   let best = 0
   let hasUsableWeight = false
-  completedRows.forEach(set => {
-    const completedSets = isSideSet(set)
-      ? [set.sides.L, set.sides.R].filter(side => side?.done === true)
-      : [set]
-    completedSets.forEach(completedSet => {
+  completedRows.forEach((set) => {
+    const completedSets = isSideSet(set) ? [set.sides.L, set.sides.R].filter((side) => side?.done === true) : [set]
+    completedSets.forEach((completedSet) => {
       const weight = Number(completedSet?.w)
       if (!Number.isFinite(weight)) return
       // A 0 on an assistance machine is a row with no load entered, not a set done with no help
@@ -1524,12 +1682,18 @@ export function bestWeightForEntry(entry = {}) {
   if (hasUsableWeight) return best
 
   const parentMode = modeForSet({}, target)
-  const hasNonRepsWorkRow = workRows.some(set => modeForSet(set, target) !== 'reps')
+  const hasNonRepsWorkRow = workRows.some((set) => modeForSet(set, target) !== 'reps')
   const hasWarmupRow = Array.isArray(entry.sets) && entry.sets.some(isWarmupRow)
   const topWeight = Number(entry.topW)
   // topW predates phase-tagged warm-ups. It remains a fallback for legacy all-work records,
   // but cannot override resolved work rows once any warm-up marker exists.
-  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && Number.isFinite(topWeight)
-    && (best <= 0 || (assisted ? topWeight > 0 && topWeight < best : topWeight > best))) best = topWeight
+  if (
+    parentMode === 'reps' &&
+    !hasNonRepsWorkRow &&
+    !hasWarmupRow &&
+    Number.isFinite(topWeight) &&
+    (best <= 0 || (assisted ? topWeight > 0 && topWeight < best : topWeight > best))
+  )
+    best = topWeight
   return best
 }

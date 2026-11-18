@@ -13,7 +13,6 @@
 // The screens that call it arrive in PR 4. Nothing in this file needs one to be tested, which
 // is the point of it being separate from them.
 
-import { offlineBuild } from './build-caps.ts'
 import { EXIDX, canonicalExId } from './exercises.ts'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.ts'
 import { uid, todayISO, DAYN } from './format.ts'
@@ -21,8 +20,7 @@ import { mergePlan } from './plan-share.ts'
 import { deleteRoutine } from './routines.ts'
 import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.ts'
-import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.ts'
-import { t, tn } from './i18n.ts'
+import { cleanOwnRow, ownRowsLine } from './warmup-ramp.ts'
 import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.ts'
 import { queueOf } from './queue.ts'
@@ -39,19 +37,24 @@ export const CONSENT_VERSION = 3
 export const SNAPSHOT_MAX = 3
 export const LOG_MAX = 50
 export const CHAT_MAX = 40
-export const TIMINGS_MAX = 5
+const TIMINGS_MAX = 5
 const NAMESPACE_MAX = 256 * 1024
 
 export const emptyCoach = () => ({
-  consent: null, profile: null, cadence: 'off', lastReview: null, log: [], snapshots: [],
+  consent: null,
+  profile: null,
+  cadence: 'off',
+  lastReview: null,
+  log: [],
+  snapshots: [],
   // The conversation as the user saw it (views/CoachChat.jsx): their messages, and what the
   // Coach did with them. Short, synced, and trimmed with the log — the proposal itself lives
   // server-side (or in the phone's device file) until it is applied or dismissed.
   chat: [],
   // How long the last few jobs took, so the typing bubble can say "usually about 2 minutes".
-  timings: []
+  timings: [],
 })
-const coachOf = s => (s.coach = s.coach || emptyCoach())
+const coachOf = (s) => (s.coach = s.coach || emptyCoach())
 
 /* ============================ gating ============================ */
 
@@ -61,35 +64,38 @@ const coachOf = s => (s.coach = s.coach || emptyCoach())
 // The demo build is the one exception, and it is deliberate: it has no backend and no
 // account, but it does have a canned provider, and hiding the app's most interesting feature
 // from the page people are sent to look at it on would be a strange choice.
-//
-// The mobile build has two ways in, both chosen in Settings (views/CoachSetup.jsx): a phone
-// paired to a self-hosted server is an ordinary signed-in profile and takes the web rule; a
-// phone that brought its own API key runs the Coach itself (lib/coach-local.js). Nothing
-// chosen means nothing shown — the same "invisible unless configured" promise the web keeps.
-// openGym Offline (lib/build-caps.ts) has no network, so no Coach in any form.
-export const coachAvailable = (config, user, { demo, mobile, coachMode } = {}) =>
-  offlineBuild() ? false : mobile ? (coachMode === 'byok' || !!(config?.coach?.enabled && user))
-    : demo ? true : !!(config?.coach?.enabled && user)
+export const coachAvailable = (config, user, { demo }: { demo?: boolean } = {}) =>
+  demo ? true : !!(config?.coach?.enabled && user)
 
 // What each data category means, in the user's words. Rendered from the same list the payload
 // builder uses (api/coach/core/categories.js), so the screen cannot promise less than leaves.
-// Each entry returns [title, detail] in the current language, through literal t() calls so
-// check-source-strings sees every key. When the screens passed these to t() as variables the
-// checker could not see them, and eight of the ten had no translation in any pack.
+// Each entry returns [title, detail].
 export const CATEGORY_TEXT = {
-  plan: () => [t('Your plan'), t('Routines, exercises, sets and reps, warm-ups, programmes, your weekly schedule, progression settings and what your gym can load.')],
-  training: () => [t('Your logged training'), t('Sets you logged in the review window: weights, reps, times, effort ratings, how long sessions took, and your session notes.')],
-  bodyweight: () => [t('Body weight'), t('Weigh-ins from the same window, and your goal weight if you set one.')],
-  profile: () => [t('What you tell the Coach'), t('Your intake answers, including any limitations or injuries you describe.')],
-  prefs: () => [t('A few preferences'), t('Your unit, your language and which effort scale you log.')]
+  plan: () => [
+    'Your plan',
+    'Routines, exercises, sets and reps, warm-ups, programmes, your weekly schedule, progression settings and what your gym can load.',
+  ],
+  training: () => [
+    'Your logged training',
+    'Sets you logged in the review window: weights, reps, times, effort ratings, how long sessions took, and your session notes.',
+  ],
+  bodyweight: () => ['Body weight', 'Weigh-ins from the same window, and your goal weight if you set one.'],
+  profile: () => [
+    'What you tell the Coach',
+    'Your intake answers, including any limitations or injuries you describe.',
+  ],
+  prefs: () => ['A few preferences', 'Your unit, your language and which effort scale you log.'],
 }
 // The categories each person switches on or off (api/coach/core/categories.js OPTIONAL_CATEGORIES).
 export const OPTIONAL_TEXT = {
-  records: () => [t('Strength trends'), t('Estimated one-rep maxes of your main lifts over the last twelve weeks.')],
-  measurements: () => [t('Body measurements'), t('Your latest measurements and the ones from about eight weeks before.')],
-  health: () => [t('Health and how you feel'), t('Daily check-ins, sleep, resting heart rate, HRV and steps from your phone, and blood pressure. Off until you switch it on.')]
+  records: () => ['Strength trends', 'Estimated one-rep maxes of your main lifts over the last twelve weeks.'],
+  measurements: () => ['Body measurements', 'Your latest measurements and the ones from about eight weeks before.'],
+  health: () => [
+    'Health and how you feel',
+    'Daily check-ins, sleep, resting heart rate, HRV and steps from your phone, and blood pressure. Off until you switch it on.',
+  ],
 }
-export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.version === CONSENT_VERSION
+export const hasConsent = (S) => !!S?.coach?.consent?.agreedAt && S.coach.consent.version === CONSENT_VERSION
 
 /* ============================ plan fingerprint ============================ */
 
@@ -102,39 +108,49 @@ export const hasConsent = S => !!S?.coach?.consent?.agreedAt && S.coach.consent.
  */
 export function canonicalPlan(S) {
   return {
-    routines: (S.routines || []).map(r => ({
-      id: r.id, name: r.name || '', prog: r.prog || '',
-      ex: (r.ex || []).map(e => {
+    routines: (S.routines || []).map((r) => ({
+      id: r.id,
+      name: r.name || '',
+      prog: r.prog || '',
+      ex: (r.ex || []).map((e) => {
         const mode = modeOf(e)
         return {
-          id: e.id, mode, sets: e.sets || 0,
-          reps: mode === 'reps' ? (e.reps || 0) : 0,
-          sec: mode === 'time' ? (e.sec || 0) : 0,
-          min: mode === 'cardio' ? (e.min || 0) : 0,
-          speed: mode === 'cardio' ? (e.speed || 0) : 0,
-          weight: mode === 'cardio' ? 0 : (e.weight || 0),
-          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, repsMax: e.repsMax || 0,
-          bodyweight: isBw(e), side: isPerSide(e),
-          sg: e.sg || ''
+          id: e.id,
+          mode,
+          sets: e.sets || 0,
+          reps: mode === 'reps' ? e.reps || 0 : 0,
+          sec: mode === 'time' ? e.sec || 0 : 0,
+          min: mode === 'cardio' ? e.min || 0 : 0,
+          speed: mode === 'cardio' ? e.speed || 0 : 0,
+          weight: mode === 'cardio' ? 0 : e.weight || 0,
+          prog: e.prog || '',
+          inc: e.inc || 0,
+          repsMin: e.repsMin || 0,
+          repsMax: e.repsMax || 0,
+          bodyweight: isBw(e),
+          side: isPerSide(e),
+          sg: e.sg || '',
         }
-      })
+      }),
     })),
     // A weekday holds a routine-id list now. `[].concat` folds a legacy bare string and a
     // one-element list to the same shape, so their fingerprint is identical — no false-stale
     // storm on the first load after the upgrade. `?.length` keeps a stray `[]` out. Insertion
     // order is preserved and never sorted (it is the merge order).
-    week: Object.fromEntries([1, 2, 3, 4, 5, 6, 0].filter(d => S.week?.[d]?.length).map(d => [d, [].concat(S.week[d])]))
+    week: Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 0].filter((d) => S.week?.[d]?.length).map((d) => [d, [].concat(S.week[d])]),
+    ),
   }
 }
 
 import { hashPlan } from '../../../packages/shared/src/coach/plan-hash.ts'
 export { hashPlan }
-export const planHash = S => hashPlan(canonicalPlan(S))
+export const planHash = (S) => hashPlan(canonicalPlan(S))
 
 /* ============================ staleness ============================ */
 
-const findRoutine = (S, id) => (S.routines || []).find(r => r.id === id) || null
-const findEx = (routine, id) => (routine?.ex || []).find(e => e.id === id) || null
+const findRoutine = (S, id) => (S.routines || []).find((r) => r.id === id) || null
+const findEx = (routine, id) => (routine?.ex || []).find((e) => e.id === id) || null
 
 // The Coach reads a routine's name cut at 80 characters (NAME_MAX in api/coach/core/payload.ts),
 // and the server copies that cut name into a rename's `before`. Compared whole, a longer name
@@ -148,18 +164,30 @@ export function currentValue(S, change) {
   const r = findRoutine(S, change.target?.routineId)
   const e = change.target?.exId ? findEx(r, change.target.exId) : null
   switch (change.type) {
-    case 'sets': return e?.sets ?? null
-    case 'reps': return e?.reps ?? null
-    case 'repsMin': return e?.repsMin ?? null
-    case 'repsMax': return e?.repsMax ?? null
-    case 'sec': return e?.sec ?? null
-    case 'inc': return e?.inc ?? null
-    case 'exercise-prog': return e?.prog ?? null
-    case 'routine-prog': return r?.prog ?? null
-    case 'rename-routine': return r?.name == null ? null : String(r.name).slice(0, ROUTINE_NAME_SEEN)
-    case 'week': return [].concat(S.week?.[change.target?.weekday] ?? [])   // routine-id list; [] = rest
-    case 'warmup': return e?.warmup ?? null
-    default: return undefined            // structural changes have no single scalar to compare
+    case 'sets':
+      return e?.sets ?? null
+    case 'reps':
+      return e?.reps ?? null
+    case 'repsMin':
+      return e?.repsMin ?? null
+    case 'repsMax':
+      return e?.repsMax ?? null
+    case 'sec':
+      return e?.sec ?? null
+    case 'inc':
+      return e?.inc ?? null
+    case 'exercise-prog':
+      return e?.prog ?? null
+    case 'routine-prog':
+      return r?.prog ?? null
+    case 'rename-routine':
+      return r?.name == null ? null : String(r.name).slice(0, ROUTINE_NAME_SEEN)
+    case 'week':
+      return [].concat(S.week?.[change.target?.weekday] ?? []) // routine-id list; [] = rest
+    case 'warmup':
+      return e?.warmup ?? null
+    default:
+      return undefined // structural changes have no single scalar to compare
   }
 }
 
@@ -174,7 +202,7 @@ export function currentValue(S, change) {
 export function markStale(proposal, S) {
   if (!proposal) return proposal
   const planMoved = !!proposal.planHash && proposal.planHash !== planHash(S)
-  const changes = (proposal.changes || []).map(c => {
+  const changes = (proposal.changes || []).map((c) => {
     const r = c.target?.routineId ? findRoutine(S, c.target.routineId) : null
     let stale = false
     // A programme names no routine: a revision is stale once the programme it revises is gone.
@@ -184,45 +212,44 @@ export function markStale(proposal, S) {
     else if (c.type === 'week') {
       // The day's value is a routine-id list; `before` may be a list (a combined day) or a
       // legacy bare string. Compare by canonical join so order matters but shape does not.
-      const join = v => [].concat(v ?? []).join('+')
+      const join = (v) => [].concat(v ?? []).join('+')
       if (c.before != null && join(currentValue(S, c)) !== join(c.before)) stale = true
-    }
-    else {
+    } else {
       const cur = currentValue(S, c)
       // `before` is what the Coach saw. If the live plan disagrees, someone has already
       // changed it — applying would silently overwrite their edit with a stale premise.
       if (cur !== undefined && c.before != null && cur !== c.before && cur !== null) stale = true
     }
-    return { ...c, status: stale ? 'stale' : (c.status === 'stale' ? 'proposed' : c.status || 'proposed') }
+    return { ...c, status: stale ? 'stale' : c.status === 'stale' ? 'proposed' : c.status || 'proposed' }
   })
   return { ...proposal, planMoved, changes }
 }
-export const applicable = proposal => (proposal?.changes || []).filter(c => c.status !== 'stale')
+export const applicable = (proposal) => (proposal?.changes || []).filter((c) => c.status !== 'stale')
 
 /* ============================ validation ============================ */
 
 /** Client-side mirror of the server's gate — the plan must survive a bad day at either end. */
 export function validateProposal(p) {
-  if (!p || typeof p !== 'object') throw new Error(t('That proposal can’t be read.'))
+  if (!p || typeof p !== 'object') throw new Error('That proposal can’t be read.')
   if (p.bundle) {
-    if (!Array.isArray(p.bundle.routines) || !p.bundle.routines.length) throw new Error(t('That proposal can’t be read.'))
+    if (!Array.isArray(p.bundle.routines) || !p.bundle.routines.length) throw new Error('That proposal can’t be read.')
     // The server rejects a routine with no exercises; so must this, or an empty one is appended,
     // gets scheduled, and "start today's session" opens a workout with nothing in it.
     for (const r of p.bundle.routines) {
-      if (!Array.isArray(r.ex) || !r.ex.length) throw new Error(t('That proposal can’t be read.'))
+      if (!Array.isArray(r.ex) || !r.ex.length) throw new Error('That proposal can’t be read.')
     }
     return true
   }
-  if (!Array.isArray(p.changes)) throw new Error(t('That proposal can’t be read.'))
+  if (!Array.isArray(p.changes)) throw new Error('That proposal can’t be read.')
   for (const c of p.changes) {
-    if (!CHANGE_APPLY[c.type]) throw new Error(t('That proposal can’t be read.'))
+    if (!CHANGE_APPLY[c.type]) throw new Error('That proposal can’t be read.')
   }
   return true
 }
 
 /* ============================ snapshots & revert ============================ */
 
-const clone = o => JSON.parse(JSON.stringify(o))
+const clone = (o) => JSON.parse(JSON.stringify(o))
 
 /**
  * Remember the `dayPlan` entries an apply step deleted, on the snapshot that will undo it.
@@ -248,8 +275,11 @@ function recordDayPlanDrops(s, dropped) {
  */
 function sweepDayPlan(s, fromIso) {
   const dropped = {}
-  Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (iso >= fromIso) { dropped[iso] = s.dayPlan[iso]; delete s.dayPlan[iso] }
+  Object.keys(s.dayPlan || {}).forEach((iso) => {
+    if (iso >= fromIso) {
+      dropped[iso] = s.dayPlan[iso]
+      delete s.dayPlan[iso]
+    }
   })
   recordDayPlanDrops(s, dropped)
 }
@@ -257,10 +287,16 @@ function sweepDayPlan(s, fromIso) {
 /** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31). */
 export function pushSnapshot(s, proposalId, label) {
   const c = coachOf(s)
-  c.snapshots = [...(c.snapshots || []), {
-    at: Date.now(), proposalId: proposalId || null, label: label || '',
-    routines: clone(s.routines || []), week: clone(s.week || {})
-  }].slice(-SNAPSHOT_MAX)
+  c.snapshots = [
+    ...(c.snapshots || []),
+    {
+      at: Date.now(),
+      proposalId: proposalId || null,
+      label: label || '',
+      routines: clone(s.routines || []),
+      week: clone(s.week || {}),
+    },
+  ].slice(-SNAPSHOT_MAX)
   trim(s)
 }
 
@@ -294,10 +330,16 @@ export function revertLast(s) {
   }
   // Which snapshot this used (`snap`): the sync merge keeps it off the ring when another device's
   // copy still holds it, so the same Undo is not offered twice (lib/sync-merge.js mergeCoach).
-  appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, snap: snapshotKey(snap), summary: t('Reverted the last Coach changes.') })
+  appendLog(s, {
+    kind: 'revert',
+    at: Date.now(),
+    proposalId: snap.proposalId,
+    snap: snapshotKey(snap),
+    summary: 'Reverted the last Coach changes.',
+  })
   return true
 }
-export const canRevert = S => !!(S?.coach?.snapshots || []).length
+export const canRevert = (S) => !!(S?.coach?.snapshots || []).length
 
 /* ============================ the log ============================ */
 
@@ -308,7 +350,7 @@ export function appendLog(s, entry) {
   trim(s)
   return e.id
 }
-export const logEntry = (S, id) => (S?.coach?.log || []).find(e => e.id === id) || null
+export const logEntry = (S, id) => (S?.coach?.log || []).find((e) => e.id === id) || null
 
 /**
  * What a created plan looked like, small enough to keep: names, days and prescriptions, no
@@ -318,23 +360,42 @@ export const logEntry = (S, id) => (S?.coach?.log || []).find(e => e.id === id) 
 export function lightBundle(b) {
   if (!b) return null
   return {
-    name: b.name || '', summary: b.summary || '', week: { ...(b.week || {}) },
-    routines: (b.routines || []).map(r => ({
-      id: r.id, name: r.name, emoji: r.emoji || '', why: r.why || '',
-      ex: (r.ex || []).map(e => ({
-        id: e.id, sets: e.sets, mode: e.mode || 'reps',
-        ...(e.reps != null ? { reps: e.reps } : {}), ...(e.sec != null ? { sec: e.sec } : {}),
-        ...(e.min != null ? { min: e.min } : {}), ...(e.weight ? { weight: e.weight } : {}),
+    name: b.name || '',
+    summary: b.summary || '',
+    week: { ...(b.week || {}) },
+    routines: (b.routines || []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      emoji: r.emoji || '',
+      why: r.why || '',
+      ex: (r.ex || []).map((e) => ({
+        id: e.id,
+        sets: e.sets,
+        mode: e.mode || 'reps',
+        ...(e.reps != null ? { reps: e.reps } : {}),
+        ...(e.sec != null ? { sec: e.sec } : {}),
+        ...(e.min != null ? { min: e.min } : {}),
+        ...(e.weight ? { weight: e.weight } : {}),
         ...(e.why ? { why: String(e.why).slice(0, 200) } : {}),
         // The cue and the backups the routine kept (#1003), so an old proposal still shows them.
         ...(e.note ? { note: String(e.note).slice(0, 300) } : {}),
-        ...(Array.isArray(e.subs) && e.subs.length ? { subs: e.subs.filter(x => typeof x === 'string').slice(0, 3) } : {})
-      }))
-    }))
+        ...(Array.isArray(e.subs) && e.subs.length
+          ? { subs: e.subs.filter((x) => typeof x === 'string').slice(0, 3) }
+          : {}),
+      })),
+    })),
   }
 }
-const decisionOf = (c, status) => ({ id: c.id, type: c.type, target: c.target || null, before: c.before ?? null, after: c.after ?? null, why: c.why, routineName: c.routineName || null, status })
-
+const decisionOf = (c, status) => ({
+  id: c.id,
+  type: c.type,
+  target: c.target || null,
+  before: c.before ?? null,
+  after: c.after ?? null,
+  why: c.why,
+  routineName: c.routineName || null,
+  status,
+})
 
 /**
  * Last line of defence for the 5 MB sync body: if the Coach namespace ever outgrows its
@@ -379,7 +440,7 @@ export function recordTiming(s, ms) {
  * wins in that direction.
  */
 export function estimateMs(S) {
-  const raw = (S?.coach?.timings || []).filter(n => n > 0)
+  const raw = (S?.coach?.timings || []).filter((n) => n > 0)
   if (!raw.length) return null
   const sorted = [...raw].sort((a, b) => a - b)
   return Math.min(sorted[Math.floor(sorted.length / 2)], raw[raw.length - 1])
@@ -398,17 +459,25 @@ export function defaultTrainingDays(count) {
 /** The questionnaire, as the lines the chat shows back to the user. */
 export function profileLines(p) {
   if (!p) return []
-  const goal = { strength: 'Get stronger', muscle: 'Build muscle', general: 'General fitness', fatloss: 'Lose fat', endurance: 'Endurance' }[p.goal]
-  const exp = { new: 'New to lifting', returning: 'Coming back after a break', regular: 'Training regularly' }[p.experience]
+  const goal = {
+    strength: 'Get stronger',
+    muscle: 'Build muscle',
+    general: 'General fitness',
+    fatloss: 'Lose fat',
+    endurance: 'Endurance',
+  }[p.goal]
+  const exp = { new: 'New to lifting', returning: 'Coming back after a break', regular: 'Training regularly' }[
+    p.experience
+  ]
   const lines = []
-  if (goal) lines.push(t(goal))
-  if (exp) lines.push(t(exp))
-  if (p.daysPerWeek) lines.push(tn('1 day a week', '{0} days a week', p.daysPerWeek))
-  if (p.sessionMin) lines.push(t('{0} min per session', p.sessionMin))
+  if (goal) lines.push(goal)
+  if (exp) lines.push(exp)
+  if (p.daysPerWeek) lines.push(p.daysPerWeek === 1 ? '1 day a week' : `${p.daysPerWeek} days a week`)
+  if (p.sessionMin) lines.push(`${p.sessionMin} min per session`)
   if (p.equipment?.length) lines.push(p.equipment.join(', '))
-  if (p.limitations) lines.push(t('Limits: {0}', p.limitations))
-  if (p.likes) lines.push(t('Likes: {0}', p.likes))
-  if (p.dislikes) lines.push(t('Avoid: {0}', p.dislikes))
+  if (p.limitations) lines.push(`Limits: ${p.limitations}`)
+  if (p.likes) lines.push(`Likes: ${p.likes}`)
+  if (p.dislikes) lines.push(`Avoid: ${p.dislikes}`)
   if (p.notes) lines.push(p.notes)
   return lines
 }
@@ -422,7 +491,7 @@ export function profileLines(p) {
  */
 export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   validateProposal(proposal)
-  pushSnapshot(s, proposal.id, t('Before the Coach’s plan'))
+  pushSnapshot(s, proposal.id, 'Before the Coach’s plan')
   const bundle = proposal.bundle
   // The Coach's `why` texts are for the review screen; they have no place in the routine data.
   // A link is never the Coach's to write: validatePlan already drops one from the model's plan,
@@ -430,8 +499,15 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   // plan's own exercises through to the profile (cleanCustom keeps links for shared plans).
   const stripped = {
     ...bundle,
-    routines: bundle.routines.map(r => ({ ...r, why: undefined, ex: r.ex.map(e => ({ ...e, why: undefined, name: undefined })) })),
-    customEx: (bundle.customEx || []).map(c => { const { url, media, ...rest } = c || {}; return rest })
+    routines: bundle.routines.map((r) => ({
+      ...r,
+      why: undefined,
+      ex: r.ex.map((e) => ({ ...e, why: undefined, name: undefined })),
+    })),
+    customEx: (bundle.customEx || []).map((c) => {
+      const { url: _url, media: _media, ...rest } = c || {}
+      return rest
+    }),
   }
   const res = mergePlan(s, stripped, { schedule })
   // Only when the week actually moved — with the switch off the old schedule still stands, and
@@ -439,9 +515,15 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   if (schedule) sweepDayPlan(s, todayISO())
   const rotation = !!schedule && useInRotation(s, res.ids, bundle.name)
   res.logId = appendLog(s, {
-    kind: 'create', at: Date.now(), proposalId: proposal.id,
-    summary: proposal.summary || '', routines: res.routines, iteration: proposal.iteration || 1,
-    bundle: lightBundle(bundle), scheduled: !!schedule, ...(rotation ? { rotation: true } : {})
+    kind: 'create',
+    at: Date.now(),
+    proposalId: proposal.id,
+    summary: proposal.summary || '',
+    routines: res.routines,
+    iteration: proposal.iteration || 1,
+    bundle: lightBundle(bundle),
+    scheduled: !!schedule,
+    ...(rotation ? { rotation: true } : {}),
   })
   res.rotation = rotation
   return res
@@ -476,14 +558,16 @@ const CHANGE_APPLY = {
     const a = c.after || {}
     // A drawing's id the Coach may have picked up names the exercise it draws.
     const e = { id: canonicalExId(a.id), sets: a.sets || 3, mode: a.mode || 'reps' }
-    if (e.mode === 'cardio') { e.min = a.min || 20; e.speed = a.speed || 8 }
-    else if (e.mode === 'time') e.sec = a.sec || 45
+    if (e.mode === 'cardio') {
+      e.min = a.min || 20
+      e.speed = a.speed || 8
+    } else if (e.mode === 'time') e.sec = a.sec || 45
     else e.reps = a.reps || 10
     if (a.weight > 0) e.weight = a.weight
     if (POLICIES.includes(a.prog)) e.prog = a.prog
     if (Number.isInteger(a.repsMin)) e.repsMin = a.repsMin
     if (Number.isInteger(a.repsMax)) e.repsMax = a.repsMax
-    if (Number.isInteger(a.setsMax)) e.setsMax = a.setsMax   // triple progression's set ceiling
+    if (Number.isInteger(a.setsMax)) e.setsMax = a.setsMax // triple progression's set ceiling
     // Only when the Coach disagreed with the catalogue: an absent flag has always meant
     // "whatever the exercise says", and writing one out would freeze today's dataset into
     // the plan.
@@ -495,14 +579,15 @@ const CHANGE_APPLY = {
   },
   'remove-exercise': (s, c) => {
     const r = need(findRoutine(s, c.target.routineId))
-    r.ex = r.ex.filter(e => e.id !== c.target.exId)
+    r.ex = r.ex.filter((e) => e.id !== c.target.exId)
     cleanupSg(r.ex)
   },
   'swap-exercise': (s, c) => {
     const r = need(findRoutine(s, c.target.routineId))
-    const i = r.ex.findIndex(e => e.id === c.target.exId)
+    const i = r.ex.findIndex((e) => e.id === c.target.exId)
     if (i < 0) throw new Error('missing exercise')
-    const old = r.ex[i], a = c.after || {}
+    const old = r.ex[i],
+      a = c.after || {}
     // Keep the old prescription unless the Coach deliberately changed it: a swap is about the
     // movement, and silently resetting sets and reps would be a second change nobody approved.
     //
@@ -510,26 +595,48 @@ const CHANGE_APPLY = {
     // not the prescription. Carrying `side: true` from a lunge onto a leg press would make the
     // app halve a rep count that was never per-side, so an explicit flag is dropped and the new
     // exercise goes back to whatever the catalogue says about it.
-    const { bodyweight, side, ...keep } = old
-    r.ex[i] = { ...keep, id: canonicalExId(a.id), ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
+    const { bodyweight: _bodyweight, side: _side, ...keep } = old
+    r.ex[i] = {
+      ...keep,
+      id: canonicalExId(a.id),
+      ...(a.sets ? { sets: a.sets } : {}),
+      ...(a.reps ? { reps: a.reps } : {}),
+      ...(a.weight > 0 ? { weight: a.weight } : {}),
+    }
   },
-  sets: (s, c) => { need(findExIn(s, c)).sets = c.after },
-  reps: (s, c) => { need(findExIn(s, c)).reps = c.after },
-  repsMin: (s, c) => { need(findExIn(s, c)).repsMin = c.after },
-  repsMax: (s, c) => { need(findExIn(s, c)).repsMax = c.after },
-  sec: (s, c) => { need(findExIn(s, c)).sec = c.after },
+  sets: (s, c) => {
+    need(findExIn(s, c)).sets = c.after
+  },
+  reps: (s, c) => {
+    need(findExIn(s, c)).reps = c.after
+  },
+  repsMin: (s, c) => {
+    need(findExIn(s, c)).repsMin = c.after
+  },
+  repsMax: (s, c) => {
+    need(findExIn(s, c)).repsMax = c.after
+  },
+  sec: (s, c) => {
+    need(findExIn(s, c)).sec = c.after
+  },
   cardio: (s, c) => {
     const e = need(findExIn(s, c))
     if (c.after?.min != null) e.min = c.after.min
     if (c.after?.speed != null) e.speed = c.after.speed
   },
-  inc: (s, c) => { need(findExIn(s, c)).inc = c.after },
-  'exercise-prog': (s, c) => { need(findExIn(s, c)).prog = c.after },
-  'routine-prog': (s, c) => { need(findRoutine(s, c.target.routineId)).prog = c.after },
+  inc: (s, c) => {
+    need(findExIn(s, c)).inc = c.after
+  },
+  'exercise-prog': (s, c) => {
+    need(findExIn(s, c)).prog = c.after
+  },
+  'routine-prog': (s, c) => {
+    need(findRoutine(s, c.target.routineId)).prog = c.after
+  },
   reorder: (s, c) => {
     const r = need(findRoutine(s, c.target.routineId))
-    const by = new Map(r.ex.map(e => [e.id, e]))
-    const next = c.after.map(id => by.get(id)).filter(Boolean)
+    const by = new Map(r.ex.map((e) => [e.id, e]))
+    const next = c.after.map((id) => by.get(id)).filter(Boolean)
     // Distinct exercises, not just the right count: an order naming one id twice maps to the
     // same object twice and still counts right, which drops an exercise and leaves the
     // survivor aliased into two slots that then edit each other.
@@ -539,17 +646,21 @@ const CHANGE_APPLY = {
   },
   superset: (s, c) => {
     const r = need(findRoutine(s, c.target.routineId))
-    const i = r.ex.findIndex(e => e.id === c.target.exId)
+    const i = r.ex.findIndex((e) => e.id === c.target.exId)
     if (i < 0) throw new Error('missing exercise')
-    if (!c.after?.link) { delete r.ex[i].sg; cleanupSg(r.ex); return }
+    if (!c.after?.link) {
+      delete r.ex[i].sg
+      cleanupSg(r.ex)
+      return
+    }
     // Splicing the partner out from under the anchor when they are the same exercise leaves
     // nothing to tag; refuse rather than reorder the routine on the way to a TypeError.
     if (c.after.with === c.target.exId) throw new Error('superset with itself')
-    const j = r.ex.findIndex(e => e.id === c.after.with)
+    const j = r.ex.findIndex((e) => e.id === c.after.with)
     if (j < 0) throw new Error('missing partner')
     // Supersets are a property of adjacency in this app; move the partner next to it first.
     const [partner] = r.ex.splice(j, 1)
-    const at = r.ex.findIndex(e => e.id === c.target.exId)
+    const at = r.ex.findIndex((e) => e.id === c.target.exId)
     r.ex.splice(at + 1, 0, partner)
     const tag = uid().slice(0, 6)
     r.ex[at].sg = tag
@@ -558,18 +669,25 @@ const CHANGE_APPLY = {
   'add-routine': (s, c) => {
     const a = c.after
     s.routines.push({
-      id: uid(), name: a.name, emoji: a.emoji || '🏋️',
+      id: uid(),
+      name: a.name,
+      emoji: a.emoji || '🏋️',
       ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
-      ex: a.ex.map(e => ({
-        id: canonicalExId(e.id), sets: e.sets || 3, mode: e.mode || 'reps',
+      ex: a.ex.map((e) => ({
+        id: canonicalExId(e.id),
+        sets: e.sets || 3,
+        mode: e.mode || 'reps',
         // The same targets and defaults as 'add-exercise': a cardio entry used to get reps (#640).
-        ...(e.mode === 'cardio' ? { min: e.min || 20, speed: e.speed || 8 }
-          : e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+        ...(e.mode === 'cardio'
+          ? { min: e.min || 20, speed: e.speed || 8 }
+          : e.mode === 'time'
+            ? { sec: e.sec || 45 }
+            : { reps: e.reps || 10 }),
         ...(Number.isInteger(e.repsMax) ? { repsMax: e.repsMax } : {}),
         ...(Number.isInteger(e.setsMax) ? { setsMax: e.setsMax } : {}),
         ...(e.bodyweight != null ? { bodyweight: !!e.bodyweight } : {}),
-        ...(e.side ? { side: true } : {})
-      }))
+        ...(e.side ? { side: true } : {}),
+      })),
     })
   },
   'remove-routine': (s, c) => {
@@ -578,7 +696,9 @@ const CHANGE_APPLY = {
     // snapshot on a revert; the dropped reschedules are not in the snapshot, so they are recorded.
     recordDayPlanDrops(s, deleteRoutine(s, c.target.routineId))
   },
-  'rename-routine': (s, c) => { need(findRoutine(s, c.target.routineId)).name = c.after },
+  'rename-routine': (s, c) => {
+    need(findRoutine(s, c.target.routineId)).name = c.after
+  },
   // How an exercise warms up (lib/warmup-ramp.js): Auto, a block of its own, or none. The older
   // ramp-set count goes, since the choice now says it.
   warmup: (s, c) => {
@@ -600,12 +720,17 @@ const CHANGE_APPLY = {
     const id = c.target?.programmeId
     const was = id ? programmeById(s, id) : null
     if (id && !was) throw new Error('missing programme')
-    const base = was || newProgramme(s, String(c.after.name || t('Coach programme')).slice(0, 60), weeks.length)
-    const next = normalizeProgramme({ ...base, ...(c.after.name ? { name: String(c.after.name).slice(0, 60) } : {}), weeks })
+    const base = was || newProgramme(s, String(c.after.name || 'Coach programme').slice(0, 60), weeks.length)
+    const next = normalizeProgramme({
+      ...base,
+      ...(c.after.name ? { name: String(c.after.name).slice(0, 60) } : {}),
+      weeks,
+    })
     if (!next) throw new Error('bad programme')
     const snaps = coachOf(s).snapshots || []
     const snap = snaps[snaps.length - 1]
-    if (snap && !snap.programmeRestore) snap.programmeRestore = { id: next.id, prev: was ? clone(s.programmes[next.id]) : null }
+    if (snap && !snap.programmeRestore)
+      snap.programmeRestore = { id: next.id, prev: was ? clone(s.programmes[next.id]) : null }
     saveProgramme(s, next)
   },
   week: (s, c) => {
@@ -615,12 +740,17 @@ const CHANGE_APPLY = {
     const d = c.target.weekday
     if (c.after == null || c.after === 'rest') delete s.week[d]
     else s.week[d] = [c.after]
-  }
+  },
 }
 export const CHANGE_TYPES = Object.keys(CHANGE_APPLY)
 
-function findExIn(s, c) { return findEx(findRoutine(s, c.target.routineId), c.target.exId) }
-function need(x) { if (!x) throw new Error('missing target'); return x }
+function findExIn(s, c) {
+  return findEx(findRoutine(s, c.target.routineId), c.target.exId)
+}
+function need(x) {
+  if (!x) throw new Error('missing target')
+  return x
+}
 
 /**
  * Apply the accepted subset, atomically (FR-30).
@@ -633,10 +763,10 @@ function need(x) { if (!x) throw new Error('missing target'); return x }
 export function applyChangeSet(s, proposal, acceptedIds) {
   validateProposal(proposal)
   const accepted = new Set(acceptedIds || [])
-  const changes = (proposal.changes || []).filter(c => accepted.has(c.id) && c.status !== 'stale')
+  const changes = (proposal.changes || []).filter((c) => accepted.has(c.id) && c.status !== 'stale')
   if (!changes.length) return { applied: 0 }
 
-  pushSnapshot(s, proposal.id, t('Before the Coach’s changes'))
+  pushSnapshot(s, proposal.id, 'Before the Coach’s changes')
   const applied = []
   for (const c of changes) {
     CHANGE_APPLY[c.type](s, c)
@@ -645,13 +775,17 @@ export function applyChangeSet(s, proposal, acceptedIds) {
   // Turned-down changes keep their before/after too: the chat shows the whole proposal back
   // later, and "you declined something about sets" is not a memory anyone can use.
   const rejected = (proposal.changes || [])
-    .filter(c => !accepted.has(c.id))
-    .map(c => decisionOf(c, c.status === 'stale' ? 'stale' : 'rejected'))
+    .filter((c) => !accepted.has(c.id))
+    .map((c) => decisionOf(c, c.status === 'stale' ? 'stale' : 'rejected'))
 
   const logId = appendLog(s, {
-    kind: 'review', at: Date.now(), proposalId: proposal.id,
-    summary: proposal.summary || '', evidence: proposal.evidence || null,
-    notes: proposal.notes || [], decisions: [...applied, ...rejected]
+    kind: 'review',
+    at: Date.now(),
+    proposalId: proposal.id,
+    summary: proposal.summary || '',
+    evidence: proposal.evidence || null,
+    notes: proposal.notes || [],
+    decisions: [...applied, ...rejected],
   })
   coachOf(s).lastReview = { at: Date.now() }
   return { applied: applied.length, rejected: rejected.length, logId }
@@ -660,11 +794,15 @@ export function applyChangeSet(s, proposal, acceptedIds) {
 /** Turned down whole, or expired: recorded so a later review knows not to re-propose it. */
 export function recordDismissal(s, proposal) {
   const logId = appendLog(s, {
-    kind: proposal.kind === 'create' ? 'create' : 'review', at: Date.now(), proposalId: proposal.id,
-    summary: proposal.summary || '', dismissed: true,
-    evidence: proposal.evidence || null, notes: proposal.notes || [],
+    kind: proposal.kind === 'create' ? 'create' : 'review',
+    at: Date.now(),
+    proposalId: proposal.id,
+    summary: proposal.summary || '',
+    dismissed: true,
+    evidence: proposal.evidence || null,
+    notes: proposal.notes || [],
     ...(proposal.bundle ? { bundle: lightBundle(proposal.bundle), iteration: proposal.iteration || 1 } : {}),
-    decisions: (proposal.changes || []).map(c => decisionOf(c, 'rejected'))
+    decisions: (proposal.changes || []).map((c) => decisionOf(c, 'rejected')),
   })
   if (proposal.kind !== 'create') coachOf(s).lastReview = { at: Date.now() }
   return logId
@@ -673,59 +811,89 @@ export function recordDismissal(s, proposal) {
 /** A debrief has no decision to make: it is read, kept, and shown again on request. */
 export function recordDebrief(s, proposal) {
   return appendLog(s, {
-    kind: 'debrief', at: Date.now(), proposalId: proposal.id,
+    kind: 'debrief',
+    at: Date.now(),
+    proposalId: proposal.id,
     workout: proposal.workout || null,
-    summary: proposal.summary || '', score: proposal.score ?? null,
-    highlights: proposal.highlights || [], watch: proposal.watch || [], nextTime: proposal.nextTime || []
+    summary: proposal.summary || '',
+    score: proposal.score ?? null,
+    highlights: proposal.highlights || [],
+    watch: proposal.watch || [],
+    nextTime: proposal.nextTime || [],
   })
 }
 
 /* ============================ display helpers ============================ */
 
-export const exName = id => EXIDX[id]?.n || t('Unknown exercise')
+export const exName = (id) => EXIDX[id]?.n || 'Unknown exercise'
 // Catalogue names are lower-case; a title reads better with each word capitalised, and doing it
 // here rather than with CSS keeps a German sentence around the name from being Title Cased too.
-const cap = s => String(s || '').replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase())
-export const exTitle = id => cap(exName(id))
+const cap = (s) => String(s || '').replace(/(^|\s)(\p{L})/gu, (m, sp, ch) => sp + ch.toUpperCase())
+export const exTitle = (id) => cap(exName(id))
 
 /** Human label for a change, used on the review screen and in the log. */
-export function changeTitle(c, S) {
+export function changeTitle(c, _S) {
   const ex = c.target?.exId ? exTitle(c.target.exId) : null
   switch (c.type) {
-    case 'add-exercise': return t('Add {0}', exTitle(c.after?.id))
-    case 'remove-exercise': return t('Remove {0}', ex)
-    case 'swap-exercise': return t('Swap {0} for {1}', ex, exTitle(c.after?.id))
-    case 'sets': return t('{0}: sets', ex)
-    case 'reps': return t('{0}: reps', ex)
-    case 'repsMin': return t('{0}: rep-range floor', ex)
-    case 'repsMax': return t('{0}: rep-range ceiling', ex)
-    case 'sec': return t('{0}: hold time', ex)
-    case 'cardio': return t('{0}: duration & pace', ex)
-    case 'inc': return t('{0}: load step', ex)
-    case 'exercise-prog': return t('{0}: progression', ex)
-    case 'routine-prog': return t('Routine progression')
-    case 'reorder': return t('Reorder exercises')
-    case 'superset': return c.after?.link ? t('Superset {0} with {1}', ex, exTitle(c.after.with)) : t('Unlink superset on {0}', ex)
-    case 'add-routine': return t('Add routine “{0}”', c.after?.name)
-    case 'remove-routine': return t('Remove a routine')
-    case 'rename-routine': return t('Rename routine to “{0}”', c.after)
-    case 'week': return Number.isInteger(c.target?.weekday) ? t('{0}: what’s planned', t(DAYN[c.target.weekday])) : t('Change what’s planned on one day')
-    case 'warmup': return t('{0}: warm-ups', ex)
-    case 'programme': return c.target?.programmeId ? t('Revise programme “{0}”', c.after?.name || '') : t('New programme “{0}”', c.after?.name || '')
-    default: return c.type
+    case 'add-exercise':
+      return `Add ${exTitle(c.after?.id)}`
+    case 'remove-exercise':
+      return `Remove ${ex}`
+    case 'swap-exercise':
+      return `Swap ${ex} for ${exTitle(c.after?.id)}`
+    case 'sets':
+      return `${ex}: sets`
+    case 'reps':
+      return `${ex}: reps`
+    case 'repsMin':
+      return `${ex}: rep-range floor`
+    case 'repsMax':
+      return `${ex}: rep-range ceiling`
+    case 'sec':
+      return `${ex}: hold time`
+    case 'cardio':
+      return `${ex}: duration & pace`
+    case 'inc':
+      return `${ex}: load step`
+    case 'exercise-prog':
+      return `${ex}: progression`
+    case 'routine-prog':
+      return 'Routine progression'
+    case 'reorder':
+      return 'Reorder exercises'
+    case 'superset':
+      return c.after?.link ? `Superset ${ex} with ${exTitle(c.after.with)}` : `Unlink superset on ${ex}`
+    case 'add-routine':
+      return `Add routine “${c.after?.name}”`
+    case 'remove-routine':
+      return 'Remove a routine'
+    case 'rename-routine':
+      return `Rename routine to “${c.after}”`
+    case 'week':
+      return Number.isInteger(c.target?.weekday)
+        ? `${DAYN[c.target.weekday]}: what’s planned`
+        : 'Change what’s planned on one day'
+    case 'warmup':
+      return `${ex}: warm-ups`
+    case 'programme':
+      return c.target?.programmeId
+        ? `Revise programme “${c.after?.name || ''}”`
+        : `New programme “${c.after?.name || ''}”`
+    default:
+      return c.type
   }
 }
 
 /** Short before/after strings for the diff column. */
 export function changeValues(c, S) {
-  const routineName = id => (S?.routines || []).find(r => r.id === id)?.name || id
-  const fmt = v => {
+  const routineName = (id) => (S?.routines || []).find((r) => r.id === id)?.name || id
+  const fmt = (v) => {
     // `week` first — its value is a routine-id list (an array is also an object, so it has to
     // win before the generic branches). Render as " + "-joined routine names; null / empty /
     // "rest" all read as Rest.
     if (c.type === 'week') {
-      const ids = [].concat(v ?? []).filter(x => x && x !== 'rest')
-      return ids.length ? ids.map(routineName).join(' + ') : t('Rest')
+      const ids = [].concat(v ?? []).filter((x) => x && x !== 'rest')
+      return ids.length ? ids.map(routineName).join(' + ') : 'Rest'
     }
     if (v == null) return '–'
     if (typeof v === 'object') return v.id ? exTitle(v.id) : v.name || JSON.stringify(v)
@@ -735,7 +903,16 @@ export function changeValues(c, S) {
   if (c.type === 'warmup') return { before: warmupWord(c.before), after: warmupWord(c.after?.mode, c.after?.rows) }
   if (c.type === 'programme') {
     const weeks = c.after?.weeks || []
-    return { before: c.before ? tn('{0} week', '{0} weeks', c.before.weeks || 0) : '–', after: tn('{0} week', '{0} weeks', weeks.length) + (weeks.some(w => w.deload) ? ' · ' + t('deload included') : '') }
+    return {
+      before: c.before
+        ? (c.before.weeks || 0) === 1
+          ? `${c.before.weeks || 0} week`
+          : `${c.before.weeks || 0} weeks`
+        : '–',
+      after:
+        (weeks.length === 1 ? `${weeks.length} week` : `${weeks.length} weeks`) +
+        (weeks.some((w) => w.deload) ? ' · ' + 'deload included' : ''),
+    }
   }
   if (['add-exercise', 'add-routine', 'reorder'].includes(c.type)) return null
   if (['remove-exercise', 'remove-routine'].includes(c.type)) return null
@@ -743,11 +920,11 @@ export function changeValues(c, S) {
 }
 
 /** A warm-up choice as a short word, the rows of a block of your own spelled out. */
-export function warmupWord(mode, rows) {
-  if (mode === 'auto') return t('Auto')
-  if (mode === 'none') return t('None')
-  if (mode === 'own') return rows?.length ? ownRowsLine(rows, t('Bar')) : t('My own')
-  return t('Default')
+function warmupWord(mode, rows) {
+  if (mode === 'auto') return 'Auto'
+  if (mode === 'none') return 'None'
+  if (mode === 'own') return rows?.length ? ownRowsLine(rows, 'Bar') : 'My own'
+  return 'Default'
 }
 
 /**
@@ -756,18 +933,33 @@ export function warmupWord(mode, rows) {
  * progression" is never the whole explanation. Null for changes that need none.
  */
 export function changeMeaning(c) {
-  if ((c.type === 'exercise-prog' || c.type === 'routine-prog') && POLICY_DESC[c.after]) return t(POLICY_NAME[c.after]) + ': ' + t(POLICY_DESC[c.after])
+  if ((c.type === 'exercise-prog' || c.type === 'routine-prog') && POLICY_DESC[c.after])
+    return POLICY_NAME[c.after] + ': ' + POLICY_DESC[c.after]
   if (c.type === 'warmup') {
-    return c.after?.mode === 'auto' ? t('The app ramps up from your work weight: more warm-up sets when it is heavy, fewer when it is light, on your gym’s plates.')
-      : c.after?.mode === 'own' ? t('These warm-ups come before the work sets every session, as a share of the work weight, so they grow with it.')
-        : c.after?.mode === 'none' ? t('Straight into the work sets.') : null
+    return c.after?.mode === 'auto'
+      ? 'The app ramps up from your work weight: more warm-up sets when it is heavy, fewer when it is light, on your gym’s plates.'
+      : c.after?.mode === 'own'
+        ? 'These warm-ups come before the work sets every session, as a share of the work weight, so they grow with it.'
+        : c.after?.mode === 'none'
+          ? 'Straight into the work sets.'
+          : null
   }
   if (c.type === 'programme') {
     const weeks = c.after?.weeks || []
-    return t('Saved under Plan → Programmes. It starts when you start it.') + ' ' + weeks.map((w, i) => {
-      const bits = Object.values(w.t || {}).map(x => (x.pct != null ? x.pct + '%' : 'RPE ' + x.rpe))
-      return t('Week {0}', i + 1) + ': ' + (w.deload ? t('deload') : bits.length ? [...new Set(bits)].join(', ') : w.rpe != null ? 'RPE ' + w.rpe : '–')
-    }).join(' · ')
+    return (
+      'Saved under Plan → Programmes. It starts when you start it.' +
+      ' ' +
+      weeks
+        .map((w, i) => {
+          const bits = Object.values(w.t || {}).map((x) => (x.pct != null ? x.pct + '%' : 'RPE ' + x.rpe))
+          return (
+            `Week ${i + 1}` +
+            ': ' +
+            (w.deload ? 'deload' : bits.length ? [...new Set(bits)].join(', ') : w.rpe != null ? 'RPE ' + w.rpe : '–')
+          )
+        })
+        .join(' · ')
+    )
   }
   return null
 }

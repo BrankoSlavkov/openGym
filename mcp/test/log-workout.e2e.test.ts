@@ -20,7 +20,14 @@ const mint = uid => {
   const payload = `${uid}:${Date.now() + 86400000}:0`
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url')
 }
-const TOKEN = mint(UID)
+const SESSION = mint(UID)
+// A scoped API token (api/tokens.ts) that may log workouts, seeded straight into db.json.
+const TOKEN = 'ogt_' + crypto.randomBytes(32).toString('base64url')
+const TOKEN_ROW = {
+  id: 't_e2e', userId: UID, sv: 0, h: crypto.createHash('sha256').update('opengym-token:' + TOKEN).digest('hex'),
+  hint: TOKEN.slice(4, 10), name: 'e2e', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view', measurements: 'off', notes: 'off' },
+  created: Date.now(), exp: null, used: null,
+}
 const at = (d, hh) => new Date(`${d}T${hh}:00`).getTime()
 // A document the way a device leaves it: settings, a routine, a workout, the records of edits.
 const DOC = {
@@ -35,7 +42,7 @@ const DOC = {
 }
 
 let child, dataDir, base, log = ''
-const get = async p => (await fetch(base + p, { headers: { authorization: 'Bearer ' + TOKEN } })).json()
+const get = async p => (await fetch(base + p, { headers: { cookie: 'gymsid=' + SESSION } })).json()
 const stored = () => JSON.parse(fs.readFileSync(path.join(dataDir, `state-${UID}.json`), 'utf8'))
 
 describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
@@ -43,7 +50,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-e2e-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString() }], creds: [], subs: [], invites: [] }))
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString() }], creds: [], subs: [], invites: [], apiTokens: [TOKEN_ROW] }))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
     child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -130,18 +137,18 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     expect(after.workouts.some(w => w.d === '2026-10-12')).toBe(true)
   })
 
-  test('a phone pushing in between: both its change and the workout survive', async () => {
+  test('another device pushing in between: both its change and the workout survive', async () => {
     const phonePush = async () => {
       const cur = await get('/api/data')
       const next = { ...cur.state, restSec: 75 }
       const res = await fetch(base + '/api/data', {
-        method: 'PUT', headers: { authorization: 'Bearer ' + TOKEN, 'content-type': 'application/json' },
+        method: 'PUT', headers: { cookie: 'gymsid=' + SESSION, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
         body: JSON.stringify({ state: next, baseRev: cur.rev, baseWid: cur.state._wid }),
       })
       expect(res.status).toBe(200)
     }
     let pushed = false
-    // the phone's write lands after the MCP read the document and before it writes
+    // the device's write lands after the MCP read the document and before it writes
     const fetchImpl = async (url, opts) => {
       if (opts?.method === 'PUT' && !pushed) { pushed = true; await phonePush() }
       return fetch(url, opts)

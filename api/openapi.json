@@ -4,7 +4,7 @@
     "title": "openGym API",
     "version": "1.4.5",
     "summary": "Passkey (WebAuthn) auth + per-user state storage for openGym",
-    "description": "The backend of [openGym](https://opengym.ch), a free, open-source\ngym & body-weight tracker. A Bun server routed by Hono, JSON-file storage,\nHMAC-signed session cookies. This document is generated from the route definitions in\n`api/openapi/` and served at `/api/openapi.json`; `/api/docs` browses it.\n\n### Authentication\nSign-in is by **passkey** (WebAuthn, via `@simplewebauthn/server`). A successful\n`register/verify` or `login/verify` sets the session cookie; every authenticated\nroute then works with that cookie. The paired mobile app has no shared cookie jar,\nso it redeems a short pairing code (`/api/pair/redeem`) for the *same* signed token\nand sends it as `Authorization: Bearer <token>` instead.\n\nAn instance started with `PASSWORD_LOGIN=1` also offers **name-and-password\nsign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with an\nadmin-issued one-time reset code instead of e-mail. A profile may also add an e-mail\naddress to sign in with instead of its name (`/api/account/email`); no mail is ever\nsent to it. Its routes set exactly the same cookie. With the flag off (the default)\nevery one of them answers 404.\n\n### Throttling\nThe `password` routes are counted per client address: at most 60 requests a minute\nacross them, and wrong answers (a password, a reset code, an invite code on password\nsignup, an e-mail address already in use) pause the address from the 21st on, for 30 s,\ndoubling up to 15 min. Wrong passwords also pause the *account* they were tried\nagainst from the 6th on, for 1 min doubling up to 1 h (the same pause whether the account\nwas named by its name or its e-mail), and an identifier that names no account is\npaused the same way, as typed. A password check counts from the moment it\nstarts, so checks sent at once get no more tries than checks sent one by one. A\npaused caller gets `429 {\"error\": …, \"code\": \"locked\", \"retryAfter\": <s>}` with a\n`Retry-After` header. Passkey sign-up and sign-in and the pairing routes are not\nthrottled (their failures reach the audit log at most ten a minute per address).\nThe two routes that redeem a one-time device link (tag `passkeys`) share\nthe per-address budget, and wrong codes pause the address for link redemption only,\nfrom the 21st on, the way wrong reset codes do. Adding or removing a passkey in Settings\n(`POST /api/account/passkeys/options`, `DELETE /api/account/passkeys`) and making a\ndevice code (`POST /api/account/device-link`) spend the per-address budget too, and a\ncurrent password given there as proof counts like one given at sign-in.\nThe address is the socket's, or with `TRUST_PROXY=1` the one a trusted proxy put in\n`CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`; IPv6 clients are\ncounted by /64. Counters live in memory and reset on restart.\n\n### Sessions\nThe cookie/bearer value is `<payload>.<hmac>` where the payload is\n`<uid>:<expiry-ms>:<session-version>`, signed with a per-instance secret\n(HMAC-SHA256). Sessions last `SESSION_DAYS` (default 90). `POST /api/logout/all`\nbumps the user's session version, which invalidates every token ever issued for\nthe account.\n\n### CSRF\nState-changing browser requests must come from the app's own origin. The server\nchecks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);\na mismatch is refused with `403 {\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":ORIGIN}` on any\nnon-GET route, the passkey routes included. Exempt: `pair/redeem`, which the mobile\napp calls from its own origin (the code in the body is the credential, and the token\ncomes back in the body, never as a cookie), and any request a Bearer token\nauthenticates by itself: a valid session token, with no session cookie beside it, on\nany route but the sign-in ones — the four passkey routes, the password and reset-code\nroutes and the two device-link routes, which act on the credential in the body, never\non a Bearer. A cross-origin request whose Bearer does not buy the exemption is refused\nbefore any handler runs: `401 {\"error\":\"not signed in\"}` when that Bearer does not\nverify and is the only credential (a paired app whose token was revoked or expired),\nthe 403 otherwise.\nThe passkey routes were exempt before, on the grounds that the challenge id is a\ncredential; but it is bound to nothing else, so a hostile page could complete the\nattacker's own passkey sign-in in the victim's browser (login CSRF) and the answer\nset the victim's session to the attacker's account. The password routes are **not**\nexempt for the same reason: a hostile page knows a valid name and password of its own.\n\n### Environment-dependent behavior\n- `INVITE_ONLY=1`: registration requires a valid invite code (minted by an admin).\n- `ALLOW_GUEST=0`: hides the client-side \"continue without account\" mode; the\n  server merely reports the flag via `GET /api/config` (guest mode never talks to\n  this API at all).\n- `ADMIN_UIDS=<uid>,<uid>`: user ids treated as admins (a `\"admin\": true` flag on\n  the user record in `db.json` works too). Admins get the `/api/admin/*` routes.\n  One admin is the owner: the record with `\"owner\": true`, else the first\n  `ADMIN_UIDS` entry with a profile, else the oldest admin. Only the owner appoints\n  and removes admins, deletes an admin, hands the role on and clears the audit log.\n- `FIRST_USER_ADMIN` (default off; `1` turns it on): the first profile registered\n  on an instance with no profiles gets that `\"admin\": true` flag and is the owner. Decided at\n  registration only, never applied to an instance that already has profiles.\n- `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`\n  (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit\n  log served by `GET /api/admin/audit`.\n- `PASSWORD_LOGIN=1`: adds the `password` routes and `password_login: true` in\n  `GET /api/config`. Off by default.\n- `OIDC_ISSUER` + `OIDC_CLIENT_ID` (and usually `OIDC_CLIENT_SECRET`): adds the `oidc`\n  routes and `oidc` in `GET /api/config`. `OIDC_ONLY=1` refuses passkey and password\n  sign-ups, and passkey and password sign-ins for everyone but admins (`403 oidc-only`).\n- `DEFAULT_LANG` (e.g. `pt-BR`; unset by default): `default_lang` in `GET /api/config`,\n  the language of the sign-in screen and of every profile that never picked one.\n- `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by\n  the bundled `docker-compose.yml`, where only the web container can reach the API).\n- `INTEGRATIONS` (unset by default, e.g. `webhook`): the providers of the `integrations`\n  routes, and the `integrations` block of `GET /api/config`. `INTEGRATIONS_ALLOW_LAN=1`\n  lets a webhook reach the home network (http too), never loopback or link-local.\n- `MEDIA_UPLOADS` (default on; `0` removes the `media` routes and the `media` block of\n  `GET /api/config`), `MEDIA_QUOTA_MB` (200 per profile, `0` = no cap),\n  `MEDIA_IMAGE_MAX_MB` (2), `MEDIA_GIF_MAX_MB` (8), `MEDIA_VIDEO_MAX_MB` (100),\n  `MEDIA_VIDEO_MAX_SEC` (60), `MEDIA_AUDIO_MAX_MB` (2), `MEDIA_GC_GRACE_DAYS` (14), `MEDIA_UPLOADS_PER_HOUR` (600\n  per profile), `MEDIA_MIN_FREE_MB` (512, `0` = no floor): photos and videos of custom\n  exercises (tag `media`). Every MB here is 2^20 bytes.\n\n### Conventions\n- Every response body is JSON with `Cache-Control: no-store`. The one exception is\n  `GET /api/media/{hash}`, which answers with the stored file itself\n  (`Cache-Control: private, no-store`).\n- Errors are always `{\"error\": \"<human-readable message>\"}`. The `password`, throttle and\n  `media` routes add a stable `code` for the client to word in its own language.\n- Unknown method+path pairs return `404 {\"error\":\"not found\"}`; an unhandled\n  exception returns `500 {\"error\":\"server error\"}`.\n- Every route that reads a request body requires `Content-Type: application/json`\n  (a `charset` parameter is fine) and answers any other type with\n  `415 {\"error\":\"content-type must be application/json\"}` — the types a form can\n  send are the ones that skip the CORS preflight, which is how a cross-site form\n  reached these routes. A request with no body needs no Content-Type. A body that does\n  not parse, or parses to anything but an object (`null`, a string, an array), is\n  `400 {\"error\":\"invalid json\"}` on every route that reads one; an empty body counts\n  as `{}`. A body over 5 MiB is `413 {\"error\":\"body too large\"}`; the rest of the\n  upload is discarded so the answer reaches the client.\n- CORS: the request's `Origin` is reflected in `Access-Control-Allow-Origin`\n  **without** `Allow-Credentials`, so cross-origin callers can only ever\n  authenticate with a Bearer token, never with the cookie.",
+    "description": "The backend of [openGym](https://opengym.ch), a free, open-source\ngym & body-weight tracker. A Bun server routed by Hono, JSON-file storage,\nHMAC-signed session cookies. This document is generated from the route definitions in\n`api/openapi/` and served at `/api/openapi.json`; `/api/docs` browses it.\n\n### Authentication\nSign-in is by **passkey** (WebAuthn, via `@simplewebauthn/server`). A successful\n`register/verify` or `login/verify` sets the session cookie; every authenticated\nroute then works with that cookie.\n\nAn instance started with `PASSWORD_LOGIN=1` also offers **name-and-password\nsign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with an\nadmin-issued one-time reset code instead of e-mail. A profile may also add an e-mail\naddress to sign in with instead of its name (`/api/account/email`); no mail is ever\nsent to it. Its routes set exactly the same cookie. With the flag off (the default)\nevery one of them answers 404.\n\n### Throttling\nThe `password` routes are counted per client address: at most 60 requests a minute\nacross them, and wrong answers (a password, a reset code, an invite code on password\nsignup, an e-mail address already in use) pause the address from the 21st on, for 30 s,\ndoubling up to 15 min. Wrong passwords also pause the *account* they were tried\nagainst from the 6th on, for 1 min doubling up to 1 h (the same pause whether the account\nwas named by its name or its e-mail), and an identifier that names no account is\npaused the same way, as typed. A password check counts from the moment it\nstarts, so checks sent at once get no more tries than checks sent one by one. A\npaused caller gets `429 {\"error\": …, \"code\": \"locked\", \"retryAfter\": <s>}` with a\n`Retry-After` header. Passkey sign-up and sign-in are not\nthrottled (their failures reach the audit log at most ten a minute per address).\nThe two routes that redeem a one-time device link (tag `passkeys`) share\nthe per-address budget, and wrong codes pause the address for link redemption only,\nfrom the 21st on, the way wrong reset codes do. Adding or removing a passkey in Settings\n(`POST /api/account/passkeys/options`, `DELETE /api/account/passkeys`) and making a\ndevice code (`POST /api/account/device-link`) spend the per-address budget too, and a\ncurrent password given there as proof counts like one given at sign-in.\nThe address is the socket's, or with `TRUST_PROXY=1` the one a trusted proxy put in\n`CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`; IPv6 clients are\ncounted by /64. Counters live in memory and reset on restart.\n\n### Sessions\nThe cookie value is `<payload>.<hmac>` where the payload is\n`<uid>:<expiry-ms>:<session-version>`, signed with a per-instance secret\n(HMAC-SHA256). Sessions last `SESSION_DAYS` (default 90). `POST /api/logout/all`\nbumps the user's session version, which invalidates every token ever issued for\nthe account.\n\n### CSRF\nState-changing browser requests must come from the app's own origin. The server\nchecks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);\na mismatch is refused with `403 {\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":ORIGIN}` on any\nnon-GET route, the passkey routes included. Exempt: the scoped-token write\n(`PUT /api/token/data`) and the connector's OAuth routes, which read only the credential\nthey are sent and no cookie.\nThe passkey routes were exempt before, on the grounds that the challenge id is a\ncredential; but it is bound to nothing else, so a hostile page could complete the\nattacker's own passkey sign-in in the victim's browser (login CSRF) and the answer\nset the victim's session to the attacker's account. The password routes are **not**\nexempt for the same reason: a hostile page knows a valid name and password of its own.\n\n### Environment-dependent behavior\n- `INVITE_ONLY=1`: registration requires a valid invite code (minted by an admin).\n- `ALLOW_GUEST=0`: hides the client-side \"continue without account\" mode; the\n  server merely reports the flag via `GET /api/config` (guest mode never talks to\n  this API at all).\n- `ADMIN_UIDS=<uid>,<uid>`: user ids treated as admins (a `\"admin\": true` flag on\n  the user record in `db.json` works too). Admins get the `/api/admin/*` routes.\n  One admin is the owner: the record with `\"owner\": true`, else the first\n  `ADMIN_UIDS` entry with a profile, else the oldest admin. Only the owner appoints\n  and removes admins, deletes an admin, hands the role on and clears the audit log.\n- `FIRST_USER_ADMIN` (default off; `1` turns it on): the first profile registered\n  on an instance with no profiles gets that `\"admin\": true` flag and is the owner. Decided at\n  registration only, never applied to an instance that already has profiles.\n- `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`\n  (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit\n  log served by `GET /api/admin/audit`.\n- `PASSWORD_LOGIN=1`: adds the `password` routes and `password_login: true` in\n  `GET /api/config`. Off by default.\n- `OIDC_ISSUER` + `OIDC_CLIENT_ID` (and usually `OIDC_CLIENT_SECRET`): adds the `oidc`\n  routes and `oidc` in `GET /api/config`. `OIDC_ONLY=1` refuses passkey and password\n  sign-ups, and passkey and password sign-ins for everyone but admins (`403 oidc-only`).\n- `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by\n  the bundled `docker-compose.yml`, where only the web container can reach the API).\n- `INTEGRATIONS` (unset by default, e.g. `webhook`): the providers of the `integrations`\n  routes, and the `integrations` block of `GET /api/config`. `INTEGRATIONS_ALLOW_LAN=1`\n  lets a webhook reach the home network (http too), never loopback or link-local.\n- `MEDIA_UPLOADS` (default on; `0` removes the `media` routes and the `media` block of\n  `GET /api/config`), `MEDIA_QUOTA_MB` (200 per profile, `0` = no cap),\n  `MEDIA_IMAGE_MAX_MB` (2), `MEDIA_GIF_MAX_MB` (8), `MEDIA_VIDEO_MAX_MB` (100),\n  `MEDIA_VIDEO_MAX_SEC` (60), `MEDIA_AUDIO_MAX_MB` (2), `MEDIA_GC_GRACE_DAYS` (14), `MEDIA_UPLOADS_PER_HOUR` (600\n  per profile), `MEDIA_MIN_FREE_MB` (512, `0` = no floor): photos and videos of custom\n  exercises (tag `media`). Every MB here is 2^20 bytes.\n\n### Conventions\n- Every response body is JSON with `Cache-Control: no-store`. The one exception is\n  `GET /api/media/{hash}`, which answers with the stored file itself\n  (`Cache-Control: private, no-store`).\n- Errors are always `{\"error\": \"<human-readable message>\"}`. The `password`, throttle and\n  `media` routes add a stable `code` for the client to word in its own language.\n- Unknown method+path pairs return `404 {\"error\":\"not found\"}`; an unhandled\n  exception returns `500 {\"error\":\"server error\"}`.\n- Every route that reads a request body requires `Content-Type: application/json`\n  (a `charset` parameter is fine) and answers any other type with\n  `415 {\"error\":\"content-type must be application/json\"}` — the types a form can\n  send are the ones that skip the CORS preflight, which is how a cross-site form\n  reached these routes. A request with no body needs no Content-Type. A body that does\n  not parse, or parses to anything but an object (`null`, a string, an array), is\n  `400 {\"error\":\"invalid json\"}` on every route that reads one; an empty body counts\n  as `{}`. A body over 5 MiB is `413 {\"error\":\"body too large\"}`; the rest of the\n  upload is discarded so the answer reaches the client.\n- CORS: the request's `Origin` is reflected in `Access-Control-Allow-Origin`\n  **without** `Allow-Credentials`, so cross-origin callers can only ever\n  authenticate with a Bearer token, never with the cookie.",
     "license": {
       "name": "AGPL-3.0-or-later",
       "identifier": "AGPL-3.0-or-later"
@@ -32,10 +32,6 @@
     {
       "name": "auth",
       "description": "Passkey (WebAuthn) registration and login, sessions"
-    },
-    {
-      "name": "pairing",
-      "description": "Mobile-app pairing (code from a signed-in browser tab)"
     },
     {
       "name": "oidc",
@@ -97,9 +93,6 @@
   "security": [
     {
       "cookieAuth": []
-    },
-    {
-      "bearerAuth": []
     }
   ],
   "components": {
@@ -109,11 +102,6 @@
         "in": "cookie",
         "name": "gymsid",
         "description": "HMAC-signed session cookie, set by `register/verify` / `login/verify`.\nOn HTTPS deployments it is issued as **`__Host-gymsid`** (host-locked,\nSecure); the unprefixed `gymsid` is what a plain-http `localhost` instance\nuses, and is still accepted for pre-upgrade sessions. HttpOnly + SameSite=Lax;\nbrowser clients never handle the value directly."
-      },
-      "bearerAuth": {
-        "type": "http",
-        "scheme": "bearer",
-        "description": "The same signed session token, carried as `Authorization: Bearer <token>` by the paired mobile app (obtained from `POST /api/pair/redeem`). Bearer requests skip the CSRF origin check; a browser never attaches this header on its own."
       },
       "tokenAuth": {
         "type": "http",
@@ -2833,7 +2821,7 @@
           "meta"
         ],
         "summary": "Instance configuration",
-        "description": "The flags the login screen needs before anyone is signed in. Both reflect\nenvironment variables on the server (`INVITE_ONLY`, `ALLOW_GUEST`), and so does\n`password_login`, which is there only when `PASSWORD_LOGIN=1`, and `default_lang`,\nwhich is there only when `DEFAULT_LANG` is set.\n\n`media` is there unless the instance runs with `MEDIA_UPLOADS=0`, for everybody: the\ncaps are not a secret, and its absence is how the app knows this server does not\nstore photos and videos at all.\n\nA caller with a valid session also gets a `coach` key: the block when the\ninstance has the AI Coach switched on **and** a provider connected, and `null`\nwhen it has not. A caller with no session gets no key at all. The block names\nthe provider this instance talks to, which is the same fact\n`GET /api/coach/disclosure` will not hand out unauthenticated.\n\nThe key is always present for a session, `null` included, so a client that\ncaches this answer can tell \"no Coach on this instance\" from \"you were not\nsigned in when you asked\" and knows whether asking again would change it.",
+        "description": "The flags the login screen needs before anyone is signed in. Both reflect\nenvironment variables on the server (`INVITE_ONLY`, `ALLOW_GUEST`), and so does\n`password_login`, which is there only when `PASSWORD_LOGIN=1`.\n\n`media` is there unless the instance runs with `MEDIA_UPLOADS=0`, for everybody: the\ncaps are not a secret, and its absence is how the app knows this server does not\nstore photos and videos at all.\n\nA caller with a valid session also gets a `coach` key: the block when the\ninstance has the AI Coach switched on **and** a provider connected, and `null`\nwhen it has not. A caller with no session gets no key at all. The block names\nthe provider this instance talks to, which is the same fact\n`GET /api/coach/disclosure` will not hand out unauthenticated.\n\nThe key is always present for a session, `null` included, so a client that\ncaches this answer can tell \"no Coach on this instance\" from \"you were not\nsigned in when you asked\" and knows whether asking again would change it.",
         "security": [],
         "responses": {
           "200": {
@@ -2968,11 +2956,6 @@
                         }
                       },
                       "description": "Present only when sign-in with an identity provider is configured. `label` names the provider on the button; `only` is there (true) with OIDC_ONLY=1."
-                    },
-                    "default_lang": {
-                      "type": "string",
-                      "description": "Present only when the instance runs with DEFAULT_LANG set: the language tag the sign-in screen, and every profile that has never picked a language in Settings, starts in. A profile's own choice always wins; a tag the app has no translation for is ignored.",
-                      "example": "pt-BR"
                     },
                     "media": {
                       "$ref": "#/components/schemas/MediaConfig"
@@ -3154,7 +3137,7 @@
           "auth"
         ],
         "summary": "Delete your own account and everything of yours",
-        "description": "The signed-in account removes itself for good, with the same clean-up as\n`/api/admin/user/delete`: the user record, their passkeys, their push\nsubscriptions, their live presence, their training history file, their\nuploaded photos and videos (`DATA_DIR/uploads/<uid>/`) and any Coach credential\nstored for them. Not reversible. The body carries the account's name, typed back\nby its owner, and the same proof as setting a password (see OwnerProof): a\npasskey assertion made for this request, or the current password while\n`PASSWORD_LOGIN` is on. A paired phone (Bearer token) cannot hold a passkey for\nthe server, so for a profile with no password that counts the pairing itself is\nthe proof (audited as `device`; the app asks the phone's own screen lock first);\na profile with one sends the current password from the phone too. Cookie\nsessions always need the proof. The name and the last-admin rule are checked\nbefore the proof is asked. The last admin is refused while any other profile remains (the\ninstance would be left with nobody to run it); the only profile on an instance\nmay delete itself. Clears the caller's cookie; every other session and Bearer\ntoken of the account stops working with it. Audited as `auth.account.delete`,\nwith the name and the proof it was made with (`passkey`, `password`, `device`); a refused proof as\n`auth.proof.fail` with `act: account-delete`.",
+        "description": "The signed-in account removes itself for good, with the same clean-up as\n`/api/admin/user/delete`: the user record, their passkeys, their push\nsubscriptions, their live presence, their training history file, their\nuploaded photos and videos (`DATA_DIR/uploads/<uid>/`) and any Coach credential\nstored for them. Not reversible. The body carries the account's name, typed back\nby its owner, and the same proof as setting a password (see OwnerProof): a\npasskey assertion made for this request, or the current password while\n`PASSWORD_LOGIN` is on. The name and the last-admin rule are checked\nbefore the proof is asked. The last admin is refused while any other profile remains (the\ninstance would be left with nobody to run it); the only profile on an instance\nmay delete itself. Clears the caller's cookie; every other session of the account\nstops working with it. Audited as `auth.account.delete`,\nwith the name and the proof it was made with (`passkey`, `password`); a refused proof as\n`auth.proof.fail` with `act: account-delete`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3312,7 +3295,7 @@
           "auth"
         ],
         "summary": "Who am I?",
-        "description": "Resolves the current session to a user. A paired phone (bearer token) whose token is\npast half of `SESSION_DAYS` also receives a fresh `token` to use from now on; it carries\nthe account's current session version, so \"sign out everywhere\" revokes it like the old\none. Cookie sessions never get one.\n\nWithout a session the answer is `401`, on every version. The web app reads\n`signed_in` in `GET /api/config` first and does not ask here when that is `false`,\nso a guest's start logs no failed request.",
+        "description": "Resolves the current session to a user.\n\nWithout a session the answer is `401`, on every version. The web app reads\n`signed_in` in `GET /api/config` first and does not ask here when that is `false`,\nso a guest's start logs no failed request.",
         "responses": {
           "200": {
             "description": "A valid session.",
@@ -3323,10 +3306,6 @@
                   "properties": {
                     "user": {
                       "$ref": "#/components/schemas/SessionUser"
-                    },
-                    "token": {
-                      "type": "string",
-                      "description": "Bearer sessions past half their lifetime only: the renewed token."
                     }
                   }
                 }
@@ -3591,7 +3570,7 @@
           "auth"
         ],
         "summary": "Sign out everywhere",
-        "description": "Bumps the account's session version, which invalidates **every** cookie and\nBearer token ever issued for it, on every device, including a copy someone\nwalked off with. Passkeys are untouched; signing back in works immediately.\nAlso clears the caller's own cookie. Unredeemed pairing codes for the account\nare voided too.",
+        "description": "Bumps the account's session version, which invalidates **every** cookie ever\nissued for it, on every device, including a copy someone\nwalked off with. Passkeys are untouched; signing back in works immediately.\nAlso clears the caller's own cookie.",
         "responses": {
           "200": {
             "description": "All sessions revoked.",
@@ -3864,111 +3843,6 @@
         }
       }
     },
-    "/api/oidc/app/redeem": {
-      "post": {
-        "operationId": "oidcAppRedeem",
-        "tags": [
-          "oidc"
-        ],
-        "summary": "Trade the phone app's one-time code for a Bearer token",
-        "description": "The code from `opengym://oidc?code=…` and the verifier whose SHA-256 the app sent as `challenge`. One try per code, 2 minutes. Returns the same token POST /api/pair/redeem does. CSRF-exempt, like pair/redeem: the credential is in the body, and nothing comes back as a cookie.",
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "verifier": {
-                    "type": "string",
-                    "minLength": 43,
-                    "maxLength": 128
-                  }
-                },
-                "required": [
-                  "code",
-                  "verifier"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "token": {
-                      "type": "string"
-                    },
-                    "user": {
-                      "$ref": "#/components/schemas/SessionUser"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Unknown, used or expired code, or the wrong verifier (`oidc-invalid`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "A cross-origin request from a browser (`origin-mismatch`, with `expected`): the page is not on this server's ORIGIN.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The body is larger than the server takes (5 MB for JSON).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "The body is not `application/json`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too many tries from this address.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/oidc/callback": {
       "get": {
         "operationId": "oidcCallback",
@@ -3976,7 +3850,7 @@
           "oidc"
         ],
         "summary": "Come back from the identity provider",
-        "description": "The redirect URI to register at the provider: `<ORIGIN>/api/oidc/callback` (or\nOIDC_REDIRECT_URI). Checks the `state` and the flow cookie, trades the code at the\ntoken endpoint with the PKCE verifier, and verifies the ID token: the signature against\nthe provider's JWKS (RS*, PS*, ES*, EdDSA; never `none` or HS*), `iss`, `aud`/`azp`,\n`exp`, `iat`, `nbf` and the `nonce`. Groups and the e-mail are read from userinfo when\nthe ID token has none.\n\nThen: a profile linked to this identity signs in; otherwise, with OIDC_EMAIL_LINKING=1,\na profile whose sign-in e-mail matches a `email_verified: true` address is linked;\notherwise a new profile is made, if the groups let this person in (OIDC_ALLOWED_GROUPS,\nor an `access=` rule in OIDC_ROLE_MAP) and FIRST_USER_ADMIN applies as for any sign-up.\nAnswers 302 to the app with `?oidc=signed-in|linked|confirmed` and a session cookie, or\n`?oidc-error=<code>`: `state`, `token`, `provider`, `cancelled`, `group`, `link-needed`,\n`invite`, `disabled`, `taken`, `already-linked`, `wrong-account`, `link-expired`,\n`throttled`. In app mode, 302 to `opengym://oidc?code=…&astate=…` (or `error=`) and no\ncookie. Rate-limited per address; wrong states and tokens count toward the address pause.",
+        "description": "The redirect URI to register at the provider: `<ORIGIN>/api/oidc/callback` (or\nOIDC_REDIRECT_URI). Checks the `state` and the flow cookie, trades the code at the\ntoken endpoint with the PKCE verifier, and verifies the ID token: the signature against\nthe provider's JWKS (RS*, PS*, ES*, EdDSA; never `none` or HS*), `iss`, `aud`/`azp`,\n`exp`, `iat`, `nbf` and the `nonce`. Groups and the e-mail are read from userinfo when\nthe ID token has none.\n\nThen: a profile linked to this identity signs in; otherwise, with OIDC_EMAIL_LINKING=1,\na profile whose sign-in e-mail matches a `email_verified: true` address is linked;\notherwise a new profile is made, if the groups let this person in (OIDC_ALLOWED_GROUPS,\nor an `access=` rule in OIDC_ROLE_MAP) and FIRST_USER_ADMIN applies as for any sign-up.\nAnswers 302 to the app with `?oidc=signed-in|linked|confirmed` and a session cookie, or\n`?oidc-error=<code>`: `state`, `token`, `provider`, `cancelled`, `group`, `link-needed`,\n`invite`, `disabled`, `taken`, `already-linked`, `wrong-account`, `link-expired`,\n`throttled`. Rate-limited per address; wrong states and tokens count toward the address pause.",
         "security": [],
         "parameters": [
           {
@@ -4129,7 +4003,7 @@
           "oidc"
         ],
         "summary": "Leave for the identity provider",
-        "description": "A browser navigation, not a fetch. Answers 302 to the provider's authorization\nendpoint with the authorization code flow, PKCE (S256), a fresh `state` and `nonce`,\nand sets a 10-minute `gymoidc` cookie (`__Host-gymoidc` over https) that ties the\ncallback to this browser. `mode`: `web` (default), `app` (the phone app, see below),\n`link` (Settings, with the `ticket` from POST /api/oidc/link, in the browser signed in\nas that profile), or `reauth` (sign in at the provider again, `prompt=login`, so the\nnext change to a way in may use `provider: true` as its proof).\n\nFor `mode=app`, `return` must be exactly `opengym://oidc`, `challenge` the base64url\nSHA-256 of a verifier only the app holds (43 characters), and `astate` the app's own\nstate, which comes back unchanged. Anything else is a 400, never a redirect.",
+        "description": "A browser navigation, not a fetch. Answers 302 to the provider's authorization\nendpoint with the authorization code flow, PKCE (S256), a fresh `state` and `nonce`,\nand sets a 10-minute `gymoidc` cookie (`__Host-gymoidc` over https) that ties the\ncallback to this browser. `mode`: `web` (default),\n`link` (Settings, with the `ticket` from POST /api/oidc/link, in the browser signed in\nas that profile), or `reauth` (sign in at the provider again, `prompt=login`, so the\nnext change to a way in may use `provider: true` as its proof).",
         "security": [],
         "parameters": [
           {
@@ -4137,7 +4011,6 @@
               "type": "string",
               "enum": [
                 "web",
-                "app",
                 "link",
                 "reauth"
               ]
@@ -4153,37 +4026,6 @@
             "required": false,
             "name": "ticket",
             "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "opengym://oidc"
-              ],
-              "description": "The app's return address; anything else is refused (code oidc-return)."
-            },
-            "required": false,
-            "description": "The app's return address; anything else is refused (code oidc-return).",
-            "name": "return",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{43}$"
-            },
-            "required": false,
-            "name": "challenge",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{16,128}$"
-            },
-            "required": false,
-            "name": "astate",
-            "in": "query"
           }
         ],
         "responses": {
@@ -4191,7 +4033,7 @@
             "description": "To the provider; or, when the start itself fails, back to the app with `?oidc-error=<code>` (`throttled`, `provider`, `link-expired`)."
           },
           "400": {
-            "description": "An unknown mode, or app parameters that are not allowed.",
+            "description": "An unknown mode.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4267,246 +4109,6 @@
           },
           "409": {
             "description": "The provider is the only way in (`last-way-in`).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The body is larger than the server takes (5 MB for JSON).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "The body is not `application/json`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/pair/create": {
-      "post": {
-        "operationId": "pairCreate",
-        "tags": [
-          "pairing"
-        ],
-        "summary": "Mint a pairing code for the mobile app",
-        "description": "Called from an already signed-in browser tab (Settings → \"Pair the mobile\napp\"). Returns an 8-character code (alphabet without 0/O/1/I) the phone\nredeems within 5 minutes via /api/pair/redeem. One-shot. One live code per\nprofile: minting a new one retires the previous one. Same proof as a device\nlink (a passkey assertion made for this request, or the current password while\npassword sign-in is on), since the phone token a code turns into is renewed for\nas long as it is used. Audited as `auth.pair.create`.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OwnerProof"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "A fresh pairing code.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "code": "K7WQ2MZP"
-                },
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "description": "8 chars from ABCDEFGHJKLMNPQRSTUVWXYZ23456789."
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request's shape does not match this definition (`invalid-request`, with `issues`), or its JSON does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session, expired/revoked session, or a disabled account.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "not signed in"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "No acceptable proof that the owner is here: `passkey-required` (no password that counts, because none is set or `PASSWORD_LOGIN` is off, so a passkey has to confirm), `passkey` (the assertion did not verify, belongs to another profile, or was made for another challenge, one handed out for another ceremony or one already used), `current-required` or `current-wrong`.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "confirm with your passkey first",
-                  "code": "passkey-required"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The body is larger than the server takes (5 MB for JSON).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "The body is not `application/json`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Paused by the sign-in throttle (see *Throttling* in the description). The request was not looked at; try again after `Retry-After` seconds.",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds until the pause ends.",
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "too many attempts, try again later",
-                  "code": "locked",
-                  "retryAfter": 60
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Every password check slot and the short queue behind them are taken.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "the server is busy, try again in a moment",
-                  "code": "busy"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/pair/redeem": {
-      "post": {
-        "operationId": "pairRedeem",
-        "tags": [
-          "pairing"
-        ],
-        "summary": "Redeem a pairing code for a Bearer token",
-        "description": "Called from the mobile app with the code shown in the browser. No session\nrequired: the code *is* the credential (one-shot, 5-minute TTL). Returns the\nsame HMAC-signed session token the cookie would carry; the app sends it as\n`Authorization: Bearer <token>` from then on. CSRF-exempt.",
-        "security": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "example": {
-                "code": "K7WQ2MZP"
-              },
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "description": "The pairing code (case-insensitive)."
-                  }
-                },
-                "required": [
-                  "code"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Paired.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "token": {
-                      "type": "string",
-                      "description": "Signed session token, valid for SESSION_DAYS."
-                    },
-                    "user": {
-                      "$ref": "#/components/schemas/SessionUser"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Code unknown, already used, expired, or the account behind it is gone or disabled (deliberately the same message for all of these).",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "invalid or expired code",
-                  "code": "pair-invalid"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "A cross-origin request from a browser (`origin-mismatch`, with `expected`): the page is not on this server's ORIGIN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5680,7 +5282,7 @@
           "password"
         ],
         "summary": "Set or change this profile's password",
-        "description": "Proof first: `current` when the profile has a password, or a passkey assertion made\nfor this request (`cid` from `POST /api/login/options`, `credential` signed by one of\n*this* profile's passkeys). The passkey is the only way to set a first password, and the way to\nreplace a forgotten one. A session alone is never enough. Wrong `current` values\ncount toward the same pause as wrong sign-ins. On success the session version is\nbumped, which ends every other session and pending pairing code of the account; the\ncaller's own continues on a fresh cookie, or a fresh `token` for a Bearer caller.",
+        "description": "Proof first: `current` when the profile has a password, or a passkey assertion made\nfor this request (`cid` from `POST /api/login/options`, `credential` signed by one of\n*this* profile's passkeys). The passkey is the only way to set a first password, and the way to\nreplace a forgotten one. A session alone is never enough. Wrong `current` values\ncount toward the same pause as wrong sign-ins. On success the session version is\nbumped, which ends every other session of the account; the\ncaller's own continues on a fresh cookie.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5731,10 +5333,6 @@
                       "enum": [
                         true
                       ]
-                    },
-                    "token": {
-                      "type": "string",
-                      "description": "Bearer callers only: the token to use from now on."
                     }
                   }
                 }
@@ -7866,7 +7464,7 @@
           "password"
         ],
         "summary": "Admin: issue a one-time password reset code",
-        "description": "Returns a code (12 characters from the pairing alphabet, 60 bits) that is shown\nonce, stored only as a SHA-256, valid for 24 h and good for one\n`POST /api/login/password-reset`. Issuing it removes the profile's current password\nand bumps its session version (every session and pending pairing code ends);\npasskeys keep working. A newer code replaces an older one. Admin accounts are\nrefused; an admin sets their own password in Settings. Audited as\n`admin.password.reset`.",
+        "description": "Returns a code (12 characters without 0/O/1/I, 60 bits) that is shown\nonce, stored only as a SHA-256, valid for 24 h and good for one\n`POST /api/login/password-reset`. Issuing it removes the profile's current password\nand bumps its session version (every session ends);\npasskeys keep working. A newer code replaces an older one. Admin accounts are\nrefused; an admin sets their own password in Settings. Audited as\n`admin.password.reset`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -8019,7 +7617,7 @@
           "passkeys"
         ],
         "summary": "Admin: make a one-time recovery code (#584)",
-        "description": "For someone who lost every way in, on any instance (with or without\n`PASSWORD_LOGIN`). Returns a code (12 characters from the pairing alphabet, 60 bits),\nshown once, stored only as a SHA-256, valid for 24 h. The person redeems it like a\ndevice link (`POST /api/device-link/options` and `/verify`): the device they use gets a\nnew passkey for the profile and is signed in. Making it bumps the profile's session\nversion (every session, pending pairing code and device link ends); passkeys and the\npassword stay. A newer code replaces an older one.\n\nAny admin may make one for a profile that is not an admin; only the owner for an\nadmin; nobody for the owner (403 `owner`: the owner uses the server command\n`node recover.js <name>`), for oneself (400 `self`) or for a disabled profile (400\n`disabled`). Audited as `admin.recovery.create`; a refusal for an admin as\n`admin.denied`.",
+        "description": "For someone who lost every way in, on any instance (with or without\n`PASSWORD_LOGIN`). Returns a code (12 characters without 0/O/1/I, 60 bits),\nshown once, stored only as a SHA-256, valid for 24 h. The person redeems it like a\ndevice link (`POST /api/device-link/options` and `/verify`): the device they use gets a\nnew passkey for the profile and is signed in. Making it bumps the profile's session\nversion (every session and device link ends); passkeys and the\npassword stay. A newer code replaces an older one.\n\nAny admin may make one for a profile that is not an admin; only the owner for an\nadmin; nobody for the owner (403 `owner`: the owner uses the server command\n`node recover.js <name>`), for oneself (400 `self`) or for a disabled profile (400\n`disabled`). Audited as `admin.recovery.create`; a refusal for an admin as\n`admin.denied`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -9851,7 +9449,7 @@
           "passkeys"
         ],
         "summary": "Make a one-time device link",
-        "description": "For adding another device of the same person: returns a code of 12 characters from\nthe pairing alphabet (60 bits), which the app also shows as a QR code of\n`<app>?link=<code>`. The other device redeems it with `/api/device-link/*` by\ncreating a passkey of its own. The code is shown once, stored only as a SHA-256,\ngood for 10 minutes and for one passkey; a newer one replaces it, and signing out\neverywhere, a new password, an admin reset or a disable drop it. Same proof as\nadding a passkey. Audited as `auth.link.create`.",
+        "description": "For adding another device of the same person: returns a code of 12 characters from\nan alphabet without 0/O/1/I (60 bits), which the app also shows as a link,\n`<app>?link=<code>`. The other device redeems it with `/api/device-link/*` by\ncreating a passkey of its own. The code is shown once, stored only as a SHA-256,\ngood for 10 minutes and for one passkey; a newer one replaces it, and signing out\neverywhere, a new password, an admin reset or a disable drop it. Same proof as\nadding a passkey. Audited as `auth.link.create`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11070,89 +10668,6 @@
         }
       }
     },
-    "/api/nudge-check": {
-      "get": {
-        "operationId": "nudgeCheck",
-        "tags": [
-          "data"
-        ],
-        "summary": "Whether a day was trained or excused (the phone's background check)",
-        "description": "Asked by the phone app in the background before a missed-day nudge or a workout-day\nreminder it scheduled on itself fires, so a day trained on another device is not\nnudged. A few bytes instead of the whole document: `done` is true when a workout is\ndated that day or the day carries a note; `nudge` is whether the server's copy of the\nnudge rule would still nudge that day (false once it is done, or when the plan has no\nsession for it); `rev` is the profile's revision. Nothing of the workouts themselves.",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "date",
-              "description": "The day, YYYY-MM-DD, in the phone's own calendar."
-            },
-            "required": true,
-            "description": "The day, YYYY-MM-DD, in the phone's own calendar.",
-            "name": "date",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "How that day stands.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "date": "2026-09-14",
-                  "done": true,
-                  "nudge": false,
-                  "rev": 7
-                },
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "date": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "done": {
-                      "type": "boolean"
-                    },
-                    "nudge": {
-                      "type": "boolean"
-                    },
-                    "rev": {
-                      "type": "integer"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "`date-invalid`: not a YYYY-MM-DD date.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "date must be YYYY-MM-DD",
-                  "code": "date-invalid"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session, expired/revoked session, or a disabled account.",
-            "content": {
-              "application/json": {
-                "example": {
-                  "error": "not signed in"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/media/{hash}": {
       "get": {
         "operationId": "getMedia",
@@ -11160,7 +10675,7 @@
           "media"
         ],
         "summary": "Download one of your photos or videos",
-        "description": "The stored file, whole, from the caller's own folder only: another profile's file\nanswers exactly like one that was never uploaded (404). The body is the file, not\nJSON, with headers that keep a browser from ever treating it as a page:\n`Content-Type` from the sniffed type (never `text/*` or SVG),\n`X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`,\n`Cross-Origin-Resource-Policy: same-origin`, `Content-Disposition: inline`,\n`X-Robots-Tag: noindex` and `Cache-Control: private, no-store`. The app keeps its own\nverified copy, and an HTTP-cache copy would outlive signing out.\n\nNo `Range` and no `ETag`: the app downloads a file once, checks it against its hash and\nkeeps it. A paired phone fetches with its bearer token; `<img src>` cannot carry one.\nNot throttled.",
+        "description": "The stored file, whole, from the caller's own folder only: another profile's file\nanswers exactly like one that was never uploaded (404). The body is the file, not\nJSON, with headers that keep a browser from ever treating it as a page:\n`Content-Type` from the sniffed type (never `text/*` or SVG),\n`X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`,\n`Cross-Origin-Resource-Policy: same-origin`, `Content-Disposition: inline`,\n`X-Robots-Tag: noindex` and `Cache-Control: private, no-store`. The app keeps its own\nverified copy, and an HTTP-cache copy would outlive signing out.\n\nNo `Range` and no `ETag`: the app downloads a file once, checks it against its hash and\nkeeps it.\nNot throttled.",
         "parameters": [
           {
             "schema": {
@@ -11559,7 +11074,7 @@
           "media"
         ],
         "summary": "Which of these files the server does not have",
-        "description": "The app sends every hash its state references and uploads only what comes back, so the\nsame call moves a guest's files into a new account, a phone's into its pairing, a\nbackup's into the server, and re-sends a file the sweep removed while a device still\nhad it. Answered from the caller's own folder only.\n\nTakes the same optional `X-OpenGym-Account` header as the upload: another account than\nthe session's answers 409 `account-mismatch`.",
+        "description": "The app sends every hash its state references and uploads only what comes back, so the\nsame call moves a guest's files into a new account, a\nbackup's into the server, and re-sends a file the sweep removed while a device still\nhad it. Answered from the caller's own folder only.\n\nTakes the same optional `X-OpenGym-Account` header as the upload: another account than\nthe session's answers 409 `account-mismatch`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -13614,7 +13129,7 @@
           "push"
         ],
         "summary": "Send a test notification",
-        "description": "Sends a test push to all of the caller's subscriptions (localized with the `lang` in their synced state). Returns 200 even if delivery to individual endpoints fails; dead endpoints (404/410, and 403 for a subscription made against a VAPID key the instance no longer has) are pruned as a side effect.",
+        "description": "Sends a test push to all of the caller's subscriptions. Returns 200 even if delivery to individual endpoints fails; dead endpoints (404/410, and 403 for a subscription made against a VAPID key the instance no longer has) are pruned as a side effect.",
         "responses": {
           "200": {
             "description": "Sends attempted.",
@@ -15216,11 +14731,6 @@
                   "activeId": {
                     "type": "string",
                     "description": "The running session's id, handed back on the proposal."
-                  },
-                  "lang": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$",
-                    "description": "The language the app is showing, which the Coach answers in."
                   }
                 },
                 "required": [
@@ -15443,14 +14953,6 @@
                     "additionalProperties": {},
                     "description": "The session running on the device (`entries` with their sets), or absent."
                   },
-                  "vitals": {
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "additionalProperties": {},
-                    "description": "Device health summary shared for this request only; ignored if it is not an object."
-                  },
                   "routines": {
                     "type": [
                       "array",
@@ -15461,11 +14963,6 @@
                       "additionalProperties": {}
                     },
                     "description": "Matching routine-library candidates. The server retains at most eight."
-                  },
-                  "lang": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$",
-                    "description": "The language the app is showing, which the Coach answers in."
                   }
                 },
                 "required": [
@@ -15813,11 +15310,6 @@
                     ],
                     "maxLength": 40,
                     "description": "The workout to read; null or absent means the latest."
-                  },
-                  "lang": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$",
-                    "description": "The language the app is showing, which the Coach writes in. Absent or not a\nlanguage tag, the profile's stored `lang` is used."
                   }
                 }
               }
@@ -16089,11 +15581,6 @@
                     "type": "string",
                     "maxLength": 4000,
                     "description": "A change asked for in plain words, applied to the proposal now waiting. Cut to\nthe instance's `maxMessageLen` (1000 unless the admin changed it; 200–4000)."
-                  },
-                  "lang": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$",
-                    "description": "The language the app is showing, which the Coach writes in. Absent or not a\nlanguage tag, the profile's stored `lang` is used."
                   }
                 }
               }
@@ -16435,19 +15922,6 @@
                     "type": "string",
                     "maxLength": 4000,
                     "description": "Anything the profile wants the Coach to know this time round. Cut to the\ninstance's `maxMessageLen` (1000 unless the admin changed it; 200–4000)."
-                  },
-                  "vitals": {
-                    "type": [
-                      "object",
-                      "null"
-                    ],
-                    "additionalProperties": {},
-                    "description": "Device health summary shared for this request only; ignored if it is not an object."
-                  },
-                  "lang": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$",
-                    "description": "The language the app is showing, which the Coach writes in. Absent or not a\nlanguage tag, the profile's stored `lang` is used."
                   }
                 }
               }

@@ -57,8 +57,7 @@ export const getConfig = {
   summary: 'Instance configuration',
   description: `The flags the login screen needs before anyone is signed in. Both reflect
 environment variables on the server (\`INVITE_ONLY\`, \`ALLOW_GUEST\`), and so does
-\`password_login\`, which is there only when \`PASSWORD_LOGIN=1\`, and \`default_lang\`,
-which is there only when \`DEFAULT_LANG\` is set.
+\`password_login\`, which is there only when \`PASSWORD_LOGIN=1\`.
 
 \`media\` is there unless the instance runs with \`MEDIA_UPLOADS=0\`, for everybody: the
 caps are not a secret, and its absence is how the app knows this server does not
@@ -104,10 +103,6 @@ signed in when you asked" and knows whether asking again would change it.`,
                 only: z.literal(true).optional()
               }).openapi({
                 description: 'Present only when sign-in with an identity provider is configured. `label` names the provider on the button; `only` is there (true) with OIDC_ONLY=1.'
-              }).optional(),
-              default_lang: z.string().openapi({
-                description: 'Present only when the instance runs with DEFAULT_LANG set: the language tag the sign-in screen, and every profile that has never picked a language in Settings, starts in. A profile\'s own choice always wins; a tag the app has no translation for is ignored.',
-                example: 'pt-BR'
               }).optional(),
               media: MediaConfig.optional(),
               api_tokens: z.literal(true).openapi({ description: 'A signed-in caller on an instance with API_TOKENS: scoped tokens can be made (Settings → API tokens).' }).optional(),

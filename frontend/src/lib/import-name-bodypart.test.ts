@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { bpFromName } from './import-csv.ts'
 
-const bp = name => bpFromName(name.toLowerCase())
+const bp = (name) => bpFromName(name.toLowerCase())
 
 describe('body part from an exercise name', () => {
   it('reads a grip as a modifier, not as the movement', () => {
@@ -43,7 +43,7 @@ describe('body part from an exercise name', () => {
 
   it('still reads a bare grip exercise as forearms, and the rest as before', () => {
     expect(bp('Grip Trainer')).toBe('lower arms')
-    expect(bp('Back Squat')).toBe('back')   // unchanged: "back" is matched before "squat"
+    expect(bp('Back Squat')).toBe('back') // unchanged: "back" is matched before "squat"
     expect(bp('Standing Calf Raise')).toBe('lower legs')
     expect(bp('Something Unheard Of')).toBe(null)
   })

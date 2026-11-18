@@ -4,10 +4,9 @@
 // so a picture looks and leaves the same way wherever it was made. The picture is drawn on the
 // device (`render`), shown before it goes anywhere, and handed to the share sheet as a PNG.
 import { useEffect, useRef, useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import { Button, Segmented } from './ui.tsx'
 import { shareImage, saveImage } from '../lib/share-image.ts'
-import { MOBILE } from '../lib/mobile.ts'
+
 import { FORMAT_IDS, STYLE_IDS } from '../lib/card-draw.ts'
 
 // The last format and look picked, per device: a person who posts Stories keeps posting Stories.
@@ -15,10 +14,21 @@ const PREF = 'og_share_card'
 function readPref() {
   try {
     const v = JSON.parse(localStorage.getItem(PREF) || '{}')
-    return { format: FORMAT_IDS.includes(v.format) ? v.format : 'story', style: STYLE_IDS.includes(v.style) ? v.style : 'dark' }
-  } catch (e) { return { format: 'story', style: 'dark' } }
+    return {
+      format: FORMAT_IDS.includes(v.format) ? v.format : 'story',
+      style: STYLE_IDS.includes(v.style) ? v.style : 'dark',
+    }
+  } catch {
+    return { format: 'story', style: 'dark' }
+  }
 }
-function writePref(p) { try { localStorage.setItem(PREF, JSON.stringify(p)) } catch (e) { /* no storage: not remembered */ } }
+function writePref(p) {
+  try {
+    localStorage.setItem(PREF, JSON.stringify(p))
+  } catch {
+    /* no storage: not remembered */
+  }
+}
 
 /**
  * `render({ format, style })` resolves to a PNG blob (or null when it could not be drawn); `deps`
@@ -30,47 +40,85 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
   const [img, setImg] = useState(null)
   const [busy, setBusy] = useState(false)
   const shown = useRef(null)
-  const set = patch => setPref(p => { const next = { ...p, ...patch }; writePref(next); return next })
+  const set = (patch) =>
+    setPref((p) => {
+      const next = { ...p, ...patch }
+      writePref(next)
+      return next
+    })
   useEffect(() => {
     let alive = true
     Promise.resolve()
       .then(() => render(pref))
-      .then(blob => {
+      .then((blob) => {
         if (!alive) return
-        if (!blob) { setImg(prev => ({ ...prev, failed: true })); return }
+        if (!blob) {
+          setImg((prev) => ({ ...prev, failed: true }))
+          return
+        }
         // The last picture stays up while the next one is drawn, so a toggle never blanks the sheet.
         if (shown.current) URL.revokeObjectURL(shown.current)
         shown.current = URL.createObjectURL(blob)
         setImg({ blob, url: shown.current })
       })
-      .catch(() => { if (alive) setImg(prev => ({ ...prev, failed: true })) })
-    return () => { alive = false }
+      .catch(() => {
+        if (alive) setImg((prev) => ({ ...prev, failed: true }))
+      })
+    return () => {
+      alive = false
+    }
   }, [pref.format, pref.style, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { if (shown.current) URL.revokeObjectURL(shown.current) }, [])
+  useEffect(
+    () => () => {
+      if (shown.current) URL.revokeObjectURL(shown.current)
+    },
+    [],
+  )
   const share = async (how = shareImage) => {
     setBusy(true)
     const done = await how(img.blob, name, shareTitle, toast)
     setBusy(false)
     if (done !== false) close?.()
   }
-  return <>
-    <h3>{title}</h3>
-    <div className={'share-card share-' + pref.format}>
-      {img?.url
-        ? <img src={img.url} alt={t('Preview of the image to share')} />
-        : img?.failed ? <div className="share-card-ph small muted">{t('Could not create the image')}</div>
-          : <div className="share-card-ph" aria-hidden="true" />}
-    </div>
-    <div className="share-opts">
-      <Segmented value={pref.format} onChange={format => set({ format })}
-        options={[{ value: 'story', label: t('Story 9:16') }, { value: 'square', label: t('Square 1:1') }]} />
-      <Segmented value={pref.style} onChange={style => set({ style })}
-        options={[{ value: 'dark', icon: 'moon', label: t('Dark') }, { value: 'light', icon: 'sun', label: t('Light') }]} />
-    </div>
-    {children}
-    <div className="sharew-actions">
-      <Button icon="download" disabled={!img?.blob || busy} onClick={() => share(saveImage)}>{t(MOBILE ? 'Save to Photos' : 'Save image')}</Button>
-      <Button variant="primary" icon="share" disabled={!img?.blob || busy} onClick={() => share()}>{t('Share')}</Button>
-    </div>
-  </>
+  return (
+    <>
+      <h3>{title}</h3>
+      <div className={'share-card share-' + pref.format}>
+        {img?.url ? (
+          <img src={img.url} alt="Preview of the image to share" />
+        ) : img?.failed ? (
+          <div className="share-card-ph small muted">Could not create the image</div>
+        ) : (
+          <div className="share-card-ph" aria-hidden="true" />
+        )}
+      </div>
+      <div className="share-opts">
+        <Segmented
+          value={pref.format}
+          onChange={(format) => set({ format })}
+          options={[
+            { value: 'story', label: 'Story 9:16' },
+            { value: 'square', label: 'Square 1:1' },
+          ]}
+        />
+        <Segmented
+          value={pref.style}
+          onChange={(style) => set({ style })}
+          options={[
+            { value: 'dark', icon: 'moon', label: 'Dark' },
+            { value: 'light', icon: 'sun', label: 'Light' },
+          ]}
+        />
+      </div>
+      {children}
+      <div className="sharew-actions">
+        <Button icon="download" disabled={!img?.blob || busy} onClick={() => share(saveImage)}>
+          Save image
+        </Button>
+        <Button variant="primary" icon="share" disabled={!img?.blob || busy} onClick={() => share()}>
+          Share
+        </Button>
+      </div>
+    </>
+  )
 }

@@ -10,9 +10,11 @@ import ScrollTopButton from './ScrollTopButton.tsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 let host, root, reduce
-const scrolledTo = async y => {
+const scrolledTo = async (y) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => { window.dispatchEvent(new Event('scroll')) })
+  await act(async () => {
+    window.dispatchEvent(new Event('scroll'))
+  })
 }
 const button = () => host.querySelector('#totop')
 const shown = () => button()?.classList.contains('on') ?? false
@@ -21,12 +23,18 @@ beforeEach(() => {
   reduce = false
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
-  window.matchMedia = vi.fn(q => ({ matches: reduce && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
+  window.matchMedia = vi.fn((q) => ({
+    matches: reduce && q.includes('reduced-motion'),
+    addEventListener(this: void) {},
+    removeEventListener(this: void) {},
+  }))
   window.scrollTo = vi.fn()
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   document.body.style.position = ''
 })
@@ -35,12 +43,12 @@ describe('when it shows', () => {
   it('comes in past 2.5 screens and leaves under one, with nothing in between flickering', async () => {
     await act(async () => root.render(<ScrollTopButton path="/library" />))
     expect(shown()).toBe(false)
-    await scrolledTo(1990)                 // 2.49 screens
+    await scrolledTo(1990) // 2.49 screens
     expect(shown()).toBe(false)
     await scrolledTo(2010)
     expect(shown()).toBe(true)
     expect(document.body.classList.contains('totop-on')).toBe(true)
-    await scrolledTo(1200)                 // on the way up it stays until near the top
+    await scrolledTo(1200) // on the way up it stays until near the top
     expect(shown()).toBe(true)
     await scrolledTo(790)
     expect(shown()).toBe(false)
@@ -77,10 +85,10 @@ describe('a tap', () => {
     await act(async () => button().click())
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' })
     expect(shown()).toBe(false)
-    await scrolledTo(3000)                 // still above SHOW_AT on the way up
+    await scrolledTo(3000) // still above SHOW_AT on the way up
     expect(shown()).toBe(false)
     await scrolledTo(0)
-    await scrolledTo(2500)                 // back down again: it returns
+    await scrolledTo(2500) // back down again: it returns
     expect(shown()).toBe(true)
   })
 

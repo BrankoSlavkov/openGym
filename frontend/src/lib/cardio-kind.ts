@@ -19,10 +19,17 @@ const NAME_KIND = [
   [/treadmill|\brun\b|runn|\bjog|sprint|trot|laufen|laufband|joggen|course|corrida|correr|corsa|\bbieg/, 'run'],
 ]
 // Drills done on the spot: cardio, but no run or walk.
-const DRILL = /high knee|butt kick|in place|on spot|on the spot|place jog|quick feet|against wall|wheel run|push to run|run and |shuffle|ski step|wind sprint/
+const DRILL =
+  /high knee|butt kick|in place|on spot|on the spot|place jog|quick feet|against wall|wheel run|push to run|run and |shuffle|ski step|wind sprint/
 const DRILL_KINDS = new Set(['run', 'walk', 'ski'])
 // When the name says nothing: the machine.
-const EQ_KIND = { 'stationary bike': 'ride', 'elliptical machine': 'elliptical', 'stepmill machine': 'stairs', 'skierg machine': 'ski', 'upper body ergometer': 'ride' }
+const EQ_KIND = {
+  'stationary bike': 'ride',
+  'elliptical machine': 'elliptical',
+  'stepmill machine': 'stairs',
+  'skierg machine': 'ski',
+  'upper body ergometer': 'ride',
+}
 
 /** The kind an exercise name (and its equipment) says, or null for cardio of no kind ("burpee"). */
 export function kindOfName(name, eq) {
@@ -41,7 +48,7 @@ export function kindOfName(name, eq) {
 // treadmill" asked for one too, and a bike for a crawl (app test 2026-11-11, P6).
 // Only the kinds where 8 km/h is plainly wrong have a pace of their own; a run stays at 8, and a
 // rower, a cross trainer or a stepper keep it too (their displays do not agree on what speed is).
-export const START_SPEED = { kmh: 8, mph: 8 / 1.609344 }
+
 const KIND_SPEED = {
   walk: { kmh: 5, mph: 3 },
   hike: { kmh: 5, mph: 3 },

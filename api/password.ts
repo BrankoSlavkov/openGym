@@ -194,7 +194,7 @@ export function passwordProblem(pw: unknown, name: unknown) {
 }
 
 /* ----------------------------------------------------------------- reset codes -------------
-   What an admin hands someone who can no longer get in. 12 characters from the pairing-code
+   What an admin hands someone who can no longer get in. 12 characters from the device-link
    alphabet (no 0/O/1/I) is 60 bits: it is read off a screen and typed once, and it lives a day,
    so the per-address throttle is all that needs to stand in front of it — a per-name pause would
    only let a stranger keep the real code refused. Stored only as a SHA-256 — the code is random,

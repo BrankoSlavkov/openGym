@@ -13,18 +13,24 @@ describe('the weigh-in before a workout is a setting', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
     useUI.setState({ sheets: [], toasts: [] })
-    useStore.setState(s => ({ S: { ...s.S, active: null, routines: [], workouts: [], bodyweight: [], weighIn: true } }))
+    useStore.setState((s) => ({
+      S: { ...s.S, active: null, routines: [], workouts: [], bodyweight: [], weighIn: true },
+    }))
   })
 
   it('on (the default): Start opens the weigh-in and the session waits for it', () => {
     act(() => startFlow([]))
     expect(useUI.getState().sheets).toHaveLength(1)
-    expect(useUI.getState().sheets[0].locked).toBe(true)   // the required weigh-in, not a plain sheet
+    expect(useUI.getState().sheets[0].locked).toBe(true) // the required weigh-in, not a plain sheet
     expect(useStore.getState().S.active).toBeNull()
   })
 
   it('a profile written before the setting existed still asks', () => {
-    useStore.setState(s => { const S = { ...s.S }; delete S.weighIn; return { S } })
+    useStore.setState((s) => {
+      const S = { ...s.S }
+      delete S.weighIn
+      return { S }
+    })
     act(() => startFlow([]))
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(useUI.getState().sheets[0].locked).toBe(true)
@@ -32,7 +38,7 @@ describe('the weigh-in before a workout is a setting', () => {
   })
 
   it('off: Start begins the session at once, with no sheet and no body weight', () => {
-    useStore.setState(s => ({ S: { ...s.S, weighIn: false } }))
+    useStore.setState((s) => ({ S: { ...s.S, weighIn: false } }))
     act(() => startFlow([]))
     expect(useUI.getState().sheets).toHaveLength(0)
     const { active } = useStore.getState().S

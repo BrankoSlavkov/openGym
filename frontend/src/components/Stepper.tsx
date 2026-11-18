@@ -4,7 +4,6 @@ import Icon from './Icon.tsx'
 import { NumberField } from './ui.tsx'
 import { cleanNum } from '../lib/format.ts'
 import { nameIn } from '../lib/a11y-name.ts'
-import { t } from '../lib/i18n.ts'
 
 type StepperProps = {
   value: number | string | null
@@ -118,7 +117,7 @@ export default function Stepper({
     <div className={'stp ' + className}>
       <button
         {...holdProps(-1)}
-        aria-label={ariaLabel ? `${t('Decrease')} ${ariaLabel}` : nameIn(own, t('Decrease'))}
+        aria-label={ariaLabel ? `${'Decrease'} ${ariaLabel}` : nameIn(own, 'Decrease')}
         disabled={disabled}
       >
         <Icon name="minus" />
@@ -150,7 +149,7 @@ export default function Stepper({
       </span>
       <button
         {...holdProps(1)}
-        aria-label={ariaLabel ? `${t('Increase')} ${ariaLabel}` : nameIn(own, t('Increase'))}
+        aria-label={ariaLabel ? `${'Increase'} ${ariaLabel}` : nameIn(own, 'Increase')}
         disabled={disabled}
       >
         <Icon name="plus" />

@@ -27,15 +27,21 @@ function watch() {
   if (watching) return
   watching = true
   const s = getMediaStore()
-  const refresh = () => { pending = s.pendingNow() }
+  const refresh = () => {
+    pending = s.pendingNow()
+  }
   s.subscribe(refresh)
-  refresh()   // already right when the store was opened before (the editor put a file into it)
-  s.ready().then(refresh).catch(() => {})
+  refresh() // already right when the store was opened before (the editor put a file into it)
+  s.ready()
+    .then(refresh)
+    .catch(() => {})
 }
 
 /** Starts following the local store — the store calls it at start-up, so the first sign-out
  *  check already knows what is waiting. */
-export function loadPending() { watch() }
+export function loadPending() {
+  watch()
+}
 
 /**
  * How many photos and videos of `S` — a custom exercise's, or one attached to a logged workout —
@@ -43,7 +49,7 @@ export function loadPending() { watch() }
  * per file, because that is what the sentence counts ("2 photos or videos have not reached your
  * server yet"); a main file and its poster are one photo to the person holding it.
  */
-const hasMedia = S => stateMediaRefs(S).length > 0
+const hasMedia = (S) => stateMediaRefs(S).length > 0
 
 export function pendingRefCount(S) {
   const refs = stateMediaRefs(S)
@@ -67,7 +73,7 @@ export function pendingRefCount(S) {
  * rather than wiping the only copy.
  */
 export function localOnlyRefCount(S) {
-  const refs = stateMediaRefs(S).filter(m => m && m.local === true)
+  const refs = stateMediaRefs(S).filter((m) => m && m.local === true)
   if (!refs.length) return 0
   watch()
   const seen = new Set()
@@ -79,7 +85,9 @@ export function localOnlyRefCount(S) {
 }
 
 /** lib/media-sync.js, once started: { settle() } — one more forced run, bounded in time. */
-export function registerMediaRunner(r) { runner = r }
+export function registerMediaRunner(r) {
+  runner = r
+}
 
 /** Waits for the upload in flight, then makes one more forced attempt (up to 60 s), and leaves
  *  the pending set read from an opened store. Resolves, never rejects: what did not go stays
@@ -88,23 +96,46 @@ export async function settleMedia(S) {
   // A copy without media owes none, and leaves the store unopened.
   if (!hasMedia(S)) return
   watch()
-  if (runner) { try { await runner.settle() } catch { /* still owed */ } }
+  if (runner) {
+    try {
+      await runner.settle()
+    } catch {
+      /* still owed */
+    }
+  }
   // The count that follows (unsyncedChanges) cannot wait for the store to open; by now it has.
-  try { const s = getMediaStore(); await s.ready(); pending = s.pendingNow() } catch { /* the last known set */ }
+  try {
+    const s = getMediaStore()
+    await s.ready()
+    pending = s.pendingNow()
+  } catch {
+    /* the last known set */
+  }
 }
 
 /* What the last run learned, for Settings ("12 of 200 MB used on your server · 1 waiting to
    upload") and the sign-out sheet. */
 export function publishMediaStatus(patch) {
   status = { ...status, ...patch, at: Date.now() }
-  for (const fn of listeners) { try { fn(status) } catch { /* a listener's own problem */ } }
+  for (const fn of listeners) {
+    try {
+      fn(status)
+    } catch {
+      /* a listener's own problem */
+    }
+  }
 }
 export const getMediaStatus = () => status
-export function subscribeMediaStatus(fn) { listeners.add(fn); return () => listeners.delete(fn) }
+export function subscribeMediaStatus(fn) {
+  listeners.add(fn)
+  return () => listeners.delete(fn)
+}
 
 /** Tests only. */
 export function _resetMediaOwed() {
-  pending = new Set(); watching = false; runner = null
+  pending = new Set()
+  watching = false
+  runner = null
   status = { usage: null, pending: 0, deferred: 0, rejected: 0, unavailable: 0, at: 0 }
   listeners.clear()
 }

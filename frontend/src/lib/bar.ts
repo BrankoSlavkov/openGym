@@ -18,24 +18,34 @@ import { exerciseOf as exOf } from './exercises.ts'
 export const BAR_EQ = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
 
 /** Typical bar weights per equipment type, for a kg profile. */
-export const DEFAULT_BAR_KG = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
+export const DEFAULT_BAR_KG = {
+  barbell: 20,
+  'olympic barbell': 20,
+  'ez barbell': 10,
+  'smith machine': 9,
+  'trap bar': 25,
+}
 /** The same bars as a lb profile knows them — real markings, not converted kg. */
-export const DEFAULT_BAR_LB = { barbell: 45, 'olympic barbell': 45, 'ez barbell': 25, 'smith machine': 20, 'trap bar': 55 }
-
+export const DEFAULT_BAR_LB = {
+  barbell: 45,
+  'olympic barbell': 45,
+  'ez barbell': 25,
+  'smith machine': 20,
+  'trap bar': 55,
+}
 
 /** Whether this exercise (object or id) is done with a bar. */
-export const usesBar = exOrId => BAR_EQ.has(exOf(exOrId)?.eq)
+export const usesBar = (exOrId) => BAR_EQ.has(exOf(exOrId)?.eq)
 
 /** The default bar weight for an equipment type, in the given unit. null off the list. */
-export const defaultBarWeight = (eq, unit) =>
-  (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq] ?? null
+export const defaultBarWeight = (eq, unit) => (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq] ?? null
 
 /** The bar types Settings > Equipment > Your bars lists, most used first. */
 export const BAR_TYPES = ['barbell', 'olympic barbell', 'ez barbell', 'trap bar', 'smith machine']
 
 /** Quick picks for a bar's weight, per unit: the bars gyms actually rack (15 kg / 35 lb is the short one). */
-export const BAR_PICKS = { kg: [20, 15, 10, 7.5], lb: [45, 35, 25, 15] }
-export const barPicks = unit => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
+const BAR_PICKS = { kg: [20, 15, 10, 7.5], lb: [45, 35, 25, 15] }
+export const barPicks = (unit) => BAR_PICKS[unit === 'lb' ? 'lb' : 'kg']
 
 /**
  * Your own weight for a bar type, set once for the whole profile (Discord: the 15 kg short
@@ -62,13 +72,16 @@ export function withBarDefault(S, eq, w) {
   const all = { ...(S?.barDefaults && typeof S.barDefaults === 'object' ? S.barDefaults : {}) }
   const mine = { ...(all[unit] || {}) }
   const n = Math.round((Number(w) || 0) * 100) / 100
-  if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n; else delete mine[eq]
-  if (Object.keys(mine).length) all[unit] = mine; else delete all[unit]
+  if (n > 0 && n !== defaultBarWeight(eq, unit)) mine[eq] = n
+  else delete mine[eq]
+  if (Object.keys(mine).length) all[unit] = mine
+  else delete all[unit]
   return all
 }
 
 /** S.barDefaults with the profile unit back on the built-in bars; the other unit's are kept. */
-export const withStandardBars = S => BAR_TYPES.reduce((all, eq) => withBarDefault({ unit: S?.unit, barDefaults: all }, eq, 0), S?.barDefaults)
+export const withStandardBars = (S) =>
+  BAR_TYPES.reduce((all, eq) => withBarDefault({ unit: S?.unit, barDefaults: all }, eq, 0), S?.barDefaults)
 
 /**
  * A stored 0 is "no bar", not "unset" (issue #138). Smith machines that counterbalance their
@@ -82,7 +95,7 @@ export const isNoBar = (S, exId) => (S?.barWeights || {})[exId] === 0
 /** True when the user has set their own bar weight for this exercise — including "no bar". */
 export const hasBarOverride = (S, exId) => {
   const own = (S?.barWeights || {})[exId]
-  return own === 0 || own > 0
+  return own >= 0
 }
 
 /**

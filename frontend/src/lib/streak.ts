@@ -46,11 +46,11 @@ export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core
  * The walk itself is api/coach/core/streak.ts, shared with the server so a trainer's member list
  * shows the same number as the member's phone.
  */
-export function streakInfo (S, today = todayISO(), log = null) {
+export function streakInfo(S, today = todayISO(), log = null) {
   return streakWalk(S, today, { log, weekKey })
 }
 
-/** Just the number, as Home, Stats, the report and the widgets show it. */
+/** Just the number, as Home, Stats and the report show it. */
 export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).current
 
 /**
@@ -63,12 +63,13 @@ export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).curre
  * A profile that never saw one (no S.streakSeen yet, e.g. right after the update) gets its top
  * badge so far once: a welcome for the run it already has, then the usual one at a time.
  */
-export function streakCelebration (S, info, tally = {}) {
+export function streakCelebration(S, info, tally = {}) {
   const seen = S?.streakSeen && typeof S.streakSeen === 'object' ? S.streakSeen : {}
   const top = info.badges.at(-1) || 0
   const weekDone = info.thisWeekDone && (tally.planned > 0 ? tally.done >= tally.planned : true)
   const wk = weekDone ? info.weekKey : (seen.wk ?? null)
   if (top > (Number(seen.badge) || 0)) return { kind: 'badge', weeks: top, seen: { badge: top, wk } }
-  if (weekDone && seen.wk !== info.weekKey) return { kind: 'week', weeks: info.current, seen: { badge: Number(seen.badge) || 0, wk } }
+  if (weekDone && seen.wk !== info.weekKey)
+    return { kind: 'week', weeks: info.current, seen: { badge: Number(seen.badge) || 0, wk } }
   return null
 }

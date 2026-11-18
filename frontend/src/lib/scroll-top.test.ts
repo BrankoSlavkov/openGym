@@ -10,8 +10,9 @@ function fakeWin(y, { glides }) {
     scrollY: y,
     scrollTo: vi.fn((a, b) => {
       calls.push(a)
-      if (typeof a === 'object' && a.behavior === 'smooth') { if (glides) win.scrollY = Math.max(0, win.scrollY - 1500) }
-      else win.scrollY = typeof a === 'object' ? a.top : b
+      if (typeof a === 'object' && a.behavior === 'smooth') {
+        if (glides) win.scrollY = Math.max(0, win.scrollY - 1500)
+      } else win.scrollY = typeof a === 'object' ? a.top : b
     }),
   }
   return { win, calls }

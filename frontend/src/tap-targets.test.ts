@@ -3,15 +3,26 @@
 // tall. Small controls keep their painted size and get an invisible ::before that brings the
 // target to about 44 px, the way .iconbtn and .chip always had it. Measured in a real browser by
 // the QA rig's probe (elementFromPoint around each control); this file keeps the rules in place.
+import appCss from 'virtual:opengym-selector-css'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const css = readFileSync(fileURLToPath(new URL('./index.css', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-const rulesFor = sel => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].split(',').map(s => s.trim()).includes(sel)).map(m => m[2])
+const css = appCss.replace(/\/\*[\s\S]*?\*\//g, '')
+const rulesFor = (sel) =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) =>
+      m[1]
+        .split(',')
+        .map((s) => s.trim())
+        .includes(sel),
+    )
+    .map((m) => m[2])
 // the last inset a ::before of `sel` gets: [vertical, horizontal] growth in px per side
-const grow = sel => {
-  const all = rulesFor(sel + '::before').map(r => r.match(/inset:(-?\d+)px(?: (-?\d+)(?:px)?)?/)).filter(Boolean)
+const grow = (sel) => {
+  const all = rulesFor(sel + '::before')
+    .map((r) => r.match(/inset:(-?\d+)px(?: (-?\d+)(?:px)?)?/))
+    .filter(Boolean)
   const m = all.at(-1)
   return m ? [-Number(m[1]), -(m[2] === undefined ? Number(m[1]) : Number(m[2]))] : null
 }
@@ -50,7 +61,12 @@ describe('tap targets of small controls', () => {
     for (const a of links) expect(a).toMatch(/><span>.*<\/span><\/a>$/)
   })
   it.each([
-    ['.btn.sm', 35], ['.sp-back', 34], ['.sw', 31], ['.bw-rate', 32], ['.weekly-volume-toggle', 22], ['.slevel-about', 18],
+    ['.btn.sm', 35],
+    ['.sp-back', 34],
+    ['.sw', 31],
+    ['.bw-rate', 32],
+    ['.weekly-volume-toggle', 22],
+    ['.slevel-about', 18],
   ])('%s (painted about %i px tall) reaches 44 px', (sel, painted) => {
     const g = grow(sel)
     expect(g, sel + ' has a hit area').toBeTruthy()
@@ -64,7 +80,12 @@ describe('tap targets of small controls', () => {
     for (const sel of ['.sw', '.btn.sm', '.sp-back']) expect(Math.abs(grow(sel)[1]), sel).toBe(0)
   })
   it('the hit areas paint nothing', () => {
-    expect(close.split('\n').filter(line => line.includes('::before')).join(' ')).not.toMatch(/background|border|boxShadow|outline/)
+    expect(
+      close
+        .split('\n')
+        .filter((line) => line.includes('::before'))
+        .join(' '),
+    ).not.toMatch(/background|border|boxShadow|outline/)
     for (const sel of ['.btn.sm', '.sw', '.sp-version a']) {
       for (const r of rulesFor(sel + '::before')) expect(r, sel).not.toMatch(/background|border|box-shadow|outline/)
     }

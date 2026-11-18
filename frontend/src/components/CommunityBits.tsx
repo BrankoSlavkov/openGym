@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { isOn } from '../lib/modules.ts'
 import { libraryOn, listShared, importShared, sharedError } from '../lib/shared-api.ts'
@@ -63,7 +62,7 @@ export default function CommunityBits({ ex }: { ex: { id: string; missing?: bool
       )}
       {on && tips.length > 0 && (
         <>
-          <h4 className="sec">{t('Tips from your gym')}</h4>
+          <h4 className="sec">Tips from your gym</h4>
           <div {...stylex.props(styles.tips)}>
             {tips.map((tip) => (
               <div key={tip.id} {...stylex.props(styles.tip)}>
@@ -71,7 +70,7 @@ export default function CommunityBits({ ex }: { ex: { id: string; missing?: bool
                 <div {...sx('row between', styles.row)}>
                   <span className="small dim">{bylineOf(tip, day)}</span>
                   <button type="button" className="chip nocap" onClick={() => take(tip)}>
-                    {t('Add to my note')}
+                    Add to my note
                   </button>
                 </div>
               </div>

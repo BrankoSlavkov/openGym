@@ -17,22 +17,40 @@ import { buildSessionEntries } from '../lib/session-start.ts'
 import { swapActiveWorkoutExercise } from '../sheets.tsx'
 import { EXDB } from '../lib/exercises.ts'
 
-vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.ts', () => ({
+  beep: vi.fn(),
+  chime: vi.fn(),
+  vibrate: vi.fn(),
+  alertBuzz: vi.fn(),
+  unlock: vi.fn(),
+}))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const clone = value => JSON.parse(JSON.stringify(value))
+const clone = (value) => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
 const ROW = '0027'
 const routines = [
   { id: 'main', name: 'Main', ex: [{ id: BENCH, sets: 1, reps: 5, weight: 100 }] },
   { id: 'deload', name: 'Deload', excludeFromProgression: true, ex: [{ id: ROW, sets: 1, reps: 8, weight: 40 }] },
 ]
-const history = [{
-  id: 'w1', d: '2026-09-20', routineIds: ['main'],
-  entries: [{ id: BENCH, rid: 'main', target: { sets: 1, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] }],
-}]
-const entry = (id, rid, w, extra = {}) => ({ id, rid, target: { sets: 1, reps: 5, weight: w }, sets: [{ w, r: 5, done: false }], ...extra })
+const history = [
+  {
+    id: 'w1',
+    d: '2026-09-20',
+    routineIds: ['main'],
+    entries: [
+      { id: BENCH, rid: 'main', target: { sets: 1, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
+    ],
+  },
+]
+const entry = (id, rid, w, extra = {}) => ({
+  id,
+  rid,
+  target: { sets: 1, reps: 5, weight: w },
+  sets: [{ w, r: 5, done: false }],
+  ...extra,
+})
 
 let root
 let container
@@ -43,35 +61,56 @@ function renderWorkout(entries, { withRoutines = routines, withHistory = history
   const S = clone(DEF)
   S.routines = clone(withRoutines)
   S.workouts = clone(withHistory)
-  S.active = { id: 'noprog-test', d: '2026-09-23', start: Date.now(), routineIds: ['main'], routineId: 'main', name: 'Main', bw: null, cur: 0, entries }
+  S.active = {
+    id: 'noprog-test',
+    d: '2026-09-23',
+    start: Date.now(),
+    routineIds: ['main'],
+    routineId: 'main',
+    name: 'Main',
+    bw: null,
+    cur: 0,
+    entries,
+  }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<TestRouter><Workout /></TestRouter>))
+  void act(() =>
+    root.render(
+      <TestRouter>
+        <Workout />
+      </TestRouter>,
+    ),
+  )
 }
 
 function renderTopSheet() {
-  if (sheetRoot) act(() => sheetRoot.unmount())
+  if (sheetRoot) void act(() => sheetRoot.unmount())
   if (sheetContainer) sheetContainer.remove()
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = createRoot(sheetContainer)
-  act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  void act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return sheetContainer
 }
 
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
-const unfold = c => { const m = c.querySelector('.menu-more'); if (m) act(() => m.click()); return c }
+const unfold = (c) => {
+  const m = c.querySelector('.menu-more')
+  if (m) void act(() => m.click())
+  return c
+}
 const openMenu = () => {
   const more = container.querySelector('button[aria-label="More"]')
   expect(more).toBeTruthy()
-  act(() => more.click())
+  void act(() => more.click())
   return unfold(renderTopSheet())
 }
-const menuItem = (menu, label) => [...menu.querySelectorAll('.menu-item')].find(it => it.querySelector('.tt')?.textContent === label)
+const menuItem = (menu, label) =>
+  [...menu.querySelectorAll('.menu-item')].find((it) => it.querySelector('.tt')?.textContent === label)
 const marker = () => container.querySelector('.noprog')
 const active = () => useStore.getState().S.active
 
@@ -79,13 +118,16 @@ beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
-  root = null; container = null; sheetRoot = null; sheetContainer = null
+  root = null
+  container = null
+  sheetRoot = null
+  sheetContainer = null
 })
 
 afterEach(() => {
-  if (sheetRoot) act(() => sheetRoot.unmount())
+  if (sheetRoot) void act(() => sheetRoot.unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) act(() => root.unmount())
+  if (root) void act(() => root.unmount())
   if (container) container.remove()
   useUI.getState().stopRest()
   vi.clearAllTimers()
@@ -102,15 +144,15 @@ describe('don’t count this session for progression', () => {
     expect(item).toBeTruthy()
     expect(item.querySelector('.ss').textContent).toBe('This exercise, this session only')
     expect(item.querySelector('.menu-on.is-on')).toBeNull()
-    act(() => item.click())
+    void act(() => item.click())
 
     expect(active().entries[0].noProg).toBe(true)
     expect(marker().textContent).toContain('Not counted for progression')
     // the routine is not touched
-    expect(useStore.getState().S.routines.find(r => r.id === 'main').excludeFromProgression).toBeUndefined()
+    expect(useStore.getState().S.routines.find((r) => r.id === 'main').excludeFromProgression).toBeUndefined()
 
-    const undo = [...marker().querySelectorAll('button')].find(b => b.textContent === 'Undo')
-    act(() => undo.click())
+    const undo = [...marker().querySelectorAll('button')].find((b) => b.textContent === 'Undo')
+    void act(() => undo.click())
     expect(active().entries[0].noProg).toBeUndefined()
     expect(marker()).toBeNull()
   })
@@ -119,22 +161,24 @@ describe('don’t count this session for progression', () => {
     renderWorkout([entry(BENCH, 'main', 80, { noProg: true })])
     const item = menuItem(openMenu(), 'Don’t count for progression')
     expect(item.querySelector('.menu-on.is-on')).toBeTruthy()
-    act(() => item.click())
+    void act(() => item.click())
     expect(active().entries[0].noProg).toBeUndefined()
   })
 
   it('only that exercise: the others in the session still count', () => {
     renderWorkout([entry(BENCH, 'main', 80), entry(ROW, 'main', 50)])
     const item = menuItem(openMenu(), 'Don’t count for progression')
-    act(() => item.click())
-    expect(active().entries.map(e => e.noProg === true)).toEqual([true, false])
+    void act(() => item.click())
+    expect(active().entries.map((e) => e.noProg === true)).toEqual([true, false])
   })
 
   it('the saved workout keeps it, and the next session progresses from the last one that counted', () => {
     renderWorkout([entry(BENCH, 'main', 80)])
     const item = menuItem(openMenu(), 'Don’t count for progression')
-    act(() => item.click())
-    useStore.getState().update(s => { s.active.entries[0].sets[0].done = true })
+    void act(() => item.click())
+    useStore.getState().update((s) => {
+      s.active.entries[0].sets[0].done = true
+    })
 
     const saved = buildCompletedWorkout(active(), { end: Date.now() })
     expect(saved.entries[0].noProg).toBe(true)
@@ -152,28 +196,45 @@ describe('don’t count this session for progression', () => {
   // routine's own numbers with no prescription, and the Undo then let those numbers count.
   describe('a rebuild of an exercise kept out by hand keeps its prescription', () => {
     // Main plans 60; the last session that counted was 100 × 5, so today opens at 102.5.
-    const planned = [{ id: 'main', name: 'Main', ex: [{ id: BENCH, sets: 1, reps: 5, weight: 60 }, { id: ROW, sets: 1, reps: 8, weight: 30 }] }]
-    const logged = [{
-      id: 'w1', d: '2026-09-20', routineIds: ['main'],
-      entries: [
-        { id: BENCH, rid: 'main', target: { sets: 1, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
-        { id: ROW, rid: 'main', target: { sets: 1, reps: 8, weight: 70 }, sets: [{ w: 70, r: 8, done: true }] },
-      ],
-    }]
+    const planned = [
+      {
+        id: 'main',
+        name: 'Main',
+        ex: [
+          { id: BENCH, sets: 1, reps: 5, weight: 60 },
+          { id: ROW, sets: 1, reps: 8, weight: 30 },
+        ],
+      },
+    ]
+    const logged = [
+      {
+        id: 'w1',
+        d: '2026-09-20',
+        routineIds: ['main'],
+        entries: [
+          { id: BENCH, rid: 'main', target: { sets: 1, reps: 5, weight: 100 }, sets: [{ w: 100, r: 5, done: true }] },
+          { id: ROW, rid: 'main', target: { sets: 1, reps: 8, weight: 70 }, sets: [{ w: 70, r: 8, done: true }] },
+        ],
+      },
+    ]
     const start = () => {
       const S = { ...clone(DEF), routines: clone(planned), workouts: clone(logged) }
-      const [bench] = buildSessionEntries(S, planned[0]).map(e => ({ ...e, rid: 'main' }))
+      const [bench] = buildSessionEntries(S, planned[0]).map((e) => ({ ...e, rid: 'main' }))
       renderWorkout([bench], { withRoutines: planned, withHistory: logged })
-      expect(active().entries[0].sets.map(set => set.w)).toEqual([102.5])
+      expect(active().entries[0].sets.map((set) => set.w)).toEqual([102.5])
       const keepOut = menuItem(openMenu(), 'Don’t count for progression')
-      act(() => keepOut.click())
+      void act(() => keepOut.click())
       expect(active().entries[0].noProg).toBe(true)
     }
     const undoAndFinish = () => {
-      const undo = [...marker().querySelectorAll('button')].find(b => b.textContent === 'Undo')
-      act(() => undo.click())
+      const undo = [...marker().querySelectorAll('button')].find((b) => b.textContent === 'Undo')
+      void act(() => undo.click())
       expect(active().entries[0].noProg).toBeUndefined()
-      useStore.getState().update(s => { s.active.entries[0].sets.forEach(set => { set.done = true }) })
+      useStore.getState().update((s) => {
+        s.active.entries[0].sets.forEach((set) => {
+          set.done = true
+        })
+      })
       const saved = buildCompletedWorkout(active(), { end: Date.now() })
       return { ...useStore.getState().S, active: null, workouts: [...logged, saved] }
     }
@@ -181,14 +242,14 @@ describe('don’t count this session for progression', () => {
     it('Exercise settings saved unchanged, then Undo: the session counts at 102.5 and the next one goes on from there', () => {
       start()
       const settings = menuItem(openMenu(), 'Exercise settings')
-      act(() => settings.click())
+      void act(() => settings.click())
       const sheet = renderTopSheet()
-      const save = [...sheet.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save')
+      const save = [...sheet.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')
       act(() => save.click())
 
       const [bench] = active().entries
       expect(bench.noProg).toBe(true)
-      expect(bench.sets.map(set => set.w)).toEqual([102.5])
+      expect(bench.sets.map((set) => set.w)).toEqual([102.5])
       expect(bench.target.weight).toBe(102.5)
       expect(bench.plan.kind).not.toBe('off')
 
@@ -200,9 +261,9 @@ describe('don’t count this session for progression', () => {
       start()
       swapActiveWorkoutExercise(0)
       const picker = useUI.getState().sheets.at(-1)
-      act(() => picker.render(picker.close).props.onPick(EXDB.find(e => e.id === ROW)))
+      void act(() => picker.render(picker.close).props.onPick(EXDB.find((e) => e.id === ROW)))
       const config = useUI.getState().sheets.at(-1)
-      act(() => config.render(config.close).props.onSave({ ...planned[0].ex[1] }))
+      void act(() => config.render(config.close).props.onSave({ ...planned[0].ex[1] }))
 
       const [row] = active().entries
       expect(row.id).toBe(ROW)
@@ -210,8 +271,8 @@ describe('don’t count this session for progression', () => {
       expect(row.noProg).toBe(true)
       // 70 × 8 last time, and a row goes up in 5s: 75, the way the routine's own start builds it.
       const S0 = { ...clone(DEF), routines: clone(planned), workouts: clone(logged) }
-      expect(buildSessionEntries(S0, planned[0])[1].sets.map(set => set.w)).toEqual([75])
-      expect(row.sets.map(set => set.w)).toEqual([75])
+      expect(buildSessionEntries(S0, planned[0])[1].sets.map((set) => set.w)).toEqual([75])
+      expect(row.sets.map((set) => set.w)).toEqual([75])
       expect(row.plan.kind).not.toBe('off')
 
       const S = undoAndFinish()
@@ -221,16 +282,32 @@ describe('don’t count this session for progression', () => {
 
   it('a deload routine’s exercise saved in Exercise settings stays at the routine’s own numbers', () => {
     // 70 × 8 in Main would put a counting row at 75; the deload keeps its 40.
-    const rowInMain = { id: 'w0', d: '2026-09-18', routineIds: ['main'], entries: [{ id: ROW, rid: 'main', target: { sets: 1, reps: 8, weight: 70 }, sets: [{ w: 70, r: 8, done: true }] }] }
-    renderWorkout([{ ...entry(ROW, 'deload', 40, { noProg: true }), target: { sets: 1, reps: 8, weight: 40 }, sets: [{ w: 40, r: 8, done: false }] }], { withHistory: [...history, rowInMain] })
+    const rowInMain = {
+      id: 'w0',
+      d: '2026-09-18',
+      routineIds: ['main'],
+      entries: [
+        { id: ROW, rid: 'main', target: { sets: 1, reps: 8, weight: 70 }, sets: [{ w: 70, r: 8, done: true }] },
+      ],
+    }
+    renderWorkout(
+      [
+        {
+          ...entry(ROW, 'deload', 40, { noProg: true }),
+          target: { sets: 1, reps: 8, weight: 40 },
+          sets: [{ w: 40, r: 8, done: false }],
+        },
+      ],
+      { withHistory: [...history, rowInMain] },
+    )
     const settings = menuItem(openMenu(), 'Exercise settings')
-    act(() => settings.click())
-    const save = [...renderTopSheet().querySelectorAll('button')].find(b => b.textContent.trim() === 'Save')
+    void act(() => settings.click())
+    const save = [...renderTopSheet().querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')
     act(() => save.click())
     const [row] = active().entries
     expect(row.noProg).toBe(true)
     expect(row.plan.kind).toBe('off')
-    expect(row.sets.map(set => set.w)).toEqual([40])
+    expect(row.sets.map((set) => set.w)).toEqual([40])
   })
 
   it('a deload routine’s exercise shows the marker but offers neither the switch nor an undo', () => {

@@ -4,7 +4,7 @@
  * same person redeems it by creating a passkey of its own, and that passkey is what signs it in.
  * For those few minutes the code is the whole credential, so:
  *
- *   - 12 characters from the pairing alphabet (no 0/O/1/I), 60 bits, typed as XXXX-XXXX-XXXX when
+ *   - 12 characters (no 0/O/1/I), 60 bits, typed as XXXX-XXXX-XXXX when
  *     the other device cannot scan;
  *   - stored only as a SHA-256, like an admin's reset code: a copy of db.json holds no code that
  *     works. The code is random, so a slow hash would add nothing;
@@ -68,7 +68,7 @@ export function burnDeviceLink(db, link) {
 }
 
 // Every unused link of a profile, for the moments its sessions end: an unused link is a way in
-// waiting to be taken, like a pairing code. Says whether anything went, so a caller can skip a save.
+// waiting to be taken. Says whether anything went, so a caller can skip a save.
 export function dropDeviceLinks(db, userId) {
   const before = (db.deviceLinks || []).length;
   db.deviceLinks = (db.deviceLinks || []).filter(l => l.userId !== userId);

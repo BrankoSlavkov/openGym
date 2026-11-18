@@ -5,16 +5,15 @@
 // one place so both ways in ask the very same questions.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 
 /** `read`: what lib/backup-media.js readBackupFile answered. `onDone` after the import. */
 export async function confirmBackupImport(read, { onDone } = {}) {
-  const toast = m => useUI.getState().toast(m)
+  const toast = (m) => useUI.getState().toast(m)
   const { importConflict, importBackup } = useStore.getState()
-  const apply = async mergeWith => {
+  const apply = async (mergeWith) => {
     if (read.files.length) {
       const { storeBackupMedia } = await import('../lib/backup-media.ts')
       await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
@@ -23,7 +22,7 @@ export async function confirmBackupImport(read, { onDone } = {}) {
     // The photos it brought are pending here and maybe gone from the server (a reset): sent now,
     // not after the ten-minute dedupe of the run before the reset.
     if (read.files.length) syncMedia({ force: true })
-    toast(t('Backup imported'))
+    toast('Backup imported')
     onDone?.()
   }
   // Signed in, the server is asked first: a workout logged since the backup was made, or on
@@ -33,23 +32,27 @@ export async function confirmBackupImport(read, { onDone } = {}) {
   if (conflict) {
     const n = conflict.workouts
     menuSheet({
-      title: t('Import backup?'),
+      title: 'Import backup?',
       subtitle: conflict.device
-        ? t(n === 1 ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
-          : 'This device has {0} workouts that are not in this backup. Replacing deletes them.', n)
-        : t(n === 1
+        ? n === 1
+          ? 'This device has 1 workout that is not in this backup. Replacing deletes it.'
+          : `This device has ${n} workouts that are not in this backup. Replacing deletes them.`
+        : n === 1
           ? 'The server has 1 workout that is not in this backup, logged since it was made or on another device. Replacing deletes it.'
-          : 'The server has {0} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.', n),
+          : `The server has ${n} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.`,
       items: [
-        { icon: 'trash', label: t('Replace anyway'), danger: true, onClick: () => apply(null) },
-        { icon: 'merge', label: t('Merge them in'), onClick: () => apply(conflict) },
-        { icon: 'xmark', label: t('Cancel'), onClick: () => {} },
+        { icon: 'trash', label: 'Replace anyway', danger: true, onClick: () => apply(null) },
+        { icon: 'merge', label: 'Merge them in', onClick: () => apply(conflict) },
+        { icon: 'xmark', label: 'Cancel', onClick: () => {} },
       ],
     })
     return
   }
   confirmSheet({
-    title: t('Import backup?'), message: t('This replaces all current data with the backup file.'), confirmText: t('Import'), danger: true,
-    onConfirm: () => apply(null)
+    title: 'Import backup?',
+    message: 'This replaces all current data with the backup file.',
+    confirmText: 'Import',
+    danger: true,
+    onConfirm: () => apply(null),
   })
 }

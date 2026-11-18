@@ -4,7 +4,6 @@ import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import CardHead from './CardHead.tsx'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'
 import { fatigueOf, LB_TO_KG } from '../lib/recovery.ts'
 import { recoveryHint, hintText } from '../lib/recovery-hint.ts'
@@ -55,8 +54,8 @@ export default function RecoveryHint({
     useStore.getState().update((s: AppState) => {
       s.recoveryHintDay = today
     })
-    useUI.getState().toast(t('Hidden for today. Back tomorrow.'), {
-      action: t('Undo'),
+    useUI.getState().toast('Hidden for today. Back tomorrow.', {
+      action: 'Undo',
       onAction: () =>
         useStore.getState().update((s: AppState) => {
           s.recoveryHintDay = null
@@ -68,11 +67,11 @@ export default function RecoveryHint({
       <CardHead
         icon="figureStrength"
         tint="var(--green)"
-        eyebrow={t('Recovery')}
+        eyebrow="Recovery"
         title={text[0]}
         sub={text[1]}
         action={
-          <button type="button" className="iconbtn" onClick={dismiss} aria-label={t('Hide for today')}>
+          <button type="button" className="iconbtn" onClick={dismiss} aria-label="Hide for today">
             <Icon name="xmark" />
           </button>
         }
@@ -80,7 +79,7 @@ export default function RecoveryHint({
       {hint.kind === 'lighter' && (
         <div className="card-head-indent">
           <Button size="sm" variant="tinted" icon="swap" onClick={() => dayOverrideSheet(today)}>
-            {t('Swap session')}
+            Swap session
           </Button>
         </div>
       )}

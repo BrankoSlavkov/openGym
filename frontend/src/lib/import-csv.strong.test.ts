@@ -24,7 +24,7 @@ const HEVY = [
   '"Push","3 févr. 2026, 18:00","3 févr. 2026, 19:10","Felt fresh","Triceps Pushdown",0,"",1,"normal",25,12,,,',
 ].join('\n')
 
-const minutes = w => (w.end - w.start) / 60000
+const minutes = (w) => (w.end - w.start) / 60000
 
 describe('a Strong export', () => {
   const parsed = parseWorkoutCSV(STRONG, { unit: 'kg' })
@@ -37,7 +37,7 @@ describe('a Strong export', () => {
     expect(new Date(upper.start).getHours()).toBe(18)
     expect(new Date(upper.start).getMinutes()).toBe(5)
     // No set picks up the workout's hour as its own time.
-    expect(upper.entries.flatMap(e => e.sets).some(s => s.min === 65)).toBe(false)
+    expect(upper.entries.flatMap((e) => e.sets).some((s) => s.min === 65)).toBe(false)
   })
 
   it('keeps the workout note, and a set note on its exercise', () => {
@@ -48,7 +48,7 @@ describe('a Strong export', () => {
   })
 
   it('imports a timed hold as seconds, and cardio with a distance as cardio', () => {
-    const plank = upper.entries.find(e => e.sets[0].sec != null)
+    const plank = upper.entries.find((e) => e.sets[0].sec != null)
     expect(plank).toBeTruthy()
     expect(plank.sets).toEqual([{ sec: 60, w: 0, done: true }])
     expect(legs.entries[1].sets).toEqual([{ min: 20, speed: 9, done: true }])
@@ -67,7 +67,10 @@ describe('a Hevy export with a superset', () => {
   })
 
   it('reads a Hevy timed hold as seconds too', () => {
-    const csv = [HEVY.split('\n')[0], '"Core","3 févr. 2026, 18:00","3 févr. 2026, 18:30","","Plank",,"",0,"normal",,,,45,'].join('\n')
+    const csv = [
+      HEVY.split('\n')[0],
+      '"Core","3 févr. 2026, 18:00","3 févr. 2026, 18:30","","Plank",,"",0,"normal",,,,45,',
+    ].join('\n')
     const [w] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
     expect(w.entries[0].sets).toEqual([{ sec: 45, w: 0, done: true }])
   })
@@ -95,8 +98,8 @@ describe('two sessions on one day', () => {
     expect(minutes(am)).toBe(45)
     expect(new Date(pm.start).getHours()).toBe(18)
     expect(minutes(pm)).toBe(60)
-    expect(am.entries.map(e => e.sets.length)).toEqual([2])
-    expect(pm.entries.map(e => e.sets.length)).toEqual([2])
+    expect(am.entries.map((e) => e.sets.length)).toEqual([2])
+    expect(pm.entries.map((e) => e.sets.length)).toEqual([2])
     expect(am.id).not.toBe(pm.id)
     expect([parsed.from, parsed.to]).toEqual(['2026-10-05', '2026-10-05'])
   })
@@ -104,14 +107,16 @@ describe('two sessions on one day', () => {
   it('Strong: the evening session listed first still comes out after the morning one', () => {
     const [head, ...rows] = TWO_STRONG.split('\n')
     const parsed = parseWorkoutCSV([head, ...rows.reverse()].join('\n'), { unit: 'kg' })
-    expect(parsed.workouts.map(w => w.name)).toEqual(['Morning Push', 'Evening Legs'])
+    expect(parsed.workouts.map((w) => w.name)).toEqual(['Morning Push', 'Evening Legs'])
   })
 
   it('Hevy CSV: two workouts on one day stay two', () => {
-    const pm = HEVY.split('\n').slice(1).map(l => l.replace('"Push"', '"Arms"').replace('18:00', '20:00').replace('19:10', '21:00'))
+    const pm = HEVY.split('\n')
+      .slice(1)
+      .map((l) => l.replace('"Push"', '"Arms"').replace('18:00', '20:00').replace('19:10', '21:00'))
     const parsed = parseWorkoutCSV([HEVY, ...pm].join('\n'), { unit: 'kg' })
-    expect(parsed.workouts.map(w => w.name)).toEqual(['Push', 'Arms'])
-    expect(parsed.workouts.map(w => w.d)).toEqual(['2026-02-03', '2026-02-03'])
+    expect(parsed.workouts.map((w) => w.name)).toEqual(['Push', 'Arms'])
+    expect(parsed.workouts.map((w) => w.d)).toEqual(['2026-02-03', '2026-02-03'])
     expect(parsed.workouts.map(minutes)).toEqual([70, 60])
   })
 
@@ -119,15 +124,18 @@ describe('two sessions on one day', () => {
     const S = { workouts: [], customEx: [], exWeights: {}, bodyweight: [] }
     expect(mergeImport(S, parseWorkoutCSV(TWO_STRONG, { unit: 'kg' }))).toEqual({ added: 2, skipped: 0 })
     expect(mergeImport(S, parseWorkoutCSV(TWO_STRONG, { unit: 'kg' }))).toEqual({ added: 0, skipped: 2 })
-    expect(S.workouts.map(w => w.name)).toEqual(['Morning Push', 'Evening Legs'])
+    expect(S.workouts.map((w) => w.name)).toEqual(['Morning Push', 'Evening Legs'])
   })
 
   it('FitNotes, which writes no times, stays one workout per day', () => {
-    const parsed = parseWorkoutCSV([
-      'Date,Exercise,Category,Weight (kg),Reps',
-      '2026-10-05,Flat Barbell Bench Press,Chest,80,5',
-      '2026-10-05,Barbell Squat,Legs,100,5',
-    ].join('\n'), { unit: 'kg' })
+    const parsed = parseWorkoutCSV(
+      [
+        'Date,Exercise,Category,Weight (kg),Reps',
+        '2026-10-05,Flat Barbell Bench Press,Chest,80,5',
+        '2026-10-05,Barbell Squat,Legs,100,5',
+      ].join('\n'),
+      { unit: 'kg' },
+    )
     expect(parsed.source).toBe('FitNotes')
     expect(parsed.workouts).toHaveLength(1)
     expect(parsed.workouts[0].entries).toHaveLength(2)

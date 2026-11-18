@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { plannedOf, planChanged } from './progression.ts'
 import { setsRepsOf } from './history.ts'
 
-describe('a carry\'s planned distance', () => {
+describe("a carry's planned distance", () => {
   const carry = { id: '2133', mode: 'distance', sets: 2, m: 40, weight: 24 }
   it('is stamped and read back as the routine said', () => {
     expect(plannedOf(carry)).toMatchObject({ sets: 2, m: 40 })

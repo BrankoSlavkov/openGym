@@ -7,7 +7,7 @@
 import { exerciseOf, isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.ts'
 
-export const countsBodyweight = S => S?.volumeBodyweight === true
+export const countsBodyweight = (S) => S?.volumeBodyweight === true
 
 // How much of your body weight a rep moves, by movement pattern. The catalogue has no field for
 // it, so this is a short table matched on the name, and anything it does not know counts
@@ -20,7 +20,8 @@ export const countsBodyweight = S => S?.volumeBodyweight === true
 // Left out on purpose: bench, floor and reverse dips (feet carry an unknown share), wall,
 // handstand and pike push-ups, scapular pulls, stretches, form checks, holds, and every band or partner "assisted" variant,
 // where nobody knows how much the band took.
-const SKIP = /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
+const SKIP =
+  /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
 const PATTERNS = [
   [/\b(pull[- ]?ups?|chin[- ]?ups?|muscle[- ]?ups?)\b/i, 1],
   [/\bdips?\b/i, 1],
@@ -57,7 +58,10 @@ const sortedCache = new WeakMap()
 function sortedWeighIns(list) {
   const hit = sortedCache.get(list)
   if (hit && hit.n === list.length) return hit.pts
-  const pts = list.filter(b => Number(b?.w) > 0 && b?.d).map(b => ({ t: weighInAt(b), w: Number(b.w) })).sort((a, b) => a.t - b.t)
+  const pts = list
+    .filter((b) => Number(b?.w) > 0 && b?.d)
+    .map((b) => ({ t: weighInAt(b), w: Number(b.w) }))
+    .sort((a, b) => a.t - b.t)
   sortedCache.set(list, { n: list.length, pts })
   return pts
 }
@@ -75,8 +79,13 @@ export function bodyweightFor(w, S) {
   // (lib/history.js, which imports this file).
   const at = Number.isFinite(w?.start) ? w.start : new Date(w?.d + 'T12:00:00').getTime()
   if (!Number.isFinite(at)) return pts[pts.length - 1].w
-  let lo = 0, hi = pts.length - 1
-  while (lo < hi) { const mid = (lo + hi) >> 1; if (pts[mid].t < at) lo = mid + 1; else hi = mid }
+  let lo = 0,
+    hi = pts.length - 1
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (pts[mid].t < at) lo = mid + 1
+    else hi = mid
+  }
   const prev = pts[lo - 1]
   return prev && at - prev.t <= pts[lo].t - at ? prev.w : pts[lo].w
 }

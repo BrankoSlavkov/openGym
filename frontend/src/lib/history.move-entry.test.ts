@@ -6,18 +6,21 @@ import { moveRoutineEntry, moveSupersetUnit } from './history.ts'
 // member; at the edge it leaves the superset where it stands; a single exercise still jumps a
 // whole superset and never joins it.
 const e = (id, sg, extra = {}) => ({ id, sets: 3, reps: 8, ...(sg ? { sg } : {}), ...extra })
-const ids = list => list.map(x => x.id + (x.sg ? ':' + x.sg : ''))
+const ids = (list) => list.map((x) => x.id + (x.sg ? ':' + x.sg : ''))
 
 describe('moveRoutineEntry', () => {
   it('swaps with the next member inside a superset, configurations untouched', () => {
-    const a = e('a', 'g', { w: 40, note: 'pause' }), b = e('b', 'g'), c = e('c', 'g'), d = e('d')
+    const a = e('a', 'g', { w: 40, note: 'pause' }),
+      b = e('b', 'g'),
+      c = e('c', 'g'),
+      d = e('d')
     const items = [a, b, c, d]
     const down = moveRoutineEntry(items, 0, 1)
     expect(ids(down)).toEqual(['b:g', 'a:g', 'c:g', 'd'])
-    expect(down[1]).toBe(a)   // the same object: nothing about it changed
+    expect(down[1]).toBe(a) // the same object: nothing about it changed
     const up = moveRoutineEntry(items, 2, -1)
     expect(ids(up)).toEqual(['a:g', 'c:g', 'b:g', 'd'])
-    expect(ids(items)).toEqual(['a:g', 'b:g', 'c:g', 'd'])   // never mutated
+    expect(ids(items)).toEqual(['a:g', 'b:g', 'c:g', 'd']) // never mutated
   })
 
   it('leaves the superset at its top edge, where it stands', () => {
@@ -55,7 +58,7 @@ describe('moveRoutineEntry', () => {
   it('a press that does nothing returns null and changes nothing', () => {
     const items = [e('x', 'lone'), e('a'), e('b')]
     const before = JSON.stringify(items)
-    expect(moveRoutineEntry(items, 0, -1)).toBeNull()   // a lone leftover sg is no superset
+    expect(moveRoutineEntry(items, 0, -1)).toBeNull() // a lone leftover sg is no superset
     expect(moveRoutineEntry(items, 2, 1)).toBeNull()
     expect(moveRoutineEntry(items, 5, 1)).toBeNull()
     expect(moveRoutineEntry(items, 1, 2)).toBeNull()

@@ -5,12 +5,12 @@ import { describe, it, expect } from 'vitest'
 import { routineSlotIndex, routineChangesFromEntry, updateRoutineFromEntry } from './routines.ts'
 import { MAX_PLANNED_WARMUPS } from './history.ts'
 
-const BENCH = '0025'    // barbell bench press
-const ROW = '0027'      // barbell bent over row
-const BIKE = '2138'     // stationary bike, cardio
+const BENCH = '0025' // barbell bench press
+const ROW = '0027' // barbell bent over row
+const BIKE = '2138' // stationary bike, cardio
 
-const work = n => Array.from({ length: n }, () => ({ w: 60, r: 5, done: false }))
-const warm = n => Array.from({ length: n }, () => ({ w: 30, r: 5, done: false, phase: 'warmup' }))
+const work = (n) => Array.from({ length: n }, () => ({ w: 60, r: 5, done: false }))
+const warm = (n) => Array.from({ length: n }, () => ({ w: 30, r: 5, done: false, phase: 'warmup' }))
 const entry = (id, sets, target = {}, rid = 'A') => ({ id, rid, sets, target: { id, ...target } })
 
 describe('routineSlotIndex', () => {
@@ -32,7 +32,7 @@ describe('routineSlotIndex', () => {
     expect(routineSlotIndex(routine, entries, 1)).toBe(0)
   })
 
-  it('is -1 for an exercise the routine never had, another routine\'s, or a freestyle one', () => {
+  it("is -1 for an exercise the routine never had, another routine's, or a freestyle one", () => {
     expect(routineSlotIndex(routine, [entry(BIKE, work(1))], 0)).toBe(-1)
     expect(routineSlotIndex(routine, [entry(BENCH, work(3), {}, 'B')], 0)).toBe(-1)
     expect(routineSlotIndex(routine, [{ id: BENCH, sets: work(3), target: {} }], 0)).toBe(-1)
@@ -42,17 +42,21 @@ describe('routineSlotIndex', () => {
 })
 
 describe('routineChangesFromEntry', () => {
-  const routineWith = slot => ({ id: 'A', ex: [{ id: BENCH, sets: 3, mode: 'reps', reps: 5, weight: 60, ...slot }] })
+  const routineWith = (slot) => ({ id: 'A', ex: [{ id: BENCH, sets: 3, mode: 'reps', reps: 5, weight: 60, ...slot }] })
 
   it('offers the warm-ups added during the session', () => {
     const entries = [entry(BENCH, [...warm(2), ...work(3)], { warmupSets: 1 })]
-    expect(routineChangesFromEntry(routineWith({ warmupSets: 1 }), entries, 0))
-      .toEqual({ at: 0, changes: [{ key: 'warmupSets', from: 1, to: 2 }] })
+    expect(routineChangesFromEntry(routineWith({ warmupSets: 1 }), entries, 0)).toEqual({
+      at: 0,
+      changes: [{ key: 'warmupSets', from: 1, to: 2 }],
+    })
   })
 
   it('reads a slot that never planned warm-ups as 0', () => {
     const entries = [entry(BENCH, [...warm(1), ...work(3)])]
-    expect(routineChangesFromEntry(routineWith({}), entries, 0).changes).toEqual([{ key: 'warmupSets', from: 0, to: 1 }])
+    expect(routineChangesFromEntry(routineWith({}), entries, 0).changes).toEqual([
+      { key: 'warmupSets', from: 0, to: 1 },
+    ])
   })
 
   it('offers the rest and the note edited on the settings sheet mid-session', () => {
@@ -65,8 +69,9 @@ describe('routineChangesFromEntry', () => {
 
   it('offers removing warm-ups the session left out', () => {
     const entries = [entry(BENCH, work(3), { warmupSets: 2 })]
-    expect(routineChangesFromEntry(routineWith({ warmupSets: 2 }), entries, 0).changes)
-      .toEqual([{ key: 'warmupSets', from: 2, to: 0 }])
+    expect(routineChangesFromEntry(routineWith({ warmupSets: 2 }), entries, 0).changes).toEqual([
+      { key: 'warmupSets', from: 2, to: 0 },
+    ])
   })
 
   it('caps warm-ups at what the settings sheet allows', () => {
@@ -91,18 +96,34 @@ describe('routineChangesFromEntry', () => {
   it('leaves warm-ups alone on cardio and rest-pause, which the settings sheet does not offer them for', () => {
     const bikeRoutine = { id: 'A', ex: [{ id: BIKE, sets: 1, min: 20, speed: 8, warmupSets: 2 }] }
     expect(routineChangesFromEntry(bikeRoutine, [entry(BIKE, work(1))], 0)).toBeNull()
-    const rp = [entry(BENCH, [...warm(1), ...work(1)], { intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } })]
+    const rp = [
+      entry(BENCH, [...warm(1), ...work(1)], { intensifier: { type: 'restpause', totalReps: 12, restSec: 15 } }),
+    ]
     expect(routineChangesFromEntry(routineWith({}), rp, 0)).toBeNull()
   })
 })
 
 describe('updateRoutineFromEntry', () => {
   it('writes the changes into the slot and nothing else', () => {
-    const routine = { id: 'A', ex: [{ id: BENCH, sg: 'g', sets: 3, mode: 'reps', reps: 5, weight: 60, prog: 'linear' }] }
+    const routine = {
+      id: 'A',
+      ex: [{ id: BENCH, sg: 'g', sets: 3, mode: 'reps', reps: 5, weight: 60, prog: 'linear' }],
+    }
     const entries = [entry(BENCH, [...warm(2), ...work(3)], { restSec: 120, note: 'pause' })]
     const applied = updateRoutineFromEntry(routine, entries, 0)
-    expect(applied.map(c => c.key)).toEqual(['warmupSets', 'restSec', 'note'])
-    expect(routine.ex[0]).toEqual({ id: BENCH, sg: 'g', sets: 3, mode: 'reps', reps: 5, weight: 60, prog: 'linear', warmupSets: 2, restSec: 120, note: 'pause' })
+    expect(applied.map((c) => c.key)).toEqual(['warmupSets', 'restSec', 'note'])
+    expect(routine.ex[0]).toEqual({
+      id: BENCH,
+      sg: 'g',
+      sets: 3,
+      mode: 'reps',
+      reps: 5,
+      weight: 60,
+      prog: 'linear',
+      warmupSets: 2,
+      restSec: 120,
+      note: 'pause',
+    })
   })
 
   it('removes a key that goes back to nothing, as the settings sheet does, instead of storing 0', () => {
@@ -113,10 +134,17 @@ describe('updateRoutineFromEntry', () => {
   })
 
   it('changes only the twin the session entry stands for', () => {
-    const routine = { id: 'A', ex: [{ id: BENCH, sets: 3 }, { id: ROW, sets: 3 }, { id: BENCH, sets: 3 }] }
+    const routine = {
+      id: 'A',
+      ex: [
+        { id: BENCH, sets: 3 },
+        { id: ROW, sets: 3 },
+        { id: BENCH, sets: 3 },
+      ],
+    }
     const entries = [entry(BENCH, work(3)), entry(ROW, work(3)), entry(BENCH, [...warm(1), ...work(3)])]
     updateRoutineFromEntry(routine, entries, 2)
-    expect(routine.ex.map(e => e.warmupSets)).toEqual([undefined, undefined, 1])
+    expect(routine.ex.map((e) => e.warmupSets)).toEqual([undefined, undefined, 1])
   })
 
   it('returns null and leaves the routine alone when there is nothing to update', () => {

@@ -19,10 +19,19 @@ let original
 beforeEach(() => {
   vi.useFakeTimers()
   original = useStore.getState().S
-  useStore.setState({ S: { ...original, sound: true, active: { id: 'a', entries: [
-    { id: 'squat', sets: [{ w: 100, r: 5 }] },
-    { id: 'plank', sets: [{ sec: 45 }, { sec: 45 }] },
-  ] } } })
+  useStore.setState({
+    S: {
+      ...original,
+      sound: true,
+      active: {
+        id: 'a',
+        entries: [
+          { id: 'squat', sets: [{ w: 100, r: 5 }] },
+          { id: 'plank', sets: [{ sec: 45 }, { sec: 45 }] },
+        ],
+      },
+    },
+  })
   useUI.setState({ timer: null, work: null })
   localStorage.clear()
 })
@@ -60,18 +69,27 @@ describe('a hold across a reload', () => {
   })
 
   it('the workout screen binds its own handler again, and Done goes to it', () => {
-    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: Date.now() + 40_000, total: 45, label: 'Plank', overtime: false, owner }))
+    localStorage.setItem(
+      WORK_KEY,
+      JSON.stringify({ endsAt: Date.now() + 40_000, total: 45, label: 'Plank', overtime: false, owner }),
+    )
     restoreWork()
     const handler = vi.fn()
-    useUI.getState().bindWork(wk => { expect(wk.owner).toEqual(owner); return handler })
+    useUI.getState().bindWork((wk) => {
+      expect(wk.owner).toEqual(owner)
+      return handler
+    })
     vi.advanceTimersByTime(10_000)
     useUI.getState().finishWorkEarly()
     expect(handler).toHaveBeenCalledWith(15)
-    expect(plankSet().done).toBeUndefined()   // the screen's handler ticks it, not the fallback
+    expect(plankSet().done).toBeUndefined() // the screen's handler ticks it, not the fallback
   })
 
   it('one that ended while the app was away is written as held to the end', () => {
-    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: Date.now() - 5_000, total: 45, label: 'Plank', overtime: false, owner }))
+    localStorage.setItem(
+      WORK_KEY,
+      JSON.stringify({ endsAt: Date.now() - 5_000, total: 45, label: 'Plank', overtime: false, owner }),
+    )
     expect(restoreWork()).toBe(true)
     expect(useUI.getState().work).toBeNull()
     expect(plankSet()).toMatchObject({ sec: 45, done: true })
@@ -79,12 +97,26 @@ describe('a hold across a reload', () => {
   })
 
   it('is dropped when its set is gone or already ticked', () => {
-    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: Date.now() + 30_000, total: 45, label: 'Plank', overtime: false, owner: { idx: 0, i: 0, id: 'plank' } }))
+    localStorage.setItem(
+      WORK_KEY,
+      JSON.stringify({
+        endsAt: Date.now() + 30_000,
+        total: 45,
+        label: 'Plank',
+        overtime: false,
+        owner: { idx: 0, i: 0, id: 'plank' },
+      }),
+    )
     expect(restoreWork()).toBe(false)
     expect(useUI.getState().work).toBeNull()
     expect(saved()).toBeNull()
-    useStore.getState().update(s => { s.active.entries[1].sets[0].done = true }, false)
-    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: Date.now() + 30_000, total: 45, label: 'Plank', overtime: false, owner }))
+    useStore.getState().update((s) => {
+      s.active.entries[1].sets[0].done = true
+    }, false)
+    localStorage.setItem(
+      WORK_KEY,
+      JSON.stringify({ endsAt: Date.now() + 30_000, total: 45, label: 'Plank', overtime: false, owner }),
+    )
     expect(restoreWork()).toBe(false)
   })
 })

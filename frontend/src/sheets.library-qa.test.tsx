@@ -10,7 +10,6 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 
@@ -32,16 +31,17 @@ const renderTop = () => {
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
 const click = (host, sel, text) => {
-  const el = [...host.querySelectorAll(sel)].find(e => e.textContent.trim() === text)
+  const el = [...host.querySelectorAll(sel)].find((e) => e.textContent.trim() === text)
   if (!el) throw new Error(`nothing with text "${text}"`)
-  act(() => el.click())
+  void act(() => el.click())
 }
-const type = (input, value) => act(() => {
-  Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, value)
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-})
+const type = (input, value) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
 function seed(ex) {
-  useStore.setState(s => ({ S: { ...s.S, customEx: [ex] } }))
+  useStore.setState((s) => ({ S: { ...s.S, customEx: [ex] } }))
   registerCustom([ex])
 }
 
@@ -50,11 +50,12 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   registerCustom([])
-  _setLangState('en', null, null, null)
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
   registerCustom([])
 })
 
@@ -62,7 +63,7 @@ describe('editing a custom exercise named like a catalogue one', () => {
   const trap = () => ({ id: 'cx9', n: 'trap bar deadlift', bp: 'upper legs', eq: 'custom', custom: true, desc: '' })
 
   it('saves it unchanged', () => {
-    expect(Object.values(EXIDX).some(e => e.id !== 'cx9' && e.n.toLowerCase() === 'trap bar deadlift')).toBe(true)
+    expect(Object.values(EXIDX).some((e) => e.id !== 'cx9' && e.n.toLowerCase() === 'trap bar deadlift')).toBe(true)
     seed(trap())
     customExSheet(trap())
     const form = renderTop()
@@ -94,7 +95,7 @@ describe('the exercise detail sheet', () => {
     const bench = EXIDX['0025']
     expect(bench.muscleWeights.biceps).toBe(0)
     exerciseDetailSheet(bench)
-    const tags = [...renderTop().querySelectorAll('.tag')].map(t => t.textContent.trim())
+    const tags = [...renderTop().querySelectorAll('.tag')].map((t) => t.textContent.trim())
     expect(tags).toEqual(expect.arrayContaining(['Triceps 22%']))
     expect(tags).not.toContain('Biceps')
   })

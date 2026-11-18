@@ -6,7 +6,6 @@
 // side. It syncs with the workout, shows in the set row and History, and goes into the CSV
 // export (`set_color`). Never colour alone: every tag has a shape and a name too, so it reads
 // without colour vision and to a screen reader.
-import { t } from './i18n-core.ts'
 
 export const SET_TAGS = [
   { id: 'red', color: '#ff453a', shape: '●' },
@@ -16,23 +15,30 @@ export const SET_TAGS = [
   { id: 'blue', color: '#0a84ff', shape: '★' },
   { id: 'purple', color: '#bf5af2', shape: '♥' },
 ]
-const BY_ID = new Map(SET_TAGS.map(x => [x.id, x]))
+const BY_ID = new Map(SET_TAGS.map((x) => [x.id, x]))
 
 /** The tag's name in the app's language. */
 export function setTagName(id) {
   switch (id) {
-    case 'red': return t('Red')
-    case 'orange': return t('Orange')
-    case 'yellow': return t('Yellow')
-    case 'green': return t('Green')
-    case 'blue': return t('Blue')
-    case 'purple': return t('Purple')
-    default: return ''
+    case 'red':
+      return 'Red'
+    case 'orange':
+      return 'Orange'
+    case 'yellow':
+      return 'Yellow'
+    case 'green':
+      return 'Green'
+    case 'blue':
+      return 'Blue'
+    case 'purple':
+      return 'Purple'
+    default:
+      return ''
   }
 }
 
 /** The set's tag ({ id, color, shape }), or null for a plain set or one it does not know. */
-export const setTagOf = s => (s && typeof s.tag === 'string' && BY_ID.get(s.tag)) || null
+export const setTagOf = (s) => (s && typeof s.tag === 'string' && BY_ID.get(s.tag)) || null
 
 /** `row` with tag `id`, or without one for null, '' or an id that is not a tag. Never mutates. */
 export function withSetTag(row, id) {
@@ -41,4 +47,4 @@ export function withSetTag(row, id) {
 }
 
 /** The CSV cell: the tag's id ("blue"), blank without one. */
-export const setTagCell = s => setTagOf(s)?.id || ''
+export const setTagCell = (s) => setTagOf(s)?.id || ''

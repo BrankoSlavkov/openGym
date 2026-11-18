@@ -20,23 +20,27 @@ const DAY = 86400000
 // A weigh-in further than this from a workout says nothing about that day.
 export const BW_MAX_GAP_DAYS = 30
 
-const timeOf = b => Number(b?.t) || new Date(b?.d).getTime()
+const timeOf = (b) => Number(b?.t) || new Date(b?.d).getTime()
 
 /** Body weight at time `t`, from the weigh-in log: interpolated between the two weigh-ins around
  *  it, or the nearest one when `t` is outside the log. Null when the nearest weigh-in is more
  *  than `maxGapDays` away, or there is none. */
 export function bodyweightAt(log, t, maxGapDays = BW_MAX_GAP_DAYS) {
   const pts = (log || [])
-    .map(b => ({ t: timeOf(b), w: Number(b?.w) }))
-    .filter(b => Number.isFinite(b.t) && Number.isFinite(b.w) && b.w > 0)
+    .map((b) => ({ t: timeOf(b), w: Number(b?.w) }))
+    .filter((b) => Number.isFinite(b.t) && Number.isFinite(b.w) && b.w > 0)
     .sort((a, b) => a.t - b.t)
   if (!pts.length || !Number.isFinite(t)) return null
-  let before = null, after = null
+  let before = null,
+    after = null
   for (const p of pts) {
     if (p.t <= t) before = p
-    else { after = p; break }
+    else {
+      after = p
+      break
+    }
   }
-  const gap = p => (p ? Math.abs(p.t - t) : Infinity)
+  const gap = (p) => (p ? Math.abs(p.t - t) : Infinity)
   const limit = maxGapDays * DAY
   if (before && after) {
     if (Math.min(gap(before), gap(after)) > limit) return null
@@ -54,7 +58,7 @@ export function effectiveLoad({ assisted, bodyweight }, w, bw) {
   return load
 }
 
-const doneSides = set => [set.sides.L, set.sides.R].filter(side => side?.done === true)
+const doneSides = (set) => [set.sides.L, set.sides.R].filter((side) => side?.done === true)
 
 /** One point per workout: [{ t, d, y, bw, load, note? }], chronological. `y` is the ratio to body
  *  weight; `load` the effective load it was made from; `assisted` that the best set was on an
@@ -73,7 +77,8 @@ export function relativeSeries(S, exId, { basis = 'e1rm', formula = formulaOf(S)
     const logged = Number(workout.bw)
     const bw = logged > 0 ? logged : bodyweightAt(S.bodyweight, t)
     if (!(bw > 0)) continue
-    let best = 0, viaHelp = false
+    let best = 0,
+      viaHelp = false
     for (const entry of entriesForExercise(workoutAs(workout, exId, as), exId)) {
       // The same reading as the structural balance (lib/structuralBalance.js onLifter): the entry's
       // own flag, else the exercise, and belt-and-vest pull-ups and dips, whose logged weight is
@@ -87,7 +92,10 @@ export function relativeSeries(S, exId, { basis = 'e1rm', formula = formulaOf(S)
           // so extrapolating 9 reps at 78 kg to a "102 kg 1RM" says you out-lift your own body
           // weight on a machine that is still helping you. It is always the heaviest set there.
           const y = basis === 'top' || kind.assisted ? load : estimate1RM(load, set.r, formula, set.rir ?? null)
-          if (y > best) { best = y; viaHelp = kind.assisted }
+          if (y > best) {
+            best = y
+            viaHelp = kind.assisted
+          }
         }
       }
     }

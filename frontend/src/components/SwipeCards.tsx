@@ -6,7 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 // SwipeRow, marks itself data-swipe-ignore). Buttons, fields, the tick and the animation used to
 // be on this list too, and on a phone that left almost no card to swipe (#431): a swipe may now
 // start on any of them, and a tap is still a tap. The click a swipe leaves behind is swallowed.
-const IGNORED_TARGETS = 'textarea,select,input[type="range"],[role="slider"],[contenteditable="true"],video[controls],audio,.chips,[data-swipe-ignore]'
+const IGNORED_TARGETS =
+  'textarea,select,input[type="range"],[role="slider"],[contenteditable="true"],video[controls],audio,.chips,[data-swipe-ignore]'
 const AXIS_SLOP = 8
 const AXIS_RATIO = 1.2
 const AXIS_DECIDE = 24
@@ -25,7 +26,8 @@ const DURATION = 200
  * at a strict 1.5 to 1 (#431), a gesture the browser had not scrolled either, so it did nothing.
  */
 export function cardAxis(dx, dy) {
-  const ax = Math.abs(dx), ay = Math.abs(dy)
+  const ax = Math.abs(dx),
+    ay = Math.abs(dy)
   if (Math.max(ax, ay) < AXIS_SLOP) return null
   if (ay >= ax) return 'y'
   if (ax >= ay * AXIS_RATIO || ax >= AXIS_DECIDE) return 'x'
@@ -88,7 +90,9 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
   const swallowClick = () => {
     clearTimeout(swallow.current.tm)
     swallow.current.on = true
-    swallow.current.tm = setTimeout(() => { swallow.current.on = false }, 600)
+    swallow.current.tm = setTimeout(() => {
+      swallow.current.on = false
+    }, 600)
   }
 
   useEffect(() => {
@@ -106,7 +110,9 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
   useEffect(() => {
     const el = surface.current
     if (!el) return
-    const onTouchMove = e => { if (gesture.current?.locked && e.cancelable) e.preventDefault() }
+    const onTouchMove = (e) => {
+      if (gesture.current?.locked && e.cancelable) e.preventDefault()
+    }
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => {
       el.removeEventListener('touchmove', onTouchMove)
@@ -114,7 +120,7 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     }
   }, [])
 
-  const onPointerDown = event => {
+  const onPointerDown = (event) => {
     swallow.current.on = false
     if (pending.current || gesture.current) return
     if (event.pointerType && event.pointerType !== 'touch' && event.pointerType !== 'pen') return
@@ -143,7 +149,7 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     while (active.samples.length > 2 && now - active.samples[0][0] > 100) active.samples.shift()
   }
 
-  const onPointerMove = event => {
+  const onPointerMove = (event) => {
     const active = gesture.current
     if (!active || active.id !== event.pointerId) return
     const dx = event.clientX - active.x
@@ -156,7 +162,11 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
         return
       }
       active.locked = true
-      try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch { /* the gesture still tracks */ }
+      try {
+        event.currentTarget.setPointerCapture?.(event.pointerId)
+      } catch {
+        /* the gesture still tracks */
+      }
       swallowClick()
       const focused = typeof document !== 'undefined' ? document.activeElement : null
       if (focused && focused !== document.body && surface.current?.contains(focused)) focused.blur?.()
@@ -193,7 +203,11 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     const width = surface.current?.getBoundingClientRect().width || 360
     const stillCurrent = () => {
       const current = latest.current
-      return current.revision === active.revision && current.timerKey === active.timerKey && current.workKey === active.workKey
+      return (
+        current.revision === active.revision &&
+        current.timerKey === active.timerKey &&
+        current.workKey === active.workKey
+      )
     }
     const complete = () => {
       const navigate = commit && stillCurrent()
@@ -207,19 +221,33 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     else pending.current = setTimeout(complete, DURATION)
   }
 
-  return <div ref={surface} className="workout-swipe-surface workout-swipe-stack" data-testid="workout-swipe-surface"
-    onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-    onPointerUp={event => finish(event)} onPointerCancel={event => finish(event, true)}
-    onClickCapture={event => {
-      if (!swallow.current.on) return
-      swallow.current.on = false
-      event.preventDefault()
-      event.stopPropagation()
-    }}
-    onLostPointerCapture={event => {
-      if (event.target === event.currentTarget && !pending.current && gesture.current?.id === event.pointerId) reset()
-    }}>
-    {direction != null && <div ref={preview} className="workout-swipe-preview" aria-hidden="true" inert>{renderPreview(direction)}</div>}
-    <div ref={card} className="workout-swipe-card">{children}</div>
-  </div>
+  return (
+    <div
+      ref={surface}
+      className="workout-swipe-surface workout-swipe-stack"
+      data-testid="workout-swipe-surface"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(event) => finish(event)}
+      onPointerCancel={(event) => finish(event, true)}
+      onClickCapture={(event) => {
+        if (!swallow.current.on) return
+        swallow.current.on = false
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+      onLostPointerCapture={(event) => {
+        if (event.target === event.currentTarget && !pending.current && gesture.current?.id === event.pointerId) reset()
+      }}
+    >
+      {direction != null && (
+        <div ref={preview} className="workout-swipe-preview" aria-hidden="true" inert>
+          {renderPreview(direction)}
+        </div>
+      )}
+      <div ref={card} className="workout-swipe-card">
+        {children}
+      </div>
+    </div>
+  )
 }

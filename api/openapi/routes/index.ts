@@ -6,7 +6,6 @@
 import * as meta from './meta.ts';
 import * as auth from './auth.ts';
 import * as oidc from './oidc.ts';
-import * as pairing from './pairing.ts';
 import * as tokens from './tokens.ts';
 import * as password from './password.ts';
 import * as admin from './admin.ts';
@@ -27,7 +26,6 @@ export const ROUTES: RouteConfig[] = [
   ...Object.values(meta),
   ...Object.values(auth),
   ...Object.values(oidc),
-  ...Object.values(pairing),
   ...Object.values(tokens),
   ...Object.values(password),
   ...Object.values(admin),

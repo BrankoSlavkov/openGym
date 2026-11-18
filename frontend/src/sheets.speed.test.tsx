@@ -21,8 +21,10 @@ function open(settings, existing) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const speed = [...host.querySelectorAll('.stp-w')].find(w => w.querySelector('.stp-l')?.textContent.startsWith('Speed'))
-  const save = [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save')
+  const speed = [...host.querySelectorAll('.stp-w')].find((w) =>
+    w.querySelector('.stp-l')?.textContent.startsWith('Speed'),
+  )
+  const save = [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')
   return { speed, save, onSave }
 }
 
@@ -31,14 +33,18 @@ beforeEach(() => {
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('cardio settings speed', () => {
   it('reads and steps in mph for a profile in pounds, and saves km/h', () => {
     const { speed, save, onSave } = open({ unit: 'lb' }, { sets: 1, min: 20, speed: 8 })
     expect(speed.querySelector('.stp-l').textContent).toBe('Speed (mph)')
     expect(speed.querySelector('input').value).toBe('4.97')
-    act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
+    void act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
     expect(speed.querySelector('input').value).toBe('5.47')
     act(() => save.click())
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ min: 20, speed: 8.8 }))
@@ -48,7 +54,7 @@ describe('cardio settings speed', () => {
     const { speed, save, onSave } = open({ unit: 'kg' }, { sets: 1, min: 20, speed: 8 })
     expect(speed.querySelector('.stp-l').textContent).toBe('Speed (km/h)')
     expect(speed.querySelector('input').value).toBe('8')
-    act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
+    void act(() => speed.querySelector('button[aria-label*=": Increase"]').click())
     act(() => save.click())
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ speed: 8.5 }))
   })

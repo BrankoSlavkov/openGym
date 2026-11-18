@@ -31,32 +31,52 @@ beforeEach(async () => {
   root = createRoot(el)
   await act(async () => {
     router = createAppRouter(createHashHistory())
-    root.render(<AppRouterProvider router={router}><Shell /><Modals /></AppRouterProvider>)
+    root.render(
+      <AppRouterProvider router={router}>
+        <Shell />
+        <Modals />
+      </AppRouterProvider>,
+    )
   })
-  await act(async () => { nav('/workout') })
+  await act(async () => {
+    nav('/workout')
+  })
 })
 
 afterEach(async () => {
-  await act(async () => { root.unmount() })
+  await act(async () => {
+    root.unmount()
+  })
   router.history.destroy()
   useUI.setState({ sheets: [] })
 })
 
-describe('a page that takes over a sheet\'s history entry', () => {
+describe("a page that takes over a sheet's history entry", () => {
   // Settings' back goes back while the entry's number (__TSR_index) > 0, and up to its parent page otherwise.
   it('keeps its place in history, one past the page the sheet opened on', async () => {
     const workout = history.state.__TSR_index
     let close
-    await act(async () => { useUI.getState().openSheet(c => { close = c; return null }) })
-    await act(async () => { closeThenNav(close, '/settings/workout') })
+    await act(async () => {
+      useUI.getState().openSheet((c) => {
+        close = c
+        return null
+      })
+    })
+    await act(async () => {
+      closeThenNav(close, '/settings/workout')
+    })
     expect(here).toBe('/settings/workout')
     expect(history.state.__TSR_index).toBe(workout + 1)
   })
 
   it('a page pushed from under an open sheet is numbered after the sheet', async () => {
     const workout = history.state.__TSR_index
-    await act(async () => { useUI.getState().openSheet(() => null) })
-    await act(async () => { nav('/settings') })
+    await act(async () => {
+      useUI.getState().openSheet(() => null)
+    })
+    await act(async () => {
+      nav('/settings')
+    })
     expect(history.state.__TSR_index).toBe(workout + 2)
   })
 })

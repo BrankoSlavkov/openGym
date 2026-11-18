@@ -4,10 +4,10 @@
    No extra container. Two ways to read the profile:
 
    - the data folder (OPENGYM_DATA, or ./data): the read tools make no network call, and the write
-     tools, once paired, talk to your own openGym server and nothing else;
+     tools, given an API token, talk to your own openGym server and nothing else;
    - the api (#880): with OPENGYM_URL and OPENGYM_TOKEN and no OPENGYM_DATA, everything goes
      through your server, so this process needs no access to ./data and can run on another
-     machine. A scoped token (Settings → API tokens) then also decides which tools are listed.
+     machine. The API token (Settings → API tokens) then also decides which tools are listed.
 
    The same tools over HTTPS, for clients that cannot spawn a process: http.js. */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";

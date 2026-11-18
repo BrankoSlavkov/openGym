@@ -14,17 +14,25 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     user: null,
-    update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
+    update: (mut) => {
+      const next = structuredClone(state.S)
+      mut(next)
+      state.S = next
+    },
   })
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => (...a) => mocks.nav(...a) }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
+vi.mock('../router/hooks.tsx', () => ({
+  useNavigate:
+    () =>
+    (...a) =>
+      mocks.nav(...a),
+}))
 vi.mock('../sheets.tsx', () => ({ starterPlanSheet: vi.fn(), dayAssignSheet: vi.fn() }))
 
 let host, root
@@ -35,15 +43,18 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
 describe('Plan with no routines', () => {
-  it('offers New routine right in the empty state, and it opens the new routine\'s editor', () => {
-    act(() => root.render(<Plan />))
+  it("offers New routine right in the empty state, and it opens the new routine's editor", () => {
+    void act(() => root.render(<Plan />))
     const empty = host.querySelector('.plan-empty')
-    const labels = [...empty.querySelectorAll('button')].map(b => b.textContent.trim())
+    const labels = [...empty.querySelectorAll('button')].map((b) => b.textContent.trim())
     expect(labels).toEqual(['Load starter plan', 'New routine'])
-    act(() => [...empty.querySelectorAll('button')][1].click())
+    void act(() => [...empty.querySelectorAll('button')][1].click())
     expect(mocks.S.routines.length).toBe(1)
     expect(mocks.S.routines[0].ex).toEqual([])
     expect(mocks.nav).toHaveBeenCalledWith('/plan/r/' + mocks.S.routines[0].id)

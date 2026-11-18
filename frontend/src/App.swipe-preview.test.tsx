@@ -12,8 +12,14 @@ import App from './App.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 
-vi.mock('./lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
-vi.mock('./lib/api.ts', async importOriginal => {
+vi.mock('./lib/sound.ts', async (importOriginal) => ({
+  ...(await importOriginal()),
+  setPlayOnSilent: vi.fn(),
+  setVibrate: vi.fn(),
+  setAlarmBuzzer: vi.fn(),
+  setNativeBuzzer: vi.fn(),
+}))
+vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
@@ -23,29 +29,49 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let host, root, originalS, scrolls
 const pages = () => [...document.querySelectorAll('#app > .page')]
 const under = () => document.querySelector('#app > .page.under')
-const send = detail => act(() => { window.dispatchEvent(new CustomEvent(BACK_PREVIEW_EVENT, { detail })) })
-const go = async hash => { await act(async () => { window.location.hash = hash; window.dispatchEvent(new HashChangeEvent('hashchange')); window.dispatchEvent(new PopStateEvent('popstate')) }) }
-const scrolledTo = async y => {
+const send = (detail) =>
+  act(() => {
+    window.dispatchEvent(new CustomEvent(BACK_PREVIEW_EVENT, { detail }))
+  })
+const go = async (hash) => {
+  await act(async () => {
+    window.location.hash = hash
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+}
+const scrolledTo = async (y) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => { window.dispatchEvent(new Event('scroll')) })
+  await act(async () => {
+    window.dispatchEvent(new Event('scroll'))
+  })
 }
 
 beforeEach(async () => {
   originalS = useStore.getState().S
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
-  localStorage.setItem('gym_guest', '1')   // a guest: the app itself, no sign-in screen
+  localStorage.setItem('gym_guest', '1') // a guest: the app itself, no sign-in screen
   window.location.hash = '#/settings'
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
   scrolls = []
-  window.scrollTo = vi.fn((x, y) => { scrolls.push([x, y]); Object.defineProperty(window, 'scrollY', { configurable: true, value: y }) })
-  await act(async () => { root.render(<App />) })
+  window.scrollTo = vi.fn((x, y) => {
+    scrolls.push([x, y])
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+  })
+  await act(async () => {
+    root.render(<App />)
+  })
   // Settings is its own chunk (App.tsx lazyView); the app fetches it right after the start. On a
   // busy machine the first import of that chunk outlasts waitFor's default second.
-  await vi.waitFor(() => expect(document.querySelector('#app [data-back], #app .page-in > *')).not.toBeNull(), { timeout: 8000 })
+  await vi.waitFor(() => expect(document.querySelector('#app [data-back], #app .page-in > *')).not.toBeNull(), {
+    timeout: 8000,
+  })
   await act(async () => {})
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
   localStorage.removeItem('gym_guest')
@@ -55,12 +81,12 @@ describe('the page underneath an edge swipe back', () => {
   it('is the page the back button goes to, at its scroll position, inert and hidden', async () => {
     await scrolledTo(420)
     await go('#/settings/units')
-    expect(pages().map(p => p.dataset.path)).toEqual(['/settings/units'])
+    expect(pages().map((p) => p.dataset.path)).toEqual(['/settings/units'])
     const back = document.querySelector('#app [data-back]')
     expect(back.getAttribute('data-back')).toBe('/settings')
 
     send({ path: '/settings' })
-    expect(pages().map(p => p.dataset.path)).toEqual(['/settings/units', '/settings'])
+    expect(pages().map((p) => p.dataset.path)).toEqual(['/settings/units', '/settings'])
     const u = under()
     expect(u.getAttribute('aria-hidden')).toBe('true')
     expect(u.hasAttribute('inert')).toBe(true)
@@ -76,11 +102,13 @@ describe('the page underneath an edge swipe back', () => {
     const u = under()
     const marker = u.querySelector('.page-in > *')
     send({ commit: '/settings' })
-    await act(async () => { document.querySelector('#app > .page:not(.under) [data-back]').click() })
-    expect(pages()).toEqual([u])                         // kept, not mounted again
-    expect(u.querySelector('.page-in > *')).toBe(marker)  // its content too
+    await act(async () => {
+      document.querySelector('#app > .page:not(.under) [data-back]').click()
+    })
+    expect(pages()).toEqual([u]) // kept, not mounted again
+    expect(u.querySelector('.page-in > *')).toBe(marker) // its content too
     expect(u.classList.contains('under')).toBe(false)
-    expect(u.classList.contains('vfade')).toBe(false)     // no fade-in on a page already shown
+    expect(u.classList.contains('vfade')).toBe(false) // no fade-in on a page already shown
     expect(u.hasAttribute('inert')).toBe(false)
     expect(u.getAttribute('aria-hidden')).toBeNull()
     expect(u.querySelector('.page-in').style.transform).toBe('')
@@ -102,7 +130,7 @@ describe('the page underneath an edge swipe back', () => {
     await go('#/settings/units')
     send({ path: '/stats' })
     await go('#/settings')
-    expect(pages().map(p => p.dataset.path)).toEqual(['/settings'])
+    expect(pages().map((p) => p.dataset.path)).toEqual(['/settings'])
     expect(under()).toBeNull()
   })
 })

@@ -7,14 +7,18 @@ import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.ts'
 
 afterEach(() => registerExerciseAliases({}))
 it('normalizes bounded text without accepting malformed imported values', () => {
-  expect(normalizeAliases(' OHP, overhead press, ohp,\n Military press ')).toEqual(['OHP', 'overhead press', 'Military press'])
+  expect(normalizeAliases(' OHP, overhead press, ohp,\n Military press ')).toEqual([
+    'OHP',
+    'overhead press',
+    'Military press',
+  ])
   expect(normalizeAliases([null, {}, 42, ' x ', 'X'])).toEqual(['x'])
   expect(normalizeAliases({ bad: true })).toEqual([])
   expect(normalizeAliases(['x'.repeat(100)])[0]).toHaveLength(80)
   expect(normalizeAliases(Array.from({ length: 30 }, (_, i) => String(i)))).toHaveLength(20)
 })
 it('updates cached built-in search immediately, clears aliases and isolates profiles', () => {
-  const ex = CATALOGUE.find(e => e.id === '1162')
+  const ex = CATALOGUE.find((e) => e.id === '1162')
   const original = structuredClone(ex)
   expect(searchExercises([ex], 'my special lift')).toEqual([])
   registerExerciseAliases({ [ex.id]: ['my special lift'] })
@@ -36,7 +40,10 @@ it('merges different exercise edits and preserves an explicit clear against stal
   const b = { _ts: 3, exAliases: { a: ['Old'], b: ['Row'] } }
   stampEdits(before, a, 20)
   stampEdits(before, b, 30)
-  for (const [left, right] of [[a, b], [b, a]]) {
+  for (const [left, right] of [
+    [a, b],
+    [b, a],
+  ]) {
     const merged = mergeStates(left, right)
     expect(merged.exAliases).toEqual({ a: [], b: ['Row'] })
     expect(JSON.parse(JSON.stringify(merged)).exAliases).toEqual(merged.exAliases)
@@ -44,8 +51,12 @@ it('merges different exercise edits and preserves an explicit clear against stal
   expect(sinceReset(a, 100).exAliases).toEqual({})
 })
 it('preserves custom aliases in a shared plan', () => {
-  const source = { unit: 'kg', week: {}, routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 8 }] }],
-    customEx: [{ id: 'c1', n: 'My press', bp: 'shoulders', eq: 'barbell', aliases: ['Viking lift'] }] }
+  const source = {
+    unit: 'kg',
+    week: {},
+    routines: [{ id: 'r1', name: 'A', ex: [{ id: 'c1', sets: 3, reps: 8 }] }],
+    customEx: [{ id: 'c1', n: 'My press', bp: 'shoulders', eq: 'barbell', aliases: ['Viking lift'] }],
+  }
   const bundle = buildPlanBundle(source)
   expect(bundle.customEx[0].aliases).toEqual(['Viking lift'])
   const target = { unit: 'kg', routines: [], customEx: [], week: {} }

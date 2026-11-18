@@ -11,8 +11,8 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 
-const TREADMILL = '2259'   // walking on treadmill
-const BIKE = '2138'        // stationary bike run v. 3
+const TREADMILL = '2259' // walking on treadmill
+const BIKE = '2138' // stationary bike run v. 3
 const mounted = []
 function open(ex, existing) {
   useStore.setState({ S: structuredClone(DEF), user: null })
@@ -24,13 +24,18 @@ function open(ex, existing) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const labels = () => [...host.querySelectorAll('.stp-l')].map(l => l.textContent.trim())
-  const field = label => [...host.querySelectorAll('.stp-w')].find(w => w.querySelector('.stp-l')?.textContent === label)?.querySelector('input.num')
-  const type = (el, value) => act(() => {
-    Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  const save = () => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
+  const labels = () => [...host.querySelectorAll('.stp-l')].map((l) => l.textContent.trim())
+  const field = (label) =>
+    [...host.querySelectorAll('.stp-w')]
+      .find((w) => w.querySelector('.stp-l')?.textContent === label)
+      ?.querySelector('input.num')
+  const type = (el, value) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const save = () =>
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save').click())
   return { labels, field, type, save, onSave }
 }
 
@@ -39,9 +44,13 @@ beforeEach(() => {
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
-describe('incline in a treadmill\'s settings (Discord)', () => {
+describe("incline in a treadmill's settings (Discord)", () => {
   it('offers Incline next to Minutes and Speed and saves it on the slot', () => {
     const v = open(EXIDX[TREADMILL], { sets: 1, min: 30, speed: 5 })
     expect(v.labels()).toEqual(expect.arrayContaining(['Minutes', 'Incline (%)']))

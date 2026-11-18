@@ -47,4 +47,3 @@ export async function photoDateOfFile(file, today) {
   const exif = await exifDateOfFile(file)
   return photoDateFrom({ exif, name: file?.name, modified: file?.lastModified }, today)
 }
-

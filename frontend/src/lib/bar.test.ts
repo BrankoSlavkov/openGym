@@ -1,18 +1,37 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
-import { BAR_EQ, DEFAULT_BAR_KG, DEFAULT_BAR_LB, usesBar, defaultBarWeight, barWeightFor, hasBarOverride, plateSplit } from './bar.ts'
+import {
+  BAR_EQ,
+  DEFAULT_BAR_KG,
+  DEFAULT_BAR_LB,
+  usesBar,
+  defaultBarWeight,
+  barWeightFor,
+  hasBarOverride,
+  plateSplit,
+} from './bar.ts'
 import { EXDB } from './exercises-data.ts'
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 
-const idOf = eq => EXDB.find(e => e.eq === eq).id
+const idOf = (eq) => EXDB.find((e) => e.eq === eq).id
 
 describe('bar equipment', () => {
   // 228 is the v1.3 catalogue's count; the v1.4 additions only add to it.
   test('covers the five bar types and the 228 v1.3 catalogue exercises they carry', () => {
-    expect([...BAR_EQ].sort()).toEqual(['barbell', 'ez barbell', 'olympic barbell', 'smith machine', 'trap bar'])
+    expect([...BAR_EQ].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual([
+      'barbell',
+      'ez barbell',
+      'olympic barbell',
+      'smith machine',
+      'trap bar',
+    ])
     const legacy = new Set(V13_IDS)
-    expect(EXDB.filter(e => legacy.has(e.id) && BAR_EQ.has(e.eq)).length).toBe(228)
-    for (const eq of BAR_EQ) expect(EXDB.some(e => e.eq === eq), eq).toBe(true)
+    expect(EXDB.filter((e) => legacy.has(e.id) && BAR_EQ.has(e.eq)).length).toBe(228)
+    for (const eq of BAR_EQ)
+      expect(
+        EXDB.some((e) => e.eq === eq),
+        eq,
+      ).toBe(true)
   })
 
   test('usesBar answers for ids and exercise objects alike', () => {
@@ -56,7 +75,7 @@ describe('barWeightFor', () => {
     const S = { unit: 'kg', barWeights: { [ez]: 7.5 } }
     expect(barWeightFor(S, ez)).toBe(7.5)
     expect(hasBarOverride(S, ez)).toBe(true)
-    expect(barWeightFor(S, barbell)).toBe(20)   // other exercises keep their default
+    expect(barWeightFor(S, barbell)).toBe(20) // other exercises keep their default
     expect(hasBarOverride(S, barbell)).toBe(false)
   })
 
@@ -72,7 +91,7 @@ describe('barWeightFor', () => {
   })
 
   test('is null for anything without a bar', () => {
-    const dumbbell = EXDB.find(e => e.eq === 'dumbbell')
+    const dumbbell = EXDB.find((e) => e.eq === 'dumbbell')
     expect(barWeightFor({ unit: 'kg', barWeights: {} }, dumbbell.id)).toBeNull()
     expect(barWeightFor({ unit: 'kg', barWeights: {} }, 'no-such-id')).toBeNull()
   })
@@ -91,8 +110,8 @@ describe('plateSplit', () => {
   })
 
   test('is null when there is nothing sensible to show', () => {
-    expect(plateSplit(20, 20)).toBe(null)    // bar only
-    expect(plateSplit(15, 20)).toBe(null)    // below the bar
+    expect(plateSplit(20, 20)).toBe(null) // bar only
+    expect(plateSplit(15, 20)).toBe(null) // below the bar
     expect(plateSplit(0, 20)).toBe(null)
     // 100 with no bar is 50 a side, not "nothing to show" (issue #138) — see bar-nobar.test.ts
     expect(plateSplit(null, 20)).toBe(null)

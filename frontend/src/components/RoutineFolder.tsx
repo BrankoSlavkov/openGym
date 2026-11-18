@@ -4,7 +4,6 @@ type FolderRoutine = { id: string; folder?: string }
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { t } from '../lib/i18n.ts'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { Button, Row } from './ui.tsx'
@@ -29,9 +28,9 @@ function FolderSheet({ id, close }: { id: string; close: () => void }) {
   const used: string[] = foldersOf(routines)
   return (
     <>
-      <h3>{t('Folder')}</h3>
+      <h3>Folder</h3>
       <p className="small muted" style={{ marginTop: 0 }}>
-        {t('Group routines by block or by goal. Put old ones in Archive, it stays folded.')}
+        Group routines by block or by goal. Put old ones in Archive, it stays folded.
       </p>
       <input
         ref={inputRef}
@@ -39,8 +38,8 @@ function FolderSheet({ id, close }: { id: string; close: () => void }) {
         type="text"
         maxLength={FOLDER_MAX}
         value={name}
-        placeholder={t('Folder name')}
-        aria-label={t('Folder name')}
+        placeholder="Folder name"
+        aria-label="Folder name"
         onFocus={onFocus}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
@@ -48,7 +47,7 @@ function FolderSheet({ id, close }: { id: string; close: () => void }) {
         }}
       />
       <div className="folder-chips">
-        {[...new Set([...used, t('Archive')])].map((f) => (
+        {[...new Set([...used, 'Archive'])].map((f) => (
           <button
             key={f}
             type="button"
@@ -60,14 +59,14 @@ function FolderSheet({ id, close }: { id: string; close: () => void }) {
         ))}
       </div>
       <Button variant="primary" disabled={!cleanFolder(name)} onClick={() => save(name)}>
-        {t('Save')}
+        Save
       </Button>
       <div style={{ height: 8 }} />
-      {folderOf(r) && <Button onClick={() => save('')}>{t('No folder')}</Button>}
+      {folderOf(r) && <Button onClick={() => save('')}>No folder</Button>}
     </>
   )
 }
-export const routineFolderSheet = (id: string) =>
+const routineFolderSheet = (id: string) =>
   useUI.getState().openSheet((close: () => void) => <FolderSheet id={id} close={close} />)
 
 export function RoutineFolderRow({ r }: { r: FolderRoutine }) {
@@ -76,9 +75,9 @@ export function RoutineFolderRow({ r }: { r: FolderRoutine }) {
     <Row
       icon="folder"
       iconTint="var(--blue)"
-      title={t('Folder')}
+      title="Folder"
       accessory="chevron"
-      value={f || t('None')}
+      value={f || 'None'}
       onClick={() => routineFolderSheet(r.id)}
     />
   )

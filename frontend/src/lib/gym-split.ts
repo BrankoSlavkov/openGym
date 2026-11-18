@@ -24,11 +24,11 @@
 //
 // An exercise that is not split reads everything, exactly as before; nothing here runs for it.
 
-const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 export const BRAND_MAX = 40
 
 /** The brand as typed, tidied: trimmed, inner spaces folded, at most BRAND_MAX characters. */
-export const cleanBrand = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, BRAND_MAX) : '')
+export const cleanBrand = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, BRAND_MAX) : '')
 // Compared without case: "life fitness" and "Life Fitness" are one machine.
 const sameBrand = (a, b) => cleanBrand(a).toLocaleLowerCase() === cleanBrand(b).toLocaleLowerCase()
 
@@ -44,10 +44,11 @@ export const brandAt = (S, exId, gymId) => {
 }
 
 /** The gym the numbers are read for: the running session's, else the active profile. */
-export const currentGymId = S => (isMap(S?.active) && isMap(S.active.gym) && S.active.gym.id != null ? S.active.gym.id : S?.activeEquipId ?? null)
+export const currentGymId = (S) =>
+  isMap(S?.active) && isMap(S.active.gym) && S.active.gym.id != null ? S.active.gym.id : (S?.activeEquipId ?? null)
 
 /** Where a split exercise is being done now: `{ gym, brand }`. */
-export const contextOf = (S, exId) => {
+const contextOf = (S, exId) => {
   const gym = currentGymId(S)
   return { gym, brand: brandAt(S, exId, gym) }
 }
@@ -71,14 +72,17 @@ export function withExGym(map, exId, { split, brand, gymId } = {}, now = Date.no
 }
 
 /** Where a saved entry was done: `{ gym, brand }`, either may be null/''. */
-export const entryContext = (w, en) => ({ gym: isMap(w?.gym) && w.gym.id != null ? w.gym.id : null, brand: cleanBrand(en?.brand) })
+const entryContext = (w, en) => ({
+  gym: isMap(w?.gym) && w.gym.id != null ? w.gym.id : null,
+  brand: cleanBrand(en?.brand),
+})
 
 /** Whether a saved entry counts for a split exercise done at `ctx` (see the rules above). */
 export function matchesContext(entryCtx, ctx) {
   if (entryCtx.brand && ctx.brand) return sameBrand(entryCtx.brand, ctx.brand)
   return entryCtx.gym != null && entryCtx.gym === ctx.gym
 }
-const unlabelled = c => c.gym == null && !c.brand
+const unlabelled = (c) => c.gym == null && !c.brand
 
 // One view per (workouts list, exercise, place): the readers ask many times per render.
 const cache = new WeakMap()
@@ -93,18 +97,23 @@ export function gymSplitView(S, exId) {
   const ctx = contextOf(S, exId)
   const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
   let byKey = cache.get(S.workouts)
-  if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }
+  if (!byKey) {
+    byKey = new Map()
+    cache.set(S.workouts, byKey)
+  }
   let workouts = byKey.get(key)
   if (!workouts) {
-    const has = w => (w?.entries || []).some(e => e && e.id === exId)
-    const anyMatch = S.workouts.some(w => has(w) && w.entries.some(e => e && e.id === exId && matchesContext(entryContext(w, e), ctx)))
+    const has = (w) => (w?.entries || []).some((e) => e && e.id === exId)
+    const anyMatch = S.workouts.some(
+      (w) => has(w) && w.entries.some((e) => e && e.id === exId && matchesContext(entryContext(w, e), ctx)),
+    )
     const keep = (w, e) => {
       const c = entryContext(w, e)
       return anyMatch ? matchesContext(c, ctx) : unlabelled(c)
     }
-    workouts = S.workouts.map(w => {
+    workouts = S.workouts.map((w) => {
       if (!has(w)) return w
-      const entries = w.entries.filter(e => !(e && e.id === exId) || keep(w, e))
+      const entries = w.entries.filter((e) => !(e && e.id === exId) || keep(w, e))
       return entries.length === w.entries.length ? w : { ...w, entries }
     })
     byKey.set(key, workouts)
@@ -120,7 +129,7 @@ export function splitLabel(S, exId, gymName) {
 }
 
 /** The key a saved entry's place goes by in a chooser: its brand, else its gym, else null. */
-export const placeKey = (w, en) => {
+const placeKey = (w, en) => {
   const c = entryContext(w, en)
   return c.brand ? 'b:' + c.brand.toLocaleLowerCase() : c.gym != null ? 'g:' + c.gym : null
 }
@@ -139,7 +148,10 @@ export function placesOf(S, exId) {
       const key = placeKey(w, en)
       if (!key) continue
       const got = out.get(key)
-      if (got) { got.n++; continue }
+      if (got) {
+        got.n++
+        continue
+      }
       out.set(key, { key, label: cleanBrand(en.brand) || String(w.gym?.name || '').trim(), n: 1 })
     }
   }
@@ -149,8 +161,11 @@ export function placesOf(S, exId) {
 /** S with only the entries of `exId` done at place `key` (placesOf); S itself for no key. */
 export function onlyPlace(S, exId, key) {
   if (!key || !Array.isArray(S?.workouts)) return S
-  return { ...S, workouts: S.workouts.map(w => {
-    if (!(w?.entries || []).some(e => e && e.id === exId)) return w
-    return { ...w, entries: w.entries.filter(e => !(e && e.id === exId) || placeKey(w, e) === key) }
-  }) }
+  return {
+    ...S,
+    workouts: S.workouts.map((w) => {
+      if (!(w?.entries || []).some((e) => e && e.id === exId)) return w
+      return { ...w, entries: w.entries.filter((e) => !(e && e.id === exId) || placeKey(w, e) === key) }
+    }),
+  }
 }

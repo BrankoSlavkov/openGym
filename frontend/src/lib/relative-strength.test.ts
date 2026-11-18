@@ -5,13 +5,21 @@ import { bodyweightAt, effectiveLoad, relativeSeries, BW_MAX_GAP_DAYS } from './
 const DAY = 86400000
 const LIFT = '0025'
 const done = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
-const workout = (t, entries, bw) => ({ start: t, d: new Date(t).toISOString().slice(0, 10), entries, ...(bw ? { bw } : {}) })
+const workout = (t, entries, bw) => ({
+  start: t,
+  d: new Date(t).toISOString().slice(0, 10),
+  entries,
+  ...(bw ? { bw } : {}),
+})
 const entry = (sets, extra = {}) => ({ id: LIFT, sets, ...extra })
 const state = (workouts, bodyweight = []) => ({ workouts, bodyweight, unit: 'kg' })
 
 describe('bodyweightAt', () => {
   const T0 = 100 * DAY
-  const log = [{ t: T0, w: 90 }, { t: T0 + 10 * DAY, w: 80 }]
+  const log = [
+    { t: T0, w: 90 },
+    { t: T0 + 10 * DAY, w: 80 },
+  ]
 
   it('interpolates between the weigh-ins around a time', () => {
     expect(bodyweightAt(log, T0 + 5 * DAY)).toBeCloseTo(85)
@@ -51,7 +59,7 @@ describe('effectiveLoad', () => {
 })
 
 describe('relativeSeries', () => {
-  it('divides the best set\'s estimated 1RM by body weight', () => {
+  it("divides the best set's estimated 1RM by body weight", () => {
     const S = state([workout(1000, [entry([done(100, 1), done(60, 5)])], 80)])
     const [p] = relativeSeries(S, LIFT, { formula: 'epley' })
     expect(p.y).toBeCloseTo(100 / 80)
@@ -65,7 +73,13 @@ describe('relativeSeries', () => {
 
   it('falls back to the weigh-in log for a workout without its own', () => {
     const T0 = 100 * DAY
-    const S = state([workout(T0 + 5 * DAY, [entry([done(85, 1)])])], [{ t: T0, w: 90 }, { t: T0 + 10 * DAY, w: 80 }])
+    const S = state(
+      [workout(T0 + 5 * DAY, [entry([done(85, 1)])])],
+      [
+        { t: T0, w: 90 },
+        { t: T0 + 10 * DAY, w: 80 },
+      ],
+    )
     expect(relativeSeries(S, LIFT)[0].bw).toBeCloseTo(85)
   })
 
@@ -100,7 +114,9 @@ describe('relativeSeries', () => {
   })
 
   it('ignores warm-ups and sets that were not done', () => {
-    const S = state([workout(1000, [entry([done(200, 1, { warmup: true }), { w: 150, r: 1, done: false }, done(100, 1)])], 100)])
+    const S = state([
+      workout(1000, [entry([done(200, 1, { warmup: true }), { w: 150, r: 1, done: false }, done(100, 1)])], 100),
+    ])
     expect(relativeSeries(S, LIFT)[0].y).toBeCloseTo(1)
   })
 
@@ -112,8 +128,8 @@ describe('relativeSeries', () => {
 
 // Body weight is one number, so a dumbbell lift is measured by both bells together.
 describe('relativeSeries: dumbbells', () => {
-  const DB = '1175'          // dumbbell forward leaning lunge: two bells
-  const ONE_ARM = '1048'     // dumbbell lying one arm rear lateral raise: one bell
+  const DB = '1175' // dumbbell forward leaning lunge: two bells
+  const ONE_ARM = '1048' // dumbbell lying one arm rear lateral raise: one bell
   const bell = (id, w, dbLoad) => ({ id, sets: [done(w, 1)], ...(dbLoad ? { target: { dbLoad } } : {}) })
   const y = (S, id) => relativeSeries(S, id, { formula: 'epley' })[0].y
 

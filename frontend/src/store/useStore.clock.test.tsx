@@ -10,23 +10,37 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { DEF, useStore } from './useStore.ts'
 
-const clone = v => JSON.parse(JSON.stringify(v))
-const AHEAD = Date.now() + 86400000   // stamps written by a device a day ahead
+const clone = (v) => JSON.parse(JSON.stringify(v))
+const AHEAD = Date.now() + 86400000 // stamps written by a device a day ahead
 
-beforeEach(() => { localStorage.clear(); useStore.setState({ user: null, ready: true }) })
-afterEach(() => { localStorage.clear() })
+beforeEach(() => {
+  localStorage.clear()
+  useStore.setState({ user: null, ready: true })
+})
+afterEach(() => {
+  localStorage.clear()
+})
 
 describe('update stamps after what the copy has seen', () => {
   it('settings, routines, workouts and removals all come after the newest stamp', () => {
-    const S = { ...clone(DEF), _ts: AHEAD, restSec: 90, edited: { restSec: AHEAD },
+    const S = {
+      ...clone(DEF),
+      _ts: AHEAD,
+      restSec: 90,
+      edited: { restSec: AHEAD },
       routines: [{ id: 'r1', name: 'A', ex: [], _ts: AHEAD }],
-      workouts: [{ id: 'w1', d: '2026-10-06', start: 1, end: 2, entries: [], _ts: AHEAD }, { id: 'w2', d: '2026-10-06', start: 3, end: 4, entries: [] }] }
+      workouts: [
+        { id: 'w1', d: '2026-10-06', start: 1, end: 2, entries: [], _ts: AHEAD },
+        { id: 'w2', d: '2026-10-06', start: 3, end: 4, entries: [] },
+      ],
+    }
     useStore.setState({ S })
-    useStore.getState().update(s => {
+    useStore.getState().update((s) => {
       s.restSec = 60
       s.routines[0].name = 'B'
-      s.workouts[0].note = 'n'; s.workouts[0]._ts = Date.now()
-      s.workouts = s.workouts.filter(w => w.id !== 'w2')
+      s.workouts[0].note = 'n'
+      s.workouts[0]._ts = Date.now()
+      s.workouts = s.workouts.filter((w) => w.id !== 'w2')
     })
     const n = useStore.getState().S
     expect(n.edited.restSec).toBeGreaterThan(AHEAD)
@@ -41,19 +55,27 @@ describe('update stamps after what the copy has seen', () => {
     const { mergeStates } = await import('../lib/sync-merge.ts')
     const S = { ...clone(DEF), _ts: AHEAD, bodyweight: [{ d: '2026-10-06', w: 80, t: AHEAD }] }
     useStore.setState({ S })
-    useStore.getState().update(s => { s.bodyweight[0].w = 78.4; s.bodyweight[0].t = Date.now() })
-    useStore.getState().update(s => { s.bodyweight.push({ d: '2026-10-07', w: 78.1, t: Date.now() }) })
+    useStore.getState().update((s) => {
+      s.bodyweight[0].w = 78.4
+      s.bodyweight[0].t = Date.now()
+    })
+    useStore.getState().update((s) => {
+      s.bodyweight.push({ d: '2026-10-07', w: 78.1, t: Date.now() })
+    })
     const n = useStore.getState().S
     expect(n.bodyweight[0].t).toBeGreaterThan(AHEAD)
     expect(n.bodyweight[1].t).toBeGreaterThan(AHEAD)
-    const other = { ...clone(S), restSec: 120, edited: { restSec: AHEAD + 5 }, _ts: AHEAD + 5 }   // the laptop changed something else
-    for (const m of [mergeStates(other, n), mergeStates(n, other)]) expect(m.bodyweight.map(e => e.w)).toEqual([78.4, 78.1])
+    const other = { ...clone(S), restSec: 120, edited: { restSec: AHEAD + 5 }, _ts: AHEAD + 5 } // the laptop changed something else
+    for (const m of [mergeStates(other, n), mergeStates(n, other)])
+      expect(m.bodyweight.map((e) => e.w)).toEqual([78.4, 78.1])
   })
 
   it('a unit switch does not re-stamp weigh-ins it only converted', () => {
     const S = { ...clone(DEF), _ts: 100, bodyweight: [{ d: '2026-10-06', w: 80, t: 50 }] }
     useStore.setState({ S })
-    useStore.getState().update(s => { s.bodyweight[0].w = 176.4 })
+    useStore.getState().update((s) => {
+      s.bodyweight[0].w = 176.4
+    })
     expect(useStore.getState().S.bodyweight[0].t).toBe(50)
   })
 })

@@ -9,20 +9,41 @@ import { createRoot } from 'react-dom/client'
 // Imported after vi.resetModules() with the view, so both see the same router context.
 let DEF, useStore, TestRouter
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 let observers = []
 class FakeIO {
-  constructor(cb) { this.cb = cb; this.els = []; observers.push(this) }
-  observe(el) { this.els.push(el) }
-  disconnect() { this.els = []; observers = observers.filter(o => o !== this) }
+  constructor(cb) {
+    this.cb = cb
+    this.els = []
+    observers.push(this)
+  }
+  observe(el) {
+    this.els.push(el)
+  }
+  disconnect() {
+    this.els = []
+    observers = observers.filter((o) => o !== this)
+  }
 }
 // The end of the list comes into reach: every live observer is told.
-const reachEnd = () => act(() => { for (const o of [...observers]) o.cb(o.els.map(target => ({ target, isIntersecting: true }))) })
+const reachEnd = () =>
+  act(() => {
+    // oxlint-disable-next-line unicorn/no-useless-spread -- Snapshot iteration while callbacks or awaited writes may mutate the collection.
+    for (const o of [...observers]) o.cb(o.els.map((target) => ({ target, isIntersecting: true })))
+  })
 
-const day = i => new Date(Date.UTC(2025, 0, 1) + i * 864e5).toISOString().slice(0, 10)
+const day = (i) => new Date(Date.UTC(2025, 0, 1) + i * 864e5).toISOString().slice(0, 10)
 function install(n) {
   const st = clone(DEF)
-  const workouts = Array.from({ length: n }, (_, i) => ({ id: 'w' + i, d: day(i), start: Date.parse(day(i) + 'T10:00:00Z'), end: Date.parse(day(i) + 'T11:00:00Z'), name: 'Push ' + i, entries: [], prs: [] }))
+  const workouts = Array.from({ length: n }, (_, i) => ({
+    id: 'w' + i,
+    d: day(i),
+    start: Date.parse(day(i) + 'T10:00:00Z'),
+    end: Date.parse(day(i) + 'T11:00:00Z'),
+    name: 'Push ' + i,
+    entries: [],
+    prs: [],
+  }))
   Object.assign(st, { routines: [], week: {}, dayPlan: {}, active: null, workouts, weighIn: false })
   useStore.setState({ S: st, user: null })
 }
@@ -33,15 +54,21 @@ function mount(History) {
   document.body.appendChild(host)
   const root = createRoot(host)
   roots.push(root)
-  act(() => root.render(<TestRouter><History /></TestRouter>))
+  act(() =>
+    root.render(
+      <TestRouter>
+        <History />
+      </TestRouter>,
+    ),
+  )
   return host
 }
-const rows = host => host.querySelectorAll('.list .item').length
+const rows = (host) => host.querySelectorAll('.list .item').length
 
 describe('History grows as it is scrolled', () => {
   let History, PAGE
   beforeEach(async () => {
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
     vi.resetModules()
     observers = []
     window.IntersectionObserver = FakeIO
@@ -50,7 +77,7 @@ describe('History grows as it is scrolled', () => {
     ;({ TestRouter } = await import('../router/testing.tsx'))
   })
   afterEach(() => {
-    for (const r of roots.splice(0)) act(() => r.unmount())
+    for (const r of roots.splice(0)) void act(() => r.unmount())
     document.body.innerHTML = ''
     delete window.IntersectionObserver
   })
@@ -72,9 +99,10 @@ describe('History grows as it is scrolled', () => {
   it('coming back renders as many rows as before (so the scroll position can be restored)', async () => {
     install(300)
     let host = mount(History)
-    reachEnd(); reachEnd()
+    reachEnd()
+    reachEnd()
     expect(rows(host)).toBe(3 * PAGE)
-    act(() => roots.pop().unmount())
+    void act(() => roots.pop().unmount())
     host = mount(History)
     expect(rows(host)).toBe(3 * PAGE)
   })

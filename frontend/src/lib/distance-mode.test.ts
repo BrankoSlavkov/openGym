@@ -1,11 +1,19 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
-import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.ts'
+import {
+  defaultConfig,
+  buildSets,
+  setLabel,
+  setsRepsOf,
+  exLine,
+  modeOf,
+  fmtMetres,
+  metricRowsForEntry,
+} from './history.ts'
 import { modeForSet } from './workout-model.ts'
 import { workoutsCSV } from './export-csv.ts'
 import { parseWorkoutCSV } from './import-csv.ts'
 import { exerciseHistory } from './exercise-history.ts'
-import { buildSnapshot } from './watch-sync.ts'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.
 const SLED = '4428' // power sled push
@@ -33,17 +41,37 @@ describe('the distance mode', () => {
 
   it('builds rows from the plan, then from last time', () => {
     const cfg = { id: CARRY, mode: 'distance', sets: 2, m: 30, weight: 24 }
-    expect(buildSets({ workouts: [] }, cfg)).toEqual([{ m: 30, w: 24, done: false }, { m: 30, w: 24, done: false }])
-    const S = { workouts: [{ id: 'w', d: '2026-11-01', entries: [{ id: CARRY, target: cfg, sets: [{ m: 40, w: 28, done: true }] }] }] }
+    expect(buildSets({ workouts: [] }, cfg)).toEqual([
+      { m: 30, w: 24, done: false },
+      { m: 30, w: 24, done: false },
+    ])
+    const S = {
+      workouts: [
+        { id: 'w', d: '2026-11-01', entries: [{ id: CARRY, target: cfg, sets: [{ m: 40, w: 28, done: true }] }] },
+      ],
+    }
     expect(buildSets(S, cfg)[0]).toEqual({ m: 40, w: 28, done: false })
   })
 
   it('charts the farthest set, and the history keeps the sets', () => {
     const cfg = { id: SLED, mode: 'distance', m: 20 }
-    const S = { unit: 'kg', workouts: [
-      { id: 'a', d: '2026-11-01', start: 1, entries: [{ id: SLED, target: cfg, sets: [{ m: 20, w: 60, done: true }] }] },
-      { id: 'b', d: '2026-11-03', start: 2, entries: [{ id: SLED, target: cfg, sets: [{ m: 30, w: 60, done: true }] }] },
-    ] }
+    const S = {
+      unit: 'kg',
+      workouts: [
+        {
+          id: 'a',
+          d: '2026-11-01',
+          start: 1,
+          entries: [{ id: SLED, target: cfg, sets: [{ m: 20, w: 60, done: true }] }],
+        },
+        {
+          id: 'b',
+          d: '2026-11-03',
+          start: 2,
+          entries: [{ id: SLED, target: cfg, sets: [{ m: 30, w: 60, done: true }] }],
+        },
+      ],
+    }
     const h = exerciseHistory(S, SLED)
     expect(h.metric).toBe('m')
     expect(h.best).toBe(30)
@@ -51,20 +79,22 @@ describe('the distance mode', () => {
   })
 
   it('goes through our CSV and back as metres, not as a run', () => {
-    const S = { unit: 'kg', workouts: [{ id: 'w', d: '2026-11-01', start: 0, end: 0, name: 'Strongman', entries: [
-      { id: CARRY, target: { mode: 'distance', m: 40 }, sets: [{ m: 40, w: 32, done: true }] },
-    ] }] }
+    const S = {
+      unit: 'kg',
+      workouts: [
+        {
+          id: 'w',
+          d: '2026-11-01',
+          start: 0,
+          end: 0,
+          name: 'Strongman',
+          entries: [{ id: CARRY, target: { mode: 'distance', m: 40 }, sets: [{ m: 40, w: 32, done: true }] }],
+        },
+      ],
+    }
     const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
     const set = back.workouts[0].entries[0].sets[0]
     expect(set).toMatchObject({ m: 40, w: 32, done: true })
     expect(set.min).toBeUndefined()
-  })
-
-  it('goes to the watches as one logged on the phone', () => {
-    const S = { unit: 'kg', workouts: [], routines: [], active: { id: 'x', start: 1, entries: [{ id: SLED, target: { mode: 'distance', m: 20, sets: 1 }, sets: [{ m: 20, w: 60, done: false }] }] } }
-    const e = buildSnapshot(S).active.entries[0]
-    expect(e.mode).toBe('cardio')
-    expect(e.track).toBe('distance')
-    expect(e.sets[0].m).toBe(20)
   })
 })

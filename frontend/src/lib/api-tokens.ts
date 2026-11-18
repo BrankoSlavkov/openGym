@@ -1,23 +1,32 @@
 // Settings → API tokens (docs/API_TOKENS.md): the profile's side of /api/tokens, plus the pure
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
-import { appBase, remoteAuth } from './api.ts'
+import { appBase } from './api.ts'
 import { queryClient } from './query-client.ts'
 import {
-  getTokensListQueryOptions, getTokensListQueryKey, tokensCreate, tokensRevoke,
-  getCalendarGetQueryOptions, getCalendarGetQueryKey, calendarSet, calendarRevoke,
+  getTokensListQueryOptions,
+  getTokensListQueryKey,
+  tokensCreate,
+  tokensRevoke,
+  getCalendarGetQueryOptions,
+  getCalendarGetQueryKey,
+  calendarSet,
+  calendarRevoke,
 } from '../generated/api.ts'
 import type { GetConfig200, TokensCreateBody, TokenScopes, CalendarSetBody } from '../generated/models/index.ts'
-import { t } from './i18n.ts'
 import { fmtDate } from './format.ts'
 import { categoryLabel } from './sharing-api.ts'
 
 export const TOKEN_CATEGORIES = [
-  { id: 'workouts', max: 'apply' }, { id: 'plans', max: 'apply' }, { id: 'bodyweight', max: 'apply' },
-  { id: 'measurements', max: 'apply' }, { id: 'notes', max: 'view' },
+  { id: 'workouts', max: 'apply' },
+  { id: 'plans', max: 'apply' },
+  { id: 'bodyweight', max: 'apply' },
+  { id: 'measurements', max: 'apply' },
+  { id: 'notes', max: 'view' },
 ] as const
 export const TOKEN_DAYS = [7, 30, 90, 365, 0]
 
-export const tokensOn = (config: GetConfig200 | null | undefined, user: unknown, demo?: boolean) => !!config?.api_tokens && !!user && !demo
+export const tokensOn = (config: GetConfig200 | null | undefined, user: unknown, demo?: boolean) =>
+  !!config?.api_tokens && !!user && !demo
 export const listTokens = () => queryClient.fetchQuery(getTokensListQueryOptions())
 export const createToken = async ({ name, scopes, days }: TokensCreateBody) => {
   const result = await tokensCreate({ name, scopes, days })
@@ -30,28 +39,36 @@ export const revokeToken = async (id?: string) => {
   return result
 }
 
-/** Where the MCP endpoint is: the server's address plus /mcp (a paired phone's server, else the
- *  address this page is served at). */
-export function mcpAddress(remote: ReturnType<typeof remoteAuth> = remoteAuth(), loc: Pick<Location, 'origin' | 'pathname'> | null = typeof location !== 'undefined' ? location : null) {
-  const base = remote?.base || ((loc?.origin || '') + appBase(loc))
+/** Where the MCP endpoint is: the address this page is served at, plus /mcp. */
+export function mcpAddress(
+  loc: Pick<Location, 'origin' | 'pathname'> | null = typeof location !== 'undefined' ? location : null,
+) {
+  const base = (loc?.origin || '') + appBase(loc)
   return String(base).replace(/\/+$/, '') + '/mcp'
 }
 
 /** "Sees: Workouts, Plans & routines. May change: Plans & routines" for a token's scopes. */
 export function tokenLine(scopes: TokenScopes | null | undefined) {
-  const at = (lv: 'view' | 'apply') => TOKEN_CATEGORIES.filter(c => (lv === 'view' ? ['view', 'apply'].some(level => level === scopes?.[c.id]) : scopes?.[c.id] === lv)).map(c => categoryLabel(c.id)).join(', ')
+  const at = (lv: 'view' | 'apply') =>
+    TOKEN_CATEGORIES.filter((c) =>
+      lv === 'view' ? ['view', 'apply'].some((level) => level === scopes?.[c.id]) : scopes?.[c.id] === lv,
+    )
+      .map((c) => categoryLabel(c.id))
+      .join(', ')
   const parts = []
-  const sees = at('view'), changes = at('apply')
-  if (sees) parts.push(t('Sees: {0}', sees))
-  if (changes) parts.push(t('May change: {0}', changes))
-  return parts.join('. ') || t('Sees nothing right now')
+  const sees = at('view'),
+    changes = at('apply')
+  if (sees) parts.push(`Sees: ${sees}`)
+  if (changes) parts.push(`May change: ${changes}`)
+  return parts.join('. ') || 'Sees nothing right now'
 }
 
 /** When a token stops working, in words. */
 export const endsLabel = (exp: number | null | undefined, now = Date.now()) => {
-  if (!exp) return t('When you revoke it')
+  if (!exp) return 'When you revoke it'
   const d = new Date(exp)
-  const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const iso =
+    d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
   return fmtDate(iso, false, d.getFullYear() !== new Date(now).getFullYear())
 }
 

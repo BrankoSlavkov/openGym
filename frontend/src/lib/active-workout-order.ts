@@ -4,7 +4,7 @@ import { supersetUnits } from './history.ts'
 function moveTarget(active, index, direction) {
   if (!active || !Array.isArray(active.entries) || (direction !== -1 && direction !== 1)) return null
   const units = supersetUnits(active.entries)
-  const source = units.findIndex(unit => unit.includes(index))
+  const source = units.findIndex((unit) => unit.includes(index))
   const target = source + direction
   if (source < 0 || target < 0 || target >= units.length) return null
   return { units, source, target }
@@ -24,7 +24,7 @@ export function moveActiveWorkoutUnit(active, index, direction) {
   reorderedUnits[move.source] = reorderedUnits[move.target]
   reorderedUnits[move.target] = sourceUnit
   const indices = reorderedUnits.flat()
-  const reorderedEntries = indices.map(entryIndex => active.entries[entryIndex])
+  const reorderedEntries = indices.map((entryIndex) => active.entries[entryIndex])
 
   active.entries.splice(0, active.entries.length, ...reorderedEntries)
   active.cur = active.entries.indexOf(selected)
@@ -49,7 +49,7 @@ export function moveActiveWorkoutUnit(active, index, direction) {
 // on one side of the marker is safe, and so is any swap while the marker is outside the superset.
 function memberSwapTarget(active, index, direction) {
   if (!active || !Array.isArray(active.entries) || (direction !== -1 && direction !== 1)) return null
-  const unit = supersetUnits(active.entries).find(members => members.includes(index))
+  const unit = supersetUnits(active.entries).find((members) => members.includes(index))
   if (!unit || unit.length < 2) return null
   const target = index + direction
   return unit.includes(target) ? { unit, target } : null
@@ -76,7 +76,7 @@ export function moveActiveWorkoutEntry(active, index, direction) {
   const indices = active.entries.map((_, i) => i)
   indices[index] = swap.target
   indices[swap.target] = index
-  const reorderedEntries = indices.map(entryIndex => active.entries[entryIndex])
+  const reorderedEntries = indices.map((entryIndex) => active.entries[entryIndex])
   active.entries.splice(0, active.entries.length, ...reorderedEntries)
   return { indices }
 }

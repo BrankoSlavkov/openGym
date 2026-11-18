@@ -2,7 +2,6 @@ import type { ChangeEvent } from 'react'
 import type { AppState } from '../lib/domain-types.ts'
 import { useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { exMediaOf, setExMedia, clearExMedia, setExMediaShow, serverTakesExMedia } from '../lib/ex-media.ts'
 import { isCustomEx } from '../lib/exercises.ts'
@@ -42,11 +41,11 @@ export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: b
       <Row
         icon="camera"
         iconTint="var(--indigo)"
-        title={t('Your photo or video')}
+        title="Your photo or video"
         subtitle={
           m
-            ? t('Only you see it. It travels with your account.')
-            : t('Show how you do it, on your own machine. Only you see it.')
+            ? 'Only you see it. It travels with your account.'
+            : 'Show how you do it, on your own machine. Only you see it.'
         }
       >
         <div className="cmf-act">
@@ -61,10 +60,10 @@ export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: b
               size="sm"
               icon={busy ? undefined : 'camera'}
               disabled={!canAdd}
-              aria-label={busy ? undefined : nameIn(t('Your photo or video'), m ? t('Change') : t('Add'))}
+              aria-label={busy ? undefined : nameIn('Your photo or video', m ? 'Change' : 'Add')}
               onClick={() => fileRef.current?.click()}
             >
-              {busy ? busyLabel : m ? t('Change') : t('Add')}
+              {busy ? busyLabel : m ? 'Change' : 'Add'}
             </Button>
           )}
           {m && (
@@ -72,8 +71,8 @@ export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: b
               variant="ghost"
               size="sm"
               icon="xmark"
-              aria-label={nameIn(t('Your photo or video'), t('Remove'))}
-              title={t('Remove')}
+              aria-label={nameIn('Your photo or video', 'Remove')}
+              title="Remove"
               disabled={busy}
               onClick={() =>
                 update((s: AppState) => {
@@ -85,7 +84,7 @@ export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: b
         </div>
       </Row>
       {m && (
-        <Row icon="image" iconTint="var(--blue)" title={t('Show first')}>
+        <Row icon="image" iconTint="var(--blue)" title="Show first">
           <Segmented
             value={own.show}
             onChange={(v) =>
@@ -94,8 +93,8 @@ export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: b
               })
             }
             options={[
-              { value: 'own', label: t('Yours') },
-              { value: 'stock', label: t('Animation') },
+              { value: 'own', label: 'Yours' },
+              { value: 'stock', label: 'Animation' },
             ]}
           />
         </Row>
@@ -116,7 +115,7 @@ export function OwnMediaFlip({ exId, showing }: { exId: string; showing: 'own' |
       type="button"
       className="own-flip"
       data-swipe-ignore
-      aria-label={toStock ? t('Show the animation') : t('Show yours')}
+      aria-label={toStock ? 'Show the animation' : 'Show yours'}
       onClick={(e) => {
         e.stopPropagation()
         update((s: AppState) => {
@@ -125,7 +124,7 @@ export function OwnMediaFlip({ exId, showing }: { exId: string; showing: 'own' |
       }}
     >
       <Icon name={toStock ? 'play' : 'camera'} />
-      {toStock ? t('Animation') : t('Yours')}
+      {toStock ? 'Animation' : 'Yours'}
     </button>
   )
 }

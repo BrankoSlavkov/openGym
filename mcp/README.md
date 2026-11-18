@@ -8,8 +8,8 @@ self-hosted `./data` directory, and log a workout you describe to it.
 It runs locally as a stdio process spawned by the LLM client and adds no new container (an
 optional container serves the same tools over HTTPS: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md)). The
 read tools need no authentication: they read the same `state-<uid>.json` files the openGym api
-already writes, and the LLM never sees passkeys, VAPID keys, or session secrets. The one write
-tool, `log_workout`, is off until you pair it with your server (see
+already writes, and the LLM never sees passkeys, VAPID keys, or session secrets. The write
+tools, `log_workout` and the routine tools, are off until you give them an API token (see
 [Logging workouts](#logging-workouts)).
 
 The numbers it answers with are computed by the **same pure functions the React UI uses**
@@ -88,7 +88,7 @@ Eleven read-only tools, and four that write:
 | `muscle_balance` | Which muscles I've trained this week/month/all-time, ranked + which I've neglected. |
 | `get_programme` | My programmes (routines as a block of weeks with %1RM / RPE targets), and which week of the running one I'm in. |
 | `search_exercises` | Which exercise ids match "romanian deadlift" or "rear delt, dumbbell"? The library (built in plus your own) with body part, target and equipment, so a routine the assistant writes uses the exact exercise. |
-| `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7". Needs pairing or a token: [Logging workouts](#logging-workouts). |
+| `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7". Needs an API token: [Logging workouts](#logging-workouts). |
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. |
 | `update_routine` | *Writes.* Rename, replace or append exercises, move to other weekdays; every slot keeps the settings you did not mention. `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
@@ -130,40 +130,31 @@ It saves at most 20 workouts an hour (a forgotten week is fine, a client stuck i
 not), and each save leaves one line on the MCP server's stderr with the workout's id, day and
 the server revision it landed at. Workouts it logged have ids starting with `mw`.
 
-### Pairing
+### The API token
 
-Writes go through the api rather than straight into `./data`, because the api is what keeps a
-phone's sync and this write from overwriting each other. So the MCP server needs your server's
-address and a sign-in:
+Writes go through the api rather than straight into `./data`, because the api is what keeps
+another device's sync and this write from overwriting each other. So the MCP server needs your
+server's address and a scoped API token:
 
-1. In the app, signed in as the profile to log into: **Settings → Account → Pair the mobile app**.
-   It shows a one-time code (valid five minutes).
-2. Turn the code into a token:
-
-   ```bash
-   node mcp/scripts/pair.mjs https://gym.example.com ABCD-1234
-   ```
-
-3. Add both to the MCP server's `env` in your client config:
+1. In the app, signed in as the profile to log into: **Settings → Integrations → API tokens**.
+   Make a token with **Workouts** at "Change directly" (and **Plans** too for the routine tools).
+2. Add both to the MCP server's `env` in your client config:
 
    ```jsonc
    "env": {
      "OPENGYM_DATA": "/absolute/path/to/openGym/data",
      "OPENGYM_URL": "https://gym.example.com",
-     "OPENGYM_TOKEN": "<the token pair.mjs printed>"
+     "OPENGYM_TOKEN": "ogt_…"
    }
    ```
 
 Things to know about that token:
 
-- It is a **full sign-in to your profile**, the same kind the paired phone app holds, not a
-  workout-only key. Your client's config file holds it in plain text; treat it like a password.
+- It sees and changes only the categories you ticked, and only the tools it can use are listed.
+  Your client's config file holds it in plain text; treat it like a password.
 - `OPENGYM_URL` has to be `https://` (plain `http://` only to `localhost`), so it never crosses a
   network in the clear.
-- It lasts `SESSION_DAYS` (90 days by default). **Sign out everywhere** in Settings ends it at
-  once. Either way `log_workout` then says the token was not accepted: pair again.
-- Pairing again gets you a new token but does **not** end the old one. To retire a token you
-  think has leaked, use Sign out everywhere (which also disconnects paired phones).
+- Revoke it in Settings → API tokens; **Sign out everywhere** ends it too.
 - If the MCP server also reads a `./data` directory, the token has to belong to the same profile
   (`OPENGYM_UID`); a token for another one is refused. The server can be remote: without
   `OPENGYM_DATA` the read tools have nothing to read, but `log_workout` still works.
@@ -183,10 +174,9 @@ the way a device does (the document once, then only the revision before each too
 MCP server needs no access to `./data`, which holds every profile on the instance, and can run on
 another machine. `OPENGYM_SOURCE=api` or `=data` forces one or the other.
 
-The best token for that is a **scoped token** (`ogt_…`, Settings → Integrations → API tokens,
+The token is a **scoped token** (`ogt_…`, Settings → Integrations → API tokens,
 [docs/API_TOKENS.md](../docs/API_TOKENS.md)): it sees only the categories you tick, only the tools
-it can use are listed, and it is revoked on its own without signing anything else out. A paired
-session (`pair.mjs`) still works and reads everything.
+it can use are listed, and it is revoked on its own without signing anything else out.
 
 ## Over HTTPS
 
@@ -200,9 +190,7 @@ and calls the same functions the React UI does (`history.js`, `onerm.js`, `muscl
 `exercises.js`). The numbers it returns match what the Stats screen shows, because they are
 the same code.
 
-The one lib file that wasn't Node-safe was `i18n.js` (Vite's `import.meta.glob` at module
-top level) — split into `i18n-core.js` (pure, Node-safe) + `i18n.js` (Vite/React bits,
-re-exports from core). `exercises.js` got a one-line `import.meta.env || {}` guard. No new
+`exercises.ts` has a one-line `import.meta.env || {}` guard so it loads under plain Node. No new
 dependencies landed in `frontend/`, no public exports changed.
 
 ## Design constraints honoured
@@ -212,8 +200,8 @@ dependencies landed in `frontend/`, no public exports changed.
   `docker-compose.yml`.
 - **No new auth.** The read tools' boundary is the filesystem — same as `docker compose`
   running on the user's box. No passkey material, VAPID keys, or session secrets ever cross it.
-  `log_workout` uses the paired-session token the phone app already uses; no new kind of
-  credential, no new api route.
+  The write tools use a scoped API token and the api's `/api/token/*` routes; no new kind of
+  credential.
 - **No telemetry.** The read tools make no network call. `log_workout` talks to your own
   openGym server and nothing else. The process exits when the LLM client disconnects.
 
@@ -243,10 +231,10 @@ a laptop and fails under `CI`). The workout it builds is tested in
 - **Done (Phase 1.5):** `preview_session` — the policy's next prescription, the opening set
   rows it produces, and which of plan / confirmed weight / history each number came from.
 - **Phase 2:** read+write over stdio, in pieces (#116). Writes go through the api's own
-  `PUT /api/data` with the revision they read, as a paired device does, rather than into
-  `state-<uid>.json` directly: the api is the one writer of that file, and its sync stamps are
-  what keep a write from being undone by the next phone that merges.
-  - **Done:** `log_workout`, on the paired-session token (`scripts/pair.mjs`).
+  `PUT /api/token/data` with the revision they read, rather than into `state-<uid>.json`
+  directly: the api is the one writer of that file, and its sync stamps are what keep a write
+  from being undone by the next device that merges.
+  - **Done:** `log_workout` and the routine tools, on a scoped API token.
   - Next: `add_bodyweight`, `edit_routine`, `assign_weekday`, `override_day`, log corrections.
 - **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
   tool implementations, second transport — the MCP SDK supports both behind one tool registration.

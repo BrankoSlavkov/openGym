@@ -13,9 +13,6 @@
 // ink in light and in dark mode, whatever the accent. An emoji's colour is sampled on the device
 // that picked it (sampleEmojiColor) and stored with it, so the other devices show the same tint
 // even where their emoji font draws it a little differently.
-//
-// Only the app shows the choice. The watches and the widgets draw their own flame from the
-// streak's number (lib/watch-sync.js, lib/widgets.js) and keep it.
 
 export const FLAME_DEFAULT = '#ff8a1f'
 export const FREEZE_DEFAULT = '#64d2ff'
@@ -43,59 +40,82 @@ export const FREEZE_CHOICES = [
   { v: 'tree', c: '#30d158' },
   { v: 'gift', c: '#ff453a' },
 ]
-export const choicesFor = kind => (kind === 'freeze' ? FREEZE_CHOICES : FLAME_CHOICES)
-export const keyFor = kind => (kind === 'freeze' ? 'freezeIcon' : 'flameIcon')
+export const choicesFor = (kind) => (kind === 'freeze' ? FREEZE_CHOICES : FLAME_CHOICES)
+export const keyFor = (kind) => (kind === 'freeze' ? 'freezeIcon' : 'flameIcon')
 const HEX = /^#[0-9a-f]{6}$/i
 const PICTO = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
 
 /** The first emoji in what was typed or pasted ("🌟 nice" → "🌟"), or '' when there is none. */
-export function firstEmoji (text) {
+export function firstEmoji(text) {
   const s = String(text ?? '').trim()
   if (!s) return ''
-  const parts = typeof Intl !== 'undefined' && Intl.Segmenter
-    ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment)
-    : Array.from(s)
+  const parts =
+    typeof Intl !== 'undefined' && Intl.Segmenter
+      ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment)
+      : Array.from(s)
   for (const g of parts) if (PICTO.test(g) && g.length <= 16) return g
   return ''
 }
 
 /** A stored choice, cleaned, or null for the default. Anything malformed falls back to the default. */
-export function iconChoice (S, kind) {
+export function iconChoice(S, kind) {
   const v = S?.[keyFor(kind)]
   if (!v || typeof v !== 'object' || typeof v.v !== 'string') return null
   if (v.k === 'icon') {
-    const ch = choicesFor(kind).find(x => x.v === v.v)
+    const ch = choicesFor(kind).find((x) => x.v === v.v)
     if (!ch || ch.def) return null
     return { k: 'icon', v: ch.v, c: ch.c }
   }
   if (v.k === 'emoji') {
     const e = firstEmoji(v.v)
     if (!e || e !== v.v) return null
-    return { k: 'emoji', v: e, c: HEX.test(v.c) ? v.c.toLowerCase() : (kind === 'freeze' ? FREEZE_DEFAULT : FLAME_DEFAULT) }
+    return {
+      k: 'emoji',
+      v: e,
+      c: HEX.test(v.c) ? v.c.toLowerCase() : kind === 'freeze' ? FREEZE_DEFAULT : FLAME_DEFAULT,
+    }
   }
   return null
 }
 
 // --- colour ---
-const toRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-const toHex = rgb => '#' + rgb.map(n => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('')
-const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
-export const luminance = rgb => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
-export function contrast (a, b) {
-  const x = luminance(typeof a === 'string' ? toRgb(a) : a), y = luminance(typeof b === 'string' ? toRgb(b) : b)
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const toHex = (rgb) =>
+  '#' +
+  rgb
+    .map((n) =>
+      Math.max(0, Math.min(255, Math.round(n)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
+const lin = (c) => {
+  c /= 255
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+const luminance = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
+export function contrast(a, b) {
+  const x = luminance(typeof a === 'string' ? toRgb(a) : a),
+    y = luminance(typeof b === 'string' ? toRgb(b) : b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
-function rgbToHsl ([r, g, b]) {
-  r /= 255; g /= 255; b /= 255
-  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2
+function rgbToHsl([r, g, b]) {
+  r /= 255
+  g /= 255
+  b /= 255
+  const mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b),
+    l = (mx + mn) / 2
   if (mx === mn) return [0, 0, l]
-  const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
+  const d = mx - mn,
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)
   const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4
   return [h * 60, s, l]
 }
-function hslToRgb ([h, s, l]) {
-  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l)
-  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
+function hslToRgb([h, s, l]) {
+  const k = (n) => (n + h / 30) % 12,
+    a = s * Math.min(l, 1 - l)
+  const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))
   return [f(0) * 255, f(8) * 255, f(4) * 255]
 }
 
@@ -105,7 +125,7 @@ const CARD = { dark: '#1c1c1e', light: '#ffffff' }
 const INK_MIN = 3
 
 /** The symbol's colour moved just far enough in lightness to keep 3:1 on the card of that theme. */
-export function inkFor (hex, theme) {
+export function inkFor(hex, theme) {
   const base = HEX.test(hex) ? hex : FLAME_DEFAULT
   const card = CARD[theme === 'light' ? 'light' : 'dark']
   let [h, s, l] = rgbToHsl(toRgb(base))
@@ -119,7 +139,7 @@ export function inkFor (hex, theme) {
 }
 
 /** The CSS colours for one symbol, per theme: ink (lines, glyphs), soft (a wash), glow (a halo). */
-export function tintsFor (hex) {
+export function tintsFor(hex) {
   const out = {}
   for (const theme of ['dark', 'light']) {
     const ink = inkFor(hex, theme)
@@ -138,12 +158,26 @@ export function tintsFor (hex) {
  * (index.css --streak-ink, --flame-soft, --frost, --frost-soft), or '' with both on the default.
  * App.tsx writes it into one <style> element.
  */
-export function tintCss (S) {
-  const f = iconChoice(S, 'flame'), z = iconChoice(S, 'freeze')
+export function tintCss(S) {
+  const f = iconChoice(S, 'flame'),
+    z = iconChoice(S, 'freeze')
   if (!f && !z) return ''
   const rules = { dark: [], light: [] }
-  if (f) { const t = tintsFor(f.c); for (const th of ['dark', 'light']) rules[th].push(`--streak-ink:${t[th].ink}`, `--flame-soft:${t[th].soft}`, `--flame-glow:${t[th].glow}`, `--flame-own:${f.c}`) }
-  if (z) { const t = tintsFor(z.c); for (const th of ['dark', 'light']) rules[th].push(`--frost:${t[th].ink}`, `--frost-soft:${t[th].soft}`, `--freeze-own:${z.c}`) }
+  if (f) {
+    const t = tintsFor(f.c)
+    for (const th of ['dark', 'light'])
+      rules[th].push(
+        `--streak-ink:${t[th].ink}`,
+        `--flame-soft:${t[th].soft}`,
+        `--flame-glow:${t[th].glow}`,
+        `--flame-own:${f.c}`,
+      )
+  }
+  if (z) {
+    const t = tintsFor(z.c)
+    for (const th of ['dark', 'light'])
+      rules[th].push(`--frost:${t[th].ink}`, `--frost-soft:${t[th].soft}`, `--freeze-own:${z.c}`)
+  }
   return `:root:not([data-theme="light"]){${rules.dark.join(';')}}\n:root[data-theme="light"]{${rules.light.join(';')}}`
 }
 
@@ -153,7 +187,7 @@ export function tintCss (S) {
  * average grey. `makeCanvas` is for the tests. null where nothing can be drawn (no canvas, or the
  * font has no such emoji); the caller then keeps the default colour.
  */
-export function sampleEmojiColor (emoji, makeCanvas = defaultCanvas) {
+export function sampleEmojiColor(emoji, makeCanvas = defaultCanvas) {
   const e = firstEmoji(emoji)
   if (!e) return null
   let px
@@ -162,20 +196,26 @@ export function sampleEmojiColor (emoji, makeCanvas = defaultCanvas) {
     const ctx = cv && cv.getContext('2d', { willReadFrequently: true })
     if (!ctx) return null
     ctx.clearRect(0, 0, 40, 40)
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
     ctx.font = '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'
     ctx.fillText(e, 20, 22)
     px = ctx.getImageData(0, 0, 40, 40).data
-  } catch { return null }
+  } catch {
+    return null
+  }
   return dominantColor(px)
 }
-const defaultCanvas = size => {
+const defaultCanvas = (size) => {
   if (typeof document === 'undefined') return null
-  const c = document.createElement('canvas'); c.width = size; c.height = size; return c
+  const c = document.createElement('canvas')
+  c.width = size
+  c.height = size
+  return c
 }
 
 /** The pixel colour that stands for an RGBA buffer (see sampleEmojiColor), or null if it is empty. */
-export function dominantColor (px) {
+export function dominantColor(px) {
   const buckets = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }))
   let grey = { w: 0, r: 0, g: 0, b: 0 }
   for (let i = 0; i + 3 < px.length; i += 4) {
@@ -187,7 +227,10 @@ export function dominantColor (px) {
     const sat = l < 0.08 || l > 0.95 ? 0 : s
     const into = sat < 0.18 ? grey : buckets[Math.floor(h / 30) % 12]
     const w = sat < 0.18 ? a : a * sat
-    into.w += w; into.r += rgb[0] * w; into.g += rgb[1] * w; into.b += rgb[2] * w
+    into.w += w
+    into.r += rgb[0] * w
+    into.g += rgb[1] * w
+    into.b += rgb[2] * w
   }
   const top = buckets.reduce((m, b) => (b.w > m.w ? b : m), { w: 0 })
   // A colourful emoji with a few white or black bits is still that colour.
@@ -203,10 +246,10 @@ export const EMOJI_IDEAS = {
 }
 
 /** What S.flameIcon / S.freezeIcon becomes for a pick: an icon of the set, or an emoji with its colour. */
-export function pickValue (kind, pick, sample = sampleEmojiColor) {
+export function pickValue(kind, pick, sample = sampleEmojiColor) {
   if (!pick) return null
   if (pick.k === 'icon') {
-    const ch = choicesFor(kind).find(x => x.v === pick.v)
+    const ch = choicesFor(kind).find((x) => x.v === pick.v)
     return !ch || ch.def ? null : { k: 'icon', v: ch.v, c: ch.c }
   }
   const e = firstEmoji(pick.v)

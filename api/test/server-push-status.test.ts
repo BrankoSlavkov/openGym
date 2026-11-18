@@ -222,22 +222,3 @@ test('a path that only normalizes into a route is refused', async t => {
   assert.equal(await raw('/api/push/status?endpoint=a/../b'), '200');
 });
 
-// A browser's cookie and a phone's token are made the same way, and either is accepted in either
-// place. Only a phone's token is renewed, or a cookie copied off a browser could be replayed as a
-// bearer and traded for a fresh one for as long as anybody liked.
-test('GET /api/me renews a phone token past half its life, never a cookie replayed as one', async t => {
-  const h = await startServer(t);
-  const mint = (kind, daysLeft) => {
-    const payload = `u_test_1:${Date.now() + daysLeft * 86400000}:0${kind ? ':' + kind : ''}`;
-    return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
-  };
-  const me = async tok => (await fetch(`${h.api}/api/me`, { headers: { Authorization: `Bearer ${tok}` } })).json();
-  assert.ok((await me(mint('b', 10))).token, 'a phone token is renewed');
-  assert.ok((await me(mint('', 10))).token, 'a token from before the mark is renewed as before');
-  const renewed = (await me(mint('', 10))).token;
-  assert.match(Buffer.from(renewed).toString(), /^u_test_1:\d+:0:b\./, 'and comes back as a phone token');
-  const cookie: any = await me(mint('c', 10));
-  assert.equal(cookie.user.id, 'u_test_1', 'a cookie still works as a bearer');
-  assert.equal(cookie.token, undefined, 'but is not renewed');
-  assert.equal((await me(mint('b', 80))).token, undefined, 'nothing is renewed early');
-});

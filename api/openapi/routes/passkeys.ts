@@ -223,7 +223,7 @@ export const createDeviceLink = {
   tags: ['passkeys'],
   summary: 'Make a one-time device link',
   description: `For adding another device of the same person: returns a code of 12 characters from
-the pairing alphabet (60 bits), which the app also shows as a QR code of
+an alphabet without 0/O/1/I (60 bits), which the app also shows as a link,
 \`<app>?link=<code>\`. The other device redeems it with \`/api/device-link/*\` by
 creating a passkey of its own. The code is shown once, stored only as a SHA-256,
 good for 10 minutes and for one passkey; a newer one replaces it, and signing out

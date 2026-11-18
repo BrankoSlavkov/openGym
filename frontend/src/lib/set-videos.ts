@@ -36,8 +36,8 @@ export const WORKOUT_SET_VIDEOS_MAX = 24
 /** The local-mode length cap, the server's default (lib/media-limits.js DEFAULT_LIMITS.videoSec). */
 export const PHONE_VIDEO_SEC = 60
 
-const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
-const list = v => (Array.isArray(v) ? v : [])
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const list = (v) => (Array.isArray(v) ? v : [])
 
 /** The form videos of one set as they may be shown: normalised, videos only, each file once, at
  *  most SET_VIDEO_MAX. A reading; the row keeps whatever this leaves out. */
@@ -55,7 +55,7 @@ export function setVideosOf(set) {
 }
 
 /** The set's video, or null. */
-export const setVideoOf = set => setVideosOf(set)[0] || null
+export const setVideoOf = (set) => setVideosOf(set)[0] || null
 
 /** Every set video of a workout (saved, or the session in progress), in the order of its rows:
  *  [{ entry, set, exId, m }], at most WORKOUT_SET_VIDEOS_MAX. */
@@ -73,7 +73,7 @@ export function workoutSetVideos(w) {
 }
 
 /** How many set videos a workout has: the one number the MCP server is told. */
-export const setVideoCount = w => workoutSetVideos(w).length
+export const setVideoCount = (w) => workoutSetVideos(w).length
 
 /**
  * Whether a video filmed now is kept on this phone only (`local: true` on its ref). Never for a
@@ -103,10 +103,10 @@ export function filmSecCap(limits) {
 export function filmTarget(entry) {
   const sets = list(isObj(entry) ? entry.sets : null)
   if (!sets.length) return -1
-  const warm = s => isObj(s) && isWarmupRow(s)
-  const open = sets.findIndex(s => isObj(s) && !s.done && !warm(s))
+  const warm = (s) => isObj(s) && isWarmupRow(s)
+  const open = sets.findIndex((s) => isObj(s) && !s.done && !warm(s))
   if (open >= 0) return open
-  const anyOpen = sets.findIndex(s => isObj(s) && !s.done)
+  const anyOpen = sets.findIndex((s) => isObj(s) && !s.done)
   return anyOpen >= 0 && sets.every(warm) ? anyOpen : sets.length - 1
 }
 
@@ -135,7 +135,7 @@ export function attachSetVideo(state, { entry, set }, ref, { local = false } = {
 export function detachSetVideo(state, { entry, set }, hash) {
   const row = isObj(state?.active) ? list(state.active.entries)[entry]?.sets?.[set] : null
   if (!isObj(row) || !Array.isArray(row.media)) return false
-  const left = row.media.filter(x => !(isObj(x) && x.hash === hash))
+  const left = row.media.filter((x) => !(isObj(x) && x.hash === hash))
   if (left.length === row.media.length) return false
   if (left.length) row.media = left
   else delete row.media
@@ -149,13 +149,13 @@ export function detachSetVideo(state, { entry, set }, hash) {
  * changed.
  */
 export function removeSavedSetVideo(state, w, hash, now = Date.now()) {
-  const rec = list(state?.workouts).find(x => isObj(x) && sameWorkout(x, w))
+  const rec = list(state?.workouts).find((x) => isObj(x) && sameWorkout(x, w))
   if (!rec) return false
   let changed = false
   for (const e of list(rec.entries)) {
     for (const s of list(isObj(e) ? e.sets : null)) {
       if (!isObj(s) || !Array.isArray(s.media)) continue
-      const left = s.media.filter(x => !(isObj(x) && x.hash === hash))
+      const left = s.media.filter((x) => !(isObj(x) && x.hash === hash))
       if (left.length === s.media.length) continue
       if (left.length) s.media = left
       else delete s.media
@@ -177,10 +177,20 @@ export function formVideosFor(state, exId) {
     if (!isObj(w)) continue
     for (const v of workoutSetVideos(w)) {
       if (v.exId !== exId) continue
-      out.push({ key: (w.id ?? w.d) + ':' + v.entry + ':' + v.set, wid: w.id ?? null, w, d: w.d || '', start: Number(w.start) || 0, entry: v.entry, set: v.set, row: w.entries[v.entry].sets[v.set], m: v.m })
+      out.push({
+        key: (w.id ?? w.d) + ':' + v.entry + ':' + v.set,
+        wid: w.id ?? null,
+        w,
+        d: w.d || '',
+        start: Number(w.start) || 0,
+        entry: v.entry,
+        set: v.set,
+        row: w.entries[v.entry].sets[v.set],
+        m: v.m,
+      })
     }
   }
-  return out.sort((a, b) => (b.d.localeCompare(a.d)) || (b.start - a.start) || (b.entry - a.entry) || (b.set - a.set))
+  return out.sort((a, b) => b.d.localeCompare(a.d) || b.start - a.start || b.entry - a.entry || b.set - a.set)
 }
 
 /** The pair the compare view opens on: the newest and the oldest video (today against where you
@@ -197,11 +207,14 @@ export function defaultComparePair(items) {
  * show side by side (newer on the start side).
  */
 export function toggleCompare(selected, key, items) {
-  const known = new Set(list(items).map(x => x.key))
-  let sel = list(selected).filter(k => known.has(k))
+  const known = new Set(list(items).map((x) => x.key))
+  let sel = list(selected).filter((k) => known.has(k))
   if (!known.has(key)) return order(sel, items)
-  if (sel.includes(key)) sel = sel.filter(k => k !== key)
+  if (sel.includes(key)) sel = sel.filter((k) => k !== key)
   else sel = sel.length >= 2 ? [sel[1], key] : [...sel, key]
   return order(sel, items)
 }
-const order = (sel, items) => list(items).map(x => x.key).filter(k => sel.includes(k))
+const order = (sel, items) =>
+  list(items)
+    .map((x) => x.key)
+    .filter((k) => sel.includes(k))

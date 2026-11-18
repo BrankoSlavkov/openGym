@@ -1,20 +1,41 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect, afterEach } from 'vitest'
 import {
-  routineLinkBundle, encodePayload, decodePayload, routineLink, routinePayloadFromUrl, readRoutineBundle,
-  importRoutineLink, importedRoutineName, linkFor, toBase64Url, fromBase64Url, cleanFrom, LINK_FMT, MAX_LINK,
+  routineLinkBundle,
+  encodePayload,
+  decodePayload,
+  routineLink,
+  routinePayloadFromUrl,
+  readRoutineBundle,
+  importRoutineLink,
+  importedRoutineName,
+  linkFor,
+  toBase64Url,
+  fromBase64Url,
+  cleanFrom,
+  LINK_FMT,
+  MAX_LINK,
 } from './routine-link.ts'
 import { EXIDX, registerCustom } from './exercises.ts'
 import { youtubeSearchUrl } from './youtube.ts'
 
-const BENCH = '0025', CURL = '0463', PLANK = '8221', RAISE = '0334'
+const BENCH = '0025',
+  CURL = '0463',
+  PLANK = '8221',
+  RAISE = '0334'
 const custom = { id: 'cx1', n: 'Zercher carry ü 💪', bp: 'upper legs', eq: 'barbell', custom: true }
 
 const state = (over = {}) => ({
-  unit: 'kg', week: {}, customEx: [custom], routines: [], ...over,
+  unit: 'kg',
+  week: {},
+  customEx: [custom],
+  routines: [],
+  ...over,
 })
 const push = {
-  id: 'r1', name: 'Push Day 💪 Ärger', emoji: 'dumbbell',
+  id: 'r1',
+  name: 'Push Day 💪 Ärger',
+  emoji: 'dumbbell',
   ex: [
     { id: BENCH, sets: 3, reps: 8, weight: 80, restSec: 120, note: 'Pausé au torse, 2 s ⏸' },
     { id: CURL, sets: 3, reps: 12, weight: 14, side: true, sg: 'sgA', sgName: 'Arms', sgRest: 90 },
@@ -25,8 +46,6 @@ const push = {
 }
 
 afterEach(() => registerCustom([]))
-
-const roundTrip = async (bundle, opts) => decodePayload(await encodePayload(bundle, opts))
 
 describe('routine links: encode and decode', () => {
   it('round-trips a routine with unicode, supersets, per-side, timed and custom exercises (compressed)', async () => {
@@ -60,7 +79,7 @@ describe('routine links: encode and decode', () => {
 
   it('leaves the weights out unless asked, and the name unless given', async () => {
     const bundle = routineLinkBundle(state(), push)
-    expect(bundle.routines[0].ex.every(e => e.weight == null)).toBe(true)
+    expect(bundle.routines[0].ex.every((e) => e.weight == null)).toBe(true)
     expect(bundle.routines[0].ex[0].reps).toBe(8)
     expect(bundle.from).toBeUndefined()
     expect(routineLinkBundle(state(), push, { from: '  \u0007  ' }).from).toBeUndefined()
@@ -69,7 +88,11 @@ describe('routine links: encode and decode', () => {
 
   it('never carries the rest of the plan: other routines, the week, programmes', () => {
     const other = { id: 'r2', name: 'Legs', ex: [{ id: BENCH, sets: 1, reps: 1 }] }
-    const S = state({ routines: [push, other], week: { 1: ['r1'], 3: ['r2'] }, programmes: { p: { id: 'p', name: 'Block' } } })
+    const S = state({
+      routines: [push, other],
+      week: { 1: ['r1'], 3: ['r2'] },
+      programmes: { p: { id: 'p', name: 'Block' } },
+    })
     const b = routineLinkBundle(S, push)
     expect(b.routines).toHaveLength(1)
     expect(b.week).toBeUndefined()
@@ -86,7 +109,14 @@ describe('routine links: encode and decode', () => {
 
   it('refuses broken, cut off, oversized and newer links with a code', async () => {
     const good = await encodePayload(routineLinkBundle(state(), push))
-    const code = async p => { try { await decodePayload(p); return 'ok' } catch (e) { return e.code } }
+    const code = async (p) => {
+      try {
+        await decodePayload(p)
+        return 'ok'
+      } catch (e) {
+        return e.code
+      }
+    }
     expect(await code(good)).toBe('ok')
     expect(await code(good.slice(0, good.length - 12))).toBe('bad-link')
     expect(await code('hello')).toBe('bad-link')
@@ -103,7 +133,9 @@ describe('routine links: encode and decode', () => {
   it('stops a tiny link that inflates to something huge', async () => {
     const huge = new TextEncoder().encode('{"opengym_plan":1,"routines":[],"x":"' + ' '.repeat(400000) + '"}')
     const cs = new CompressionStream('deflate-raw')
-    const w = cs.writable.getWriter(); w.write(huge); w.close()
+    const w = cs.writable.getWriter()
+    void w.write(huge)
+    void w.close()
     const zipped = new Uint8Array(await new Response(cs.readable).arrayBuffer())
     const payload = '1.d.' + toBase64Url(zipped)
     expect(payload.length).toBeLessThan(16000)
@@ -120,7 +152,13 @@ describe('routine links: size fallback', () => {
   })
 
   it('one too big for a link says so, so the caller can send a plan file', async () => {
-    const many = { id: 'big', name: 'Everything', ex: Object.keys(EXIDX).slice(0, 120).map((id, i) => ({ id, sets: 3, reps: 8 + (i % 5), note: 'note ' + i + ' ' + id.repeat(3) })) }
+    const many = {
+      id: 'big',
+      name: 'Everything',
+      ex: Object.keys(EXIDX)
+        .slice(0, 120)
+        .map((id, i) => ({ id, sets: 3, reps: 8 + (i % 5), note: 'note ' + i + ' ' + id.repeat(3) })),
+    }
     const link = await routineLink(state(), many)
     expect(link.tooLong).toBe(true)
     expect(link.length).toBeGreaterThan(MAX_LINK)
@@ -136,20 +174,37 @@ describe('routine links: reading a link', () => {
   const P = '1.d.q1YqzkxRslIqS8wpTVWqBQA'
   it('finds the payload in every form the link travels in', () => {
     for (const url of [
-      'https://opengym.ch/r#' + P, 'https://opengym.ch/r/#' + P, 'https://www.opengym.ch/r#' + P,
-      'https://opengym.ch/r/index.html#' + P, 'opengym://r#' + P, 'opengym://r/#' + P, 'OPENGYM://r#' + P,
-      'https://gym.example.org/#/r/' + P, 'http://192.168.1.10:8080/#/r/' + P, 'https://opengym.ch/demo/#/r/' + P,
+      'https://opengym.ch/r#' + P,
+      'https://opengym.ch/r/#' + P,
+      'https://www.opengym.ch/r#' + P,
+      'https://opengym.ch/r/index.html#' + P,
+      'https://gym.example.org/#/r/' + P,
+      'http://192.168.1.10:8080/#/r/' + P,
+      'https://opengym.ch/demo/#/r/' + P,
       linkFor(P),
-    ]) expect(routinePayloadFromUrl(url), url).toBe(P)
+    ])
+      expect(routinePayloadFromUrl(url), url).toBe(P)
   })
 
   it('ignores everything else, without throwing', () => {
     for (const url of [
-      'https://opengym.ch/r', 'https://opengym.ch/r#', 'https://opengym.ch/nfc?do=start', 'https://evil.test/r#' + P,
-      'https://opengym.ch/rest#' + P, 'opengym://nfc?do=start', 'opengym://r/extra#' + P, 'opengym://x#' + P,
-      'https://opengym.ch/r#hello', 'https://opengym.ch/r#1.d.<script>', 'javascript:alert(1)', '', null, 42,
+      'https://opengym.ch/r',
+      'https://opengym.ch/r#',
+      'https://opengym.ch/nfc?do=start',
+      'https://evil.test/r#' + P,
+      'https://opengym.ch/rest#' + P,
+      'opengym://nfc?do=start',
+      'opengym://r/extra#' + P,
+      'opengym://x#' + P,
+      'https://opengym.ch/r#hello',
+      'https://opengym.ch/r#1.d.<script>',
+      'javascript:alert(1)',
+      '',
+      null,
+      42,
       'https://opengym.ch/r#1.d.' + 'A'.repeat(17000),
-    ]) expect(routinePayloadFromUrl(url), String(url).slice(0, 60)).toBeNull()
+    ])
+      expect(routinePayloadFromUrl(url), String(url).slice(0, 60)).toBeNull()
   })
 })
 
@@ -164,8 +219,8 @@ describe('routine links: importing', () => {
     const parsed = readRoutineBundle(data, 'kg')
     expect(parsed.routines).toHaveLength(1)
     const id = importRoutineLink(friend, parsed)
-    const r = friend.routines.find(x => x.id === id)
-    expect(r.ex.map(e => e.id).slice(0, 4)).toEqual([BENCH, CURL, RAISE, PLANK])
+    const r = friend.routines.find((x) => x.id === id)
+    expect(r.ex.map((e) => e.id).slice(0, 4)).toEqual([BENCH, CURL, RAISE, PLANK])
     expect(friend.customEx).toHaveLength(1)
     expect(friend.customEx[0]).toMatchObject({ n: 'Zercher carry ü 💪', bp: 'upper legs', custom: true })
     expect(r.ex[4].id).toBe(friend.customEx[0].id)
@@ -176,11 +231,16 @@ describe('routine links: importing', () => {
 
   it('reuses a custom exercise the friend already has with that name and body part', async () => {
     const data = await decoded(state(), push)
-    const friend = { unit: 'kg', routines: [], week: {}, customEx: [{ id: 'mine', n: 'zercher carry ü 💪', bp: 'upper legs', custom: true }] }
+    const friend = {
+      unit: 'kg',
+      routines: [],
+      week: {},
+      customEx: [{ id: 'mine', n: 'zercher carry ü 💪', bp: 'upper legs', custom: true }],
+    }
     registerCustom(friend.customEx)
     const id = importRoutineLink(friend, readRoutineBundle(data, 'kg'))
     expect(friend.customEx).toHaveLength(1)
-    expect(friend.routines.find(x => x.id === id).ex[4].id).toBe('mine')
+    expect(friend.routines.find((x) => x.id === id).ex[4].id).toBe('mine')
   })
 
   it('converts the weights to the friend’s unit', async () => {
@@ -201,13 +261,31 @@ describe('routine links: importing', () => {
     const named = readRoutineBundle(await decoded(state(), push, { from: 'Alex' }), 'kg')
     importRoutineLink(friend, named)
     importRoutineLink(friend, named)
-    expect(friend.routines.map(r => r.name)).toEqual(['Push Day 💪 Ärger', 'Push Day 💪 Ärger 2', 'Push Day 💪 Ärger (from Alex)', 'Push Day 💪 Ärger (from Alex) 2'])
+    expect(friend.routines.map((r) => r.name)).toEqual([
+      'Push Day 💪 Ärger',
+      'Push Day 💪 Ärger 2',
+      'Push Day 💪 Ärger (from Alex)',
+      'Push Day 💪 Ärger (from Alex) 2',
+    ])
     expect(friend.week).toEqual({ 1: ['r1'] })
     expect(importedRoutineName('', '', [])).toBe('Shared routine')
   })
 
   it('reads an older plain plan bundle (no names, no from) and drops exercises it does not know', () => {
-    const old = { opengym_plan: 1, name: 'Old', routines: [{ id: 'o', name: 'Old one', ex: [{ id: BENCH, sets: 3, reps: 5 }, { id: 'nope-123', sets: 1 }] }] }
+    const old = {
+      opengym_plan: 1,
+      name: 'Old',
+      routines: [
+        {
+          id: 'o',
+          name: 'Old one',
+          ex: [
+            { id: BENCH, sets: 3, reps: 5 },
+            { id: 'nope-123', sets: 1 },
+          ],
+        },
+      ],
+    }
     const parsed = readRoutineBundle(old, 'kg')
     expect(parsed.dropped).toBe(1)
     expect(parsed.from).toBe('')
@@ -221,10 +299,17 @@ describe('routine links: importing', () => {
   })
 
   it('only the first routine of a hand-made link with several', () => {
-    const data = { opengym_plan: 1, week: { 1: ['a'] }, routines: [{ id: 'a', name: 'A', ex: [{ id: BENCH, sets: 1, reps: 1 }] }, { id: 'b', name: 'B', ex: [{ id: BENCH, sets: 1, reps: 1 }] }] }
+    const data = {
+      opengym_plan: 1,
+      week: { 1: ['a'] },
+      routines: [
+        { id: 'a', name: 'A', ex: [{ id: BENCH, sets: 1, reps: 1 }] },
+        { id: 'b', name: 'B', ex: [{ id: BENCH, sets: 1, reps: 1 }] },
+      ],
+    }
     const friend = { unit: 'kg', routines: [], week: {}, customEx: [] }
     importRoutineLink(friend, readRoutineBundle(data, 'kg'))
-    expect(friend.routines.map(r => r.name)).toEqual(['A'])
+    expect(friend.routines.map((r) => r.name)).toEqual(['A'])
     expect(friend.week).toEqual({})
   })
 })
@@ -234,8 +319,9 @@ describe('Watch on YouTube', () => {
     expect(youtubeSearchUrl(EXIDX[BENCH])).toBe('https://www.youtube.com/results?search_query=barbell+bench+press+form')
   })
   it('encodes what needs encoding, and a custom exercise searches its own name', () => {
-    expect(youtubeSearchUrl({ id: 'c', n: 'Zercher  carry & 3/4 #1 ü', custom: true }))
-      .toBe('https://www.youtube.com/results?search_query=Zercher+carry+%26+3%2F4+%231+%C3%BC+form')
+    expect(youtubeSearchUrl({ id: 'c', n: 'Zercher  carry & 3/4 #1 ü', custom: true })).toBe(
+      'https://www.youtube.com/results?search_query=Zercher+carry+%26+3%2F4+%231+%C3%BC+form',
+    )
   })
   it('nothing for an exercise without a name or one that is missing', () => {
     expect(youtubeSearchUrl({ id: 'x', n: '  ' })).toBeNull()

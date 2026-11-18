@@ -11,7 +11,7 @@ import { inkIn } from './accent.ts'
 export const FORMATS = { story: { width: 1080, height: 1920 }, square: { width: 1080, height: 1080 } }
 export const FORMAT_IDS = Object.keys(FORMATS)
 export const STYLE_IDS = ['dark', 'light']
-export const SITE = 'opengym.ch'
+const SITE = 'opengym.ch'
 
 /**
  * The colours of a card, the app's own (index.css) in a fixed light or dark look, whatever the
@@ -24,14 +24,20 @@ export function parseColor(value) {
   let m = s.match(/^#([0-9a-f]{3,8})$/i)
   if (m) {
     let h = m[1]
-    if (h.length === 3 || h.length === 4) h = [...h].map(c => c + c).join('')
+    if (h.length === 3 || h.length === 4)
+      h = Array.from(h)
+        .map((c) => c + c)
+        .join('')
     if (h.length !== 6 && h.length !== 8) return null
-    const n = i => parseInt(h.slice(i, i + 2), 16)
+    const n = (i) => parseInt(h.slice(i, i + 2), 16)
     return [n(0), n(2), n(4), h.length === 8 ? n(6) / 255 : 1]
   }
   m = s.match(/^rgba?\(([^)]+)\)$/i)
   if (!m) return null
-  const parts = m[1].split(/[\s,/]+/).filter(Boolean).map(p => (p.endsWith('%') ? parseFloat(p) / 100 : parseFloat(p)))
+  const parts = m[1]
+    .split(/[\s,/]+/)
+    .filter(Boolean)
+    .map((p) => (p.endsWith('%') ? parseFloat(p) / 100 : parseFloat(p)))
   if (parts.length < 3 || parts.some(Number.isNaN)) return null
   return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1]
 }
@@ -41,7 +47,7 @@ export function mixColor(a, b, p) {
   const x = parseColor(a)
   const y = parseColor(b)
   if (!x || !y) return x ? a : b
-  const ch = i => Math.round(x[i] * p + y[i] * (1 - p))
+  const ch = (i) => Math.round(x[i] * p + y[i] * (1 - p))
   return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`
 }
 
@@ -52,7 +58,13 @@ export function accTextOnLight(a) {
   const mixed = mixColor(a, '#000000', 0.62)
   if (contrast(mixed, '#f2f2f7') >= 4.5 && contrast(mixed, '#ffffff') >= 4.5) return mixed
   const p = parseColor(a)
-  const hex = p ? '#' + p.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : null
+  const hex = p
+    ? '#' +
+      p
+        .slice(0, 3)
+        .map((v) => Math.round(v).toString(16).padStart(2, '0'))
+        .join('')
+    : null
   return hex ? inkIn(hex, 'light') : mixed
 }
 
@@ -60,18 +72,44 @@ export function cardPalette(style, acc = BRAND.green) {
   const light = style === 'light'
   const a = parseColor(acc) ? acc : BRAND.green
   return light
-    ? { bg: '#f2f2f7', surface: '#ffffff', tile: '#f2f2f7', label: '#000000', label2: '#6c6c70', acc: a, accText: accTextOnLight(a), sep: '#e5e5ea', light: true }
-    : { bg: '#000000', surface: '#1c1c1e', tile: '#2c2c2e', label: '#ffffff', label2: '#98989f', acc: a, accText: a, sep: '#38383a', light: false }
+    ? {
+        bg: '#f2f2f7',
+        surface: '#ffffff',
+        tile: '#f2f2f7',
+        label: '#000000',
+        label2: '#6c6c70',
+        acc: a,
+        accText: accTextOnLight(a),
+        sep: '#e5e5ea',
+        light: true,
+      }
+    : {
+        bg: '#000000',
+        surface: '#1c1c1e',
+        tile: '#2c2c2e',
+        label: '#ffffff',
+        label2: '#98989f',
+        acc: a,
+        accText: a,
+        sep: '#38383a',
+        light: false,
+      }
 }
 
 // The brand mark (assets/logo/opengym-mark.svg) on its own 352×174 grid, centred on 0,0. Square
 // corners and these exact proportions: the logo is not ours to restyle per card.
-const MARK = [[-176, -14, 352, 28], [-176, -57, 36, 114], [-125, -87, 47, 174], [78, -87, 47, 174], [140, -57, 36, 114]]
-export const MARK_ASPECT = 352 / 174
+const MARK = [
+  [-176, -14, 352, 28],
+  [-176, -57, 36, 114],
+  [-125, -87, 47, 174],
+  [78, -87, 47, 174],
+  [140, -57, 36, 114],
+]
+const MARK_ASPECT = 352 / 174
 export const BRAND = { green: '#a3e635', ink: '#0c0e12', light: '#eef1f6', dark: '#12151b' }
 
 /** The logo mark, `h` high, its left edge at x, centred on y. */
-export function drawMark(ctx, x, y, h, color = BRAND.green) {
+function drawMark(ctx, x, y, h, color = BRAND.green) {
   const s = h / 174
   ctx.save()
   ctx.translate(x + 176 * s, y)
@@ -98,7 +136,7 @@ function contrast(a, b) {
  * On a coloured card where the brand green can't be seen (a green or yellow one), the logo sits on
  * its own dark badge. White and pale grey paper keep the official light logo, as in assets/logo.
  */
-export function brandNeedsBadge(bg) {
+function brandNeedsBadge(bg) {
   const c = parseColor(bg || '#000') || [0, 0, 0]
   const [mx, mn] = [Math.max(c[0], c[1], c[2]), Math.min(c[0], c[1], c[2])]
   const sat = mx ? (mx - mn) / mx : 0
@@ -127,7 +165,8 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   const lockW = markH * MARK_ASPECT + gap + textW
   let lx = x
   if (badge) {
-    const padX = size * 0.5, padY = size * 0.28
+    const padX = size * 0.5,
+      padY = size * 0.28
     ctx.fillStyle = BRAND.ink
     roundRect(ctx, x, y - size * 0.36 - markH / 2 - padY, lockW + padX * 2, markH + padY * 2, (markH + padY * 2) / 2)
     ctx.fill()
@@ -151,7 +190,8 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
 /** The box the lockup's badge covers for a baseline at `y` and type `size` (as drawBrand draws
  *  it), so layouts can keep everything else clear of it. Its width is an estimate (no canvas). */
 export function brandBadgeBox(x, y, size = 40) {
-  const markH = size * 1.07, padY = size * 0.28
+  const markH = size * 1.07,
+    padY = size * 0.28
   const top = y - size * 0.36 - markH / 2 - padY
   return { x, y: top, w: markH * MARK_ASPECT + size * 0.2 + size * 3.6 + size, h: markH + padY * 2 }
 }
@@ -166,4 +206,3 @@ export function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, rr)
   ctx.closePath()
 }
-

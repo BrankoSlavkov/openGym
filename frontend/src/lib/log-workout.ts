@@ -27,21 +27,46 @@ import { clampIncline, inclineFits } from './incline.ts'
 
 const LB_TO_KG = 0.45359237
 // The importer's bounds (import-csv.ts MAX_KG / MAX_REPS): nobody lifts 2 t or does 1,000 reps.
-export const LOG_LIMITS = { maxKg: 2000, maxReps: 1000, maxSec: 6 * 3600, maxSets: 50, maxExercises: 40, maxDurationMin: 24 * 60, maxCardioMin: 360, maxKmh: 60, maxIncline: 40 }
-export const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
+export const LOG_LIMITS = {
+  maxKg: 2000,
+  maxReps: 1000,
+  maxSec: 6 * 3600,
+  maxSets: 50,
+  maxExercises: 40,
+  maxDurationMin: 24 * 60,
+  maxCardioMin: 360,
+  maxKmh: 60,
+  maxIncline: 40,
+}
+export const BODY_PARTS = [
+  'back',
+  'cardio',
+  'chest',
+  'lower arms',
+  'lower legs',
+  'neck',
+  'shoulders',
+  'upper arms',
+  'upper legs',
+  'waist',
+]
 
 // The least a "just did" squeezed in after today's last session lasts.
 const MIN_ROOM_MS = 5 * 60000
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
-const localIso = t => {
+const localIso = (t) => {
   const d = new Date(t)
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 }
-const nameKey = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
+const nameKey = (n) =>
+  String(n || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
 // Enough to tell candidates apart when the user is asked: the catalogue spells some names twice.
-const candidateOf = id => ({ id, name: EXIDX[id].n, equipment: EXIDX[id].eq || null, bodyPart: EXIDX[id].bp || null })
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const candidateOf = (id) => ({ id, name: EXIDX[id].n, equipment: EXIDX[id].eq || null, bodyPart: EXIDX[id].bp || null })
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /**
  * The exercise a reference names: a catalogue id (a drawing alias filed under its canonical id,
@@ -51,37 +76,44 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 export function resolveExercise(S, ref) {
   const text = String(ref ?? '').trim()
   if (!text) return { problem: 'no exercise named' }
-  const customs = (S.customEx || []).filter(c => c && c.id)
-  const own = customs.find(c => c.id === text)
+  const customs = (S.customEx || []).filter((c) => c && c.id)
+  const own = customs.find((c) => c.id === text)
   if (own) return { id: own.id, name: own.n, custom: true }
   // Own keys only: `constructor` or `__proto__` is on every object and names no exercise.
   const canon = canonicalExId(text)
   if (Object.hasOwn(EXIDX, text) && Object.hasOwn(EXIDX, canon)) return { id: canon, name: EXIDX[canon].n }
-  const named = customs.filter(c => nameKey(c.n) === nameKey(text))
+  const named = customs.filter((c) => nameKey(c.n) === nameKey(text))
   if (named.length === 1) return { id: named[0].id, name: named[0].n, custom: true }
   if (named.length > 1) {
-    return { problem: 'several of your own exercises have this name; pass one id', candidates: named.map(c => ({ id: c.id, name: c.n })) }
+    return {
+      problem: 'several of your own exercises have this name; pass one id',
+      candidates: named.map((c) => ({ id: c.id, name: c.n })),
+    }
   }
   const { id, candidates, kind } = exerciseCandidates(text)
   if (id && EXIDX[id]) return { id, name: EXIDX[id].n }
   return {
-    problem: kind === 'none' || !candidates.length
-      ? 'no exercise in the library matches' + (candidates.length ? '; these only share a word with it' : '')
-      : 'more than one exercise matches; pass one id',
-    candidates: candidates.filter(c => EXIDX[c]).map(candidateOf),
+    problem:
+      kind === 'none' || !candidates.length
+        ? 'no exercise in the library matches' + (candidates.length ? '; these only share a word with it' : '')
+        : 'more than one exercise matches; pass one id',
+    candidates: candidates.filter((c) => EXIDX[c]).map(candidateOf),
   }
 }
 
 // One described set as the row the app stores, or a reason it cannot be one. `mode` is the
 // exercise's: reps and seconds are two different exercises' worth of meaning, never one row.
 function rowOf(set, mode, toProfile) {
-  const reps = num(set.reps), secs = num(set.seconds), weight = set.weight == null ? 0 : num(set.weight)
+  const reps = num(set.reps),
+    secs = num(set.seconds),
+    weight = set.weight == null ? 0 : num(set.weight)
   if (weight == null || weight < 0) return { problem: 'weight must be a number of 0 or more' }
   const kg = toProfile.toKg(weight)
   if (kg > LOG_LIMITS.maxKg) return { problem: `weight over ${LOG_LIMITS.maxKg} kg` }
-  const row = mode === 'time'
-    ? { sec: secs, w: toProfile.convert(weight), done: true }
-    : { w: toProfile.convert(weight), r: reps, done: true }
+  const row =
+    mode === 'time'
+      ? { sec: secs, w: toProfile.convert(weight), done: true }
+      : { w: toProfile.convert(weight), r: reps, done: true }
   if (set.warmup === true) row.phase = 'warmup'
   if (set.failure === true) {
     if (set.warmup === true) return { problem: 'a warm-up set is not taken to failure' }
@@ -91,7 +123,8 @@ function rowOf(set, mode, toProfile) {
     if (mode === 'time') return { problem: 'effort (RIR/RPE) is logged on rep sets only' }
     if (set.rir != null && set.rpe != null) return { problem: 'give RIR or RPE, not both' }
     const kind = set.rir != null ? 'rir' : 'rpe'
-    const v = num(set[kind]), e = EFFORT[kind]
+    const v = num(set[kind]),
+      e = EFFORT[kind]
     if (v == null || v < e.min || v > e.max) return { problem: `${e.hd} must be between ${e.min} and ${e.max}` }
     row[kind] = v
   }
@@ -107,33 +140,68 @@ function cardioRows(sets, at, ex, speedUnit, problems) {
   const distUnit = speedUnit === 'mph' ? 'mi' : 'km'
   sets.forEach((s, j) => {
     const where = `${at}.sets[${j}]`
-    for (const k of ['reps', 'seconds', 'weight', 'rir']) if (s?.[k] != null) { problems.push({ field: where, problem: `a cardio set is minutes (and speed or distance), not ${k}` }); return }
-    if (s?.warmup === true || s?.failure === true) { problems.push({ field: where, problem: 'a cardio set is not a warm-up or taken to failure' }); return }
+    for (const k of ['reps', 'seconds', 'weight', 'rir'])
+      if (s?.[k] != null) {
+        problems.push({ field: where, problem: `a cardio set is minutes (and speed or distance), not ${k}` })
+        return
+      }
+    if (s?.warmup === true || s?.failure === true) {
+      problems.push({ field: where, problem: 'a cardio set is not a warm-up or taken to failure' })
+      return
+    }
     const min = num(s?.minutes)
-    if (!Number.isInteger(min) || min < 1 || min > LOG_LIMITS.maxCardioMin) { problems.push({ field: where + '.minutes', problem: `whole minutes, 1–${LOG_LIMITS.maxCardioMin}` }); return }
-    if (s.speed != null && s.distance != null) { problems.push({ field: where, problem: 'give the speed or the distance, not both' }); return }
+    if (!Number.isInteger(min) || min < 1 || min > LOG_LIMITS.maxCardioMin) {
+      problems.push({ field: where + '.minutes', problem: `whole minutes, 1–${LOG_LIMITS.maxCardioMin}` })
+      return
+    }
+    if (s.speed != null && s.distance != null) {
+      problems.push({ field: where, problem: 'give the speed or the distance, not both' })
+      return
+    }
     const row = { min, speed: 0, done: true }
     if (s.speed != null) {
       const v = num(s.speed)
-      if (v == null || v < 0) { problems.push({ field: where + '.speed', problem: 'must be 0 or more' }); return }
+      if (v == null || v < 0) {
+        problems.push({ field: where + '.speed', problem: 'must be 0 or more' })
+        return
+      }
       row.speed = fromSpeed(v, speedUnit)
     } else if (s.distance != null) {
       const d = num(s.distance)
-      if (d == null || d <= 0) { problems.push({ field: where + '.distance', problem: 'must be more than 0' }); return }
+      if (d == null || d <= 0) {
+        problems.push({ field: where + '.distance', problem: 'must be more than 0' })
+        return
+      }
       const km = distUnit === 'mi' ? d * KMH_PER_MPH : d
       row.km = Math.round(km * 10000) / 10000
-      row.speed = Math.round(km / (min / 60) * 100) / 100
+      row.speed = Math.round((km / (min / 60)) * 100) / 100
     }
-    if (row.speed > LOG_LIMITS.maxKmh) { problems.push({ field: where, problem: `over ${LOG_LIMITS.maxKmh} km/h: check the unit (speed_unit) or the minutes` }); return }
+    if (row.speed > LOG_LIMITS.maxKmh) {
+      problems.push({
+        field: where,
+        problem: `over ${LOG_LIMITS.maxKmh} km/h: check the unit (speed_unit) or the minutes`,
+      })
+      return
+    }
     if (s.incline != null) {
-      if (!inclineFits(ex)) { problems.push({ field: where + '.incline', problem: 'this exercise has no incline (a bike or a rower)' }); return }
+      if (!inclineFits(ex)) {
+        problems.push({ field: where + '.incline', problem: 'this exercise has no incline (a bike or a rower)' })
+        return
+      }
       const g = clampIncline(s.incline)
-      if (g == null || num(s.incline) < 0 || num(s.incline) > LOG_LIMITS.maxIncline) { problems.push({ field: where + '.incline', problem: `percent, 0–${LOG_LIMITS.maxIncline}` }); return }
+      if (g == null || num(s.incline) < 0 || num(s.incline) > LOG_LIMITS.maxIncline) {
+        problems.push({ field: where + '.incline', problem: `percent, 0–${LOG_LIMITS.maxIncline}` })
+        return
+      }
       if (g > 0) row.incline = g
     }
     if (s.rpe != null) {
-      const v = num(s.rpe), e = EFFORT.rpe
-      if (v == null || v < e.min || v > e.max) { problems.push({ field: where + '.rpe', problem: `RPE must be between ${e.min} and ${e.max}` }); return }
+      const v = num(s.rpe),
+        e = EFFORT.rpe
+      if (v == null || v < e.min || v > e.max) {
+        problems.push({ field: where + '.rpe', problem: `RPE must be between ${e.min} and ${e.max}` })
+        return
+      }
       row.rpe = v
     }
     rows.push(row)
@@ -163,23 +231,28 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
   if (typeof date !== 'string' || !ISO.test(date) || localIso(new Date(date + 'T12:00:00')) !== date) {
     problems.push({ field: 'date', problem: 'must be a real YYYY-MM-DD date' })
   } else if (date > today) problems.push({ field: 'date', problem: 'is in the future' })
-  if (input?.start != null && !HHMM.test(String(input.start))) problems.push({ field: 'start', problem: 'must be HH:MM (24 h)' })
+  if (input?.start != null && !HHMM.test(String(input.start)))
+    problems.push({ field: 'start', problem: 'must be HH:MM (24 h)' })
   const dur = input?.durationMin
-  if (dur != null && !(num(dur) > 0 && dur <= LOG_LIMITS.maxDurationMin)) problems.push({ field: 'durationMin', problem: `must be 1–${LOG_LIMITS.maxDurationMin} minutes` })
+  if (dur != null && !(num(dur) > 0 && dur <= LOG_LIMITS.maxDurationMin))
+    problems.push({ field: 'durationMin', problem: `must be 1–${LOG_LIMITS.maxDurationMin} minutes` })
   const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
-  const unit = input?.unit == null ? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit) : input.unit
+  const unit =
+    input?.unit == null ? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit) : input.unit
   if (unit !== 'kg' && unit !== 'lb') problems.push({ field: 'unit', problem: "must be 'kg' or 'lb'" })
   // Cardio speeds and distances: in the unit given, else the profile's speed unit; stored in km/h and km.
   const speedUnit = input?.speedUnit == null ? speedUnitOf(S) : input.speedUnit
-  if (speedUnit !== 'kmh' && speedUnit !== 'mph') problems.push({ field: 'speedUnit', problem: "must be 'kmh' or 'mph'" })
+  if (speedUnit !== 'kmh' && speedUnit !== 'mph')
+    problems.push({ field: 'speedUnit', problem: "must be 'kmh' or 'mph'" })
   const toProfile = {
-    toKg: w => (unit === 'lb' ? w * LB_TO_KG : w),
+    toKg: (w) => (unit === 'lb' ? w * LB_TO_KG : w),
     // Converted only when the description is in the other unit, to the tenth the importer keeps.
-    convert: w => (unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10),
+    convert: (w) => (unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10),
   }
   const exercises = Array.isArray(input?.exercises) ? input.exercises : []
   if (!exercises.length) problems.push({ field: 'exercises', problem: 'at least one exercise' })
-  if (exercises.length > LOG_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${LOG_LIMITS.maxExercises}` })
+  if (exercises.length > LOG_LIMITS.maxExercises)
+    problems.push({ field: 'exercises', problem: `at most ${LOG_LIMITS.maxExercises}` })
 
   const customEx = []
   const resolved = []
@@ -191,7 +264,10 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
       const name = String(ex.exercise).trim().slice(0, 80)
       const bp = ex.bodyPart ?? bpFromName(name)
       if (!BODY_PARTS.includes(bp)) {
-        problems.push({ field: at + '.bodyPart', problem: `needed for a new exercise: one of ${BODY_PARTS.join(', ')}` })
+        problems.push({
+          field: at + '.bodyPart',
+          problem: `needed for a new exercise: one of ${BODY_PARTS.join(', ')}`,
+        })
         return
       }
       // From the name, like an import's: the same name logged twice before a sync is one exercise.
@@ -200,7 +276,12 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
       hit = { id: c.id, name: c.n, custom: true, created: true }
     }
     if (hit.problem) {
-      problems.push({ field: at + '.exercise', exercise: ex?.exercise ?? null, problem: hit.problem, ...(hit.candidates ? { candidates: hit.candidates } : {}) })
+      problems.push({
+        field: at + '.exercise',
+        exercise: ex?.exercise ?? null,
+        problem: hit.problem,
+        ...(hit.candidates ? { candidates: hit.candidates } : {}),
+      })
       return
     }
     const sets = Array.isArray(ex.sets) ? ex.sets : []
@@ -208,20 +289,32 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
       problems.push({ field: at + '.sets', problem: `1–${LOG_LIMITS.maxSets} sets` })
       return
     }
-    const own = [...(S.customEx || []), ...customEx].find(c => c?.id === hit.id)
+    const own = [...(S.customEx || []), ...customEx].find((c) => c?.id === hit.id)
     if (isCardio(hit.id) || own?.bp === 'cardio') {
       const rows = cardioRows(sets, at, own || EXIDX[hit.id], speedUnit, problems)
       if (!rows) return
-      const note = String(ex.note ?? '').trim().slice(0, 280)
+      const note = String(ex.note ?? '')
+        .trim()
+        .slice(0, 280)
       entries.push({ id: hit.id, sets: rows, target: { id: hit.id, mode: 'cardio' }, ...(note ? { note } : {}) })
-      resolved.push({ input: ex.exercise, id: hit.id, name: hit.name, mode: 'cardio', ...(hit.created ? { created: true } : {}) })
+      resolved.push({
+        input: ex.exercise,
+        id: hit.id,
+        name: hit.name,
+        mode: 'cardio',
+        ...(hit.created ? { created: true } : {}),
+      })
       return
     }
-    if (sets.some(st => st?.minutes != null || st?.speed != null || st?.distance != null || st?.incline != null)) {
-      problems.push({ field: at + '.sets', problem: 'minutes, speed, distance and incline are for cardio exercises; this one takes reps or seconds' })
+    if (sets.some((st) => st?.minutes != null || st?.speed != null || st?.distance != null || st?.incline != null)) {
+      problems.push({
+        field: at + '.sets',
+        problem: 'minutes, speed, distance and incline are for cardio exercises; this one takes reps or seconds',
+      })
       return
     }
-    const timed = sets.some(s => s?.seconds != null), counted = sets.some(s => s?.reps != null)
+    const timed = sets.some((s) => s?.seconds != null),
+      counted = sets.some((s) => s?.reps != null)
     if (timed && counted) {
       problems.push({ field: at + '.sets', problem: 'every set is reps or every set is seconds, not a mix' })
       return
@@ -231,11 +324,18 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
     sets.forEach((s, j) => {
       const where = `${at}.sets[${j}]`
       const v = mode === 'time' ? num(s?.seconds) : num(s?.reps)
-      const ok = mode === 'time'
-        ? v != null && v >= 1 && v <= LOG_LIMITS.maxSec
-        : Number.isInteger(v) && v >= 1 && v <= LOG_LIMITS.maxReps
+      const ok =
+        mode === 'time'
+          ? v != null && v >= 1 && v <= LOG_LIMITS.maxSec
+          : Number.isInteger(v) && v >= 1 && v <= LOG_LIMITS.maxReps
       if (!ok) {
-        problems.push({ field: where, problem: mode === 'time' ? `seconds must be 1–${LOG_LIMITS.maxSec}` : `reps must be a whole number 1–${LOG_LIMITS.maxReps}` })
+        problems.push({
+          field: where,
+          problem:
+            mode === 'time'
+              ? `seconds must be 1–${LOG_LIMITS.maxSec}`
+              : `reps must be a whole number 1–${LOG_LIMITS.maxReps}`,
+        })
         return
       }
       const { row, problem } = rowOf(s, mode, toProfile)
@@ -246,18 +346,43 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
     // swapActiveWorkoutExercise): the exercise's own default, so "20 each" stays 20 each.
     const cfg = mode === 'time' ? { id: hit.id, mode: 'time' } : { id: hit.id }
     const fixed = meanings && Object.hasOwn(meanings, hit.id) ? meanings[hit.id] : null
-    const target = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id)
-    const note = String(ex.note ?? '').trim().slice(0, 280)
+    const target =
+      fixed === 'each' || fixed === 'total'
+        ? { ...cfg, dbLoad: fixed }
+        : fixed === 'as'
+          ? cfg
+          : withMeaning(S, cfg, hit.id)
+    const note = String(ex.note ?? '')
+      .trim()
+      .slice(0, 280)
     entries.push({ id: hit.id, sets: rows, target, ...(note ? { note } : {}) })
-    resolved.push({ input: ex.exercise, id: hit.id, name: hit.name, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
+    resolved.push({
+      input: ex.exercise,
+      id: hit.id,
+      name: hit.name,
+      mode,
+      ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}),
+      ...(hit.created ? { created: true } : {}),
+    })
   })
   if (problems.length) return { problems }
 
   const past = date < today
   // The minutes of cardio and holds are logged facts: a length nobody gave covers them, and a
   // length or start someone gave has to hold them.
-  const timedMin = entries.reduce((m, e) => m + e.sets.reduce((a, r) => a + (Number(r.min) || 0) + (Number(r.sec) || 0) / 60, 0), 0)
-  if (dur != null && dur < timedMin) return { problems: [{ field: 'durationMin', problem: `the timed work alone is ${Math.ceil(timedMin)} minutes, longer than the session` }] }
+  const timedMin = entries.reduce(
+    (m, e) => m + e.sets.reduce((a, r) => a + (Number(r.min) || 0) + (Number(r.sec) || 0) / 60, 0),
+    0,
+  )
+  if (dur != null && dur < timedMin)
+    return {
+      problems: [
+        {
+          field: 'durationMin',
+          problem: `the timed work alone is ${Math.ceil(timedMin)} minutes, longer than the session`,
+        },
+      ],
+    }
   const fallMin = Math.max(60, Math.ceil(timedMin))
   // A length nobody gave is the backfill's hour (backfill.ts), as when a session is logged in the
   // app. Into the past without a start: the backfill's 18:00. Today without one it is "just did":
@@ -277,9 +402,20 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
     const midnight = new Date(date + 'T00:00:00').getTime()
     if (dur != null) {
       start = end - dur * 60000
-      if (start < midnight) return { problems: [{ field: 'durationMin', problem: 'a session that long ending now began yesterday: give the date and start it began on' }] }
+      if (start < midnight)
+        return {
+          problems: [
+            {
+              field: 'durationMin',
+              problem: 'a session that long ending now began yesterday: give the date and start it began on',
+            },
+          ],
+        }
     } else {
-      const lastEnd = Math.max(0, ...(S.workouts || []).filter(w => w?.d === date).map(w => Number(w.end) || Number(w.start) || 0))
+      const lastEnd = Math.max(
+        0,
+        ...(S.workouts || []).filter((w) => w?.d === date).map((w) => Number(w.end) || Number(w.start) || 0),
+      )
       start = Math.max(end - fallMin * 60000, Math.min(lastEnd, end - Math.ceil(timedMin) * 60000), midnight)
       // Too little room after it — a session on file that ended moments ago, or ends after now
       // (another device's clock ahead) — would make a session of seconds, read back as "0 min":
@@ -294,29 +430,63 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
   // not finished yet would count its whole length into the stats now.
   if (end > now) return { problems: [{ field: 'durationMin', problem: 'the session would end later than now' }] }
 
-  const name = String(input.name ?? '').trim().slice(0, 80) || 'Workout'
-  const note = String(input.note ?? '').trim().slice(0, 500)
+  const name =
+    String(input.name ?? '')
+      .trim()
+      .slice(0, 80) || 'Workout'
+  const note = String(input.note ?? '')
+    .trim()
+    .slice(0, 500)
   // The id is the description's, not the clock's: the same call made again — its answer lost to a
   // timeout, a client retrying — names the same workout, and appendLoggedWorkout keeps one.
   // Only what the caller sent goes in, never the start filled in from `now` or a converted weight.
-  const id = importId('mw', JSON.stringify([
-    date, input.start ?? null, dur ?? null, input.name ?? null, input.note ?? null, input.unit ?? null,
-    exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
-      ex.sets.map(s => {
-        const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
-        // Cardio's fields join only when there are any: every lifting description keeps the id it
-        // always had, so a retry across versions still finds its workout.
-        const cardio = [s.minutes, s.speed, s.distance, s.incline]
-        return cardio.some(v => v != null) ? [...row, ...cardio.map(v => v ?? null), input.speedUnit ?? null] : row
-      })]),
-  ]))
+  const id = importId(
+    'mw',
+    JSON.stringify([
+      date,
+      input.start ?? null,
+      dur ?? null,
+      input.name ?? null,
+      input.note ?? null,
+      input.unit ?? null,
+      exercises.map((ex) => [
+        ex.exercise,
+        ex.createCustom === true,
+        ex.note ?? null,
+        ex.sets.map((s) => {
+          const row = [
+            s.reps ?? null,
+            s.seconds ?? null,
+            s.weight ?? null,
+            s.warmup === true,
+            s.failure === true,
+            s.rir ?? null,
+            s.rpe ?? null,
+          ]
+          // Cardio's fields join only when there are any: every lifting description keeps the id it
+          // always had, so a retry across versions still finds its workout.
+          const cardio = [s.minutes, s.speed, s.distance, s.incline]
+          return cardio.some((v) => v != null)
+            ? [...row, ...cardio.map((v) => v ?? null), input.speedUnit ?? null]
+            : row
+        }),
+      ]),
+    ]),
+  )
   // A custom exercise's muscles go with the entry, as Finish writes them: a device that deletes
   // the exercise without ever having seen this workout would otherwise leave its sets crediting
   // no muscle at all.
   const customs = [...(S.customEx || []), ...customEx]
   const workout = buildCompletedWorkout(
     { id, d: date, start, name, bw: null, routineIds: [], note, entries },
-    { end, prs: [], snapshotFor: e => { const c = customs.find(x => x?.id === e.id); return c ? exerciseMuscleSnapshot(c) : null } },
+    {
+      end,
+      prs: [],
+      snapshotFor: (e) => {
+        const c = customs.find((x) => x?.id === e.id)
+        return c ? exerciseMuscleSnapshot(c) : null
+      },
+    },
   )
   // finish-workout's whitelist keeps `target`, which a timed hold and a dumbbell meaning need to
   // read back; volume as Finish stores it (warm-ups out, "each" counted per bell).
@@ -325,7 +495,7 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
 }
 
 const sameEntries = (a, b) =>
-  JSON.stringify((a || []).map(e => [e.id, e.sets])) === JSON.stringify((b || []).map(e => [e.id, e.sets]))
+  JSON.stringify((a || []).map((e) => [e.id, e.sets])) === JSON.stringify((b || []).map((e) => [e.id, e.sets]))
 
 /**
  * The workout already in `S` this one repeats: the same request (its id) first, else the same day
@@ -334,9 +504,9 @@ const sameEntries = (a, b) =>
  */
 export function findDuplicate(S, workout) {
   const list = (S.workouts || []).filter(Boolean)
-  const own = list.find(w => w.id === workout.id)
+  const own = list.find((w) => w.id === workout.id)
   if (own) return { workout: own, sameRequest: true }
-  const same = list.find(w => w.d === workout.d && sameEntries(w.entries, workout.entries))
+  const same = list.find((w) => w.d === workout.d && sameEntries(w.entries, workout.entries))
   return same ? { workout: same, sameRequest: false } : null
 }
 
@@ -353,26 +523,30 @@ export function appendLoggedWorkout(S, built, { now = Date.now(), allowDuplicate
   if (dup && (dup.sameRequest || !allowDuplicate)) return { added: false, reason: 'duplicate', workout: dup.workout }
   const w = JSON.parse(JSON.stringify(built.workout))
   S.customEx = Array.isArray(S.customEx) ? S.customEx : []
-  const known = new Set(S.customEx.map(c => c?.id))
-  for (const c of built.customEx || []) if (!known.has(c.id) && w.entries.some(e => e.id === c.id)) S.customEx.push({ ...c })
+  const known = new Set(S.customEx.map((c) => c?.id))
+  for (const c of built.customEx || [])
+    if (!known.has(c.id) && w.entries.some((e) => e.id === c.id)) S.customEx.push({ ...c })
   S.workouts = Array.isArray(S.workouts) ? S.workouts : []
   // Filed before a session already logged — an earlier day, or this morning when tonight's is
   // already in — it is a backfill: a badge it leads with, and one it falsifies on a later session
   // taken away, which the live-finish rule below would leave standing.
-  const later = S.workouts.some(x => x && (x.d > w.d || (x.d === w.d && (Number(x.start) || 0) > w.start)))
+  const later = S.workouts.some((x) => x && (x.d > w.d || (x.d === w.d && (Number(x.start) || 0) > w.start)))
   if (built.past || later) {
     stampWorkout(w, now)
-    const touched = [...new Set(w.entries.map(e => e.id))]
+    const touched = [...new Set(w.entries.map((e) => e.id))]
     S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w)
   } else {
     w.prs = []
-    w.entries.forEach(e => {
-      const loads = e.sets.filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter(x => x > 0)
+    w.entries.forEach((e) => {
+      const loads = e.sets
+        .filter((s) => s.done && !isWarmupRow(s))
+        .map((s) => s.w)
+        .filter((x) => x > 0)
       const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
       if (beatsWeight(e.id, mx, bestWeightFor(S, e.id, entryDbLoad(e)))) w.prs.push(e.id)
     })
     S.exWeights = S.exWeights && typeof S.exWeights === 'object' ? S.exWeights : {}
-    w.entries.forEach(e => {
+    w.entries.forEach((e) => {
       const mx = bestWeightForEntry(e)
       if (mx > 0 && beatsWeight(e.id, mx, (S.exWeights[e.id] || {}).w || 0)) S.exWeights[e.id] = { w: mx, d: w.d }
     })
@@ -381,5 +555,5 @@ export function appendLoggedWorkout(S, built, { now = Date.now(), allowDuplicate
   // What a device's own save stamps (useStore persist): a copy restored without its sync marker
   // compares this, and must not take the server's document for older than its own.
   S._ts = Math.max(now, (Number(S._ts) || 0) + 1)
-  return { added: true, workout: S.workouts.find(x => x.id === w.id) || w }
+  return { added: true, workout: S.workouts.find((x) => x.id === w.id) || w }
 }

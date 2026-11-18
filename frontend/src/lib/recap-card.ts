@@ -5,19 +5,22 @@
 import { FORMATS, cardPalette, drawBrand, roundRect } from './card-draw.ts'
 import { makeCanvas, toPng, currentAccent, isRtl } from './share-image.ts'
 import { CARD_FONT, fitSize } from './workout-card.ts'
-import { isoRun } from './bidi.ts'
 
 /**
- * The words the card shows, already translated by the caller: { title, dates, tiles: [{ label,
- * value }] (four), top } so this file stays free of i18n and is drawn the same for every language.
+ * The words the card shows, from the caller: { title, dates, tiles: [{ label, value }] (four),
+ * top }.
  */
 export function drawRecapCard(ctx, words, { width, height, colors, family = CARD_FONT, rtl = false }) {
-  // Every line an isolated run in Arabic and Persian (lib/bidi.js): "8,055 kg" stays in order.
-  const run = text => (rtl ? isoRun(String(text ?? ''), true) : text)
+  const run = (text) => text
   const pad = 80
-  const measure = (text, weight, size) => { ctx.font = `${weight} ${size}px ${family}`; return ctx.measureText(String(text)).width }
+  const measure = (text, weight, size) => {
+    ctx.font = `${weight} ${size}px ${family}`
+    return ctx.measureText(String(text)).width
+  }
   // Every line shrinks to its room so a long volume or a long translation stays inside the padding.
-  const font = (text, weight, max, room) => { ctx.font = `${weight} ${fitSize(String(text ?? ''), room, measure, weight, max)}px ${family}` }
+  const font = (text, weight, max, room) => {
+    ctx.font = `${weight} ${fitSize(String(text ?? ''), room, measure, weight, max)}px ${family}`
+  }
   ctx.fillStyle = colors.bg
   ctx.fillRect(0, 0, width, height)
   ctx.direction = rtl ? 'rtl' : 'ltr'
@@ -38,7 +41,9 @@ export function drawRecapCard(ctx, words, { width, height, colors, family = CARD
   const th = story ? 300 : 210
   const room = tw - 88
   // One size for all four numbers, so the tiles still match when one of them has to shrink.
-  const valueSize = Math.min(...words.tiles.slice(0, 4).map(tile => fitSize(String(tile.value), room, measure, 800, story ? 96 : 76)))
+  const valueSize = Math.min(
+    ...words.tiles.slice(0, 4).map((tile) => fitSize(String(tile.value), room, measure, 800, story ? 96 : 76)),
+  )
   words.tiles.slice(0, 4).forEach((tile, i) => {
     const col = rtl ? 1 - (i % 2) : i % 2
     const tx = pad + col * (tw + gap)

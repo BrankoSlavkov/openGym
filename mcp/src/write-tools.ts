@@ -347,7 +347,7 @@ export const logWorkout = defineTool({
       );
       throw fail(
         "EPROFILE",
-        "OPENGYM_TOKEN belongs to another profile than the one this server reads: pair again from the right profile, or set OPENGYM_UID to match (the ids are on the server's stderr)",
+        "OPENGYM_TOKEN belongs to another profile than the one this server reads: make one in the right profile, or set OPENGYM_UID to match (the ids are on the server's stderr)",
       );
     }
 

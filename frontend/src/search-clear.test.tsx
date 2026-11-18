@@ -31,43 +31,61 @@ function type(el, value) {
   Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }
-const chip = (host, text) => [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
-const clear = host => host.querySelector('.search .clear')
-const count = host => host.querySelector('.search .search-count')
+const chip = (host, text) => [...host.querySelectorAll('.chips .chip')].find((b) => b.textContent.trim() === text)
+const clear = (host) => host.querySelector('.search .clear')
+const count = (host) => host.querySelector('.search .search-count')
 
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(() => {
+  act(() => {
+    mounted.splice(0).forEach((root) => root.unmount())
+  })
+})
 
 describe('exercise search clear button', () => {
   for (const [where, open] of [
-    ['Library', () => mount(<TestRouter><Library /></TestRouter>)],
-    ['exercise picker', () => { exercisePicker(vi.fn()); return renderTopSheet() }],
+    [
+      'Library',
+      () =>
+        mount(
+          <TestRouter>
+            <Library />
+          </TestRouter>,
+        ),
+    ],
+    [
+      'exercise picker',
+      () => {
+        exercisePicker(vi.fn())
+        return renderTopSheet()
+      },
+    ],
   ]) {
-    it(`${where}: shows with text, and one tap empties the search`, () => {
+    it(`${String(where as string | number | boolean | null | undefined)}: shows with text, and one tap empties the search`, () => {
       const host = open()
       const input = host.querySelector('.search input')
       expect(clear(host)).toBeNull()
       act(() => type(input, 'bench press'))
       expect(clear(host).getAttribute('aria-label')).toBe('Clear')
       expect(host.querySelector('.search').classList.contains('has-clear')).toBe(true)
-      act(() => clear(host).click())
+      void act(() => clear(host).click())
       expect(input.value).toBe('')
       expect(clear(host)).toBeNull()
       expect(count(host)).toBeNull()
       expect(host.querySelector('.search').classList.contains('has-clear')).toBe(false)
     })
 
-    it(`${where}: clears only the text; a body-part filter keeps its count`, () => {
+    it(`${String(where as string | number | boolean | null | undefined)}: clears only the text; a body-part filter keeps its count`, () => {
       const host = open()
-      act(() => chip(host, 'neck').click())
+      void act(() => chip(host, 'neck').click())
       act(() => type(host.querySelector('.search input'), 'stretch'))
-      act(() => clear(host).click())
+      void act(() => clear(host).click())
       expect(host.querySelector('.search input').value).toBe('')
-      expect(Number(count(host).textContent)).toBe(EXDB.filter(e => e.bp === 'neck').length)
+      expect(Number(count(host).textContent)).toBe(EXDB.filter((e) => e.bp === 'neck').length)
     })
   }
 })

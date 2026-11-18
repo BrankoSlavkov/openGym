@@ -12,44 +12,65 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 
 const perfSpy = vi.fn()
-vi.mock('../lib/form-insights.ts', async orig => {
+vi.mock('../lib/form-insights.ts', async (orig) => {
   const real = await orig()
-  return { ...real, workoutPerformance: S => { perfSpy(S); return real.workoutPerformance(S) } }
+  return {
+    ...real,
+    workoutPerformance: (S) => {
+      perfSpy(S)
+      return real.workoutPerformance(S)
+    },
+  }
 })
 const { default: DailyFormCard, cachedPerformance } = await import('./DailyFormCard.tsx')
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = (v) => JSON.parse(JSON.stringify(v))
 const W = (d, w = 60) => {
   const start = new Date(d + 'T18:00:00').getTime()
-  return { id: d, d, start, end: start + 50 * 60000, name: 'Push', routineIds: ['A'], entries: [{ id: '0025', sets: [{ w, r: 8, done: true }] }], prs: [] }
+  return {
+    id: d,
+    d,
+    start,
+    end: start + 50 * 60000,
+    name: 'Push',
+    routineIds: ['A'],
+    entries: [{ id: '0025', sets: [{ w, r: 8, done: true }] }],
+    prs: [],
+  }
 }
-const workouts = ['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-07'].map(d => W(d))
+const workouts = ['2026-10-01', '2026-10-03', '2026-10-05', '2026-10-07'].map((d) => W(d))
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   perfSpy.mockClear()
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+})
 
 describe('Daily form card: the history walk only where it is shown', () => {
   it('the one-time offer does not walk the workouts', () => {
     const S = { ...clone(DEF), workouts: clone(workouts) }
-    act(() => root.render(<DailyFormCard S={S} />))
+    void act(() => root.render(<DailyFormCard S={S} />))
     expect(host.querySelector('[data-daily-form="offer"]')).toBeTruthy()
     expect(perfSpy).not.toHaveBeenCalled()
   })
   it('switched off ("Not for me") and nothing logged: no card, no walk', () => {
     const S = { ...clone(DEF), workouts: clone(workouts), dailyForm: false }
-    act(() => root.render(<DailyFormCard S={S} />))
+    void act(() => root.render(<DailyFormCard S={S} />))
     expect(host.innerHTML).toBe('')
     expect(perfSpy).not.toHaveBeenCalled()
   })
   it('switched on: computed once per workout list, again for a new 1RM formula', () => {
     const S = { ...clone(DEF), workouts: clone(workouts), dailyForm: true }
-    act(() => root.render(<DailyFormCard S={S} />))
-    act(() => root.unmount()); root = createRoot(host)
-    act(() => root.render(<DailyFormCard S={S} />))
+    void act(() => root.render(<DailyFormCard S={S} />))
+    void act(() => root.unmount())
+    root = createRoot(host)
+    void act(() => root.render(<DailyFormCard S={S} />))
     expect(perfSpy).toHaveBeenCalledTimes(1)
     cachedPerformance({ ...S, oneRmFormula: 'brzycki' })
     expect(perfSpy).toHaveBeenCalledTimes(2)

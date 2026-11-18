@@ -9,49 +9,89 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const mocks = vi.hoisted(() => ({ user: { id: 'u1' }, config: { api_tokens: true, mcp: true }, toasts: [], calls: [], answers: {}, confirm: null, navs: [] }))
+const mocks = vi.hoisted(() => ({
+  user: { id: 'u1' },
+  config: { api_tokens: true, mcp: true },
+  toasts: [],
+  calls: [],
+  answers: {},
+  confirm: null,
+  navs: [],
+}))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
-  const useStore = selector => (selector ? selector(snap()) : snap())
+  const useStore = (selector) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: m => mocks.toasts.push(m), openSheet: () => {} })
-  const useUI = selector => (selector ? selector(snap()) : snap())
+  const snap = () => ({ toast: (m) => mocks.toasts.push(m), openSheet: () => {} })
+  const useUI = (selector) => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
+vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => (to) => mocks.navs.push(to) }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
     mocks.calls.push([path, body])
     const a = mocks.answers[path]
-    return typeof a === 'function' ? a(body) : a ?? {}
+    return typeof a === 'function' ? a(body) : (a ?? {})
   }),
   appBase: () => '/',
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.tsx', () => ({ confirmSheet: o => { mocks.confirm = o } }))
+vi.mock('../sheets.tsx', () => ({
+  confirmSheet: (o) => {
+    mocks.confirm = o
+  },
+}))
 
 const { default: Assistants } = await import('./Assistants.tsx')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
 
 let host, root
-const render = async el => { await act(async () => { root.render(el) }); await act(async () => {}) }
-const click = async el => { await act(async () => { el.click() }); await act(async () => {}) }
-const byText = (h, txt) => [...h.querySelectorAll('button')].find(b => b.textContent.includes(txt))
-const CONN = (assistant, used) => ({ id: 't_' + assistant, name: 'x (connector)', hint: 'abc', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: 1, exp: null, used, connector: { assistant, client: assistant } })
+const render = async (el) => {
+  await act(async () => {
+    root.render(el)
+  })
+  await act(async () => {})
+}
+const click = async (el) => {
+  await act(async () => {
+    el.click()
+  })
+  await act(async () => {})
+}
+const byText = (h, txt) => [...h.querySelectorAll('button')].find((b) => b.textContent.includes(txt))
+const CONN = (assistant, used) => ({
+  id: 't_' + assistant,
+  name: 'x (connector)',
+  hint: 'abc',
+  scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' },
+  created: 1,
+  exp: null,
+  used,
+  connector: { assistant, client: assistant },
+})
 
 beforeEach(() => {
-  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  mocks.user = { id: 'u1' }; mocks.config = { api_tokens: true, mcp: true }
-  mocks.toasts = []; mocks.calls = []; mocks.confirm = null; mocks.navs = []
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+  mocks.user = { id: 'u1' }
+  mocks.config = { api_tokens: true, mcp: true }
+  mocks.toasts = []
+  mocks.calls = []
+  mocks.confirm = null
+  mocks.navs = []
   mocks.answers = { '/api/tokens': { tokens: [] } }
 })
-afterEach(() => { act(() => root.unmount()); document.body.innerHTML = '' })
+afterEach(() => {
+  void act(() => root.unmount())
+  document.body.innerHTML = ''
+})
 
 describe('lib/assistants', () => {
   it('knows which addresses the internet can reach', () => {
@@ -65,7 +105,7 @@ describe('lib/assistants', () => {
   it('picks the used connection of an assistant, and only connector tokens', () => {
     const plain = { id: 'p', scopes: {}, created: 5 }
     const list = [plain, CONN('claude', null), { ...CONN('claude', 9), id: 't_c2' }, CONN('chatgpt', null)]
-    expect(connectorsOf(list).map(t => t.id)).toEqual(['t_c2', 't_claude', 't_chatgpt'])
+    expect(connectorsOf(list).map((t) => t.id)).toEqual(['t_c2', 't_claude', 't_chatgpt'])
     expect(connectionOf(list, 'claude').id).toBe('t_c2')
     expect(connectionOf(list, 'gemini')).toBe(null)
   })
@@ -75,7 +115,7 @@ describe('Use your subscription', () => {
   it('shows the address, three assistants and the steps of the one picked', async () => {
     await render(<Assistants />)
     expect(host.querySelector('.as-addr code').textContent).toBe(location.origin + '/mcp')
-    expect([...host.querySelectorAll('.as-card-t')].map(e => e.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini'])
+    expect([...host.querySelectorAll('.as-card-t')].map((e) => e.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini'])
     expect(host.textContent).toContain('Where available')
     await click(byText(host, 'Claude'))
     expect(host.querySelectorAll('.as-steps li')).toHaveLength(3)
@@ -91,9 +131,11 @@ describe('Use your subscription', () => {
     expect(host.querySelector('.as-card .as-ok')).toBeTruthy()
     await click(byText(host, 'Claude'))
     expect(host.querySelector('.as-status.ok').textContent).toContain('Connected via Claude')
-    await click([...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Disconnect')))
+    await click([...host.querySelectorAll('.lrow')].find((r) => r.textContent.includes('Disconnect')))
     expect(mocks.confirm.title).toContain('Claude')
-    await act(async () => { await mocks.confirm.onConfirm() })
+    await act(async () => {
+      await mocks.confirm.onConfirm()
+    })
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
   })
 

@@ -12,7 +12,7 @@
     "check": "node scripts/api-client.mjs && vp check",
     "typecheck": "node scripts/api-client.mjs && tsc -p .",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
-    "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --langs en --paper A4,Letter --check",
+    "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --paper A4,Letter --check",
     "api:generate": "orval --config orval.config.ts",
     "typecheck:tests": "node scripts/api-client.mjs && tsc -p tsconfig.test.json"
   },
@@ -27,7 +27,10 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@babel/core": "7.29.13",
+    "@stylexjs/babel-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
+    "@types/babel__core": "7.20.5",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

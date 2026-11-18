@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
   state.snapshot = () => ({
     S: state.S,
     user: null,
-    update: mut => {
+    update: (mut) => {
       const next = structuredClone(state.S)
       mut(next)
       state.S = next
@@ -23,39 +23,46 @@ const mocks = vi.hoisted(() => {
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), syncReminder: vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(), dayAssignSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+  dayAssignSheet: vi.fn(),
 }))
 
 let host, root
 beforeEach(() => {
   mocks.S = {
-    unit: 'kg', workouts: [], exWeights: {}, week: {}, dayPlan: {},
-    routines: [{ id: 'r1', name: 'Push', emoji: null, ex: [] }, { id: 'r2', name: 'Pull', emoji: null, ex: [] }],
+    unit: 'kg',
+    workouts: [],
+    exWeights: {},
+    week: {},
+    dayPlan: {},
+    routines: [
+      { id: 'r1', name: 'Push', emoji: null, ex: [] },
+      { id: 'r2', name: 'Pull', emoji: null, ex: [] },
+    ],
   }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
 })
 
 const mount = () => act(() => root.render(<Plan />))
 // a single routine says how many exercises it has; a combined day says how many routines
-const countOn = day => host.querySelector(`.plan-day[aria-label="${day}"] .ss`)?.textContent
+const countOn = (day) => host.querySelector(`.plan-day[aria-label="${day}"] .ss`)?.textContent
 
 describe('Plan — the day header counts its routines', () => {
   it('names the exercises of a single routine, and counts the routines of a combined day', () => {
     mocks.S.week = { 1: ['r1'], 2: ['r1', 'r2'] }
-    mount()
+    void mount()
     expect(countOn('Monday')).toBe('0 exercises')
     expect(countOn('Tuesday')).toBe('2 routines')
   })

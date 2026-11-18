@@ -2,8 +2,25 @@
 // One weight step for every exercise (Settings → Weight step): "do I have to change the step to
 // 0.25 for every exercise in my routines or can I apply it to every exercise at once?"
 import { afterEach, describe, expect, it } from 'vitest'
-import { STEPS, profileStep, nextStep, applyProfileSteps, stepOverrides, applyStepToAll, fmtStepLabel } from './weight-step.ts'
-import { defaultIncrement, weightIncrement, addStep, snapWeight, stepWeight, roundToStep, stepPlaces, deloadTo } from './progression.ts'
+import {
+  STEPS,
+  profileStep,
+  nextStep,
+  applyProfileSteps,
+  stepOverrides,
+  applyStepToAll,
+  fmtStepLabel,
+} from './weight-step.ts'
+import {
+  defaultIncrement,
+  weightIncrement,
+  addStep,
+  snapWeight,
+  stepWeight,
+  roundToStep,
+  stepPlaces,
+  deloadTo,
+} from './progression.ts'
 import { rerampWarmups } from './history.ts'
 import { convertStateUnit, convertStep } from './units.ts'
 
@@ -23,11 +40,11 @@ describe('the profile step', () => {
     expect(profileStep({ unit: 'kg' })).toBe(null)
   })
 
-  it('stands in for each lift\'s default, and an exercise\'s own step still wins', () => {
+  it("stands in for each lift's default, and an exercise's own step still wins", () => {
     expect(defaultIncrement('0025', 'kg')).toBeGreaterThan(1)
     applyProfileSteps({ wstep: { kg: 0.25 } })
     expect(defaultIncrement('0025', 'kg')).toBe(0.25)
-    expect(defaultIncrement('0025', 'lb')).toBe(5)   // the other unit keeps its own default
+    expect(defaultIncrement('0025', 'lb')).toBe(5) // the other unit keeps its own default
     expect(weightIncrement({ id: '0025' }, 'kg')).toBe(0.25)
     expect(weightIncrement({ id: '0025', inc: 2.5 }, 'kg')).toBe(2.5)
   })
@@ -38,7 +55,7 @@ describe('the profile step', () => {
     expect(nextStep(0.25, -1, 'kg')).toBe(0.1)
     expect(nextStep(0.1, -1, 'kg')).toBe(0.1)
     expect(nextStep(5, 1, 'lb')).toBe(10)
-    expect(nextStep(1.3, 1, 'kg')).toBe(2)   // a typed step goes to the next one on the list
+    expect(nextStep(1.3, 1, 'kg')).toBe(2) // a typed step goes to the next one on the list
   })
 
   it('labels a step with all its places', () => {
@@ -51,14 +68,32 @@ describe('apply to all exercises', () => {
   const S = () => ({
     unit: 'kg',
     routines: [
-      { id: 'a', ex: [{ id: '0025', sets: 3, reps: 5, inc: 2.5 }, { id: '0007', mode: 'time', sec: 30, inc: 5 }, { id: '0031', sets: 3, reps: 8 }] },
-      { id: 'b', ex: [{ id: '0032', sets: 3, reps: 8, inc: 0.25, subs: ['0033'], subCfg: { '0033': { sets: 3, reps: 8, inc: 1 } } }] },
+      {
+        id: 'a',
+        ex: [
+          { id: '0025', sets: 3, reps: 5, inc: 2.5 },
+          { id: '0007', mode: 'time', sec: 30, inc: 5 },
+          { id: '0031', sets: 3, reps: 8 },
+        ],
+      },
+      {
+        id: 'b',
+        ex: [
+          { id: '0032', sets: 3, reps: 8, inc: 0.25, subs: ['0033'], subCfg: { '0033': { sets: 3, reps: 8, inc: 1 } } },
+        ],
+      },
     ],
-    active: { id: 'w', entries: [{ id: '0025', target: { sets: 3, reps: 5, inc: 2.5 } }, { id: '0007', target: { mode: 'time', sec: 30, inc: 5 } }] },
+    active: {
+      id: 'w',
+      entries: [
+        { id: '0025', target: { sets: 3, reps: 5, inc: 2.5 } },
+        { id: '0007', target: { mode: 'time', sec: 30, inc: 5 } },
+      ],
+    },
   })
 
   it('counts the exercises whose own step differs, never a timed one (its step is seconds)', () => {
-    expect(stepOverrides(S(), 0.25)).toBe(2)   // 2.5 and the backup's 1; 0.25 is already it
+    expect(stepOverrides(S(), 0.25)).toBe(2) // 2.5 and the backup's 1; 0.25 is already it
     expect(stepOverrides(S(), 0.5)).toBe(3)
     expect(stepOverrides({}, 0.5)).toBe(0)
   })
@@ -67,10 +102,16 @@ describe('apply to all exercises', () => {
     const before = S()
     const frozen = JSON.stringify(before)
     const out = applyStepToAll(before)
-    expect(JSON.stringify(before)).toBe(frozen)   // a new copy, the store's draft is not written into
+    expect(JSON.stringify(before)).toBe(frozen) // a new copy, the store's draft is not written into
     expect(out.routines[0].ex[0]).toEqual({ id: '0025', sets: 3, reps: 5 })
     expect(out.routines[0].ex[1]).toEqual({ id: '0007', mode: 'time', sec: 30, inc: 5 })
-    expect(out.routines[1].ex[0]).toEqual({ id: '0032', sets: 3, reps: 8, subs: ['0033'], subCfg: { '0033': { sets: 3, reps: 8 } } })
+    expect(out.routines[1].ex[0]).toEqual({
+      id: '0032',
+      sets: 3,
+      reps: 8,
+      subs: ['0033'],
+      subCfg: { '0033': { sets: 3, reps: 8 } },
+    })
     expect(out.active.entries[0].target).toEqual({ sets: 3, reps: 5 })
     expect(out.active.entries[1].target.inc).toBe(5)
     expect(stepOverrides({ ...before, ...out }, 0.25)).toBe(0)
@@ -102,14 +143,24 @@ describe('fine steps do not leave float dust', () => {
   it('deloads and ramps warm-ups on the fine grid', () => {
     const d = deloadTo(52.3, 0.1)
     expect(String(d)).toMatch(/^\d+(\.\d)?$/)
-    const rows = rerampWarmups([{ w: 0, r: 5, warmup: true }, { w: 0, r: 3, warmup: true }, { w: 52.3, r: 5 }], 0.1)
+    const rows = rerampWarmups(
+      [
+        { w: 0, r: 5, warmup: true },
+        { w: 0, r: 3, warmup: true },
+        { w: 52.3, r: 5 },
+      ],
+      0.1,
+    )
     for (const r of rows) expect(String(r.w)).toMatch(/^\d+(\.\d{1,3})?$/)
   })
 
   it('a fine step survives a unit switch instead of turning into 0 lb', () => {
     expect(convertStep(0.1, 'kg', 'lb', 2)).toBe(0.25)
     expect(convertStep(0.25, 'lb', 'kg', 2)).toBe(0.1)
-    const out = convertStateUnit({ unit: 'kg', routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 5, weight: 50, inc: 0.1 }] }] }, 'lb')
+    const out = convertStateUnit(
+      { unit: 'kg', routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 5, weight: 50, inc: 0.1 }] }] },
+      'lb',
+    )
     expect(out.routines[0].ex[0].inc).toBe(0.25)
   })
 })

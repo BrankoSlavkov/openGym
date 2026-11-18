@@ -1,15 +1,7 @@
 // @vitest-environment happy-dom
 // Settings → Look & Home → Motion and Text size (lib/display-prefs.ts).
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  readDisplay,
-  applyDisplay,
-  _resetDisplay,
-  systemTextScale,
-  textScaleFor,
-  followsSystemText,
-  TEXT_SIZES,
-} from './display-prefs.ts'
+import { readDisplay, applyDisplay, _resetDisplay, textScaleFor, TEXT_SIZES } from './display-prefs.ts'
 
 afterEach(() => {
   applyDisplay({ motion: 'system', text: 'default' }, { save: true })
@@ -28,10 +20,10 @@ describe('display prefs', () => {
       matches: false,
       media: '',
       onchange: null,
-      addListener() {},
-      removeListener() {},
-      addEventListener() {},
-      removeEventListener() {},
+      addListener(this: void) {},
+      removeListener(this: void) {},
+      addEventListener(this: void) {},
+      removeEventListener(this: void) {},
       dispatchEvent: () => true,
     }
     const win = { matchMedia: (_query: string) => real, document }
@@ -63,58 +55,14 @@ describe('display prefs', () => {
     expect(readDisplay().text).toBe('largest')
   })
 
-  it('Default follows the phone: Android asks the bridge, iOS reads Dynamic Type', () => {
-    expect(systemTextScale({})).toBe(1)
-    expect(followsSystemText({})).toBe(false)
-    expect(systemTextScale({ OpenGymText: { scale: () => 1.15 } })).toBe(1.15)
-    expect(followsSystemText({ OpenGymText: { scale: () => 1 } })).toBe(true)
-    expect(systemTextScale({ __ogTextScale: 0.88 })).toBe(0.88)
-    // Clamped to the span the layouts are checked at.
-    expect(systemTextScale({ OpenGymText: { scale: () => 2 } })).toBe(1.4)
-    expect(systemTextScale({ __ogTextScale: 0.5 })).toBe(0.82)
-    // Rubbish from a bridge is the default size, never NaN.
-    expect(systemTextScale({ OpenGymText: { scale: () => 'x' } })).toBe(1)
-    expect(
-      systemTextScale({
-        OpenGymText: {
-          scale: () => {
-            throw new Error('gone')
-          },
-        },
-      }),
-    ).toBe(1)
-  })
-
-  it('a pick of its own replaces the phone size, it does not stack on it', () => {
-    const win = { OpenGymText: { scale: () => 1.3 } }
-    expect(textScaleFor('default', win)).toBe(1.3)
-    expect(textScaleFor('larger', win)).toBe(1.25)
-    expect(textScaleFor('smallest', win)).toBe(0.82)
-    expect(textScaleFor('nonsense', win)).toBe(1.3)
-  })
-
-  it('applies the phone size to the root and follows a change', () => {
+  it("Default is the browser's own size; a pick is a fixed factor", () => {
+    expect(textScaleFor('default')).toBe(1)
+    expect(textScaleFor('nonsense')).toBe(1)
+    expect(textScaleFor('larger')).toBe(1.25)
     _resetDisplay()
-    let k = 1.2
-    const listeners: Record<string, () => void> = {}
-    const win = {
-      document,
-      OpenGymText: { scale: () => k },
-      addEventListener: (n: string, f: () => void) => {
-        listeners[n] = f
-      },
-    }
-    applyDisplay({ motion: 'system', text: 'default' }, { save: true, win })
-    expect(document.documentElement.style.fontSize).toBe('120%')
-    expect(document.documentElement.style.getPropertyValue('--text-k')).toBe('1.2')
-    k = 0.9
-    listeners['opengym:text-scale']()
-    expect(document.documentElement.style.fontSize).toBe('90%')
-    // A pick of its own is not moved by the phone.
-    applyDisplay({ motion: 'system', text: 'largest' }, { save: true, win })
-    k = 1.1
-    listeners['opengym:text-scale']()
+    applyDisplay({ motion: 'system', text: 'largest' }, { win: { document } })
     expect(document.documentElement.style.fontSize).toBe('140%')
-    _resetDisplay()
+    applyDisplay({ motion: 'system', text: 'default' }, { win: { document } })
+    expect(document.documentElement.style.fontSize).toBe('')
   })
 })

@@ -9,7 +9,10 @@ class FakeVideo extends EventTarget {
   constructor(opts) {
     super()
     this.opts = opts
-    this.duration = NaN; this.videoWidth = 0; this.videoHeight = 0; this.readyState = 0
+    this.duration = NaN
+    this.videoWidth = 0
+    this.videoHeight = 0
+    this.readyState = 0
     this._t = 0
   }
   setAttribute() {}
@@ -17,26 +20,51 @@ class FakeVideo extends EventTarget {
   load() {}
   set src(v) {
     setTimeout(() => {
-      this.duration = 6; this.videoWidth = 1280; this.videoHeight = 720; this.readyState = 1
+      this.duration = 6
+      this.videoWidth = 1280
+      this.videoHeight = 720
+      this.readyState = 1
       this.dispatchEvent(new Event('loadedmetadata'))
     }, 300)
   }
   play() {
-    return new Promise(resolve => setTimeout(() => { this.readyState = this.opts.afterPlay ?? 4; resolve() }, this.opts.playMs))
+    return new Promise((resolve) =>
+      setTimeout(() => {
+        this.readyState = this.opts.afterPlay ?? 4
+        resolve()
+      }, this.opts.playMs),
+    )
   }
   pause() {}
-  get currentTime() { return this._t }
+  get currentTime() {
+    return this._t
+  }
   set currentTime(v) {
     this._t = v
     this.readyState = Math.min(this.readyState, this.opts.whileSeeking ?? 1)
-    if (this.opts.seekMs != null) setTimeout(() => { this.readyState = 4; this.dispatchEvent(new Event('seeked')) }, this.opts.seekMs)
+    if (this.opts.seekMs != null)
+      setTimeout(() => {
+        this.readyState = 4
+        this.dispatchEvent(new Event('seeked'))
+      }, this.opts.seekMs)
   }
 }
 
 let made
-const doc = opts => ({ createElement: () => { const v = new FakeVideo(opts); made.push(v); return v } })
-const encode = vi.fn(async (pic, edge) => ({ blob: new Blob(['p']), mime: 'image/webp', width: edge, height: Math.round(edge * pic.height / pic.width) }))
-const probe = async opts => {
+const doc = (opts) => ({
+  createElement: () => {
+    const v = new FakeVideo(opts)
+    made.push(v)
+    return v
+  },
+})
+const encode = vi.fn(async (pic, edge) => ({
+  blob: new Blob(['p']),
+  mime: 'image/webp',
+  width: edge,
+  height: Math.round((edge * pic.height) / pic.width),
+}))
+const probe = async (opts) => {
   const p = probeVideo(new Blob(['x']), 'video/mp4', { doc: doc(opts), encode })
   await vi.advanceTimersByTimeAsync(60000)
   return p
@@ -49,7 +77,10 @@ beforeEach(() => {
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:probe')
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
 })
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('probeVideo — the poster', () => {
   it('draws the frame half a second in once the seek lands', async () => {

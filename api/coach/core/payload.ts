@@ -48,8 +48,7 @@ export const MAX_PAYLOAD_CHARS = 300_000;
    the instance: the Coach spends one instance-wide key. The intake screen caps what it lets you
    type, but this module never sees that screen. It reads the profile from a POST body or from
    the synced state, and a client can fill either with megabytes (the only server limit is the
-   5 MB body cap). So the text is cut here, the one place both the server and the phone build a
-   payload, to the limits the intake screen shows (CoachIntake.tsx). The system prompt already
+   5 MB body cap). So the text is cut here, the one place a payload is built, to the limits the intake screen shows (CoachIntake.tsx). The system prompt already
    reads this text as data rather than instruction (common rule 3); the bound is about size.
    A field of the wrong type reads as absent rather than as "[object Object]". */
 // A routine exercise's plan note as the model reads it: enough for a cue or two.
@@ -66,9 +65,6 @@ export const NAME_MAX = 80;
 const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const word = (v, n) => (typeof v === 'string' && v ? v.slice(0, n) : null);
 
-/** A language tag's shape ('de', 'pt-BR', 'zh_Hant'), or null — for a language that arrives with
- *  a request or from the environment rather than from the state (#303). */
-export const langTag = v => (typeof v === 'string' && /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(v.trim()) ? v.trim() : null);
 // Zero reads as absent, as `|| null` always made it; anything else is clamped into range.
 const count = (v, lo, hi) => {
   const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
@@ -545,7 +541,7 @@ const SET_NOTE_MAX = 140;
 const MAX_SETS_PER_ENTRY = 30;
 const MAX_ENTRIES_TODAY = 40;
 
-/** The session running on the phone as the question is asked, bounded like a logged one. */
+/** The session running in the app as the question is asked, bounded like a logged one. */
 function cleanToday(a) {
   if (!a || typeof a !== 'object' || !Array.isArray(a.entries)) return null;
   const w = { ...a, entries: a.entries.filter(en => en && typeof en === 'object').slice(0, MAX_ENTRIES_TODAY), end: null };
@@ -611,12 +607,11 @@ export function workoutMeta(S, workoutId) {
  * Build a job payload.
  *
  * @param {object} S      the profile's synced state
- * @param {object} opts   { handle, kind, intake?, note?, refine?, previous?, workoutId?, cohort?, lang? }
+ * @param {object} opts   { handle, kind, intake?, note?, refine?, previous?, workoutId?, cohort? }
  *
  * `handle` is the opaque per-profile pseudonym the payload carries instead of a uid. It is
- * supplied rather than derived because the two runtimes mint it differently: the server keys
- * an HMAC on its instance secret (api/coach/handle.js), the phone draws a random one once and
- * keeps it. Either way it is 16 characters and never the uid.
+ * supplied rather than derived: the server keys an HMAC on its instance secret
+ * (api/coach/handle.ts). It is 16 characters and never the uid.
  */
 export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
 // Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).
@@ -634,10 +629,8 @@ export function build(S, opts = {}) {
     task: TASKS.includes(opts.kind) ? opts.kind : 'create',
     meta: {
       profile: opts.handle,
-      // Both are short codes in any real state; cut anyway, since the state is the client's.
-      // `opts.lang` is the language the app is showing when it asked: a profile that never
-      // picked one has it worked out per device and never stored (#303).
-      lang: langTag(opts.lang) || word(S.lang, 16) || 'en',
+      lang: 'en',
+      // A short code in any real state; cut anyway, since the state is the client's.
       unit: word(S.unit, 8) || 'kg',
       effortScale: effortOf(S),
       // Settings → Workout → Automatic warm-ups, what a slot without a choice of its own follows.
@@ -667,7 +660,7 @@ export function build(S, opts = {}) {
     const share = shareOf(S);
     if (share.records) { const r = recordsOf(S, now); if (r.length) p.records = r; }
     if (share.measurements) { const m = measurementsOf(S, now); if (m.length) p.measurements = m; }
-    if (share.health) { const h = healthOf(S, now, opts.vitals); if (h) p.health = h; }
+    if (share.health) { const h = healthOf(S, now); if (h) p.health = h; }
     const rot = rotationOf(S);
     if (rot) p.rotation = rot;
   }
@@ -726,7 +719,7 @@ export function build(S, opts = {}) {
     if (opts.cohort) p.cohort = cleanCohort(opts.cohort);
   } else if (opts.kind === 'ask') {
     // A question in the chat: the recent sessions (the newest in full), the stalls, and the
-    // session running now when the phone sent it.
+    // session running now when the app sent it.
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
     const workouts = (S.workouts || []).filter(w => w && w.d).slice(-ASK_SESSIONS);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
@@ -757,7 +750,7 @@ export function build(S, opts = {}) {
     // short day, feeling great. The session as it stands (each entry with its index, so a change
     // can name exactly which one), the last few sessions for the usual loads, and candidates
     // like the exercise asked about (same muscle first) to swap to. The server never holds the
-    // running session; the phone sends it, bounded here like a logged one.
+    // running session; the app sends it, bounded here like a logged one.
     const today = cleanToday(opts.today);
     if (today) today.entries = today.entries.map((en, i) => ({ i, ...en }));
     p.today = today;

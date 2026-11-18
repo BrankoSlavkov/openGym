@@ -33,20 +33,30 @@ const ctxFor = () => {
 
 const wake = () => {
   const ctx = ctxFor()
-  if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}) }
+  if (ctx.state !== 'running') {
+    const p = ctx.resume()
+    if (p && p.catch) p.catch(() => {})
+  }
   return ctx
 }
 
 // Suspend once every scheduled tone is over. A burst schedules several tones in one go; the
 // latest end wins, and a tone scheduled while the timer is pending pushes it out.
-const sleepAfter = endSec => {
+const sleepAfter = (endSec) => {
   const at = Date.now() + endSec * 1000 + 1000
   if (at <= idleAt && idleTm) return
   idleAt = at
   clearTimeout(idleTm)
   idleTm = setTimeout(() => {
     idleTm = null
-    try { if (audioCtx && audioCtx.state === 'running') { const p = audioCtx.suspend(); if (p && p.catch) p.catch(() => {}) } } catch (e) { /* */ }
+    try {
+      if (audioCtx && audioCtx.state === 'running') {
+        const p = audioCtx.suspend()
+        if (p && p.catch) p.catch(() => {})
+      }
+    } catch {
+      /* */
+    }
   }, at - Date.now())
 }
 
@@ -60,8 +70,14 @@ export const TIMBRES = { bright: [1, 0.6, 0.35, 0.2], bell: [1, 0.25, 0.5, 0.1, 
 let waves = {}
 let wavesCtx = null
 const setTimbre = (ctx, o, name) => {
-  if (typeof ctx.createPeriodicWave !== 'function') { o.type = 'triangle'; return }
-  if (wavesCtx !== ctx) { wavesCtx = ctx; waves = {} }
+  if (typeof ctx.createPeriodicWave !== 'function') {
+    o.type = 'triangle'
+    return
+  }
+  if (wavesCtx !== ctx) {
+    wavesCtx = ctx
+    waves = {}
+  }
   if (!waves[name]) {
     const h = TIMBRES[name]
     waves[name] = ctx.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h]))
@@ -73,25 +89,42 @@ const setTimbre = (ctx, o, name) => {
 // fades from there at once. `peak`, `hold` (the share of the tone kept at its peak before the
 // fade), `timbre` (one of TIMBRES; `bright: true` is the chime's) and `glide` (a frequency the
 // tone slides to by its end, for the whistle) exist for the end-of-rest sounds below.
-const tone = (freq, dur, when, { peak = 0.35, hold = 0, bright = false, timbre = bright ? 'bright' : null, glide = 0 } = {}, dest = null) => {
+const tone = (
+  freq,
+  dur,
+  when,
+  { peak = 0.35, hold = 0, bright = false, timbre = bright ? 'bright' : null, glide = 0 } = {},
+  dest = null,
+) => {
   const ctx = wake()
-  const o = ctx.createOscillator(), g = ctx.createGain()
-  o.connect(g); g.connect(dest || ctx.destination)
-  if (timbre && TIMBRES[timbre]) setTimbre(ctx, o, timbre); else o.type = 'sine'
+  const o = ctx.createOscillator(),
+    g = ctx.createGain()
+  o.connect(g)
+  g.connect(dest || ctx.destination)
+  if (timbre && TIMBRES[timbre]) setTimbre(ctx, o, timbre)
+  else o.type = 'sine'
   const t0 = ctx.currentTime + when
   o.frequency.value = freq
-  if (glide > 0) { o.frequency.setValueAtTime(freq, t0); o.frequency.linearRampToValueAtTime(glide, t0 + dur) }
+  if (glide > 0) {
+    o.frequency.setValueAtTime(freq, t0)
+    o.frequency.linearRampToValueAtTime(glide, t0 + dur)
+  }
   g.gain.setValueAtTime(0.001, t0)
   g.gain.exponentialRampToValueAtTime(peak, t0 + 0.02)
   if (hold > 0) g.gain.setValueAtTime(peak, t0 + dur * hold)
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur)
-  o.start(t0); o.stop(t0 + dur + 0.05)
+  o.start(t0)
+  o.stop(t0 + dur + 0.05)
   sleepAfter(when + dur + 0.05)
 }
 
 export function beep(enabled, freq, dur, when) {
   if (!enabled) return
-  try { tone(freq || 880, dur || 0.18, when || 0) } catch (e) { /* */ }
+  try {
+    tone(freq || 880, dur || 0.18, when || 0)
+  } catch {
+    /* */
+  }
 }
 
 // A run of beeps queued at once ([freq, dur, when] each, `when` in seconds from now), all through
@@ -105,8 +138,16 @@ export function queueTones(enabled, notes) {
     const bus = ctx.createGain()
     bus.connect(ctx.destination)
     for (const [freq, dur, when] of notes) tone(freq || 880, dur || 0.18, Math.max(0, when || 0), {}, bus)
-    return () => { try { bus.disconnect() } catch (e) { /* already gone */ } }
-  } catch (e) { return () => {} }
+    return () => {
+      try {
+        bus.disconnect()
+      } catch {
+        /* already gone */
+      }
+    }
+  } catch {
+    return () => {}
+  }
 }
 
 // The end of a rest or a hold (store/useUI.js). It used to be three of the beeps above and went
@@ -126,37 +167,43 @@ export function queueTones(enabled, notes) {
 // sound" (S.classicChime) picks between the two without reviving the three separate beep() calls
 // this replaced: CLASSIC is the exact same three tones, just driven through the same tone() path
 // as the chime below, so both share one gating/try-catch and one sleepAfter bookkeeping.
-// The Android app plays this end tone natively while the app is in the background or the screen
-// is off (android/.../RestTone.java). Change the notes or the shape here, change them there too.
-//
 // Settings → Sound (#306) adds a few more to pick from. Each is notes of [freq, dur, when] (and a
 // frequency to glide to, for the whistle) played with one shape: a peak, a hold and a timbre.
 // Notes that overlap (the bell's ring, the soft one's) have peaks low enough that, decaying from
-// the first millisecond, they still stay under 1 when they add up. RestTone.java mirrors every
-// one of these, number for number. The table itself is lib/rest-sounds.js, which has no audio in
-// it, so the store and the native alarm can read the choice without this module.
+// the first millisecond, they still stay under 1 when they add up. The table itself is
+// lib/rest-sounds.ts, which has no audio in it, so the store can read the choice without this
+// module.
 export { CHIME_PEAK, REST_SOUNDS, REST_SOUND_IDS, restSoundOf } from './rest-sounds.ts'
 // A sound of one's own (lib/user-sounds.js): 'u:' and the sha-256 of its WAV in the media store.
 // Decoded once per context and kept; a file this device does not have (yet) plays the chime.
 const USER_TONE = /^u:([0-9a-f]{64})$/
 const ownBuffers = new Map()
 let ownCtx = null
-let loadOwnBlob = async hash => {
+let loadOwnBlob = async (hash) => {
   const { mediaStore } = await import('./media-store.ts')
   return mediaStore.get(hash)
 }
 /** Test seam: where a sound of one's own comes from. */
-export function _setOwnSoundSource(fn) { loadOwnBlob = fn; ownBuffers.clear() }
+export function _setOwnSoundSource(fn) {
+  loadOwnBlob = fn
+  ownBuffers.clear()
+}
 async function playOwn(hash) {
   const ctx = wake()
-  if (ownCtx !== ctx) { ownCtx = ctx; ownBuffers.clear() }
+  if (ownCtx !== ctx) {
+    ownCtx = ctx
+    ownBuffers.clear()
+  }
   let buf = ownBuffers.get(hash)
   if (!buf) {
     const got = await loadOwnBlob(hash)
     const blob = got && typeof got.arrayBuffer === 'function' ? got : got?.blob
     if (!blob) throw new Error('no file')
     const bytes = await blob.arrayBuffer()
-    buf = await new Promise((resolve, reject) => { const p = ctx.decodeAudioData(bytes, resolve, reject); if (p && p.then) p.then(resolve, reject) })
+    buf = await new Promise((resolve, reject) => {
+      const p = ctx.decodeAudioData(bytes, resolve, reject)
+      if (p && p.then) p.then(resolve, reject)
+    })
     ownBuffers.set(hash, buf)
   }
   const src = ctx.createBufferSource()
@@ -169,7 +216,10 @@ async function playOwn(hash) {
 export function playUserTone(enabled, tone) {
   const m = USER_TONE.exec(tone || '')
   if (!enabled || !m) return Promise.resolve(false)
-  return playOwn(m[1]).then(() => true, () => false)
+  return playOwn(m[1]).then(
+    () => true,
+    () => false,
+  )
 }
 
 // `kind` is a REST_SOUNDS id; `true` (the old "classic" switch) still means the classic beeps;
@@ -177,23 +227,37 @@ export function playUserTone(enabled, tone) {
 export function chime(enabled, kind) {
   if (!enabled) return
   if (typeof kind === 'string' && USER_TONE.test(kind)) {
-    playUserTone(true, kind).then(ok => { if (!ok) chime(true, 'chime') })
+    void playUserTone(true, kind).then((ok) => {
+      if (!ok) chime(true, 'chime')
+    })
     return
   }
   const id = kind === true ? 'classic' : kind
   const snd = Object.hasOwn(REST_SOUNDS, id) ? REST_SOUNDS[id] : REST_SOUNDS.chime
   try {
     for (const [freq, dur, when, glide] of snd.notes) {
-      tone(freq, dur, when, snd === REST_SOUNDS.classic ? {} : { peak: snd.peak, hold: snd.hold, timbre: snd.timbre, glide })
+      tone(
+        freq,
+        dur,
+        when,
+        snd === REST_SOUNDS.classic ? {} : { peak: snd.peak, hold: snd.hold, timbre: snd.timbre, glide },
+      )
     }
-  } catch (e) { /* */ }
+  } catch {
+    /* */
+  }
 }
 
 // Call from inside a tap. Gets the context created and running while the browser still counts
 // this as a user gesture; it goes back to sleep on its own. Nothing audible.
 export function unlock(enabled) {
   if (!enabled) return
-  try { wake(); sleepAfter(0) } catch (e) { /* */ }
+  try {
+    wake()
+    sleepAfter(0)
+  } catch {
+    /* */
+  }
 }
 
 // Settings → "Play sounds when the phone is on silent". Offered only where it means something:
@@ -206,61 +270,39 @@ export const playOnSilentSupported = () => {
   if (typeof navigator === 'undefined' || !navigator.audioSession) return false
   return appleTouchDevice()
 }
-// An iPhone or iPad, in Safari, a home-screen web app or the iOS app (an iPad reports itself as
-// a Mac with a touch screen). Settings says "Not on iPhone" on the Vibrate row here.
+// An iPhone or iPad, in Safari or as a home-screen web app (an iPad reports itself as a Mac with
+// a touch screen). Settings says "Not on iPhone" on the Vibrate row here.
 export const appleTouchDevice = () => {
   if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent || ''
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
 }
-// In the iPhone app the page never takes 'playback' (Discord, baodor: "the app pauses my music").
-// The end of a rest rings natively there (RestAlertPlugin.swift tone), which can play through the
-// switch and only turns the music down for a moment, so the page stays 'ambient': it mixes with
-// whatever plays, and its small beeps (3-2-1, a set tick) keep to the ring/silent switch.
-const inApp = () => import.meta.env.VITE_MOBILE === '1'
 export function setPlayOnSilent(on) {
-  // In the app any WebKit with the API stays 'ambient', whatever it says it is (an iPad, a Mac).
-  if (inApp() && typeof navigator !== 'undefined' && navigator.audioSession) {
-    try { navigator.audioSession.type = 'ambient' } catch (e) { /* */ }
-    return
-  }
   if (!playOnSilentSupported()) return
-  try { navigator.audioSession.type = inApp() ? 'ambient' : on ? 'playback' : 'auto' } catch (e) { /* */ }
+  try {
+    navigator.audioSession.type = on ? 'playback' : 'auto'
+  } catch {
+    /* */
+  }
 }
 
 // Settings → "Vibrate" (Discord, asierlama): the buzz at the end of a rest or a hold and on a set
 // tick, switched on its own the way Sounds is. A page-level switch like setPlayOnSilent, applied
 // by App.tsx, so the places that buzz do not each have to read the profile. On by default.
 let buzz = true
-export function setVibrate(on) { buzz = on !== false }
-// Offered where the browser can buzz at all: iOS has no navigator.vibrate. The Android app needs
-// android.permission.VIBRATE in its manifest, without which the WebView drops every call. The
-// iPhone app buzzes through its native side instead (RestAlertPlugin.swift buzz), which App.tsx
-// hands in here as the native buzzer.
-let nativeBuzzer = null
-export function setNativeBuzzer(fn) { nativeBuzzer = typeof fn === 'function' ? fn : null }
-export const vibrateSupported = () => !!nativeBuzzer || (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
+export function setVibrate(on) {
+  buzz = on !== false
+}
+// Offered where the browser can buzz at all: iOS has no navigator.vibrate.
+export const vibrateSupported = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 export function vibrate(p) {
   if (!buzz) return
-  if (nativeBuzzer) {
-    try { Promise.resolve(nativeBuzzer(p)).catch(() => {}) } catch (e) { /* */ }
-    return
+  try {
+    navigator.vibrate && navigator.vibrate(p)
+  } catch {
+    /* */
   }
-  try { navigator.vibrate && navigator.vibrate(p) } catch (e) { /* */ }
 }
 
-// Settings → "Vibrate when the phone is on silent" (#375), Android app only. The page's buzz is an
-// ordinary one, and a phone on silent drops it; the end of a rest or a hold then goes through the
-// native side as an alarm (lib/rest-alert.js buzzAsAlarm), which silent mode lets through. App.tsx
-// hands that buzzer in while the setting is on; it answers false when it could not buzz, and the
-// page's own buzz stands in. A set tick never comes here: it should not override silent.
-let alarmBuzzer = null
-export function setAlarmBuzzer(fn) { alarmBuzzer = typeof fn === 'function' ? fn : null }
-export function alertBuzz(p) {
-  if (!buzz) return
-  const native = alarmBuzzer
-  if (!native) { vibrate(p); return }
-  let asked
-  try { asked = Promise.resolve(native(p)) } catch (e) { asked = Promise.resolve(false) }
-  asked.then(ok => { if (!ok) vibrate(p) }, () => vibrate(p))
-}
+// The end of a rest or a hold: an ordinary buzz.
+export const alertBuzz = (p) => vibrate(p)

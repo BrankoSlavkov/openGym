@@ -9,24 +9,27 @@
  * same workout are one change, and a changed setting and a changed plan are one change together.
  */
 
-const list = v => (Array.isArray(v) ? v : [])
+const list = (v) => (Array.isArray(v) ? v : [])
 
 // FNV-1a over the JSON text: cheap, stable across runs, and plenty to tell an entry that is the
 // same from one that was edited.
 function hash(v) {
   const s = JSON.stringify(v) ?? ''
   let h = 0x811c9dc5
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
   return h.toString(36)
 }
 
-const workoutKey = w => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
+const workoutKey = (w) => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
 // The lists counted entry by entry, keyed the way lib/sync-merge.js unions them.
 const LISTS = {
   w: ['workouts', workoutKey],
-  b: ['bodyweight', e => e?.d],
-  r: ['routines', r => r?.id],
-  c: ['customEx', e => e?.id],
+  b: ['bodyweight', (e) => e?.d],
+  r: ['routines', (r) => r?.id],
+  c: ['customEx', (e) => e?.id],
 }
 // Not content: the stamps and the revision say when, not what (`deleted` and `edited` go with a
 // change the lists or the rest already count); the running workout never syncs.
@@ -43,7 +46,8 @@ export function syncFingerprint(S) {
     }
   }
   const rest = {}
-  for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT.has(f)) rest[f] = S[f]
+  for (const f of Object.keys(S || {}).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
+    if (!NOT_CONTENT.has(f)) rest[f] = S[f]
   fp.s = hash(rest)
   return fp
 }

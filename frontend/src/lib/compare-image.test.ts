@@ -8,7 +8,7 @@ describe('compareCanvasLayout', () => {
     expect(L.width).toBe(1080)
     expect(L.cells).toHaveLength(5)
     const [a, , , d, e] = L.cells
-    expect(new Set(L.cells.map(c => Math.round(c.w)))).toEqual(new Set([Math.round(a.w)]))
+    expect(new Set(L.cells.map((c) => Math.round(c.w)))).toEqual(new Set([Math.round(a.w)]))
     expect(a.h).toBeCloseTo(a.w / 0.75)
     // The row of two is centred under the row of three.
     expect(d.x - 0).toBeCloseTo(1080 - (e.x + e.w))

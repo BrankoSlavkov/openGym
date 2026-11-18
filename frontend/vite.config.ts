@@ -4,13 +4,11 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, lazyPlugins } from 'vite-plus'
 import react from '@vitejs/plugin-react'
+import { selectorStylesPlugin } from './scripts/compile-selector-styles.ts'
 import stylex from '@stylexjs/unplugin/vite'
 import type { Plugin } from 'vite'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { compileWorker, workerSource } from './scripts/compile-worker.ts'
-import { mobileViewport } from './src/lib/viewport-zoom.ts'
-import { webOnlyAlias } from './web-only/alias.ts'
-import { webOnlyTestConfig } from './web-only/test-config.ts'
 import { apiClient } from './scripts/api-client.mjs'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
@@ -103,23 +101,6 @@ const swStamp: Plugin = {
   },
 }
 
-// The phone flavour says so in its index.html. A web build that ran into the same dist/ between
-// the mobile build and `cap sync` (two builds in one worktree) shipped the web shell inside an
-// APK: no Android-only settings, a service worker, the passkey login. scripts/check-mobile-bundle.mjs
-// reads this tag in the synced copy after `cap sync` and fails the build without it.
-// The phone flavour also keeps zooming off (src/lib/viewport-zoom.ts): the web build lets people
-// pinch, the Capacitor apps stay as they were.
-const flavor: Plugin = {
-  name: 'opengym-flavor',
-  transformIndexHtml(html) {
-    if (process.env.VITE_MOBILE !== '1') return
-    return {
-      html: mobileViewport(html),
-      tags: [{ tag: 'meta', attrs: { name: 'opengym-flavor', content: 'mobile' }, injectTo: 'head' }],
-    }
-  },
-}
-
 // The version people are asked for in #install-help and on every bug report. Read from
 // package.json so it cannot drift from the release it was built in, and inlined at build
 // time so no runtime fetch is involved.
@@ -139,19 +120,18 @@ export default defineConfig({
   // lazyPlugins: `vp check`/`vp lint`/`vp fmt` read this config without running the plugins.
   plugins: lazyPlugins(() => [
     apiClient(),
+    selectorStylesPlugin(),
     stylex({
       runtimeInjection: false,
-      // Existing component styles still use the global cascade during the migration.
+      // Keep the atomic styles unlayered so they can compose with selector styles.
       useCSSLayers: false,
       cssInjectionTarget: (fileName: string) => /(?:^|\/)index-[^/]+\.css$/.test(fileName),
     }),
     react(),
     umami,
-    flavor,
     swStamp,
     catalogueMedia,
   ]),
-  resolve: { alias: webOnlyAlias },
   base: './',
   server: {
     // The Coach's core (payload, validator, prompts, HTTP adapters) lives in ../api/coach/core
@@ -173,7 +153,7 @@ export default defineConfig({
   // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ['./src/test-setup.ts'], ...webOnlyTestConfig },
+  test: { setupFiles: ['./src/test-setup.ts'], exclude: ['**/node_modules/**', '**/dist/**'] },
   fmt: {
     ignorePatterns: ['dist/**', '**/*.{js,jsx,mjs,cjs,json,css,md,html}'],
     singleQuote: true,
@@ -182,14 +162,7 @@ export default defineConfig({
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: [
-      'dist/**',
-      'coverage/**',
-      'src/lib/exercises-data.ts',
-      'src/instr/**',
-      'src/exercise-names/**',
-      'src/exercise-desc/**',
-    ],
+    ignorePatterns: ['dist/**', 'coverage/**', 'src/lib/exercises-data.ts', 'src/instr/**', 'src/exercise-desc/**'],
     // Standalone JavaScript scripts keep their existing lint settings.
     overrides: [
       {

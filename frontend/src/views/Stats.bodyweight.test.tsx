@@ -8,13 +8,23 @@ import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
-vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
+vi.mock('../store/useStore.ts', () => ({ useStore: (selector) => selector({ S: mocks.S }) }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
-  bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {}, exerciseHistorySheet: () => {},
-  WorkoutRow: () => null, bwDeltaColor: () => 'inherit',
+  bwSheet: () => {},
+  goalSheet: () => {},
+  calendarSheet: () => {},
+  workoutDetailSheet: () => {},
+  exerciseHistorySheet: () => {},
+  WorkoutRow: () => null,
+  bwDeltaColor: () => 'inherit',
 }))
-vi.mock('../components/LineChart.tsx', () => ({ default: props => { mocks.charts.push(props); return null } }))
+vi.mock('../components/LineChart.tsx', () => ({
+  default: (props) => {
+    mocks.charts.push(props)
+    return null
+  },
+}))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
@@ -25,47 +35,76 @@ const DAY = 86400000
 const session = (ago, w, bw) => {
   const start = Date.now() - ago * DAY
   return {
-    id: 'w' + ago, d: new Date(start).toISOString().slice(0, 10), start, end: start + 3600000, name: 'Push',
+    id: 'w' + ago,
+    d: new Date(start).toISOString().slice(0, 10),
+    start,
+    end: start + 3600000,
+    name: 'Push',
     ...(bw ? { bw } : {}),
-    entries: [{ id: BENCH, target: { id: BENCH, sets: 2, reps: 5 }, sets: [{ w, r: 5, done: true }, { w, r: 4, done: true }] }],
+    entries: [
+      {
+        id: BENCH,
+        target: { id: BENCH, sets: 2, reps: 5 },
+        sets: [
+          { w, r: 5, done: true },
+          { w, r: 4, done: true },
+        ],
+      },
+    ],
   }
 }
 let root, host
-afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
+afterEach(() => {
+  void act(() => root.unmount())
+  host.remove()
+  mocks.charts = []
+})
 
 function mount(workouts) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts }
+  mocks.S = {
+    body: 'male',
+    effort: 'none',
+    unit: 'kg',
+    targetW: null,
+    bodyweight: [],
+    routines: [],
+    exWeights: {},
+    workouts,
+  }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
-  act(() => root.render(<Stats />))
+  void act(() => root.render(<Stats />))
 }
-const exCard = () => [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Exercise progress')
-const press = (scope, label) => act(() => [...scope.querySelectorAll('.seg button')].find(b => b.textContent === label).click())
+const exCard = () =>
+  [...host.querySelectorAll('.card')].find((c) => c.querySelector('h2')?.textContent === 'Exercise progress')
+const press = (scope, label) =>
+  act(() => [...scope.querySelectorAll('.seg button')].find((b) => b.textContent === label).click())
 // Since the stats redesign the chart is picked from a sheet (the Chart row), the body weight basis
 // as two entries of it ("Bodyweight · Est. 1RM", "Bodyweight · Top set") instead of a second toggle.
-const labels = scope => pickerOptions(scope, 'Chart')
+const labels = (scope) => pickerOptions(scope, 'Chart')
 const pickChart = (scope, label) => pickFrom(scope, 'Chart', label)
 // the exercise progress chart (h 150): since 1.4.5 (P5) the Effort part's own chart renders after it
-const lastChart = () => mocks.charts.filter(c => c.h === 150).at(-1)
+const lastChart = () => mocks.charts.filter((c) => c.h === 150).at(-1)
 
 describe('Stats: Bodyweight view of exercise progress', () => {
   it('is not offered without a body weight to compare with, or with a single workout', () => {
     mount([session(20, 80), session(10, 85)])
-    expect(labels(exCard()).some(l => l.startsWith('Bodyweight'))).toBe(false)
-    act(() => root.unmount()); host.remove()
+    expect(labels(exCard()).some((l) => l.startsWith('Bodyweight'))).toBe(false)
+    void act(() => root.unmount())
+    host.remove()
     mount([session(10, 80, 80)])
-    expect(labels(exCard()).some(l => l.startsWith('Bodyweight'))).toBe(false)
+    expect(labels(exCard()).some((l) => l.startsWith('Bodyweight'))).toBe(false)
   })
 
   it('draws the lift as a percentage of the body weight it was logged at', () => {
     mount([session(20, 80, 80), session(10, 100, 80)])
     const card = exCard()
-    expect(labels(card).some(l => l.startsWith('Bodyweight'))).toBe(true)
+    expect(labels(card).some((l) => l.startsWith('Bodyweight'))).toBe(true)
     pickChart(card, 'Bodyweight')
     const chart = lastChart()
     expect(chart.unit).toBe('% BW')
-    const ys = chart.points.map(p => p.y)
+    const ys = chart.points.map((p) => p.y)
     expect(ys).toHaveLength(2)
     expect(ys[1]).toBeGreaterThan(ys[0])
     // Gaining the same weight as the lift leaves the ratio where it was.
@@ -78,14 +117,14 @@ describe('Stats: Bodyweight view of exercise progress', () => {
     pickChart(card, 'Bodyweight')
     expect(labels(card)).toEqual(expect.arrayContaining(['Bodyweight · Est. 1RM', 'Bodyweight · Top set']))
     pickChart(card, 'Bodyweight · Top set')
-    expect(lastChart().points.map(p => p.y)).toEqual([100, 125])
+    expect(lastChart().points.map((p) => p.y)).toEqual([100, 125])
     expect(card.textContent).toContain('Heaviest set as a share of body weight, per workout')
   })
 
   it('names the estimated 1RM, not a weight lifted, in the point note', () => {
     mount([session(20, 80, 80), session(10, 100, 80)])
     pickChart(exCard(), 'Bodyweight')
-    expect(lastChart().points.every(p => p.note.startsWith('Est. 1RM '))).toBe(true)
+    expect(lastChart().points.every((p) => p.note.startsWith('Est. 1RM '))).toBe(true)
   })
 
   it('offers no Est. 1RM basis for an exercise assisted by its routine setting, and says heaviest set', () => {
@@ -100,7 +139,7 @@ describe('Stats: Bodyweight view of exercise progress', () => {
     expect(labels(card)).toContain('Bodyweight')
     expect(labels(card)).not.toContain('Bodyweight · Est. 1RM')
     expect(card.textContent).toContain('Heaviest set as a share of body weight, per workout')
-    expect(lastChart().points.map(p => p.y)).toEqual([62.5, 87.5])
+    expect(lastChart().points.map((p) => p.y)).toEqual([62.5, 87.5])
   })
 
   it('still offers Bodyweight for sets above the 1RM estimate cap, on the heaviest set', () => {
@@ -111,9 +150,9 @@ describe('Stats: Bodyweight view of exercise progress', () => {
     }
     mount([high(20, 100), high(10, 120)])
     const card = exCard()
-    expect(labels(card).some(l => l.startsWith('Bodyweight'))).toBe(true)
+    expect(labels(card).some((l) => l.startsWith('Bodyweight'))).toBe(true)
     pickChart(card, 'Bodyweight')
-    expect(lastChart().points.map(p => p.y)).toEqual([125, 150])
+    expect(lastChart().points.map((p) => p.y)).toEqual([125, 150])
     expect(card.textContent).toContain('Heaviest set as a share of body weight, per workout')
   })
 
@@ -122,7 +161,7 @@ describe('Stats: Bodyweight view of exercise progress', () => {
     const card = exCard()
     pickChart(card, 'Bodyweight')
     expect(lastChart().points).toHaveLength(3)
-    press(card, '1M')
+    void press(card, '1M')
     expect(lastChart().points).toHaveLength(2)
   })
 })

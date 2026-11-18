@@ -1,9 +1,21 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import {
-  PYRAMID_MAX, MAX_PYRAMID_SETS, isPyramid, normalizePyramid, pyramidFromFlat,
-  flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
-  normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
+  PYRAMID_MAX,
+  MAX_PYRAMID_SETS,
+  isPyramid,
+  normalizePyramid,
+  pyramidFromFlat,
+  flatFromPyramid,
+  pyramidLabel,
+  pyramidTargetAt,
+  PYRAMID_PRESETS,
+  normalizePyramidRest,
+  pyramidRestFor,
+  normalizePyramidWeight,
+  pyramidWeightAt,
+  maxRecordAt,
+  maxRepsSeries,
 } from './pyramid.ts'
 import { buildSets, setsRepsOf } from './history.ts'
 import { policyFor } from './progression.ts'
@@ -116,17 +128,24 @@ describe('buildSets with pyramid sets (Q9, Q13)', () => {
   it('later sessions take each set’s weight from the same set last time, and the max set its reps', () => {
     const S = {
       exWeights: {},
-      workouts: [{
-        id: 'w1', d: '2026-09-28', entries: [{
-          id: LIFT, sets: [
-            { w: 60, r: 10, done: true },
-            { w: 70, r: 8, done: true },
-            { w: 80, r: 6, done: true },
-            { w: 85, r: 9, done: true, max: true },
-            { w: 50, r: 12, done: true },
+      workouts: [
+        {
+          id: 'w1',
+          d: '2026-09-28',
+          entries: [
+            {
+              id: LIFT,
+              sets: [
+                { w: 60, r: 10, done: true },
+                { w: 70, r: 8, done: true },
+                { w: 80, r: 6, done: true },
+                { w: 85, r: 9, done: true, max: true },
+                { w: 50, r: 12, done: true },
+              ],
+            },
           ],
-        }],
-      }],
+        },
+      ],
     }
     expect(buildSets(S, pyramidCfg())).toEqual([
       // the plan owns the numeric targets: 10 logged last time, 12 asked for again
@@ -142,18 +161,19 @@ describe('buildSets with pyramid sets (Q9, Q13)', () => {
     const rows = buildSets(S, pyramidCfg({ weight: 0, warmupSets: 1 }), { step: 2.5 })
     expect(rows).toHaveLength(6)
     expect(rows[0].phase).toBe('warmup')
-    expect(rows.slice(1).map(r => r.r)).toEqual([12, 8, 6, 0, 12])
+    expect(rows.slice(1).map((r) => r.r)).toEqual([12, 8, 6, 0, 12])
   })
 })
 
 describe('a shared plan keeps the pyramid', () => {
-  const stateWith = ex => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
+  const stateWith = (ex) => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
   it('survives export and import', () => {
     const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith(pyramidCfg()), 'Plan'))).routines[0].ex[0]
     expect(back.pyramid).toEqual(PYR)
   })
   it('a flat exercise gains no pyramid field', () => {
-    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith({ id: LIFT, sets: 3, reps: 10 }), 'Plan'))).routines[0].ex[0]
+    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith({ id: LIFT, sets: 3, reps: 10 }), 'Plan')))
+      .routines[0].ex[0]
     expect(back).not.toHaveProperty('pyramid')
   })
 })
@@ -162,14 +182,28 @@ describe('a planned session builds the pyramid with useTarget (progression off)'
   it('the max set still opens at what it did last time, each weight at the same set’s', () => {
     const S = {
       exWeights: {},
-      workouts: [{ id: 'w1', d: '2026-09-28', entries: [{ id: LIFT, sets: [
-        { w: 60, r: 12, done: true }, { w: 70, r: 8, done: true }, { w: 80, r: 6, done: true },
-        { w: 85, r: 9, done: true, max: true }, { w: 50, r: 12, done: true },
-      ] }] }],
+      workouts: [
+        {
+          id: 'w1',
+          d: '2026-09-28',
+          entries: [
+            {
+              id: LIFT,
+              sets: [
+                { w: 60, r: 12, done: true },
+                { w: 70, r: 8, done: true },
+                { w: 80, r: 6, done: true },
+                { w: 85, r: 9, done: true, max: true },
+                { w: 50, r: 12, done: true },
+              ],
+            },
+          ],
+        },
+      ],
     }
     const rows = buildSets(S, pyramidCfg(), { useTarget: true, planReps: true })
-    expect(rows.map(r => r.w)).toEqual([60, 70, 80, 85, 50])
-    expect(rows.map(r => r.r)).toEqual([12, 8, 6, 9, 12])
+    expect(rows.map((r) => r.w)).toEqual([60, 70, 80, 85, 50])
+    expect(rows.map((r) => r.r)).toEqual([12, 8, 6, 9, 12])
     expect(rows[3].max).toBe(true)
   })
 })
@@ -191,7 +225,15 @@ describe('rest per set (pyramidRest)', () => {
     expect(normalizePyramidRest([-5, 'x', 44.6], 3)).toEqual([0, 0, 45])
   })
   const target = pyramidCfg({ pyramidRest: [60, 90, 180, 120, 0] })
-  const rows = [{ w: 30, r: 5, phase: 'warmup' }, { r: 12 }, { r: 8 }, { r: 6 }, { r: 0, max: true }, { r: 12 }, { r: 12 }]
+  const rows = [
+    { w: 30, r: 5, phase: 'warmup' },
+    { r: 12 },
+    { r: 8 },
+    { r: 6 },
+    { r: 0, max: true },
+    { r: 12 },
+    { r: 12 },
+  ]
   it('pyramidRestFor counts work sets only, past warm-ups', () => {
     expect(pyramidRestFor(target, rows, 1)).toBe(60)
     expect(pyramidRestFor(target, rows, 3)).toBe(180)
@@ -207,8 +249,10 @@ describe('rest per set (pyramidRest)', () => {
     expect(pyramidRestFor({ mode: 'reps', sets: 3, reps: 10, pyramidRest: [60] }, [{ r: 10 }], 0)).toBe(0)
   })
   it('travels with a shared plan', () => {
-    const stateWith = ex => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
-    const back = parsePlan(JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidRest: [60, 90, 180, 120, 0] })), 'Plan'))).routines[0].ex[0]
+    const stateWith = (ex) => ({ routines: [{ id: 'r1', name: 'Push', ex: [ex] }], week: {}, customEx: [] })
+    const back = parsePlan(
+      JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidRest: [60, 90, 180, 120, 0] })), 'Plan')),
+    ).routines[0].ex[0]
     expect(back.pyramidRest).toEqual([60, 90, 180, 120, 0])
   })
 })
@@ -216,10 +260,24 @@ describe('rest per set (pyramidRest)', () => {
 describe('weight per set (pyramidWeight, #445)', () => {
   const lastTime = {
     exWeights: {},
-    workouts: [{ id: 'w1', d: '2026-09-28', entries: [{ id: LIFT, sets: [
-      { w: 60, r: 12, done: true }, { w: 70, r: 8, done: true }, { w: 80, r: 6, done: true },
-      { w: 85, r: 9, done: true, max: true }, { w: 50, r: 12, done: true },
-    ] }] }],
+    workouts: [
+      {
+        id: 'w1',
+        d: '2026-09-28',
+        entries: [
+          {
+            id: LIFT,
+            sets: [
+              { w: 60, r: 12, done: true },
+              { w: 70, r: 8, done: true },
+              { w: 80, r: 6, done: true },
+              { w: 85, r: 9, done: true, max: true },
+              { w: 50, r: 12, done: true },
+            ],
+          },
+        ],
+      },
+    ],
   }
   it('normalizePyramidWeight sizes the list, keeps decimals and drops an all-zero one', () => {
     expect(normalizePyramidWeight([40, 52.5], 4)).toEqual([40, 52.5, 0, 0])
@@ -238,39 +296,76 @@ describe('weight per set (pyramidWeight, #445)', () => {
   })
   it('a first session opens each set at its planned weight', () => {
     const rows = buildSets({ exWeights: {}, workouts: [] }, pyramidCfg({ pyramidWeight: [40, 50, 60, 70, 40] }))
-    expect(rows.map(r => r.w)).toEqual([40, 50, 60, 70, 40])
+    expect(rows.map((r) => r.w)).toEqual([40, 50, 60, 70, 40])
   })
   it('a planned session uses each set’s planned weight, and last time’s for a set left at 0', () => {
-    const rows = buildSets(lastTime, pyramidCfg({ pyramidWeight: [65, 0, 90, 0, 0] }), { useTarget: true, planReps: true })
-    expect(rows.map(r => r.w)).toEqual([65, 70, 90, 85, 50])
+    const rows = buildSets(lastTime, pyramidCfg({ pyramidWeight: [65, 0, 90, 0, 0] }), {
+      useTarget: true,
+      planReps: true,
+    })
+    expect(rows.map((r) => r.w)).toEqual([65, 70, 90, 85, 50])
   })
   it('a hidden flat weight no longer overrides last time in a planned session', () => {
     const rows = buildSets(lastTime, pyramidCfg({ weight: 100 }), { useTarget: true, planReps: true })
-    expect(rows.map(r => r.w)).toEqual([60, 70, 80, 85, 50])
+    expect(rows.map((r) => r.w)).toEqual([60, 70, 80, 85, 50])
   })
   it('the flat weight is still the first session’s fallback', () => {
-    const rows = buildSets({ exWeights: {}, workouts: [] }, pyramidCfg({ weight: 40 }), { useTarget: true, planReps: true })
-    expect(rows.map(r => r.w)).toEqual([40, 40, 40, 40, 40])
+    const rows = buildSets({ exWeights: {}, workouts: [] }, pyramidCfg({ weight: 40 }), {
+      useTarget: true,
+      planReps: true,
+    })
+    expect(rows.map((r) => r.w)).toEqual([40, 40, 40, 40, 40])
   })
   it('freestyle copies what you lifted, and the plan only when there is nothing to copy', () => {
     const cfg = pyramidCfg({ pyramidWeight: [65, 75, 90, 95, 55] })
-    expect(buildSets(lastTime, cfg, { preferLast: true }).map(r => r.w)).toEqual([60, 70, 80, 85, 50])
-    expect(buildSets({ exWeights: {}, workouts: [] }, cfg, { preferLast: true }).map(r => r.w)).toEqual([65, 75, 90, 95, 55])
+    expect(buildSets(lastTime, cfg, { preferLast: true }).map((r) => r.w)).toEqual([60, 70, 80, 85, 50])
+    expect(buildSets({ exWeights: {}, workouts: [] }, cfg, { preferLast: true }).map((r) => r.w)).toEqual([
+      65, 75, 90, 95, 55,
+    ])
   })
   it('travels with a shared plan and converts between kg and lb', () => {
-    const stateWith = ex => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Legs', ex: [ex] }], week: {}, customEx: [] })
-    const bundle = JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidWeight: [40, 60, 80, 0, 40] })), 'Plan'))
+    const stateWith = (ex) => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Legs', ex: [ex] }], week: {}, customEx: [] })
+    const bundle = JSON.stringify(
+      buildPlanBundle(stateWith(pyramidCfg({ pyramidWeight: [40, 60, 80, 0, 40] })), 'Plan'),
+    )
     expect(parsePlan(bundle, 'kg').routines[0].ex[0].pyramidWeight).toEqual([40, 60, 80, 0, 40])
-    expect(parsePlan(bundle, 'lb').routines[0].ex[0].pyramidWeight)
-      .toEqual([40, 60, 80, 0, 40].map(w => (w > 0 ? convertWeight(w, 'kg', 'lb') : 0)))
+    expect(parsePlan(bundle, 'lb').routines[0].ex[0].pyramidWeight).toEqual(
+      [40, 60, 80, 0, 40].map((w) => (w > 0 ? convertWeight(w, 'kg', 'lb') : 0)),
+    )
   })
 })
 
 describe('Max set records (Q20, Q21)', () => {
   const workouts = [
-    { id: 'a', d: '2026-09-01', start: 1, entries: [{ id: LIFT, sets: [{ w: 85, r: 9, done: true, max: true }, { w: 50, r: 12, done: true }] }] },
+    {
+      id: 'a',
+      d: '2026-09-01',
+      start: 1,
+      entries: [
+        {
+          id: LIFT,
+          sets: [
+            { w: 85, r: 9, done: true, max: true },
+            { w: 50, r: 12, done: true },
+          ],
+        },
+      ],
+    },
     { id: 'b', d: '2026-09-08', start: 2, entries: [{ id: LIFT, sets: [{ w: 80, r: 11, done: true, max: true }] }] },
-    { id: 'c', d: '2026-09-15', start: 3, entries: [{ id: LIFT, sets: [{ w: 90, r: 20, done: false, max: true }, { w: 85, r: 10, done: true }] }] },
+    {
+      id: 'c',
+      d: '2026-09-15',
+      start: 3,
+      entries: [
+        {
+          id: LIFT,
+          sets: [
+            { w: 90, r: 20, done: false, max: true },
+            { w: 85, r: 10, done: true },
+          ],
+        },
+      ],
+    },
     { id: 'd', d: '2026-09-22', start: 4, entries: [{ id: '9999', sets: [{ w: 100, r: 30, done: true, max: true }] }] },
   ]
   it('more reps on less weight is not a record', () => {

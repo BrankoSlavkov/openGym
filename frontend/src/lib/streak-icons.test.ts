@@ -2,7 +2,21 @@
 // Your own streak flame and freeze (lib/streak-icons.js): what is accepted, and the tints worked
 // out from the symbol's colour, readable on the card in both themes.
 import { describe, expect, it } from 'vitest'
-import { firstEmoji, iconChoice, inkFor, tintsFor, tintCss, contrast, dominantColor, sampleEmojiColor, pickValue, FLAME_CHOICES, FREEZE_CHOICES, FLAME_DEFAULT, FREEZE_DEFAULT } from './streak-icons.ts'
+import {
+  firstEmoji,
+  iconChoice,
+  inkFor,
+  tintsFor,
+  tintCss,
+  contrast,
+  dominantColor,
+  sampleEmojiColor,
+  pickValue,
+  FLAME_CHOICES,
+  FREEZE_CHOICES,
+  FLAME_DEFAULT,
+  FREEZE_DEFAULT,
+} from './streak-icons.ts'
 
 describe('what counts as a choice', () => {
   it('takes the first emoji of what was typed, nothing from plain letters', () => {
@@ -22,7 +36,11 @@ describe('what counts as a choice', () => {
     expect(iconChoice({ flameIcon: { k: 'icon', v: 'gift' } }, 'flame')).toBe(null)
     expect(iconChoice({ freezeIcon: { k: 'icon', v: 'snowflake' } }, 'freeze')).toBe(null)
     expect(iconChoice({ flameIcon: { k: 'icon', v: 'nope' } }, 'flame')).toBe(null)
-    expect(iconChoice({ flameIcon: { k: 'emoji', v: '🌟', c: '#F5C542' } }, 'flame')).toEqual({ k: 'emoji', v: '🌟', c: '#f5c542' })
+    expect(iconChoice({ flameIcon: { k: 'emoji', v: '🌟', c: '#F5C542' } }, 'flame')).toEqual({
+      k: 'emoji',
+      v: '🌟',
+      c: '#f5c542',
+    })
     expect(iconChoice({ freezeIcon: { k: 'emoji', v: '🧊', c: 'blue' } }, 'freeze').c).toBe(FREEZE_DEFAULT)
     expect(iconChoice({ flameIcon: { k: 'emoji', v: 'abc' } }, 'flame')).toBe(null)
     expect(iconChoice({ flameIcon: 'bolt' }, 'flame')).toBe(null)
@@ -39,7 +57,9 @@ describe('what counts as a choice', () => {
 })
 
 describe('tints from the colour', () => {
-  const all = [...FLAME_CHOICES, ...FREEZE_CHOICES].map(c => c.c).concat(['#ffffff', '#000000', '#ffee00', '#1a1a80', '#777777'])
+  const all = [...FLAME_CHOICES, ...FREEZE_CHOICES]
+    .map((c) => c.c)
+    .concat(['#ffffff', '#000000', '#ffee00', '#1a1a80', '#777777'])
   it('keeps the ink at 3:1 or more on the card, in light and in dark', () => {
     for (const c of all) {
       expect(contrast(inkFor(c, 'light'), '#ffffff')).toBeGreaterThanOrEqual(3)
@@ -51,8 +71,9 @@ describe('tints from the colour', () => {
     expect(inkFor('#ff375f', 'dark')).toBe('#ff375f')
     const light = inkFor('#ffd60a', 'light')
     expect(light).not.toBe('#ffd60a')
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(light.slice(i, i + 2), 16))
-    expect(r).toBeGreaterThan(b); expect(g).toBeGreaterThan(b)
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(light.slice(i, i + 2), 16))
+    expect(r).toBeGreaterThan(b)
+    expect(g).toBeGreaterThan(b)
   })
 
   it('gives a softer wash in light than in dark', () => {
@@ -71,24 +92,48 @@ describe('tints from the colour', () => {
   })
 })
 
-describe('an emoji\'s colour', () => {
-  const buf = pixels => new Uint8ClampedArray(pixels.flat())
+describe("an emoji's colour", () => {
+  const buf = (pixels) => new Uint8ClampedArray(pixels.flat())
   it('is the most common saturated colour, not the white or black bits', () => {
-    const red = [230, 30, 40, 255], white = [255, 255, 255, 255], clear = [0, 0, 0, 0]
+    const red = [230, 30, 40, 255],
+      white = [255, 255, 255, 255],
+      clear = [0, 0, 0, 0]
     const hex = dominantColor(buf([red, red, red, white, white, white, white, clear, clear]))
     expect(hex).toBe('#e61e28')
   })
 
   it('is grey for a grey emoji, and nothing for an empty canvas', () => {
-    expect(dominantColor(buf([[120, 120, 120, 255], [140, 140, 140, 255]]))).toBe('#828282')
+    expect(
+      dominantColor(
+        buf([
+          [120, 120, 120, 255],
+          [140, 140, 140, 255],
+        ]),
+      ),
+    ).toBe('#828282')
     expect(dominantColor(buf([[0, 0, 0, 0]]))).toBe(null)
   })
 
   it('is sampled from a canvas, and null without one', () => {
-    const ctx = { clearRect () {}, fillText () {}, getImageData: () => ({ data: buf([[20, 120, 230, 255], [20, 120, 230, 255]]) }) }
+    const ctx = {
+      clearRect(this: void) {},
+      fillText(this: void) {},
+      getImageData: () => ({
+        data: buf([
+          [20, 120, 230, 255],
+          [20, 120, 230, 255],
+        ]),
+      }),
+    }
     expect(sampleEmojiColor('🧊', () => ({ getContext: () => ctx }))).toBe('#1478e6')
     expect(sampleEmojiColor('🧊', () => null)).toBe(null)
-    expect(sampleEmojiColor('🧊', () => ({ getContext: () => { throw new Error('no') } }))).toBe(null)
+    expect(
+      sampleEmojiColor('🧊', () => ({
+        getContext: () => {
+          throw new Error('no')
+        },
+      })),
+    ).toBe(null)
     expect(sampleEmojiColor('abc')).toBe(null)
   })
 })

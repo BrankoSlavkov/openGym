@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './KitChips.styles.ts'
 import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { t } from '../lib/i18n.ts'
 import { cleanKit, cleanKitName, KIT_MAX, KIT_NAME_MAX } from '../lib/equipment.ts'
 import Icon from './Icon.tsx'
 
@@ -67,12 +66,12 @@ export default function KitChips({
             className="input"
             value={draft}
             maxLength={KIT_NAME_MAX}
-            placeholder={t('Name your own, like “Sandbag”')}
-            aria-label={t('Add your own kit')}
+            placeholder="Name your own, like “Sandbag”"
+            aria-label="Add your own kit"
             onChange={(e) => setDraft(e.target.value)}
             enterKeyHint="done"
           />
-          <button type="submit" className="iconbtn" aria-label={t('Add your own kit')} disabled={!cleanKitName(draft)}>
+          <button type="submit" className="iconbtn" aria-label="Add your own kit" disabled={!cleanKitName(draft)}>
             <Icon name="plus" />
           </button>
         </form>

@@ -1,7 +1,26 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspectWebm } from './media-sniff.ts'
-import { bytes, latin1, fill, jpeg, png, webpVp8, webpVp8l, webpVp8x, gif, gce, frame, appExt, comment, plainText, box, ftyp, mp4, webm } from './media-samples.test-util.ts'
+import {
+  bytes,
+  latin1,
+  fill,
+  jpeg,
+  png,
+  webpVp8,
+  webpVp8l,
+  webpVp8x,
+  gif,
+  gce,
+  frame,
+  appExt,
+  comment,
+  plainText,
+  box,
+  ftyp,
+  mp4,
+  webm,
+} from './media-samples.test-util.ts'
 
 const has = (hay, needle) => {
   const n = latin1(needle)
@@ -44,8 +63,9 @@ describe('sniffKind', () => {
       ftyp('M4A '),
       ftyp('abcd'),
       webm({ docType: 'matroska' }),
-      new Uint8Array(0)
-    ]) expect(sniffKind(b)).toBeNull()
+      new Uint8Array(0),
+    ])
+      expect(sniffKind(b)).toBeNull()
   })
 })
 
@@ -67,7 +87,12 @@ describe('imageDims', () => {
 
 describe('inspectGif', () => {
   it('counts frames and adds their delays, a delay of 0 counting as 10 ms', () => {
-    expect(inspectGif(gif({ w: 40, h: 30, delays: [10, 20, 0] }))).toEqual({ width: 40, height: 30, frames: 3, durMs: 100 + 200 + 10 })
+    expect(inspectGif(gif({ w: 40, h: 30, delays: [10, 20, 0] }))).toEqual({
+      width: 40,
+      height: 30,
+      frames: 3,
+      durMs: 100 + 200 + 10,
+    })
     expect(inspectGif(gif({ delays: [5] })).frames).toBe(1)
   })
   it('reads a GIF that stops after a whole block, and refuses what is not one', () => {
@@ -78,15 +103,20 @@ describe('inspectGif', () => {
 })
 
 describe('cleanGif', () => {
-  const dirty = gif({ blocks: [
-    appExt('NETSCAPE2.0', bytes([1, 0, 0])),
-    comment('shot on my phone at home'),
-    appExt('XMP DataXMP', latin1('<x:xmpmeta><exif:GPSLatitude>47.3</exif:GPSLatitude></x:xmpmeta>')),
-    appExt('ICCRGBG1012', fill(40, 0x42)),
-    gce(10), frame(40, 30),
-    gce(20), plainText(),
-    gce(30), frame(40, 30)
-  ] })
+  const dirty = gif({
+    blocks: [
+      appExt('NETSCAPE2.0', bytes([1, 0, 0])),
+      comment('shot on my phone at home'),
+      appExt('XMP DataXMP', latin1('<x:xmpmeta><exif:GPSLatitude>47.3</exif:GPSLatitude></x:xmpmeta>')),
+      appExt('ICCRGBG1012', fill(40, 0x42)),
+      gce(10),
+      frame(40, 30),
+      gce(20),
+      plainText(),
+      gce(30),
+      frame(40, 30),
+    ],
+  })
 
   it('drops comments, XMP and ICC, keeps the loop block and every frame', () => {
     const out = cleanGif(dirty)
@@ -102,7 +132,9 @@ describe('cleanGif', () => {
     expect(info.durMs).toBe(100 + 300)
   })
   it('keeps ANIMEXTS1.0 too, and gives a GIF without a trailer one', () => {
-    const out = cleanGif(gif({ blocks: [appExt('ANIMEXTS1.0', bytes([1, 0, 0])), gce(10), frame(4, 4)], trailer: false }))
+    const out = cleanGif(
+      gif({ blocks: [appExt('ANIMEXTS1.0', bytes([1, 0, 0])), gce(10), frame(4, 4)], trailer: false }),
+    )
     expect(has(out, 'ANIMEXTS1.0')).toBe(true)
     expect(out[out.length - 1]).toBe(0x3b)
   })
@@ -114,16 +146,27 @@ describe('cleanGif', () => {
 
 describe('inspectMp4', () => {
   it('reads length, the display size from tkhd, the codec and every handler', () => {
-    const { file } = mp4({ seconds: 12.5, tracks: [
-      { handler: 'vide', fourcc: 'avc1', w: 1920, h: 1080, payload: fill(10) },
-      { handler: 'soun', fourcc: 'mp4a', payload: fill(10) },
-      { handler: 'meta', fourcc: 'mebx', payload: fill(10) }
-    ] })
-    expect(inspectMp4(file)).toEqual({ brand: 'isom', durationSec: 12.5, width: 1920, height: 1080, codec: 'avc1', handlers: ['vide', 'soun', 'meta'] })
+    const { file } = mp4({
+      seconds: 12.5,
+      tracks: [
+        { handler: 'vide', fourcc: 'avc1', w: 1920, h: 1080, payload: fill(10) },
+        { handler: 'soun', fourcc: 'mp4a', payload: fill(10) },
+        { handler: 'meta', fourcc: 'mebx', payload: fill(10) },
+      ],
+    })
+    expect(inspectMp4(file)).toEqual({
+      brand: 'isom',
+      durationSec: 12.5,
+      width: 1920,
+      height: 1080,
+      codec: 'avc1',
+      handlers: ['vide', 'soun', 'meta'],
+    })
   })
   it('turns an upright phone video round, and names HEVC, AV1 and the rest', () => {
     expect(inspectMp4(mp4({ rotate: true }).file)).toMatchObject({ width: 1080, height: 1920 })
-    const codec = fourcc => inspectMp4(mp4({ tracks: [{ handler: 'vide', fourcc, w: 640, h: 360, payload: fill(4) }] }).file).codec
+    const codec = (fourcc) =>
+      inspectMp4(mp4({ tracks: [{ handler: 'vide', fourcc, w: 640, h: 360, payload: fill(4) }] }).file).codec
     expect(codec('hvc1')).toBe('hvc1')
     expect(codec('hev1')).toBe('hvc1')
     expect(codec('avc3')).toBe('avc1')
@@ -141,26 +184,30 @@ describe('inspectMp4', () => {
 })
 
 // A box shaped like a full box (version, flags, one field), enough for a walker to step over.
-const fullBoxLike = type => box(type, fill(4, 0), fill(4, 0))
+const fullBoxLike = (type) => box(type, fill(4, 0), fill(4, 0))
 
 describe('scrubMp4', () => {
   const GPS = latin1('+47.3769+008.5417/ GPS FIX')
-  const build = () => mp4({
-    tracks: [
-      { handler: 'vide', fourcc: 'avc1', w: 640, h: 360, payload: fill(64, 0x77) },
-      { handler: 'soun', fourcc: 'mp4a', payload: fill(32, 0x66) },
-      { handler: 'meta', fourcc: 'gpmd', payload: bytes(GPS, fill(8, 0x33)) },
-      { handler: 'tmcd', fourcc: 'tmcd', payload: fill(4, 0x22) }
-    ],
-    moovExtra: [box('udta', box('\xa9xyz', latin1('+47.3769+008.5417/')), box('\xa9mak', latin1('Apple'))), box('meta', fill(4, 0), latin1('com.apple.quicktime.location.ISO6709'))],
-    top: [box('uuid', fill(16, 0xbe), latin1('<xmp>GPS</xmp>'))]
-  })
+  const build = () =>
+    mp4({
+      tracks: [
+        { handler: 'vide', fourcc: 'avc1', w: 640, h: 360, payload: fill(64, 0x77) },
+        { handler: 'soun', fourcc: 'mp4a', payload: fill(32, 0x66) },
+        { handler: 'meta', fourcc: 'gpmd', payload: bytes(GPS, fill(8, 0x33)) },
+        { handler: 'tmcd', fourcc: 'tmcd', payload: fill(4, 0x22) },
+      ],
+      moovExtra: [
+        box('udta', box('\xa9xyz', latin1('+47.3769+008.5417/')), box('\xa9mak', latin1('Apple'))),
+        box('meta', fill(4, 0), latin1('com.apple.quicktime.location.ISO6709')),
+      ],
+      top: [box('uuid', fill(16, 0xbe), latin1('<xmp>GPS</xmp>'))],
+    })
 
   it('zeroes the metadata boxes and the samples of the GPS track, and nothing else', () => {
     const { file, sampleAt } = build()
     const before = file.slice()
     const out = scrubMp4(file)
-    expect(out).toBe(file)                         // in place
+    expect(out).toBe(file) // in place
     expect(out.length).toBe(before.length)
     expect(has(out, '47.3769')).toBe(false)
     expect(has(out, 'Apple')).toBe(false)
@@ -169,18 +216,30 @@ describe('scrubMp4', () => {
     expect(has(out, 'udta')).toBe(false)
     expect(has(out, 'uuid')).toBe(false)
     // Picture, sound and timecode samples are byte for byte what they were.
-    for (const [i, len] of [[0, 64], [1, 32], [3, 4]]) {
+    for (const [i, len] of [
+      [0, 64],
+      [1, 32],
+      [3, 4],
+    ]) {
       expect(out.subarray(sampleAt[i], sampleAt[i] + len)).toEqual(before.subarray(sampleAt[i], sampleAt[i] + len))
     }
-    expect(out.subarray(sampleAt[2], sampleAt[2] + GPS.length + 8).every(x => x === 0)).toBe(true)
+    expect(out.subarray(sampleAt[2], sampleAt[2] + GPS.length + 8).every((x) => x === 0)).toBe(true)
     // Still a file the inspector reads the same way.
-    expect(inspectMp4(out)).toMatchObject({ durationSec: 5, width: 640, height: 360, codec: 'avc1', handlers: ['vide', 'soun', 'meta', 'tmcd'] })
+    expect(inspectMp4(out)).toMatchObject({
+      durationSec: 5,
+      width: 640,
+      height: 360,
+      codec: 'avc1',
+      handlers: ['vide', 'soun', 'meta', 'tmcd'],
+    })
   })
 
   it('refuses a sample table that points outside the file, and leaves the file as it was', () => {
     const { file } = mp4({ tracks: [{ handler: 'meta', fourcc: 'gpmd', payload: fill(16, 0x33) }] })
     // Point the one chunk offset past the end of the file.
-    const stco = [...Array(file.length - 4).keys()].find(i => file[i] === 0x73 && file[i + 1] === 0x74 && file[i + 2] === 0x63 && file[i + 3] === 0x6f)
+    const stco = [...Array(file.length - 4).keys()].find(
+      (i) => file[i] === 0x73 && file[i + 1] === 0x74 && file[i + 2] === 0x63 && file[i + 3] === 0x6f,
+    )
     const off = stco + 4 + 4 + 4
     new DataView(file.buffer).setUint32(off, file.length + 10)
     const before = file.slice()
@@ -190,8 +249,17 @@ describe('scrubMp4', () => {
 
   it('zeroes a uuid box inside moov or a trak (a Canon keeps its EXIF and GPS there)', () => {
     const { file } = mp4({
-      tracks: [{ handler: 'vide', fourcc: 'avc1', w: 640, h: 360, payload: fill(64, 0x77), extra: [box('uuid', fill(16, 0xab), latin1('CNTH GPSLatitude 48.8577'))] }],
-      moovExtra: [box('uuid', fill(16, 0x85), latin1('CMT4 GPSLatitude 48.8577'))]
+      tracks: [
+        {
+          handler: 'vide',
+          fourcc: 'avc1',
+          w: 640,
+          h: 360,
+          payload: fill(64, 0x77),
+          extra: [box('uuid', fill(16, 0xab), latin1('CNTH GPSLatitude 48.8577'))],
+        },
+      ],
+      moovExtra: [box('uuid', fill(16, 0x85), latin1('CMT4 GPSLatitude 48.8577'))],
     })
     const out = scrubMp4(file)
     expect(has(out, 'GPSLatitude')).toBe(false)
@@ -200,12 +268,18 @@ describe('scrubMp4', () => {
   })
 
   it('a fragmented file: zeroes the uuid and meta boxes of its fragments, and refuses one with a track that is neither picture nor sound', () => {
-    const frag = (...extra) => [box('moof', fullBoxLike('mfhd'), box('traf', fullBoxLike('tfhd'), ...extra)), box('mdat', fill(16, 0x77))]
+    const frag = (...extra) => [
+      box('moof', fullBoxLike('mfhd'), box('traf', fullBoxLike('tfhd'), ...extra)),
+      box('mdat', fill(16, 0x77)),
+    ]
     const av = mp4({ top: frag(box('uuid', fill(16, 0x6d), latin1('SECRETGPS'))) }).file
     expect(has(scrubMp4(av), 'SECRETGPS')).toBe(false)
     const withText = mp4({
-      tracks: [{ handler: 'vide', fourcc: 'avc1', w: 640, h: 360, payload: fill(64, 0x77) }, { handler: 'text', fourcc: 'tx3g', payload: bytes() }],
-      top: [box('moof', fullBoxLike('mfhd'), box('traf', fullBoxLike('tfhd'))), box('mdat', latin1('SECRETGPS'))]
+      tracks: [
+        { handler: 'vide', fourcc: 'avc1', w: 640, h: 360, payload: fill(64, 0x77) },
+        { handler: 'text', fourcc: 'tx3g', payload: bytes() },
+      ],
+      top: [box('moof', fullBoxLike('mfhd'), box('traf', fullBoxLike('tfhd'))), box('mdat', latin1('SECRETGPS'))],
     }).file
     expect(() => scrubMp4(withText)).toThrow(/fragmented/)
   })
@@ -217,7 +291,12 @@ describe('scrubMp4', () => {
 
 describe('inspectWebm', () => {
   it('reads size, codec and length from the header elements', () => {
-    expect(inspectWebm(webm({ w: 1280, h: 720, codec: 'V_VP9', durationMs: 4000 }))).toEqual({ width: 1280, height: 720, codec: 'vp9', durationSec: 4 })
+    expect(inspectWebm(webm({ w: 1280, h: 720, codec: 'V_VP9', durationMs: 4000 }))).toEqual({
+      width: 1280,
+      height: 720,
+      codec: 'vp9',
+      durationSec: 4,
+    })
     expect(inspectWebm(webm({ codec: 'V_VP8' })).codec).toBe('vp8')
     expect(inspectWebm(webm({ codec: 'V_AV1' })).codec).toBe('av01')
   })

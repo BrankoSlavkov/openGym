@@ -10,43 +10,64 @@
 // before the dynamic import below. Everything under test is the real DEF and the real normalizer,
 // not a restatement of them — a restatement would still pass with the key missing from DEF.
 import { describe, it, expect } from 'vitest'
-import {
-  normalizeMeasurementsState, DEFAULT_MEASUREMENT_KEYS, measurementValue
-} from '../lib/measurements.ts'
-
+import { normalizeMeasurementsState, DEFAULT_MEASUREMENT_KEYS, measurementValue } from '../lib/measurements.ts'
 
 const { DEF, hasData } = await import('./useStore.ts')
 
-const clone = o => JSON.parse(JSON.stringify(o))
+const clone = (o) => JSON.parse(JSON.stringify(o))
 
 // The three writers, spelled as the code spells them.
 // Settings.tsx `doExport`: the whole state object, nothing selected out of it.
-const exportBackup = S => JSON.stringify(S, null, 2)
+const exportBackup = (S) => JSON.stringify(S, null, 2)
 // Settings.tsx `doImport` → replaceState → persist, which normalizes on the way in.
-const importBackup = json => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(json)))
+const importBackup = (json) => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(json)))
 // api/server.js `PUT /api/data` stores the blob verbatim, minus the in-progress workout.
-const pushToServer = S => { const b = clone(S); delete b.active; return JSON.stringify({ state: b }) }
+const pushToServer = (S) => {
+  const b = clone(S)
+  delete b.active
+  return JSON.stringify({ state: b })
+}
 // useStore.ts `pullState` → persist, same overlay-then-normalize as the import path.
-const pullFromServer = wire => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(wire).state))
+const pullFromServer = (wire) => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(wire).state))
 
 // A profile that uses all three keys: a non-default field set, a custom field, two check-ins,
 // and a value recorded against that custom field.
 const KNEE = 'knee-1'
-const profile = () => normalizeMeasurementsState(Object.assign(clone(DEF), {
-  unit: 'kg',
-  measurementEnabled: ['neck', 'waist', 'chest', 'bodyFat'],
-  customMeasurements: [{ id: KNEE, name: 'Around knees', enabled: true }],
-  measurements: [
-    { d: '2026-06-01', t: 1780000000000, neck: 39.5, waist: 88.2, chest: 103, bodyFat: 20.1, other: [{ id: KNEE, name: 'Around knees', value: 37.4 }] },
-    { d: '2026-07-01', t: 1782600000000, neck: 39.1, waist: 84.6, chest: 102.4, bodyFat: 18.2, other: [{ id: KNEE, name: 'Around knees', value: 37.9 }] }
-  ],
-  workouts: [], routines: []
-}))
+const profile = () =>
+  normalizeMeasurementsState(
+    Object.assign(clone(DEF), {
+      unit: 'kg',
+      measurementEnabled: ['neck', 'waist', 'chest', 'bodyFat'],
+      customMeasurements: [{ id: KNEE, name: 'Around knees', enabled: true }],
+      measurements: [
+        {
+          d: '2026-06-01',
+          t: 1780000000000,
+          neck: 39.5,
+          waist: 88.2,
+          chest: 103,
+          bodyFat: 20.1,
+          other: [{ id: KNEE, name: 'Around knees', value: 37.4 }],
+        },
+        {
+          d: '2026-07-01',
+          t: 1782600000000,
+          neck: 39.1,
+          waist: 84.6,
+          chest: 102.4,
+          bodyFat: 18.2,
+          other: [{ id: KNEE, name: 'Around knees', value: 37.9 }],
+        },
+      ],
+      workouts: [],
+      routines: [],
+    }),
+  )
 
-const measurementState = S => ({
+const measurementState = (S) => ({
   measurements: S.measurements,
   measurementEnabled: S.measurementEnabled,
-  customMeasurements: S.customMeasurements
+  customMeasurements: S.customMeasurements,
 })
 
 describe('persistence — measurements survive the round trips', () => {
@@ -54,10 +75,12 @@ describe('persistence — measurements survive the round trips', () => {
     // Object.assign(clone(DEF), stored) only carries keys the stored blob has; DEF is what a
     // profile that predates the feature falls back to. A key missing here reads as undefined
     // everywhere downstream instead of as an empty history.
-    expect(Object.keys(DEF)).toEqual(expect.arrayContaining(['measurements', 'measurementEnabled', 'customMeasurements']))
+    expect(Object.keys(DEF)).toEqual(
+      expect.arrayContaining(['measurements', 'measurementEnabled', 'customMeasurements']),
+    )
     expect(DEF.measurements).toEqual([])
     expect(DEF.customMeasurements).toEqual([])
-    expect(DEF.measurementEnabled).toBeNull()   // null, not a list — see normalizeMeasurementsState
+    expect(DEF.measurementEnabled).toBeNull() // null, not a list — see normalizeMeasurementsState
   })
 
   it('survives a backup export → import unchanged', () => {
@@ -83,12 +106,21 @@ describe('persistence — measurements survive the round trips', () => {
   })
 
   it('keeps custom percentages and masses through backup, sync and a profile unit change', () => {
-    const before = normalizeMeasurementsState({ ...profile(),
+    const before = normalizeMeasurementsState({
+      ...profile(),
       customMeasurements: [
         { id: 'muscle', name: 'Muscle ratio', unit: '%' },
         { id: 'lean', name: 'Lean mass', unit: 'kg' },
       ],
-      measurements: [{ d: '2026-10-01', other: [{ id: 'muscle', value: 40.5 }, { id: 'lean', value: 60 }] }],
+      measurements: [
+        {
+          d: '2026-10-01',
+          other: [
+            { id: 'muscle', value: 40.5 },
+            { id: 'lean', value: 60 },
+          ],
+        },
+      ],
     })
     const after = pullFromServer(pushToServer(importBackup(exportBackup(before))))
     expect(measurementState(after)).toEqual(measurementState(before))
@@ -104,7 +136,9 @@ describe('persistence — measurements survive the round trips', () => {
     // readings but never a workout has a profile that is entirely measurements — if that reads
     // as empty, their first sync from a fresh device replaces it with the server's blank.
     const S = profile()
-    S.workouts = []; S.routines = []; S.bodyweight = []
+    S.workouts = []
+    S.routines = []
+    S.bodyweight = []
     expect(hasData(S)).toBe(true)
     expect(hasData(clone(DEF))).toBe(false)
   })

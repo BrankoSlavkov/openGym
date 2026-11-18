@@ -21,11 +21,13 @@ export function todayForCoach(S, now = Date.now()) {
     name: a.name || null,
     minutes: a.start ? Math.max(0, Math.round((now - a.start) / 60000)) : null,
     ...(Number.isInteger(a.cur) ? { current: a.cur } : {}),
-    entries: a.entries.filter(Boolean).map(e => ({
+    entries: a.entries.filter(Boolean).map((e) => ({
       id: e.id,
       ...(e.extra === true ? { extra: true } : {}),
-      ...(e.target && typeof e.target === 'object' ? { target: { sets: e.target.sets, reps: e.target.reps, sec: e.target.sec, weight: e.target.weight } } : {}),
-      sets: (Array.isArray(e.sets) ? e.sets : []).filter(Boolean).map(s => {
+      ...(e.target && typeof e.target === 'object'
+        ? { target: { sets: e.target.sets, reps: e.target.reps, sec: e.target.sec, weight: e.target.weight } }
+        : {}),
+      sets: (Array.isArray(e.sets) ? e.sets : []).filter(Boolean).map((s) => {
         const o = { done: s.done === true }
         if (isWarmupRow(s)) o.warmup = true
         else if (s.failure === true) o.failure = true

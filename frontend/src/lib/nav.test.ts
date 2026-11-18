@@ -10,7 +10,9 @@ import { closeThenNav, nav, navToWorkout, setNav } from './nav.ts'
 let calls
 beforeEach(() => {
   calls = []
-  setNav((...args) => { calls.push(args) })
+  setNav((...args) => {
+    calls.push(args)
+  })
   history.replaceState(null, '', '#/home')
 })
 
@@ -29,7 +31,7 @@ describe('nav', () => {
     expect(calls).toEqual([['/settings/workout', { replace: true }]])
   })
 
-  it('pushes when the entry is not a sheet\'s (it was spent already)', () => {
+  it("pushes when the entry is not a sheet's (it was spent already)", () => {
     closeThenNav(() => {}, '/home')
     expect(calls).toEqual([['/home']])
   })
@@ -40,7 +42,7 @@ describe('nav', () => {
     expect(calls).toEqual([['/workout', { replace: true }]])
   })
 
-  it('starting through the weigh-in sheet replaces the sheet\'s entry', () => {
+  it("starting through the weigh-in sheet replaces the sheet's entry", () => {
     history.pushState({ openGymSheet: true }, '')
     navToWorkout()
     expect(calls).toEqual([['/workout', { replace: true }]])

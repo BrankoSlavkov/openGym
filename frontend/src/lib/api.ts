@@ -1,55 +1,30 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
-import { t } from './i18n-core.ts'
-import { MOBILE } from './mobile.ts'
+
 import { appBase } from './app-base.ts'
-import { nativeFetch, inAndroidApp } from './capacitor-fetch.ts'
-import { queryClient } from './query-client.ts'
 
 /** JSON from compatibility endpoints until callers adopt generated operation types. */
 type ApiDocument = Record<string, any>
 export type ApiError = Error & { status?: number; code?: string; data?: ApiDocument; retryAfter?: number }
 type ResponseType = 'json' | 'blob' | 'text'
 export type ApiOptions = RequestInit & { timeout?: number; responseType?: ResponseType }
-function isApiError(value: unknown): value is ApiError { return value instanceof Error }
+
 type Timer = ReturnType<typeof setTimeout> | undefined
 
-export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
-export const BIO = IS_APPLE ? 'Face ID / Touch ID' : IS_ANDROID ? 'fingerprint or face unlock' : 'your fingerprint, face or PIN'
-// The same phrase in the UI language. It goes into translated sentences ("confirm with {0}"),
-// so the English constant above left an English phrase in the middle of every other language.
-// Functions, not constants: the pack is loaded after this module is.
-export const bio = () => (IS_APPLE ? t('Face ID / Touch ID') : IS_ANDROID ? t('fingerprint or face unlock') : t('your fingerprint, face or PIN'))
+export const BIO = IS_APPLE
+  ? 'Face ID / Touch ID'
+  : IS_ANDROID
+    ? 'fingerprint or face unlock'
+    : 'your fingerprint, face or PIN'
+// The same phrase, as a function for the callers that read it that way.
+export const bio = () =>
+  IS_APPLE ? 'Face ID / Touch ID' : IS_ANDROID ? 'fingerprint or face unlock' : 'your fingerprint, face or PIN'
 // PublicKeyCredential is the WebAuthn-specific capability signal. Do not also gate the UI on
 // navigator.credentials: some browsers expose WebAuthn while that generic Credential Management
 // API check produces a false negative (notably Chrome on iOS). The real create/get calls still run
 // only after the user chooses a passkey action and surface any genuine browser error there.
 export const webauthnOK = () => typeof window.PublicKeyCredential !== 'undefined'
-
-// The paired mobile app (lib/remote.js) is the only caller of these — everywhere else stays on
-// same-origin cookies, so remoteBase/remoteToken stay empty and api() behaves exactly as before.
-let remoteBase = ''
-let remoteToken: string | null = null
-export function setRemoteAuth(base: string | null, token: string | null) {
-  const nextBase = base || ''
-  const nextToken = token || null
-  if (remoteBase !== nextBase || remoteToken !== nextToken) queryClient.clear()
-  remoteBase = nextBase
-  remoteToken = nextToken
-}
-// A Cloudflare Access service token (lib/cf-access.js): sent only to the origin it was entered
-// for, never on a same-origin request, where the browser's own Access session cookie already
-// does the job, and never to a server that merely happens to be paired or typed in.
-let accessHeaders: Record<string, string> = {}
-let accessOrigin = ''
-export function setAccessHeaders(h: Record<string, string>, origin: string) { accessHeaders = Object.assign({}, h); accessOrigin = origin || '' }
-const originOf = (base: string) => { try { return new URL(base).origin } catch { return '' } }
-const accessFor = (base: string) => (base && accessOrigin && originOf(base) === accessOrigin ? accessHeaders : {})
-const remoteHeaders = () => Object.assign({}, accessFor(remoteBase), remoteToken ? { Authorization: 'Bearer ' + remoteToken } : {})
-// The paired server and what a request to it carries (the token, an Access service token for that
-// origin), for the phone's background check (lib/nudge-check.js), which runs with no WebView and
-// so has to be handed them. null when this is not a paired phone.
-export const remoteAuth = () => (remoteBase && remoteToken ? { base: remoteBase, headers: remoteHeaders() } : null)
 
 export { appBase }
 
@@ -68,22 +43,17 @@ const failure = (message: string, code: string, status?: number) => Object.assig
 // the address they opened only ever saw "cross-origin request refused", and nobody could tell
 // what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.js).
 function refusal(status: number | undefined, body: ApiDocument | null) {
-  if (body && body.code === 'origin-mismatch') return t('This server only takes changes made at {0}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).', String(body.expected || '?'))
-  return (body && body.error) || ('HTTP ' + status)
+  if (body && body.code === 'origin-mismatch')
+    return `This server only takes changes made at ${String(body.expected || '?')}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).`
+  return (body && body.error) || 'HTTP ' + status
 }
 
 export async function api<T = ApiDocument>(path: string, opts?: ApiOptions): Promise<T> {
   const { timeout, responseType = 'json', ...init } = opts || {}
-  // A phone with no server to talk to: local mode, or a pairing that is gone. There is no
-  // relative URL to fall back on here — the WebView's own origin is Capacitor's local asset
-  // server, which answers ANY path, PUT included, with index.html and a 200, so a push "landed"
-  // there and the change was marked as synced while the server never saw it. status 0, not
-  // undefined: this is not "offline", and the store must not show it as such.
-  if (MOBILE && !remoteBase) throw failure(t('This phone is not connected to a server.'), 'not-paired', 0)
-  const headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers, remoteHeaders())
-  // A paired phone has an absolute base of its own; everyone else is relative to where the app
-  // is served, so a subpath deployment reaches its own API instead of the proxy's root.
-  const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers)
+  // Relative to where the app is served, so a subpath deployment reaches its own API instead of
+  // the proxy's root.
+  const url = appBase().replace(/\/$/, '') + path
   const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
   return request<T>(url, Object.assign({}, init, { headers }), ms, responseType)
 }
@@ -91,11 +61,20 @@ export async function api<T = ApiDocument>(path: string, opts?: ApiOptions): Pro
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
 // the store both mean the server could not be reached, and the device says it is offline instead
 // of waiting forever.
-async function request<T = ApiDocument>(url: string, init: RequestInit, ms: number, responseType: ResponseType = 'json'): Promise<T> {
+async function request<T = ApiDocument>(
+  url: string,
+  init: RequestInit,
+  ms: number,
+  responseType: ResponseType = 'json',
+): Promise<T> {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer: Timer
   const expired = new Promise<never>((_, reject) => {
-    if (ms > 0) timer = setTimeout(() => { if (ctl) ctl.abort(); reject(failure(t('The server did not answer in time.'), 'timeout')) }, ms)
+    if (ms > 0)
+      timer = setTimeout(() => {
+        if (ctl) ctl.abort()
+        reject(failure('The server did not answer in time.', 'timeout'))
+      }, ms)
   })
   // The caller's signal is forwarded by hand: AbortSignal.any is newer than Safari 15.5.
   const outer = init?.signal
@@ -106,77 +85,61 @@ async function request<T = ApiDocument>(url: string, init: RequestInit, ms: numb
   }
   const signal = ctl?.signal || outer || undefined
   const answer = exchange<T>(url, signal ? Object.assign({}, init, { signal }) : init, responseType)
-  answer.catch(() => {})   // it may still settle after the timeout has answered; nobody is listening then
-  try { return await Promise.race([answer, expired]) }
-  finally { clearTimeout(timer); outer?.removeEventListener('abort', forward) }
-}
-
-// Every route of the API answers JSON (api/server.js json()). A 2xx whose body is not JSON is
-// therefore someone else's answer: Capacitor's local server on a phone that lost its pairing, an
-// auth proxy's login page, a proxy that sends /api/* to the app's index.html. Reading it as {}
-// made a push look accepted by a server "from before revisions" — the change was marked synced
-// and dropped from the queue. It is an error, with the status it came with.
-// Servers the Android WebView could not reach and the app's own network stack could (#870):
-// requests to them go the native way for the rest of the run. The WebView is a browser with rules
-// of its own: newer ones keep a page from reaching addresses on the home network, and a private
-// CA or plain http can be refused there while the app itself, under its network security config,
-// talks to the same server fine. Only a request that never got an answer is retried; an answer of
-// any kind, or an abort, stands.
-const viaNative = new Set<string>()
-export const _viaNativeForTests = viaNative
-async function transport(url: string, init: RequestInit): Promise<Awaited<ReturnType<typeof nativeFetch>>> {
-  const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
-  if (origin && viaNative.has(origin)) return nativeFetch(url, init)
+  answer.catch(() => {}) // it may still settle after the timeout has answered; nobody is listening then
   try {
-    return await fetch(url, init)
-  } catch (e: unknown) {
-    if (!origin || e instanceof Error && e.name === 'AbortError' || init?.signal?.aborted || !(await inAndroidApp())) throw e
-    let r
-    try { r = await nativeFetch(url, init) } catch { throw e }   // unreachable both ways: the WebView's error explains it
-    viaNative.add(origin)
-    return r
+    return await Promise.race([answer, expired])
+  } finally {
+    clearTimeout(timer)
+    outer?.removeEventListener('abort', forward)
   }
 }
 
+// Every route of the API answers JSON (api/server.js json()). A 2xx whose body is not JSON is
+// therefore someone else's answer: an auth proxy's login page, a proxy that sends /api/* to the app's index.html. Reading it as {}
+// made a push look accepted by a server "from before revisions" — the change was marked synced
+// and dropped from the queue. It is an error, with the status it came with.
 async function exchange<T>(url: string, init: RequestInit, responseType: ResponseType = 'json'): Promise<T> {
-  const r = await transport(url, init)
+  const r = await fetch(url, init)
   if (r.ok && responseType === 'blob') {
-    if (!('blob' in r)) throw failure('Binary response unavailable from this transport', 'bad-response', r.status)
     return r.blob() as Promise<T>
   }
   if (r.ok && responseType === 'text') return r.text() as Promise<T>
   let data
   let parsed = true
-  try { data = await r.json() } catch { parsed = false }
+  try {
+    data = await r.json()
+  } catch {
+    parsed = false
+  }
   const body = parsed && data && typeof data === 'object' ? data : null
   // The body rides along on the error: a 409 from /api/data carries the server's document.
-  if (!r.ok) { throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, data: body || {} }) }
-  if (!body) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status)
+  if (!r.ok) {
+    throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, data: body || {} })
+  }
+  if (!body) throw failure('The server answered with something other than openGym data.', 'bad-response', r.status)
   return body
 }
 
 // A "left" signal sent as the page goes: sendBeacon outlives a closing tab, where fetch may not.
-// Only the web app sends one, to its own origin with its session cookie. A beacon carries no
-// Authorization header, so a paired phone's server could not tell whose it is, and the phone's own
-// origin is Capacitor's asset server, which answers every path with index.html: the phones sent
-// every "left" to https://localhost/api/activity. The api() call beside it reaches the server.
+// Sent to the app's own origin with its session cookie.
 export function beacon(path: string, body: unknown) {
-  if (MOBILE) return false
   try {
     if (typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') return false
-    return !!navigator.sendBeacon(appBase().replace(/\/$/, '') + path, new Blob([JSON.stringify(body)], { type: 'application/json' }))
-  } catch { return false }
+    return !!navigator.sendBeacon(
+      appBase().replace(/\/$/, '') + path,
+      new Blob([JSON.stringify(body)], { type: 'application/json' }),
+    )
+  } catch {
+    return false
+  }
 }
 
 /* ------------------------------------------------ photos and videos of custom exercises ------
    Two transports beside api(), for the one kind of body that is not JSON. Both go to the same
-   base api() uses and carry the paired phone's Bearer token the same way (the server's CORS
-   answer allows it for GET and PUT); both refuse to run on a phone without a server, like api(). */
+   base api() uses. */
 
-const mediaUrl = (path: string) => (remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path)
-const mediaHeaders = remoteHeaders
-const notPaired = () => failure(t('This phone is not connected to a server.'), 'not-paired', 0)
-const timedOut = () => failure(t('The server did not answer in time.'), 'timeout')
+const mediaUrl = (path: string) => appBase().replace(/\/$/, '') + path
+const timedOut = () => failure('The server did not answer in time.', 'timeout')
 
 /**
  * GET a file as a Blob (lib/media-sync.js fetchToStore, which checks its hash before keeping it).
@@ -186,31 +149,60 @@ const timedOut = () => failure(t('The server did not answer in time.'), 'timeout
  * idle one: no bytes for `idleMs` and the download counts as offline (code 'timeout').
  * Errors carry { status, code } like api()'s: the server's code on a refusal (media-missing).
  */
-export async function apiBlob(path: string, { expectSize, idleMs = 30000, fetchImpl = globalThis.fetch }: { expectSize?: number; idleMs?: number; fetchImpl?: typeof fetch } = {}): Promise<Blob> {
-  if (MOBILE && !remoteBase) throw notPaired()
+export async function apiBlob(
+  path: string,
+  {
+    expectSize,
+    idleMs = 30000,
+    fetchImpl = globalThis.fetch,
+  }: { expectSize?: number; idleMs?: number; fetchImpl?: typeof fetch } = {},
+): Promise<Blob> {
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer: Timer
   let idle = false
-  // The stall is raced against every await, not left to the abort alone: a WebView whose reader
+  // The stall is raced against every await, not left to the abort alone: a browser whose reader
   // does not settle on abort would otherwise hang the download for good.
   let stalled: (reason: unknown) => void = () => {}
-  const stall = new Promise<never>((_, reject) => { stalled = reject })
+  const stall = new Promise<never>((_, reject) => {
+    stalled = reject
+  })
   stall.catch(() => {})
-  const arm = () => { clearTimeout(timer); timer = setTimeout(() => { idle = true; ctl?.abort(); stalled(timedOut()) }, idleMs) }
+  const arm = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      idle = true
+      ctl?.abort()
+      stalled(timedOut())
+    }, idleMs)
+  }
   const tooBig = (status: number) => failure('HTTP ' + status, 'too-large', status)
   // What loses the race may still reject afterwards, with nobody left listening.
-  const orStall = <T>(p: Promise<T>): Promise<T> => { p.catch(() => {}); return Promise.race([p, stall]) }
+  const orStall = <T>(p: Promise<T>): Promise<T> => {
+    p.catch(() => {})
+    return Promise.race([p, stall])
+  }
   arm()
   try {
-    const r = await orStall(fetchImpl(mediaUrl(path), { headers: mediaHeaders(), cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
+    const r = await orStall(fetchImpl(mediaUrl(path), { cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
     if (!r.ok) {
       let body = null
-      try { body = await r.json() } catch { /* not JSON: a proxy's page */ }
-      throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, code: (body && body.code) || 'http', data: body || {} })
+      try {
+        body = await r.json()
+      } catch {
+        /* not JSON: a proxy's page */
+      }
+      throw Object.assign(new Error(refusal(r.status, body)), {
+        status: r.status,
+        code: (body && body.code) || 'http',
+        data: body || {},
+      })
     }
     const announced = Number(r.headers?.get?.('content-length'))
-    if (Number.isFinite(announced) && announced > max) { ctl?.abort(); throw tooBig(r.status) }
+    if (Number.isFinite(announced) && announced > max) {
+      ctl?.abort()
+      throw tooBig(r.status)
+    }
     const reader = r.body && typeof r.body.getReader === 'function' ? r.body.getReader() : null
     if (!reader) {
       const b = await orStall(r.blob())
@@ -224,14 +216,19 @@ export async function apiBlob(path: string, { expectSize, idleMs = 30000, fetchI
       const { done, value } = await orStall(reader.read())
       if (done) break
       n += value.length
-      if (n > max) { ctl?.abort(); throw tooBig(r.status) }
+      if (n > max) {
+        ctl?.abort()
+        throw tooBig(r.status)
+      }
       parts.push(value)
     }
     return new Blob(parts)
   } catch (e: unknown) {
     if (idle) throw timedOut()
     throw e
-  } finally { clearTimeout(timer) }
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -242,187 +239,106 @@ export async function apiBlob(path: string, { expectSize, idleMs = 30000, fetchI
  * that is not the API's JSON (nginx's client_max_body_size, Cloudflare's 100 MB); 'timeout' after
  * `idleMs` without progress; no status at all when the network failed.
  */
-export function apiUpload(path: string, blob: Blob, mime: string, { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null }: { onProgress?: (loaded: number, total: number) => void; idleMs?: number; XHR?: typeof XMLHttpRequest; headers?: Record<string, string> | null } = {}): Promise<ApiDocument> {
-  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
+export function apiUpload(
+  path: string,
+  blob: Blob,
+  mime: string,
+  {
+    onProgress,
+    idleMs = 60000,
+    XHR = globalThis.XMLHttpRequest,
+    headers = null,
+  }: {
+    onProgress?: (loaded: number, total: number) => void
+    idleMs?: number
+    XHR?: typeof XMLHttpRequest
+    headers?: Record<string, string> | null
+  } = {},
+): Promise<ApiDocument> {
   return new Promise<ApiDocument>((resolve, reject) => {
     const xhr = new XHR()
     let timer: Timer
     let idle = false
-    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { idle = true; xhr.abort() }, idleMs) }
+    const arm = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        idle = true
+        xhr.abort()
+      }, idleMs)
+    }
     xhr.open('PUT', mediaUrl(path))
     xhr.setRequestHeader('Content-Type', mime)
-    for (const [k, v] of Object.entries(mediaHeaders())) xhr.setRequestHeader(k, v)
     // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
     if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
-    if (xhr.upload) xhr.upload.onprogress = e => { arm(); if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total) }
+    if (xhr.upload)
+      xhr.upload.onprogress = (e) => {
+        arm()
+        if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total)
+      }
     xhr.onprogress = arm
     xhr.onload = () => {
       clearTimeout(timer)
       let body = null
-      try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
+      try {
+        body = JSON.parse(xhr.responseText)
+      } catch {
+        /* not JSON */
+      }
       if (body && typeof body !== 'object') body = null
       if (xhr.status >= 200 && xhr.status < 300) {
         if (body) resolve(body)
-        else reject(failure(t('The server answered with something other than openGym data.'), 'bad-response', xhr.status))
+        else reject(failure('The server answered with something other than openGym data.', 'bad-response', xhr.status))
         return
       }
-      if (xhr.status === 413 && !body) { reject(failure('HTTP 413', 'proxy-too-large', 413)); return }
-      const e: ApiError = Object.assign(new Error(refusal(xhr.status, body)), { status: xhr.status, code: (body && body.code) || 'http', data: body || {} })
+      if (xhr.status === 413 && !body) {
+        reject(failure('HTTP 413', 'proxy-too-large', 413))
+        return
+      }
+      const e: ApiError = Object.assign(new Error(refusal(xhr.status, body)), {
+        status: xhr.status,
+        code: (body && body.code) || 'http',
+        data: body || {},
+      })
       if (xhr.status === 429) {
         const header = Number(xhr.getResponseHeader && xhr.getResponseHeader('Retry-After'))
         e.retryAfter = Number(body && body.retryAfter) || (Number.isFinite(header) && header > 0 ? header : 60)
       }
       reject(e)
     }
-    xhr.onerror = () => { clearTimeout(timer); reject(Object.assign(new Error('network'), { code: 'network' })) }
-    xhr.onabort = () => { clearTimeout(timer); reject(idle ? timedOut() : Object.assign(new Error('aborted'), { code: 'network' })) }
+    xhr.onerror = () => {
+      clearTimeout(timer)
+      reject(Object.assign(new Error('network'), { code: 'network' }))
+    }
+    xhr.onabort = () => {
+      clearTimeout(timer)
+      reject(idle ? timedOut() : Object.assign(new Error('aborted'), { code: 'network' }))
+    }
     arm()
     xhr.send(blob)
   })
 }
 
-// "Failed to fetch" is all the WebView says when pairing never got an answer (#329), and it says
-// the same for a wrong address and for a reverse proxy that answered the CORS preflight itself
-// without letting the app's origin in (a Traefik `headers` middleware with an allow-list, which
-// never passes the OPTIONS on to openGym). A no-cors request needs no preflight and tells the two
-// apart: it settles when the server is there at all. Its answer cannot be read, nor needs to be.
-const PROBE_MS = 5000
-const hostOfBase = (base: string) => {
-  try { const u = new URL(base); return u.host + u.pathname.replace(/\/$/, '') } catch { return base || '' }
-}
-// What /api/health says when it can be read (the app's native fetch reads it past CORS):
-// 'opengym', 'front' when something in front of openGym answered in its place (a redirect, a
-// 401/403 or an HTML page: an SSO login, forward-auth, a proxy rule), 'other' for an answer that
-// is just not openGym's (another app's JSON, a proxy's plain "404 page not found"), and null
-// when nothing readable came back.
-async function healthAnswer(base: string, ms: number) {
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null
-  let timer: Timer
-  try {
-    const res = await Promise.race([
-      nativeFetch(base + '/api/health', { method: 'GET', headers: { Accept: 'application/json' }, ...(ctl ? { signal: ctl.signal } : {}) }),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => { if (ctl) ctl.abort(); reject(new Error('timeout')) }, ms) }),
-    ])
-    const text = await res.text()
-    let body = null
-    try { body = JSON.parse(text) } catch { body = null }
-    if (res.ok && body && typeof body === 'object' && body.ok === true) return 'opengym'
-    const type = ('headers' in res && res.headers?.get('content-type')) || ''
-    const html = /html/i.test(type) || /^\s*</.test(text || '')
-    if ((res.status >= 300 && res.status < 400) || res.status === 401 || res.status === 403 || res.status === 407 || html) return 'front'
-    return 'other'
-  } catch {
-    return null
-  } finally { clearTimeout(timer) }
-}
-async function whyUnreachable(base: string, ms: number) {
-  let reached = false
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null
-  let timer: Timer
-  try {
-    await Promise.race([
-      fetch(base + '/api/health', { mode: 'no-cors', cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }),
-      new Promise<never>((_, reject) => { timer = setTimeout(() => { if (ctl) ctl.abort(); reject(new Error('timeout')) }, ms) }),
-    ])
-    reached = true
-  } catch { /* not reachable either */ }
-  finally { clearTimeout(timer) }
-  // Something answered. Whether it is openGym needs a readable answer: in the app the native
-  // fetch reads /api/health past CORS. A login page or a proxy rule answering in openGym's place
-  // is not a wrong address, and a page that is simply not openGym's is (#329). No readable
-  // answer at all leaves the CORS explanation.
-  const answer = reached ? await healthAnswer(base, ms) : null
-  if (answer === 'front') {
-    return failure(t('That address answers, but a login page or proxy rule replied instead of openGym. Let /api/ through to openGym unchanged. See “Phone app and CORS” in docs/SELF_HOSTING.md.'), 'proxy-answered')
-  }
-  if (answer === 'other') {
-    return failure(t('That address answers, but it isn’t an openGym server. Check the URL.'), 'not-opengym')
-  }
-  if (reached) {
-    const origin = globalThis.location?.origin || 'https://localhost'
-    return failure(t('Your server was reached, but it refused the app’s request (CORS). If a reverse proxy such as Traefik adds CORS headers, let requests from {0} through to openGym unchanged. See “Phone app and CORS” in docs/SELF_HOSTING.md.', origin), 'cors')
-  }
-  // An address typed without a scheme is tried as https://. A home server on plain http gives
-  // that try nothing to talk to, while the phone's browser, which tries http, opens it (#428).
-  let u = null
-  try { u = new URL(base) } catch { /* said as it is below */ }
-  if (u && u.protocol === 'https:' && looksLocal(u.hostname)) {
-    return failure(t('Could not reach {0} over https://. If your server runs on plain http (common at home), type http://{0} instead.', hostOfBase(base)), 'unreachable')
-  }
-  return failure(t('Could not reach {0}. Check the address and that this phone can reach it.', hostOfBase(base)), 'unreachable')
-}
-
-// An address that only makes sense on a home network: a private or link-local IP, a name
-// without a dot ("nas"), or a LAN-only suffix (.local, .lan, .home.arpa, .internal). Those are
-// where a server most often runs on plain http, so an https:// try that got nowhere is worth a
-// hint about http:// (#428). A public name gets the plain "could not reach" instead.
-export function looksLocal(hostname: string) {
-  const h = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
-  if (!h) return false
-  const v4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(h)
-  if (v4) {
-    const a = Number(v4[1]), b = Number(v4[2])
-    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
-      (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127)
-  }
-  if (h.includes(':')) return h === '::1' || /^f[cd]/.test(h) || /^fe[89ab]/.test(h)
-  return !h.includes('.') || /\.(local|lan|home|home\.arpa|internal|localdomain)$/.test(h)
-}
-
-// Bootstraps the connection itself: the base isn't configured yet (that's what this call decides),
-// so it talks straight to the server the user typed in, no Authorization header. A Cloudflare
-// Access token goes along when it was entered for that server: without it Access never lets
-// the code through, and to any other server it would be handed to a stranger.
-export async function pairRedeem(serverBase: string, code: string, { probeMs = PROBE_MS } = {}) {
-  let data
-  try {
-    data = await request(serverBase + '/api/pair/redeem', {
-      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)), body: JSON.stringify({ code })
-    }, TIMEOUT_GET_MS)
-  } catch (e: unknown) {
-    // A wrong, spent or expired code is the one refusal a person can fix, and the server says it
-    // in English only ('invalid or expired code'), so it is said here in the UI language.
-    if (isApiError(e) && e.status === 400) throw failure(t('That code didn’t work. Codes last 5 minutes and work once, so grab a fresh one.'), 'pair-invalid', 400)
-    // The server answered (any status) or did not answer in time: that error says it already.
-    if (isApiError(e) && (e.status != null || e.code)) throw e
-    throw await whyUnreachable(serverBase, probeMs)
-  }
-  // Anything that is not a pairing would be saved as one — and the phone would then send every
-  // change to a server that never gave it a token.
-  if (!data.token || !data.user) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', 200)
-  return data
-}
-
-// The phone app's provider sign-in (lib/oidc-app.js): the one-time code from opengym://oidc and
-// the verifier only this app holds, traded for the same token a pairing gives. Straight to the
-// server typed in, like pairRedeem.
-export async function oidcRedeem(serverBase: string, code: string, verifier: string) {
-  const data = await request(serverBase + '/api/oidc/app/redeem', {
-    method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)), body: JSON.stringify({ code, verifier })
-  }, TIMEOUT_GET_MS)
-  if (!data.token || !data.user) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', 200)
-  return data
-}
-
-// What a server offers before this phone is connected to it (the provider button on the
-// connect sheet). null when it cannot be read: the pairing code still works then.
-export async function serverConfig(serverBase: string) {
-  try { return await request(serverBase + '/api/config', { headers: accessFor(serverBase) }, 8000) }
-  catch { return null }
-}
-
-const bufToB64u = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-const b64uToBuf = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer
+const bufToB64u = (buf: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+const b64uToBuf = (s: string) =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)).buffer
 
 function toCreationOptions(o: ApiDocument): PublicKeyCredentialCreationOptions {
   o.challenge = b64uToBuf(o.challenge)
   o.user.id = b64uToBuf(o.user.id)
-  ;(o.excludeCredentials || []).forEach((c: ApiDocument) => { c.id = b64uToBuf(c.id) })
+  ;(o.excludeCredentials || []).forEach((c: ApiDocument) => {
+    c.id = b64uToBuf(c.id)
+  })
   return o as unknown as PublicKeyCredentialCreationOptions
 }
 function toRequestOptions(o: ApiDocument): PublicKeyCredentialRequestOptions {
   o.challenge = b64uToBuf(o.challenge)
-  ;(o.allowCredentials || []).forEach((c: ApiDocument) => { c.id = b64uToBuf(c.id) })
+  ;(o.allowCredentials || []).forEach((c: ApiDocument) => {
+    c.id = b64uToBuf(c.id)
+  })
   return o as unknown as PublicKeyCredentialRequestOptions
 }
 function credToJSON(cred: Credential | null) {
@@ -430,10 +346,12 @@ function credToJSON(cred: Credential | null) {
   const key = cred as PublicKeyCredential
   const r = key.response as AuthenticatorAttestationResponse & AuthenticatorAssertionResponse
   const out: ApiDocument = {
-    id: key.id, rawId: bufToB64u(key.rawId), type: key.type,
+    id: key.id,
+    rawId: bufToB64u(key.rawId),
+    type: key.type,
     clientExtensionResults: key.getClientExtensionResults ? key.getClientExtensionResults() : {},
     authenticatorAttachment: key.authenticatorAttachment || null,
-    response: { clientDataJSON: bufToB64u(r.clientDataJSON) }
+    response: { clientDataJSON: bufToB64u(r.clientDataJSON) },
   }
   if (r.attestationObject) {
     out.response.attestationObject = bufToB64u(r.attestationObject)
@@ -451,18 +369,29 @@ function credToJSON(cred: Credential | null) {
 // is shown as it came.
 export function passkeyError(e: ApiError | null | undefined, fallback: string) {
   switch (e?.data?.code) {
-    case 'invite': return t('That invite code is not valid.')
-    case 'unknown-credential': return t('This server doesn’t know that passkey. Make a profile first.')
-    case 'disabled': return t('This account has been disabled.')
-    case 'challenge-expired': return t('That took a little too long. Give it another go.')
-    case 'origin-mismatch': return refusal(e.status, e.data)
+    case 'invite':
+      return 'That invite code is not valid.'
+    case 'unknown-credential':
+      return 'This server doesn’t know that passkey. Make a profile first.'
+    case 'disabled':
+      return 'This account has been disabled.'
+    case 'challenge-expired':
+      return 'That took a little too long. Give it another go.'
+    case 'origin-mismatch':
+      return refusal(e.status, e.data)
   }
   return e?.message || fallback
 }
 export async function passkeyRegister(name: string, code?: string) {
-  const { cid, options } = await api('/api/register/options', { method: 'POST', body: JSON.stringify({ name, code: code || '' }) })
+  const { cid, options } = await api('/api/register/options', {
+    method: 'POST',
+    body: JSON.stringify({ name, code: code || '' }),
+  })
   const cred = await navigator.credentials.create({ publicKey: toCreationOptions(options) })
-  const res = await api('/api/register/verify', { method: 'POST', body: JSON.stringify({ cid, credential: credToJSON(cred) }) })
+  const res = await api('/api/register/verify', {
+    method: 'POST',
+    body: JSON.stringify({ cid, credential: credToJSON(cred) }),
+  })
   return res.user
 }
 // One passkey ceremony, not yet sent anywhere: /api/login/verify turns it into a sign-in, and

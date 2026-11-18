@@ -25,7 +25,6 @@ const mint = uid => {
 };
 const U1 = 'u_media_1', U2 = 'u_media_2', ADMIN = 'u_media_adm';
 const cookie = uid => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
-const bearer = uid => ({ Authorization: `Bearer ${mint(uid)}` });
 const refState = (...hashes) => ({
   unit: 'kg', routines: [], workouts: [],
   customEx: hashes.map((h, i) => ({ id: 'cx' + i, n: 'Sandbag ' + i, bp: 'back', custom: true, media: { kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 } }))
@@ -239,14 +238,14 @@ test('an upload without Content-Length works, and is cut off at the cap while it
 test('the same file from two devices at once: one file, counted once', async t => {
   const h = await start(t);
   const bytes = M.jpeg(1024 * 1024);
-  const rs = await Promise.all([h.put(bytes), h.put(bytes, { headers: bearer(U1) })]);
+  const rs = await Promise.all([h.put(bytes), h.put(bytes)]);
   assert.deepEqual(rs.map(r => r.status).sort(), [200, 201]);
   assert.deepEqual(h.files(U1), [`${M.sha(bytes)}.jpg`]);
   const miss = await (await h.post('/api/media/missing', { hashes: [M.sha(bytes)] })).json();
   assert.deepEqual(miss.usage, { bytes: 1024 * 1024, count: 1, quotaBytes: 200 * 1048576 });
 });
 
-test('a cross-site browser upload is refused; a paired phone with its bearer token is not', async t => {
+test('a cross-site browser upload is refused', async t => {
   const h = await start(t);
   const bytes = M.jpeg();
   let r = await h.put(bytes, { headers: { ...cookie(U1), 'Sec-Fetch-Site': 'cross-site' } });
@@ -255,27 +254,6 @@ test('a cross-site browser upload is refused; a paired phone with its bearer tok
   assert.equal(r.status, 403);
   assert.deepEqual(h.files(U1), []);
 
-  // The Android WebView's origin; the token is what authenticates, the origin is reflected.
-  const phone = { ...bearer(U1), Origin: 'https://localhost' };
-  r = await h.put(bytes, { headers: phone });
-  assert.equal(r.status, 201);
-  assert.equal(r.headers.get('access-control-allow-origin'), 'https://localhost');
-  assert.equal(r.headers.get('access-control-allow-credentials'), null);
-  const g = await h.get(M.sha(bytes), U1, phone);
-  assert.equal(g.status, 200);
-  assert.equal(g.headers.get('access-control-allow-origin'), 'https://localhost');
-  assert.ok(Buffer.from(await g.arrayBuffer()).equals(bytes));
-
-  // The preflight a WebView sends before that PUT.
-  const pre = await fetch(`${h.api}/api/media/${M.sha(bytes)}`, {
-    method: 'OPTIONS',
-    headers: { Origin: 'https://localhost', 'Access-Control-Request-Method': 'PUT', 'Access-Control-Request-Headers': 'content-type,authorization' }
-  });
-  assert.equal(pre.status, 204);
-  assert.match(pre.headers.get('access-control-allow-methods'), /\bPUT\b/);
-  assert.match(pre.headers.get('access-control-allow-headers'), /Content-Type/);
-  assert.match(pre.headers.get('access-control-allow-headers'), /Authorization/);
-  assert.equal(pre.headers.get('access-control-allow-origin'), 'https://localhost');
 });
 
 test('the hourly budget answers 429 with Retry-After, and is recorded once', async t => {
@@ -497,8 +475,3 @@ test('an upload or a missing-check meant for another account is refused with 409
   assert.equal((await h.put(M.jpeg(2100), { uid: U1 })).status, 201);
 });
 
-test('the account header is allowed across origins, for a paired phone', async t => {
-  const h = await start(t);
-  const r = await fetch(`${h.api}/api/media/missing`, { method: 'OPTIONS', headers: { Origin: 'capacitor://localhost', 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'x-opengym-account' } });
-  assert.match(r.headers.get('access-control-allow-headers') || '', /X-OpenGym-Account/);
-});
