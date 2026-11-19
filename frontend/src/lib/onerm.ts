@@ -2,7 +2,7 @@ import { isAssisted } from './exercises.ts'
 import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.ts'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
-import type { AppState, SetRow, WorkoutEntry } from './domain-types.ts'
+import type { AppState, DbLoadMode, SetRow, WorkoutEntry } from './domain-types.ts'
 // Estimated one-rep max (issue #18, extended issue #155).
 //
 // Deliberately knows nothing about the exercise database: an estimate needs a weight AND a
@@ -208,7 +208,7 @@ export function e1rmSeries(
   S: AppState,
   exId: string,
   formula: FormulaInput = formulaOf(S),
-  as: unknown = currentDbLoad(S, exId),
+  as: DbLoadMode | null | undefined = currentDbLoad(S, exId),
 ): E1rmPoint[] {
   if (isAssisted(exId)) return []
   const pts: E1rmPoint[] = []
@@ -230,7 +230,7 @@ export interface Best1RM {
   t: number
 }
 
-export function best1RM(S: AppState, exId: string, formula: FormulaInput = formulaOf(S), as?: unknown): Best1RM | null {
+export function best1RM(S: AppState, exId: string, formula: FormulaInput = formulaOf(S), as?: DbLoadMode | null): Best1RM | null {
   let best: Best1RM | null = null
   e1rmSeries(S, exId, formula, as ?? currentDbLoad(S, exId)).forEach((p) => {
     if (!best || p.y > best.est) best = { est: p.y, w: p.w, r: p.r, d: p.d, t: p.t }

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A circuit's card in the workout (lib/circuit.js): what the group is ("EMOM · every 1:00, 10
 // times"), how it stands (ready, running, done with its score), and the one button that opens
 // the full-screen player (components/CircuitPlayer.jsx). The sets below it stay the usual rows,
@@ -12,16 +11,18 @@ import { circuitLine, resultLine, roundLabel, compareLine, modeName, fmtClock } 
 import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
+import type { Workout } from '../lib/domain-types.ts'
 
-export default function CircuitCard({ unit }) {
+export default function CircuitCard({ unit }: { unit: readonly number[] }) {
   const A = useStore((s) => s.S.active)
   const run = useCircuit((s) => s.run)
-  if (!A || !unit?.length) return null
+  const first = unit?.[0]
+  if (!A || first === undefined) return null
   const cfg = circuitOf(A.entries, unit, { onTarget: true })
   if (!cfg) return null
   // A saved workout opened for editing has no clock: its sets are fixed by hand.
   if (A.editingWorkoutId || A.backfill) return null
-  const sg = A.entries[unit[0]]?.sg || null
+  const sg = A.entries[first]?.sg || null
   const mine = run && run.sg === sg && (run.wid == null || run.wid === A.id) ? run : null
   const live = mine && !mine.ended
   const done = (A.circuits || []).filter((c) => c.sg === sg).at(-1)
@@ -44,7 +45,7 @@ export default function CircuitCard({ unit }) {
         size="sm"
         variant={live ? 'tinted' : 'primary'}
         icon={live ? 'expand' : done ? 'repeat' : 'play'}
-        onClick={() => useCircuit.getState().openAt(unit[0])}
+        onClick={() => useCircuit.getState().openAt(first)}
       >
         {live ? 'Open' : done ? 'Again' : 'Start'}
       </Button>
@@ -56,7 +57,7 @@ export default function CircuitCard({ unit }) {
  * A saved workout's circuits (history detail, the finish summary): what each one scored, its
  * round times, and how that compares with the same circuit the time before.
  */
-export function CircuitResults({ w }) {
+export function CircuitResults({ w }: { w: Workout }) {
   const workouts = useStore((s) => s.S.workouts)
   const list = Array.isArray(w?.circuits) ? w.circuits : []
   if (!list.length) return null
@@ -76,7 +77,7 @@ export function CircuitResults({ w }) {
               </span>
             </div>
             <div className={'cr-v ' + stylex.props(styles.crV).className}>{resultLine(c)}</div>
-            {c.roundTimes?.length > 1 && (
+            {c.roundTimes && c.roundTimes.length > 1 && (
               <div className="cr-s">
                 {c.roundTimes.map((x, r) => `${`Round ${r + 1}`} ${fmtClock(x)}`).join('  ·  ')}
               </div>

@@ -1,5 +1,5 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-/* catalogue/browse/ (scripts/catalogue/build.mjs) lists the catalogue for contributors. It used to
+/* catalogue/browse/ (scripts/catalogue/build.ts) lists the catalogue for contributors. It used to
    show every still inline, thousands of the licensed pictures on a few pages: a gallery of the
    media, which the licence does not allow. The pages are text, with a plain link per picture. */
 import { readFileSync, readdirSync } from 'node:fs'

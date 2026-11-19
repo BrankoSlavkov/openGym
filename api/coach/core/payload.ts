@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* What actually leaves this server.
  *
  * The consent screen makes a promise about which categories of data reach the provider, and
@@ -11,6 +10,20 @@
  * handle stands in), passkey and credential material, push subscriptions, invite data, theme
  * and appearance settings, and every other profile's everything.
  */
+import { asRecord, isRecord, at } from '../../narrow.ts';
+
+type Row = Record<string, unknown>;
+const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+const rows = (value: unknown) => list(value).filter(isRecord);
+const workoutRows = (value: unknown) => rows(value)
+  .filter((w): w is Row & { d: string } => typeof w.d === 'string' && !!w.d);
+const exercise = (id: unknown) => typeof id === 'string' ? LIB_BY_ID.get(id) : undefined;
+const exerciseName = (id: unknown) => exercise(id)?.n || null;
+const asIds = (value: unknown) => (Array.isArray(value) ? list(value) : [value]);
+const hasItems = (value: unknown) => (typeof value === 'string' || Array.isArray(value)) && value.length > 0;
+const scalar = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'boolean' || typeof value === 'number' ? value : undefined;
+
 import { glyphStr } from './glyphs.ts';
 import { cleanProgrammeGoal } from '../../../packages/shared/src/coach/programme-goal.ts';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.ts';
@@ -63,16 +76,16 @@ export const PROFILE_EQUIPMENT_MAX = 40;
 // Routine, workout and custom-exercise names have no length limit in the app. The Coach writes
 // its own names at 40 (validate.ts); twice that keeps any name a person would really type.
 export const NAME_MAX = 80;
-const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-const word = (v, n) => (typeof v === 'string' && v ? v.slice(0, n) : null);
+const text = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
+const word = (v: unknown, n: number) => (typeof v === 'string' && v ? v.slice(0, n) : null);
 
 // Zero reads as absent, as `|| null` always made it; anything else is clamped into range.
-const count = (v, lo, hi) => {
+const count = (v: unknown, lo: number, hi: number) => {
   const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
   return Number.isFinite(n) && n ? Math.min(hi, Math.max(lo, Math.round(n))) : null;
 };
 // A weekday is 0-6, as a number or a one-digit string; null must not turn into Sunday.
-const weekday = d => (typeof d === 'number' ? d : typeof d === 'string' && /^\d$/.test(d) ? Number(d) : NaN);
+const weekday = (d: unknown) => (typeof d === 'number' ? d : typeof d === 'string' && /^\d$/.test(d) ? Number(d) : NaN);
 
 /* ---------- what the plan and the log hold, bounded by type ----------
    The plan, the logged sets, the body-weight series and the exercise ids come from the same
@@ -85,25 +98,24 @@ const weekday = d => (typeof d === 'number' ? d : typeof d === 'string' && /^\d$
 export const ID_MAX = 64;
 // The progression engine's policies (frontend/src/lib/progression.ts POLICIES, validate.ts).
 const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
-const ident = v => (typeof v === 'string' ? v.slice(0, ID_MAX) : typeof v === 'number' && Number.isFinite(v) ? v : null);
-const policy = v => (POLICIES.includes(v) ? v : null);
+const ident = (v: unknown) => (typeof v === 'string' ? v.slice(0, ID_MAX) : typeof v === 'number' && Number.isFinite(v) ? v : null);
+const policy = (v: unknown) => POLICIES.find(p => p === v) ?? null;
 // A finite number, or a number written as a short string (the app writes numbers, but a
 // hand-made import may not, and the model reads "20" as well as 20). Kept as given rather than
 // converted, so a Coach change's `before` still equals what the plan holds.
 const NUMERIC = /^-?\d{1,9}(\.\d{1,6})?$/;
-const num = v => ((typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && NUMERIC.test(v)) ? v : undefined);
+const num = (v: unknown) => ((typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && NUMERIC.test(v)) ? v : undefined);
 // A date is the ISO day every screen writes; anything else is not a date.
-const day = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
-const list = v => (Array.isArray(v) ? v : []);
+const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 // The equipment of the profile the app is filtering by, or nothing when filtering is off.
-function activeEquipment(S) {
+function activeEquipment(S: Row) {
   if (!S.equipFilterOn) return [];
-  const prof = list(S.equipProfiles).find(x => x && x.id === S.activeEquipId);
+  const prof = rows(S.equipProfiles).find(x => x && x.id === S.activeEquipId);
   return list(prof?.equipment);
 }
-function cleanProfile(profile) {
-  const days = Array.isArray(profile.preferredDays) ? profile.preferredDays : [];
-  const equipment = Array.isArray(profile.equipment) ? profile.equipment : [];
+function cleanProfile(profile: Row) {
+  const days = list(profile.preferredDays);
+  const equipment = list(profile.equipment);
   return {
     goal: word(profile.goal, PROFILE_WORD_MAX),
     experience: word(profile.experience, PROFILE_WORD_MAX),
@@ -111,7 +123,7 @@ function cleanProfile(profile) {
     // Weekdays 0-6, each once: seven entries is the whole week, so anything past that is noise.
     preferredDays: [...new Set(days.map(weekday).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))],
     sessionMin: count(profile.sessionMin, 1, 24 * 60),
-    equipment: equipment.filter(e => typeof e === 'string' && e).slice(0, PROFILE_EQUIPMENT_MAX).map(e => e.slice(0, PROFILE_WORD_MAX)),
+    equipment: equipment.filter((e): e is string => typeof e === 'string' && !!e).slice(0, PROFILE_EQUIPMENT_MAX).map(e => e.slice(0, PROFILE_WORD_MAX)),
     limitations: text(profile.limitations, PROFILE_TEXT_MAX.limitations),
     likes: text(profile.likes, PROFILE_TEXT_MAX.likes),
     dislikes: text(profile.dislikes, PROFILE_TEXT_MAX.dislikes),
@@ -134,10 +146,10 @@ export { DATA_CATEGORIES } from './categories.ts';
    nothing; api/test/payload-parity.test.js pins them now. It has to be a separate file: that
    test imports the frontend's own readSession, and a vitest test cannot import into a
    node:test file or back. */
-export const modeOf = (cfg, ex) => {
-  const m = cfg && cfg.mode;
+export const modeOf = (cfg: unknown, ex: unknown) => {
+  const m = at(cfg, 'mode');
   if (m === 'reps' || m === 'time' || m === 'cardio') return m;
-  return ex && ex.bp === 'cardio' ? 'cardio' : 'reps';
+  return at(ex, 'bp') === 'cardio' ? 'cardio' : 'reps';
 };
 
 /* Two flags that ride on top of a mode rather than making new ones (upstream #31/#32), and
@@ -147,29 +159,32 @@ export const modeOf = (cfg, ex) => {
    progression that is working and propose adding weight to a push-up.
 
    Absent reads as false on every plan written before these existed, exactly as upstream. */
-export const isBw = (cfg, ex) =>
-  (cfg && cfg.bodyweight != null ? !!cfg.bodyweight : (ex && ex.eq) === 'body weight');
-export const isPerSide = cfg => !!(cfg && cfg.side);
+export const isBw = (cfg: unknown, ex: unknown) => {
+  const value = at(cfg, 'bodyweight');
+  return value != null ? !!value : at(ex, 'eq') === 'body weight';
+};
+export const isPerSide = (cfg: unknown) => !!at(cfg, 'side');
 // Mirror of frontend/src/lib/workout-model.ts isWarmupRow: an explicit phase wins, else the
 // legacy boolean. A warm-up row is prep, not the session: it is filtered out of the stall
 // count exactly as progression.ts filters it, it never counts as a done set or a top set,
 // and where it does travel (the last few sessions in full) it is flagged so the model reads
 // "0x12 warm-up" as what it is rather than as a failed set.
-export const isWarmupSet = s => {
-  const ph = typeof s?.phase === 'string' ? s.phase.trim().toLowerCase() : '';
+export const isWarmupSet = (value: unknown) => {
+  const s = asRecord(value);
+  const ph = typeof s.phase === 'string' ? s.phase.trim().toLowerCase() : '';
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
   return s?.warmup === true;
 };
-function readSession(entry, fallback) {
-  const target = (entry && entry.target) || fallback || {};
-  const ex = LIB_BY_ID.get(entry?.id);
+function readSession(entry: Row, fallback: Row | undefined) {
+  const target = (isRecord(entry.target) ? entry.target : fallback) ?? {};
+  const ex = exercise(entry.id);
   const mode = modeOf(target, ex);
   const bw = isBw(target, ex);
-  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupSet(s));
+  const logged = setsOf(entry).filter(s => !isWarmupSet(s));
   // Triple progression's per-set aims (frontend readSession): only on the session's own target.
   const rowGoals = mode === 'reps' && entry && entry.target && Array.isArray(target.rowReps) && target.rowReps.length
-    ? target.rowReps.map(r => Math.max(0, Number(r) || 0)) : null;
-  const planned = rowGoals ? rowGoals.length : (target.sets || logged.length);
+    ? list(target.rowReps).map(r => Math.max(0, Number(r) || 0)) : null;
+  const planned = rowGoals ? rowGoals.length : Number(target.sets || logged.length);
   const enough = logged.length >= planned;
   // Only the sets the plan asked for decide whether the session was hit, exactly as
   // frontend/src/lib/progression.ts readSession has done since issue #233. This copy graded
@@ -182,26 +197,26 @@ function readSession(entry, fallback) {
   // config's set count would grade the warm-up end of a session nobody planned that way.
   const sets = entry && entry.target ? logged.slice(0, Math.max(1, planned)) : logged;
   if (mode === 'time') {
-    const goal = target.sec || 0;
-    const held = sets.map(s => (s.done ? (s.sec || 0) : 0));
+    const goal = Number(target.sec || 0);
+    const held = sets.map(s => (s.done ? Number(s.sec || 0) : 0));
     return { mode, bw, goal, ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal) };
   }
-  const goal = rowGoals ? Math.max(...rowGoals) : (target.reps || 0);
-  const reps = sets.map(s => (s.done ? (s.r || 0) : 0));
+  const goal = rowGoals ? Math.max(...rowGoals) : Number(target.reps || 0);
+  const reps = sets.map(s => (s.done ? Number(s.r || 0) : 0));
   // Set count is the dimension bodyweight work grows once reps hit their ceiling (upstream
   // #33), so it travels alongside the reps rather than being inferred from them downstream.
   const done = logged.filter(s => s.done).length;
   return { mode, bw, goal, count: done, ok: goal > 0 && enough && reps.length > 0 && reps.every((r, k) => r >= (rowGoals ? rowGoals[k] ?? goal : goal)) };
 }
 /** Consecutive misses counting back from the most recent session. */
-export function stallCount(sessions) {
+export function stallCount(sessions: readonly { ok?: unknown }[]) {
   let n = 0;
   for (let i = sessions.length - 1; i >= 0; i--) { if (sessions[i].ok) break; n++; }
   return n;
 }
 
 /* ---------- plan cleaning (mirrors plan-share.ts cleanEx) ---------- */
-function cleanEx(e) {
+function cleanEx(e: Row) {
   const o: {
     id: ReturnType<typeof ident>;
     name: string | null;
@@ -212,15 +227,15 @@ function cleanEx(e) {
     warmupRows?: ReturnType<typeof warmupRowsOut>;
     warmupSets?: number;
     [key: string]: unknown;
-  } = { id: ident(e.id), name: LIB_BY_ID.get(e.id)?.n || null, sets: num(e.sets) };
-  const mode = modeOf(e, LIB_BY_ID.get(e.id));
+  } = { id: ident(e.id), name: exercise(e.id)?.n || null, sets: num(e.sets) };
+  const mode = modeOf(e, exercise(e.id));
   o.mode = mode;
-  const put = (k, v) => { if (num(v) !== undefined) o[k] = v; };
+  const put = (k: string, v: unknown) => { const n = num(v); if (n !== undefined) o[k] = n; };
   if (mode === 'cardio') { put('min', e.min); put('speed', e.speed); }
   else if (mode === 'time') { put('sec', e.sec); if (e.weight) put('weight', e.weight); }
   else { put('reps', e.reps); if (e.weight) put('weight', e.weight); }
   if (policy(e.prog)) o.prog = e.prog;
-  if (e.inc > 0) put('inc', e.inc);
+  if (Number(e.inc) > 0) put('inc', e.inc);
   put('repsMin', e.repsMin);
   // repsMax is the ceiling that turns "+1 rep forever" into "add a set and start over"; without
   // it the Coach cannot see, or propose, how a bodyweight exercise is meant to progress.
@@ -236,11 +251,13 @@ function cleanEx(e) {
   // The plan's own note on the exercise and its backups (#1003), so a review or a revision
   // keeps what the person (or an earlier plan) wrote instead of starting it over.
   if (typeof e.note === 'string' && e.note.trim()) o.note = text(e.note.trim(), EX_NOTE_MAX);
-  if (Array.isArray(e.subs)) { const subs = e.subs.filter(x => typeof x === 'string' && x).slice(0, 5).map(ident); if (subs.length) o.subs = subs; }
+  const subs = list(e.subs).filter((x): x is string => typeof x === 'string' && !!x).slice(0, 5).map(x => x.slice(0, ID_MAX));
+  if (subs.length) o.subs = subs;
   // How the slot warms up (frontend/src/lib/warmup-ramp.ts), so the Coach can explain it or
   // suggest another: its own choice, a block of its own as shares of the work weight, or the
   // older number of ramp sets. Absent means it follows the app's setting (`prefs.warmups`).
-  if (WARMUP_MODES.includes(e.warmup)) o.warmup = e.warmup;
+  const warmup = WARMUP_MODES.find(mode => mode === e.warmup);
+  if (warmup) o.warmup = warmup;
   if (e.warmup === 'own') { const rows = warmupRowsOut(e.warmupRows); if (rows.length) o.warmupRows = rows; }
   else if (!o.warmup && Number(e.warmupSets) > 0) o.warmupSets = Math.min(5, Math.round(Number(e.warmupSets)));
   return o;
@@ -249,14 +266,14 @@ function cleanEx(e) {
 export const WARMUP_MODES = ['auto', 'own', 'none'];
 /* A block of your own the way the model reads and writes it: `{ bar: true, reps }` for the bare
    bar, `{ pct, reps }` for a share of the work weight (0 the body alone). Five rows at most. */
-export function warmupRowsOut(rows) {
-  return list(rows).filter(r => r && typeof r === 'object').slice(0, 5).map(r => {
+export function warmupRowsOut(value: unknown) {
+  return rows(value).slice(0, 5).map(r => {
     const reps = Math.round(Number(r.r));
     if (!(reps >= 1 && reps <= 30)) return null;
     if (r.wb === true) return { bar: true, reps };
     const pct = Number(r.wp);
     return Number.isFinite(pct) && pct >= 0 && pct <= 95 ? { pct: Math.round(pct), reps } : null;
-  }).filter(Boolean);
+  }).filter(x => x !== null);
 }
 
 /* ---------- programmes (frontend/src/lib/programmes.ts) ----------
@@ -265,20 +282,21 @@ export function warmupRowsOut(rows) {
    the six most recent, and a week's targets cut at MAX_PROGRAMME_TARGETS. */
 export const MAX_PROGRAMMES = 6;
 export const MAX_PROGRAMME_TARGETS = 24;
-const half = v => Math.round(v * 2) / 2;
-function programmeWeekOut(w) {
+const half = (v: number) => Math.round(v * 2) / 2;
+function programmeWeekOut(input: unknown) {
   const out: { deload?: boolean; rpe?: number; targets?: { exId: ReturnType<typeof ident>; routineId?: string; pct?: number; rpe?: number }[] } = {};
-  if (!w || typeof w !== 'object') return out;
+  if (!isRecord(input)) return out;
+  const w = input;
   if (w.deload === true) out.deload = true;
   const rpe = Number(w.rpe);
   if (rpe >= 6 && rpe <= 10) out.rpe = half(rpe);
   const targets = [];
   if (w.t && typeof w.t === 'object' && !Array.isArray(w.t)) {
     for (const [k, v] of Object.entries(w.t).slice(0, MAX_PROGRAMME_TARGETS)) {
-      if (!v || typeof v !== 'object' || typeof k !== 'string') continue;
+      if (!isRecord(v)) continue;
       const at = k.indexOf(':');
-      const exId = ident(at < 0 ? k : k.slice(at + 1));
-      const routineId = at < 0 ? null : ident(k.slice(0, at));
+      const exId = (at < 0 ? k : k.slice(at + 1)).slice(0, ID_MAX);
+      const routineId = at < 0 ? null : k.slice(0, at).slice(0, ID_MAX);
       const pct = Number(v.pct), r = Number(v.rpe);
       const t = { exId, ...(routineId ? { routineId } : {}), ...(pct >= 30 && pct <= 110 ? { pct: half(pct) } : {}), ...(r >= 6 && r <= 10 ? { rpe: half(r) } : {}) };
       if (t.pct != null || t.rpe != null) targets.push(t);
@@ -287,10 +305,10 @@ function programmeWeekOut(w) {
   if (targets.length) out.targets = targets;
   return out;
 }
-export function programmesOut(S, now) {
-  const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(S.programmes) : [];
-  const run = S?.programme && typeof S.programme === 'object' ? S.programme : null;
-  return all.filter(p => p && typeof p === 'object' && typeof p.id === 'string' && p.id)
+export function programmesOut(S: Row | null | undefined, now?: number) {
+  const all = S?.programmes && typeof S.programmes === 'object' && !Array.isArray(S.programmes) ? Object.values(asRecord(S.programmes)) : [];
+  const run = isRecord(S?.programme) ? S.programme : null;
+  return all.filter(isRecord).filter(p => typeof p.id === 'string' && p.id)
     .sort((a, b) => (
       Number(b.id === run?.id) - Number(a.id === run?.id) || (Number(b.at) || 0) - (Number(a.at) || 0)
     ))
@@ -308,10 +326,10 @@ export function programmesOut(S, now) {
 }
 // The week of the block a running programme is in today, by whole weeks since it started (the
 // app counts calendar weeks from the profile's week start; a week either way is close enough here).
-function runWeek(run, now, weeks) {
+function runWeek(run: Row, now: number | undefined, weeks: number) {
   const start = Date.parse(String(run.startedOn).slice(0, 10) + 'T12:00:00Z');
   if (!Number.isFinite(start)) return 1;
-  return Math.min(weeks, Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
+  return Math.min(weeks, Math.max(1, Math.floor(((now !== undefined && Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
 }
 /**
  * The plan reduced to exactly the fields that decide whether it has *changed* — mode-aware,
@@ -322,51 +340,53 @@ function runWeek(run, now, weeks) {
  * disagree, every proposal reads as stale and the feature quietly stops working. coach.test.ts
  * pins them together against shared fixtures.
  */
-export function canonicalPlan(S) {
-  const custom = new Map((S.customEx || []).map(c => [c.id, c]));
-  const exOf = id => LIB_BY_ID.get(id) || custom.get(id);
+export function canonicalPlan(S: Row) {
+  const custom = new Map(rows(S.customEx).map(c => [c.id, c]));
+  const exOf = (id: unknown) => exercise(id) ?? custom.get(id);
+  const week = asRecord(S.week);
   return {
-    routines: (S.routines || []).map(r => ({
-      id: r.id, name: r.name || '', prog: r.prog || '',
-      ex: (r.ex || []).map(e => {
+    routines: rows(S.routines).map(r => ({
+      id: scalar(r.id), name: scalar(r.name) || '', prog: scalar(r.prog) || '',
+      ex: rows(r.ex).map(e => {
         const mode = modeOf(e, exOf(e.id));
         return {
-          id: e.id, mode, sets: e.sets || 0,
-          reps: mode === 'reps' ? (e.reps || 0) : 0,
-          sec: mode === 'time' ? (e.sec || 0) : 0,
-          min: mode === 'cardio' ? (e.min || 0) : 0,
-          speed: mode === 'cardio' ? (e.speed || 0) : 0,
-          weight: mode === 'cardio' ? 0 : (e.weight || 0),
-          prog: e.prog || '', inc: e.inc || 0, repsMin: e.repsMin || 0, repsMax: e.repsMax || 0,
+          id: scalar(e.id), mode, sets: scalar(e.sets) || 0,
+          reps: mode === 'reps' ? (scalar(e.reps) || 0) : 0,
+          sec: mode === 'time' ? (scalar(e.sec) || 0) : 0,
+          min: mode === 'cardio' ? (scalar(e.min) || 0) : 0,
+          speed: mode === 'cardio' ? (scalar(e.speed) || 0) : 0,
+          weight: mode === 'cardio' ? 0 : (scalar(e.weight) || 0),
+          prog: scalar(e.prog) || '', inc: scalar(e.inc) || 0, repsMin: scalar(e.repsMin) || 0, repsMax: scalar(e.repsMax) || 0,
           // Resolved rather than copied: the fingerprint has to change when a plan starts
           // disagreeing with the catalogue, and `bodyweight: undefined` and an exercise the
           // dataset already calls bodyweight are the same plan and must hash the same.
           bodyweight: isBw(e, exOf(e.id)), side: isPerSide(e),
-          sg: e.sg || ''
+          sg: scalar(e.sg) || ''
         };
       })
     })),
     // A weekday holds a routine-id list. `[].concat` folds a legacy bare string and a
     // one-element list to the same shape (so their fingerprint is identical); `?.length` keeps
     // a stray `[]` out; insertion order is preserved and never sorted (it is the merge order).
-    week: Object.fromEntries([1, 2, 3, 4, 5, 6, 0].filter(d => S.week?.[d]?.length).map(d => [d, [].concat(S.week[d])]))
+    week: Object.fromEntries([1, 2, 3, 4, 5, 6, 0].filter(d => hasItems(week[d])).map(d => [d, asIds(week[d])]))
   };
 }
 
 // `now` dates a running programme's week (the job's clock, so a payload is the same whenever it is built).
-export function cleanPlan(S, now?: number) {
+export function cleanPlan(S: Row, now?: number) {
   // Names are typed by the person, so they are cut like the profile's text. The icon is held to
   // what the validator lets a plan carry (an icon key or a legacy emoji, core/glyphs.js): it is
   // the client's state, and free text in it would ride into every prompt.
-  const routines = list(S.routines).filter(r => r && typeof r === 'object').map(r => ({
+  const routines = rows(S.routines).map(r => ({
     id: ident(r.id), name: r.name == null ? r.name : text(String(r.name), NAME_MAX),
     emoji: r.emoji == null ? r.emoji : glyphStr(String(r.emoji)),
     ...(policy(r.prog) ? { prog: r.prog } : {}),
-    ex: list(r.ex).filter(e => e && typeof e === 'object').map(cleanEx)
+    ex: rows(r.ex).map(cleanEx)
   }));
   // A weekday holds routine ids, so each entry is bounded like one.
-  const week = {};
-  [1, 2, 3, 4, 5, 6, 0].forEach(d => { if (S.week?.[d]?.length) week[d] = [].concat(S.week[d]).map(ident); });
+  const week: Record<number, ReturnType<typeof ident>[]> = {};
+  const schedule = asRecord(S.week);
+  for (const d of [1, 2, 3, 4, 5, 6, 0]) if (hasItems(schedule[d])) week[d] = asIds(schedule[d]).map(ident);
   const programmes = programmesOut(S, now);
   return { routines, week, ...(programmes.length ? { programmes } : {}) };
 }
@@ -375,23 +395,23 @@ export function cleanPlan(S, now?: number) {
 export { LIBRARY, MAX_LIBRARY, libraryHas, libraryName, librarySlice, isStretch };
 
 /* ---------- effort scale (mirrors history.ts effortOf) ---------- */
-const effortOf = S => {
+const effortOf = (S: Row) => {
   const e = S && S.effort;
   return e === 'none' || e === 'rir' || e === 'rpe' ? e : (S && S.showRir ? 'rir' : 'none');
 };
 
 /* ---------- window + aggregates ---------- */
-const iso = d => d.toISOString().slice(0, 10);
+const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 // `since` is the last review's time: epoch ms (how lib/coach.js stores it) or an ISO string.
-export function sinceDay(at) {
+export function sinceDay(at: unknown) {
   if (at == null || at === '') return null;
-  const t = typeof at === 'number' || /^\d+$/.test(String(at)) ? Number(at) : Date.parse(at);
+  const t = typeof at === 'number' || /^\d+$/.test(String(at)) ? Number(at) : Date.parse(String(at));
   return Number.isFinite(t) ? iso(new Date(t)) : null;
 }
 
-export function reviewWindow(S, since) {
-  const all = (S.workouts || []).filter(w => w && w.d);
+export function reviewWindow(S: Row, since: unknown) {
+  const all = workoutRows(S.workouts);
   const cutoffDate = new Date(); cutoffDate.setDate(cutoffDate.getDate() - MAX_WEEKS * 7);
   const cutoff = iso(cutoffDate);
   const recent = all.filter(w => w.d >= cutoff);
@@ -401,40 +421,42 @@ export function reviewWindow(S, since) {
   return (fresh.length >= MIN_REVIEW_SESSIONS ? fresh : recent.slice(-MIN_REVIEW_SESSIONS)).slice(-MAX_SESSIONS);
 }
 
-function aggregates(S, workouts) {
+function aggregates(S: Row, workouts: ReturnType<typeof workoutRows>) {
   // Per-exercise stall/deload picture, computed over the same sessions the engine would see.
-  const byEx = new Map();
-  const planCfg = new Map();
-  (S.routines || []).forEach(r => (r.ex || []).forEach(e => planCfg.set(e.id, e)));
-  (S.workouts || []).forEach(w => (w.entries || []).forEach(en => {
-    if (!en.sets?.some(s => s.done)) return;
-    if (!byEx.has(en.id)) byEx.set(en.id, []);
-    byEx.get(en.id).push(readSession(en, planCfg.get(en.id)));
+  const byEx = new Map<unknown, ReturnType<typeof readSession>[]>();
+  const planCfg = new Map<unknown, Row>();
+  rows(S.routines).forEach(r => rows(r.ex).forEach(e => planCfg.set(e.id, e)));
+  rows(S.workouts).forEach(w => entriesOf(w).forEach(en => {
+    if (!setsOf(en).some(s => s.done)) return;
+    const session = readSession(en, planCfg.get(en.id));
+    const sessions = byEx.get(en.id);
+    if (sessions) sessions.push(session);
+    else byEx.set(en.id, [session]);
   }));
   const exercises = [];
   for (const [id, sessions] of byEx) {
     const stalls = stallCount(sessions);
     if (stalls > 0 || sessions.length >= 3) {
-      exercises.push({ id: ident(id), name: libraryName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
+      exercises.push({ id: ident(id), name: exerciseName(id), sessions: sessions.length, stalls, lastOk: !!sessions[sessions.length - 1]?.ok });
     }
   }
 
   // Adherence: what the week asked for against what actually happened.
   const trained = new Set(workouts.map(w => w.d));
   // A combined day already counts as 1 — this counts days scheduled, not routines.
-  const plannedDays = Object.keys(S.week || {}).filter(k => S.week[k]?.length).length;
-  const reschedules = Object.entries(S.dayPlan || {}).filter(([d]) => workouts.some(w => w.d === d) || d >= (workouts[0]?.d || '')).length;
+  const plannedDays = Object.values(asRecord(S.week)).filter(hasItems).length;
+  const reschedules = Object.entries(asRecord(S.dayPlan)).filter(([d]) => workouts.some(w => w.d === d) || d >= (workouts[0]?.d || '')).length;
 
   // Muscle coverage in the window, by body part — the "not trained" gap the Stats screen shows.
-  const hit = {};
-  workouts.forEach(w => (w.entries || []).forEach(en => {
-    const work = (en.sets || []).filter(s => s.done && !isWarmupSet(s));
+  const hit: Record<string, number> = {};
+  workouts.forEach(w => entriesOf(w).forEach(en => {
+    const work = setsOf(en).filter(s => s.done && !isWarmupSet(s));
     if (!work.length) return;
-    const bp = LIB_BY_ID.get(en.id)?.bp;
+    const bp = exercise(en.id)?.bp;
     if (bp) hit[bp] = (hit[bp] || 0) + work.length;
   }));
 
-  const durations = workouts.map(w => (w.end && w.start ? Math.round((w.end - w.start) / 60000) : null)).filter(Boolean);
+  const durations = workouts.map(w => (w.end && w.start ? Math.round((Number(w.end) - Number(w.start)) / 60000) : null)).filter((minutes): minutes is number => !!minutes);
   return {
     exercises,
     adherence: { plannedPerWeek: plannedDays, sessionsInWindow: workouts.length, distinctDays: trained.size, dayOverrides: reschedules },
@@ -449,13 +471,13 @@ function aggregates(S, workouts) {
  *  be able to refer to, so they ride in the library slice whatever the cap or the filter. */
 // What a person said they want more of: the note or refine text and the profile's free fields.
 export const REVIEW_FRESH = 24;
-const focusTexts = (profile, said) => [said, profile?.goal, profile?.likes, profile?.notes].filter(x => typeof x === 'string' && x);
+const focusTexts = (profile: ReturnType<typeof cleanProfile> | null, said: unknown) => [said, profile?.goal, profile?.likes, profile?.notes].filter(x => typeof x === 'string' && x);
 
-function trainedIds(S, workouts) {
-  const ids = new Set();
-  (S.routines || []).forEach(r => (r.ex || []).forEach(e => ids.add(e.id)));
-  (workouts || []).forEach(w => (w.entries || []).forEach(en => ids.add(en.id)));
-  return [...ids];
+function trainedIds(S: Row, workouts: Row[]) {
+  const ids = new Set<unknown>();
+  rows(S.routines).forEach(r => rows(r.ex).forEach(e => ids.add(e.id)));
+  workouts.forEach(w => entriesOf(w).forEach(en => ids.add(en.id)));
+  return [...ids].filter((id): id is string => typeof id === 'string');
 }
 
 // Only the most recent sessions carry full set-by-set detail; everything older in the window
@@ -469,7 +491,10 @@ export const ASK_SESSIONS = 8;
 export const ASK_LIBRARY = 90;
 
 // A set taken to failure (the app's "F", `failure: true`) is RIR 0 when nothing was rated.
-const fmtSet = s => {
+type SetNumber = NonNullable<ReturnType<typeof num>>;
+const setNumbers = ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe'] as const;
+type SetNumbers = Partial<Record<(typeof setNumbers)[number], SetNumber>>;
+const fmtSet = (s: SetNumbers & { failure?: boolean; warmup?: boolean }) => {
   const eff = s.rir != null ? '@RIR' + s.rir : s.rpe != null ? '@RPE' + s.rpe : s.failure === true && !isWarmupSet(s) ? '@failure' : '';
   if (s.sec != null) return s.sec + 's' + eff;
   if (s.min != null) return s.min + 'min' + (s.speed != null ? '/' + s.speed : '') + eff;
@@ -477,38 +502,38 @@ const fmtSet = s => {
 };
 
 /** One logged set, its numbers only. */
-function cleanSet(s) {
-  const o: { done: boolean; warmup?: boolean; failure?: boolean; note?: string; [key: string]: unknown } = { done: !!s.done };
+function cleanSet(s: Row) {
+  const o: SetNumbers & { done: boolean; warmup?: boolean; failure?: boolean; note?: string } = { done: !!s.done };
   if (isWarmupSet(s)) o.warmup = true;
   else if (s.failure === true) o.failure = true;
-  for (const k of ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe']) if (num(s[k]) !== undefined) o[k] = s[k];
+  for (const k of setNumbers) { const n = num(s[k]); if (n !== undefined) o[k] = n; }
   return o;
 }
-const entriesOf = w => list(w.entries).filter(en => en && typeof en === 'object');
-const setsOf = en => list(en.sets).filter(s => s && typeof s === 'object');
-const targetOf = en => (en.target && typeof en.target === 'object'
+const entriesOf = (w: Row) => rows(w.entries);
+const setsOf = (en: Row) => rows(en.sets);
+const targetOf = (en: Row) => (isRecord(en.target)
   ? { sets: num(en.target.sets), reps: num(en.target.reps), sec: num(en.target.sec), weight: num(en.target.weight) }
   : null);
 
 /** One older workout as a summary: what was done, the top set, whether targets were hit. */
-function compactWorkout(w) {
+function compactWorkout(w: Row) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
-    minutes: w.end && w.start ? Math.round((w.end - w.start) / 60000) : null,
+    minutes: w.end && w.start ? Math.round((Number(w.end) - Number(w.start)) / 60000) : null,
     prs: list(w.prs).length,
-    compact: true,
+    compact: true as const,
     entries: entriesOf(w).map(en => {
       const sets = setsOf(en).filter(s => !isWarmupSet(s)).map(cleanSet);
       const done = sets.filter(s => s.done);
-      let top = null;
+      let top: ReturnType<typeof cleanSet> | undefined;
       done.forEach(s => {
-        if (!top || (s.w || 0) * (s.r || 0) + (s.sec || 0) > (top.w || 0) * (top.r || 0) + (top.sec || 0)) top = s;
+        if (!top || Number(s.w || 0) * Number(s.r || 0) + Number(s.sec || 0) > Number(top.w || 0) * Number(top.r || 0) + Number(top.sec || 0)) top = s;
       });
       const target = targetOf(en);
       return {
         id: ident(en.id),
-        name: libraryName(en.id),
+        name: exerciseName(en.id),
         done: done.length + '/' + sets.length,
         ...(target ? { target: fmtSet({ w: target.weight, r: target.reps, sec: target.sec }) } : {}),
         ...(top ? { top: fmtSet(top) } : {})
@@ -518,17 +543,17 @@ function compactWorkout(w) {
 }
 
 /** One workout, reduced to what a coach reads. */
-function cleanWorkout(w) {
+function cleanWorkout(w: Row) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
-    minutes: w.end && w.start ? Math.round((w.end - w.start) / 60000) : null,
+    minutes: w.end && w.start ? Math.round((Number(w.end) - Number(w.start)) / 60000) : null,
     ...(w.rating ? { rating: typeof w.rating === 'number' ? w.rating : text(String(w.rating), 20) } : {}),
     ...(w.note ? { note: String(w.note).slice(0, NOTE_MAX) } : {}),
     prs: list(w.prs).length,
     entries: entriesOf(w).map(en => ({
       id: ident(en.id),
-      name: libraryName(en.id),
+      name: exerciseName(en.id),
       target: targetOf(en),
       // A set's own note rides along like the workout's note above (the app's set menu → Note).
       sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
@@ -547,64 +572,63 @@ const MAX_SETS_PER_ENTRY = 30;
 const MAX_ENTRIES_TODAY = 40;
 
 /** The session running in the app as the question is asked, bounded like a logged one. */
-function cleanToday(a) {
-  if (!a || typeof a !== 'object' || !Array.isArray(a.entries)) return null;
-  const w = { ...a, entries: a.entries.filter(en => en && typeof en === 'object').slice(0, MAX_ENTRIES_TODAY), end: null };
+function cleanToday(a: unknown) {
+  if (!isRecord(a) || !Array.isArray(a.entries)) return null;
+  const w = { ...a, entries: rows(a.entries).slice(0, MAX_ENTRIES_TODAY), end: null };
   const out = cleanWorkout(w);
-  out.minutes = num(a.minutes) ?? null;
-  return out;
+  return { ...out, minutes: num(a.minutes) ?? null };
 }
 
 /** The body-weight series between two days, each weigh-in a date and a number. */
-function weighIns(S, from, to) {
+function weighIns(S: Row, from: string | null, to: string | null) {
   // `w` is the day's one value as Settings → Daily weigh-in value picks it (frontend lib/weigh-ins.js);
   // a day with several weigh-ins says how many, so a 1 kg jump between two days reads as what it is.
-  return list(S.bodyweight)
+  return rows(S.bodyweight)
     .map(b => ({ d: day(b?.d), w: num(b?.w), ...(Array.isArray(b?.ins) && b.ins.length > 1 ? { n: Math.min(b.ins.length, 99) } : {}) }))
     .filter(b => b.d && b.w !== undefined && (!from || b.d >= from) && (!to || b.d <= to));
 }
 
 // Which weigh-in stands for a day (Settings → Daily weigh-in value), said only when it is not the
 // default first one of the morning, so a profile that never chose sends what it always sent.
-const dailyOf = S => (S?.bwDaily === 'avg' || S?.bwDaily === 'last' ? { daily: S.bwDaily } : {});
+const dailyOf = (S: Row) => (S?.bwDaily === 'avg' || S?.bwDaily === 'last' ? { daily: S.bwDaily } : {});
 
 /* The room's medians are computed on this server, but from other people's synced workouts —
    state their own clients wrote. cohort.js keeps only catalogue exercises; this copy bounds
    every field again, so what reaches one person's prompt never depends on that filter alone. */
-function cleanCohort(c) {
-  if (!c || typeof c !== 'object') return null;
-  const spw = c.sessionsPerWeek && typeof c.sessionsPerWeek === 'object' ? c.sessionsPerWeek : {};
+function cleanCohort(c: unknown) {
+  if (!isRecord(c)) return null;
+  const spw = asRecord(c.sessionsPerWeek);
   return {
     unit: word(c.unit, 8),
     people: num(c.people) ?? null,
     sessionsPerWeek: { median: num(spw.median) ?? null, you: num(spw.you) ?? null },
-    exercises: list(c.exercises).filter(x => x && typeof x === 'object').map(x => ({
+    exercises: rows(c.exercises).map(x => ({
       id: ident(x.id), name: word(x.name, NAME_MAX), median: num(x.median) ?? null, you: num(x.you) ?? null
     }))
   };
 }
 
 /* ---------- one workout, for a debrief ---------- */
-export function findWorkout(S, workoutId) {
-  const all = (S.workouts || []).filter(w => w && w.d);
-  return (workoutId && all.find(w => w.id === workoutId)) || all[all.length - 1] || null;
+export function findWorkout(S: Row, workoutId: unknown) {
+  const all = workoutRows(S.workouts);
+  return (typeof workoutId === 'string' && workoutId && all.find(w => w.id === workoutId)) || all[all.length - 1] || null;
 }
 /** The little a debrief's card needs to name the session: id, date, name and four numbers. */
-export function workoutMeta(S, workoutId) {
+export function workoutMeta(S: Row, workoutId: unknown) {
   const w = findWorkout(S, workoutId);
   if (!w) return null;
   let vol = 0;
   let sets = 0;
-  (w.entries || []).forEach(en => (en.sets || []).forEach(s => {
+  entriesOf(w).forEach(en => setsOf(en).forEach(s => {
     if (!s.done || isWarmupSet(s)) return;
     sets++;
-    vol += (s.w || 0) * (s.r || 0);
+    vol += Number(s.w || 0) * Number(s.r || 0);
   }));
   return {
-    id: w.id || null, d: w.d, name: w.name || null,
-    minutes: w.end && w.start ? Math.round((w.end - w.start) / 60000) : null,
-    vol: Number.isFinite(w.vol) ? Math.round(w.vol) : Math.round(vol),
-    sets, prs: (w.prs || []).length
+    id: ident(w.id) || null, d: w.d, name: typeof w.name === 'string' ? w.name || null : null,
+    minutes: w.end && w.start ? Math.round((Number(w.end) - Number(w.start)) / 60000) : null,
+    vol: typeof w.vol === 'number' && Number.isFinite(w.vol) ? Math.round(w.vol) : Math.round(vol),
+    sets, prs: list(w.prs).length
   };
 }
 
@@ -623,15 +647,87 @@ export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
 export const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other'];
 export const ADAPT_RECENT = 3;
 
-export function build(S, opts = {}) {
+interface BuildOptions {
+  handle?: unknown;
+  kind?: unknown;
+  now?: unknown;
+  intake?: unknown;
+  note?: unknown;
+  refine?: unknown;
+  previous?: unknown;
+  workoutId?: unknown;
+  today?: unknown;
+  routines?: unknown;
+  focus?: unknown;
+  cohort?: unknown;
+  web?: unknown;
+  lang?: unknown;
+}
+
+type FullWorkout = ReturnType<typeof cleanWorkout>;
+type CompactWorkout = ReturnType<typeof compactWorkout>;
+type Today = NonNullable<ReturnType<typeof cleanToday>>;
+type FullEntry = FullWorkout['entries'][number];
+type CompactEntry = CompactWorkout['entries'][number];
+type WorkoutSummary = Omit<FullWorkout, 'entries'> & {
+  compact?: true;
+  entries: (Pick<FullEntry, 'id' | 'name'> & {
+    target?: FullEntry['target'] | CompactEntry['target'];
+    sets?: FullEntry['sets'];
+    done?: CompactEntry['done'];
+    top?: CompactEntry['top'];
+  })[];
+};
+type Payload = {
+  coach_contract: number;
+  task: string;
+  meta: {
+    profile: string;
+    lang: string;
+    unit: string;
+    effortScale: ReturnType<typeof effortOf>;
+    warmups: 'compounds' | 'all' | 'off';
+    today: string;
+    web?: boolean;
+  };
+  coachProfile: ReturnType<typeof cleanProfile> | null;
+  plan: ReturnType<typeof cleanPlan>;
+  muscles?: ReturnType<typeof muscleLoad>;
+  gym?: ReturnType<typeof gymOf>;
+  challenges?: ReturnType<typeof challengesOf>;
+  records?: ReturnType<typeof recordsOf>;
+  measurements?: ReturnType<typeof measurementsOf>;
+  health?: ReturnType<typeof healthOf>;
+  rotation?: ReturnType<typeof rotationOf>;
+  machines?: ReturnType<typeof gymMachines>;
+  noDumbbells?: boolean;
+  previouslyDeclined?: { type: string | null; why: string }[];
+  session?: (FullWorkout & { id: ReturnType<typeof ident> }) | null;
+  previous?: FullWorkout[];
+  aggregates?: ReturnType<typeof aggregates>;
+  bodyweight?: ReturnType<typeof dailyOf> & { goal: ReturnType<typeof num> | null; series: ReturnType<typeof weighIns> };
+  cohort?: ReturnType<typeof cleanCohort>;
+  question?: string;
+  window?: { from?: string | null; to?: string | null; workouts: WorkoutSummary[] };
+  today?: (Omit<Today, 'entries'> & { entries: (Today['entries'][number] & { i?: number })[] }) | null;
+  library?: ReturnType<typeof librarySlice>;
+  routineLibrary?: ReturnType<typeof cleanHits>;
+  focus?: { entry: number; exId: ReturnType<typeof ident>; name: string | null; reason: string } | null;
+  userNote?: string;
+  history?: { sessions: number; since: string | null; workingWeights: { id: ReturnType<typeof ident>; name: string | null; best: number }[] };
+  refine?: { text: string; previous: unknown };
+  conversation?: ReturnType<typeof conversation>;
+};
+
+export function build(S: Row, opts: BuildOptions = {}) {
   if (typeof opts.handle !== 'string' || !opts.handle) throw new Error('payload.build: opts.handle is required');
-  const coach = S.coach || {};
+  const coach = asRecord(S.coach);
   const profile = opts.intake || coach.profile || null;
   // The one clock the payload reads, so a test can pin it.
-  const now = Number.isFinite(opts.now) ? opts.now : Date.now();
-  const p = {
+  const now = typeof opts.now === 'number' && Number.isFinite(opts.now) ? opts.now : Date.now();
+  const p: Payload = {
     coach_contract: CONTRACT,
-    task: TASKS.includes(opts.kind) ? opts.kind : 'create',
+    task: TASKS.find(kind => kind === opts.kind) ?? 'create',
     meta: {
       profile: opts.handle,
       lang: 'en',
@@ -644,7 +740,7 @@ export function build(S, opts = {}) {
       // The provider can search the web for this answer (a chat question with research on).
       ...(opts.web === true && opts.kind === 'ask' ? { web: true } : {})
     },
-    coachProfile: profile && typeof profile === 'object' ? cleanProfile(profile) : null,
+    coachProfile: isRecord(profile) ? cleanProfile(profile) : null,
     plan: cleanPlan(S, now)
   };
   // The newer picture (core/context.js): weekly sets and recovery per muscle, the active gym's
@@ -662,7 +758,7 @@ export function build(S, opts = {}) {
   // measurements and, only when switched on, health. A review and a question read them; the loop
   // order goes along with the plan.
   if (opts.kind === 'review' || opts.kind === 'ask') {
-    const share = shareOf(S);
+    const share = shareOf({ coach: { share: asRecord(coach.share) } });
     if (share.records) { const r = recordsOf(S, now); if (r.length) p.records = r; }
     if (share.measurements) { const m = measurementsOf(S, now); if (m.length) p.measurements = m; }
     if (share.health) { const h = healthOf(S, now); if (h) p.health = h; }
@@ -689,10 +785,10 @@ export function build(S, opts = {}) {
   // What the user already turned down, so the Coach does not re-propose it without new
   // evidence (FR-26). Summaries only — the log's full before/after stays on the device.
   // A change to one workout in progress (`adapt`) turned down is about that day, not the plan.
-  const declined = (coach.log || []).filter(e => e && e.kind !== 'adapt')
+  const declined = rows(coach.log).filter(e => e && e.kind !== 'adapt')
     // `why` was the Coach's own sentence, but it comes back from the synced state, which the
     // client writes; it is cut at the length the intake allows a note.
-    .flatMap(e => (e.decisions || []).filter(d => d.status === 'rejected').map(d => ({ type: word(d.type, PROFILE_WORD_MAX), why: text(d.why, PROFILE_TEXT_MAX.notes) })))
+    .flatMap(e => rows(e.decisions).filter(d => d.status === 'rejected').map(d => ({ type: word(d.type, PROFILE_WORD_MAX), why: text(d.why, PROFILE_TEXT_MAX.notes) })))
     .slice(-15);
   if (declined.length) p.previouslyDeclined = declined;
 
@@ -702,7 +798,7 @@ export function build(S, opts = {}) {
     // nothing and names nothing new.
     const w = findWorkout(S, opts.workoutId);
     if (w) {
-      const all = (S.workouts || []).filter(x => x && x.d);
+      const all = workoutRows(S.workouts);
       const idx = all.indexOf(w);
       const previous = all.slice(0, idx).filter(x => x.name && x.name === w.name).slice(-3);
       p.session = { id: ident(w.id) || null, ...cleanWorkout(w) };
@@ -726,7 +822,7 @@ export function build(S, opts = {}) {
     // A question in the chat: the recent sessions (the newest in full), the stalls, and the
     // session running now when the app sent it.
     p.question = String(opts.note || '').slice(0, MAX_NOTE_CHARS);
-    const workouts = (S.workouts || []).filter(w => w && w.d).slice(-ASK_SESSIONS);
+    const workouts = workoutRows(S.workouts).slice(-ASK_SESSIONS);
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),
@@ -756,22 +852,22 @@ export function build(S, opts = {}) {
     // like the exercise asked about (same muscle first) to swap to. The server never holds the
     // running session; the app sends it, bounded here like a logged one.
     const today = cleanToday(opts.today);
-    if (today) today.entries = today.entries.map((en, i) => ({ i, ...en }));
-    p.today = today;
-    const at = Number.isInteger(opts.focus?.entry) ? opts.focus.entry : -1;
+    p.today = today && { ...today, entries: today.entries.map((en, i) => ({ i, ...en })) };
+    const focus = asRecord(opts.focus);
+    const at = typeof focus.entry === 'number' && Number.isInteger(focus.entry) ? focus.entry : -1;
     const entry = today && at >= 0 ? today.entries[at] : null;
     p.focus = entry ? {
       entry: at, exId: entry.id, name: entry.name,
-      reason: ADAPT_REASONS.includes(opts.focus.reason) ? opts.focus.reason : 'other'
+      reason: ADAPT_REASONS.find(reason => reason === focus.reason) ?? 'other'
     } : null;
     if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
-    const recent = (S.workouts || []).filter(w => w && w.d).slice(-ADAPT_RECENT);
+    const recent = workoutRows(S.workouts).slice(-ADAPT_RECENT);
     p.window = { workouts: recent.map(compactWorkout) };
-    p.library = swapSlice(S, p.coachProfile?.equipment?.length ? p.coachProfile.equipment : (p.gym?.equipment || []), entry?.id, {
-      keep: (today?.entries || []).map(en => en.id), max: 36
+    p.library = swapSlice(S, p.coachProfile?.equipment?.length ? p.coachProfile.equipment : (p.gym?.equipment || []), typeof entry?.id === 'string' ? entry.id : undefined, {
+      keep: (today?.entries ?? []).map(en => en.id).filter((id): id is string => typeof id === 'string'), max: 36
     });
   } else if (opts.kind === 'review') {
-    const workouts = reviewWindow(S, coach.lastReview?.at);
+    const workouts = reviewWindow(S, at(coach.lastReview, 'at'));
     const detailFrom = Math.max(0, workouts.length - FULL_DETAIL_SESSIONS);
     p.window = {
       from: day(workouts[0]?.d),
@@ -779,7 +875,7 @@ export function build(S, opts = {}) {
       workouts: workouts.map((w, i) => (i >= detailFrom ? cleanWorkout(w) : compactWorkout(w)))
     };
     p.aggregates = aggregates(S, workouts);
-    p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, p.window.from, null) };
+    p.bodyweight = { goal: num(S.targetW) ?? null, ...dailyOf(S), series: weighIns(S, p.window.from ?? null, null) };
     if (opts.note) p.userNote = String(opts.note).slice(0, MAX_NOTE_CHARS);
     if (opts.cohort) p.cohort = cleanCohort(opts.cohort);
     // A review names mostly what is already trained; 60 candidates is plenty for a swap. But
@@ -787,18 +883,23 @@ export function build(S, opts = {}) {
     // profile names get the bigger share (#829: "more core" offered four ab exercises).
     p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, workouts), max: 60, fresh: REVIEW_FRESH, focus: focusTexts(p.coachProfile, opts.note) });
   } else {
-    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, S.workouts || []), focus: focusTexts(p.coachProfile, opts.refine) });
+    p.library = librarySlice(S, p.coachProfile?.equipment, { keep: trainedIds(S, rows(S.workouts)), focus: focusTexts(p.coachProfile, opts.refine) });
     // Creation for a returning user: what they have actually handled, so proposed baselines
     // start from evidence rather than optimism (B2/FR-20).
-    const best = {};
-    (S.workouts || []).forEach(w => (w.entries || []).forEach(en => en.sets?.forEach(s => {
-      if (s.done && s.w > 0 && !isWarmupSet(s)) best[en.id] = Math.max(best[en.id] || 0, s.w);
-    })));
+    const best: Record<string, number> = {};
+    rows(S.workouts).forEach(w => entriesOf(w).forEach(en => {
+      const id = typeof en.id === 'string' || typeof en.id === 'number' ? String(en.id) : undefined;
+      if (id === undefined) return;
+      setsOf(en).forEach(s => {
+        const weight = Number(s.w);
+        if (s.done && weight > 0 && !isWarmupSet(s)) best[id] = Math.max(best[id] || 0, weight);
+      });
+    }));
     if (Object.keys(best).length) {
       p.history = {
-        sessions: (S.workouts || []).length,
-        since: day((S.workouts || [])[0]?.d),
-        workingWeights: Object.entries(best).map(([id, w]) => ({ id: ident(id), name: libraryName(id), best: w }))
+        sessions: list(S.workouts).length,
+        since: day(at(list(S.workouts)[0], 'd')),
+        workingWeights: Object.entries(best).map(([id, w]) => ({ id: ident(id), name: exerciseName(id), best: w }))
       };
     }
     if (opts.refine && opts.previous) {
@@ -814,49 +915,7 @@ export function build(S, opts = {}) {
     const said = conversation(coach, [opts.note, opts.refine]);
     if (said.length) p.conversation = said;
   }
-  type FullWorkout = ReturnType<typeof cleanWorkout>;
-  type CompactWorkout = ReturnType<typeof compactWorkout>;
-  type WorkoutSummary = Omit<FullWorkout | CompactWorkout, 'entries'> & {
-    rating?: number | string;
-    note?: string;
-    compact?: boolean;
-    entries: ({
-      id: ReturnType<typeof ident>;
-      name: string;
-      done?: string;
-      top?: string;
-      target?: FullWorkout['entries'][number]['target'] | string;
-      sets?: ReturnType<typeof cleanSet>[];
-    })[];
-  };
-  type Today = NonNullable<ReturnType<typeof cleanToday>>;
-  return p as typeof p & {
-    muscles?: ReturnType<typeof muscleLoad>;
-    gym?: ReturnType<typeof gymOf>;
-    challenges?: ReturnType<typeof challengesOf>;
-    records?: ReturnType<typeof recordsOf>;
-    measurements?: ReturnType<typeof measurementsOf>;
-    health?: ReturnType<typeof healthOf>;
-    rotation?: ReturnType<typeof rotationOf>;
-    machines?: ReturnType<typeof gymMachines>;
-    noDumbbells?: boolean;
-    previouslyDeclined?: { type: string; why: string }[];
-    session?: (ReturnType<typeof cleanWorkout> & { id: string | null }) | null;
-    previous?: ReturnType<typeof cleanWorkout>[];
-    aggregates?: ReturnType<typeof aggregates>;
-    bodyweight?: ReturnType<typeof dailyOf> & { goal: ReturnType<typeof num> | null; series: ReturnType<typeof weighIns> };
-    cohort?: ReturnType<typeof cleanCohort>;
-    question?: string;
-    window?: { from?: string; to?: string; workouts: WorkoutSummary[] };
-    today?: (Omit<Today, 'entries'> & { entries: (Today['entries'][number] & { i?: number })[] }) | null;
-    library?: ReturnType<typeof librarySlice>;
-    routineLibrary?: ReturnType<typeof cleanHits>;
-    focus?: { entry: number; exId: string; name: string; reason: string } | null;
-    userNote?: string;
-    history?: { sessions: number; since: string; workingWeights: { id: string; name: string; best: number }[] };
-    refine?: { text: string; previous: Parameters<typeof import('./refine-changes.ts').changesOntoPlan>[0] };
-    conversation?: ReturnType<typeof conversation>;
-  };
+  return p;
 }
 
 // The last few lines of the chat, so "shorter, like last time" has something to point at.
@@ -868,10 +927,10 @@ export function build(S, opts = {}) {
 // with. The message being sent right now rides in userNote/refine, so it is left out here.
 export const CONVERSATION_LINES = 6;
 export const CONVERSATION_CHARS = 1200;
-function conversation(coach, current) {
+function conversation(coach: Row, current: unknown[]) {
   const now = new Set((current || []).filter(Boolean).map(x => String(x).trim()));
-  return (coach.chat || [])
-    .filter(m => m && typeof m.text === 'string' && m.text.trim()
+  return rows(coach.chat)
+    .filter((m): m is Row & { text: string } => typeof m.text === 'string' && !!m.text.trim()
       && ((m.role === 'user' && m.kind === 'text') || (m.role === 'coach' && (m.kind === 'nochange' || m.kind === 'text'))))
     .filter(m => !(m.role === 'user' && now.has(m.text.trim())))
     .slice(-CONVERSATION_LINES)

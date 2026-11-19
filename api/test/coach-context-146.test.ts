@@ -7,9 +7,9 @@ import { shareOf, OPTIONAL_CATEGORIES } from '../coach/core/categories.ts';
 import { build } from '../coach/core/payload.ts';
 
 const NOW = Date.parse('2026-11-08T12:00:00Z');
-const day = n => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
-const set = (w, r) => ({ w, r, done: true });
-const workout = (n, id, sets) => ({ id: 'w' + n + id, d: day(n), entries: [{ id, sets }] });
+const day = (n: number) => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
+const set = (w: number, r: number) => ({ w, r, done: true });
+const workout = (n: number, id: string, sets: unknown) => ({ id: 'w' + n + id, d: day(n), entries: [{ id, sets }] });
 
 test('records: best e1RM, recent against the 8 weeks before, warm-ups and high reps ignored', () => {
   const S = { workouts: [
@@ -20,11 +20,11 @@ test('records: best e1RM, recent against the 8 weeks before, warm-ups and high r
   ] };
   const r = recordsOf(S, NOW);
   const bench = r.find(x => x.id === '0025');
-  assert.equal(bench.best, 128.3);
-  assert.equal(bench.bestOn, day(10));
-  assert.equal(bench.recent, 128.3);
-  assert.equal(bench.before, 116.7);
-  assert.equal(bench.trendPct, 10);
+  assert.equal(bench?.best, 128.3);
+  assert.equal(bench?.bestOn, day(10));
+  assert.equal(bench?.recent, 128.3);
+  assert.equal(bench?.before, 116.7);
+  assert.equal(bench?.trendPct, 10);
   assert.ok(r.find(x => x.id === '0032'));
   assert.equal(r[0].id, '0025', 'the most trained first');
 });
@@ -47,8 +47,8 @@ test('health: check-ins of two weeks, the latest blood pressure', () => {
     measurements: [{ d: day(3), bpSys: 120, bpDia: 80, pulse: 60 }]
   };
   const h = healthOf(S, NOW);
-  assert.deepEqual(h.checkins, [{ d: day(1), sleep: 2, energy: 3, stress: 4 }]);
-  assert.deepEqual(h.bloodPressure, { d: day(3), sys: 120, dia: 80, pulse: 60 });
+  assert.deepEqual(h?.checkins, [{ d: day(1), sleep: 2, energy: 3, stress: 4 }]);
+  assert.deepEqual(h?.bloodPressure, { d: day(3), sys: 120, dia: 80, pulse: 60 });
   assert.equal(healthOf({}, NOW), null);
 });
 
@@ -76,7 +76,7 @@ test('the payload carries each block only when its switch is on, and never healt
   const all = build({ ...S, coach: { share: { health: true, records: false, measurements: false } } }, { handle: 'h'.repeat(16), kind: 'review', now: NOW });
   assert.equal(all.records, undefined);
   assert.equal(all.measurements, undefined);
-  assert.deepEqual(all.health.checkins, [{ d: day(1), sleep: 2 }]);
+  assert.deepEqual(all.health?.checkins, [{ d: day(1), sleep: 2 }]);
   const create = build({ ...S, coach: { share: { health: true } } }, { handle: 'h'.repeat(16), kind: 'create', now: NOW });
   assert.equal(create.health, undefined, 'a new plan reads none of it');
 });

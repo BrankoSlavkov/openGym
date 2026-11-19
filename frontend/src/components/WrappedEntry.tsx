@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The ways into Your year (components/Wrapped.jsx), kept small because they sit in the main bundle:
 // Home's card in December and January, the row in Stats for any year with workouts (Stats.tsx, its
 // list of pages), the December web push (api/wrapped.ts), and #/stats?wrapped=2026. The stories themselves load on first open.
@@ -11,11 +10,12 @@ import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import CardHead from './CardHead.tsx'
 import { EmojiText } from './Glyph.tsx'
+import type { AppState } from '../lib/domain-types.ts'
 
 const Wrapped = lazy(() => import('./Wrapped.tsx'))
 
 /** Home, from Dec 1 to Jan 31: "Your 2026 in openGym is ready", until it is opened or put away. */
-export function WrappedHomeCard({ S }) {
+export function WrappedHomeCard({ S }: { S: AppState }) {
   const update = useStore((s) => s.update)
   const year = homeCardYear(S, wrappedNow())
   if (!year) return null
@@ -52,7 +52,7 @@ export function WrappedHomeCard({ S }) {
  * Lives in App: shows the stories when a year is open, and opens them from a #/…?wrapped=2026 link
  * (the December push opens one).
  */
-export function WrappedLayer({ ready }) {
+export function WrappedLayer({ ready }: { ready: boolean }) {
   const year = useWrappedUI((s) => s.year)
   const month = useWrappedUI((s) => s.month)
   const loc = useLocation()
@@ -64,7 +64,7 @@ export function WrappedLayer({ ready }) {
     const mm = /[?&]month=(\d{4}-\d{2})\b/.exec(loc.search || '')
     if (!m && !mm) return
     if (m) openWrapped(Number(m[1]))
-    else openMonthStory(mm[1])
+    else if (mm) openMonthStory(mm[1])
     nav(loc.pathname, { replace: true })
   }, [ready, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!year && !month) return null

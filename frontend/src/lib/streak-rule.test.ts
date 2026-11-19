@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The freeze rule you pick (lib/streak-rule.js, used by lib/streak.js streakInfo): each rule, the
 // week it starts, and that a switch never rewrites what was already counted. Also how it rides
 // along in a sync merge and in a backup.

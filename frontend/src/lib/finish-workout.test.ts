@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { buildCompletedWorkout, sessionEnd, FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { cascadeWeight } from './history.ts'

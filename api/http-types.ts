@@ -2,6 +2,7 @@
  * Hono"). Handlers keep upstream's node req/res signature; these types say what server.ts gives
  * them. Typing only. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ZodType } from 'zod';
 
 /** node's request as a handler sees it: http-app.ts puts the path parameters on it. */
 export type Req = IncomingMessage & {
@@ -12,8 +13,13 @@ export type Req = IncomingMessage & {
   calToken?: string;
   targetUid?: string;
   docFile?: string;
+  /** The route's JSON body schema, which readBody checks (openapi/validate.ts). */
+  bodySchema?: ZodType | null;
+  /** Lifts the body deadline (server.ts bodyDeadline), for an upload let in. */
+  allowSlowBody?: () => void;
 };
-export type Res = ServerResponse;
+/** node's response; http-app.ts notes the route's table key on it. */
+export type Res = ServerResponse & { routeKey?: string };
 /** `'METHOD /path': async (req, res) => {}` */
 export type Handler = (req: Req, res: Res) => unknown;
 export type RouteMap = Record<string, Handler>;
@@ -34,9 +40,21 @@ export interface User {
   admin?: boolean;
   owner?: boolean;
   sv?: number;
-  oidc?: unknown;
-  pw?: unknown;
+  /** The linked provider identity (oidc/accounts.ts). */
+  oidc?: { iss?: unknown; sub?: unknown; email?: unknown; [key: string]: unknown };
+  /** The password hash (password.ts) and when it was set. */
+  pw?: { h: string; set?: string };
+  /** An unused admin reset code, hashed (password.ts makeResetCode). */
+  pwReset?: { h: string; exp: number; by?: string };
   invitedBy?: string;
+  /** When a device last fetched the document (GET /api/data), ms. */
+  lastPull?: number;
+  /** The local dates the reminder, the nudge and the check-in reminder last went out on. */
+  lastReminder?: string;
+  lastNudge?: string;
+  lastCheckin?: string;
+  /** The year the December push went out for (wrapped.ts). */
+  wrappedPush?: number;
   share?: { banned?: unknown; bannedAt?: number; reason?: string };
   [key: string]: unknown;
 }

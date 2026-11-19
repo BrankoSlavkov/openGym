@@ -1,11 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Settings → Account → "Sign in with {provider}": link this profile to the server's identity
 // provider (OIDC), or unlink it. Linking asks the same proof as adding a passkey, then goes to
 // the provider and back (api/oidc/routes.js); unlinking is refused while it is the last way in.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { api } from '../lib/api.ts'
+import { oidcLink, oidcUnlink } from '../generated/api.ts'
+import type { OidcLinkBody, OidcUnlinkBody } from '../generated/models/index.ts'
 import {
   oidcOn,
   oidcLabel,
@@ -20,15 +20,21 @@ import { ProveOwner, passwordError } from './PasswordAuth.tsx'
 
 const ui = () => useUI.getState()
 
-function oidcError(e, label) {
-  const code = e?.data?.code
+function oidcError(e: unknown, label: string) {
+  const data = e && typeof e === 'object' && 'data' in e ? e.data : null
+  const code = data && typeof data === 'object' && 'code' in data ? data.code : null
   if (code === 'last-way-in')
     return `${label} is the only way into this profile, so it stays linked. Add a passkey first.`
   if (code === 'already-linked') return oidcErrorText('already-linked', label)
   return passwordError(e)
 }
 
-export function OidcRow({ state, changed }) {
+interface OidcRowProps {
+  state?: { passkeys?: readonly unknown[]; password?: boolean } | null
+  changed?: () => void
+}
+
+export function OidcRow({ state, changed }: OidcRowProps) {
   const config = useStore((s) => s.config)
   const user = useStore((s) => s.user)
   const [linked, setLinked] = useState(!!user?.oidc)
@@ -69,15 +75,22 @@ export function OidcRow({ state, changed }) {
   )
 }
 
-export function OidcSheet({ close, linked, label, state, unlinked }) {
+export function OidcSheet({ close, linked, label, state, unlinked }: {
+  close: () => void
+  linked: boolean
+  label: string
+  state: OidcRowProps['state']
+  unlinked?: () => void
+}) {
   const passkeys = state?.passkeys?.length || 0
   const password = !!state?.password
-  const link = async (body) => {
-    const r = await api('/api/oidc/link', { method: 'POST', body: JSON.stringify(body) })
+  const link = async (body: OidcLinkBody) => {
+    const r = await oidcLink(body)
+    if (!r.url) throw new Error('The sign-in link is unavailable.')
     startWebSignIn(r.url)
   }
-  const unlink = async (body) => {
-    await api('/api/oidc/unlink', { method: 'POST', body: JSON.stringify(body) })
+  const unlink = async (body: OidcUnlinkBody) => {
+    await oidcUnlink(body)
     close()
     unlinked?.()
     ui().toast(`Unlinked. ${label} no longer signs you in here.`)

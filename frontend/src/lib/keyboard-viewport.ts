@@ -1,14 +1,13 @@
-// @ts-nocheck
 const MARGIN = 16
 
-export function visibleBottom(win = typeof window !== 'undefined' ? window : null) {
+export function visibleBottom(win: Window | null = typeof window !== 'undefined' ? window : null): number {
   if (!win) return 0
   const vv = win.visualViewport
   const visual = vv ? (vv.offsetTop || 0) + (vv.height || win.innerHeight) : win.innerHeight
   return visual
 }
 
-function scrollsVertically(el, win) {
+function scrollsVertically(el: Element | null, win: Window): boolean {
   if (!el || el.nodeType !== 1) return false
   if (el.classList?.contains('sheet')) return true
   const oy = win.getComputedStyle?.(el)?.overflowY
@@ -19,7 +18,10 @@ function scrollsVertically(el, win) {
    enough that `el` sits above the keyboard. Only that one scroller moves: scrollIntoView would
    walk every ancestor and, with the layout viewport still full height, think the field visible.
    Returns the distance scrolled, 0 when the field was already clear. */
-export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? window : null) {
+export function revealAboveKeyboard(
+  el: Element | null | undefined,
+  win: Window | null = typeof window !== 'undefined' ? window : null,
+): number {
   if (!el || !win || typeof el.getBoundingClientRect !== 'function') return 0
   const doc = win.document
   let scroller = el.parentElement
@@ -30,7 +32,7 @@ export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? wi
   const r = el.getBoundingClientRect()
   let bottom = visibleBottom(win) - MARGIN
   let top = MARGIN
-  if (!page) {
+  if (!page && scroller) {
     const s = scroller.getBoundingClientRect()
     bottom = Math.min(bottom, s.bottom - MARGIN)
     top = Math.max(top, s.top + MARGIN)
@@ -46,6 +48,7 @@ export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? wi
     win.scrollTo?.(0, before + delta)
     return (se.scrollTop || 0) - before || delta
   }
+  if (!scroller) return 0
   const before = scroller.scrollTop || 0
   scroller.scrollTop = before + delta
   return (scroller.scrollTop || 0) - before

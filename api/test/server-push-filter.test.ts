@@ -1,3 +1,4 @@
+import type { PushSub } from '../server-types.ts';
 /* The push endpoint private-address rule, judged on every textual form of an IP literal. new URL
    canonicalizes `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]`, and Node never consults an Agent's
    custom lookup for a literal host, so a literal that slips the subscribe-time check is one the
@@ -14,12 +15,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
 // Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -31,7 +33,7 @@ const keys = {
   auth: crypto.randomBytes(16).toString('base64url')
 };
 
-async function startServer(t, subs = []) {
+async function startServer(t: TestContext, subs: PushSub[] = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-push-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -41,7 +43,7 @@ async function startServer(t, subs = []) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h: Record<string, any> = { api: '', dataDir, log: '' };
+  const h = { port: 0, api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -51,10 +53,11 @@ async function startServer(t, subs = []) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('subscribe refuses every spelling of a private IP literal and accepts public ones', async t => {
   const h = await startServer(t);
-  const subscribe = endpoint => fetch(`${h.api}/api/push/subscribe`, {
+  const subscribe = (endpoint: string) => fetch(`${h.api}/api/push/subscribe`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: { endpoint, keys } })
   });
   const privateForms = [
@@ -89,7 +92,7 @@ test('subscribe refuses every spelling of a private IP literal and accepts publi
 
 test('a private literal already stored as an endpoint is refused at send time, never connected to, and dropped', async t => {
   // stands in for whatever else lives on the api container's network
-  const hits = [];
+  const hits: (string | undefined)[] = [];
   const target = net.createServer(s => { hits.push(s.remoteAddress); s.destroy(); });
   await new Promise<void>(r => target.listen(0, '127.0.0.1', r));
   t.after(() => target.close());

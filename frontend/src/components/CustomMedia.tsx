@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The photo, GIF, video or link of a custom exercise, wherever an exercise's media shows: the
 // detail sheet, the exercise config, the workout card, the picker, the library, a past workout,
 // the routine editor and the muscle explorer. Media.tsx sends every custom exercise here, so no

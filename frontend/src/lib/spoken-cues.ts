@@ -1,6 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Spoken cues (Settings → Timer alerts → Spoken cues, off by default): the timer says what it
-// knows, so the phone can stay in the pocket.
+// knows without requiring a look at the screen.
 //
 //   rest starts      the next set: "Set 3, 80 kilos, 8 reps" (with the exercise's name first when
 //                    the next set is another exercise's, as in a superset or after the last set)
@@ -10,7 +9,7 @@
 //                    and "3", "2", "1" at the end of every hold
 //
 // All of it in English, through lib/speech.ts (the browser's voice). Only while a workout runs and
-// the page is on screen: a locked phone keeps the end tone and the notification it always had.
+// the page is visible.
 // useUI calls these at the moments above; what to say is worked out here, from the state.
 //
 // Settings → Timer alerts → Voice (v1.4.5) adds a voice, a speed and a pitch (lib/speech.js), a
@@ -18,7 +17,7 @@
 // the last set and on a record) and clips of one's own per moment (lib/voice-clips.js), played
 // instead of that moment's line. A clip and a spoken line never talk over each other: a line
 // waits for a clip to finish, and a clip for the lines before it (by an estimate of how long
-// they take to say, since a phone's voice only says when it took a line, not when it is done).
+// they take to say).
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf, supersetUnits } from './history.ts'
 import { fmtNum } from './format.ts'
@@ -26,34 +25,45 @@ import { exerciseNameFor } from './exercise-name.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { speak, voiceOpts } from './speech.ts'
+import type { SpeechOptions } from './speech.ts'
+import type { AppState, ActiveSession, CueMoment, SetRow, WeightUnit, WorkoutEntry } from './domain-types.ts'
+import type { VoiceClip } from './voice-clips.ts'
 import { pickLine, linesFor } from './voice-styles.ts'
 import { pickClip, voiceClipsOf } from './voice-clips.ts'
 
 /** Whether cues are on for this profile, and a workout is running. */
-export const cuesOn = (S) => S?.spokenCues === true && !!S?.active
+export const cuesOn = (S: AppState | null | undefined): S is AppState & { active: ActiveSession } =>
+  S?.spokenCues === true && !!S?.active
 
 // The number a set row goes by: work sets and warm-ups are counted apart, a per-side timed pair is one.
-function setNumber(sets, i) {
+function setNumber(sets: readonly SetRow[], i: number) {
   const warm = isWarmupRow(sets[i])
   const n = sets.slice(0, i + 1).filter((x) => isWarmupRow(x) === warm).length
   return sets[i]?.side ? Math.ceil(n / 2) : n
 }
 
-const notDone = (s) => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
+const notDone = (s: SetRow | undefined) => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
 
 /**
  * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
  * the group that still has a set to do (round and round), else the same exercise, else the next
  * exercise down the list with one. `{ idx, i }` or null when the workout is done.
  */
-export function nextSetAfter(active, forIdx) {
-  const entries = active?.entries || []
+type NextSet = { idx: number; i: number }
+
+export function nextSetAfter(active: ActiveSession | null | undefined, forIdx?: number | null): NextSet | null {
+  if (!active) return null
+  const entries = active.entries || []
   if (!entries.length) return null
-  const firstOpen = (idx) => {
+  const firstOpen = (idx: number | undefined) => {
+    if (idx === undefined) return null
     const i = (entries[idx]?.sets || []).findIndex(notDone)
     return i >= 0 ? { idx, i } : null
   }
-  const at = Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length ? forIdx : active.cur || 0
+  const at =
+    typeof forIdx === 'number' && Number.isInteger(forIdx) && forIdx >= 0 && forIdx < entries.length
+      ? forIdx
+      : active.cur || 0
   const unit = supersetUnits(entries).find((u) => u.includes(at)) || [at]
   if (unit.length > 1) {
     const k = unit.indexOf(at)
@@ -72,7 +82,7 @@ export function nextSetAfter(active, forIdx) {
   return null
 }
 
-const weightWords = (w, unit) =>
+const weightWords = (w: number, unit: WeightUnit) =>
   unit === 'lb'
     ? w === 1
       ? `${fmtNum(w)} pound`
@@ -85,13 +95,18 @@ const weightWords = (w, unit) =>
  * What to say for set `i` of `entry` ("Set 3, 80 kilos, 8 reps"). `name` (the exercise's) goes
  * first when given. Weights are read in the unit the exercise is shown in.
  */
-export function setCueText(S, entry, i, { name = null } = {}) {
-  const view = viewEntry(S, entry) || entry
-  const s = view?.sets?.[i]
-  if (!s) return ''
+export function setCueText(
+  S: AppState,
+  entry: WorkoutEntry,
+  i: number,
+  { name = null }: { name?: string | null } = {},
+) {
+  const sets = (viewEntry(S, entry) || entry).sets
+  const s = sets?.[i]
+  if (!s || !sets) return ''
   const unit = exUnitOf(S, entry.id)
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
-  const parts = [isWarmupRow(s) ? 'Warm-up' : `Set ${setNumber(view.sets, i)}`]
+  const parts = [isWarmupRow(s) ? 'Warm-up' : `Set ${setNumber(sets, i)}`]
   const w = Number(s.w) || 0
   if (mode === 'cardio') {
     const min = Number(s.min) || 0
@@ -111,24 +126,27 @@ export function setCueText(S, entry, i, { name = null } = {}) {
     }
   }
   const line = parts.join(', ')
-  return name ? `${String(name as string | number | boolean | null | undefined)}. ${line}` : line
+  return name ? `${name}. ${line}` : line
 }
 
 /** The line said when a rest starts after a set of entry `forIdx`, or '' when nothing is left. */
-export function restStartText(S, forIdx) {
+export function restStartText(S: AppState | null | undefined, forIdx?: number | null) {
   const next = nextSetAfter(S?.active, forIdx)
-  if (!next) return ''
+  if (!next || !S?.active) return ''
   const entry = S.active.entries[next.idx]
+  if (!entry) return ''
   const other = next.idx !== forIdx
-  const ex = EXIDX[entry.id]
-  const name = other ? (ex ? exerciseNameFor(ex) : entry.n || '') || null : null
+  const ex = entry.id ? EXIDX[entry.id] : undefined
+  const legacyName = 'n' in entry && typeof entry.n === 'string' ? entry.n : ''
+  const name = other ? (ex ? exerciseNameFor(ex) : legacyName) || null : null
   return setCueText(S, entry, next.i, { name })
 }
 
 /** Whether the next set (`next`, from nextSetAfter) is the last work set of its exercise. */
-export function isLastSet(active, next) {
-  const sets = active?.entries?.[next?.idx]?.sets || []
-  const s = sets[next?.i]
+export function isLastSet(active: ActiveSession | null | undefined, next: NextSet | null | undefined) {
+  if (!next) return false
+  const sets = active?.entries?.[next.idx]?.sets || []
+  const s = sets[next.i]
   if (!s || isWarmupRow(s)) return false
   // The other half of a per-side pair is the same set.
   return !sets.some((x, j) => j !== next.i && notDone(x) && !isWarmupRow(x))
@@ -136,9 +154,9 @@ export function isLastSet(active, next) {
 
 /* ------------------------------ the moments useUI calls ------------------------------ */
 
-let readStore = null
+let readStore: (() => AppState | null | undefined) | null = null
 /** useUI hands over how to read the profile (it owns no copy of it). */
-export function bindCueState(get) {
+export function bindCueState(get: typeof readStore) {
   readStore = get
 }
 
@@ -148,23 +166,18 @@ const live = () => {
 }
 
 // About how long a line takes to say, in ms: enough for a clip not to start over it.
-export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
+export const speechMs = (text: string, rate = 1) =>
+  Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
 const GAP = 150
-// The voice is heard whatever the end-of-rest sound and the ring/silent switch say (beta
-// 11-08: "the voice can only be heard if I have the notification sound activated"). Spoken cues
-// are their own opt-in, so a lifter who switched them on wants to hear them, the iPhone on silent
-// included. On the iPhone that is the .playback session with mixWithOthers and duckOthers
-// (CueAudioLedger): music still only turns down for a line, it never stops.
-const VOICE_ON_SILENT = true
 let freeAt = 0 // when everything handed over so far should be done
 let clipUntil = 0 // until when a clip is playing: a line waits for it
 
-const sayNow = (S, text, opts = {}) => {
+const sayNow = (S: AppState, text: string, opts: SpeechOptions = {}) => {
   const o = voiceOpts(S)
-  speak(text, { ...o, onSilent: VOICE_ON_SILENT, ...opts }).catch?.(() => {})
+  speak(text, { ...o, ...opts }).catch?.(() => {})
   freeAt = Math.max(freeAt, Date.now()) + speechMs(text, o.rate)
 }
-const say = (S, text, opts = {}) => {
+const say = (S: AppState, text: string, opts: SpeechOptions = {}) => {
   if (!text) return
   if (opts.queue === false) {
     clipUntil = 0
@@ -177,7 +190,7 @@ const say = (S, text, opts = {}) => {
     freeAt = Math.max(freeAt, clipUntil) + speechMs(text, voiceOpts(S).rate)
     setTimeout(() => {
       const now = readStore?.() || S
-      speak(text, { ...voiceOpts(now), onSilent: VOICE_ON_SILENT, ...opts }).catch?.(() => {})
+      speak(text, { ...voiceOpts(now), ...opts }).catch?.(() => {})
     }, wait)
     return
   }
@@ -185,7 +198,7 @@ const say = (S, text, opts = {}) => {
 }
 
 // How a clip is played: through Web Audio. Resolves false when the file is not here.
-let clipPlayer = async (clip) => {
+let clipPlayer = async (clip: VoiceClip) => {
   const { mediaStore } = await import('./media-store.ts')
   if (!(await mediaStore.has(clip.m.hash))) return false
   const tone = 'u:' + clip.m.hash
@@ -195,7 +208,7 @@ let clipPlayer = async (clip) => {
   return playUserTone(true, tone)
 }
 /** Test seam: how a clip is played. */
-export function _setClipPlayer(fn) {
+export function _setClipPlayer(fn: typeof clipPlayer) {
   clipPlayer = fn
 }
 export function _resetCueQueue() {
@@ -204,7 +217,7 @@ export function _resetCueQueue() {
 }
 
 // A clip after whatever was said before it; `fallback`, the moment's line, if it cannot play.
-function playClip(S, clip, fallback) {
+function playClip(S: AppState, clip: VoiceClip, fallback: string) {
   const now = Date.now()
   const start = Math.max(now, freeAt, clipUntil)
   const dur = Math.max(300, Math.round((Number(clip.m.dur) || 2) * 1000))
@@ -229,7 +242,7 @@ function playClip(S, clip, fallback) {
 }
 
 /** A moment: a clip of one's own when it has one, else a line of the style ('' says nothing). */
-function moment(S, name) {
+function moment(S: AppState, name: CueMoment) {
   const clip = pickClip(S, name)
   if (clip) {
     playClip(S, clip, pickLine(S, name))
@@ -237,11 +250,11 @@ function moment(S, name) {
   }
   say(S, pickLine(S, name))
 }
-const hasSomething = (S, name) => voiceClipsOf(S, name).length > 0 || linesFor(S, name).length > 0
+const hasSomething = (S: AppState, name: CueMoment) => voiceClipsOf(S, name).length > 0 || linesFor(S, name).length > 0
 
 export const cues = {
   /** A rest began after a set of entry `forIdx`: the next set, then the style's line for it. */
-  restStarted(this: void, forIdx) {
+  restStarted(this: void, forIdx?: number | null) {
     const S = live()
     if (!S) return
     const next = nextSetAfter(S.active, forIdx)
@@ -250,7 +263,7 @@ export const cues = {
     moment(S, isLastSet(S.active, next) && hasSomething(S, 'lastSet') ? 'lastSet' : 'restStart')
   },
   /** A rest's second ticked: 10 s before the end once, on rests long enough for it to help. */
-  restLeft(this: void, left, total) {
+  restLeft(this: void, left: number, total: number) {
     if (left === 10 && total >= 20) {
       const S = live()
       if (S) moment(S, 'tenLeft')
@@ -267,7 +280,7 @@ export const cues = {
     if (S) moment(S, 'record')
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
-  count(this: void, n) {
+  count(this: void, n: number) {
     if (n >= 1 && n <= 3) {
       const S = live()
       if (S) say(S, String(n), { queue: false })
@@ -281,4 +294,5 @@ export const cues = {
 }
 
 /** The line the Settings row says when tried: what a rest would announce. */
-export const sampleCue = (unit = 'kg') => ['Set 3', weightWords(unit === 'lb' ? 185 : 80, unit), '8 reps'].join(', ')
+export const sampleCue = (unit: WeightUnit = 'kg') =>
+  ['Set 3', weightWords(unit === 'lb' ? 185 : 80, unit), '8 reps'].join(', ')

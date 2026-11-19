@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
 import { workoutsLeft, weekTargetOf } from './week-left.ts'
 

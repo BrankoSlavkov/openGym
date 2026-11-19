@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // An iOS-style duration picker: two scroll wheels, minutes and seconds, any value in [min, max].
 //
 // Each wheel is a plain scroller with CSS scroll snapping, so a flick keeps its native momentum
@@ -20,10 +19,47 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './DurationWheel.styles.ts'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+
 import { vibrate } from '../lib/sound.ts'
 import { useUI } from '../store/useUI.ts'
 import { REST_MAX, clampDuration, splitDuration, joinDuration, fmtDuration, durationText } from '../lib/duration.ts'
 import { Button } from './ui.tsx'
+
+interface DurationSheetOptions {
+  title: ReactNode
+  value?: number | string | null
+  min?: number
+  max?: number
+  off?: string | null
+  footer?: ReactNode
+  onDone: (seconds: number) => void
+}
+type ReadValueRef = RefObject<(() => number) | null>
+interface WheelColumnProps {
+  count: number
+  index: number
+  onPick: (index: number) => void
+  label: string
+  unit: string
+  format?: (index: number) => string
+  valueText: string
+  disabledAt?: (index: number) => boolean
+  step?: number
+  nonce?: number
+  rowRef?: ReadValueRef
+}
+type TimePickerProps = {
+  value?: number | string | null
+  onChange: (value: number) => void
+  min?: number
+  max?: number
+  className?: string
+}
+interface DurationPickerProps extends TimePickerProps {
+  off?: string | null
+  readRef?: ReadValueRef
+}
 
 // One row of a wheel, in CSS px. Kept in step with --dw-item in index.css.
 export const WHEEL_ITEM = 40
@@ -31,7 +67,7 @@ export const WHEEL_ITEM = 40
 // has no `scrollend` (Safari before 18.x, older WebViews).
 export const SETTLE_MS = 120
 
-const pad2 = (n) => String(n).padStart(2, '0')
+const pad2 = (n: number) => String(n).padStart(2, '0')
 
 /**
  * One wheel. `index` is what the parent holds; `onPick(i)` is called when the wheel comes to
@@ -50,20 +86,20 @@ function WheelColumn({
   step = 10,
   nonce = 0,
   rowRef,
-}) {
-  const scroller = useRef(null)
+}: WheelColumnProps) {
+  const scroller = useRef<HTMLDivElement>(null)
   const live = useRef(index) // the row under the band right now
   const touching = useRef(false)
   const programmatic = useRef(false) // a scroll we started: no tick, no pick on the way
-  const settleTimer = useRef(null)
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const frame = useRef(0)
   const mounted = useRef(false)
   const [shown, setShown] = useState(index)
   const latest = useRef({ index, onPick, count })
   latest.current = { index, onPick, count }
 
-  const clampIdx = (i) => Math.max(0, Math.min(count - 1, i))
-  const rowAt = (el) => clampIdx(Math.round(el.scrollTop / WHEEL_ITEM))
+  const clampIdx = (i: number) => Math.max(0, Math.min(count - 1, i))
+  const rowAt = (el: HTMLElement) => clampIdx(Math.round(el.scrollTop / WHEEL_ITEM))
   if (rowRef) rowRef.current = () => clampIdx(live.current)
 
   // The rows near the band lean back like a drum: smaller and fainter the further they are.
@@ -72,18 +108,20 @@ function WheelColumn({
     const el = scroller.current
     if (!el) return
     const top = el.scrollTop
-    const items = el.querySelectorAll('.dw-it')
+    const items = el.querySelectorAll<HTMLElement>('.dw-it')
     const first = Math.max(0, Math.floor(top / WHEEL_ITEM) - 3)
     const last = Math.min(items.length - 1, Math.ceil(top / WHEEL_ITEM) + 3)
     for (let i = first; i <= last; i++) {
+      const item = items[i]
+      if (!item) continue
       const d = (i * WHEEL_ITEM - top) / WHEEL_ITEM
       const a = Math.min(3, Math.abs(d))
-      items[i].style.transform = `rotateX(${(-d * 20).toFixed(1)}deg) scale(${(1 - a * 0.07).toFixed(3)})`
-      items[i].style.opacity = String(Math.max(0.15, 1 - a * 0.3))
+      item.style.transform = `rotateX(${(-d * 20).toFixed(1)}deg) scale(${(1 - a * 0.07).toFixed(3)})`
+      item.style.opacity = String(Math.max(0.15, 1 - a * 0.3))
     }
   }, [])
 
-  const scrollToRow = useCallback((i, smooth) => {
+  const scrollToRow = useCallback((i: number, smooth: boolean) => {
     const el = scroller.current
     if (!el) return
     const top = i * WHEEL_ITEM
@@ -145,7 +183,7 @@ function WheelColumn({
       settleTimer.current = setTimeout(settle, SETTLE_MS)
     }
     // A mouse wheel moves one row per notch; a trackpad's small deltas scroll natively.
-    const onWheel = (e) => {
+    const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return
       const notch = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50
       if (!notch || !e.deltaY) return
@@ -180,7 +218,7 @@ function WheelColumn({
   }, [settle, paint])
 
   // Tapping a row above or below the band rolls it in, like on iOS; it counts once it settles.
-  const tapRow = (i) => {
+  const tapRow = (i: number) => {
     const el = scroller.current
     if (!el || i === live.current) return
     programmatic.current = false
@@ -188,16 +226,17 @@ function WheelColumn({
     else onPick(i)
   }
 
-  const key = (e) => {
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
     const big = Math.max(1, step)
-    const to = {
+    const indices: Record<string, number> = {
       ArrowUp: index + 1,
       ArrowDown: index - 1,
       PageUp: index + big,
       PageDown: index - big,
       Home: 0,
       End: count - 1,
-    }[e.key]
+    }
+    const to = indices[e.key]
     if (to === undefined) return
     e.preventDefault()
     const i = clampIdx(to)
@@ -259,18 +298,18 @@ export default function DurationWheel({
   off = null,
   className = '',
   readRef,
-}) {
+}: DurationPickerProps) {
   const v = clampDuration(value, min, max)
   const { m, s } = splitDuration(v)
   const maxM = Math.floor(max / 60)
   const [nonce, setNonce] = useState(0)
   const live = useRef({ m, s })
   live.current = { m, s }
-  const mRow = useRef(null),
-    sRow = useRef(null)
+  const mRow = useRef<(() => number) | null>(null),
+    sRow = useRef<(() => number) | null>(null)
   if (readRef)
     readRef.current = () => joinDuration(mRow.current ? mRow.current() : m, sRow.current ? sRow.current() : s, min, max)
-  const pick = (mm, ss) => {
+  const pick = (mm: number, ss: number) => {
     const next = joinDuration(mm, ss, min, max)
     setNonce((n) => n + 1) // the wheels go back to what was kept, if it was clamped
     if (next !== v) onChange(next)
@@ -313,15 +352,15 @@ export default function DurationWheel({
  * the minutes wheel steps by `step`. The Coach's session length uses it, so it looks like every
  * other time picker in the app.
  */
-export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5, className = '' }) {
-  const clamp = (n) => Math.max(min, Math.min(max, Math.round((Number(n) || 0) / step) * step))
+export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5, className = '' }: TimePickerProps & { step?: number }) {
+  const clamp = (n: TimePickerProps['value']) => Math.max(min, Math.min(max, Math.round((Number(n) || 0) / step) * step))
   const v = clamp(value)
   const h = Math.floor(v / 60),
     mi = (v % 60) / step
   const [nonce, setNonce] = useState(0)
   const live = useRef({ h, mi })
   live.current = { h, mi }
-  const pick = (hh, mm) => {
+  const pick = (hh: number, mm: number) => {
     const next = clamp(hh * 60 + mm * step)
     setNonce((n) => n + 1)
     if (next !== v) onChange(next)
@@ -359,9 +398,9 @@ export function HourMinuteWheel({ value, onChange, min = 10, max = 235, step = 5
 
 /* A sheet with the wheel, a read-out of what is set and Done. Nothing is saved until Done:
    closing the sheet any other way leaves the setting as it was. */
-function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
+function DurationSheet({ title, value, min, max, off, footer, onDone, close }: DurationSheetOptions & { close: () => void }) {
   const [v, setV] = useState(clampDuration(value, min, max))
-  const read = useRef(null)
+  const read = useRef<(() => number) | null>(null)
   return (
     <>
       <h3>{title}</h3>
@@ -386,7 +425,7 @@ function DurationSheet({ title, value, min, max, off, footer, onDone, close }) {
 }
 
 /** Opens the wheel in a bottom sheet; `onDone(sec)` runs on Done with the clamped value. */
-export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone }) {
+export function durationSheet({ title, value, min = 0, max = REST_MAX, off = null, footer = null, onDone }: DurationSheetOptions) {
   return useUI
     .getState()
     .openSheet((close) => (

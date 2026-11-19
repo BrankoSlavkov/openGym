@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Issue #138: a Smith machine that counterbalances its carriage puts nothing in your hands, but
 // 0 in the bar field meant "clear the override" and snapped back to the 9 kg default — so the
 // plate math and the drop-set steps were computed from a bar that is not there.

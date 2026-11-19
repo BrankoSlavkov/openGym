@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Journal.styles.ts'
 import { useMemo, useRef, useState } from 'react'
@@ -26,7 +25,11 @@ import {
   EXERCISE_KINDS,
   ANY_EX,
   FOLDERS_MAX,
+  type JournalFilter,
+  type JournalNote,
+  type NoteKind,
 } from '../lib/journal.ts'
+import type { EquipProfile } from '../lib/domain-types.ts'
 import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { RECOVERY_ICON } from '../lib/recovery-sessions.ts'
 import { DAY_NOTE_ICON } from '../lib/day-notes.ts'
@@ -46,16 +49,16 @@ import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayN
 
 const ui = () => useUI.getState()
 const store = () => useStore.getState()
-const exName = (id) => exerciseNameFor(exOr(id))
-const monthLabel = (ym) => new Date(ym + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
-const noteIcon = (n) =>
+const exName = (id: string) => exerciseNameFor(exOr(id))
+const monthLabel = (ym: string) => new Date(ym + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+const noteIcon = (n: JournalNote) =>
   n.kind === 'recovery'
-    ? RECOVERY_ICON[n.recKind] || 'sparkles'
+    ? (n.recKind ? RECOVERY_ICON[n.recKind] : null) || 'sparkles'
     : n.kind === 'day' && n.tag
       ? DAY_NOTE_ICON[n.tag]
       : NOTE_KIND_ICON[n.kind]
 // The note's heading: its exercise, its workout, its quick pick or its kind.
-function noteHead(n) {
+function noteHead(n: JournalNote) {
   if (n.exId) return exName(n.exId)
   if (n.kind === 'workout') return n.title || 'Workout'
   if (n.kind === 'body') return 'Check-in'
@@ -63,7 +66,7 @@ function noteHead(n) {
   return n.title ? n.title : NOTE_KIND_LABEL[n.kind]
 }
 // What sits under it: where and when.
-function noteSub(n) {
+function noteSub(n: JournalNote) {
   const bits = []
   if (n.d) bits.push(fmtDate(n.d, true))
   if (n.kind === 'set') bits.push(`Set ${n.setNo}`)
@@ -77,11 +80,11 @@ function noteSub(n) {
 
 /* ---------------- one note, whole ---------------- */
 
-function pinAtGym(n) {
+function pinAtGym(n: JournalNote) {
   const S = store().S
   const gyms = gymsOf(S)
   const exId = EXERCISE_KINDS.has(n.kind) && n.exId ? n.exId : ANY_EX
-  const pin = (g) => {
+  const pin = (g: EquipProfile) => {
     const had = gymNoteText(S, g.id, exId)
     const write = () => {
       store().update((s) => {
@@ -98,8 +101,9 @@ function pinAtGym(n) {
       })
     else write()
   }
-  if (gyms.length === 1) {
-    pin(gyms[0])
+  const [only] = gyms
+  if (gyms.length === 1 && only) {
+    pin(only)
     return
   }
   menuSheet({
@@ -116,7 +120,7 @@ function pinAtGym(n) {
   })
 }
 
-function NoteView({ n, close }) {
+function NoteView({ n, close }: { n: JournalNote; close: () => void }) {
   const S = useStore((s) => s.S)
   const nav = useNavigate()
   const w = n.wid
@@ -125,13 +129,14 @@ function NoteView({ n, close }) {
       )
     : null
   const gyms = gymsOf(S)
-  const go = (fn) => () => {
+  const go = (fn: () => void) => () => {
     close()
     fn()
   }
+  const { exId, gymId } = n
   const actions = [
     w && { icon: 'history', label: 'Open the workout', onClick: go(() => workoutDetailSheet(w)) },
-    n.exId && { icon: 'chartLine', label: 'Exercise history', onClick: go(() => exerciseHistorySheet(n.exId)) },
+    exId && { icon: 'chartLine', label: 'Exercise history', onClick: go(() => exerciseHistorySheet(exId)) },
     n.kind === 'body' && { icon: 'ruler', label: 'Open measurements', onClick: go(() => nav('/measurements')) },
     n.kind === 'recovery' && { icon: 'pencil', label: 'Edit', onClick: go(() => recoverySheet({ id: n.rid })) },
     n.kind === 'day' && { icon: 'pencil', label: 'Edit', onClick: go(() => dayNoteSheet(n.d)) },
@@ -141,12 +146,12 @@ function NoteView({ n, close }) {
       onClick: go(() => nav('/plan/r/' + n.routineId)),
     },
     n.kind !== 'gym' && gyms.length > 0 && { icon: 'mapPin', label: 'Pin at a gym', onClick: go(() => pinAtGym(n)) },
-    n.kind === 'gym' && {
+    n.kind === 'gym' && gymId && {
       icon: 'xmark',
       label: 'Unpin',
       onClick: go(() => {
         store().update((s) => {
-          s.gymNotes = withGymNote(s.gymNotes, n.gymId, n.exId || ANY_EX, '')
+          s.gymNotes = withGymNote(s.gymNotes, gymId, exId || ANY_EX, '')
         })
         ui().toast('Unpinned')
       }),
@@ -159,7 +164,7 @@ function NoteView({ n, close }) {
           .then(() => ui().toast('Copied'))
           .catch(() => {}),
     },
-  ].filter(Boolean)
+  ].filter(action => !!action && typeof action === 'object')
   return (
     <>
       <div className="jn-view-kind small muted">
@@ -190,20 +195,20 @@ function NoteView({ n, close }) {
     </>
   )
 }
-const noteSheet = (n) => ui().openSheet((close) => <NoteView n={n} close={close} />)
+const noteSheet = (n: JournalNote) => ui().openSheet((close) => <NoteView n={n} close={close} />)
 
 /* ---------------- filter sheets ---------------- */
 
-function DatesSheet({ filter, onChange, close }) {
+function DatesSheet({ filter, onChange, close }: { filter: JournalFilter; onChange: (filter: JournalFilter) => void; close: () => void }) {
   const [from, setFrom] = useState(filter.from || '')
   const [to, setTo] = useState(filter.to || '')
   const today = todayISO()
-  const back = (days) => {
+  const back = (days: number) => {
     const d = new Date()
     d.setDate(d.getDate() - days)
     return isoOf(d)
   }
-  const pick = (f, tt) => {
+  const pick = (f: string | null, tt: string | null) => {
     onChange({ ...filter, from: f || undefined, to: tt || undefined })
     close()
   }
@@ -251,9 +256,15 @@ function DatesSheet({ filter, onChange, close }) {
   )
 }
 
-function FolderName({ initial = '', title, onSave, close }) {
+interface FolderNameProps {
+  initial?: string
+  title: string
+  onSave: (name: string) => void
+  close: () => void
+}
+function FolderName({ initial = '', title, onSave, close }: FolderNameProps) {
   const [name, setName] = useState(initial)
-  const ref = useRef(null)
+  const ref = useRef<HTMLInputElement>(null)
   const onFocus = useSheetKeyboard(ref)
   const ok = name.trim().length > 0
   const save = () => {
@@ -287,13 +298,14 @@ function FolderName({ initial = '', title, onSave, close }) {
     </>
   )
 }
-const folderNameSheet = (opts) => ui().openSheet((close) => <FolderName {...opts} close={close} />)
+const folderNameSheet = (opts: Omit<FolderNameProps, 'close'>) => ui().openSheet((close) => <FolderName {...opts} close={close} />)
 
 /* ---------------- the page ---------------- */
 
-const sameFilter = (a, b) => JSON.stringify(normFilter(a)) === JSON.stringify(normFilter(b))
-let lastFilter = {}
-let lastFolder = null
+const sameFilter = (a: JournalFilter, b: JournalFilter) => JSON.stringify(normFilter(a)) === JSON.stringify(normFilter(b))
+let lastFilter: JournalFilter = {}
+let lastFolder: string | null = null
+type SavedFolder = ReturnType<typeof foldersOf>[number]
 
 export default function Journal() {
   const nav = useNavigate()
@@ -306,11 +318,11 @@ export default function Journal() {
   const folders = foldersOf(S)
   const [filter, setFilterRaw] = useState(lastFilter)
   const [folderId, setFolderIdRaw] = useState(() => (folders.some((f) => f.id === lastFolder) ? lastFolder : null))
-  const setFilter = (f) => {
+  const setFilter = (f: unknown) => {
     lastFilter = normFilter(f)
     setFilterRaw(lastFilter)
   }
-  const setFolderId = (id) => {
+  const setFolderId = (id: string | null) => {
     lastFolder = id
     setFolderIdRaw(id)
   }
@@ -319,13 +331,13 @@ export default function Journal() {
   const shown = filterNotes(all, f, exName)
   const counts = kindCounts(filterNotes(all, { ...f, kinds: undefined }, exName))
   const kinds = new Set(f.kinds || [])
-  const toggleKind = (k) => {
+  const toggleKind = (k: NoteKind) => {
     const next = new Set(kinds)
     if (next.has(k)) next.delete(k)
     else next.add(k)
     setFilter({ ...f, kinds: [...next] })
   }
-  const openFolder = (fo) => {
+  const openFolder = (fo: SavedFolder) => {
     if (folder?.id === fo.id) {
       folderMenu(fo)
       return
@@ -349,7 +361,7 @@ export default function Journal() {
         ui().toast(`Folder “${name}” saved`)
       },
     })
-  const folderMenu = (fo) =>
+  const folderMenu = (fo: SavedFolder) =>
     menuSheet({
       title: fo.name,
       items: [
@@ -420,7 +432,7 @@ export default function Journal() {
   const unsaved = !filterIsEmpty(f) && (!folder || !sameFilter(folder.filter, f))
 
   // Dated notes by month, then the ones that are true every time.
-  const groups = []
+  const groups: { key: string; items: JournalNote[] }[] = []
   for (const n of shown) {
     const key = n.d ? n.d.slice(0, 7) : 'always'
     let g = groups.at(-1)

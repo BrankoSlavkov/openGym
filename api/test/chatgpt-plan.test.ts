@@ -35,11 +35,11 @@ test('the first sign-in registers a dynamic agent with PKCE, the plan scopes and
 
 test('the pasted callback: state must match, the issued client id is kept, errors are said plainly', () => {
   const { pending } = plan.startSignIn({ hostId: 'h' });
-  const at = q => `http://127.0.0.1:1455/auth/callback?${new URLSearchParams(q)}`;
+  const at = (q: Record<string, string>) => `http://127.0.0.1:1455/auth/callback?${new URLSearchParams(q)}`;
   assert.deepEqual(plan.parseCallback(at({ code: 'c', state: pending.state, client_id: 'oaiapp_1' }), pending), { ok: true, code: 'c', clientId: 'oaiapp_1' });
   assert.equal(plan.parseCallback(at({ code: 'c', state: 'other', client_id: 'oaiapp_1' }), pending).ok, false);
-  assert.match(plan.parseCallback(at({ error: 'access_denied', state: pending.state }), pending).error, /not allowed/);
-  assert.match(plan.parseCallback(at({ code: 'c', state: pending.state }), pending).error, /did not finish/);
+  assert.match(plan.parseCallback(at({ error: 'access_denied', state: pending.state }), pending).error ?? '', /not allowed/);
+  assert.match(plan.parseCallback(at({ code: 'c', state: pending.state }), pending).error ?? '', /did not finish/);
   assert.equal(plan.parseCallback(`code=c&state=${pending.state}&client_id=oaiapp_1`, pending).ok, true, 'the query alone works too');
   assert.equal(plan.parseCallback(at({ code: 'c', state: pending.state, client_id: 'x' }), pending, Date.now() + plan.PENDING_TTL_MS + 1).ok, false);
 });
@@ -47,7 +47,7 @@ test('the pasted callback: state must match, the issued client id is kept, error
 test('the ID token is checked against the key set: signature, issuer, audience, nonce, expiry', () => {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'RS256' };
-  const sign = (claims, kid = 'k1') => {
+  const sign = (claims: string | { iss: string; aud: string; exp: number; nonce: string; sub: string; email: string; } | { aud: string; iss: string; exp: number; nonce: string; sub: string; email: string; } | { nonce: string; iss: string; aud: string; exp: number; sub: string; email: string; } | { exp: number; iss: string; aud: string; nonce: string; sub: string; email: string; }, kid = 'k1') => {
     const h = Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url');
     const p = Buffer.from(JSON.stringify(claims)).toString('base64url');
     return h + '.' + p + '.' + crypto.sign('RSA-SHA256', Buffer.from(h + '.' + p), privateKey).toString('base64url');
@@ -72,7 +72,7 @@ test('the request follows the preview rules, and the stream folds to its text or
   assert.equal(b.stream, true);
   assert.deepEqual(b.input, [{ role: 'user', content: 'p' }]);
   for (const k of ['max_output_tokens', 'temperature', 'metadata', 'previous_response_id', 'user']) assert.equal(k in b, false, k);
-  const ev = (type, extra = {}) => ({ event: type, data: { type, ...extra } });
+  const ev = (type: string, extra = {}) => ({ event: type, data: { type, ...extra } });
   assert.deepEqual(plan.foldResponses([ev('response.output_text.delta', { delta: '{"a"' }), ev('response.output_text.delta', { delta: ':1}' }), ev('response.completed')]), { ok: true, text: '{"a":1}' });
   const lim = plan.foldResponses([ev('response.failed', { response: { error: { code: 'subscription_sharing_usage_limit_exceeded' } } })]);
   assert.equal(lim.limit, true);
@@ -85,9 +85,9 @@ test('the adapter renews a session about to run out (once, the rotated refresh t
   assert.ok(cfgStore.PROVIDERS.chatgpt, 'the provider exists with the switch on');
   const cred = { token: 'old-access', refresh: 'r1', exp: Date.now() + 60000, clientId: 'oaiapp_1', hostId: 'h', scope: plan.SCOPE };
   cfgStore.saveAuth('chatgpt', { type: 'oauth', account: 'a@b.c', data: cfgStore.encrypt(cred), connectedAt: new Date().toISOString() });
-  const calls = [];
-  const fetchImpl = async (url, init: any = {}) => {
-    calls.push([url, init.method || 'GET', String(init.body || ''), init.headers?.authorization || null]);
+  const calls: [url: string, method: string, body: string, authorization: string | null][] = [];
+  const fetchImpl = async (url: string, init: RequestInit = {}) => {
+    calls.push([url, init.method || 'GET', String(init.body || ''), new Headers(init.headers).get('authorization')]);
     if (url === plan.TOKEN_URL) return new Response(JSON.stringify({ access_token: 'new-access', refresh_token: 'r2', expires_in: 3600, scope: plan.SCOPE }), { status: 200 });
     if (url.endsWith('/models')) return new Response(JSON.stringify({ models: [{ slug: 'gpt-x', visibility: 'list' }, { slug: 'hidden', visibility: 'hide' }] }), { status: 200 });
     if (url.endsWith('/responses')) {
@@ -97,18 +97,18 @@ test('the adapter renews a session about to run out (once, the rotated refresh t
     return new Response('{}', { status: 404 });
   };
   const [a, b] = await Promise.all([sessionFor(fetchImpl as typeof fetch), sessionFor(fetchImpl as typeof fetch)]);
-  assert.equal(a.cred.token, 'new-access');
-  assert.equal(b.cred.token, 'new-access');
+  assert.equal(a.cred?.token, 'new-access');
+  assert.equal(b.cred?.token, 'new-access');
   assert.equal(calls.filter(c => c[0] === plan.TOKEN_URL).length, 1, 'two jobs, one renewal');
   assert.match(calls[0][2], /grant_type=refresh_token/);
   assert.match(calls[0][2], /resource=https%3A%2F%2Fapi.openai.com%2Fv1/);
-  const stored = cfgStore.decrypt(cfgStore.authFor(cfgStore.load(), 'chatgpt').data);
-  assert.equal(stored.refresh, 'r2');
+  const stored = cfgStore.decrypt(cfgStore.authFor(cfgStore.load(), 'chatgpt')?.data);
+  assert.equal(stored?.refresh, 'r2');
   assert.deepEqual((await adapter.models(null, null, { fetch: fetchImpl })).models, ['gpt-x']);
   const r = await adapter.invoke({ prompt: 'hi', model: 'gpt-x', fetch: fetchImpl });
   assert.deepEqual({ code: r.code, text: r.text }, { code: 0, text: '{"ok":true}' });
-  const sent = JSON.parse(calls.at(-1)[2]);
+  const sent = JSON.parse(calls[calls.length - 1][2]);
   assert.equal(sent.store, false);
-  assert.equal(calls.at(-1)[3], 'Bearer new-access');
+  assert.equal(calls[calls.length - 1][3], 'Bearer new-access');
   assert.equal(cfgStore.isPersonalCredential('oauth'), true, 'it binds to the first profile, like the setup token');
 });

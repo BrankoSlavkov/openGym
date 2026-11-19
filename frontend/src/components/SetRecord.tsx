@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './SetRecord.styles.ts'
 import Icon from './Icon.tsx'
-import { recordHintText } from '../lib/set-records.ts'
+import { recordHintText, type RecordHint } from '../lib/set-records.ts'
 
 // The record marks of lib/set-records.js, in the workout, in History and on the day's workout.
 // A record is said in words, not only with the trophy, so each kind reads as the claim it is.
@@ -56,7 +56,7 @@ export { recordHintText }
 export function RecordHintLine({
   hint,
 }: {
-  hint?: { record: readonly string[]; moreReps?: number | null; pct?: number | null } | null
+  hint?: RecordHint | null
 }) {
   const text = recordHintText(hint)
   if (!text) return null

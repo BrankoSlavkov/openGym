@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Editing a workout that is already in history (#143): its exercises, sets and notes.
 //
 // The editor is the ordinary workout screen working on a copy in S.active (`editingWorkoutId`
@@ -17,14 +16,18 @@ import { bestWeightForEntry, workoutVolume } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { legacySyncKey, rebuildPrHistory } from './workout-date.ts'
+import type { ActiveEntry, ActiveSession, AppState, ExerciseWeight, Workout } from './domain-types.ts'
 
-const clone = (value) => structuredClone(value)
-const list = (v) => (Array.isArray(v) ? v : [])
+type SessionField = 'note' | 'name' | 'bw'
+type EditableWorkout = Workout & { entries: ActiveEntry[] }
+
+const clone = <T>(value: T) => structuredClone(value)
+const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v : [])
 
 // Which record the editor works on. A workout logged before ids existed is keyed by its day and
 // start, the way the sync keys it; Save freezes that key as its id (as a date move does), so the
 // other device's untouched copy is still recognised as the same record.
-const keyOf = (w) => (w?.id != null ? w.id : legacySyncKey(w))
+const keyOf = (w: Workout | null | undefined) => (w?.id != null ? w.id : legacySyncKey(w))
 
 // The fields of the whole workout the editor can change — its note, its name (renamed, or derived
 // again when a routine is added) and the body weight it was logged with — which the history can
@@ -32,36 +35,46 @@ const keyOf = (w) => (w?.id != null ? w.id : legacySyncKey(w))
 // another device wrote. Save takes the draft's value only where the editor changed it, so an
 // editor opened on an old note does not write that old note back over a newer one, or delete a
 // note written meanwhile. The note is compared as the finish writes it, trimmed.
-const SESSION_FIELDS = ['note', 'name', 'bw']
-const sessionField = (w, k) => (k === 'note' ? (w?.note || '').trim() : (w?.[k] ?? null))
+const SESSION_FIELDS = ['note', 'name', 'bw'] as const
+const sessionField = (w: Workout | null | undefined, k: SessionField) => (k === 'note' ? (w?.note || '').trim() : (w?.[k] ?? null))
 
 // The same data whatever order its keys were written in. A key holding undefined is no key, as it
 // is once the record is stored.
-function sameData(a, b) {
+function sameData(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
-  const keys = (o) => Object.keys(o).filter((k) => o[k] !== undefined)
-  const ka = keys(a)
-  return ka.length === keys(b).length && ka.every((k) => sameData(a[k], b[k]))
+  const fieldsA: Record<string, unknown> = { ...a }
+  const fieldsB: Record<string, unknown> = { ...b }
+  const keys = (o: Record<string, unknown>) => Object.keys(o).filter((k) => o[k] !== undefined)
+  const ka = keys(fieldsA)
+  return ka.length === keys(fieldsB).length && ka.every((k) => sameData(fieldsA[k], fieldsB[k]))
 }
 // What Save would write, apart from what it works out again (the volume and the badges), the stamp
 // and the id it freezes for a workout from before ids.
 const DERIVED = ['id', 'vol', 'prs', '_ts']
-const savedData = (w) => Object.fromEntries(Object.entries(w).filter(([k]) => !DERIVED.includes(k)))
+const savedData = (w: Workout): Record<string, unknown> => {
+  const fields: Record<string, unknown> = { ...w }
+  return Object.fromEntries(Object.entries(fields).filter(([k]) => !DERIVED.includes(k)))
+}
 // …compared the way the data reads, for asking whether closing loses anything: a record that never
 // had `routineIds` or a `topW` (an import, a workout from an older build) holds nothing a Save
 // would add beyond [] / null / the top set its sets already say. (Save itself still writes those.)
-const comparable = (w) => {
+const comparable = (w: Workout) => {
   const out = Object.fromEntries(
     Object.entries(savedData(w)).filter(([, v]) => v !== null && !(Array.isArray(v) && !v.length)),
   )
   if (Array.isArray(out.entries))
-    out.entries = out.entries.map((e) => (e && typeof e === 'object' ? (({ topW: _topW, ...rest }) => rest)(e) : e))
+    out.entries = out.entries.map((e: unknown) => {
+      if (!e || typeof e !== 'object') return e
+      const copy: Record<string, unknown> = { ...e }
+      delete copy.topW
+      return copy
+    })
   return out
 }
 
 // The best load one workout logged for an exercise, across every occurrence of it.
-function bestIn(workout, id) {
+function bestIn(workout: Workout | null | undefined, id: string) {
   let best = 0
   for (const e of list(workout?.entries)) {
     if (e?.id !== id) continue
@@ -75,18 +88,20 @@ function bestIn(workout, id) {
 // edit took it away — a typed 1000 corrected to 100, or deleted with the rest of the workout. Then
 // it is the best set left in history, or gone. One confirmed anywhere else ("Tracked — next time
 // starts at…") is left as it is. `saved` is the record after the edit, null once it is deleted.
-function lowerKeptWeights(state, ids, current, saved) {
+function lowerKeptWeights(state: AppState, ids: readonly string[], current: Workout, saved: Workout | null | undefined) {
+  const weights = state.exWeights
+  if (!weights) return
   for (const id of ids) {
-    const kept = state.exWeights?.[id]
+    const kept = weights[id]
     const before = bestIn(current, id)
-    if (!kept || !(kept.w > 0) || kept.w !== before || !beatsWeight(id, before, bestIn(saved, id))) continue
-    let best = null
-    for (const w of state.workouts) {
+    if (kept?.w == null || !(kept.w > 0) || kept.w !== before || !beatsWeight(id, before, bestIn(saved, id))) continue
+    let best: ExerciseWeight | null = null
+    for (const w of state.workouts || []) {
       const top = bestIn(w, id)
       if (beatsWeight(id, top, best?.w || 0)) best = { w: top, d: w.d }
     }
-    if (best) state.exWeights[id] = best
-    else delete state.exWeights[id]
+    if (best) weights[id] = best
+    else delete weights[id]
   }
 }
 
@@ -95,22 +110,26 @@ function lowerKeptWeights(state, ids, current, saved) {
  * exercise without one (buildCompletedWorkout), so this draft would save as a workout with no
  * exercises in it — an empty row in the history that counts as a training day.
  */
-export const editLeftEmpty = (active) =>
+export const editLeftEmpty = (active: ActiveSession | null | undefined) =>
   !list(active?.entries).some((entry) => list(entry?.sets).some(hasCompletedWork))
 
 /**
  * Opens the editor on a saved workout: a copy of it becomes S.active. `ref` is the workout or its
  * id. Throws while another session is running, or when the workout is gone.
  */
-export function editCompletedSession(state, ref) {
+export function editCompletedSession(state: AppState, ref: Workout | string | null | undefined): ActiveSession {
   if (state.active) throw new Error('Finish the current workout first.')
   const key = ref && typeof ref === 'object' ? keyOf(ref) : ref
   const original = key == null ? null : list(state.workouts).find((w) => keyOf(w) === key)
-  if (!original) throw new Error('Workout deleted')
-  const active = clone(original)
-  active.cur = 0
-  active.editingWorkoutId = key
-  active.editBase = Object.fromEntries(SESSION_FIELDS.map((k) => [k, sessionField(original, k)]))
+  if (!original || key == null) throw new Error('Workout deleted')
+  const copy = clone(original)
+  const active: ActiveSession = {
+    ...copy,
+    entries: list(copy.entries),
+    cur: 0,
+    editingWorkoutId: key,
+    editBase: { note: (original.note || '').trim(), name: original.name ?? null, bw: original.bw ?? null },
+  }
   // A workout saved before exclusion moved onto the entries (ENG-11) carries only the whole-workout
   // flag. The editor rebuilds that flag from the entries (buildCompletedWorkout), so it is written
   // onto each of them here, the way a session starts since: the edited workout stays out of
@@ -122,7 +141,7 @@ export function editCompletedSession(state, ref) {
     active.noProg = true
   }
   // Worked out again on Save, from the edited sets.
-  for (const k of ['vol', 'prs', '_ts']) delete active[k]
+  for (const k of ['vol', 'prs', '_ts'] as const) delete active[k]
   // The workout's photos and videos are not the editor's: they stay on the saved record, which
   // Save spreads under the edit, and the detail sheet adds or removes them there meanwhile.
   delete active.media
@@ -140,14 +159,15 @@ export function editCompletedSession(state, ref) {
  * (the deletion already reached this device) is not brought back behind the person's back: Save
  * throws, and the draft stays open to keep editing or drop.
  */
-export function saveWorkoutEdit(state, now = Date.now()) {
+export function saveWorkoutEdit(state: AppState, now = Date.now()) {
   const active = state.active
   const key = active?.editingWorkoutId
-  const index = key == null ? -1 : list(state.workouts).findIndex((w) => keyOf(w) === key)
-  if (index < 0) throw new Error('This workout was deleted on another device. Your edits are still here.')
+  const workouts = list(state.workouts)
+  const index = key == null ? -1 : workouts.findIndex((w) => keyOf(w) === key)
+  const current = workouts[index]
+  if (!active || key == null || !current) throw new Error('This workout was deleted on another device. Your edits are still here.')
   // Never saved empty: the editor asks to delete the workout instead (deleteEditedWorkout).
   if (editLeftEmpty(active)) throw new Error('Nothing logged yet')
-  const current = state.workouts[index]
   const record = draftRecord(active, current, key)
   // A Save that changed nothing closes the editor and leaves the record as it is. A new stamp
   // would outrank an edit another device made since and has not synced yet (sets added on the
@@ -158,7 +178,7 @@ export function saveWorkoutEdit(state, now = Date.now()) {
   }
   record.vol = workoutVolume(record)
   stampWorkout(record, now)
-  state.workouts[index] = record
+  workouts[index] = record
 
   // Badges are a claim about the sessions before each one. The edited session can earn one it now
   // leads with, and a later one loses its own if the edit raised the bar above it — the same
@@ -166,7 +186,7 @@ export function saveWorkoutEdit(state, now = Date.now()) {
   const touched = [
     ...new Set([...list(current.entries), ...record.entries].map((e) => e?.id).filter((id) => id != null)),
   ]
-  state.workouts = rebuildPrHistory(state.workouts, touched, record)
+  state.workouts = rebuildPrHistory(workouts, touched, record)
   const saved = state.workouts.find((w) => keyOf(w) === key)
   lowerKeptWeights(state, touched, current, saved)
   state.active = null
@@ -179,19 +199,19 @@ export function saveWorkoutEdit(state, now = Date.now()) {
  * touched (QA 1.3.9) made every look at a past session end in a question. A record deleted
  * meanwhile, or a draft left empty, is a change: those still ask.
  */
-export function editChangesNothing(state) {
+export function editChangesNothing(state: AppState | null | undefined) {
   const active = state?.active
   const key = active?.editingWorkoutId
-  if (key == null || editLeftEmpty(active)) return false
+  if (!state || !active || key == null || editLeftEmpty(active)) return false
   const current = list(state.workouts).find((w) => keyOf(w) === key)
   if (!current) return false
   return sameData(comparable(draftRecord(active, current, key)), comparable(current))
 }
 
 // The record Save would write for this draft over `current`, before its volume and stamp.
-function draftRecord(active, current, key) {
+function draftRecord(active: ActiveSession, current: Workout, key: string): EditableWorkout {
   const updated = buildCompletedWorkout(active, {
-    end: current.end,
+    end: current.end ?? undefined,
     prs: current.prs || [],
     snapshotFor: (entry) => entry.muscleSnapshot,
   })
@@ -199,16 +219,16 @@ function draftRecord(active, current, key) {
   // appear twice. Canonical completed-entry fields win, while live-only prescription data (the
   // plan's explanation, the "carried over" marker) stays out of history as it does after an
   // ordinary workout.
-  const logged = active.entries.filter((entry) => entry.sets.some(hasCompletedWork))
-  updated.entries = updated.entries.map((entry, i) => {
+  const logged = active.entries.filter((entry) => entry.sets?.some(hasCompletedWork))
+  const entries = updated.entries.map((entry, i) => {
     const merged = { ...clone(logged[i]), ...entry }
     delete merged.plan
     delete merged.carried
-    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned'])
+    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned'] as const)
       if (!(k in entry)) delete merged[k]
     return merged
   })
-  const record = { ...current, ...updated, id: key, d: current.d, start: current.start, end: current.end }
+  const record: EditableWorkout = { ...current, ...updated, entries, id: key, d: current.d, start: current.start, end: current.end }
   if (!('excludeFromProgression' in updated)) delete record.excludeFromProgression
   const base = active.editBase
   for (const k of SESSION_FIELDS) {
@@ -216,16 +236,17 @@ function draftRecord(active, current, key) {
     const edited = !base || sessionField(updated, k) !== base[k]
     const value = edited ? sessionField(updated, k) : current[k]
     if (value == null || value === '') delete record[k]
-    else record[k] = value
+    else if (k === 'bw') record.bw = Number(value)
+    else record[k] = String(value)
   }
   return record
 }
 
 /** The saved record the editor is open on, as history holds it now — or null (none open, or it
  *  was deleted meanwhile). */
-export function editedRecord(state) {
+export function editedRecord(state: AppState | null | undefined) {
   const key = state?.active?.editingWorkoutId
-  return key == null ? null : list(state.workouts).find((w) => keyOf(w) === key) || null
+  return key == null ? null : list(state?.workouts).find((w) => keyOf(w) === key) || null
 }
 
 /**
@@ -235,11 +256,11 @@ export function editedRecord(state) {
  * the way Save lowers one an edit took away. A record another device deleted meanwhile is already
  * gone, and the editor just closes. Returns whether a record was removed.
  */
-export function deleteEditedWorkout(state) {
+export function deleteEditedWorkout(state: AppState) {
   const current = editedRecord(state)
   state.active = null
   if (!current) return false
-  state.workouts = state.workouts.filter((w) => w !== current)
+  state.workouts = list(state.workouts).filter((w) => w !== current)
   lowerKeptWeights(
     state,
     [

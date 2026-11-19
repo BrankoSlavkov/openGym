@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Pages off a tab put the round back button beside a 34 px title, and the title sits the same
 // 12 px from it on every one of them (#704, #764). Each page lays its header out inline, so this
 // reads the source: the block right after the chevron is the title, at marginInlineStart 12,
@@ -9,9 +8,9 @@ import { fileURLToPath } from 'node:url'
 
 const PAGES = ['Admin', 'History', 'Measurements', 'Muscles', 'ProgressPhotos', 'StructuralBalance']
 
-const titleAfterBack = (name) => {
+const titleAfterBack = (name: string) => {
   const src = readFileSync(fileURLToPath(new URL(`./${name}.tsx`, import.meta.url)), 'utf8')
-  const at = src.indexOf('<Icon name="chevronLeft" /></button>')
+  const at = src.search(/<Icon name="chevronLeft"\s*\/>\s*<\/button>/)
   expect(at, `${name} has a back chevron`).toBeGreaterThan(-1)
   return src.slice(at, src.indexOf('</h1>', at))
 }

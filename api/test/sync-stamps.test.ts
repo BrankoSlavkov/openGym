@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
 import { stampPut } from '../sync-stamps.ts';
 
-const clone = v => JSON.parse(JSON.stringify(v));
+const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
 const stored = (): any => ({
   _ts: NOW - 5000, _rev: 3, restSec: 90, queue: { ids: ['a'] }, week: { 1: 'r1' },
@@ -28,7 +28,7 @@ test('an older app\'s push over the current revision keeps the records and gets 
   const cur = stored();
   const next = clone(cur);
   delete next.deleted; delete next.edited; delete next._rev   // v1.3.9 never knew them
-  next.workouts = next.workouts.filter(w => w.id !== 'w2')    // its delete
+  next.workouts = next.workouts.filter((w: { id: unknown }) => w.id !== 'w2')    // its delete
   next.restSec = 120                                           // its setting
   next.routines[0].name = 'Push A'                             // its routine edit, no stamp of its own
   stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
@@ -46,7 +46,7 @@ test('a planner\'s queue and removed routine are stamped; a field it does not se
   const next = clone(cur);
   delete next.hints;
   next.queue = { ids: ['b'] };
-  next.routines = next.routines.filter(r => r.id !== 'r2');
+  next.routines = next.routines.filter((r: { id: unknown }) => r.id !== 'r2');
   stampPut(cur, next, { overRead: true, now: NOW });
   assert.ok(next.edited.queue >= NOW);
   assert.ok(next.deleted.routines.r2 >= NOW);
@@ -58,7 +58,7 @@ test('the app stamps its own changes: only the records are joined', () => {
   const next = clone(cur);
   next.edited = { restSec: NOW - 100 };
   next.restSec = 60;
-  next.workouts = next.workouts.filter(w => w.id !== 'w2');   // a delete it stamps itself
+  next.workouts = next.workouts.filter((w: { id: unknown }) => w.id !== 'w2');   // a delete it stamps itself
   next.deleted = { workouts: { w2: NOW - 100 } };
   stampPut(cur, next, { overRead: true, stamped: true, now: NOW });
   assert.deepEqual(next.deleted.workouts, { w9: NOW - 4000, w2: NOW - 100 });
@@ -74,7 +74,7 @@ test('an entry held against a removal on record is kept, marked as added back', 
   stampPut(cur, next, { overRead: true, now: NOW });
   assert.ok(next.deleted.favEx.squat < 0);
   assert.ok(next.deleted.workouts.w1 < 0);
-  assert.deepEqual(next.workouts.map(w => w.id), ['w1', 'w2']);
+  assert.deepEqual(next.workouts.map((w: { id: unknown }) => w.id), ['w1', 'w2']);
 });
 
 test('a reset keeps its own records; a replace without baseRev keeps the stored ones', () => {
@@ -91,7 +91,7 @@ test('a reset keeps its own records; a replace without baseRev keeps the stored 
 // ---- the real server -------------------------------------------------------------------------
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -106,7 +106,7 @@ test('PUT /api/data: an older app\'s push does not wipe the records, and its del
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
   const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const put = async (body: unknown) => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const get = async () => (await fetch(`${base}/api/data`, { headers })).json();
 
   // the RC app pushes a delete it stamped itself
@@ -253,7 +253,7 @@ test('PUT /api/data: a document the server corrected for an older app is one rev
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
   const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const put = async (body: unknown) => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const rev = async () => (await (await fetch(`${base}/api/data/rev`, { headers })).json()).rev;
   const pyr = { id: 'r1', name: 'P', ex: [{ id: 'sq', sets: 4, pyramid: [12, 10, 8, 6] }], _ts: 5 };
   let r: any = await put({ state: { _ts: 1, workouts: [], routines: [pyr] }, stamped: true });
@@ -276,7 +276,7 @@ test('an older app that adds an exercise to a routine with one of them twice kee
   delete next.edited;
   next.routines[0].ex = [{ id: 'sq', sets: 4 }, { id: 'row', sets: 3 }, { id: 'bench', sets: 3 }, { id: 'sq', sets: 3 }, { id: 'curl', sets: 2 }];
   stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
-  assert.deepEqual(next.routines[0].ex.map(e => e.pyramid || null), [[12, 10, 8, 6], null, null, [5, 5, 3], null]);
+  assert.deepEqual(next.routines[0].ex.map((e: { pyramid: unknown }) => e.pyramid || null), [[12, 10, 8, 6], null, null, [5, 5, 3], null]);
 });
 
 // RC verify 2026-10-07: an older app that changed the same setting, plan day or routine field twice
@@ -288,7 +288,7 @@ test('an older app changing the same setting, plan day and routine field twice i
   cur.edited = { restSec: NOW - 4000, 'week.1': NOW - 4000 };
   cur.routines[0] = { id: 'r1', name: 'Legs', ex: [{ id: 'a', sets: 3 }], _ts: NOW - 4000, _f: { name: NOW - 4000, ex: NOW - 4000 } };
   const old = clone(cur);                            // what v1.3.9 read, record and all
-  const put = (doc, now) => { const next = clone(doc); stampPut(clone(cur), next, { overRead: true, stamped: false, now }); cur = next; return next; };
+  const put = (doc: unknown, now: number) => { const next = clone(doc); stampPut(clone(cur), next, { overRead: true, stamped: false, now }); cur = next; return next; };
   // 1st change
   old.restSec = 120; old.week = { 1: ['r1'] };
   old.routines[0].name = 'Legs B'; old.routines[0].ex.push({ id: 'b', sets: 3 }); old.routines[0]._ts = NOW - 100;
@@ -297,22 +297,22 @@ test('an older app changing the same setting, plan day and routine field twice i
   assert.equal(cur.restSec, 120);
   // 2nd change of the same fields, on the same copy (it never read the one it wrote)
   old.restSec = 150; old.week = { 1: ['r1', 'r2'] };
-  const r1 = old.routines.find(r => r.id === 'r1');
+  const r1 = old.routines.find((r: { id: unknown }) => r.id === 'r1');
   r1.name = 'Legs C'; r1.ex.push({ id: 'c', sets: 3 }); r1._ts = NOW + 900;
   old.routines.reverse(); old._ts = NOW + 900;
   put(old, NOW + 1000);
   assert.equal(cur.restSec, 150);
   assert.deepEqual(cur.week, { 1: ['r1', 'r2'] });
-  assert.equal(cur.routines.find(r => r.id === 'r1').name, 'Legs C');
-  assert.deepEqual(cur.routines.find(r => r.id === 'r1').ex.map(e => e.id), ['a', 'b', 'c']);
-  assert.deepEqual(cur.routines.map(r => r.id), ['r1', 'r2']);
+  assert.equal(cur.routines.find((r: { id: unknown }) => r.id === 'r1').name, 'Legs C');
+  assert.deepEqual(cur.routines.find((r: { id: unknown }) => r.id === 'r1').ex.map((e: { id: unknown }) => e.id), ['a', 'b', 'c']);
+  assert.deepEqual(cur.routines.map((r: { id: unknown }) => r.id), ['r1', 'r2']);
   assert.ok(cur.edited.restSec >= NOW + 1000);
   // a 3rd write of something else, then a 4th of the first field again: still its own
   old.theme = 'dark'; put(old, NOW + 2000);
   old.restSec = 75; put(old, NOW + 3000);
   assert.equal(cur.restSec, 75);
   assert.equal(cur.theme, 'dark');
-  assert.equal(cur.routines.find(r => r.id === 'r1').name, 'Legs C');
+  assert.equal(cur.routines.find((r: { id: unknown }) => r.id === 'r1').name, 'Legs C');
 });
 
 test('a stamp the server gave one older app still holds against another that read an older copy', () => {
@@ -337,7 +337,7 @@ test('a stamp the server gave one older app still holds against another that rea
 
 test('an older app\'s own next change goes through after another device wrote in between; its old copy coming back does not', () => {
   let cur: any = stored();
-  const put = (doc, now, stamped = false) => { const next = clone(doc); stampPut(clone(cur), next, { overRead: true, stamped, now }); cur = next; return next; };
+  const put = (doc: unknown, now: number, stamped = false) => { const next = clone(doc); stampPut(clone(cur), next, { overRead: true, stamped, now }); cur = next; return next; };
   const old = clone(cur);                            // what v1.3.9 read, record and all
   old.restSec = 180;
   old.workouts.push({ id: 'w3', d: '2026-10-03', start: 5, end: 6, entries: [{ id: 'bench', sets: [{ w: 60, r: 5 }] }], _ts: NOW - 50 });
@@ -356,7 +356,7 @@ test('an older app\'s own next change goes through after another device wrote in
   old.restSec = 270; old.workouts[2].entries[0].sets.push({ w: 80, r: 3 });
   put(old, NOW + 3000);
   assert.equal(cur.restSec, 270);
-  assert.deepEqual(cur.workouts[2].entries[0].sets.map(x => x.w), [60, 70, 80]);
+  assert.deepEqual(cur.workouts[2].entries[0].sets.map((x: { w: unknown }) => x.w), [60, 70, 80]);
   assert.deepEqual(cur.queue, { ids: ['b'] });
   // a new pick of the queue it makes before it reads the profile again is its own choice
   old.queue = { ids: ['c'] };
@@ -365,7 +365,7 @@ test('an older app\'s own next change goes through after another device wrote in
   assert.ok(cur.edited.queue >= NOW + 4000);
   // a workout that is removed takes its history with it
   assert.ok(Object.keys(cur._prior).some(k => k.startsWith('workouts|w3|')));
-  old.workouts = old.workouts.filter(w => w.id !== 'w3');
+  old.workouts = old.workouts.filter((w: { id: unknown }) => w.id !== 'w3');
   put(old, NOW + 5000);
   assert.ok(!Object.keys(cur._prior || {}).some(k => k.startsWith('workouts|w3|')));
   assert.ok(cur.deleted.workouts.w3 > 0);
@@ -391,7 +391,7 @@ test('PUT /api/data: an older app\'s two changes of one setting in a row both la
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${await boundPort(child, () => log)}`;
   const headers = { Cookie: `gymsid=${mintSession('u1')}`, 'Content-Type': 'application/json' };
-  const put = async body => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
+  const put = async (body: unknown) => { const r = await fetch(`${base}/api/data`, { method: 'PUT', headers, body: JSON.stringify(body) }); return { status: r.status, body: await r.json() }; };
   const get = async () => (await (await fetch(`${base}/api/data`, { headers })).json());
   // an updated app wrote last: the copy carries a record of edits
   let r: any = await put({ state: { _ts: 1, restSec: 100, edited: { restSec: 1 }, workouts: [], routines: [] }, stamped: true });
@@ -428,7 +428,7 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
     snapshots: [{ at: NOW - 850, proposalId: 'p1', routines: [] }],
   } });
   stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
-  assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
-  assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
-  assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+  assert.deepEqual(next.coach.chat.map((m: { id: unknown }) => m.id), ['c1', 'c2', 'a1']);
+  assert.deepEqual(next.coach.log.map((e: { id: unknown }) => e.id), ['l1', 'r1']);
+  assert.deepEqual(next.coach.snapshots.map((x: { proposalId: unknown }) => x.proposalId), ['p1']);   // p2 was undone
 });

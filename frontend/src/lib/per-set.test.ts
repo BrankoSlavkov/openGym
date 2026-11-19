@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { perSetSessions, perSetLines, dropOffSet, PER_SET_MAX } from './per-set.ts'
 

@@ -16,9 +16,9 @@ import path from 'node:path';
 const API = path.resolve(import.meta.dir, '..');
 
 // Shared with the frontend, which imports them as .js from files this fork does not own yet:
-// api/coach/core/ converts with the frontend's TypeScript phase. scripts/check-core-loadable.mjs
+// api/coach/core/ converts with the frontend's TypeScript phase. scripts/check-core-loadable.ts
 // checks that core under plain node, so it stays a node script.
-const SKIP = [/^node_modules\//, /^coach\/core\//, /^scripts\/check-core-loadable\.mjs$/];
+const SKIP = [/^node_modules\//, /^coach\/core\//, /^scripts\/check-core-loadable\.ts$/];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

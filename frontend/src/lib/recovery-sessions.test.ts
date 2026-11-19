@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import {
   readRecovery,
@@ -11,6 +10,7 @@ import {
   recoveryCountsStreak,
 } from './recovery-sessions.ts'
 import { streakInfo } from './streak.ts'
+import type { AppState, StreakRuleSetting } from './domain-types.ts'
 
 describe('recovery sessions', () => {
   it('reads a session back and refuses a broken one', () => {
@@ -20,11 +20,11 @@ describe('recovery sessions', () => {
       min: 20,
       note: 'hot',
     })
-    expect(readRecovery({ d: '2026-11-01', kind: 'lava', min: 5 }).kind).toBe('other')
+    expect(readRecovery({ d: '2026-11-01', kind: 'lava', min: 5 })?.kind).toBe('other')
     expect(readRecovery({ d: '2026-11-01', kind: 'sauna', min: 0 })).toBeNull()
     expect(readRecovery({ d: 'nope', min: 5 })).toBeNull()
     expect(readRecovery({ _ts: 3 })).toBeNull()
-    expect(readRecovery({ d: '2026-11-01', min: 5000 }).min).toBe(600)
+    expect(readRecovery({ d: '2026-11-01', min: 5000 })?.min).toBe(600)
   })
   it('lists newest first and finds a day', () => {
     let m = withRecovery({}, 'a', { d: '2026-11-01', kind: 'sauna', min: 15 }, 1)
@@ -51,9 +51,9 @@ describe('recovery sessions', () => {
 
 describe('recovery and the week streak', () => {
   // Weeks of 2026-10-12, 10-19 (sauna only), 10-26.
-  const S = {
+  const S: AppState = {
     weekStart: 1,
-    streakRule: { rule: 'off' },
+    streakRule: { rule: 'off' } as StreakRuleSetting,
     workouts: [{ d: '2026-10-13' }, { d: '2026-10-27' }],
     recoverySessions: { s: { d: '2026-10-21', kind: 'sauna', min: 20, _ts: 1 }, x: { _ts: 2 } },
   }

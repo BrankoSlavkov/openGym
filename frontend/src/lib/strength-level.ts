@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Strength level per lift: Beginner, Novice, Intermediate, Advanced or Elite, from your best
 // estimated 1RM against your body weight (exercise details and a Stats card). Worked out on this
 // device only, from data already in the profile; nothing is sent anywhere.
@@ -21,10 +20,40 @@
 // screens hide it.
 import { best1RM, formulaOf } from './onerm.ts'
 import { lastBW } from './history.ts'
+import type { FormulaInput } from './onerm.ts'
+import type { AppState } from './domain-types.ts'
 
-export const LEVELS = ['beginner', 'novice', 'intermediate', 'advanced', 'elite']
+/** A strength level, Beginner to Elite. */
+export type LevelId = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'elite'
+/** The sex a lifter is graded as, null when not set (the men's table is used). */
+export type LiftSex = 'male' | 'female' | null
+
+interface Standard {
+  ids: string[]
+  perBell?: boolean
+  m: number[]
+  f: number[]
+}
+
+/** One lift's level for a profile (strengthLevel). */
+export interface StrengthLevel {
+  lift: string
+  level: number
+  name: LevelId | undefined
+  ratio: number
+  e1rm: number
+  bw: number
+  /** The level above and the 1RM that reaches it; null at Elite. */
+  next: { level: number; name: LevelId | undefined; ratio: number | undefined; weight: number } | null
+  sex: LiftSex
+  age: number | null
+  perBell: boolean
+  thresholds: number[]
+}
+
+export const LEVELS: readonly LevelId[] = ['beginner', 'novice', 'intermediate', 'advanced', 'elite']
 // "lifter" keeps "Advanced" apart from the settings word of the same name.
-export const LEVEL_NAME = {
+export const LEVEL_NAME: Record<LevelId, string> = {
   beginner: 'Beginner lifter',
   novice: 'Novice lifter',
   intermediate: 'Intermediate lifter',
@@ -34,7 +63,7 @@ export const LEVEL_NAME = {
 
 // Per lift: the catalogue ids it covers, whether it is per dumbbell, and [Beginner, Novice,
 // Intermediate, Advanced, Elite] bodyweight ratios for men (m) and women (f).
-const STANDARDS = {
+const STANDARDS: Record<string, Standard> = {
   squat: { ids: ['0043', '3593'], m: [0.75, 1.25, 1.5, 2.25, 2.75], f: [0.5, 0.75, 1.25, 1.5, 2] },
   bench: { ids: ['0025'], m: [0.5, 0.75, 1, 1.5, 2], f: [0.25, 0.5, 0.75, 1, 1.5] },
   deadlift: { ids: ['0032', '0117'], m: [1, 1.5, 2, 2.5, 3], f: [0.5, 1, 1.25, 1.75, 2.5] },
@@ -49,13 +78,13 @@ const STANDARDS = {
   dbPress: { ids: ['0405'], perBell: true, m: [0.15, 0.25, 0.4, 0.6, 0.8], f: [0.1, 0.15, 0.25, 0.4, 0.55] },
   dbCurl: { ids: ['0294'], perBell: true, m: [0.1, 0.2, 0.3, 0.45, 0.6], f: [0.05, 0.1, 0.2, 0.3, 0.4] },
 }
-const BY_ID = Object.fromEntries(Object.entries(STANDARDS).flatMap(([k, v]) => v.ids.map((id) => [id, k])))
+const BY_ID: Record<string, string> = Object.fromEntries(Object.entries(STANDARDS).flatMap(([k, v]) => v.ids.map((id) => [id, k])))
 
 /** The lift an exercise is graded as, or null for one with no standard. */
-export const liftOf = (exId) => BY_ID[exId] || null
+export const liftOf = (exId: string): string | null => BY_ID[exId] || null
 
 // McCulloch's masters coefficients at the ages they are tabled, interpolated in between.
-const AGE_COEF = [
+const AGE_COEF: [age: number, coef: number][] = [
   [40, 1],
   [45, 1.06],
   [50, 1.13],
@@ -66,14 +95,17 @@ const AGE_COEF = [
   [75, 1.79],
   [80, 2.03],
 ]
-export function ageCoefficient(age) {
+export function ageCoefficient(age: unknown): number {
   const a = Number(age)
   if (!Number.isFinite(a) || a <= 40) return 1
   if (a >= 80) return 2.03
   for (let i = 1; i < AGE_COEF.length; i++) {
-    const [a1, c1] = AGE_COEF[i]
+    const hi = AGE_COEF[i]
+    const lo = AGE_COEF[i - 1]
+    if (!hi || !lo) continue
+    const [a1, c1] = hi
     if (a <= a1) {
-      const [a0, c0] = AGE_COEF[i - 1]
+      const [a0, c0] = lo
       return c0 + ((c1 - c0) * (a - a0)) / (a1 - a0)
     }
   }
@@ -81,15 +113,18 @@ export function ageCoefficient(age) {
 }
 
 /** 'male', 'female' or null (not set). */
-export const sexOf = (S) => (S?.sex === 'female' || S?.sex === 'male' ? S.sex : null)
+export const sexOf = (S: AppState | null | undefined): LiftSex => (S?.sex === 'female' || S?.sex === 'male' ? S.sex : null)
 /** Age in whole years this year, from the year of birth, or null. */
-export function ageOf(S, year = new Date().getFullYear()) {
+export function ageOf(S: AppState | null | undefined, year: number = new Date().getFullYear()): number | null {
   const b = Math.round(Number(S?.birthYear))
   return b >= 1900 && b <= year ? year - b : null
 }
 
 /** The thresholds a lifter is graded against: the table for their sex, adjusted for their age. */
-export function thresholdsFor(lift, { sex = null, age = null } = {}) {
+export function thresholdsFor(
+  lift: string,
+  { sex = null, age = null }: { sex?: LiftSex; age?: number | null } = {},
+): number[] | null {
   const st = STANDARDS[lift]
   if (!st) return null
   const k = ageCoefficient(age)
@@ -97,7 +132,7 @@ export function thresholdsFor(lift, { sex = null, age = null } = {}) {
 }
 
 /** The level index (0 Beginner … 4 Elite) a bodyweight ratio reaches. */
-export function levelAt(ratio, thresholds) {
+export function levelAt(ratio: number, thresholds: readonly number[]): number {
   let lv = 0
   thresholds.forEach((t, i) => {
     if (ratio >= t - 1e-9) lv = i
@@ -110,18 +145,22 @@ export function levelAt(ratio, thresholds) {
  * or no weigh-in. `{ lift, level, name, ratio, e1rm, bw, next, sex, age, perBell }`: `next` is the
  * level above and the 1RM that reaches it (null at Elite).
  */
-export function strengthLevel(S, exId, { formula = formulaOf(S) } = {}) {
+export function strengthLevel(
+  S: AppState,
+  exId: string,
+  { formula = formulaOf(S) }: { formula?: FormulaInput } = {},
+): StrengthLevel | null {
   const lift = liftOf(exId)
-  if (!lift) return null
+  const st = lift ? STANDARDS[lift] : undefined
+  if (!lift || !st) return null
   const bwEntry = lastBW(S || { bodyweight: [] })
   const bw = Number(bwEntry?.w)
   if (!(bw > 0)) return null
-  const st = STANDARDS[lift]
   const best = best1RM(S, exId, formula, st.perBell ? 'each' : undefined)
   if (!best || !(best.est > 0)) return null
   const sex = sexOf(S),
     age = ageOf(S)
-  const th = thresholdsFor(lift, { sex, age })
+  const th = thresholdsFor(lift, { sex, age }) ?? []
   const ratio = best.est / bw
   const level = levelAt(ratio, th)
   const next =
@@ -130,7 +169,7 @@ export function strengthLevel(S, exId, { formula = formulaOf(S) } = {}) {
           level: level + 1,
           name: LEVELS[level + 1],
           ratio: th[level + 1],
-          weight: Math.ceil(th[level + 1] * bw * 2) / 2,
+          weight: Math.ceil((th[level + 1] ?? NaN) * bw * 2) / 2,
         }
       : null
   return {
@@ -149,10 +188,10 @@ export function strengthLevel(S, exId, { formula = formulaOf(S) } = {}) {
 }
 
 /** Every graded lift the profile has a level for, strongest level first. */
-export function strengthLevels(S) {
-  const out = []
+export function strengthLevels(S: AppState): (StrengthLevel & { id: string })[] {
+  const out: (StrengthLevel & { id: string })[] = []
   for (const [, st] of Object.entries(STANDARDS)) {
-    let best = null
+    let best: (StrengthLevel & { id: string }) | null = null
     for (const id of st.ids) {
       const lv = strengthLevel(S, id)
       if (lv && (!best || lv.ratio > best.ratio)) best = { ...lv, id }

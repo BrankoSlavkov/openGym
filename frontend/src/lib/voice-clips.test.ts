@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
 import {
   voiceClipsOf,
@@ -10,12 +9,15 @@ import {
 } from './voice-clips.ts'
 import { soundsOf, addSound } from './user-sounds.ts'
 import { ownItems } from './shared-items.ts'
+import type { AppState, MediaRef } from './domain-types.ts'
 
-const m = (c) => ({ kind: 'audio', hash: c.repeat(64), mime: 'audio/wav', size: 1000, width: 1, height: 1, dur: 1.5 })
+// A ref without `at`, as an older backup holds one: a partial MediaRef.
+const m = (c: string) =>
+  ({ kind: 'audio', hash: c.repeat(64), mime: 'audio/wav', size: 1000, width: 1, height: 1, dur: 1.5 }) as MediaRef
 
 describe('voice clips', () => {
   test('per moment, at most a few, kept apart from the sounds for a slot', () => {
-    const s = {}
+    const s: AppState = {}
     expect(addSound(s, { name: 'Gong', m: m('a') })).toBeTruthy()
     for (let k = 0; k < CLIPS_PER_MOMENT; k++)
       expect(addVoiceClip(s, 'restOver', { name: 'Mate ' + k, m: m('b') }, 'v' + k)).toBe('v' + k)
@@ -25,11 +27,11 @@ describe('voice clips', () => {
     expect(voiceClipsOf(s, 'record')).toEqual([])
     expect(soundsOf(s).map((e) => e.name)).toEqual(['Gong'])
     expect(allVoiceClips(s)).toHaveLength(3)
-    expect(pickClip(s, 'restOver', () => 0.99).id).toBe('v2')
+    expect(pickClip(s, 'restOver', () => 0.99)?.id).toBe('v2')
     expect(pickClip(s, 'tenLeft')).toBeNull()
   })
   test('removing a clip leaves the sounds alone', () => {
-    const s = {
+    const s: AppState = {
       sounds: [
         { id: 'x', name: 'Gong', m: m('a') },
         { id: 'v', name: 'Mate', m: m('b'), voice: 'record' },
@@ -38,21 +40,21 @@ describe('voice clips', () => {
     removeVoiceClip(s, 'x')
     expect(s.sounds).toHaveLength(2)
     removeVoiceClip(s, 'v')
-    expect(s.sounds.map((e) => e.id)).toEqual(['x'])
+    expect(s.sounds?.map((e) => e.id)).toEqual(['x'])
   })
   test('a clip that is not audio is not a clip', () => {
-    expect(voiceClipsOf({ sounds: [{ id: 'v', m: { ...m('a'), kind: 'image' }, voice: 'record' }] }, 'record')).toEqual(
+    expect(voiceClipsOf({ sounds: [{ id: 'v', name: '', m: { ...m('a'), kind: 'image' }, voice: 'record' }] }, 'record')).toEqual(
       [],
     )
   })
   test('never offered to the community library', () => {
-    const S = {
+    const S: AppState = {
       sounds: [
         { id: 'x', name: 'Gong', m: m('a') },
         { id: 'v', name: 'My mate', m: m('b'), voice: 'record' },
       ],
     }
     const items = ownItems(S, 'sound')
-    expect(items.map((i) => i.title)).toEqual(['Gong'])
+    expect(items.map((i: { title?: unknown }) => i.title)).toEqual(['Gong'])
   })
 })

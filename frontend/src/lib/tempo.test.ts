@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { normalizeTempo, parseTempo, tempoOf, repSec, tutSec, tempoSteps, stepAt, X_SEC } from './tempo.ts'
 

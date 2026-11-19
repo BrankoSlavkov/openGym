@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
@@ -15,7 +14,7 @@ import {
 const A = 'a'.repeat(64)
 const B = 'b'.repeat(64)
 const C = 'c'.repeat(64)
-const ref = (over) => ({
+const ref = (over: Record<string, unknown> = {}) => ({
   kind: 'image',
   hash: A,
   mime: 'image/webp',
@@ -51,7 +50,7 @@ describe('normalizeMediaRef', () => {
     expect(normalizeMediaRef(ref({ kind: 'video', mime: 'video/mp4', dur: 3601 }))).toBeNull()
     expect(normalizeMediaRef(ref({ kind: 'video', mime: 'video/mp4', dur: -1 }))).toBeNull()
     expect(normalizeMediaRef(ref({ kind: 'video', mime: 'video/mp4', dur: 'long' }))).toBeNull()
-    expect(normalizeMediaRef(ref({ kind: 'video', mime: 'video/mp4', dur: 12.345 })).dur).toBe(12.3)
+    expect(normalizeMediaRef(ref({ kind: 'video', mime: 'video/mp4', dur: 12.345 }))?.dur).toBe(12.3)
   })
 
   it('knows the codecs, other included, and only on a video', () => {
@@ -64,9 +63,9 @@ describe('normalizeMediaRef', () => {
 
   it('drops a malformed poster and keeps the main file', () => {
     const r = normalizeMediaRef(ref({ poster: { hash: B, mime: 'image/gif', size: 1, width: 1, height: 1 } }))
-    expect(r.hash).toBe(A)
-    expect(r.poster).toBeUndefined()
-    expect(normalizeMediaRef(ref({ poster: { hash: 'x' } })).poster).toBeUndefined()
+    expect(r?.hash).toBe(A)
+    expect(r?.poster).toBeUndefined()
+    expect(normalizeMediaRef(ref({ poster: { hash: 'x' } }))?.poster).toBeUndefined()
   })
 
   it('treats anything that is not an object as no media', () => {

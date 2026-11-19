@@ -11,10 +11,11 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mint = uid => {
+const mint = (uid: unknown) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
@@ -26,7 +27,7 @@ const USERS = [
   { id: 'u_tim', name: 'Tim' },
 ];
 
-async function start(t, env = {}) {
+async function start(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-trainers-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS.map(u => ({ ...u, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }));
@@ -38,20 +39,21 @@ async function start(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', TRAINERS: 'on', ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir };
+  const h = { log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const port = await boundPort(child, () => h.log);
-  h.call = async (who, method, p, body) => {
+  const call = async (who: unknown, method: string, p: string, body?: unknown) => {
     const r = await fetch(`http://127.0.0.1:${port}${p}`, {
       method, headers: { 'Content-Type': 'application/json', ...(who ? { Cookie: `gymsid=${mint(who)}` } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {})
     });
     return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
   };
-  return h;
+  return Object.assign(h, { call });
 }
+type H = Awaited<ReturnType<typeof start>>;
 
 test('the whole road: gym, trainer, code, consent, confirm, change, disconnect, log, export, delete', async t => {
   const h = await start(t);
@@ -70,7 +72,7 @@ test('the whole road: gym, trainer, code, consent, confirm, change, disconnect, 
   assert.equal((await call('u_admin', 'POST', '/api/admin/gyms/staff', { gymId: gym.id, userId: 'u_lena', role: 'boss' })).status, 400);
   const list = (await call('u_admin', 'GET', '/api/admin/gyms')).body;
   assert.equal(list.gyms[0].counts.trainers, 1);
-  assert.deepEqual(list.gyms[0].staff.map(s => s.name).sort(), ['Lena', 'Marco']);
+  assert.deepEqual(list.gyms[0].staff.map((s: { name: unknown }) => s.name).sort(), ['Lena', 'Marco']);
 
   // Tim is no trainer: no code for him.
   assert.equal((await call('u_tim', 'POST', '/api/trainer/codes', {})).status, 403);
@@ -134,19 +136,19 @@ test('the whole road: gym, trainer, code, consent, confirm, change, disconnect, 
   assert.equal((await call('u_lea', 'GET', '/api/sharing')).body.connections.length, 0);
 
   // Her log says what happened, in order; only she reads it.
-  const lg = (await call('u_lea', 'GET', '/api/sharing/log')).body.log.map(e => e.ev);
+  const lg = (await call('u_lea', 'GET', '/api/sharing/log')).body.log.map((e: { ev: unknown }) => e.ev);
   // Marco leaving the gym is in it too (her offer to keep him privately lapsed when he came back).
   assert.deepEqual(lg, ['grant.end', 'trainer.left-gym', 'grant.update', 'grant.accept', 'gym.lead', 'grant.create']);
   assert.equal((await call('u_marco', 'GET', '/api/sharing/log')).body.log.length, 0);
 
   // The export has the grants, the consents with version and hash, and the log.
   const ex = await call('u_lea', 'GET', '/api/sharing/export');
-  assert.match(ex.headers.get('content-disposition'), /attachment/);
-  assert.equal(ex.body.consents.every(c => c.hash && c.v), true);
+  assert.match(ex.headers.get('content-disposition') ?? '', /attachment/);
+  assert.equal(ex.body.consents.every((c: { hash: unknown; v: unknown }) => c.hash && c.v), true);
   assert.equal(ex.body.consents[0].lang, 'de');
   assert.equal(ex.body.log.length, 6);
   // Her inbox travels with it: the "Marco is now your trainer" and "sharing changed" notices.
-  assert.deepEqual(ex.body.inbox.filter(i => i.kind === 'notice').map(i => i.notice).sort(), ['connected', 'scopes']);
+  assert.deepEqual(ex.body.inbox.filter((i: { kind: unknown }) => i.kind === 'notice').map((i: { notice: unknown }) => i.notice).sort(), ['connected', 'scopes']);
   assert.equal(ex.body.grants.length, 2);
 
   // She leaves the gym, then deletes her account: nothing of her is left in org.json or share/.
@@ -171,7 +173,7 @@ test('a trainer deleting their account leaves the members their log, without the
   assert.equal((await call('u_admin', 'POST', '/api/admin/user/delete', { id: 'u_marco' })).status, 200);
   const log = JSON.parse(fs.readFileSync(path.join(dataDir, 'share', 'u_tim.json'), 'utf8')).log;
   assert.equal(JSON.stringify(log).includes('Marco'), false);
-  assert.ok(log.some(e => e.ev === 'grant.accept'));
+  assert.ok(log.some((e: { ev: unknown }) => e.ev === 'grant.accept'));
   assert.equal((await call('u_tim', 'GET', '/api/sharing')).body.connections.length, 0);
 });
 
@@ -190,7 +192,7 @@ test('budgets and code guessing: 20 codes a day, wrong codes pause the account',
   await call('u_admin', 'POST', '/api/admin/user/trainer', { id: 'u_marco', free: true });
   for (let i = 0; i < 20; i++) assert.equal((await call('u_marco', 'POST', '/api/trainer/codes', {})).status, 200);
   const over = await call('u_marco', 'POST', '/api/trainer/codes', {});
-  assert.equal(over.status, 429); assert.equal(over.body.code, 'rate-limited'); assert.ok(+over.headers.get('retry-after') > 0);
+  assert.equal(over.status, 429); assert.equal(over.body.code, 'rate-limited'); assert.ok(Number(over.headers.get('retry-after')) > 0);
   const good = (await call('u_admin', 'POST', '/api/admin/user/trainer', { id: 'u_lena', free: true }), await call('u_lena', 'POST', '/api/trainer/codes', {})).body.code;
   // A code whose trainer lost the role is as dead as an expired one, and comes back with the role.
   await call('u_admin', 'POST', '/api/admin/user/trainer', { id: 'u_lena', free: false });
@@ -220,7 +222,7 @@ test('ADMIN_DATA_VIEW off: the drill-down and the list are numbers only', async 
   assert.equal(JSON.stringify(d).includes('Push A'), false);
   const list = (await call('u_admin', 'GET', '/api/admin/users')).body;
   assert.equal(list.data_view, false);
-  const lea = list.users.find(u => u.id === 'u_lea');
+  const lea = list.users.find((u: { id: unknown }) => u.id === 'u_lea');
   assert.equal(lea.workouts, 1); assert.equal('lastWorkout' in lea, false);
 });
 
@@ -230,7 +232,7 @@ test('ADMIN_DATA_VIEW on: the old drill-down, and every look is logged for the a
   assert.equal(d.data_view, true);
   assert.equal(d.workouts[0].name, 'Push A');
   assert.equal(d.bodyweight[0].w, 68.4);
-  assert.equal((await call('u_admin', 'GET', '/api/admin/users')).body.users.find(u => u.id === 'u_lea').lastWorkout, '2026-11-01');
+  assert.equal((await call('u_admin', 'GET', '/api/admin/users')).body.users.find((u: { id: unknown }) => u.id === 'u_lea').lastWorkout, '2026-11-01');
   const audit = fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   assert.equal(audit.filter(e => e.ev === 'admin.data-view').length, 2);
   assert.equal(audit.find(e => e.ev === 'admin.data-view' && e.tgt).tgt, 'u_lea');

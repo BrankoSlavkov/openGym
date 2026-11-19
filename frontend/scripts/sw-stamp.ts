@@ -8,7 +8,7 @@
 
 /** The built files the worker fetches at install besides what index.html names: every chunk and
  *  stylesheet, as './assets/…' the way index.html writes them. */
-export function lazyAssets(bundle) {
+export function lazyAssets(bundle: Record<string, unknown>): string[] {
   const out = []
   for (const file of Object.keys(bundle)) {
     if (!/\.(?:js|css)$/.test(file)) continue
@@ -18,7 +18,7 @@ export function lazyAssets(bundle) {
 }
 
 /** The worker with its build stamp and its list in place of the two placeholders. */
-export function stampSw(source, { stamp, lazy = [] }) {
+export function stampSw(source: string, { stamp, lazy = [] }: { stamp: string; lazy?: string[] }): string {
   return source
     .replace('__BUILD__', () => stamp)
     .replace("'__LAZY__'", () => JSON.stringify(JSON.stringify(lazy)))

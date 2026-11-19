@@ -1,36 +1,39 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Sign in with the server's identity provider (OIDC, #130). The server does the protocol
 // (api/oidc/); in a browser this only leaves for /api/oidc/start and reads what the callback
 // put in the address bar on the way back.
 import { appBase } from './app-base.ts'
+import type { GetConfig200 } from '../generated/models/index.ts'
 
-export const oidcOn = (config) => !!config?.oidc
-export const oidcOnly = (config) => !!config?.oidc?.only
-export const oidcLabel = (config) => String(config?.oidc?.label || 'SSO')
+type OidcConfig = Pick<GetConfig200, 'oidc'> | null | undefined
+export const oidcOn = (config: OidcConfig) => !!config?.oidc
+export const oidcOnly = (config: OidcConfig) => !!config?.oidc?.only
+export const oidcLabel = (config: OidcConfig) => config?.oidc?.label || 'SSO'
 
 // The route, relative to wherever the app is served (a subpath install included).
 export const startUrl = (mode = 'web') =>
   appBase() + 'api/oidc/start' + (mode === 'web' ? '' : '?mode=' + encodeURIComponent(mode))
 
 /** Leaves for the provider. `mode`: 'web', 'reauth' (confirm it is you), or a link URL from the server. */
-export function startWebSignIn(mode = 'web', go = (url) => window.location.assign(url)) {
+export function startWebSignIn(mode = 'web', go = (url: string) => window.location.assign(url)) {
   go(mode.startsWith('/api/') ? appBase() + mode.slice(1) : startUrl(mode))
 }
 
 // What the last trip to the provider came back with, read once at boot and kept for the screen
 // that says so (Login, Settings). The address bar is tidied straight away, so a reload or a
 // shared link never says it again.
-let arrival = null
+type OidcArrival = { error: string; ok?: never } | { ok: string; error?: never }
+let arrival: OidcArrival | null = null
 export function takeOidcReturn(
-  loc = typeof location !== 'undefined' ? location : null,
-  hist = typeof history !== 'undefined' ? history : null,
+  loc: Pick<Location, 'search' | 'pathname' | 'hash'> | null = typeof location !== 'undefined' ? location : null,
+  hist: Pick<History, 'state' | 'replaceState'> | null = typeof history !== 'undefined' ? history : null,
 ) {
   if (!loc || !loc.search) return null
   const q = new URLSearchParams(loc.search)
   const ok = q.get('oidc'),
     err = q.get('oidc-error')
-  if (!ok && !err) return null
-  arrival = err ? { error: err.slice(0, 40) } : { ok: ok.slice(0, 40) }
+  if (err) arrival = { error: err.slice(0, 40) }
+  else if (ok) arrival = { ok: ok.slice(0, 40) }
+  else return null
   q.delete('oidc')
   q.delete('oidc-error')
   const rest = q.toString()
@@ -47,7 +50,7 @@ export const clearOidcArrival = () => {
 }
 
 /** Why the provider sign-in did not work, in the UI language. `label` names the provider. */
-export function oidcErrorText(code, label = 'SSO') {
+export function oidcErrorText(code: unknown, label = 'SSO') {
   switch (code) {
     case 'group':
       return `${label} let you in, but this server only takes certain groups. Ask whoever runs it to add you.`
@@ -80,7 +83,7 @@ export function oidcErrorText(code, label = 'SSO') {
 }
 
 /** What a good arrival says. */
-export function oidcOkText(code, label = 'SSO') {
+export function oidcOkText(code: unknown, label = 'SSO') {
   if (code === 'linked') return `Linked. You can sign in with ${label} from now on.`
   if (code === 'confirmed') return 'Confirmed. Go ahead.'
   return null

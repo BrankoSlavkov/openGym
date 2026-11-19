@@ -8,9 +8,6 @@ import {
   itemDue,
   reminderOf,
   lastLogged,
-  buildCheckinNotifications,
-  checkinNames,
-  CHECKIN_ID_BASE,
 } from './checkin-reminder.ts'
 
 const photo = { kind: 'image', hash: 'a'.repeat(64), mime: 'image/jpeg', size: 10, width: 10, height: 10 }
@@ -68,16 +65,5 @@ describe('check-in reminder', () => {
         checkinReminder: { on: true, time: '25:00', items: { waist: { every: 0 }, hips: { every: 500 } } },
       }),
     ).toEqual({ on: true, time: '07:30', items: { hips: { every: 90 } } })
-  })
-  it('queues one notification per due day at the time, none already gone today', () => {
-    const now = new Date(2026, 10, 8, 9, 0)
-    const ns = buildCheckinNotifications(S, { now, names: (keys) => checkinNames(S, keys) })
-    expect(ns[0].schedule.at.getDate()).toBe(10)
-    expect(ns[0].id).toBe(CHECKIN_ID_BASE + 2)
-    expect(ns[0].body).toMatch(/ Blood pressure, Grip\.$/)
-    const early = buildCheckinNotifications(S, { now: new Date(2026, 10, 8, 6, 0) })
-    expect(early[0].schedule.at.getHours()).toBe(7)
-    expect(early[0].title).toBe('Check-in time')
-    expect(buildCheckinNotifications({ ...S, checkinReminder: { on: false } }, { now })).toEqual([])
   })
 })

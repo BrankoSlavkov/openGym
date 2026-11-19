@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { at } from '../narrow.ts';
 
 const { fetchFor, budgetFor } = await import('../coach/node-fetch.ts');
 
@@ -32,6 +33,6 @@ test('an AbortController still wins over the transport budget', async () => {
   try {
     const ctl = new AbortController();
     setTimeout(() => ctl.abort(), 100);
-    await assert.rejects(fetchFor(60000)(s.url, { signal: ctl.signal }), (e: any) => e.name === 'AbortError');
+    await assert.rejects(fetchFor(60000)(s.url, { signal: ctl.signal }), (e: unknown) => at(e, 'name') === 'AbortError');
   } finally { s.close(); }
 });

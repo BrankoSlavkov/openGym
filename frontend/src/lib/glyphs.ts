@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Routine glyphs.
 //
 // Routines used to store a literal emoji in `r.emoji` ('💪', '🦵', …). The
@@ -26,7 +25,7 @@ export const GLYPHS = GLYPH_GROUPS.flatMap((g) => g.items)
 
 // Legacy emoji → icon key, so routines created before the redesign keep a
 // sensible glyph instead of all collapsing onto the default.
-const LEGACY = {
+const LEGACY: Record<string, string> = {
   '💪': 'arm',
   '🦾': 'arm',
   '🫸': 'figureStrength',
@@ -77,11 +76,11 @@ const LEGACY = {
 const OLD_PICKER_GLYPHS = ['trophy', 'medal', 'crown', 'flag', 'star']
 export const KNOWN_GLYPHS = [...new Set([...GLYPHS, ...OLD_PICKER_GLYPHS, ...Object.values(LEGACY)])]
 
-export function glyphOf(v) {
+export function glyphOf(v: string | null | undefined): string {
   if (!v) return DEFAULT_GLYPH
   if (ICON_NAMES.includes(v)) return v
   if (LEGACY[v]) return LEGACY[v]
   // strip variation selectors / ZWJ sequences and retry the base emoji
   const base = [...v].filter((c) => c !== '️' && c !== '‍')[0]
-  return LEGACY[base] || DEFAULT_GLYPH
+  return (base !== undefined && LEGACY[base]) || DEFAULT_GLYPH
 }

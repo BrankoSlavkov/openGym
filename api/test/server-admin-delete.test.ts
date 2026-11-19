@@ -12,16 +12,18 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { Db } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mintSession = uid => {
+const mintSession = (uid: string) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const ADMIN = 'u_adm_1', ADMIN2 = 'u_adm_2', VICTIM = 'u_vic_1';
-const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json' });
-async function startServer(t, { twoAdmins = false }: { twoAdmins?: boolean; [key: string]: any } = {}) {
+const as = (uid: string) => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json' });
+async function startServer(t: TestContext, { twoAdmins = false }: { twoAdmins?: boolean } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-del-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   const users = [
@@ -40,7 +42,7 @@ async function startServer(t, { twoAdmins = false }: { twoAdmins?: boolean; [key
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' },
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { port: 0, api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -48,18 +50,19 @@ async function startServer(t, { twoAdmins = false }: { twoAdmins?: boolean; [key
   // readiness signal — see boundPort in helpers.mjs for why the test does not pick one.
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.del = async (id, uid = ADMIN) => {
+  const del = async (id: string, uid = ADMIN) => {
     const r = await fetch(`${h.api}/api/admin/user/delete`, { method: 'POST', headers: { ...as(uid), Origin: 'http://localhost:8080' }, body: JSON.stringify({ id }) });
     return { status: r.status, body: await r.json() };
   };
-  h.post = async (route, body, uid = ADMIN) => {
+  const post = async (route: string, body: {} | { id: string; admin: boolean; } | { id: string; }, uid = ADMIN) => {
     const r = await fetch(`${h.api}${route}`, { method: 'POST', headers: { ...as(uid), Origin: 'http://localhost:8080' }, body: JSON.stringify(body) });
     return { status: r.status, body: await r.json() };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-  h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
-  return h;
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
+  return Object.assign(h, { del, post, db, stackFrames });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('removes the account and everything attached to it', async t => {
   const h = await startServer(t);
@@ -124,14 +127,14 @@ test('only the owner appoints and removes admins, and can hand the role on', asy
   assert.equal((await h.post('/api/admin/user/role', { id: ADMIN, admin: false })).status, 400, 'the owner stays an admin');
 
   assert.equal((await h.post('/api/admin/user/role', { id: VICTIM, admin: true })).status, 200);
-  assert.equal(h.db().users.find(u => u.id === VICTIM).admin, true);
+  assert.equal(h.db().users.find(u => u.id === VICTIM)?.admin, true);
   assert.equal((await h.post('/api/admin/user/role', { id: VICTIM, admin: false })).status, 200);
-  assert.equal(h.db().users.find(u => u.id === VICTIM).admin, undefined);
+  assert.equal(h.db().users.find(u => u.id === VICTIM)?.admin, undefined);
 
   assert.equal((await h.post('/api/admin/owner', { id: VICTIM })).status, 400, 'only an admin can become owner');
   assert.equal((await h.post('/api/admin/owner', { id: ADMIN2 })).status, 200);
   const list = (await (await fetch(`${h.api}/api/admin/users`, { headers: as(ADMIN) })).json()).users;
-  assert.deepEqual(list.filter(u => u.owner).map(u => u.id), [ADMIN2]);
+  assert.deepEqual(list.filter((u: { owner: unknown }) => u.owner).map((u: { id: unknown }) => u.id), [ADMIN2]);
   // The old owner is an admin like any other now.
   assert.equal((await h.post('/api/admin/audit/clear', {}, ADMIN)).status, 403);
   assert.equal((await h.del(ADMIN, ADMIN2)).status, 200, 'the new owner can remove them');

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Repeat today" (#58): a saved workout's exercises, in its order and with its supersets, as the
 // entries of a new freestyle session — each row seeded from what was logged in THAT workout, not
 // from the latest time the exercise was done. The source record is never touched; it stays what
@@ -14,27 +13,29 @@ import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
 import { weightIncrement, defaultIncrement } from './progression.ts'
+import type { ActiveEntry, AppState, RoutineSlot, Workout, WorkoutEntry } from './domain-types.ts'
 
-const sourceEntries = (w) => (Array.isArray(w?.entries) ? w.entries : []).filter((entry) => entry?.sets?.length)
+const sourceEntries = (w: Workout | null | undefined): WorkoutEntry[] =>
+  (Array.isArray(w?.entries) ? w.entries : []).filter((entry) => entry?.id != null && entry.sets?.length)
 
 /**
  * @returns {{ entries: object[], skipped: number }} the new session's entries (every row
  *   unchecked), and how many exercises were left out because they no longer exist (a deleted
  *   custom exercise).
  */
-export function repeatSessionEntries(st, w, { exists = (id) => !!EXIDX[id] } = {}) {
+export function repeatSessionEntries(st: AppState, w: Workout | null | undefined, { exists = (id) => !!EXIDX[id] }: { exists?: (id: string) => boolean } = {}) {
   const src = sourceEntries(w)
-  let ex
+  let ex: RoutineSlot[]
   try {
     ex = routineFromSession(w, w?.name, st?.routines).ex
   } catch {
     return { entries: [], skipped: 0 }
   }
-  const entries = []
+  const entries: ActiveEntry[] = []
   let skipped = 0
   ex.forEach((copied, i) => {
     const source = src[i]
-    if (!exists(copied.id)) {
+    if (!source || !exists(copied.id)) {
       skipped++
       return
     }
@@ -57,7 +58,7 @@ export function repeatSessionEntries(st, w, { exists = (id) => !!EXIDX[id] } = {
 }
 
 // A superset whose other half was skipped is one exercise on its own, not a group of one.
-function regroup(entries) {
+function regroup(entries: readonly ActiveEntry[]) {
   return entries.map((entry, i) => {
     if (!entry.sg) return entry
     const paired = entries[i - 1]?.sg === entry.sg || entries[i + 1]?.sg === entry.sg

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* What any plate answer must satisfy, for any weight and any inventory (fast-check). plates.test.ts
  * has the worked examples (the rack, the home gym with one pair of each); these are the rules a
  * lifter relies on without checking: the plates add up to what the app says is on the bar, it

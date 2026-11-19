@@ -8,7 +8,7 @@ import appCss from 'virtual:opengym-selector-css'
 describe('component selector styles', () => {
   it('keeps component rules out of the global stylesheet', () => {
     const globals = readFileSync(new URL('./index.css', import.meta.url), 'utf8')
-    for (const selector of ['.hdr', '#timer', '.gl-stage', '.setrow', '.lrow', '.plan-order']) {
+    for (const selector of ['.hdr', '#timer', '.setrow', '.lrow', '.plan-order']) {
       const escaped = selector.replace(/[.#]/g, '\\$&')
       const rule = new RegExp(`(?:^|[ }\\n])${escaped}(?:[ .:{]|$)`)
       const css = globals.replace(/\/\*[\s\S]*?\*\//g, '')

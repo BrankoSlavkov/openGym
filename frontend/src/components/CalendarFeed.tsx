@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './CalendarFeed.styles.ts'
 import { useEffect, useState } from 'react'
@@ -9,6 +8,7 @@ import { getCalendar, setCalendar, stopCalendar, webcalUrl } from '../lib/api-to
 import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, Switch, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
+import type { CalendarFeed } from '../generated/models/index.ts'
 
 /* Settings → Connections → Calendar feed (v1.4.5): your planned sessions, and if you like your
    finished workouts, as a private address Apple Calendar, Google Calendar or Outlook subscribe
@@ -16,13 +16,14 @@ import Icon from './Icon.tsx'
    on, copies it, changes what it shows, makes a new one, or turns it off. */
 
 const CALENDAR_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/CALENDAR.md'
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
+type FeedChange = (feed: CalendarFeed) => void
 
-export const calendarSheet = (onChange) =>
+export const calendarSheet = (onChange?: FeedChange) =>
   useUI.getState().openSheet((close) => <CalendarSheet close={close} onChange={onChange} />)
 
-export function CalendarSheet({ close, onChange }) {
-  const [feed, setFeed] = useState(null)
+export function CalendarSheet({ close, onChange }: { close: () => void; onChange?: FeedChange }) {
+  const [feed, setFeed] = useState<CalendarFeed | null>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(false)
@@ -42,7 +43,7 @@ export function CalendarSheet({ close, onChange }) {
       gone = true
     }
   }, [])
-  const apply = async (fn, msg) => {
+  const apply = async (fn: () => Promise<CalendarFeed>, msg?: string) => {
     setBusy(true)
     try {
       const f = await fn()
@@ -57,7 +58,7 @@ export function CalendarSheet({ close, onChange }) {
     }
   }
   const copy = async () => {
-    if (await copyText(feed.url)) toast('Link copied. Paste it into your calendar app.')
+    if (feed?.url && await copyText(feed.url)) toast('Link copied. Paste it into your calendar app.')
     else toast('Something went wrong')
   }
   const head = (

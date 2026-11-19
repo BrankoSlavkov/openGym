@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Monthly challenges (v1.4.4): three small goals each calendar month, sized to how you train.
 //
 // Pure and framework-free. Everything is worked out on the device from the profile's own
@@ -35,6 +34,35 @@ import { musclesOf } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf } from './format.ts'
 import { LB_KG } from './units.ts'
 import { isOn } from './modules.ts'
+import type { AppState, ChallengeMonth, ChallengePick, MuscleSnapshot, WeightUnit, Workout, WorkoutEntry } from './domain-types.ts'
+
+type ChallengeEntry = WorkoutEntry & { exercise?: MuscleSnapshot; ex?: MuscleSnapshot; name?: string }
+type CleanMonth = Required<ChallengeMonth>
+type MonthChallenges = Pick<CleanMonth, 'picked' | 'done'> & { key: string; stored: boolean }
+type NewExercise = { id: string; d: string; name: string | null }
+type MonthFacts = ReturnType<typeof monthFacts>
+type TrainingLevel = ReturnType<typeof levelOf>
+type TargetContext = { unit: WeightUnit; weeks: number }
+type Challenge = {
+  id: string
+  kind: 'habit' | 'effort' | 'explore'
+  icon: string
+  fits: (level: TrainingLevel) => boolean
+  target: (level: TrainingLevel, context: TargetContext) => Omit<ChallengePick, 'id'>
+  have: (facts: MonthFacts, pick: ChallengePick) => number
+  items?: (facts: MonthFacts) => NewExercise[]
+}
+type ChallengeProgress = ChallengePick & {
+  icon: string
+  have: number
+  pct: number
+  done: boolean
+  known: boolean
+  items?: NewExercise[]
+}
+
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 export const PICKS = 3
 const LOOKBACK = 3
@@ -44,23 +72,23 @@ const WEEK_DAYS_IN = 4
 // Weeks in a month, on average: 365.25 / 12 / 7.
 const WEEKS_PER_MONTH = 4.348
 
-const pad = (n) => String(n).padStart(2, '0')
+const pad = (n: number) => String(n).padStart(2, '0')
 const ID = /^[a-z][a-z0-9-]{0,31}$/
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
-const isMonthKey = (k) => typeof k === 'string' && MONTH.test(k)
+const isMonthKey = (k: unknown): k is string => typeof k === 'string' && MONTH.test(k)
 /** 'YYYY-MM' of a local date. */
 export const monthKeyOf = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
-const monthIndex = (key) => {
-  const [y, m] = key.split('-').map(Number)
+const monthIndex = (key: string) => {
+  const [y = NaN, m = NaN] = key.split('-').map(Number)
   return y * 12 + (m - 1)
 }
 /** The month `n` months after `key` (before, for a negative n). */
-export const shiftMonth = (key, n) => {
+export const shiftMonth = (key: string, n: number) => {
   const i = monthIndex(key) + n
   return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`
 }
-const daysIn = (key) => {
-  const [y, m] = key.split('-').map(Number)
+const daysIn = (key: string) => {
+  const [y = NaN, m = NaN] = key.split('-').map(Number)
   return new Date(y, m, 0).getDate()
 }
 
@@ -76,13 +104,13 @@ const GROUPS = {
   core: ['abs', 'obliques'],
 }
 export const GROUP_IDS = Object.keys(GROUPS)
-const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ms]) => ms.map((m) => [m, g])))
+const GROUP_OF: Record<string, string> = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ms]) => ms.map((m) => [m, g])))
 // A group counts as trained from one done work set whose main muscle is in it (lib/muscles.js:
 // weight 1, a helper weighs less): squats train legs, not core, however many sets of them.
-const mainGroupsOf = (e) => {
+const mainGroupsOf = (e: ChallengeEntry | null | undefined) => {
   const historical = e?.exercise || e?.ex
-  const source = historical?.muscleWeights ? historical : EXIDX[e?.id] || historical || e
-  let m = {}
+  const source = historical?.muscleWeights ? historical : (e?.id ? EXIDX[e.id] : undefined) || historical || e
+  let m: ReturnType<typeof musclesOf> = {}
   try {
     m = musclesOf(source) || {}
   } catch {
@@ -91,26 +119,26 @@ const mainGroupsOf = (e) => {
   return Object.entries(m)
     .filter(([, w]) => w >= 1)
     .map(([k]) => GROUP_OF[k])
-    .filter(Boolean)
+    .filter((group): group is string => !!group)
 }
 
 /* ---------- reading a month back ---------- */
 
-const nameOf = (e) => {
-  const ex = EXIDX[e?.id]
+const nameOf = (e: ChallengeEntry | null | undefined) => {
+  const ex = e?.id ? EXIDX[e.id] : undefined
   return String(ex?.n || e?.exercise?.n || e?.ex?.n || e?.name || '').toLowerCase()
 }
 // The name saved with the entry (a custom exercise, or one since removed), for showing it back.
-const savedName = (e) => {
+const savedName = (e: ChallengeEntry | null | undefined) => {
   const n = e?.exercise?.n || e?.ex?.n || e?.name
   return typeof n === 'string' && n ? n : null
 }
 const PULLUP = /\b(pull|chin)[\s-]?ups?\b/
 const PUSHUP = /\bpush[\s-]?ups?\b/
-const workRows = (e) => (Array.isArray(e?.sets) ? e.sets : []).filter((s) => s && !isWarmupRow(s))
-const repsOf = (e) => workRows(e).reduce((n, s) => n + completedRepsOf(s), 0)
+const workRows = (e: WorkoutEntry | null | undefined) => (Array.isArray(e?.sets) ? e.sets : []).filter((s) => s && !isWarmupRow(s))
+const repsOf = (e: WorkoutEntry | null | undefined) => workRows(e).reduce((n, s) => n + completedRepsOf(s), 0)
 // Cardio minutes of one entry: a cardio row's `min`, or a timed row's `sec` on a cardio exercise.
-export function cardioMinOf(e) {
+export function cardioMinOf(e: WorkoutEntry | null | undefined) {
   const cardio = isCardio(e?.id)
   let m = 0
   for (const s of workRows(e)) {
@@ -120,12 +148,12 @@ export function cardioMinOf(e) {
   }
   return m
 }
-const exKey = (id) => (typeof id === 'string' ? canonicalExId(id) : null)
+const exKey = (id: unknown) => (typeof id === 'string' ? canonicalExId(id) : null)
 
 // The weeks that count for a month: the profile's weeks with at least WEEK_DAYS_IN days inside it.
-export function weeksOfMonth(key, ws = 1) {
-  const [y, m] = key.split('-').map(Number)
-  const per = new Map()
+export function weeksOfMonth(key: string, ws = 1) {
+  const [y = NaN, m = NaN] = key.split('-').map(Number)
+  const per = new Map<string, number>()
   for (let d = 1; d <= daysIn(key); d++) {
     const k = weekKey(isoOf(new Date(y, m - 1, d, 12)), ws)
     per.set(k, (per.get(k) || 0) + 1)
@@ -137,13 +165,13 @@ export function weeksOfMonth(key, ws = 1) {
  * What one month holds, for every kind of challenge at once. `firstSeen` (exercise id → its first
  * day ever with a done set) is shared across months, see factsFor.
  */
-function monthFacts(S, key, ws, months, firstSeen) {
+function monthFacts(S: AppState | null | undefined, key: string, ws: number, months: ReadonlyMap<string, Workout[]>, firstSeen: ReadonlyMap<string, string>) {
   const list = months.get(key) || []
   const lb = S?.unit === 'lb'
   const weeks = weeksOfMonth(key, ws)
-  const trainedWeeks = new Set()
-  const exDone = new Map()
-  const groups = new Set()
+  const trainedWeeks = new Set<string>()
+  const exDone = new Map<string, string | null>()
+  const groups = new Set<string>()
   let volume = 0,
     prs = 0,
     pullups = 0,
@@ -151,7 +179,7 @@ function monthFacts(S, key, ws, months, firstSeen) {
     cardio = 0
   for (const w of list) {
     const day = workoutDay(w)
-    trainedWeeks.add(weekKey(day, ws))
+    if (day) trainedWeeks.add(weekKey(day, ws))
     let v = 0
     try {
       v = sessionVolume(w, S)
@@ -175,7 +203,7 @@ function monthFacts(S, key, ws, months, firstSeen) {
   const from = key + '-01',
     to = key + '-' + pad(daysIn(key))
   // The new ones themselves, in the order they were first done: the challenge's list (newExList).
-  const newExList = []
+  const newExList: NewExercise[] = []
   for (const [k, name] of exDone) {
     const f = firstSeen.get(k)
     if (f && f >= from && f <= to) newExList.push({ id: k, d: f, name })
@@ -203,19 +231,20 @@ function monthFacts(S, key, ws, months, firstSeen) {
 }
 
 /** The facts of several months in one pass over the workouts: { [key]: facts }. */
-export function factsFor(S, keys) {
+export function factsFor(S: AppState | null | undefined, keys: readonly string[]): Record<string, MonthFacts> {
   const ws = weekStartOf(S)
   const want = new Set(keys)
-  const months = new Map()
-  const firstSeen = new Map()
+  const months = new Map<string, Workout[]>()
+  const firstSeen = new Map<string, string>()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (!w) continue
     const day = workoutDay(w)
     if (!day) continue
     const key = day.slice(0, 7)
     if (want.has(key)) {
-      if (!months.has(key)) months.set(key, [])
-      months.get(key).push(w)
+      const month = months.get(key)
+      if (month) month.push(w)
+      else months.set(key, [w])
     }
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
       const k = exKey(e?.id)
@@ -224,7 +253,7 @@ export function factsFor(S, keys) {
       if (!f || day < f) firstSeen.set(k, day)
     }
   }
-  const out = {}
+  const out: Record<string, MonthFacts> = {}
   for (const k of keys) out[k] = monthFacts(S, k, ws, months, firstSeen)
   return out
 }
@@ -236,8 +265,8 @@ export function factsFor(S, keys) {
  * from the first month with a workout (someone who started last month is not averaged over three).
  * `fresh` with no workout before `key` at all.
  */
-export function levelOf(S, key) {
-  let first = null
+export function levelOf(S: AppState | null | undefined, key: string) {
+  let first: string | null = null
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const day = w && workoutDay(w)
     if (day && (!first || day < first)) first = day
@@ -263,8 +292,8 @@ export function levelOf(S, key) {
     groups: 0,
   }
   if (!keys.length) return base
-  const facts = factsFor(S, keys)
-  const avg = (f) => keys.reduce((n, k) => n + f(facts[k]), 0) / keys.length
+  const facts = Object.values(factsFor(S, keys))
+  const avg = (f: (fact: MonthFacts) => number) => facts.reduce((n, month) => n + f(month), 0) / keys.length
   const workouts = avg((f) => f.workouts)
   return {
     ...base,
@@ -286,7 +315,7 @@ export function levelOf(S, key) {
  * up to `step`, kept between `min` and `max`. With nothing usual yet it is `min`.
  */
 const FACTOR = 1.15
-export function stretch(usual, { min, max, step = 1, bump = step, factor = FACTOR }) {
+export function stretch(usual: unknown, { min, max, step = 1, bump = step, factor = FACTOR }: { min: number; max: number; step?: number; bump?: number; factor?: number }) {
   const u = Number(usual) > 0 ? Number(usual) : 0
   const raw = u > 0 ? Math.max(u * factor, u + bump) : min
   const n = Math.ceil(raw / step - 1e-9) * step
@@ -295,7 +324,7 @@ export function stretch(usual, { min, max, step = 1, bump = step, factor = FACTO
 
 // Tonnes for a kg profile, a round number of pounds for a lb one. The target is kept in the unit
 // it was picked in (`u`), so 110,000 lb stays exactly that.
-function volumeTarget(L, unit) {
+function volumeTarget(L: TrainingLevel, unit: WeightUnit): Omit<ChallengePick, 'id'> {
   if (unit === 'lb') {
     const usual = L.volumeKg / LB_KG
     const step = usual < 20000 ? 1000 : usual < 100000 ? 5000 : 10000
@@ -312,7 +341,7 @@ function volumeTarget(L, unit) {
  * user at all; `target(L, ctx)` its goal ({ n } and, for volume, the unit `u`); `have(F)` how far
  * the month's facts are. Add one here and it takes part in the rotation.
  */
-export const CHALLENGES = [
+export const CHALLENGES: Challenge[] = [
   {
     id: 'workouts',
     kind: 'habit',
@@ -400,7 +429,7 @@ export const CHALLENGES = [
 ]
 export const CHALLENGE_IDS = CHALLENGES.map((c) => c.id)
 const BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]))
-const challengeOf = (id) => BY_ID[id] || null
+const challengeOf = (id: string) => BY_ID[id] || null
 const KINDS = ['habit', 'effort', 'explore']
 
 /**
@@ -408,8 +437,8 @@ const KINDS = ['habit', 'effort', 'explore']
  * rotation among those that fit; a kind with none that fits is made up from the others. Same
  * profile, same month, same three: on every device.
  */
-export function pickChallenges(S, key, L = levelOf(S, key)) {
-  const ctx = { unit: S?.unit === 'lb' ? 'lb' : 'kg', weeks: weeksOfMonth(key, weekStartOf(S)).length }
+export function pickChallenges(S: AppState | null | undefined, key: string, L = levelOf(S, key)): ChallengePick[] {
+  const ctx: TargetContext = { unit: S?.unit === 'lb' ? 'lb' : 'kg', weeks: weeksOfMonth(key, weekStartOf(S)).length }
   const at = monthIndex(key)
   const fitting = CHALLENGES.filter((c) => {
     try {
@@ -418,27 +447,31 @@ export function pickChallenges(S, key, L = levelOf(S, key)) {
       return false
     }
   })
-  const picked = []
+  const picked: Challenge[] = []
   KINDS.forEach((kind, i) => {
     const pool = fitting.filter((c) => c.kind === kind)
-    if (pool.length) picked.push(pool[(at + i) % pool.length])
+    const choice = pool[(at + i) % pool.length]
+    if (choice) picked.push(choice)
   })
   const rest = fitting.filter((c) => !picked.includes(c))
-  for (let i = 0; picked.length < PICKS && rest.length; i++) picked.push(rest.splice((at + i) % rest.length, 1)[0])
+  for (let i = 0; picked.length < PICKS && rest.length; i++) {
+    const [choice] = rest.splice((at + i) % rest.length, 1)
+    if (choice) picked.push(choice)
+  }
   return picked.slice(0, PICKS).map((c) => ({ id: c.id, ...c.target(L, ctx) }))
 }
 
 /* ---------- what is stored ---------- */
 
-const cleanPick = (p) => {
-  if (!p || typeof p !== 'object' || !ID.test(p.id)) return null
+const cleanPick = (p: unknown): ChallengePick | null => {
+  if (!isMap(p) || typeof p.id !== 'string' || !ID.test(p.id)) return null
   const n = Number(p.n)
   if (!Number.isFinite(n) || n <= 0 || n > 1e7) return null
   return p.u === 'kg' || p.u === 'lb' ? { id: p.id, n, u: p.u } : { id: p.id, n }
 }
-const cleanMonth = (v) => {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
-  const picked = []
+const cleanMonth = (v: unknown): CleanMonth | null => {
+  if (!isMap(v)) return null
+  const picked: ChallengePick[] = []
   for (const p of Array.isArray(v.picked) ? v.picked : []) {
     const c = cleanPick(p)
     if (c && !picked.some((x) => x.id === c.id)) picked.push(c)
@@ -455,9 +488,9 @@ const cleanMonth = (v) => {
 }
 
 /** The stored value made safe: only real months, the last MONTHS_KEPT of them, capped lists. null when empty. */
-export function cleanChallenges(v) {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
-  const out = {}
+export function cleanChallenges(v: unknown): Record<string, CleanMonth> | null {
+  if (!isMap(v)) return null
+  const out: Record<string, CleanMonth> = {}
   for (const k of Object.keys(v)
     .filter(isMonthKey)
     .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
@@ -473,16 +506,17 @@ export function cleanChallenges(v) {
  * same picks either way when both devices saw the same history) and every challenge either copy
  * completed of them. Undefined when neither has any.
  */
-export function mergeChallenges(a, b) {
+export function mergeChallenges(a: unknown, b: unknown) {
   const x = cleanChallenges(a),
     y = cleanChallenges(b)
   if (!x || !y) return x || y || undefined
-  const out = {}
+  const out: Record<string, CleanMonth> = {}
   for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) {
     const p = x[k],
       q = y[k]
     if (!p || !q) {
-      out[k] = p || q
+      const one = p || q
+      if (one) out[k] = one
       continue
     }
     const first = !q.picked.length
@@ -502,36 +536,36 @@ export function mergeChallenges(a, b) {
 }
 
 /** One month as stored, cleaned, or null. */
-export const storedMonth = (S, key) => cleanChallenges(S?.challenges)?.[key] || null
+export const storedMonth = (S: Pick<AppState, 'challenges'> | null | undefined, key: string) => cleanChallenges(S?.challenges)?.[key] || null
 
 /**
  * The month's challenges: the stored picks, or fresh ones (`stored` false: not saved yet).
  */
-export function monthChallenges(S, key) {
+export function monthChallenges(S: AppState | null | undefined, key: string): MonthChallenges {
   const m = storedMonth(S, key)
   if (m && m.picked.length) return { key, picked: m.picked, done: m.done, stored: true }
   return { key, picked: pickChallenges(S, key), done: m ? m.done : [], stored: false }
 }
 
 /** Into `s` (inside a store update): the month's picks, if none are stored yet. True when it wrote. */
-export function savePicks(s, key, picked, now = Date.now()) {
+export function savePicks(s: AppState, key: string, picked: readonly ChallengePick[], now = Date.now()) {
   const all = cleanChallenges(s.challenges) || {}
   if (all[key]?.picked.length) return false
-  all[key] = { picked: picked.map(cleanPick).filter(Boolean), done: all[key]?.done || [], at: now }
-  s.challenges = cleanChallenges(all)
+  all[key] = { picked: picked.map(cleanPick).filter((pick) => pick !== null), done: all[key]?.done || [], at: now }
+  s.challenges = cleanChallenges(all) ?? undefined
   return true
 }
 
 /** Into `s`: `ids` of `key` marked done, with the picks if they were not stored yet. */
-export function markDone(s, key, ids, picked, now = Date.now()) {
+export function markDone(s: AppState, key: string, ids: readonly string[], picked: readonly ChallengePick[], now = Date.now()) {
   savePicks(s, key, picked, now)
   const all = cleanChallenges(s.challenges) || {}
   const m = all[key]
   if (!m) return false
   const before = m.done.length
   m.done = [...new Set([...m.done, ...ids])]
-  s.challenges = cleanChallenges(all)
-  return (s.challenges?.[key]?.done.length || 0) > before
+  s.challenges = cleanChallenges(all) ?? undefined
+  return (s.challenges?.[key]?.done?.length || 0) > before
 }
 
 /* ---------- progress ---------- */
@@ -542,13 +576,14 @@ export function markDone(s, key, ids, picked, now = Date.now()) {
  * badge back). `items`, for a challenge that has them, is what counted so far (the new exercises).
  * `facts` can be handed in when the caller has them already.
  */
-export function progressOf(S, month, facts = factsFor(S, [month.key])[month.key]) {
+export function progressOf(S: AppState | null | undefined, month: Pick<MonthChallenges, 'key' | 'picked' | 'done'>, facts?: MonthFacts): ChallengeProgress[] {
+  const current = facts ?? factsFor(S, [month.key])[month.key]
   return month.picked.map((p) => {
     const c = challengeOf(p.id)
-    const have = c ? Math.max(0, Number(c.have(facts, p)) || 0) : 0
+    const have = c && current ? Math.max(0, Number(c.have(current, p)) || 0) : 0
     const reached = have >= p.n
     const done = reached || month.done.includes(p.id)
-    const out = {
+    const out: ChallengeProgress = {
       id: p.id,
       icon: c?.icon || 'star',
       n: p.n,
@@ -558,25 +593,24 @@ export function progressOf(S, month, facts = factsFor(S, [month.key])[month.key]
       done,
       known: !!c,
     }
-    if (c?.items) out.items = Array.isArray(c.items(facts)) ? c.items(facts) : []
+    if (c?.items && current) out.items = c.items(current)
     return out
   })
 }
 
 /** The ids reached now but not yet stored as done. */
-export const newlyDone = (month, progress) =>
+export const newlyDone = (month: Pick<MonthChallenges, 'done'>, progress: readonly ChallengeProgress[]) =>
   progress.filter((p) => p.known && p.have >= p.n && !month.done.includes(p.id)).map((p) => p.id)
 
 /** Whether every challenge of the month is done: a gold month. */
-export const isGold = (m) => !!m && m.picked.length > 0 && m.picked.every((p) => m.done.includes(p.id))
+export const isGold = (m: Pick<CleanMonth, 'picked' | 'done'> | null | undefined) => !!m && m.picked.length > 0 && m.picked.every((p) => m.done.includes(p.id))
 
 /** The trophy shelf: every month with a badge, newest first: [{ key, done, total, gold }]. */
-export function shelfOf(S) {
+export function shelfOf(S: Pick<AppState, 'challenges'> | null | undefined) {
   const all = cleanChallenges(S?.challenges) || {}
-  return Object.keys(all)
-    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
-    .reverse()
-    .map((k) => ({ key: k, done: all[k].done.length, total: all[k].picked.length || PICKS, gold: isGold(all[k]) }))
+  return Object.entries(all)
+    .sort(([a], [b]) => compare(b, a))
+    .map(([key, m]) => ({ key, done: m.done.length, total: m.picked.length || PICKS, gold: isGold(m) }))
     .filter((m) => m.done > 0)
 }
 
@@ -584,6 +618,6 @@ export function shelfOf(S) {
 
 /** Off in Settings → Look & Home → Monthly challenges. */
 // Off in Look & Home, or with the Motivation module (Settings → Modules); the shelf is kept.
-export const challengesOn = (S) => S?.monthlyChallenges !== false && isOn(S, 'motivation')
+export const challengesOn = (S: AppState | null | undefined) => S?.monthlyChallenges !== false && isOn(S, 'motivation')
 /** Whether the card is put away for `key` (its ×: until next month). */
-export const hiddenFor = (S, key) => S?.challengesHidden === key
+export const hiddenFor = (S: AppState | null | undefined, key: string) => S?.challengesHidden === key

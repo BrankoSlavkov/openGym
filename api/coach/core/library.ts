@@ -1,7 +1,7 @@
 /* The exercise catalogue the Coach reasons over, in the five fields it needs.
  *
  * `library-data.ts` is generated from the frontend dataset and committed (see
- * scripts/build-coach-assets.mjs) — the same arrangement the translated instruction packs use.
+ * scripts/build-coach-assets.ts) — the same arrangement the translated instruction packs use.
  * It is an ES module rather than JSON on purpose: bare node needs createRequire for JSON, Vite
  * needs an import attribute, and this file has to load under both without either knowing.
  */
@@ -26,7 +26,7 @@ type Equipment = readonly unknown[] | null | undefined;
 
 export const LIBRARY = EXERCISES;
 export const LIB_BY_ID = new Map(LIBRARY.map(e => [e.id, e]));
-// The catalogue's order in tiers (scripts/build-coach-assets.mjs): the classic exercises, then
+// The catalogue's order in tiers (scripts/build-coach-assets.ts): the classic exercises, then
 // the newer lifts, then stretches, mobility, yoga and the like. 0 / 1 / 2.
 const TIER_OF = new Map<string, 0 | 1 | 2>(LIBRARY.map((e, i) => [e.id, i < (TIER_STARTS?.[0] ?? Infinity) ? 0 : i < (TIER_STARTS?.[1] ?? Infinity) ? 1 : 2]));
 

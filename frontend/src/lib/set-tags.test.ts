@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { SET_TAGS, setTagOf, withSetTag, setTagCell } from './set-tags.ts'
 import { workoutRows, WORKOUT_COLUMNS } from './export-csv.ts'

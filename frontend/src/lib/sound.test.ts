@@ -1,10 +1,37 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // lib/sound.js keeps one AudioContext per page; each test gets a fresh module so that state
 // does not leak. The fake context records what the real one would be asked to do.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RestSoundId } from './rest-sounds.ts'
 
+type GainEvent = [kind: 'set' | 'ramp', v: number, at: number]
+interface FakeWave {
+  real: number[]
+  imag: number[]
+}
+interface FakeOsc {
+  frequency: { value: number; ramps: [number, number][]; setValueAtTime(this: void): void; linearRampToValueAtTime(v: number, at: number): void }
+  type: string
+  wave: FakeWave | null
+  at?: number
+  until?: number
+  connect(this: void): void
+  setPeriodicWave(this: void, w: FakeWave): void
+  start(this: void, at: number): void
+  stop(this: void, at: number): void
+}
+// A partial AudioContext: what lib/sound.ts asks of one.
 class FakeCtx {
+  static instances: FakeCtx[] = []
+  state: string
+  currentTime: number
+  destination: object
+  tones: { freq: number; at: number }[]
+  resumes: number
+  suspends: number
+  gains: GainEvent[][]
+  oscs: FakeOsc[]
+  waves: number
   constructor() {
     this.state = 'suspended' // what every browser hands back outside a user gesture
     this.currentTime = 0
@@ -29,15 +56,15 @@ class FakeCtx {
   }
   // Each gain remembers what it was asked to do, so the chime's loudness can be read back.
   createGain() {
-    const events = []
+    const events: GainEvent[] = []
     this.gains.push(events)
     return {
       connect(this: void) {},
       gain: {
-        setValueAtTime(this: void, v, at) {
+        setValueAtTime(this: void, v: number, at: number) {
           events.push(['set', v, at])
         },
-        exponentialRampToValueAtTime(this: void, v, at) {
+        exponentialRampToValueAtTime(this: void, v: number, at: number) {
           events.push(['ramp', v, at])
         },
       },
@@ -46,46 +73,50 @@ class FakeCtx {
   createOscillator() {
     // oxlint-disable-next-line typescript/no-this-alias -- The oscillator fixture captures its owning audio context.
     const ctx = this
-    const o = {
+    const o: FakeOsc = {
       frequency: {
         value: 0,
         ramps: [],
         setValueAtTime(this: void) {},
-        linearRampToValueAtTime(v, at) {
+        linearRampToValueAtTime(v: number, at: number) {
           this.ramps.push([v, at])
         },
       },
       type: '',
       wave: null,
       connect(this: void) {},
-      setPeriodicWave(this: void, w) {
+      setPeriodicWave(this: void, w: FakeWave) {
         o.wave = w
       },
-      start(this: void, at) {
+      start(this: void, at: number) {
         ctx.tones.push({ freq: o.frequency.value, at })
         ctx.oscs.push(o)
         o.at = at
       },
-      stop(this: void, at) {
+      stop(this: void, at: number) {
         o.until = at
       },
     }
     return o
   }
-  createPeriodicWave(real, imag) {
+  createPeriodicWave(real: Float32Array, imag: Float32Array): FakeWave {
     this.waves++
     return { real: [...real], imag: [...imag] }
   }
 }
-FakeCtx.instances = []
+const asAudioCtor = (c: unknown) => c as typeof AudioContext
 
-let sound
-let session
-const ctx = () => FakeCtx.instances[0]
+let sound: typeof import('./sound.ts')
+let session: { type: string }
+const ctx = () => {
+  const c = FakeCtx.instances[0]
+  if (!c) throw new Error('no audio context made')
+  return c
+}
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
 
-const setDevice = (userAgent, maxTouchPoints = 0) => {
+const setDevice = (userAgent: string, maxTouchPoints = 0) => {
   Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true })
   Object.defineProperty(navigator, 'maxTouchPoints', { value: maxTouchPoints, configurable: true })
 }
@@ -93,7 +124,7 @@ const setDevice = (userAgent, maxTouchPoints = 0) => {
 beforeEach(async () => {
   vi.useFakeTimers()
   FakeCtx.instances = []
-  window.AudioContext = FakeCtx
+  window.AudioContext = asAudioCtor(FakeCtx)
   session = { type: 'auto' }
   Object.defineProperty(navigator, 'audioSession', { value: session, configurable: true, writable: true })
   setDevice(IPHONE)
@@ -217,7 +248,7 @@ describe('unlock from a tap', () => {
 
 // Discord, "Rest Timer Sound Notification too Quiet": the end of a rest has to carry over music.
 describe('the chime at the end of a rest or a hold', () => {
-  const peakOf = (events) => Math.max(...events.map(([, v]) => v))
+  const peakOf = (events: GainEvent[]) => Math.max(...events.map(([, v]) => v))
 
   it('makes no sound and no context with sounds off', () => {
     sound.chime(false)
@@ -249,7 +280,7 @@ describe('the chime at the end of a rest or a hold', () => {
   it('never has two notes sounding at once, so they cannot add up past the peak', () => {
     sound.chime(true)
     const notes = ctx().oscs
-    for (let i = 1; i < notes.length; i++) expect(notes[i].at).toBeGreaterThanOrEqual(notes[i - 1].until)
+    for (let i = 1; i < notes.length; i++) expect(notes[i].at).toBeGreaterThanOrEqual(notes[i - 1].until ?? NaN)
   })
 
   it('holds its peak for most of each note instead of fading from the start', () => {
@@ -267,8 +298,8 @@ describe('the chime at the end of a rest or a hold', () => {
 
   it('falls back to a triangle wave without createPeriodicWave', async () => {
     class NoWaveCtx extends FakeCtx {}
-    NoWaveCtx.prototype.createPeriodicWave = undefined
-    window.AudioContext = NoWaveCtx
+    Object.defineProperty(NoWaveCtx.prototype, 'createPeriodicWave', { value: undefined })
+    window.AudioContext = asAudioCtor(NoWaveCtx)
     vi.resetModules()
     sound = await import('./sound.ts')
     sound.chime(true)
@@ -307,7 +338,7 @@ describe('chime(enabled, classic) — the original three beeps', () => {
 
   it("peaks at a plain beep's level, not the louder chime's", () => {
     sound.chime(true, true)
-    const peakOf = (events) => Math.max(...events.map(([, v]) => v))
+    const peakOf = (events: GainEvent[]) => Math.max(...events.map(([, v]) => v))
     for (const gain of ctx().gains) expect(peakOf(gain)).toBe(0.35)
   })
 
@@ -327,10 +358,10 @@ describe('chime(enabled, classic) — the original three beeps', () => {
 
 // #306: a few more end-of-rest sounds to pick from, each its own shape, none of them clipping.
 describe('the end-of-rest sounds (Settings → Sound)', () => {
-  const peakOf = (events) => Math.max(...events.map(([, v]) => v))
+  const peakOf = (events: GainEvent[]) => Math.max(...events.map(([, v]) => v))
   // The module keeps its context between sounds: start each one's record over.
   const fresh = () => {
-    const c = ctx()
+    const c = FakeCtx.instances[0]
     if (c) {
       c.tones = []
       c.gains = []
@@ -339,9 +370,9 @@ describe('the end-of-rest sounds (Settings → Sound)', () => {
   }
   // The loudest the notes of a sound can add up to, sampling each one's gain curve as Web Audio
   // would run it: up from 0.001 in 20 ms, held, then down to 0.001 by the note's end.
-  const loudest = (name) => {
+  const loudest = (name: RestSoundId) => {
     const { notes, peak = 0.35, hold = 0 } = sound.REST_SOUNDS[name]
-    const gain = (t, dur) => {
+    const gain = (t: number, dur: number) => {
       const end = Math.max(0.02, dur * hold)
       if (t < 0 || t > dur) return 0
       if (t < 0.02) return 0.001 * Math.pow(peak / 0.001, t / 0.02)
@@ -413,11 +444,11 @@ describe('the end-of-rest sounds (Settings → Sound)', () => {
 
 // Discord (asierlama): vibration on or off on its own, the way sound is.
 describe('vibrate switch', () => {
-  let calls
+  let calls: VibratePattern[]
   beforeEach(() => {
     calls = []
     Object.defineProperty(navigator, 'vibrate', {
-      value: (p) => {
+      value: (p: VibratePattern) => {
         calls.push(p)
         return true
       },
@@ -426,7 +457,7 @@ describe('vibrate switch', () => {
     })
   })
   afterEach(() => {
-    delete navigator.vibrate
+    Reflect.deleteProperty(navigator, 'vibrate')
   })
 
   it('buzzes by default', () => {
@@ -452,7 +483,7 @@ describe('vibrate switch', () => {
 
   it('is offered only where the browser can vibrate', () => {
     expect(sound.vibrateSupported()).toBe(true)
-    delete navigator.vibrate
+    Reflect.deleteProperty(navigator, 'vibrate')
     Object.defineProperty(navigator, 'vibrate', { value: undefined, configurable: true, writable: true })
     expect(sound.vibrateSupported()).toBe(false)
     expect(() => sound.vibrate(30)).not.toThrow()
@@ -461,11 +492,11 @@ describe('vibrate switch', () => {
 
 // The end of a rest or a hold is an ordinary buzz.
 describe('alertBuzz', () => {
-  let calls
+  let calls: VibratePattern[]
   beforeEach(() => {
     calls = []
     Object.defineProperty(navigator, 'vibrate', {
-      value: (p) => {
+      value: (p: VibratePattern) => {
         calls.push(p)
         return true
       },
@@ -474,7 +505,7 @@ describe('alertBuzz', () => {
     })
   })
   afterEach(() => {
-    delete navigator.vibrate
+    Reflect.deleteProperty(navigator, 'vibrate')
     sound.setVibrate(true)
   })
 

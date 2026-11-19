@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   deloadCycleOf,

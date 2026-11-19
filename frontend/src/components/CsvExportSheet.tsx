@@ -1,6 +1,5 @@
 // "Export as spreadsheet (CSV)" (#647): pick a stretch of days, then the workouts (one row per
-// set) or body weight and measurements (one row per day) as a CSV file (lib/export-csv.js). The
-// phone hands the file to the share sheet, the browser downloads it, the same way the JSON backup goes.
+// set) or body weight and measurements (one row per day) as a CSV download.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -11,7 +10,6 @@ import { workoutsCSV, bodyCSV, csvCounts } from '../lib/export-csv.ts'
 import { Button, Segmented, Row } from './ui.tsx'
 import DateField from './DateField.tsx'
 
-/** Save a text file: the share sheet on the phone (WKWebView can't download a blob), a download on the web. */
 async function saveCSV(text: string, name: string) {
   const blob = new Blob([text], { type: 'text/csv;charset=utf-8' })
   const a = document.createElement('a')
@@ -40,14 +38,14 @@ export function CsvExportSheet({ close }: { close: () => void }) {
       await saveCSV(text, name)
       toast?.('CSV exported')
     } catch {
-      /* share sheet dismissed */
+      /* The browser could not start the download. */
     }
   }
   return (
     <>
       <h3>Export as spreadsheet (CSV)</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        One row per set, for Excel, Sheets, your coach or another app. openGym reads it back too.
+        One row per set, for Excel, Sheets, your coach or another app.
       </div>
       <Segmented
         value={range}

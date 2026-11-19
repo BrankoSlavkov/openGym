@@ -1,12 +1,23 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // probeVideo's poster frame on a slow device. The ingest tests swap the probe for a stand-in;
 // here the probe is the real one and the <video> is: it answers after the delays each test sets,
 // so the time budget is what is under test.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { probeVideo } from './media-ingest.ts'
 
+interface FakeOpts {
+  playMs?: number
+  afterPlay?: number
+  whileSeeking?: number
+  seekMs?: number | null
+}
 class FakeVideo extends EventTarget {
-  constructor(opts) {
+  opts: FakeOpts
+  duration: number
+  videoWidth: number
+  videoHeight: number
+  readyState: number
+  _t: number
+  constructor(opts: FakeOpts) {
     super()
     this.opts = opts
     this.duration = NaN
@@ -18,7 +29,7 @@ class FakeVideo extends EventTarget {
   setAttribute() {}
   removeAttribute() {}
   load() {}
-  set src(v) {
+  set src(_v: string) {
     setTimeout(() => {
       this.duration = 6
       this.videoWidth = 1280
@@ -28,7 +39,7 @@ class FakeVideo extends EventTarget {
     }, 300)
   }
   play() {
-    return new Promise((resolve) =>
+    return new Promise<void>((resolve) =>
       setTimeout(() => {
         this.readyState = this.opts.afterPlay ?? 4
         resolve()
@@ -39,7 +50,7 @@ class FakeVideo extends EventTarget {
   get currentTime() {
     return this._t
   }
-  set currentTime(v) {
+  set currentTime(v: number) {
     this._t = v
     this.readyState = Math.min(this.readyState, this.opts.whileSeeking ?? 1)
     if (this.opts.seekMs != null)
@@ -50,22 +61,23 @@ class FakeVideo extends EventTarget {
   }
 }
 
-let made
-const doc = (opts) => ({
+let made: FakeVideo[] = []
+// Only createElement is called: a partial Document.
+const doc = (opts: FakeOpts) => ({
   createElement: () => {
     const v = new FakeVideo(opts)
     made.push(v)
     return v
   },
 })
-const encode = vi.fn(async (pic, edge) => ({
+const encode = vi.fn(async (pic: { width: number; height: number }, edge: number) => ({
   blob: new Blob(['p']),
   mime: 'image/webp',
   width: edge,
   height: Math.round((edge * pic.height) / pic.width),
 }))
-const probe = async (opts) => {
-  const p = probeVideo(new Blob(['x']), 'video/mp4', { doc: doc(opts), encode })
+const probe = async (opts: FakeOpts) => {
+  const p = probeVideo(new Blob(['x']), 'video/mp4', { doc: doc(opts) as unknown as Document, encode })
   await vi.advanceTimersByTimeAsync(60000)
   return p
 }
@@ -86,7 +98,7 @@ describe('probeVideo — the poster', () => {
   it('draws the frame half a second in once the seek lands', async () => {
     const out = await probe({ playMs: 50, seekMs: 50 })
     expect(out).toMatchObject({ width: 1280, height: 720, duration: 6 })
-    expect(out.poster).toMatchObject({ mime: 'image/webp', width: 480 })
+    expect(out?.poster).toMatchObject({ mime: 'image/webp', width: 480 })
     expect(made[0].currentTime).toBe(0.5)
   })
 
@@ -94,19 +106,19 @@ describe('probeVideo — the poster', () => {
   // given, so a playable H.264 clip was saved without a poster, silently and for good.
   it('a seek that takes seconds on a slow device still gets its poster', async () => {
     const out = await probe({ playMs: 4000, seekMs: 4500 })
-    expect(out.poster).toBeTruthy()
+    expect(out?.poster).toBeTruthy()
     expect(encode).toHaveBeenCalledTimes(1)
   })
 
   it('a seek that never lands draws the frame the element holds, when it holds one', async () => {
     const out = await probe({ playMs: 4000, seekMs: null, whileSeeking: 2 })
-    expect(out.poster).toBeTruthy()
+    expect(out?.poster).toBeTruthy()
     expect(out).toMatchObject({ width: 1280, height: 720 })
   })
 
   it('with no frame to draw it gives up without one, and still says what the video is', async () => {
     const out = await probe({ playMs: 100, seekMs: null, whileSeeking: 1 })
-    expect(out.poster).toBeNull()
+    expect(out?.poster).toBeNull()
     expect(encode).not.toHaveBeenCalled()
     expect(out).toMatchObject({ width: 1280, height: 720, duration: 6 })
   })

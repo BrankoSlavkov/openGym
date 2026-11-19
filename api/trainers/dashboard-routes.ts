@@ -39,17 +39,17 @@ export type StateAccess = {
 };
 /** media.ts file() and server.ts sendMediaFile, when uploads are on. */
 export type MediaAccess<F = unknown> = { file: (uid: string, hash: string) => F | null; send: (res: Res, f: F, hash: string) => unknown };
-type DashboardDeps = Pick<TrainerDeps, 'json' | 'readBody' | 'userById' | 'audit' | 'org' | 'perms' | 'log' | 'budgets' | 'notify' | 'origin'> & {
+type DashboardDeps<F> = Pick<TrainerDeps, 'json' | 'readBody' | 'userById' | 'audit' | 'org' | 'perms' | 'log' | 'budgets' | 'notify' | 'origin'> & {
   state: StateAccess;
   helpers: ReturnType<typeof trainerRoutes>['helpers'];
-  media?: MediaAccess | null;
+  media?: MediaAccess<F> | null;
 };
 
 const DAY = 86400000;
 const isISO = (d: unknown): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z'));
 const UNDO_DAYS = 30;
 
-export function dashboardRoutes({ json, readBody, userById, audit, org, perms, log, budgets, notify, state, origin, helpers, media = null }: DashboardDeps) {
+export function dashboardRoutes<F>({ json, readBody, userById, audit, org, perms, log, budgets, notify, state, origin, helpers, media = null }: DashboardDeps<F>) {
   const { guard, nameOf, person, gymCard, pausedWhy, consentBody, text, idOf } = helpers;
   const nowMs = () => Date.now();
 

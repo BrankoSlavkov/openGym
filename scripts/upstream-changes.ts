@@ -2,15 +2,15 @@
 // What upstream changed since our last port, and where each change lands in this fork
 // (.claude/skills/port-upstream/SKILL.md). Read-only: it fetches and reports, it never merges.
 //
-//   node scripts/upstream-changes.mjs                 # base (.fork/upstream-base) .. upstream/main
-//   node scripts/upstream-changes.mjs v1.4.7          # .. a tag or any upstream ref
-//   node scripts/upstream-changes.mjs --no-fetch      # skip `git fetch upstream`
-//   node scripts/upstream-changes.mjs --diff          # the whole diff, removed paths left out
-//   node scripts/upstream-changes.mjs --diff <sha>    # one commit's diff, removed paths left out
+//   node scripts/upstream-changes.ts                 # base (.fork/upstream-base) .. upstream/main
+//   node scripts/upstream-changes.ts v1.4.7          # .. a tag or any upstream ref
+//   node scripts/upstream-changes.ts --no-fetch      # skip `git fetch upstream`
+//   node scripts/upstream-changes.ts --diff          # the whole diff, removed paths left out
+//   node scripts/upstream-changes.ts --diff <sha>    # one commit's diff, removed paths left out
 //
 // Each changed file is classified:
 //   same     the fork has the file at the same path
-//   moved    the fork has it elsewhere (.js -> .ts/.tsx, .jsx -> .tsx, or a .fork/path-map line)
+//   moved    the fork has it elsewhere (a TypeScript rename or a .fork/path-map line)
 //   removed  the path is in .fork/removed-paths: nothing to port
 //   dropped  .fork/path-map maps it to "-": its job is gone here
 //   new      upstream added it and the fork has no counterpart yet
@@ -21,13 +21,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
-const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
-const lines = f => existsSync(join(root, f))
+const git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
+const lines = (f: string) => existsSync(join(root, f))
   ? readFileSync(join(root, f), 'utf8').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'))
   : []
 
 const args = process.argv.slice(2)
-const flag = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
+const flag = (n: string) => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
 const noFetch = flag('--no-fetch')
 const diffAt = args.indexOf('--diff')
 let diff = null
@@ -40,18 +40,25 @@ const target = args[0] || 'upstream/main'
 
 const base = readFileSync(join(root, '.fork/upstream-base'), 'utf8').trim()
 const removed = lines('.fork/removed-paths')
-const pathMap = new Map(lines('.fork/path-map').map(l => l.split(/\t+/)).filter(p => p.length >= 2).map(([a, b]) => [a, b]))
+const pathMap = new Map<string, string>()
+for (const line of lines('.fork/path-map')) {
+  const [from, to] = line.split(/\t+/)
+  if (from && to) pathMap.set(from, to)
+}
 
 if (!noFetch) execFileSync('git', ['fetch', '-q', 'upstream', '--tags'], { cwd: root, stdio: 'inherit' })
 
-const isRemoved = p => removed.some(r => p === r || p.startsWith(r.replace(/\/$/, '') + '/'))
-const here = p => existsSync(join(root, p))
-function locate(p) {
-  if (pathMap.has(p)) { const to = pathMap.get(p); return to === '-' ? ['dropped', null] : ['moved', to] }
+const isRemoved = (p: string) => removed.some(r => p === r || p.startsWith(r.replace(/\/$/, '') + '/'))
+const here = (p: string) => existsSync(join(root, p))
+type LocatedPath = ['dropped' | 'removed' | null, null] | ['moved' | 'same', string]
+function locate(p: string): LocatedPath {
+  const to = pathMap.get(p)
+  if (to) return to === '-' ? ['dropped', null] : ['moved', to]
   if (isRemoved(p)) return ['removed', null]
   if (here(p)) return ['same', p]
   const swaps = p.endsWith('.jsx') ? [p.replace(/\.jsx$/, '.tsx')]
-    : p.endsWith('.js') ? [p.replace(/\.js$/, '.ts'), p.replace(/\.js$/, '.tsx')] : []
+    : p.endsWith('.js') ? [p.replace(/\.js$/, '.ts'), p.replace(/\.js$/, '.tsx')]
+      : p.endsWith('.mjs') ? [p.replace(/\.mjs$/, '.ts'), p.replace(/\.mjs$/, '.mts')] : []
   const hit = swaps.find(here)
   return hit ? ['moved', hit] : [null, null]
 }
@@ -70,19 +77,20 @@ const tip = git('rev-parse', target).trim()
 console.log(`Upstream ${base.slice(0, 9)}..${tip.slice(0, 9)} (${target}): ${shas.length} commit(s)\n`)
 if (!shas.length) { console.log('Nothing to port.'); process.exit(0) }
 
-const totals = {}
+const totals: Record<string, number> = {}
 let skippable = 0
 for (const sha of shas) {
   const [subject, date] = git('show', '-s', '--format=%s%x00%as', sha).trim().split('\0')
   const files = git('diff-tree', '--no-commit-id', '-r', '-M', '--name-status', sha).split('\n').filter(Boolean)
   const rows = files.map(f => {
     const [st, a, b] = f.split('\t')
+    if (!st || !a) throw new Error(`Missing status or path in git output: ${f}`)
     const p = b || a
     let [kind, at] = locate(p)
     if (!kind && st.startsWith('R') && a) [kind, at] = locate(a)
-    if (!kind) kind = st === 'A' || st.startsWith('C') ? 'new' : st === 'D' ? 'removed' : 'missing'
-    totals[kind] = (totals[kind] || 0) + 1
-    return { st: st[0], p, kind, at }
+    const category = kind ?? (st === 'A' || st.startsWith('C') ? 'new' : st === 'D' ? 'removed' : 'missing')
+    totals[category] = (totals[category] || 0) + 1
+    return { st: st[0], p, kind: category, at }
   })
   const allGone = rows.every(r => r.kind === 'removed' || r.kind === 'dropped')
   if (allGone) skippable++

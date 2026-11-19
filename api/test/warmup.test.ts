@@ -1,3 +1,4 @@
+import type { FetchTransport } from '../coach/core/adapters/types.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,9 +16,9 @@ const { buildPromptParts } = await import('../coach/core/prompt.ts');
 test('warmup pings the compatible endpoint once per chat kind, with the real rules prefix', async t => {
   cfgStore.reset();
   cfgStore.save({ enabled: true, provider: 'compatible', models: { compatible: 'm1' }, providerOptions: { compatible: { baseUrl: 'http://ollama.test:11434' } } });
-  const seen = [];
-  const fakeFetch = async (url, init) => {
-    seen.push(JSON.parse(init.body));
+  const seen: { model: string; messages: { content: string }[] }[] = [];
+  const fakeFetch: FetchTransport = async (_url, init) => {
+    seen.push(JSON.parse(String(init.body)));
     return new Response(JSON.stringify({ choices: [{ message: { content: '{"coach_contract":1}' }, finish_reason: 'stop' }] }), { status: 200 });
   };
   const quiet = { log: () => {} };

@@ -1,12 +1,22 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Focused workout semantics shared by session, history, and strength views.
 // Legacy records have no explicit phase or mode, so the defaults preserve main's work/reps shape.
 
-// 'distance' (Reddit, #1011/#1012): carries and sleds, a load over `m` metres per set.
-const MODES = ['reps', 'time', 'cardio', 'distance']
-const objectOf = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+import type { ExerciseMode, SetCluster, SetDrop, SetPhase, SetRow, SetSide, SetType } from './domain-types.ts'
 
-function normalizedPhase(value, fallback = 'work') {
+/** A row as the helpers below read it: a saved or live set, or one side of a per-side set. */
+export type RowLike = SetRow | SetSide
+/** A per-side row: `sides` with both limbs present. */
+export type SideRow = SetRow & { sides: { L: SetSide; R: SetSide } }
+/** The weight-step argument of nextDropWeight: a step, or a function snapping onto owned plates. */
+export type DropGrid = number | ((w: number) => number) | null | undefined
+
+// 'distance' (Reddit, #1011/#1012): carries and sleds, a load over `m` metres per set.
+const MODES: readonly ExerciseMode[] = ['reps', 'time', 'cardio', 'distance']
+const isMode = (token: unknown): token is ExerciseMode => (MODES as readonly unknown[]).includes(token)
+const objectOf = (value: RowLike | null | undefined): SetRow =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+
+function normalizedPhase(value: unknown, fallback: string = 'work'): SetPhase {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
   if (token === 'warmup' || token === 'warm-up' || token === 'warm_up') return 'warmup'
   if (token === 'work') return 'work'
@@ -14,13 +24,14 @@ function normalizedPhase(value, fallback = 'work') {
 }
 
 /** Resolve a row's phase. An explicit phase wins over the legacy warmup boolean. */
-export function phaseForSet(set, fallback = 'work') {
+export function phaseForSet(set: RowLike | null | undefined, fallback: string = 'work'): SetPhase {
   const source = objectOf(set)
-  if (source.phase != null && source.phase !== '') return normalizedPhase(source.phase, fallback)
+  const phase: unknown = source.phase
+  if (phase != null && phase !== '') return normalizedPhase(phase, fallback)
   return source.warmup === true ? 'warmup' : normalizedPhase(undefined, fallback)
 }
 
-export function isWarmupRow(set) {
+export function isWarmupRow(set: RowLike | null | undefined): boolean {
   return phaseForSet(set) === 'warmup'
 }
 
@@ -29,18 +40,20 @@ export function isWarmupRow(set) {
 // bursts). Both extras ride on the row itself — same card, not a new set in the array — the
 // same trick `phase` uses for warm-ups, so the rest of the app can keep reading a row's own
 // `w`/`r` and stay correct without knowing this field exists.
-export function setType(set) {
+export function setType(set: RowLike | null | undefined): SetType {
   const source = objectOf(set)
-  return source.type === 'dropset' || source.type === 'restpause' ? source.type : 'straight'
+  const type = source.type
+  return type === 'dropset' ? 'dropset' : type === 'restpause' ? 'restpause' : 'straight'
 }
-export const isDropSet = (set) => setType(set) === 'dropset'
-export const isRestPauseSet = (set) => setType(set) === 'restpause'
+export const isDropSet = (set: RowLike | null | undefined): boolean => setType(set) === 'dropset'
+export const isRestPauseSet = (set: RowLike | null | undefined): boolean => setType(set) === 'restpause'
 // A cluster set (1.4.5): one working set cut into mini-sets at the same weight, a short rest
 // between them ("3+3+3, 20 s"). It rides on the rest-pause shape, a 'restpause' row whose `r` is
 // the total and whose `clusters` are the mini-sets, plus `cluster: true` for its name. So volume,
 // records, progression, export, sync and every older reader treat it exactly like the rest-pause
 // row they already know; only the labels and the planner tell the two apart.
-export const isClusterSet = (set) => isRestPauseSet(set) && objectOf(set).cluster === true
+export const isClusterSet = (set: RowLike | null | undefined): boolean =>
+  isRestPauseSet(set) && objectOf(set).cluster === true
 
 // A set taken to failure (Discord request, roadmap "a universal AMRAP / to failure flag"). Not a
 // third `type`: a drop-set or a rest-pause set can be taken to failure as well, so it is its own
@@ -48,13 +61,13 @@ export const isClusterSet = (set) => isRestPauseSet(set) && objectOf(set).cluste
 // treating the row as the work set it is (volume, records, progression); only effort reads it, as
 // RIR 0 when nothing was rated by hand (effort.ts rirOf). A warm-up is never one, whatever it
 // carries: the phase decides first, the way it does for every other reader.
-export const isFailureSet = (set) => {
+export const isFailureSet = (set: RowLike | null | undefined): boolean => {
   const source = objectOf(set)
   return source.failure === true && !isWarmupRow(source)
 }
 
 /** Flip a row's to-failure mark, dropping the key when it goes off so the row is what it was. */
-export function toggleFailure(set) {
+export function toggleFailure(set: SetRow | null | undefined): SetRow {
   const out = { ...objectOf(set) }
   if (out.failure === true) delete out.failure
   else out.failure = true
@@ -62,13 +75,13 @@ export function toggleFailure(set) {
 }
 
 /** A drop-set's weight drops, oldest first; empty for anything else. */
-export function dropsOf(set) {
+export function dropsOf(set: RowLike | null | undefined): SetDrop[] {
   const source = objectOf(set)
   return isDropSet(source) && Array.isArray(source.drops) ? source.drops : []
 }
 
 /** A rest-pause set's short-rest bursts, oldest first; empty for anything else. */
-export function clustersOf(set) {
+export function clustersOf(set: RowLike | null | undefined): SetCluster[] {
   const source = objectOf(set)
   return isRestPauseSet(source) && Array.isArray(source.clusters) ? source.clusters : []
 }
@@ -82,12 +95,12 @@ export function clustersOf(set) {
  * `clusters` is only how that total breaks down — not extra volume on top of it. Adding
  * `clustersOf(set)` here as well would double-count the same reps twice.
  */
-export function extraVolumeOf(set) {
+export function extraVolumeOf(set: RowLike | null | undefined): number {
   const source = objectOf(set)
   // A per-side set carries its drops on each side (issue #60), so the extra volume is the sum of
   // both sides' drops — the row itself has no `drops`. dropsOf reads a side's own {type,drops}.
   if (isSideSet(source)) {
-    return [source.sides.L, source.sides.R].reduce(
+    return [source.sides.L, source.sides.R].reduce<number>(
       (v, side) => v + dropsOf(side).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0),
       0,
     )
@@ -97,14 +110,16 @@ export function extraVolumeOf(set) {
 }
 
 /** Append a weight drop to a row, marking it a drop-set. */
-export function addDrop(set, drop) {
-  const prev = Array.isArray(objectOf(set).drops) ? objectOf(set).drops : []
+export function addDrop(set: RowLike | null | undefined, drop: Partial<SetDrop> | null | undefined): SetRow {
+  const had = objectOf(set).drops
+  const prev = Array.isArray(had) ? had : []
   return { ...objectOf(set), type: 'dropset', drops: [...prev, { w: Number(drop?.w) || 0, r: Number(drop?.r) || 0 }] }
 }
 
 /** Append a short-rest burst to a row, marking it a rest-pause set. */
-export function addCluster(set, cluster) {
-  const prev = Array.isArray(objectOf(set).clusters) ? objectOf(set).clusters : []
+export function addCluster(set: RowLike | null | undefined, cluster: Partial<SetCluster> | null | undefined): SetRow {
+  const had = objectOf(set).clusters
+  const prev = Array.isArray(had) ? had : []
   return {
     ...objectOf(set),
     type: 'restpause',
@@ -113,13 +128,13 @@ export function addCluster(set, cluster) {
 }
 
 /** Remove one drop by index. Clearing the last one reverts the row to a straight set. */
-export function removeDropAt(set, i) {
+export function removeDropAt(set: RowLike | null | undefined, i: number): SetRow {
   const drops = (objectOf(set).drops || []).filter((_, idx) => idx !== i)
   return drops.length ? { ...objectOf(set), drops } : { ...objectOf(set), type: 'straight', drops }
 }
 
 /** Remove one burst by index. Clearing the last one reverts the row to a straight set. */
-export function removeClusterAt(set, i) {
+export function removeClusterAt(set: RowLike | null | undefined, i: number): SetRow {
   const clusters = (objectOf(set).clusters || []).filter((_, idx) => idx !== i)
   if (clusters.length) return { ...objectOf(set), clusters }
   const { cluster: _cluster, ...rest } = objectOf(set)
@@ -127,18 +142,24 @@ export function removeClusterAt(set, i) {
 }
 
 /** Patch one drop's fields in place (weight/reps steppers edit an existing drop). */
-export function setDropAt(set, i, patch) {
+export function setDropAt<T extends RowLike | null | undefined>(set: T, i: number, patch: Partial<SetDrop>): T | SetRow {
   const drops = (objectOf(set).drops || []).slice()
-  if (!drops[i]) return set
-  drops[i] = { ...drops[i], ...patch }
+  const at = drops[i]
+  if (!at) return set
+  drops[i] = { ...at, ...patch }
   return { ...objectOf(set), drops }
 }
 
 /** Patch one burst's fields in place (a reps stepper edits an existing burst). */
-export function setClusterAt(set, i, patch) {
+export function setClusterAt<T extends RowLike | null | undefined>(
+  set: T,
+  i: number,
+  patch: Partial<SetCluster>,
+): T | SetRow {
   const clusters = (objectOf(set).clusters || []).slice()
-  if (!clusters[i]) return set
-  clusters[i] = { ...clusters[i], ...patch }
+  const at = clusters[i]
+  if (!at) return set
+  clusters[i] = { ...at, ...patch }
   return { ...objectOf(set), clusters }
 }
 
@@ -148,11 +169,11 @@ export function setClusterAt(set, i, patch) {
  * snaps a weight onto the plates you own (lib/plates.js dropGrid); without one it rounds to .5,
  * the way it always did. A drop never comes out at or above the weight it drops from.
  */
-export function nextDropWeight(prevWeight, pct = 20, grid) {
+export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: DropGrid): number {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
   const prev = Math.max(0, Number(prevWeight) || 0)
   const raw = prev * (1 - p / 100)
-  const tidy = (w) => Math.round(w * 1000) / 1000
+  const tidy = (w: number) => Math.round(w * 1000) / 1000
   if (typeof grid === 'function') {
     const w = Number(grid(raw))
     if (Number.isFinite(w) && w >= 0) return tidy(w)
@@ -166,7 +187,7 @@ export function nextDropWeight(prevWeight, pct = 20, grid) {
 }
 
 /** Suggested reps for the next rest-pause burst: roughly half the previous rep count. */
-export function nextBurstReps(prevReps) {
+export function nextBurstReps(prevReps: unknown): number {
   return Math.max(1, Math.round((Number(prevReps) || 0) / 2))
 }
 
@@ -182,21 +203,21 @@ export function nextBurstReps(prevReps) {
  * one goes onto the last chunk, since a lone single is not a mini-set anyone does (10 by 3 is
  * [3, 3, 4]).
  */
-export function splitClusterReps(total, size) {
+export function splitClusterReps(total: unknown, size: unknown): number[] {
   const n = Math.max(0, Math.round(Number(total) || 0))
   const k = Math.max(1, Math.round(Number(size) || 1))
   if (!n) return []
-  const out = Array(Math.floor(n / k)).fill(k)
+  const out: number[] = Array<number>(Math.floor(n / k)).fill(k)
   const rest = n - out.length * k
   if (rest) {
-    if (out.length && rest < k / 2) out[out.length - 1] += rest
+    if (out.length && rest < k / 2) out[out.length - 1] = (out[out.length - 1] ?? 0) + rest
     else out.push(rest)
   }
   return out.length ? out : [n]
 }
 
-export function splitBurstReps(total) {
-  const bursts = []
+export function splitBurstReps(total: unknown): number[] {
+  const bursts: number[] = []
   let remaining = Math.max(0, Math.round(Number(total) || 0))
   while (remaining > 0) {
     const burst = Math.min(remaining, nextBurstReps(remaining))
@@ -220,7 +241,7 @@ export function splitBurstReps(total) {
 //   done  = L.done && R.done  (a set counts done only once both sides are)
 //   effort= the harder side's rating (lower RIR / higher RPE), for the history tail only
 // `syncSideAggregate` recomputes those scalars from `sides` after any per-side edit.
-export function isSideSet(set) {
+export function isSideSet(set: RowLike | null | undefined): set is SideRow {
   const s = objectOf(set)
   return !!(s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R)
 }
@@ -235,25 +256,26 @@ export const WEIGHT_ORIGIN_MANUAL = 'manual'
 // rung the ramp made stays automatic and is built again for the next session's work weight.
 // Effort and ticks are not setup, so they leave the mark alone. Work rows never get it.
 const WARMUP_SETUP_FIELDS = ['w', 'r', 'sec', 'min', 'speed', 'incline', 'level']
-export function markWarmupEdited(row, field) {
+export function markWarmupEdited<T extends SetRow>(row: T, field?: string | null): T {
   if (!isWarmupRow(row) || (field != null && !WARMUP_SETUP_FIELDS.includes(field))) return row
   return row.edited ? row : { ...row, edited: true }
 }
 
 /** Includes a completed limb even when its partner is still unchecked. */
-export const hasCompletedWork = (set) =>
+export const hasCompletedWork = (set: RowLike | null | undefined): boolean =>
   isSideSet(set) ? set.sides.L.done === true || set.sides.R.done === true : set?.done === true
 
 /** Actual completed load x reps; the scalar maximum weight is only a summary. */
-export function completedVolumeOf(set) {
+export function completedVolumeOf(set: RowLike | null | undefined): number {
   if (isSideSet(set)) return completedVolumeOf(set.sides.L) + completedVolumeOf(set.sides.R)
   if (!set?.done) return 0
   return (Number(set.w) || 0) * (Number(set.r) || 0) + extraVolumeOf(set)
 }
 
-const sideOf = (value) => {
+type SideOf = SetSide & { w: number; r: number; done: boolean }
+const sideOf = (value: RowLike | null | undefined): SideOf => {
   const v = objectOf(value)
-  const out = { w: Number(v.w) || 0, r: Number(v.r) || 0, done: v.done === true }
+  const out: SideOf = { w: Number(v.w) || 0, r: Number(v.r) || 0, done: v.done === true }
   if (v.rir != null) out.rir = v.rir
   if (v.rpe != null) out.rpe = v.rpe
   if (v.weightOrigin === WEIGHT_ORIGIN_MANUAL) out.weightOrigin = WEIGHT_ORIGIN_MANUAL
@@ -269,12 +291,12 @@ const sideOf = (value) => {
 
 // Build a per-side row from a plain row: each side starts as half the row's total reps (a unilateral
 // target is always even, so the split is whole) at the same weight, carrying nothing done yet.
-export function makeSideSet(row = {}) {
+export function makeSideSet(row: SetRow | null | undefined = {}): SideRow {
   const base = objectOf(row)
   const half = Math.round((Number(base.r) || 0) / 2)
   const w = Number(base.w) || 0
   const side = () => ({ w, r: half, done: false })
-  const next = { ...base, sides: { L: side(), R: side() } }
+  const next: SideRow = { ...base, sides: { L: side(), R: side() } }
   // effort/done/reps on the parent become derived — drop any straight-set leftovers so the row
   // carries one source of truth, then recompute the aggregate.
   delete next.rir
@@ -284,18 +306,20 @@ export function makeSideSet(row = {}) {
 
 // Recompute the row's scalar mirror from its two sides. No-op (returns a shallow copy) for a row
 // that is not per-side, so callers can pipe every edit through it unconditionally.
-export function syncSideAggregate(row) {
+export function syncSideAggregate(row: SideRow): SideRow
+export function syncSideAggregate(row: SetRow | null | undefined): SetRow
+export function syncSideAggregate(row: SetRow | null | undefined): SetRow {
   const base = objectOf(row)
   if (!isSideSet(base)) return { ...base }
   const L = sideOf(base.sides.L)
   const R = sideOf(base.sides.R)
-  const out = { ...base, sides: { L, R }, r: L.r + R.r, w: Math.max(L.w, R.w), done: L.done && R.done }
+  const out: SideRow = { ...base, sides: { L, R }, r: L.r + R.r, w: Math.max(L.w, R.w), done: L.done && R.done }
   // The row's effort tail shows the harder side: fewer reps in reserve (lower RIR) or a higher RPE.
   // Only one scale is ever in play, matching how a straight row carries rir XOR rpe.
   delete out.rir
   delete out.rpe
-  const rirs = [L.rir, R.rir].filter((v) => v != null)
-  const rpes = [L.rpe, R.rpe].filter((v) => v != null)
+  const rirs = [L.rir, R.rir].filter((v): v is number => v != null)
+  const rpes = [L.rpe, R.rpe].filter((v): v is number => v != null)
   if (rirs.length) out.rir = Math.min(...rirs)
   else if (rpes.length) out.rpe = Math.max(...rpes)
   // Drops/clusters live on the sides now, so the row itself never carries them — only the shared
@@ -310,17 +334,21 @@ export function syncSideAggregate(row) {
 
 // Patch one field on one side ('L'|'R'), returning a new row with the aggregate resynced. A null
 // value clears an optional field (effort), mirroring how a straight row drops the key.
-export function setSideField(row, side, field, value) {
+export function setSideField(row: SideRow, side: string, field: string, value: unknown): SideRow
+export function setSideField(row: SetRow | null | undefined, side: string, field: string, value: unknown): SetRow
+export function setSideField(row: SetRow | null | undefined, side: string, field: string, value: unknown): SetRow {
   const base = objectOf(row)
   if (!isSideSet(base) || (side !== 'L' && side !== 'R')) return { ...base }
-  const cur = { ...sideOf(base.sides[side]) }
+  const cur: Record<string, unknown> = { ...sideOf(base.sides[side]) }
   if (value == null && (field === 'rir' || field === 'rpe')) delete cur[field]
   else cur[field] = value
   return syncSideAggregate({ ...base, sides: { ...base.sides, [side]: cur } })
 }
 
 // Flip one side's done tick, resyncing the row's own done (true only when both sides are).
-export function toggleSide(row, side) {
+export function toggleSide(row: SideRow, side: string): SideRow
+export function toggleSide(row: SetRow | null | undefined, side: string): SetRow
+export function toggleSide(row: SetRow | null | undefined, side: string): SetRow {
   const base = objectOf(row)
   if (!isSideSet(base) || (side !== 'L' && side !== 'R')) return { ...base }
   const cur = { ...sideOf(base.sides[side]), done: !sideOf(base.sides[side]).done }
@@ -335,13 +363,17 @@ export function toggleSide(row, side) {
 // helpers above (addDrop/dropsOf/setDropAt/…) on each side object, then resync the aggregate.
 
 // Apply an editing fn to a single side and resync (used to edit one side's drop/burst).
-function patchSide(row, side, fn) {
+function patchSide(row: SideRow, side: string, fn: (side: SideOf) => SetSide): SideRow
+function patchSide(row: SetRow | null | undefined, side: string, fn: (side: SideOf) => SetSide): SetRow
+function patchSide(row: SetRow | null | undefined, side: string, fn: (side: SideOf) => SetSide): SetRow {
   const base = objectOf(row)
   if (!isSideSet(base) || (side !== 'L' && side !== 'R')) return { ...base }
   return syncSideAggregate({ ...base, sides: { ...base.sides, [side]: fn(sideOf(base.sides[side])) } })
 }
 // Apply an editing fn to both sides and resync (used to add/remove a drop/burst symmetrically).
-function patchBothSides(row, fn) {
+function patchBothSides(row: SideRow, fn: (side: SideOf, which: 'L' | 'R') => SetSide): SideRow
+function patchBothSides(row: SetRow | null | undefined, fn: (side: SideOf, which: 'L' | 'R') => SetSide): SetRow
+function patchBothSides(row: SetRow | null | undefined, fn: (side: SideOf, which: 'L' | 'R') => SetSide): SetRow {
   const base = objectOf(row)
   if (!isSideSet(base)) return { ...base }
   return syncSideAggregate({ ...base, sides: { L: fn(sideOf(base.sides.L), 'L'), R: fn(sideOf(base.sides.R), 'R') } })
@@ -349,51 +381,80 @@ function patchBothSides(row, fn) {
 
 // Append a drop to both sides, each seeded from its own side's weight (pct lighter) and reps.
 // `grid` as nextDropWeight's.
-export function addSideDrop(row, pct, grid) {
+export function addSideDrop(row: SideRow, pct?: unknown, grid?: DropGrid): SideRow
+export function addSideDrop(row: SetRow | null | undefined, pct?: unknown, grid?: DropGrid): SetRow
+export function addSideDrop(row: SetRow | null | undefined, pct?: unknown, grid?: DropGrid): SetRow {
   return patchBothSides(row, (side) => {
     const drops = dropsOf(side)
-    const base = drops.length ? drops[drops.length - 1].w : side.w || 0
+    const base = drops.length ? drops[drops.length - 1]?.w : side.w || 0
     return addDrop(side, { w: nextDropWeight(base, pct, grid), r: side.r })
   })
 }
-export function removeSideDropAt(row, i) {
+export function removeSideDropAt(row: SideRow, i: number): SideRow
+export function removeSideDropAt(row: SetRow | null | undefined, i: number): SetRow
+export function removeSideDropAt(row: SetRow | null | undefined, i: number): SetRow {
   return patchBothSides(row, (side) => removeDropAt(side, i))
 }
-export function setSideDropAt(row, side, i, patch) {
+export function setSideDropAt(row: SideRow, side: string, i: number, patch: Partial<SetDrop>): SideRow
+export function setSideDropAt(row: SetRow | null | undefined, side: string, i: number, patch: Partial<SetDrop>): SetRow
+export function setSideDropAt(row: SetRow | null | undefined, side: string, i: number, patch: Partial<SetDrop>): SetRow {
   return patchSide(row, side, (sd) => setDropAt(sd, i, patch))
 }
 
 // Append a rest-pause burst to both sides, each seeded from its own side's rep count. The side's
 // own `r` grows by the added burst, mirroring the non-per-side rule that a rest-pause row's `r`
 // is the running total across its bursts.
-export function addSideCluster(row, restSec) {
+export function addSideCluster(row: SideRow, restSec?: number): SideRow
+export function addSideCluster(row: SetRow | null | undefined, restSec?: number): SetRow
+export function addSideCluster(row: SetRow | null | undefined, restSec?: number): SetRow {
   return patchBothSides(row, (side) => {
     const clusters = clustersOf(side)
-    const base = clusters.length ? clusters[clusters.length - 1].r : side.r || 0
+    const base = clusters.length ? clusters[clusters.length - 1]?.r : side.r || 0
     const added = nextBurstReps(base)
     return { ...addCluster(side, { r: added, restSec }), r: (side.r || 0) + added }
   })
 }
-export function removeSideClusterAt(row, i) {
+export function removeSideClusterAt(row: SideRow, i: number): SideRow
+export function removeSideClusterAt(row: SetRow | null | undefined, i: number): SetRow
+export function removeSideClusterAt(row: SetRow | null | undefined, i: number): SetRow {
   return patchBothSides(row, (side) => {
     const removed = clustersOf(side)[i]?.r || 0
     return { ...removeClusterAt(side, i), r: Math.max(0, (side.r || 0) - removed) }
   })
 }
-export function setSideClusterAt(row, side, i, r) {
+export function setSideClusterAt(row: SideRow, side: string, i: number, r: number): SideRow
+export function setSideClusterAt(row: SetRow | null | undefined, side: string, i: number, r: number): SetRow
+export function setSideClusterAt(row: SetRow | null | undefined, side: string, i: number, r: number): SetRow {
   return patchSide(row, side, (sd) => {
     const delta = (Number(r) || 0) - (clustersOf(sd)[i]?.r || 0)
     return { ...setClusterAt(sd, i, { r }), r: Math.max(0, (sd.r || 0) + delta) }
   })
 }
 
-export function normalizeMode(value, fallback = 'reps') {
+export function normalizeMode(value: unknown, fallback: unknown = 'reps'): ExerciseMode {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  if (MODES.includes(token)) return token
-  return MODES.includes(fallback) ? fallback : 'reps'
+  if (isMode(token)) return token
+  return isMode(fallback) ? fallback : 'reps'
 }
 
-function modeFromUnit(value) {
+/** Whatever a mode can be read from: a set row, a routine slot or target, a legacy result row. */
+export interface ModeSource {
+  mode?: unknown
+  unit?: unknown
+  min?: unknown
+  speed?: unknown
+  sec?: unknown
+  seconds?: unknown
+  durationSec?: unknown
+  m?: unknown
+  r?: unknown
+  reps?: unknown
+  actualReps?: unknown
+}
+const sourceOf = (value: ModeSource | null | undefined): ModeSource =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+
+function modeFromUnit(value: unknown): ExerciseMode | null {
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
   if (['rep', 'reps', 'repetition', 'repetitions'].includes(token)) return 'reps'
   if (['sec', 'secs', 'second', 'seconds'].includes(token)) return 'time'
@@ -401,14 +462,14 @@ function modeFromUnit(value) {
   return null
 }
 
-function explicitMode(source) {
-  const value = objectOf(source).mode
+function explicitMode(source: ModeSource | null | undefined): ExerciseMode | null {
+  const value = sourceOf(source).mode
   const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return MODES.includes(token) ? token : modeFromUnit(objectOf(source).unit)
+  return isMode(token) ? token : modeFromUnit(sourceOf(source).unit)
 }
 
-function inferredMode(source) {
-  const value = objectOf(source)
+function inferredMode(source: ModeSource | null | undefined): ExerciseMode | null {
+  const value = sourceOf(source)
   const explicit = explicitMode(value)
   if (explicit) return explicit
   if (
@@ -425,20 +486,28 @@ function inferredMode(source) {
 }
 
 /** Resolve one row's mode: explicit row, parent target, then legacy result fields. */
-export function modeForSet(set, target = {}) {
+export function modeForSet(
+  set: ModeSource | RowLike | null | undefined,
+  target: ModeSource | ModeEntry | null | undefined = {},
+): ExerciseMode {
   return explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps'
 }
 
 /** Resolve a single mode for an entry; mixed work-row modes intentionally return null. */
-export function modeForEntry(entry, fallback = null) {
-  const source = objectOf(entry)
-  const target = objectOf(source.target || source)
+/** An entry as modeForEntry reads it: its rows and its target, or a slot that is its own target. */
+export interface ModeEntry extends ModeSource {
+  target?: ModeSource | null
+  sets?: SetRow[]
+}
+export function modeForEntry(entry: ModeEntry | null | undefined, fallback: unknown = null): ExerciseMode | null {
+  const source: ModeEntry = entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : {}
+  const target = sourceOf(source.target || source)
   const sets = Array.isArray(source.sets) ? source.sets : []
   const work = sets.filter((set) => !isWarmupRow(set))
   const observed = work.length ? work : sets
   const modes = [...new Set(observed.map((set) => modeForSet(set, target)))]
   if (modes.length > 1) return null
-  if (modes.length === 1) return modes[0]
+  if (modes.length === 1) return modes[0] ?? null
   const targetMode = inferredMode(target)
   if (targetMode) return targetMode
   return fallback == null ? modeForSet(source, target) : normalizeMode(fallback)

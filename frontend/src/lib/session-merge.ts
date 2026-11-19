@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Building one session's entries from more than one routine (the "combine routines" feature).
 //
 // A combined session is just the concatenation of the entries each routine would have built on
@@ -10,6 +9,7 @@
 // Imported only by sheets.tsx and views/Workout.jsx; imports session-start.ts (which pulls in
 // history.ts + progression.ts). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from './session-start.ts'
+import type { AppState } from './domain-types.ts'
 
 /**
  * Build a session's entries from an ordered list of routine ids.
@@ -20,13 +20,13 @@ import { buildSessionEntries } from './session-start.ts'
  * Returns `{ entries, routineIds, routines }` — `routineIds` / `routines` are the resolved,
  * de-duplicated list, so a caller stores exactly what was built.
  */
-export function buildCombinedEntries(st, routineIds) {
-  const seen = new Set()
-  const routines = []
-    .concat(routineIds ?? [])
+export function buildCombinedEntries(st: AppState, routineIds: readonly string[] | string | null | undefined) {
+  const seen = new Set<string>()
+  const ids: readonly string[] = typeof routineIds === 'string' ? [routineIds] : routineIds ?? []
+  const routines = ids
     .filter((id) => id && !seen.has(id) && seen.add(id))
     .map((id) => (st.routines || []).find((r) => r.id === id))
-    .filter(Boolean)
+    .filter((r) => r !== undefined)
   const entries = routines.flatMap((r) => buildSessionEntries(st, r).map((e) => ({ ...e, rid: r.id })))
   return { entries, routineIds: routines.map((r) => r.id), routines }
 }
@@ -37,7 +37,7 @@ export function buildCombinedEntries(st, routineIds) {
  *   4+ routines  → first two, then "+ N more" → "Rehab + Core + 2 more"
  * An empty list returns null — not a reachable state for a saved or active session.
  */
-export function deriveSessionName(names) {
+export function deriveSessionName(names: readonly string[]) {
   if (!names.length) return null
   if (names.length <= 3) return names.join(' + ')
   return `${names[0]} + ${names[1]} + ${names.length - 2} more`

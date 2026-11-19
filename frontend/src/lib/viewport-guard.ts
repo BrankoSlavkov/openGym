@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The iOS keyboard leaves the page displaced.
  *
  * On iOS Safari (and the home-screen PWA) the keyboard does not resize the layout viewport;
@@ -18,9 +17,12 @@
 const KEYBOARD_MIN_PX = 100
 const SETTLE_MS = 350 // the keyboard's dismiss animation; the offset is only wrong after it
 
-const isText = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+const isText = (el: EventTarget | Element | null | undefined): boolean =>
+  !!el &&
+  (('tagName' in el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) ||
+    ('isContentEditable' in el && el.isContentEditable === true))
 
-export function viewportDisplacement(win = window) {
+export function viewportDisplacement(win: Window = window): number {
   const vv = win.visualViewport
   if (!vv) return 0
   const offset = vv.offsetTop || 0
@@ -28,14 +30,14 @@ export function viewportDisplacement(win = window) {
   return Math.max(offset, scrolledPast)
 }
 
-export function keyboardOpen(win = window) {
+export function keyboardOpen(win: Window = window): boolean {
   const vv = win.visualViewport
   if (!vv) return false
   return win.innerHeight - vv.height > KEYBOARD_MIN_PX
 }
 
 /** Realign the viewports if iOS left them apart. Returns true when a correction was issued. */
-export function realign(win = window) {
+export function realign(win: Window = window): boolean {
   if (keyboardOpen(win)) return false
   // Pinched in (the web build allows zoom since 1.4.5): the visual viewport sits inside the layout
   // one because the reader put it there, so there is nothing to correct.
@@ -57,13 +59,13 @@ export function realign(win = window) {
   return true
 }
 
-const bodyPinned = (win) => win.document.body?.style?.position === 'fixed'
+const bodyPinned = (win: Window): boolean => win.document.body?.style?.position === 'fixed'
 
 /** The same correction while Modals.tsx has the body pinned (`position:fixed; top:-y`): the
  *  document has no scroll range then, so asking for the current position is a no-op and iOS
  *  keeps the offset — the picker sheet left open after the keyboard closed. Let the page scroll
  *  for one call, land it where the pin says it was, and pin it again. */
-export function realignPinned(win = window) {
+export function realignPinned(win: Window = window): boolean {
   const b = win.document.body?.style
   if (!b || b.position !== 'fixed') return false
   const top = b.top
@@ -75,12 +77,12 @@ export function realignPinned(win = window) {
   return true
 }
 
-export function installViewportGuard(win = window) {
+export function installViewportGuard(win: Window = window): () => void {
   const vv = win.visualViewport
   if (!vv) return () => {}
   let wasOpen = keyboardOpen(win)
-  const timers = new Set()
-  const later = (fn, ms) => {
+  const timers = new Set<number>()
+  const later = (fn: () => void, ms: number): void => {
     const t = win.setTimeout(() => {
       timers.delete(t)
       fn()
@@ -100,7 +102,7 @@ export function installViewportGuard(win = window) {
   const onScroll = () => {
     if (!wasOpen) realign(win)
   }
-  const onFocusOut = (e) => {
+  const onFocusOut = (e: FocusEvent): void => {
     if (isText(e.target)) settle()
   }
 

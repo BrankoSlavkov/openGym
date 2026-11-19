@@ -1,8 +1,9 @@
+import type { InvokeOptions } from '../coach/core/adapters/types.ts';
 /* A question in the Coach's chat (the `ask` job): answered in words, with the recent sessions,
  * and the session running on the phone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData } from './helpers.ts';
+import { must, tempData } from './helpers.ts';
 
 tempData();
 const payloadLib = await import('../coach/core/payload.ts');
@@ -11,7 +12,7 @@ const { buildPromptParts } = await import('../coach/core/prompt.ts');
 const { validateAsk } = await import('../coach/core/validate.ts');
 const { SCHEMAS } = await import('../coach/core/schemas.ts');
 
-const set = (w, r, done = true) => ({ w, r, done });
+const set = (w: number, r: number, done = true) => ({ w, r, done });
 const S = {
   unit: 'kg', lang: 'it',
   routines: [{ id: 'legs', name: 'Legs', ex: [{ id: '0001', sets: 3, reps: 8 }] }],
@@ -31,12 +32,12 @@ test('ask payload: the question, the recent sessions, the chat so far', () => {
   const p = payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'Quanto recupero tra le serie?' });
   assert.equal(p.task, 'ask');
   assert.equal(p.question, 'Quanto recupero tra le serie?');
-  assert.deepEqual(p.window.workouts[0].entries.map(e => e.id), ['0001', '0002']);
-  assert.deepEqual(p.conversation.map(c => c.who), ['user', 'coach']);
+  assert.deepEqual(p.window?.workouts[0].entries.map(e => e.id), ['0001', '0002']);
+  assert.deepEqual(must(p.conversation).map((c: { who: unknown }) => c.who), ['user', 'coach']);
   // coach-146: an answer may carry actions that name exercises, so it gets a library slice,
   // what they train first.
-  assert.deepEqual(p.library.slice(0, 2).map(e => e.id), ['0001', '0002']);
-  assert.ok(p.library.length <= payloadLib.ASK_LIBRARY + 2);
+  assert.deepEqual(p.library?.slice(0, 2).map(e => e.id), ['0001', '0002']);
+  assert.ok(must(p.library).length <= payloadLib.ASK_LIBRARY + 2);
 });
 
 test('ask payload: the running session the phone sent is bounded like a logged one', () => {
@@ -45,8 +46,8 @@ test('ask payload: the running session the phone sent is bounded like a logged o
     entries: [{ id: '0001', note: 'private', sets: Array.from({ length: 80 }, () => set(100, 5)) }, { id: '0002', sets: [set(30, 10, false)] }]
   };
   const p = payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'e adesso?', today });
-  assert.equal(p.today.minutes, 40);
-  assert.equal(p.today.entries[0].sets.length, 30);
+  assert.equal(p.today?.minutes, 40);
+  assert.equal(p.today?.entries[0].sets.length, 30);
   assert.ok(!JSON.stringify(p.today).includes('private'));
   assert.ok(!JSON.stringify(p.today).includes('dropped'));
   assert.equal(payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'x', today: 'nope' }).today, undefined);
@@ -65,8 +66,8 @@ test('ask payload: the last four weeks of weigh-ins', () => {
     ],
   };
   const p = payloadLib.build(withWeight, { handle: 'h'.repeat(16), kind: 'ask', note: 'What do I weigh?', now });
-  assert.equal(p.bodyweight.goal, 75);
-  assert.deepEqual(p.bodyweight.series, [{ d: '2026-10-20', w: 82.4 }, { d: '2026-11-02', w: 81.9, n: 2 }]);
+  assert.equal(p.bodyweight?.goal, 75);
+  assert.deepEqual(p.bodyweight?.series, [{ d: '2026-10-20', w: 82.4 }, { d: '2026-11-02', w: 81.9, n: 2 }]);
   // The prompt tells the model what it is reading.
   const parts = buildPromptParts('ask', p);
   assert.match(JSON.stringify(parts), /weigh-ins of the last four weeks/);
@@ -76,16 +77,16 @@ test('validateAsk: one answer, no changes', () => {
   assert.deepEqual(validateAsk({ coach_contract: 1, answer: '  Due minuti.  ' }), { ok: true, proposal: { answer: 'Due minuti.' } });
   assert.equal(validateAsk({ coach_contract: 1, answer: '' }).ok, false);
   assert.equal(validateAsk({ coach_contract: 1, answer: 'ok', changes: [{ type: 'sets' }] }).ok, false);
-  assert.ok(SCHEMAS.ask.required.includes('answer'));
+  assert.ok(SCHEMAS.ask.required?.includes('answer'));
 });
 
 test('ask pipeline: the ask rules and schema reach the provider, and an answer comes back', async () => {
-  const calls = [];
-  const adapter = { spawns: false, async invoke(req) { calls.push(req); return { code: 0, text: JSON.stringify({ coach_contract: 1, answer: 'Due o tre minuti tra le serie pesanti.' }) }; } };
+  const calls: InvokeOptions[] = [];
+  const adapter = { spawns: false, async invoke(req: InvokeOptions) { calls.push(req); return { code: 0, text: JSON.stringify({ coach_contract: 1, answer: 'Due o tre minuti tra le serie pesanti.' }) }; } };
   const payload = payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'Quanto recupero?' });
   const r = await runPipeline({ adapter, cfg: {}, kind: 'ask', payload });
   assert.equal(r.ok, true);
-  assert.equal(r.result.answer, 'Due o tre minuti tra le serie pesanti.');
-  assert.match(calls[0].system, /# Task: answer a question/);
+  assert.equal(r.result?.answer, 'Due o tre minuti tra le serie pesanti.');
+  assert.match(calls[0].system ?? '', /# Task: answer a question/);
   assert.equal(calls[0].schema, SCHEMAS.ask);
 });

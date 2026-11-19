@@ -43,7 +43,7 @@ export default function WorkoutChips({
   return (
     <nav ref={strip} className="chips wchips" aria-label="Exercises in this workout">
       {chips.map((c) => {
-        const names = c.unit.map((idx) => exerciseNameText(exOr(entries[idx]?.id))).join(' + ')
+        const names = c.unit.map((idx) => exerciseNameText(exOr(entries[idx]?.id ?? ''))).join(' + ')
         const label =
           c.unit.length > 1
             ? `Superset ${c.n}: ${names} (${STATE_WORD[c.state]()})`

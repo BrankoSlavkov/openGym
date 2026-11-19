@@ -33,7 +33,11 @@ export const consentHash = (kind: string, v: number, text: string) =>
   crypto.createHash('sha256').update(`${kind}\n${v}\n${text}`).digest('hex');
 
 /** What the app needs to show and later prove a consent: kind, version, hash, canonical text. */
-export function currentConsent(kind: unknown) {
+export type CurrentConsent = { kind: string; v: number; hash: string; text: string };
+/** The current text of a known kind; null for anything else. */
+export function currentConsent(kind: ConsentKind): CurrentConsent;
+export function currentConsent(kind: unknown): CurrentConsent | null;
+export function currentConsent(kind: unknown): CurrentConsent | null {
   if (typeof kind !== 'string' || !Object.hasOwn(CONSENT_TEXTS, kind)) return null;
   const c = CONSENT_TEXTS[kind as ConsentKind];
   return { kind, v: c.v, hash: consentHash(kind, c.v, c.text), text: c.text };

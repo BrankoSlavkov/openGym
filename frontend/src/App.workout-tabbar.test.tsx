@@ -1,10 +1,10 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App.tsx'
-import { DEF, useStore } from './store/useStore.ts'
+import { DEF, useStore, type StoreState } from './store/useStore.ts'
+import { ok } from 'node:assert/strict'
 import { useUI } from './store/useUI.ts'
 
 vi.mock('./lib/sound.ts', () => ({
@@ -18,12 +18,14 @@ vi.mock('./lib/sound.ts', () => ({
   unlock: vi.fn(),
 }))
 vi.mock('./lib/api.ts', async (importOriginal) => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('./lib/api.ts')>()),
   api: vi.fn(() => Promise.resolve({})),
   beacon: vi.fn(),
 }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-let host, root, original
+let host: HTMLDivElement
+let root: Root
+let original: StoreState
 
 beforeEach(() => {
   original = useStore.getState()
@@ -70,18 +72,25 @@ it('a running workout has no tab bar and no bottom action; minimized, the tabs a
   await act(async () => root.render(<App />))
   expect(host.querySelector('#tabbar')).toBeNull()
   expect(document.body.classList.contains('no-tabbar')).toBe(true)
-  await act(async () => host.querySelector('.whdr button[aria-label="Minimize"]').click())
+  const minimize = host.querySelector<HTMLElement>('.whdr button[aria-label="Minimize"]')
+  ok(minimize)
+  await act(async () => minimize.click())
   expect(host.querySelectorAll('#tabbar button')).toHaveLength(5)
-  expect(host.querySelector('#tabbar .start').getAttribute('aria-label')).toBe('Resume')
-  await act(async () => host.querySelector('#tabbar .start').click())
+  const resume = host.querySelector<HTMLElement>('#tabbar .start')
+  ok(resume)
+  expect(resume.getAttribute('aria-label')).toBe('Resume')
+  await act(async () => resume.click())
   expect(host.querySelector('#tabbar')).toBeNull()
-  expect(useStore.getState().S.active.entries[0].sets.map((s) => s.done)).toEqual([false, false])
+  expect(useStore.getState().S.active?.entries[0].sets?.map((s) => s.done)).toEqual([false, false])
 })
 
 it.each([{ editingWorkoutId: 'saved' }, { backfill: true }])(
   'past workouts have no tab bar either: %j',
   async (flags) => {
-    useStore.getState().update((s) => Object.assign(s.active, flags), false)
+    useStore.getState().update((s) => {
+      ok(s.active)
+      Object.assign(s.active, flags)
+    }, false)
     await act(async () => root.render(<App />))
     expect(host.querySelector('#tabbar')).toBeNull()
     expect(document.body.classList.contains('no-tabbar')).toBe(true)

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Tempo per exercise or per set (#572): the four-digit lifting tempo, "3-1-1-0".
 //
 //   1st  eccentric: the lowering, in seconds
@@ -14,11 +13,27 @@
 //
 // Pure: the workout screen reads it, the tempo guide plays it (components/TempoGuide.jsx).
 
-export const PHASES = ['down', 'bottom', 'up', 'top']
+import type { EntryTarget, RoutineSlot, SetRow } from './domain-types.ts'
+
+/** One phase of a rep. */
+export type TempoPhase = 'down' | 'bottom' | 'up' | 'top'
+/** A parsed tempo: seconds per phase, and the phases written as X. */
+export type ParsedTempo = Record<TempoPhase, number> & { x: TempoPhase[] }
+/** One step of the guide's script. */
+export interface TempoStep {
+  rep: number
+  phase: TempoPhase
+  at: number
+  sec: number
+}
+/** Where the guide is (stepAt). */
+export type TempoAt = { done: true } | { done: false; index: number; step: TempoStep; left: number }
+
+export const PHASES: readonly TempoPhase[] = ['down', 'bottom', 'up', 'top']
 // What a phase is called on screen and how it sounds: the lowering low, the lift high, the two
 // pauses in between, so a pocket can tell them apart without a look.
-export const PHASE_LABEL = { down: 'Lower', bottom: 'Pause', up: 'Lift', top: 'Squeeze' }
-export const PHASE_FREQ = { down: 523, bottom: 659, up: 880, top: 659 }
+export const PHASE_LABEL: Record<TempoPhase, string> = { down: 'Lower', bottom: 'Pause', up: 'Lift', top: 'Squeeze' }
+export const PHASE_FREQ: Record<TempoPhase, number> = { down: 523, bottom: 659, up: 880, top: 659 }
 // The seconds an X stands for in the guide and in time under tension: one quick second.
 export const X_SEC = 1
 const MAX_REPS = 50
@@ -26,11 +41,11 @@ const MAX_REPS = 50
 const DIGIT = /^(?:[0-9]|x)$/i
 
 /** "3110", "3/1/1/0", "3 1 1 0", "3-1-x-0" → "3-1-X-0"; null for anything that is not a tempo. */
-export function normalizeTempo(raw) {
+export function normalizeTempo(raw: unknown): string | null {
   if (raw == null) return null
   let s = String(raw).trim()
   if (!s) return null
-  let parts
+  let parts: string[]
   if (/^[0-9xX]{4}$/.test(s)) parts = s.split('')
   else parts = s.split(/\s*[-/.:,\s]\s*/)
   if (parts.length !== 4 || !parts.every((p) => DIGIT.test(p))) return null
@@ -41,22 +56,25 @@ export function normalizeTempo(raw) {
 }
 
 /** { down, bottom, up, top } in seconds (X as X_SEC), with `x` naming the phases written as X. */
-export function parseTempo(raw) {
+export function parseTempo(raw: unknown): ParsedTempo | null {
   const n = normalizeTempo(raw)
   if (!n) return null
   const parts = n.split('-')
-  const out = { x: [] }
+  const out: ParsedTempo = { down: 0, bottom: 0, up: 0, top: 0, x: [] }
   PHASES.forEach((ph, i) => {
     if (parts[i] === 'X') {
       out[ph] = X_SEC
       out.x.push(ph)
-    } else out[ph] = +parts[i]
+    } else out[ph] = +(parts[i] ?? '')
   })
   return out
 }
 
 /** The tempo a set is done at: its own (one session), else the exercise's. null for none. */
-export function tempoOf(target, row) {
+export function tempoOf(
+  target: Pick<RoutineSlot, 'tempo'> | null | undefined,
+  row: Pick<SetRow, 'tempo'> | null | undefined,
+): string | null {
   return normalizeTempo(row?.tempo) || normalizeTempo(target?.tempo)
 }
 
@@ -65,7 +83,10 @@ export function tempoOf(target, row) {
  * on its own (the side up next, else the left), else the set's, else the plan's, else 8. The row's
  * own `r` on a per-side set is both sides together.
  */
-export function guideReps(row, target) {
+export function guideReps(
+  row: SetRow | null | undefined,
+  target: Pick<EntryTarget, 'reps'> | null | undefined,
+): number {
   const sides = row?.sides
   if (sides?.L && sides?.R) {
     const side = !sides.L.done ? sides.L : !sides.R.done ? sides.R : sides.L
@@ -75,13 +96,13 @@ export function guideReps(row, target) {
 }
 
 /** Seconds one rep takes at this tempo. */
-export function repSec(raw) {
+export function repSec(raw: unknown): number {
   const p = parseTempo(raw)
   return p ? PHASES.reduce((a, ph) => a + p[ph], 0) : 0
 }
 
 /** Time under tension of a set: reps × one rep's seconds (0 without a tempo or reps). */
-export function tutSec(raw, reps) {
+export function tutSec(raw: unknown, reps: unknown): number {
   const r = Math.max(0, Math.round(Number(reps) || 0))
   return r ? repSec(raw) * r : 0
 }
@@ -91,11 +112,11 @@ export function tutSec(raw, reps) {
  * { rep (1-based), phase, at (seconds from the start), sec }. A 0 phase is left out, so 3-0-1-0
  * goes lower, lift, lower, lift. Capped at MAX_REPS.
  */
-export function tempoSteps(raw, reps) {
+export function tempoSteps(raw: unknown, reps: unknown): TempoStep[] {
   const p = parseTempo(raw)
   const n = Math.min(MAX_REPS, Math.max(0, Math.round(Number(reps) || 0)))
   if (!p || !n) return []
-  const out = []
+  const out: TempoStep[] = []
   let at = 0
   for (let rep = 1; rep <= n; rep++) {
     for (const phase of PHASES) {
@@ -109,12 +130,12 @@ export function tempoSteps(raw, reps) {
 }
 
 /** Where the guide is `elapsed` seconds in: the step, the seconds left in it, or done. */
-export function stepAt(steps, elapsed) {
-  if (!steps.length) return { done: true }
+export function stepAt(steps: readonly TempoStep[], elapsed: number): TempoAt {
   const last = steps[steps.length - 1]
+  if (!last) return { done: true }
   if (elapsed >= last.at + last.sec) return { done: true }
   let i = 0
-  while (i + 1 < steps.length && steps[i + 1].at <= elapsed) i++
-  const s = steps[i]
+  while (i + 1 < steps.length && (steps[i + 1]?.at ?? Infinity) <= elapsed) i++
+  const s = steps[i] ?? last
   return { done: false, index: i, step: s, left: Math.max(0, Math.ceil(s.at + s.sec - elapsed - 1e-9)) }
 }

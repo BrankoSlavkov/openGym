@@ -28,7 +28,7 @@ export type OidcDeps = {
   db: () => { users: OidcUser[] };
   sessionCookie: (user: User, at?: number | null) => string[]; makeSession?: unknown;
   claimFirstAdmin: (req: Req, user: User) => void; isAdmin: (u: User) => boolean;
-  nameTaken: (name: string) => boolean; normalizeEmail: (e: string) => string;
+  nameTaken: (name: string) => boolean; normalizeEmail: (e: string) => string | null;
   inviteOnly?: boolean;
   proveOwner: (req: Req, res: Res, user: User, body: Record<string, unknown>, why: string) => Promise<unknown>;
   otherWaysIn: (u: User) => number;

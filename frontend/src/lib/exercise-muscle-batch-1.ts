@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import batch from './exercise-muscle-batch-1.json' with { type: 'json' }
 import olympic from './exercise-muscle-olympic.json' with { type: 'json' }
 import { MACHINE_BATCH_2 } from './exercise-muscle-batch-2.ts'
@@ -19,8 +18,9 @@ export { MACHINE_BATCH_2 }
  * corrections retain explicit zero-credit muscle associations without editing generated data.
  * Explicit metadata on a user/custom exercise wins as well.
  */
-const completeWeights = (weights) => Object.freeze(weights)
-const overridesFor = (ids, muscleWeights) => Object.fromEntries(ids.map((id) => [id, Object.freeze({ muscleWeights })]))
+const completeWeights = (weights: Record<string, number>) => Object.freeze(weights)
+const overridesFor = (ids: readonly string[], muscleWeights: Readonly<Record<string, number>>) =>
+  Object.fromEntries(ids.map((id) => [id, Object.freeze({ muscleWeights })]))
 
 // Since 1.4.5 (#638): the lats and the rear delts by name, where "upper-back" and "deltoids" were.
 const PULL_UP_WEIGHTS = completeWeights({

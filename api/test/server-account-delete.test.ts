@@ -14,19 +14,21 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.ts';
 import { boundPort } from './helpers.ts';
+import type { Db } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mintSession = uid => {
+const mintSession = (uid: string) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const GOOD = 'correct horse battery staple';
-let pwHash;
+let pwHash: string | undefined;
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 const ADMIN = 'u_adm_1', ADMIN2 = 'u_adm_2', USER = 'u_usr_1';
-const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
-async function startServer(t, { users: which = ['admin', 'user'], env = {} }: { users?: any; env?: any; [key: string]: any } = {}) {
+const as = (uid: string) => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
+async function startServer(t: TestContext, { users: which = ['admin', 'user'], env = {} }: { users?: ('admin' | 'admin2' | 'user' | 'nopw')[]; env?: Record<string, string> } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const pw = { h: pwHash, set: new Date().toISOString() };
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-selfdel-'));
@@ -57,21 +59,22 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} }: { 
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', AUDIT_LOG: '1', ...env },
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { port: 0, api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.del = async (uid, body) => {
+  const del = async (uid: string, body: unknown) => {
     const r = await fetch(`${h.api}/api/account/delete`, { method: 'POST', headers: as(uid), body: JSON.stringify(body) });
     return { status: r.status, body: await r.json(), cookie: r.headers.get('set-cookie') || '' };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-  h.audit = () => fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
-  h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
-  return h;
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+  const audit = () => fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  const stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
+  return Object.assign(h, { del, db, audit, stackFrames });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('removes the account and everything attached to it, and ends the session', async t => {
   const h = await startServer(t);
@@ -133,10 +136,10 @@ test('the last admin cannot leave while other profiles remain, proof or not', as
 
 test('the delete sheet learns of the last-admin refusal before it asks for any proof', async t => {
   const h = await startServer(t, { users: ['admin', 'user', 'admin2'] });
-  const info = async uid => (await fetch(`${h.api}/api/account/passkeys`, { headers: as(uid) })).json();
+  const info = async (uid: string) => (await fetch(`${h.api}/api/account/passkeys`, { headers: as(uid) })).json();
   assert.equal((await info(ADMIN)).deleteBlocked, undefined, 'another admin remains: nothing blocks');
   assert.equal((await info(USER)).deleteBlocked, undefined, 'a plain profile is never blocked');
-  assert.equal((await h.del(ADMIN2, { name: h.db().users.find(u => u.id === ADMIN2).name, current: GOOD })).status, 200);
+  assert.equal((await h.del(ADMIN2, { name: h.db().users.find(u => u.id === ADMIN2)?.name, current: GOOD })).status, 200);
   assert.equal((await info(ADMIN)).deleteBlocked, 'last-admin', 'now the only admin, with a profile left');
   assert.equal((await info(USER)).deleteBlocked, undefined);
 });

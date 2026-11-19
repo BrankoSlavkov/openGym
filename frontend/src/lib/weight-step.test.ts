@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // One weight step for every exercise (Settings → Weight step): "do I have to change the step to
 // 0.25 for every exercise in my routines or can I apply it to every exercise at once?"
 import { afterEach, describe, expect, it } from 'vitest'

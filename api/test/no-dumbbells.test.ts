@@ -3,16 +3,16 @@
  * has, and what the validator lets through, whatever the Coach's own equipment answer says. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, sampleState } from './helpers.ts';
+import { must, tempData, sampleState } from './helpers.ts';
 
 tempData();
 const payload = await import('../coach/core/payload.ts');
 const { validatePlan } = await import('../coach/core/validate.ts');
 const { handleFor } = await import('../coach/handle.ts');
 
-const eqOf = id => (payload.LIBRARY.find(e => e.id === id) || {}).eq;
+const eqOf = (id: string) => (payload.LIBRARY.find(e => e.id === id) || {}).eq;
 const NONE = { none: { on: true, _ts: 1 } };
-const aDumbbellLift = payload.LIBRARY.find(e => e.eq === 'dumbbell').id;
+const aDumbbellLift = must(payload.LIBRARY.find(e => e.eq === 'dumbbell')).id;
 
 test('the library slice leaves dumbbell lifts out when the person owns none', () => {
   assert.ok(payload.librarySlice({}, []).some(e => eqOf(e.id) === 'dumbbell'), 'the plain slice has some');
@@ -25,18 +25,18 @@ test('the library slice leaves dumbbell lifts out when the person owns none', ()
 });
 
 test('the Coach is told no dumbbells even when its own answer listed them', () => {
-  const S: any = sampleState();
+  const S = sampleState();
   S.coach = { ...(S.coach || {}), profile: { goal: 'muscle', daysPerWeek: 3, equipment: ['dumbbell', 'barbell'] } };
   S.dumbbells = NONE;
   const p = payload.build(S, { handle: handleFor('u1'), kind: 'create' });
-  assert.deepEqual(p.coachProfile.equipment, ['barbell']);
+  assert.deepEqual(p.coachProfile?.equipment, ['barbell']);
   assert.equal(p.noDumbbells, true);
-  const trained = new Set((S.workouts || []).flatMap(w => (w.entries || []).map(en => en.id)));
-  assert.ok(!p.library.some(e => eqOf(e.id) === 'dumbbell' && !trained.has(e.id)));
+  const trained = new Set((S.workouts ?? []).flatMap(w => (w.entries ?? []).map(en => en.id)));
+  assert.ok(!p.library?.some(e => eqOf(e.id) === 'dumbbell' && !trained.has(e.id)));
   // Without the switch nothing changes.
   delete S.dumbbells;
   const plain = payload.build(S, { handle: handleFor('u1'), kind: 'create' });
-  assert.deepEqual(plain.coachProfile.equipment, ['dumbbell', 'barbell']);
+  assert.deepEqual(plain.coachProfile?.equipment, ['dumbbell', 'barbell']);
   assert.equal(plain.noDumbbells, undefined);
 });
 

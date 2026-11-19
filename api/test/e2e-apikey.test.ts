@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { tempData, writeState, sampleState } from './helpers.ts';
+import { tempData, writeState, sampleState, must } from './helpers.ts';
 
 const DIR = tempData();
 const cfg = await import('../coach/config.ts');
@@ -20,7 +20,7 @@ const { forcePrivilegeVerdict } = await import('../coach/adapters/spawn.ts');
 forcePrivilegeVerdict({ ok: true, dropped: false, why: 'pinned by the test suite' });
 
 /* ---------- a provider on localhost ---------- */
-const seen = [];
+const seen: { url: string; headers: http.IncomingHttpHeaders; body: ReturnType<typeof JSON.parse> }[] = [];
 const REVIEW_NOCHANGE = { coach_contract: 1, nochange: true, reading: 'Plan not trained long enough to judge.' };
 const REVIEW_CHANGE = {
   coach_contract: 1,
@@ -35,27 +35,27 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', c => { body += c; });
   req.on('end', () => {
-    const rec = { url: req.url, headers: req.headers, body: body ? JSON.parse(body) : null };
+    const rec = { url: req.url ?? '', headers: req.headers, body: body ? JSON.parse(body) : null };
     seen.push(rec);
-    const send = (status, obj) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    const send = (status: number, obj: { data: { id: string; }[]; } | { models: { name: string; supportedGenerationMethods: string[]; }[]; } | { error: { type: string; message: string; }; } | { content: { type: string; text: string; }[]; stop_reason: string; usage: { input_tokens: number; output_tokens: number; }; } | { choices: { message: { content: string; }; finish_reason: string; }[]; } | { candidates: { content: { parts: { text: string; }[]; }; finishReason: string; }[]; } | { error: { message: string; }; }) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     // Model listings, one shape per provider.
-    if (req.method === 'GET' && req.url.startsWith('/v1/models') && !req.url.startsWith('/v1beta')) return send(200, { data: [{ id: 'model-a' }, { id: 'model-b' }] });
-    if (req.method === 'GET' && req.url.startsWith('/v1beta/models')) return send(200, { models: [{ name: 'models/gem-a', supportedGenerationMethods: ['generateContent'] }] });
+    if (req.method === 'GET' && req.url?.startsWith('/v1/models') && !req.url?.startsWith('/v1beta')) return send(200, { data: [{ id: 'model-a' }, { id: 'model-b' }] });
+    if (req.method === 'GET' && req.url?.startsWith('/v1beta/models')) return send(200, { models: [{ name: 'models/gem-a', supportedGenerationMethods: ['generateContent'] }] });
     if (failFirst > 0) { failFirst--; return send(529, { error: { type: 'overloaded_error', message: 'Overloaded' } }); }
     const text = JSON.stringify(answerWith);
     if (req.url === '/v1/messages') return send(200, { content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } });
     // Chat Completions and Gemini answer a stream for real, in chunks, the way they do (#1035).
-    const stream = events => {
+    const stream = (events: unknown[]) => {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
-      events.forEach((e, i) => setTimeout(() => { res.write(`data: ${typeof e === 'string' ? e : JSON.stringify(e)}\n\n`); if (i === events.length - 1) res.end(); }, i * 5));
+      events.forEach((e: unknown, i: number) => setTimeout(() => { res.write(`data: ${typeof e === 'string' ? e : JSON.stringify(e)}\n\n`); if (i === events.length - 1) res.end(); }, i * 5));
     };
     const half = Math.floor(text.length / 2);
     if (req.url === '/v1/chat/completions') {
       if (rec.body && rec.body.stream) return stream([{ choices: [{ delta: { content: text.slice(0, half) } }] }, { choices: [{ delta: { content: text.slice(half) }, finish_reason: 'stop' }] }, '[DONE]']);
       return send(200, { choices: [{ message: { content: text }, finish_reason: 'stop' }] });
     }
-    if (/^\/v1beta\/models\/.+:streamGenerateContent\?alt=sse$/.test(req.url)) return stream([{ candidates: [{ content: { parts: [{ text: text.slice(0, half) }] } }] }, { candidates: [{ content: { parts: [{ text: text.slice(half) }] }, finishReason: 'STOP' }] }]);
-    if (/^\/v1beta\/models\/.+:generateContent$/.test(req.url)) return send(200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] });
+    if (/^\/v1beta\/models\/.+:streamGenerateContent\?alt=sse$/.test(rec.url)) return stream([{ candidates: [{ content: { parts: [{ text: text.slice(0, half) }] } }] }, { candidates: [{ content: { parts: [{ text: text.slice(half) }] }, finishReason: 'STOP' }] }]);
+    if (/^\/v1beta\/models\/.+:generateContent$/.test(rec.url)) return send(200, { candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] });
     send(404, { error: { message: 'unknown route ' + req.url } });
   });
 });
@@ -79,7 +79,7 @@ const routes: Record<string, (req: unknown, res: unknown) => unknown> = coachRou
 }) as Record<string, (req: unknown, res: unknown) => unknown>;
 const call = async (route: string, body?: Record<string, unknown>) => { const res = fakeRes(); await routes[route](fakeReq(body), res); return res; };
 
-async function settle(uid, ms = 20000) {
+async function settle(uid: string, ms = 20000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
     const s = jobs.status(uid);
@@ -90,7 +90,7 @@ async function settle(uid, ms = 20000) {
 }
 
 /** Paste a key for `provider`, point it at the local server, choose a model, run a review. */
-async function runReview(provider, key, uid) {
+async function runReview(provider: string, key: string, uid: string) {
   seen.length = 0;
   cfg.reset();
   cfg.save({ enabled: true, provider, authMode: 'instance', auth: {}, models: {}, boundUid: {}, log: [], caps: { perProfileDaily: 50, instanceDaily: 0 },
@@ -121,14 +121,14 @@ test('Anthropic: the pasted key travels as x-api-key, the rules are the cached s
   assert.match(job.body.messages[0].content, /"coach_contract":1/);
   assert.ok(!JSON.stringify(job.body).includes('sk-ant-test'), 'the key is never in the body');
   assert.ok(!seen.some(s => s.url.includes('sk-ant')), 'the key is never in a URL');
-  assert.equal(rec.history.at(-1).outcome, 'ready', JSON.stringify(rec.history.at(-1)));
-  assert.equal(rec.pending.changes.length, 1);
-  assert.equal((rec.pending.changes[0] as { type?: string }).type, 'sets');
+  assert.equal(rec.history.at(-1)?.outcome, 'ready', JSON.stringify(rec.history.at(-1)));
+  assert.equal(rec.pending?.changes?.length, 1);
+  assert.equal((rec.pending?.changes?.[0] as { type?: string }).type, 'sets');
   // Every profile may use an API key: a second profile is not refused.
   writeState(DIR, 'u-anthropic-2', sampleState());
   assert.doesNotThrow(() => jobs.enqueue('u-anthropic-2', { kind: 'review' }));
   await settle('u-anthropic-2');
-  assert.equal(jobs.readUser('u-anthropic-2').history.at(-1).outcome, 'ready');
+  assert.equal(jobs.readUser('u-anthropic-2').history.at(-1)?.outcome, 'ready');
 });
 
 test('OpenAI: bearer auth, json_schema response format, max_completion_tokens; "nothing to change" is its own outcome', async () => {
@@ -140,8 +140,8 @@ test('OpenAI: bearer auth, json_schema response format, max_completion_tokens; "
   assert.equal(job.body.response_format.type, 'json_schema');
   assert.ok('max_completion_tokens' in job.body);
   assert.equal(job.body.messages[0].role, 'system');
-  assert.equal(rec.history.at(-1).outcome, 'nochange');
-  assert.match(rec.history.at(-1).reading, /not trained/);
+  assert.equal(rec.history.at(-1)?.outcome, 'nochange');
+  assert.match(rec.history.at(-1)?.reading ?? '', /not trained/);
 });
 
 test('Gemini: x-goog-api-key header, streamGenerateContent, JSON mime type', async () => {
@@ -160,32 +160,32 @@ test('an overloaded provider is retried and the job still succeeds', async () =>
   failFirst = 1;
   const rec = await runReview('anthropic', 'sk-ant-retry', 'u-retry');
   assert.equal(seen.filter(s => s.url === '/v1/messages').length, 2, 'one 529, one 200');
-  assert.equal(rec.history.at(-1).outcome, 'nochange');
+  assert.equal(rec.history.at(-1)?.outcome, 'nochange');
 });
 
 test('a question asked in the chat comes back as an answer, not a plan (#660)', async () => {
   answerWith = REVIEW_CHANGE;
   await runReview('openai', 'sk-oa-ask', 'u-ask');
-  assert.equal(jobs.readUser('u-ask').pending.kind, 'review');
+  assert.equal(jobs.readUser('u-ask').pending?.kind, 'review');
   answerWith = { coach_contract: 1, answer: 'Four sets of dips: three working sets and one warm-up.' };
   seen.length = 0;
   jobs.enqueue('u-ask', { kind: 'ask', note: 'how many sets of dips is that?' });
   await settle('u-ask');
-  const job = seen.find(s => s.url === '/v1/chat/completions');
+  const job = must(seen.find(s => s.url === '/v1/chat/completions'));
   assert.match(job.body.messages[0].content, /# Task: answer a question/);
   assert.match(JSON.stringify(job.body.messages), /how many sets of dips is that\?/);
   let rec = jobs.readUser('u-ask');
-  assert.equal(rec.history.at(-1).outcome, 'ready');
-  assert.equal(rec.pending.kind, 'ask');
-  assert.equal(rec.pending.answer, 'Four sets of dips: three working sets and one warm-up.');
-  assert.equal(rec.pending.changes, undefined, 'an answer carries no change-set');
+  assert.equal(rec.history.at(-1)?.outcome, 'ready');
+  assert.equal(rec.pending?.kind, 'ask');
+  assert.equal(rec.pending?.answer, 'Four sets of dips: three working sets and one warm-up.');
+  assert.equal(rec.pending?.changes, undefined, 'an answer carries no change-set');
   // The review that was waiting for a decision is still there once the answer has been read:
   // a question about a suggestion must not throw the suggestion away.
   jobs.resolvePending('u-ask', { accepted: ['ask'] });
   rec = jobs.readUser('u-ask');
   assert.equal(rec.pending?.kind, 'review');
-  assert.equal(rec.pending.changes.length, 1);
-  assert.equal(rec.history.at(-1).kind, 'ask');
+  assert.equal(rec.pending.changes?.length, 1);
+  assert.equal(rec.history.at(-1)?.kind, 'ask');
   // Deciding on the review then clears it as before.
   jobs.resolvePending('u-ask', { accepted: ['c1'] });
   assert.equal(jobs.readUser('u-ask').pending, null);

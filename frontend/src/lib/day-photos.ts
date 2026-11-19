@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Progress photos filed under a day rather than a workout (#557): a photo for a day you did not
 // train, or one taken on an earlier day and added later. A photo for a day that has a logged
 // workout goes onto that workout as before (lib/workout-media.js); this is the place for the
@@ -20,20 +19,25 @@
 // there is no server at all.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
 import { addWorkoutMedia, removeWorkoutMedia } from './workout-media.ts'
+import type { AppState, DayPhoto, Workout } from './domain-types.ts'
 
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+type PhotoState = Pick<AppState, 'dayPhotos' | 'workouts'>
+type PhotoOptions = { canDay?: boolean; now?: number }
+type ProgressPhoto = DayPhoto & ({ day: true; w?: undefined } | { day?: false; w: Workout })
+
+const isMap = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** One stored entry read back: { d, m } or null for a cleared or malformed one. */
-export function readDayPhoto(entry) {
-  if (!isMap(entry) || !ISO.test(String(entry.d || ''))) return null
-  const m = normalizeMediaRef(entry.m)
+export function readDayPhoto(entry: unknown): DayPhoto | null {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry) || !('d' in entry) || typeof entry.d !== 'string' || !ISO.test(entry.d)) return null
+  const m = normalizeMediaRef('m' in entry ? entry.m : null)
   return m ? { d: entry.d, m } : null
 }
 
 /** Every photo filed under a day, as { hash, d, m }. */
-export function dayPhotosOf(S) {
-  const map = isMap(S?.dayPhotos) ? S.dayPhotos : {}
+export function dayPhotosOf(S: Pick<AppState, 'dayPhotos'> | null | undefined) {
+  const map = S?.dayPhotos && isMap(S.dayPhotos) ? S.dayPhotos : {}
   const out = []
   for (const [hash, e] of Object.entries(map)) {
     const p = readDayPhoto(e)
@@ -43,43 +47,43 @@ export function dayPhotosOf(S) {
 }
 
 /** Whether a server keeps photos filed under a day: none at all (local), or one that says so. */
-export const serverTakesDayPhotos = (user, config) =>
+export const serverTakesDayPhotos = (user: unknown, config: { media?: { days?: boolean } | null } | null | undefined) =>
   !user || (!!config && !!config.media && config.media.days === true)
 
 /**
  * Files `ref` under day `d`. 'added', or why not: 'invalid' (no valid date or MediaRef), 'dup'
  * (that file is filed already). Mutates `state`, made for useStore's update().
  */
-export function addDayPhoto(state, d, ref, now = Date.now()) {
+export function addDayPhoto(state: PhotoState, d: string, ref: unknown, now = Date.now()) {
   if (!ISO.test(String(d || ''))) return 'invalid'
   const m = normalizeMediaRef(ref)
   if (!m) return 'invalid'
-  const map = isMap(state.dayPhotos) ? state.dayPhotos : {}
+  const map = state.dayPhotos && isMap(state.dayPhotos) ? state.dayPhotos : {}
   if (readDayPhoto(map[m.hash])) return 'dup'
   state.dayPhotos = { ...map, [m.hash]: { d, m, _ts: now } }
   return 'added'
 }
 
 /** Takes the photo `hash` away (a stamped empty entry). Returns whether it was there. */
-export function removeDayPhoto(state, hash, now = Date.now()) {
-  const map = isMap(state.dayPhotos) ? state.dayPhotos : {}
+export function removeDayPhoto(state: PhotoState, hash: string, now = Date.now()) {
+  const map = state.dayPhotos && isMap(state.dayPhotos) ? state.dayPhotos : {}
   if (!readDayPhoto(map[hash])) return false
   state.dayPhotos = { ...map, [hash]: { _ts: now } }
   return true
 }
 
 /** The Undo of a removal: the entry as it was, stamped now. Returns whether it changed anything. */
-export function restoreDayPhoto(state, hash, entry, now = Date.now()) {
+export function restoreDayPhoto(state: PhotoState, hash: string, entry: unknown, now = Date.now()) {
   const p = readDayPhoto(entry)
   if (!p || p.m.hash !== hash) return false
-  const map = isMap(state.dayPhotos) ? state.dayPhotos : {}
+  const map = state.dayPhotos && isMap(state.dayPhotos) ? state.dayPhotos : {}
   if (readDayPhoto(map[hash])) return false
   state.dayPhotos = { ...map, [hash]: { d: p.d, m: p.m, _ts: now } }
   return true
 }
 
 /** The latest workout logged on day `d`, or null. */
-export function workoutOn(S, d) {
+export function workoutOn(S: Pick<AppState, 'workouts'> | null | undefined, d: string): Workout | null {
   const day = (Array.isArray(S?.workouts) ? S.workouts : []).filter((w) => w && w.d === d)
   return day.length ? day.reduce((a, b) => ((b.start || 0) > (a.start || 0) ? b : a)) : null
 }
@@ -90,7 +94,7 @@ export function workoutOn(S, d) {
  * or there is none). 'no-room' when neither, 'dup' for a file already there, 'invalid' for a bad
  * date or ref. Mutates `state`.
  */
-export function fileProgressPhoto(state, d, ref, { canDay = true, now = Date.now() } = {}) {
+export function fileProgressPhoto(state: PhotoState, d: string, ref: unknown, { canDay = true, now = Date.now() }: PhotoOptions = {}) {
   const w = workoutOn(state, d)
   if (w && workoutMediaOf(w).length < WORKOUT_MEDIA_MAX) {
     const r = addWorkoutMedia(state, w, ref, now)
@@ -109,12 +113,12 @@ export function fileProgressPhoto(state, d, ref, { canDay = true, now = Date.now
  * the old one lets go, so nothing is ever lost on the way. Returns 'workout' or 'day' (where it
  * is now), 'same' (already on that day), 'no-room', 'invalid'. Mutates `state`.
  */
-export function moveProgressPhoto(state, p, d, { canDay = true, now = Date.now() } = {}) {
+export function moveProgressPhoto(state: PhotoState, p: ProgressPhoto | null | undefined, d: string, { canDay = true, now = Date.now() }: PhotoOptions = {}) {
   if (!ISO.test(String(d || '')) || !p || !p.m) return 'invalid'
   const m = normalizeMediaRef(p.m)
   if (!m) return 'invalid'
   if (p.d === d) return 'same'
-  const map = () => (isMap(state.dayPhotos) ? state.dayPhotos : {})
+  const map = () => (state.dayPhotos && isMap(state.dayPhotos) ? state.dayPhotos : {})
   const letGo = () => (p.day ? removeDayPhoto(state, m.hash, now) : removeWorkoutMedia(state, p.w, m.hash, now))
   const w = workoutOn(state, d)
   if (w && workoutMediaOf(w).length < WORKOUT_MEDIA_MAX) {

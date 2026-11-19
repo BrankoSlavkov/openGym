@@ -1,4 +1,4 @@
-/* check-bundle-syntax.mjs: 1.4.2 never got past the splash on iOS 15.5 to 16.3 because one chunk
+/* check-bundle-syntax.ts: 1.4.2 never got past the splash on iOS 15.5 to 16.3 because one chunk
  * held a regex lookbehind. The fixtures are what Safari 15.5 cannot run, and the last test builds
  * the real web bundle (a few seconds) and holds every chunk of it to that. */
 import { describe, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkBundle, regexFeatures, unsupportedSyntax } from './check-bundle-syntax.mjs'
+import { checkBundle, regexFeatures, unsupportedSyntax } from './check-bundle-syntax.ts'
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -28,7 +28,7 @@ describe('regexFeatures', () => {
 })
 
 describe('unsupportedSyntax', () => {
-  const kinds = code => unsupportedSyntax(code).map(p => p.split(': ')[1])
+  const kinds = (code: string) => unsupportedSyntax(code).map(p => p.split(': ')[1])
   it('flags a lookbehind in a literal and in a RegExp built from a string', () => {
     expect(kinds('const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/i')).toEqual(['regex lookbehind (Safari 16.4)'])
     expect(kinds('const r = new RegExp("(?<=a)b", "g"); RegExp("(?<!c)d")')).toEqual(['regex lookbehind (Safari 16.4)', 'regex lookbehind (Safari 16.4)'])

@@ -7,9 +7,9 @@ import react from '@vitejs/plugin-react'
 import { selectorStylesPlugin } from './scripts/compile-selector-styles.ts'
 import stylex from '@stylexjs/unplugin/vite'
 import type { Plugin } from 'vite'
-import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
+import { lazyAssets, stampSw } from './scripts/sw-stamp.ts'
 import { compileWorker, workerSource } from './scripts/compile-worker.ts'
-import { apiClient } from './scripts/api-client.mjs'
+import { apiClient } from './scripts/api-client.ts'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -73,7 +73,7 @@ const umami: Plugin = {
 // stamp is a hash of the built index.html — it changes exactly when the bundle does.
 // The directory is the one this build wrote to (`--outDir` included), not a fixed ./dist/: a
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
-// The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
+// The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.ts),
 // so it is there offline before the page has ever needed it.
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
 let lazy: string[] = []
@@ -134,9 +134,7 @@ export default defineConfig({
   ]),
   base: './',
   server: {
-    // The Coach's core (payload, validator, prompts, HTTP adapters) lives in ../api/coach/core
-    // and is imported by the phone build. vite build and vitest already reach it; the dev
-    // server needs to be told the workspace is wider than frontend/.
+    // Frontend Coach code also imports modules from ../api/coach/core.
     fs: { allow: ['..'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },
@@ -147,10 +145,7 @@ export default defineConfig({
         : {}),
     },
   },
-  // The iOS app's deployment target is 15.5 (ios/App), so its WebView is Safari 15.5, and the web
-  // app follows the same floor. Vite's own default is Safari 16.4: syntax newer than 15.5 went out
-  // unlowered and one regex lookbehind kept 1.4.2 on its splash there. What the transpiler cannot
-  // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
+  // Keep Safari 15.5 support. The bundle syntax test checks constructs the transpiler cannot lower.
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   test: { setupFiles: ['./src/test-setup.ts'], exclude: ['**/node_modules/**', '**/dist/**'] },

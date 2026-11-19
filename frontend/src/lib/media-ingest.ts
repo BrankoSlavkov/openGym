@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* A picked file → what the state keeps (a MediaRef) and what the local store keeps (the blobs).
  *
  * Nothing leaves the device as it was picked:
@@ -26,19 +25,87 @@ import { normalizeMediaRef } from './media-refs.ts'
 import { sha256Hex } from './sha256.ts'
 import { MB, IMAGE_MAX_EDGE, POSTER_EDGE, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
 import { playType } from './media-store.ts'
+import type { MediaLimits } from './media-limits.ts'
+import type { Sniffed } from './media-sniff.ts'
+import type { MediaRef } from './domain-types.ts'
+
+export type MediaErrorCode = 'type' | 'too-large' | 'too-long' | 'photo-too-big' | 'unreadable' | 'silent'
+export interface MediaErrorExtra {
+  mb?: number
+  sec?: number
+}
 
 /** A refusal the editor turns into a sentence: code 'type' | 'too-large' (mb) | 'too-long'
  *  (sec) | 'photo-too-big' | 'unreadable'. */
 export class MediaError extends Error {
-  constructor(code, extra = {}) {
+  code: MediaErrorCode
+  mb?: number
+  sec?: number
+  constructor(code: MediaErrorCode, extra: MediaErrorExtra = {}) {
     super(code)
     this.code = code
     Object.assign(this, extra)
   }
 }
 
+/** A decoded picture to draw from. */
+export interface DecodedPicture {
+  source: CanvasImageSource
+  width: number
+  height: number
+  close: () => void
+}
+/** An encoded still: the blob and what it is. */
+export interface EncodedImage {
+  blob: Blob
+  mime: string
+  width: number
+  height: number
+}
+export interface DocOption {
+  doc?: Document | undefined
+}
+export interface VideoProbe {
+  width: number
+  height: number
+  duration: number
+  poster: EncodedImage | null
+}
+/** The browser parts of an ingest, swapped by the tests. */
+export interface IngestDeps {
+  decodeImage: (blob: Blob, mime: string, opts?: DocOption) => Promise<DecodedPicture>
+  encodeImage: (pic: Pick<DecodedPicture, 'source' | 'width' | 'height'>, edge: number, quality: number, opts?: DocOption) => Promise<EncodedImage>
+  probeVideo: (blob: Blob, mime: string, opts?: ProbeOptions) => Promise<VideoProbe | null>
+  playType: (mime: string) => string
+  doc?: Document | undefined
+}
+export interface ProbeOptions extends DocOption {
+  timeoutMs?: number
+  encode?: IngestDeps['encodeImage']
+}
+/** What one kind of file came out as, before hashing. */
+interface IngestPart {
+  kind: MediaRef['kind']
+  main: EncodedImage
+  poster: EncodedImage | null
+  dur?: number | null
+  codec?: NonNullable<MediaRef['codec']>
+  warnings?: string[]
+}
+/** One blob to keep in the local store. */
+export interface IngestBlob {
+  hash: string
+  blob: Blob
+  mime: string
+}
+export interface IngestResult {
+  media: MediaRef
+  blobs: IngestBlob[]
+  warnings: string[]
+}
+
 const WARN_CODEC = 'codec' // the editor's "may not play on every device" line
-const round1 = (n) => Math.round(n * 10) / 10
+const round1 = (n: number): number => Math.round(n * 10) / 10
 
 /* ---------------------------------------------------------------- photos */
 
@@ -47,7 +114,11 @@ const round1 = (n) => Math.round(n * 10) / 10
  * which applies the photo's own orientation; an <img> otherwise (older Safari). Throws
  * MediaError('unreadable') when neither can read it — a HEIC on a browser without HEIC support.
  */
-export async function decodeImage(blob, mime, { doc = globalThis.document } = {}) {
+export async function decodeImage(
+  blob: Blob,
+  mime: string,
+  { doc = globalThis.document }: DocOption = {},
+): Promise<DecodedPicture> {
   if (typeof globalThis.createImageBitmap === 'function') {
     try {
       const bmp = await globalThis.createImageBitmap(blob, { imageOrientation: 'from-image' })
@@ -82,7 +153,7 @@ export async function decodeImage(blob, mime, { doc = globalThis.document } = {}
   }
 }
 
-const toBlob = (canvas, type, q) =>
+const toBlob = (canvas: HTMLCanvasElement, type: string, q: number): Promise<Blob | null> =>
   new Promise((resolve) => {
     try {
       canvas.toBlob((b) => resolve(b), type, q)
@@ -90,7 +161,7 @@ const toBlob = (canvas, type, q) =>
       resolve(null)
     }
   })
-const isWebp = async (blob) => {
+const isWebp = async (blob: Blob | null): Promise<boolean> => {
   if (!blob || blob.type !== 'image/webp') return false
   const h = new Uint8Array(await blob.slice(0, 16).arrayBuffer())
   return sniffKind(h)?.mime === 'image/webp'
@@ -103,7 +174,13 @@ const isWebp = async (blob) => {
  * nobody asked for — else JPEG drawn on white. The canvas is emptied afterwards: a phone keeps
  * canvas memory until it is.
  */
-export async function encodeImage(pic, edge, quality, { doc = globalThis.document } = {}) {
+export async function encodeImage(
+  pic: Pick<DecodedPicture, 'source' | 'width' | 'height'>,
+  edge: number,
+  quality: number,
+  { doc = globalThis.document }: DocOption = {},
+): Promise<EncodedImage> {
+  if (!doc) throw new MediaError('unreadable')
   const scale = Math.min(1, edge / Math.max(pic.width, pic.height))
   const w = Math.max(1, Math.round(pic.width * scale))
   const h = Math.max(1, Math.round(pic.height * scale))
@@ -112,10 +189,11 @@ export async function encodeImage(pic, edge, quality, { doc = globalThis.documen
   canvas.height = h
   try {
     const ctx = canvas.getContext('2d')
+    if (!ctx) throw new MediaError('unreadable')
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(pic.source, 0, 0, w, h)
     const webp = await toBlob(canvas, 'image/webp', quality)
-    if (await isWebp(webp)) return { blob: webp, mime: 'image/webp', width: w, height: h }
+    if (webp && (await isWebp(webp))) return { blob: webp, mime: 'image/webp', width: w, height: h }
     ctx.globalCompositeOperation = 'destination-over'
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, w, h)
@@ -131,21 +209,22 @@ export async function encodeImage(pic, edge, quality, { doc = globalThis.documen
 
 // The photo itself, under the image cap: a busy 1600 px photo can come out above 2 MB at 0.85,
 // so the quality steps down once and then the size, before the photo is refused.
-async function encodeMain(pic, limits, deps) {
+async function encodeMain(pic: DecodedPicture, limits: MediaLimits, deps: IngestDeps): Promise<EncodedImage> {
   const cap = limits.imageMB * MB
-  for (const [edge, q] of [
+  const steps: [number, number][] = [
     [IMAGE_MAX_EDGE, 0.85],
     [IMAGE_MAX_EDGE, 0.7],
     [1200, 0.7],
     [960, 0.6],
-  ]) {
+  ]
+  for (const [edge, q] of steps) {
     const out = await deps.encodeImage(pic, edge, q, deps)
     if (out.blob.size <= cap) return out
   }
   throw new MediaError('too-large', { mb: limits.imageMB })
 }
 
-async function photo(file, sniffed, limits, deps) {
+async function photo(file: Blob, sniffed: Pick<Sniffed, 'mime' | 'input'>, limits: MediaLimits, deps: IngestDeps): Promise<IngestPart> {
   if (file.size > limits.rawPhotoMB * MB) throw new MediaError('too-large', { mb: limits.rawPhotoMB })
   if (!sniffed.input) {
     const head = new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer())
@@ -170,7 +249,7 @@ async function photo(file, sniffed, limits, deps) {
 
 /* ---------------------------------------------------------------- GIFs */
 
-async function gif(file, limits, deps) {
+async function gif(file: Blob, limits: MediaLimits, deps: IngestDeps): Promise<IngestPart> {
   if (file.size > limits.gifMB * MB) throw new MediaError('too-large', { mb: limits.gifMB })
   const bytes = new Uint8Array(await file.arrayBuffer())
   const info = inspectGif(bytes)
@@ -179,20 +258,20 @@ async function gif(file, limits, deps) {
   // The same pixel guard as a photo's, on the logical screen, before the poster's decode — and
   // before every device that shows it decodes the animation at full size.
   if (info.width * info.height > MAX_PHOTO_MP * 1e6) throw new MediaError('photo-too-big')
-  let clean
+  let clean: Uint8Array<ArrayBuffer>
   try {
     clean = cleanGif(bytes)
   } catch {
     throw new MediaError('unreadable')
   }
-  const main = {
+  const main: EncodedImage = {
     blob: new Blob([clean], { type: 'image/gif' }),
     mime: 'image/gif',
     width: info.width,
     height: info.height,
   }
   // The poster is the first frame: a decode of a GIF gives exactly that.
-  let poster = null
+  let poster: EncodedImage | null = null
   const pic = await deps.decodeImage(main.blob, 'image/gif', deps)
   try {
     poster = await deps.encodeImage(pic, POSTER_EDGE, 0.8, deps)
@@ -204,9 +283,9 @@ async function gif(file, limits, deps) {
 
 /* ---------------------------------------------------------------- videos */
 
-const once = (el, ok, ms) =>
+const once = (el: HTMLMediaElement, ok: string, ms: number): Promise<true> =>
   new Promise((resolve, reject) => {
-    const done = (v) => {
+    const done = (v: true | Error) => {
       clearTimeout(t)
       el.removeEventListener(ok, onOk)
       el.removeEventListener('error', onErr)
@@ -227,10 +306,10 @@ const once = (el, ok, ms) =>
  * black. Everything it made is taken down again before it returns.
  */
 export async function probeVideo(
-  blob,
-  mime,
-  { doc = globalThis.document, timeoutMs = 8000, encode = encodeImage } = {},
-) {
+  blob: Blob,
+  mime: string,
+  { doc = globalThis.document, timeoutMs = 8000, encode = encodeImage }: ProbeOptions = {},
+): Promise<VideoProbe | null> {
   if (!doc) return null
   const video = doc.createElement('video')
   const url = URL.createObjectURL(new Blob([blob], { type: mime }))
@@ -254,7 +333,7 @@ export async function probeVideo(
     }
     const width = video.videoWidth,
       height = video.videoHeight
-    let poster = null
+    let poster: EncodedImage | null = null
     try {
       await video.play().catch(() => {})
       video.pause()
@@ -267,7 +346,7 @@ export async function probeVideo(
       try {
         await once(video, 'seeked', timeoutMs)
       } catch (e) {
-        if (e?.message !== 'timeout' || !(video.readyState >= 2)) throw e
+        if (!(e instanceof Error) || e.message !== 'timeout' || !(video.readyState >= 2)) throw e
       }
       if (width && height) poster = await encode({ source: video, width, height }, POSTER_EDGE, 0.8, { doc })
     } catch {
@@ -292,32 +371,34 @@ export async function probeVideo(
   }
 }
 
-async function video(file, sniffed, limits, deps) {
+async function video(file: Blob, sniffed: Sniffed, limits: MediaLimits, deps: IngestDeps): Promise<IngestPart> {
   if (file.size > limits.videoMB * MB) throw new MediaError('too-large', { mb: limits.videoMB })
-  let bytes = new Uint8Array(await file.arrayBuffer())
-  let info = null
-  let mime = sniffed.mime
+  let bytes: Uint8Array<ArrayBuffer> | null = new Uint8Array(await file.arrayBuffer())
+  let info: { durationSec: number | null; width: number; height: number; codec: NonNullable<MediaRef['codec']> | null }
+  let mime: string = sniffed.mime
   if (mime === 'video/webm') {
-    info = inspectWebm(bytes)
-    if (!info) throw new MediaError('unreadable')
+    const webm = inspectWebm(bytes)
+    if (!webm) throw new MediaError('unreadable')
+    info = webm
   } else {
-    info = inspectMp4(bytes)
-    if (!info) throw new MediaError('unreadable')
+    const mp4 = inspectMp4(bytes)
+    if (!mp4) throw new MediaError('unreadable')
+    info = mp4
     // The same rule as the server: a length it says is checked, an unknown one passes.
     if (info.durationSec != null && info.durationSec > limits.videoSec + 1)
       throw new MediaError('too-long', { sec: limits.videoSec })
     try {
-      bytes = scrubMp4(bytes)
+      scrubMp4(bytes) // in place
     } catch {
       throw new MediaError('unreadable')
     }
-    mime = info.brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
+    mime = mp4.brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
   }
   const blob = new Blob([bytes], { type: mime })
   bytes = null
   const probe = await deps.probeVideo(blob, mime === 'video/quicktime' ? deps.playType(mime) : mime, deps)
-  let dur =
-    info.durationSec > 0
+  const dur =
+    info.durationSec !== null && info.durationSec > 0
       ? info.durationSec
       : probe && Number.isFinite(probe.duration) && probe.duration > 0
         ? probe.duration
@@ -340,7 +421,7 @@ async function video(file, sniffed, limits, deps) {
 
 /* ---------------------------------------------------------------- the whole ingest */
 
-const DEFAULT_DEPS = { decodeImage, encodeImage, probeVideo, playType: (m) => playType(m) }
+const DEFAULT_DEPS: IngestDeps = { decodeImage, encodeImage, probeVideo, playType: (m) => playType(m) }
 
 /**
  * A picked File → { media, blobs: [{ hash, blob, mime }], warnings }. `media` is a MediaRef that
@@ -348,26 +429,31 @@ const DEFAULT_DEPS = { decodeImage, encodeImage, probeVideo, playType: (m) => pl
  * as pending. Throws MediaError. `deps` swaps the browser parts (decoding, encoding, the probe)
  * for the tests.
  */
-export async function ingestMediaFile(file, limits = DEFAULT_LIMITS, deps = {}) {
-  const d = { ...DEFAULT_DEPS, ...deps }
-  const lim = { ...DEFAULT_LIMITS, ...limits }
+export async function ingestMediaFile(
+  file: Blob,
+  limits: Partial<MediaLimits> = DEFAULT_LIMITS,
+  deps: Partial<IngestDeps> = {},
+): Promise<IngestResult> {
+  const d: IngestDeps = { ...DEFAULT_DEPS, ...deps }
+  const lim: MediaLimits = { ...DEFAULT_LIMITS, ...limits }
   const head = new Uint8Array(await file.slice(0, 64).arrayBuffer())
   const sniffed = sniffKind(head)
   // A sound is not an exercise's picture: it goes through lib/sound-ingest.js, never here.
   if (!sniffed || sniffed.kind === 'audio') throw new MediaError('type')
-  const out =
+  const out: IngestPart =
     sniffed.kind === 'video'
       ? await video(file, sniffed, lim, d)
       : sniffed.kind === 'gif'
         ? await gif(file, lim, d)
         : await photo(file, sniffed, lim, d)
-  const blobs = []
-  const withHash = async (part) => {
-    const hash = await sha256Hex(part.blob)
+  const blobs: IngestBlob[] = []
+  const withHash = async (part: EncodedImage): Promise<string> => {
+    const hash: string = await sha256Hex(part.blob)
     if (!blobs.some((b) => b.hash === hash)) blobs.push({ hash, blob: part.blob, mime: part.mime })
     return hash
   }
-  const ref = {
+  // Checked by normalizeMediaRef below; this is only its raw input.
+  const ref: Record<string, unknown> = {
     kind: out.kind,
     hash: await withHash(out.main),
     mime: out.main.mime,

@@ -11,7 +11,7 @@ const dir = tempData();
 const cfg = await import('../coach/config.ts');
 const FILE = path.join(dir, 'coach.json');
 
-function onDisk(obj) {
+function onDisk(obj: unknown) {
   fs.writeFileSync(FILE, JSON.stringify(obj));
   cfg.reset();
   return cfg.load();
@@ -25,10 +25,10 @@ test('a flat v1.2.11 file is lifted onto its provider', () => {
   assert.deepEqual(c.models, { claude: 'claude-x' });
   assert.deepEqual(c.boundUid, { claude: 'alice' });
   assert.equal(c.model, undefined, 'the flat field is gone');
-  assert.equal(cfg.authFor(c).type, 'cli-token');
+  assert.equal(cfg.authFor(c)?.type, 'cli-token');
   assert.equal(cfg.modelFor(c), 'claude-x');
   assert.equal(cfg.boundUidFor(c), 'alice');
-  assert.equal(cfg.credentialFor('alice').auth.token, 'tok');
+  assert.equal(cfg.credentialFor('alice').auth?.token, 'tok');
 });
 
 test('a flat file whose provider was retired keeps nothing from it', () => {
@@ -68,10 +68,10 @@ test('switching provider keeps every key; each provider has its own model and bi
   cfg.saveAuth('openai', { type: 'apikey', data: cfg.encrypt({ token: 'o' }) });
 
   cfg.save({ provider: 'anthropic' });
-  assert.equal(cfg.credentialFor('alice').auth.token, 'a', 'the anthropic key survived the round trip');
+  assert.equal(cfg.credentialFor('alice').auth?.token, 'a', 'the anthropic key survived the round trip');
   assert.equal(cfg.modelFor(), 'claude-a');
   assert.equal(cfg.boundUidFor(), 'alice');
-  assert.equal(cfg.authFor(cfg.load(), 'openai').type, 'apikey');
+  assert.equal(cfg.authFor(cfg.load(), 'openai')?.type, 'apikey');
 
   // Disconnecting one provider leaves the other alone, and clears only its own binding.
   cfg.saveAuth('openai', null);
@@ -87,7 +87,7 @@ test('an OpenAI-compatible endpoint with no key is connected once it has a base 
   const c = cfg.credentialFor('anyone');
   assert.equal(c.ok, true);
   assert.equal(c.auth, null);
-  assert.equal(cfg.publicConfig().provider, 'compatible');
+  assert.equal(cfg.publicConfig()?.provider, 'compatible');
   // …and a key that was filed but cannot be read is still a failure, not "optional".
   cfg.saveAuth('compatible', { type: 'apikey', data: 'garbage' });
   assert.equal(cfg.isConnected(), false);

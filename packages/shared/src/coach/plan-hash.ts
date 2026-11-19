@@ -24,7 +24,7 @@ export interface CanonicalExercise {
   repsMin?: number
   repsMax?: number
   bodyweight?: number | boolean
-  side?: string
+  side?: string | boolean
   sg?: string | number
 }
 export interface CanonicalRoutine {
@@ -37,7 +37,16 @@ export interface CanonicalPlan {
   routines?: CanonicalRoutine[]
   week?: Record<string, string | string[]>
 }
-export function hashPlan(plan: CanonicalPlan | null | undefined): string {
+// Synced plans can contain older scalar forms such as a set count stored as a string.
+type HashScalar = string | number | boolean | null
+type HashExercise = Partial<Record<keyof CanonicalExercise, HashScalar>>
+type HashRoutine = Partial<Record<Exclude<keyof CanonicalRoutine, 'ex'>, HashScalar>> & { ex?: HashExercise[] }
+type HashPlanInput = {
+  routines?: HashRoutine[]
+  week?: Record<string, unknown>
+}
+
+export function hashPlan(plan: HashPlanInput | null | undefined): string {
   const canon = JSON.stringify({
     routines: (plan?.routines || []).map(r => [r.id, r.name, r.prog, (r.ex || []).map(e =>
       [e.id, e.mode, e.sets, e.reps, e.sec, e.min, e.speed, e.weight, e.prog, e.inc,

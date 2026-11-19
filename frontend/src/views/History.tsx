@@ -1,4 +1,4 @@
-import type { AppState, Workout } from '../lib/domain-types.ts'
+import type { AppState } from '../lib/domain-types.ts'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
@@ -17,14 +17,14 @@ import { ActivityRow } from '../components/ActivitySheet.tsx'
 // recovery sessions (sauna, ice bath, lib/recovery-sessions.js). A note on a day that has a workout
 // too stays in the day sheet; the workout speaks for that day. A recovery session is always its own row,
 // and so is an activity (a run, a match: lib/activities.js).
-export function historyRows(S: Omit<AppState, 'workouts'> & { workouts?: (Workout & { id: string; d: string })[] }) {
+export function historyRows(S: AppState) {
   const trained = new Set((S.workouts || []).map((w) => w?.d))
   const notes = Object.keys(S.dayNotes || {})
     .filter((d) => !trained.has(d))
     .map((d) => ({ d, note: dayNoteOf(S, d) }))
     .filter((x) => x.note)
   const rows = [
-    ...(S.workouts || []).map((w) => ({ d: w.d, w })),
+    ...(S.workouts || []).map((w) => ({ d: w.d ?? '', w })),
     ...notes,
     ...recoverySessionsOf(S).map((r) => ({ d: r.d, rec: r })),
     ...activitiesOf(S).map((a) => ({ d: a.d, act: a })),

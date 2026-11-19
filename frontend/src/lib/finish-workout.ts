@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The persisted boundary for a finished session. Keep this pure so compatibility tests can
 // exercise the exact shape the UI writes without mounting React or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
@@ -8,6 +7,22 @@ import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.ts'
+import type { FormulaInput } from './onerm.ts'
+import type { ActiveEntry, ActiveSession, AppState, BuiltEntry, ExerciseId, MuscleSnapshot, SetRow, SetSide, Workout, WorkoutEntry } from './domain-types.ts'
+
+/** A finished entry: id and rows always written. */
+export type FinishedEntry = WorkoutEntry & { sets: SetRow[] }
+/** A finished workout (buildCompletedWorkout). */
+export type FinishedWorkout = Workout & { end: number; entries: FinishedEntry[]; routineIds: string[]; prs: ExerciseId[] }
+
+type FinishOptions = {
+  end?: number
+  prs?: ExerciseId[]
+  snapshotFor?: (entry: ActiveEntry) => MuscleSnapshot | null | undefined
+  brandFor?: (id: ExerciseId | undefined) => string | null | undefined
+}
+
+type CompletedSession = ActiveSession & { id: string; d: string; start: number; entries: BuiltEntry[] }
 
 // planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so
 // the row still knows what it is asking for (Workout.startTimed). A finished session keeps only
@@ -22,14 +37,14 @@ import { cleanBrand } from './gym-split.ts'
 //
 // Rows that carry neither are passed through by reference, so an ordinary session is the shape
 // it always was.
-function finishedRow(set) {
+function finishedRow(set: SetRow): SetRow {
   if (!set) return set
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
   // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
   if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
   const { planSec, weightOrigin: _weightOrigin, restSec: _ownRest, ...rest } = set
-  if (sideMarked) {
-    const side = ({ weightOrigin: __, ...kept }) => kept
+  if (sideMarked && rest.sides) {
+    const side = ({ weightOrigin: __, ...kept }: SetSide): SetSide => kept
     rest.sides = { ...rest.sides, L: side(rest.sides.L), R: side(rest.sides.R) }
   }
   return planSec == null || rest.done ? rest : { ...rest, sec: planSec }
@@ -57,31 +72,36 @@ const BURST_MS = 20 * 1000
 // How long a ticked row itself took: a cardio row its minutes, a hold its seconds (both sides of
 // a per-side hold). A 30-minute treadmill finisher ticked at its end follows the last lift by
 // more than the gap without the session being over, so that time is not counted as a break.
-function rowLengthMs(set) {
-  const n = (v) => (Number(v) > 0 ? Number(v) : 0)
+function rowLengthMs(set: SetRow): number {
+  const n = (v: unknown) => (Number(v) > 0 ? Number(v) : 0)
   if (isSideSet(set)) return (n(set.sides.L?.sec) + n(set.sides.R?.sec)) * 1000
   return n(set.min) * 60000 + n(set.sec) * 1000
 }
 
 // A run after a break that is only the log catching up: two or more ticks, each within seconds
 // of the one before.
-const isBurst = (run) =>
-  run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - run.ticks[i - 1].at < BURST_MS)
+type Tick = { at: number; len: number }
+type Run = { ticks: Tick[]; reach: number; breakBefore: number }
+const isBurst = (run: Run): boolean =>
+  run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - (run.ticks[i - 1]?.at ?? 0) < BURST_MS)
 
-export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
+export function sessionEnd(
+  active: Pick<ActiveSession, 'entries' | 'pausedAt' | 'pauses'> | null | undefined,
+  now: number = Date.now(),
+  gap: number = FORGOTTEN_GAP_MS,
+): number {
   const ticks = (active?.entries || [])
     .flatMap((e) => e.sets || [])
-    .filter((s) => hasCompletedWork(s) && Number.isFinite(s.at))
-    .map((s) => ({ at: s.at, len: rowLengthMs(s) }))
+    .flatMap((s): Tick[] => (hasCompletedWork(s) && s.at != null && Number.isFinite(s.at) ? [{ at: s.at, len: rowLengthMs(s) }] : []))
     .sort((a, b) => a.at - b.at)
   if (!ticks.length) return now
   const spans = pauseSpans(active, now)
-  const breakMs = (from, to) => to - from - pausedBetween(spans, from, to)
+  const breakMs = (from: number, to: number) => to - from - pausedBetween(spans, from, to)
   // A row may have been ticked when it was done or when it was started (a treadmill row ticked,
   // then run for 30 minutes before Finish, QA 10-06), so the session reaches to the later of the
   // two: its tick plus its own length. That reach, not the bare tick, is what the next tick and
   // the Finish tap are measured against, and where a forgotten session ends.
-  const runs = []
+  const runs: Run[] = []
   for (const t of ticks) {
     const last = runs[runs.length - 1]
     const pause = last ? breakMs(last.reach, t.at - t.len) : 0
@@ -91,7 +111,7 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
       last.reach = Math.max(last.reach, t.at + t.len)
     }
   }
-  let reach = runs[0].reach
+  let reach = runs[0]?.reach ?? now
   for (const run of runs.slice(1)) {
     if (run.breakBefore > LONG_BREAK_MS || isBurst(run)) break
     reach = run.reach
@@ -104,35 +124,54 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
 // load in the history before it (on an assistance machine, less help), read the way this session
 // logs a dumbbell weight (lib/dumbbells.js). Kept here so the live mark and the summary can never
 // disagree about what counts.
-export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
+export const isWeightPr = (H: AppState, exId: ExerciseId, w: unknown, as: string = 'as'): boolean => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
 // set (same weight, more reps), reported apart so it can't be read as a load PR.
-export function sessionPrs(H, entries, { formula } = {}) {
-  const prs = []
-  const e1prs = []
+export function sessionPrs(
+  H: AppState,
+  entries: readonly WorkoutEntry[] | null | undefined,
+  { formula }: { formula?: FormulaInput } = {},
+): { prs: ExerciseId[]; e1prs: ({ id: ExerciseId } & NonNullable<ReturnType<typeof is1RMRecord>>)[] } {
+  const prs: ExerciseId[] = []
+  const e1prs: ({ id: ExerciseId } & NonNullable<ReturnType<typeof is1RMRecord>>)[] = []
   ;(entries || []).forEach((e) => {
+    const id = e.id
+    if (id == null) return
     const loads = (e.sets || [])
       .filter((s) => s.done && !isWarmupRow(s))
       .map((s) => s.w)
-      .filter((w) => w > 0)
-    const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
-    if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
-    const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)
-    if (rec && !prs.includes(e.id)) e1prs.push({ id: e.id, ...rec })
+      .filter((w): w is number => w != null && w > 0)
+    const mx = loads.length ? loads.reduce((a, b) => betterWeight(id, a, b)) : 0
+    if (isWeightPr(H, id, mx, entryDbLoad(e))) prs.push(id)
+    const rec = formula ? is1RMRecord(H, id, e, formula) : is1RMRecord(H, id, e)
+    if (rec && !prs.includes(id)) e1prs.push({ id, ...rec })
   })
   return { prs, e1prs }
 }
 
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.js),
 // for an entry that does not carry one yet.
-export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor } = {}) {
+export function buildCompletedWorkout(
+  active: CompletedSession,
+  options?: FinishOptions,
+): FinishedWorkout & { id: string; d: string; start: number; entries: BuiltEntry[] }
+export function buildCompletedWorkout(active: ActiveSession, options?: FinishOptions): FinishedWorkout
+export function buildCompletedWorkout(
+  active: ActiveSession,
+  {
+    end = Date.now(),
+    prs = [],
+    snapshotFor,
+    brandFor,
+  }: FinishOptions = {},
+): FinishedWorkout {
   const entries = (active?.entries || [])
     .map((entry) => {
-      const completed = {
+      const completed: FinishedEntry = {
         id: entry.id,
         // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
-        sets: (entry.sets || []).map(finishedRow),
+        sets: (entry.sets || []).map((s) => finishedRow(s)),
         topW: bestWeightForEntry(entry) || null,
         target: entry.target || null,
         // Which routine this entry came from, and whether it counts for progression. Written
@@ -165,14 +204,16 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
       }
       return completed
     })
-    .filter((entry) => entry.sets.some(hasCompletedWork))
+    .filter((entry) => entry.sets.some((s) => hasCompletedWork(s)))
   // An exercise left without a single set drops out above, and its partner is then a superset
   // of one. cleanupSg clears the tag it no longer shares with a neighbour; the entries are this
   // function's own copies, so the running session is left alone.
   cleanupSg(entries)
 
   const sessionNote = (active?.note || '').trim()
-  const routineIds = [].concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : []))
+  // An older session may carry routineIds as a single id.
+  const ids: unknown = active?.routineIds ?? (active?.routineId ? [active.routineId] : [])
+  const routineIds: string[] = (Array.isArray(ids) ? ids : [ids]).filter((x): x is string => typeof x === 'string')
   // Legacy `w.excludeFromProgression` mirror: kept for older builds and external readers, but
   // it only makes sense when the *whole* session is excluded. Derived from the completed
   // entries, not read from `active` (which no longer carries the flag). A mixed session omits

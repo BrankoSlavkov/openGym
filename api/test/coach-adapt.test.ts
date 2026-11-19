@@ -1,9 +1,11 @@
+import { at } from '../narrow.ts';
+import type { InvokeOptions } from '../coach/core/adapters/types.ts';
 /* The Coach doing more (v1.4.5): changes to the workout in progress (`adapt`), warm-ups and
  * programmes in a review, and the newer picture the payload carries (weekly sets and recovery per
  * muscle, the active gym, this month's challenges, the daily weigh-in value). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData } from './helpers.ts';
+import { must, tempData } from './helpers.ts';
 
 tempData();
 const payloadLib = await import('../coach/core/payload.ts');
@@ -14,8 +16,8 @@ const { muscleLoad, gymOf, challengesOf } = await import('../coach/core/context.
 const { strictSchema } = await import('../coach/core/adapters/openai.ts');
 
 const NOW = Date.parse('2026-10-29T12:00:00Z');
-const day = n => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
-const set = (w, r, done = true, extra = {}) => ({ w, r, done, ...extra });
+const day = (n: number) => new Date(NOW - n * 86400000).toISOString().slice(0, 10);
+const set = (w: number, r: number, done = true, extra = {}) => ({ w, r, done, ...extra });
 const H = 'h'.repeat(16);
 // 0025 barbell bench press (chest/pectorals), 0043 barbell full squat, 0294 dumbbell biceps curl
 const S = {
@@ -56,7 +58,7 @@ test('context: weekly sets, the last 72 hours and days since, per target muscle'
   assert.equal(pecs.sets72h, 3);
   assert.equal(pecs.daysSince, 1);
   assert.equal(pecs.weeklyAvg, 1.3);   // 5 work sets over 4 weeks
-  assert.equal(m.find(x => x.muscle === 'glutes' || x.muscle === 'quads').daysSince, 5);
+  assert.equal(m.find(x => x.muscle === 'glutes' || x.muscle === 'quads')?.daysSince, 5);
 });
 
 test('context: the active gym loads by size only, never by name; challenges are this month’s, cleaned', () => {
@@ -76,14 +78,14 @@ test('review payload: warm-ups, programmes, muscles, gym, challenges and the dai
   assert.deepEqual(bench.warmupRows, [{ bar: true, reps: 10 }, { pct: 60, reps: 5 }]);
   assert.equal(curl.warmupSets, 2);
   assert.equal(p.plan.routines[1].ex[0].warmup, 'auto');
-  const prog = p.plan.programmes[0];
-  assert.equal(prog.id, 'p1');
-  assert.deepEqual(prog.weeks[1].targets, [{ exId: '0025', routineId: 'push', pct: 80, rpe: 8 }]);
-  assert.deepEqual(prog.running, { startedOn: day(9), week: 2 });
-  assert.ok(p.muscles.length && p.gym && p.challenges);
-  assert.equal(p.bodyweight.daily, 'avg');
-  assert.equal(payloadLib.build({ ...S, bwDaily: undefined }, { handle: H, kind: 'review', now: NOW }).bodyweight.daily, undefined);
-  assert.deepEqual(p.bodyweight.series.find(b => b.n), { d: day(3), w: 80.4, n: 2 });
+  const prog = p.plan.programmes?.[0];
+  assert.equal(prog?.id, 'p1');
+  assert.deepEqual(prog?.weeks[1].targets, [{ exId: '0025', routineId: 'push', pct: 80, rpe: 8 }]);
+  assert.deepEqual(prog?.running, { startedOn: day(9), week: 2 });
+  assert.ok(p.muscles?.length && p.gym && p.challenges);
+  assert.equal(p.bodyweight?.daily, 'avg');
+  assert.equal(payloadLib.build({ ...S, bwDaily: undefined }, { handle: H, kind: 'review', now: NOW }).bodyweight?.daily, undefined);
+  assert.deepEqual(p.bodyweight?.series.find(b => b.n), { d: day(3), w: 80.4, n: 2 });
 });
 
 test('the fingerprint of a plan does not move because it gained warm-up choices or programmes', () => {
@@ -94,18 +96,18 @@ test('the fingerprint of a plan does not move because it gained warm-up choices 
 test('adapt payload: the running session indexed, the exercise asked about, like-for-like candidates', () => {
   const p = payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today, focus: { entry: 0, reason: 'pain' }, note: 'shoulder pinches at the bottom' });
   assert.equal(p.task, 'adapt');
-  assert.deepEqual(p.today.entries.map(e => e.i), [0, 1, 2]);
+  assert.deepEqual(p.today?.entries.map(e => e.i), [0, 1, 2]);
   assert.deepEqual(p.focus, { entry: 0, exId: '0025', name: 'barbell bench press', reason: 'pain' });
   assert.equal(p.userNote, 'shoulder pinches at the bottom');
   assert.equal(p.conversation, undefined);
-  assert.ok(p.library.length <= 36 + 10);
+  assert.ok(must(p.library?.length) <= 36 + 10);
   // Mostly chest work, and the session's own exercises so a change can name them.
-  const chest = p.library.filter(e => e.bp === 'chest').length;
-  assert.ok(chest > p.library.length / 2, JSON.stringify(p.library.map(e => e.n)));
-  assert.ok(p.library.some(e => e.id === '0294'));
+  const chest = p.library?.filter(e => e.bp === 'chest').length;
+  assert.ok(must(chest) > must(p.library?.length) / 2, JSON.stringify(p.library?.map(e => e.n)));
+  assert.ok(p.library?.some(e => e.id === '0294'));
   assert.ok(JSON.stringify(p).length < 30000, 'an adapt answers mid-set: the payload stays small');
   // A reason nobody knows reads as other; an index past the session focuses nothing.
-  assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 0, reason: 'x' } }).focus.reason, 'other');
+  assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 0, reason: 'x' } }).focus?.reason, 'other');
   assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 9 } }).focus, null);
 });
 
@@ -113,7 +115,7 @@ const adaptPayload = () => payloadLib.build(S, { handle: H, kind: 'adapt', now: 
 
 test('validateAdapt: each type, against the open part of the session only', () => {
   const p = adaptPayload();
-  const swapTo = p.library.find(e => !today.entries.some(x => x.id === e.id)).id;
+  const swapTo = p.library?.find(e => !today.entries.some(x => x.id === e.id))?.id;
   const ok = validateAdapt({
     coach_contract: 1, summary: 'Rack taken, so dumbbells, and a shorter curl.',
     changes: [
@@ -122,10 +124,10 @@ test('validateAdapt: each type, against the open part of the session only', () =
     ]
   }, p.today);
   assert.equal(ok.ok, true, JSON.stringify(ok.errors));
-  assert.deepEqual(ok.proposal.changes.map(c => [c.type, c.entry]), [['swap', 0], ['sets', 1]]);
-  assert.equal(ok.proposal.changes[1].before, 3);
+  assert.deepEqual(ok.proposal?.changes.map(c => [c.type, c.entry]), [['swap', 0], ['sets', 1]]);
+  assert.equal(ok.proposal?.changes[1].before, 3);
 
-  const bad = (c, msg) => {
+  const bad = (c: { type: string; entry: number; why: string; } | { type: string; entry: number; pct: number; why: string; } | { type: string; entry: number; to: string; why: string; } | { type: string; entry: number; place: string; why: string; } | { type: string; entry: number; sets: number; why: string; } | { type: string; entry: number; reps: number; why: string; } | { type: string; entry: number; reps: number; }, msg: RegExp) => {
     const r = validateAdapt({ coach_contract: 1, summary: 's', changes: [c] }, p.today);
     assert.equal(r.ok, false, JSON.stringify(c));
     assert.match(r.errors.join(' '), msg);
@@ -140,30 +142,30 @@ test('validateAdapt: each type, against the open part of the session only', () =
   bad({ type: 'delete-workout', entry: 1, why: 'x' }, /not allowed/);
   bad({ type: 'reps', entry: 1, reps: 8 }, /why/);
   const twice = validateAdapt({ coach_contract: 1, summary: 's', changes: [{ type: 'reps', entry: 1, reps: 8, why: 'a' }, { type: 'rest', entry: 1, rest: 90, why: 'b' }] }, p.today);
-  assert.match(twice.errors.join(' '), /one change per exercise/);
+  assert.match(twice.errors?.join(' ') ?? '', /one change per exercise/);
   assert.equal(validateAdapt({ coach_contract: 1, nochange: true, reading: 'Carry on.' }, p.today).nochange, true);
 });
 
 test('adapt pipeline: its own rules and schema reach the provider; a bad answer gets the one repair round', async () => {
-  const calls = [];
+  const calls: InvokeOptions[] = [];
   const answers = [
     { coach_contract: 1, summary: 'x', changes: [{ type: 'skip', entry: 2, why: 'done already' }] },
     { coach_contract: 1, summary: 'Trim the curls.', changes: [{ type: 'sets', entry: 1, sets: 1, why: 'Short on time, one good set.' }] }
   ];
-  const adapter = { spawns: false, async invoke(req) { calls.push(req); return { code: 0, text: JSON.stringify(answers.shift()) }; } };
+  const adapter = { spawns: false, async invoke(req: InvokeOptions) { calls.push(req); return { code: 0, text: JSON.stringify(answers.shift()) }; } };
   const r = await runPipeline({ adapter, cfg: {}, kind: 'adapt', payload: adaptPayload() });
   assert.equal(r.ok, true);
-  assert.equal(r.result.changes[0].sets, 1);
-  assert.match(calls[0].system, /# Task: adapt the workout in progress/);
+  assert.equal(at(r.result?.changes, '0', 'sets'), 1);
+  assert.match(calls[0].system ?? '', /# Task: adapt the workout in progress/);
   assert.equal(calls[0].schema, SCHEMAS.adapt);
-  assert.match(calls[1].prompt, /REPAIR REQUEST/);
+  assert.match(calls[1].prompt ?? '', /REPAIR REQUEST/);
 });
 
 test('the adapt schema survives the strict copy: every change field is a plain scalar', () => {
   const strict = strictSchema(SCHEMAS.adapt);
-  const item = strict.properties.changes.items;
-  assert.equal(item.additionalProperties, false);
-  for (const [k, v] of Object.entries(item.properties) as [string, any][]) assert.ok(['string', 'integer', 'number'].includes(v.type), k);
+  const item = strict.properties?.changes.items;
+  assert.equal(item?.additionalProperties, false);
+  for (const [k, v] of Object.entries(item?.properties ?? {}) as [string, any][]) assert.ok(['string', 'integer', 'number'].includes(v.type), k);
 });
 
 test('review: warm-up changes, explained and bounded', () => {
@@ -176,9 +178,9 @@ test('review: warm-up changes, explained and bounded', () => {
     ]
   }, plan, ctx);
   assert.equal(r.ok, true, JSON.stringify(r.errors));
-  assert.deepEqual(r.proposal.changes.map(c => c.id), ['c1'], 'auto on an auto slot restates the plan and is dropped');
-  assert.deepEqual(r.proposal.changes[0].after, { mode: 'own', rows: [{ wp: 50, r: 10 }, { wp: 75, r: 4 }] });
-  const bad = (after, msg) => {
+  assert.deepEqual(r.proposal?.changes.map(c => c.id), ['c1'], 'auto on an auto slot restates the plan and is dropped');
+  assert.deepEqual(r.proposal?.changes[0].after, { mode: 'own', rows: [{ wp: 50, r: 10 }, { wp: 75, r: 4 }] });
+  const bad = (after: unknown, msg: RegExp) => {
     const x = validateReview({ coach_contract: 1, summary: 's', changes: [{ id: 'c', type: 'warmup', target: { routineId: 'push', exId: '0025' }, after, why: 'w' }] }, plan, ctx);
     assert.equal(x.ok, false); assert.match(x.errors.join(' '), msg);
   };
@@ -195,19 +197,19 @@ test('review: a programme, new or revised, over exercises of the plan', () => {
       { targets: [{ exId: '0043', pct: 72.3 }] }, { targets: [{ exId: '0043', pct: 77.5, rpe: 8 }] }, { rpe: 8.5, targets: [{ exId: '0043', routineId: 'legs', pct: 82.5 }] }, { deload: true }
     ] }, why: 'You asked for a block before the meet: three climbing weeks, then an easy one.' }] }, plan, {});
   assert.equal(fresh.ok, true, JSON.stringify(fresh.errors));
-  const after = fresh.proposal.changes[0].after;
-  assert.equal(after.name, 'Squat 4 weeks');
-  assert.deepEqual(after.weeks[0], { t: { '0043': { pct: 72.5 } } });
-  assert.deepEqual(after.weeks[2], { rpe: 8.5, t: { 'legs:0043': { pct: 82.5 } } });
-  assert.deepEqual(after.weeks[3], { deload: true });
-  assert.equal(fresh.proposal.changes[0].before, null);
+  const after = fresh.proposal?.changes[0].after;
+  assert.equal(at(after, 'name'), 'Squat 4 weeks');
+  assert.deepEqual(at(after, 'weeks', '0'), { t: { '0043': { pct: 72.5 } } });
+  assert.deepEqual(at(after, 'weeks', '2'), { rpe: 8.5, t: { 'legs:0043': { pct: 82.5 } } });
+  assert.deepEqual(at(after, 'weeks', '3'), { deload: true });
+  assert.equal(fresh.proposal?.changes[0].before, null);
 
   const revise = validateReview({ coach_contract: 1, summary: 's', changes: [{ id: 'c1', type: 'programme', target: { programmeId: 'p1' }, after: { weeks: [{ targets: [{ exId: '0025', pct: 70 }] }] }, why: 'Your last two bench sessions missed the last set.' }] }, plan, {});
   assert.equal(revise.ok, true, JSON.stringify(revise.errors));
-  assert.deepEqual(revise.proposal.changes[0].before, { name: 'Bench block', weeks: 3 });
-  assert.equal(revise.proposal.changes[0].after.name, 'Bench block');
+  assert.deepEqual(revise.proposal?.changes[0].before, { name: 'Bench block', weeks: 3 });
+  assert.equal(at(revise.proposal?.changes[0].after, 'name'), 'Bench block');
 
-  const bad = (target, after, msg) => {
+  const bad = (target: { programmeId: string; } | {}, after: { weeks: {}[]; } | { name: string; weeks: {}[]; } | { name: string; weeks: { targets: { exId: string; pct: number; }[]; }[]; } | { name: string; weeks: { targets: { exId: string; routineId: string; pct: number; }[]; }[]; } | { name: string; weeks: { targets: { exId: string; }[]; }[]; }, msg: RegExp) => {
     const x = validateReview({ coach_contract: 1, summary: 's', changes: [{ id: 'c', type: 'programme', target, after, why: 'w' }] }, plan, {});
     assert.equal(x.ok, false); assert.match(x.errors.join(' '), msg);
   };
@@ -221,7 +223,7 @@ test('review: a programme, new or revised, over exercises of the plan', () => {
     { id: 'a', type: 'programme', target: {}, after: { name: 'A', weeks: [{}] }, why: 'w' },
     { id: 'b', type: 'programme', target: {}, after: { name: 'B', weeks: [{}] }, why: 'w' }
   ] }, plan, {});
-  assert.match(two.errors.join(' '), /one programme change/);
+  assert.match(two.errors?.join(' ') ?? '', /one programme change/);
 });
 
 test('the system prompt stays a prompt: every task under 20k characters', async () => {

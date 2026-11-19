@@ -43,15 +43,15 @@ test('a pasted code is taken bare or out of a whole address, and junk is not', (
 });
 
 test('the exchange posts code, verifier and method, and reads the key; a 403 says start again', async () => {
-  const calls = [];
-  const f = async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return { ok: true, status: 200, text: async () => '{"key":"sk-or-v1-abc"}' }; };
+  const calls: { url: string; body: Record<string, unknown> }[] = [];
+  const f = async (url: string, init?: RequestInit) => { calls.push({ url, body: JSON.parse(String(init?.body)) }); return { ok: true, status: 200, text: async () => '{"key":"sk-or-v1-abc"}' }; };
   const r = await exchangeCode({ code: 'c1', verifier: 'v1', fetch: f });
   assert.deepEqual(r, { ok: true, key: 'sk-or-v1-abc' });
   assert.equal(calls[0].url, OPENROUTER_KEYS);
   assert.deepEqual(calls[0].body, { code: 'c1', code_verifier: 'v1', code_challenge_method: 'S256' });
   const bad = await exchangeCode({ code: 'c', verifier: 'v', fetch: async () => ({ ok: false, status: 403, text: async () => '{"error":{"message":"Invalid code"}}' }) });
   assert.equal(bad.ok, false);
-  assert.match(bad.error, /expired|refused/);
+  assert.match(bad.error ?? '', /expired|refused/);
   const down = await exchangeCode({ code: 'c', verifier: 'v', fetch: async () => { throw new Error('offline'); } });
-  assert.match(down.error, /could not reach openrouter\.ai/);
+  assert.match(down.error ?? '', /could not reach openrouter\.ai/);
 });

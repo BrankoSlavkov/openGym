@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { mergeStates, stampChange, stampEntries } from './sync-merge.ts'
 import { syncGymInventory, switchGym } from './gym-inventory.ts'

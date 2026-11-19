@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The one local store for the photos, GIFs and videos of custom exercises.
  *
  * Every mode shows media from here: a signed-in browser, a guest and the demo. A file gets here either from the editor (picked on this device) or from the
@@ -15,22 +14,66 @@
  *             pending, and is not offered again until someone asks (Settings → Photos & videos)
  *   shownAt   when it was last displayed, written at most once an hour — what eviction reads
  *
- * url(hash) hands out an object URL (browser) or a file URL (phone), counted per hash: each
+ * url(hash) hands out an object URL, counted per hash: each
  * caller releases it when done, and an object URL is revoked 30 s after the last release, so a
  * list scrolling back and forth does not decode the same file again and again. Object URLs are
  * only ever made from `new Blob([blob], { type })` with the stored, allowlisted media type: a
  * blob: URL typed text/html would run as this origin if anyone navigated to it.
  */
-import { MEDIA_MIMES } from './media-refs.ts'
+import { isMediaMime } from './media-refs.ts'
 
 import { idbBackend } from './media-store-idb.ts'
 
 const HOUR = 3600000
 
+/** What the store keeps about one file (the blob is apart, behind getBlob). */
+export interface MediaRecord {
+  hash: string
+  mime: string
+  size: number
+  putAt: number
+  shownAt: number
+  pending: boolean
+  rejected: boolean
+}
+export type MediaRecordFields = Partial<Omit<MediaRecord, 'hash'>>
+
+/** Where the records and blobs live: IndexedDB (media-store-idb.ts) or memory. */
+export interface MediaBackend {
+  name: string
+  persistent: boolean
+  open(this: void): Promise<boolean>
+  all(this: void): Promise<MediaRecord[]>
+  getBlob(this: void, hash: string): Promise<Blob | null>
+  put(this: void, rec: MediaRecord, blob?: Blob | null): Promise<void>
+  patch(this: void, hash: string, fields: MediaRecordFields): Promise<void>
+  remove(this: void, hash: string): Promise<void>
+  clear(this: void): Promise<void>
+}
+
+/** A stored file as get() hands it out. */
+export interface StoredMedia {
+  blob: Blob
+  mime: string
+  size: number
+  pending: boolean
+  rejected: boolean
+}
+
+export type CanPlayType = (type: string) => string
+
+export interface MediaStoreOptions {
+  fallback?: () => MediaBackend
+  now?: () => number
+  objectURL?: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>
+  revokeDelayMs?: number
+  canPlayType?: CanPlayType
+}
+
 /** A backend that forgets everything with the page — the tests', and the fallback's. */
-export function memoryBackend() {
-  const recs = new Map()
-  const blobs = new Map()
+export function memoryBackend(): MediaBackend {
+  const recs = new Map<string, MediaRecord>()
+  const blobs = new Map<string, Blob>()
   return {
     name: 'memory',
     persistent: false,
@@ -51,7 +94,7 @@ export function memoryBackend() {
       const r = recs.get(hash)
       if (r) recs.set(hash, { ...r, ...fields })
     },
-    async remove(this: void, hash) {
+    async remove(this: void, hash: string): Promise<void> {
       recs.delete(hash)
       blobs.delete(hash)
     },
@@ -65,11 +108,11 @@ export function memoryBackend() {
 // The type a <video> can play a file as. A MOV is an MP4 in all that matters to a browser, and
 // most refuse "video/quicktime" outright (Chrome, Firefox, Android) while playing the same bytes
 // typed video/mp4. Safari plays it as what it is.
-export function playType(mime, canPlayType = defaultCanPlay) {
+export function playType(mime: string, canPlayType: CanPlayType = defaultCanPlay): string {
   if (mime !== 'video/quicktime') return mime
   return canPlayType('video/quicktime') ? mime : 'video/mp4'
 }
-function defaultCanPlay(type) {
+function defaultCanPlay(type: string): string {
   try {
     return typeof document !== 'undefined' ? document.createElement('video').canPlayType(type) : ''
   } catch {
@@ -77,25 +120,31 @@ function defaultCanPlay(type) {
   }
 }
 
+interface UrlEntry {
+  url: string
+  refs: number
+  timer: ReturnType<typeof setTimeout> | null
+}
+
 export function createMediaStore(
-  backend,
+  backend: MediaBackend,
   {
     fallback = memoryBackend,
     now = () => Date.now(),
     objectURL = globalThis.URL,
     revokeDelayMs = 30000,
     canPlayType = defaultCanPlay,
-  } = {},
+  }: MediaStoreOptions = {},
 ) {
   let be = backend
-  let opening = null
+  let opening: Promise<void> | null = null
   let persistent = !!backend.persistent
-  const index = new Map()
-  const listeners = new Set()
-  // hash → { url, refs, timer, file }  (file: a phone's file URL, which is never revoked)
-  const urls = new Map()
-  const making = new Map() // hash → the url() in progress, so two callers make one
-  const held = new Map() // hash → how many open editors hold it as their draft (hold)
+  const index = new Map<string, MediaRecord>()
+  const listeners = new Set<() => void>()
+  // hash → { url, refs, timer }
+  const urls = new Map<string, UrlEntry>()
+  const making = new Map<string, Promise<string | null>>() // hash → the url() in progress, so two callers make one
+  const held = new Map<string, number>() // hash → how many open editors hold it as their draft (hold)
 
   const emit = () => {
     for (const fn of listeners) {
@@ -107,7 +156,7 @@ export function createMediaStore(
     }
   }
 
-  const ready = () => {
+  const ready = (): Promise<void> => {
     if (!opening) {
       opening = (async () => {
         let ok = false
@@ -132,17 +181,15 @@ export function createMediaStore(
     return opening
   }
 
-  const revokeNow = (hash) => {
+  const revokeNow = (hash: string) => {
     const u = urls.get(hash)
     if (!u) return
-    clearTimeout(u.timer)
+    if (u.timer) clearTimeout(u.timer)
     urls.delete(hash)
-    if (!u.file) {
-      try {
-        objectURL.revokeObjectURL(u.url)
-      } catch {
-        /* already gone */
-      }
+    try {
+      objectURL.revokeObjectURL(u.url)
+    } catch {
+      /* already gone */
     }
   }
 
@@ -152,8 +199,8 @@ export function createMediaStore(
      *  The local clean-up keeps what is held however long ago it was put: its one-hour grace is
      *  for a draft abandoned, not for one still being written. In memory only — a draft does not
      *  outlive its tab. */
-    hold(this: void, hashes) {
-      const hs = [...new Set(hashes)].filter(Boolean)
+    hold(this: void, hashes: Iterable<string | null | undefined>): () => void {
+      const hs = [...new Set(hashes)].filter((h): h is string => !!h)
       for (const h of hs) held.set(h, (held.get(h) || 0) + 1)
       let done = false
       return () => {
@@ -166,24 +213,24 @@ export function createMediaStore(
         }
       }
     },
-    isHeld: (hash) => held.has(hash),
-    get persistent() {
+    isHeld: (hash: string): boolean => held.has(hash),
+    get persistent(): boolean {
       return persistent
     },
-    get backendName() {
+    get backendName(): string {
       return be.name
     },
-    subscribe(this: void, fn) {
+    subscribe(this: void, fn: () => void): () => boolean {
       listeners.add(fn)
       return () => listeners.delete(fn)
     },
 
-    async has(this: void, hash) {
+    async has(this: void, hash: string): Promise<boolean> {
       await ready()
       return index.has(hash)
     },
     /** The record with its blob, or null. */
-    async get(this: void, hash) {
+    async get(this: void, hash: string): Promise<StoredMedia | null> {
       await ready()
       const r = index.get(hash)
       if (!r) return null
@@ -193,39 +240,44 @@ export function createMediaStore(
     },
     /** Keeps `blob` under `hash`. The same hash is the same bytes, so a second put only updates
      *  the record — `pending` as the caller says: false when the server has just sent it. */
-    async put(this: void, hash, blob, { mime, pending = true } = {}) {
-      if (!MEDIA_MIMES[mime]) throw new Error('media-store: not a media type: ' + mime)
+    async put(
+      this: void,
+      hash: string,
+      blob: Blob,
+      { mime, pending = true }: { mime?: string; pending?: boolean } = {},
+    ): Promise<void> {
+      if (!isMediaMime(mime)) throw new Error('media-store: not a media type: ' + mime)
       await ready()
       const t = now()
       const cur = index.get(hash)
       if (cur) {
-        const fields = { pending: !!pending, rejected: pending ? !!cur.rejected : false, putAt: t }
+        const fields: MediaRecordFields = { pending: !!pending, rejected: pending ? !!cur.rejected : false, putAt: t }
         index.set(hash, { ...cur, ...fields })
         await be.patch(hash, fields)
       } else {
-        const rec = { hash, mime, size: blob.size, putAt: t, shownAt: 0, pending: !!pending, rejected: false }
+        const rec: MediaRecord = { hash, mime, size: blob.size, putAt: t, shownAt: 0, pending: !!pending, rejected: false }
         await be.put(rec, blob)
         index.set(hash, rec)
       }
       emit()
     },
     /** A URL to show the file by, or null when it is not here. Release it when done. */
-    async url(this: void, hash) {
+    async url(this: void, hash: string): Promise<string | null> {
       await ready()
       const have = urls.get(hash)
       if (have) {
         have.refs++
-        clearTimeout(have.timer)
+        if (have.timer) clearTimeout(have.timer)
         have.timer = null
         return have.url
       }
       if (making.has(hash)) {
-        const u = await making.get(hash)
+        const u = (await making.get(hash)) ?? null
         if (u) {
           const e = urls.get(hash)
           if (e) {
             e.refs++
-            clearTimeout(e.timer)
+            if (e.timer) clearTimeout(e.timer)
             e.timer = null
           }
         }
@@ -233,23 +285,15 @@ export function createMediaStore(
       }
       const r = index.get(hash)
       if (!r) return null
-      const job = (async () => {
-        let url = null,
-          file = false
-        if (typeof be.fileUrl === 'function') {
-          url = await be.fileUrl(hash, r).catch(() => null)
-          file = !!url
-        }
-        if (!url) {
-          const blob = await be.getBlob(hash).catch(() => null)
-          if (!blob) return null
-          url = objectURL.createObjectURL(new Blob([blob], { type: playType(r.mime, canPlayType) }))
-        }
-        urls.set(hash, { url, refs: 0, timer: null, file })
+      const job = (async (): Promise<string | null> => {
+        const blob = await be.getBlob(hash).catch(() => null)
+        if (!blob) return null
+        const url = objectURL.createObjectURL(new Blob([blob], { type: playType(r.mime, canPlayType) }))
+        urls.set(hash, { url, refs: 0, timer: null })
         return url
       })()
       making.set(hash, job)
-      let url
+      let url: string | null
       try {
         url = await job
       } finally {
@@ -266,7 +310,7 @@ export function createMediaStore(
       }
       return url
     },
-    release(this: void, hash) {
+    release(this: void, hash: string): void {
       const u = urls.get(hash)
       if (!u) return
       u.refs = Math.max(0, u.refs - 1)
@@ -276,7 +320,7 @@ export function createMediaStore(
         if (cur && !cur.refs) revokeNow(hash)
       }, revokeDelayMs)
     },
-    async markSynced(this: void, hash) {
+    async markSynced(this: void, hash: string): Promise<void> {
       await ready()
       const r = index.get(hash)
       if (!r || (!r.pending && !r.rejected)) return
@@ -284,7 +328,7 @@ export function createMediaStore(
       await be.patch(hash, { pending: false, rejected: false })
       emit()
     },
-    async markRejected(this: void, hash) {
+    async markRejected(this: void, hash: string): Promise<void> {
       await ready()
       const r = index.get(hash)
       if (!r || r.rejected) return
@@ -292,7 +336,7 @@ export function createMediaStore(
       await be.patch(hash, { rejected: true })
       emit()
     },
-    async remove(this: void, hash) {
+    async remove(this: void, hash: string): Promise<void> {
       await ready()
       if (!index.has(hash)) return
       revokeNow(hash)
@@ -302,7 +346,11 @@ export function createMediaStore(
     },
     /** Deletes every record not in `keep`, except those put at or after `keepPutAfter` — a file
      *  picked meanwhile in an editor that is still open, or by another tab. */
-    async retainOnly(this: void, keep, { keepPutAfter = now() } = {}) {
+    async retainOnly(
+      this: void,
+      keep: ReadonlySet<string>,
+      { keepPutAfter = now() }: { keepPutAfter?: number } = {},
+    ): Promise<number> {
       await ready()
       let removed = 0
       // oxlint-disable-next-line unicorn/no-useless-spread -- Snapshot iteration while callbacks or awaited writes may mutate the collection.
@@ -316,7 +364,7 @@ export function createMediaStore(
       if (removed) emit()
       return removed
     },
-    async clearAll(this: void) {
+    async clearAll(this: void): Promise<void> {
       await ready()
       // oxlint-disable-next-line unicorn/no-useless-spread -- Snapshot iteration while callbacks or awaited writes may mutate the collection.
       for (const hash of [...urls.keys()]) revokeNow(hash)
@@ -324,38 +372,40 @@ export function createMediaStore(
       await be.clear().catch(() => {})
       emit()
     },
-    async list(this: void) {
+    async list(this: void): Promise<MediaRecord[]> {
       await ready()
       return [...index.values()].map((r) => ({ ...r }))
     },
-    async usage(this: void) {
+    async usage(this: void): Promise<{ bytes: number; count: number }> {
       await ready()
       let bytes = 0
       for (const r of index.values()) bytes += r.size || 0
       return { bytes, count: index.size }
     },
-    async pendingHashes(this: void) {
+    async pendingHashes(this: void): Promise<Set<string>> {
       await ready()
       return store.pendingNow()
     },
     /** The pending hashes as the index holds them right now — empty before it has loaded. For
      *  the sign-out check (lib/media-owed.js), which cannot wait. */
-    pendingNow(this: void) {
+    pendingNow(this: void): Set<string> {
       return new Set([...index.values()].filter((r) => r.pending).map((r) => r.hash))
     },
     /** The rejected hashes, for Settings to say what the server would not take. */
-    rejectedNow(this: void) {
+    rejectedNow(this: void): Set<string> {
       return new Set([...index.values()].filter((r) => r.rejected).map((r) => r.hash))
     },
   }
   return store
 }
-const t0 = (v) => (typeof v === 'number' ? v : 0)
+const t0 = (v: unknown): number => (typeof v === 'number' ? v : 0)
 
-let shared = null
+export type MediaStore = ReturnType<typeof createMediaStore>
+
+let shared: MediaStore | null = null
 /** The app's store, in IndexedDB. Made on
  *  first use, so importing this module opens nothing. */
-export function getMediaStore() {
+export function getMediaStore(): MediaStore {
   if (!shared) shared = createMediaStore(idbBackend())
   return shared
 }
@@ -363,16 +413,16 @@ export function getMediaStore() {
  *  thumbnail) and so made and opened it. */
 export const mediaStoreInUse = () => shared !== null
 /** Tests only: swap the shared store (null makes a fresh one on next use). */
-export function _setMediaStore(s) {
+export function _setMediaStore(s: MediaStore | null): void {
   shared = s
 }
 
 /** The shared store under the name the rest of the app uses. A thin forwarder, so that importing
  *  it is free and a test can swap what it forwards to (_setMediaStore). */
-export const mediaStore = new Proxy({} as ReturnType<typeof createMediaStore>, {
+export const mediaStore: MediaStore = new Proxy({} as MediaStore, {
   get(this: void, _, key) {
     const s = getMediaStore()
-    const v = s[key]
+    const v: unknown = Reflect.get(s, key)
     return typeof v === 'function' ? v.bind(s) : v
   },
 })

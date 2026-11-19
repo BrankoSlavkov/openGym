@@ -1,3 +1,4 @@
+import { must } from './helpers.ts';
 /* permissions.js: every role, and the abuse cases from the trainer design (8.4). The store runs
    in memory (no file), and the clock is ours, so every case reads like the story it tells. */
 import { test } from 'node:test';
@@ -21,7 +22,7 @@ function world({ trainers = true, adminDataView = false, leadMode = 'row' }: { t
   ];
   const flags = { trainers, adminDataView, sharing: true };
   const org = createOrgStore({ file: null, leadMode });
-  const byId = id => users.find(u => u.id === id) || null;
+  const byId = (id: unknown) => users.find(u => u.id === id) || null;
   const { can } = createPermissions({ org, userById: byId, isAdmin: u => !!u?.admin, isOwner: u => !!u?.owner, flags: () => flags });
   const fit = org.createGym({ name: 'FitBox', contact: 'privacy@fitbox.test' });
   const iron = org.createGym({ name: 'Iron Den' });
@@ -31,9 +32,9 @@ function world({ trainers = true, adminDataView = false, leadMode = 'row' }: { t
   org.setStaff(iron.id, 'sara', 'trainer', true);
   org.setFreeTrainer('free', true);
   // A member says yes to a trainer's code, the trainer confirms.
-  const link = (memberId, trainerId, gymId, scopes, leadPicked?) => {
+  const link = (memberId: string, trainerId: string, gymId: string | null, scopes: { metrics: string; workouts: string; plans: string; bodyweight: string; } | { metrics: string; workouts: string; plans: string; bodyweight: string; measurements: string; photos: string; notes: string; } | { metrics: string; workouts: string; } | { metrics: string; plans: string; bodyweight: string; } | { metrics: string; plans: string; }, leadPicked?: { metrics: string; workouts: string; plans: string; bodyweight: string; } | { metrics: string; }) => {
     const { code } = org.createCode({ ownerId: trainerId, gymId });
-    const { grant, lead } = org.connect({ memberId, code: org.findCode(code), scopes, leadPicked });
+    const { grant, lead } = org.connect({ memberId, code: must(org.findCode(code)), scopes, leadPicked });
     org.answer(trainerId, grant.id, true);
     return { grant, lead };
   };
@@ -69,7 +70,7 @@ test('a studio trainer gets exactly the levels the member picked, per category',
 test('a pending connection gives nothing until the trainer confirms it', () => {
   const w = world();
   const { code } = w.org.createCode({ ownerId: 'marco', gymId: w.fit.id });
-  const { grant } = w.org.connect({ memberId: 'lea', code: w.org.findCode(code), scopes: ALL });
+  const { grant } = w.org.connect({ memberId: 'lea', code: must(w.org.findCode(code)), scopes: ALL });
   assert.equal(w.can(w.u('marco'), 'view', { memberId: 'lea' }, 'workouts').ok, false);
   w.org.answer('marco', grant.id, true);
   assert.equal(w.can(w.u('marco'), 'view', { memberId: 'lea' }, 'workouts').ok, true);
@@ -123,7 +124,7 @@ test('a member with several trainers: each sees only their own grant, never more
   assert.equal(w.can(f, 'view', { memberId: 'lea' }, 'workouts').ok, false);
   // Ending one leaves the other alone.
   const fg = w.org.get().grants.find(g => g.granteeId === 'free' && g.memberId === 'lea');
-  w.org.endGrant(fg.id, 'member');
+  w.org.endGrant(fg?.id, 'member');
   assert.equal(w.can(f, 'view', { memberId: 'lea' }, 'metrics').ok, false);
   assert.equal(w.can(m, 'view', { memberId: 'lea' }, 'metrics').ok, true);
 });
@@ -204,9 +205,9 @@ test('disabled accounts, signed-out callers and the TRAINERS switch', () => {
   assert.equal(w.can(null, 'view', { memberId: 'lea' }, 'metrics').status, 401);
   assert.equal(w.can(w.u('off'), 'view', { memberId: 'lea' }, 'metrics').status, 401);
   // A disabled member is not there for a trainer.
-  w.u('lea').disabled = true;
+  must(w.u('lea')).disabled = true;
   assert.equal(w.can(w.u('marco'), 'view', { memberId: 'lea' }, 'metrics').status, 404);
-  w.u('lea').disabled = false;
+  must(w.u('lea')).disabled = false;
   w.flags.trainers = false;
   assert.equal(w.can(w.u('marco'), 'view', { memberId: 'lea' }, 'metrics').reason, 'off');
   assert.equal(w.can(w.u('marco'), 'trainer:invite', { gymId: w.fit.id }).ok, false);
@@ -216,7 +217,7 @@ test('disabled accounts, signed-out callers and the TRAINERS switch', () => {
 test('a stored lead grant with write levels is still read as view', () => {
   const w = world();
   const { lead } = w.link('lea', 'marco', w.fit.id, ALL);
-  w.org.get().grants.find(g => g.id === lead.id).scopes.plans = 'apply';   // a hand-edited org.json
+  must(w.org.get().grants.find(g => g.id === lead?.id)).scopes.plans = 'apply';   // a hand-edited org.json
   assert.equal(w.can(w.u('lead'), 'apply', { memberId: 'lea' }, 'plans').ok, false);
   assert.equal(w.can(w.u('lead'), 'view', { memberId: 'lea' }, 'plans').ok, true);
 });

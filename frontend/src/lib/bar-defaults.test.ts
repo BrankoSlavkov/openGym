@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Your bars (Discord: "Add short olympic bar (15kg)"): one weight per bar type for the whole
    profile, S.barDefaults[unit][eq]. Precedence everywhere a bar weight is read: the exercise's own
    barWeights entry (0 = no bar), then your bar for the type, then the built-in default. */

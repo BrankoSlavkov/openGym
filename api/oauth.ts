@@ -45,7 +45,7 @@ export type OAuthRequest = {
   scopes: TokenScopes; resource: string | null; refresh: boolean; issuer: string | null; assistant: string; at: number;
 };
 export type OAuthCode = {
-  token: string; refresh: string | null; scope: string; expiresIn: number | undefined; clientId: string; redirect: string; challenge: string; at: number;
+  token: string; refresh: string | null; scope: string; expiresIn: number | null | undefined; clientId: string; redirect: string; challenge: string; at: number;
 };
 type Params = { get(key: string): string | null };
 type CimdResult = { ok: boolean; client?: OAuthClient; error?: string };
@@ -282,8 +282,10 @@ export function describeRequest(pending: Map<string, OAuthRequest>, id: unknown,
  * The person said yes: the code goes back on the redirect. `makeToken(name, scopes, days, connector)`
  * makes the ogt_ token and returns { value, scopes, expiresIn, row }.
  */
-type MadeToken = { value: string; scopes: Record<string, unknown>; expiresIn?: number; row?: TokenRow | null };
-export function approve(pending: Map<string, OAuthRequest>, codes: Map<string, OAuthCode>, id: unknown, { scopes, days }: { scopes?: unknown; days?: unknown }, makeToken: (name: string, scopes: unknown, days: unknown, connector: { assistant: string; client: string; name: string }) => MadeToken, now = Date.now()) {
+/** approve/deny: where the browser goes next, or why not. */
+type Answer = { ok: false; status: number; error: string } | { ok: true; redirect: string };
+type MadeToken = { value: string; scopes: Record<string, unknown>; expiresIn?: number | null; row?: TokenRow | null };
+export function approve(pending: Map<string, OAuthRequest>, codes: Map<string, OAuthCode>, id: unknown, { scopes, days }: { scopes?: unknown; days?: unknown }, makeToken: (name: string, scopes: unknown, days: unknown, connector: { assistant: string; client: string; name: string }) => MadeToken, now = Date.now()): Answer {
   const r = typeof id === 'string' ? pending.get(id) : undefined;
   if (typeof id !== 'string' || !r || now - r.at > REQUEST_TTL_MS) return { ok: false, status: 400, error: 'this sign-in has expired; start it again from the assistant' };
   pending.delete(id);
@@ -304,7 +306,7 @@ export function approve(pending: Map<string, OAuthRequest>, codes: Map<string, O
   return { ok: true, redirect: withQuery(r.redirect, { code, state: r.state || undefined, iss: r.issuer || undefined }) };
 }
 /** The person said no. */
-export function deny(pending: Map<string, OAuthRequest>, id: unknown) {
+export function deny(pending: Map<string, OAuthRequest>, id: unknown): Answer {
   const r = typeof id === 'string' ? pending.get(id) : undefined;
   if (typeof id !== 'string' || !r) return { ok: false, status: 400, error: 'this sign-in has expired' };
   pending.delete(id);

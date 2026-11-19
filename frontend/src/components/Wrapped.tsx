@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Your year in openGym": the year as full-screen stories, tap or swipe through, every card a
 // picture to share. Loaded only when opened (App.tsx), so the rest of the year it costs nothing.
 // The numbers come from lib/wrapped.js, the words from lib/wrapped-cards.js, the pictures are
@@ -9,6 +8,7 @@
 // labelled group a screen reader lands on, with real Previous and Next buttons; with Reduce
 // Motion on, the numbers stand still and the cards do not slide.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, PointerEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI } from '../lib/wrapped-ui.ts'
@@ -25,9 +25,29 @@ import BodyMap from './BodyMap.tsx'
 import ShareCardSheet from './ShareCard.tsx'
 import { sx } from '../lib/sx.ts'
 import { styles as x } from './Wrapped.styles.ts'
+import type { AppState } from '../lib/domain-types.ts'
+import type { MuscleLoad } from '../lib/muscles.ts'
+import type { CardFormat, CardStyle } from '../lib/card-draw.ts'
+import type { StoryCard } from '../lib/wrapped-cards.ts'
+
+type Body = AppState['body']
+type ImageOptions = { format: CardFormat; style: CardStyle; year: string; body?: Body }
+type CardProps = {
+  card: StoryCard
+  index: number
+  total: number
+  still: boolean
+  covered: boolean
+  load: MuscleLoad
+  body?: Body
+  onHideBody: () => void
+}
+type AnimationStyle = CSSProperties & { '--d'?: number; '--b'?: number; '--t'?: number }
+const delay = (step: number): AnimationStyle => ({ '--d': step })
+const tileDelay = (index: number): AnimationStyle => ({ '--t': index })
 
 /** A card's picture: the card laid out on a 9:16 or 1:1 canvas, PNG. */
-async function wrappedCardImage(card, { format, style, year, body }) {
+async function wrappedCardImage(card: StoryCard, { format, style, year, body = 'male' }: ImageOptions) {
   const colors = cardPalette(style, currentAccent())
   const geometry = card.map ? (await import('../lib/body-geometry.ts')).default : null
   const shape = geometry && (geometry[body] || geometry.male)
@@ -42,23 +62,23 @@ async function wrappedCardImage(card, { format, style, year, body }) {
   })
   const c = makeCanvas(layout.width, layout.height, CARD_FONT)
   if (!c) return null
-  drawWrappedCard(c.ctx, layout, colors, shape ? { body: shape, levels: card.map } : null)
+  drawWrappedCard(c.ctx, layout, colors, shape && card.map ? { body: shape, levels: card.map } : null)
   return toPng(c.canvas)
 }
 
 // The big number counting up to itself as its card comes in: whole numbers only, never with
 // Reduce Motion, and the final text is always the card's own (formatted) one.
-function useCountUp(target, key, still) {
+function useCountUp(target: number | undefined, key: string, still: boolean) {
   const [v, setV] = useState(still || !Number.isInteger(target) ? null : 0)
   useEffect(() => {
-    if (still || !Number.isInteger(target) || target <= 1) {
+    if (still || target === undefined || !Number.isInteger(target) || target <= 1) {
       setV(null)
       return
     }
     let raf = 0
     const t0 = performance.now()
     const dur = Math.min(1400, 500 + target * 6)
-    const step = (now) => {
+    const step = (now: number) => {
       const p = Math.min(1, (now - t0) / dur)
       const eased = 1 - Math.pow(1 - p, 3)
       if (p >= 1) {
@@ -75,17 +95,19 @@ function useCountUp(target, key, still) {
   return v
 }
 
-function Card({ card, index, total, still, covered, st, body, onHideBody }) {
+function Card({ card, index, total, still, covered, load, body, onHideBody }: CardProps) {
   const anim = [still && x.still, covered && x.paused]
   const up = [x.up, ...anim]
   const count = useCountUp(card.num, card.id, still)
-  const nfmt = (n) => {
+  const nfmt = (n: number) => {
     try {
       return new Intl.NumberFormat('en-GB').format(n)
     } catch {
       return String(n)
     }
   }
+  const bars = card.bars
+  const barMax = Math.max(1, ...(bars ?? []))
   return (
     <div
       {...sx(['wr-card', 'wr-' + card.id], x.card)}
@@ -93,12 +115,12 @@ function Card({ card, index, total, still, covered, st, body, onHideBody }) {
       aria-roledescription="Card"
       aria-label={`${index + 1} of ${total}`}
     >
-      <div {...sx(null, x.kicker, ...up)} style={{ '--d': 0 }}>
+      <div {...sx(null, x.kicker, ...up)} style={delay(0)}>
         {card.kicker}
       </div>
       <div {...sx('wr-body', x.body, ...up)}>
         {card.bigKind === 'number' && card.big && (
-          <div {...sx(null, x.big, card.id === 'intro' && x.bigIntro, ...up)} style={{ '--d': 1 }}>
+          <div {...sx(null, x.big, card.id === 'intro' && x.bigIntro, ...up)} style={delay(1)}>
             <span className="wr-num" aria-hidden={count != null ? 'true' : undefined}>
               {count != null ? nfmt(count) : card.big}
             </span>
@@ -107,36 +129,33 @@ function Card({ card, index, total, still, covered, st, body, onHideBody }) {
           </div>
         )}
         {card.bigKind === 'text' && card.big && (
-          <div {...sx(null, x.bigText, card.id === 'personality' && x.bigTextPersonality, ...up)} style={{ '--d': 1 }}>
+          <div {...sx(null, x.bigText, card.id === 'personality' && x.bigTextPersonality, ...up)} style={delay(1)}>
             {card.big}
           </div>
         )}
         {card.title && (
-          <div {...sx(null, x.title, card.bigKind === 'none' && x.titleLg, ...up)} style={{ '--d': 2 }}>
+          <div {...sx(null, x.title, card.bigKind === 'none' && x.titleLg, ...up)} style={delay(2)}>
             {card.title}
           </div>
         )}
         {(card.lines || []).map((line, i) => (
-          <div key={i} {...sx(null, x.line, ...up)} style={{ '--d': 3 + i }}>
+          <div key={i} {...sx(null, x.line, ...up)} style={delay(3 + i)}>
             {line}
           </div>
         ))}
         {card.map && (
-          <div {...sx(null, x.map, ...up)} style={{ '--d': 4 }} aria-hidden="true">
-            <BodyMap load={st.load} body={body} className={sx(null, x.mapBody).className} />
+          <div {...sx(null, x.map, ...up)} style={delay(4)} aria-hidden="true">
+            <BodyMap load={load} body={body} className={sx(null, x.mapBody).className} />
           </div>
         )}
-        {card.bars && (
-          <div {...sx(null, x.bars, ...up)} style={{ '--d': 4 }} aria-hidden="true">
-            {card.bars.map((n, i) => {
-              const max = Math.max(1, ...card.bars)
+        {bars && (
+          <div {...sx(null, x.bars, ...up)} style={delay(4)} aria-hidden="true">
+            {bars.map((n, i) => {
               const peak = i === card.barPeak
+              const barStyle: AnimationStyle = { height: Math.max(6, (n / barMax) * 100) + '%', '--b': i }
               return (
                 <div key={i} {...sx(null, x.bar)}>
-                  <i
-                    {...sx(null, x.barFill, peak && x.barFillPeak, ...anim)}
-                    style={{ height: Math.max(6, (n / max) * 100) + '%', '--b': i }}
-                  />
+                  <i {...sx(null, x.barFill, peak && x.barFillPeak, ...anim)} style={barStyle} />
                   <span {...sx(null, x.barLabel, peak && x.barLabelPeak)}>
                     {(card.barLabels?.[i] || '').slice(0, 1)}
                   </span>
@@ -146,9 +165,9 @@ function Card({ card, index, total, still, covered, st, body, onHideBody }) {
           </div>
         )}
         {card.tiles && (
-          <div {...sx(null, x.tiles, ...up)} style={{ '--d': 3 }}>
+          <div {...sx(null, x.tiles, ...up)} style={delay(3)}>
             {[...card.tiles.filter((x) => !x.wide), ...card.tiles.filter((x) => x.wide)].map((tile, i) => (
-              <div key={i} {...sx(null, x.tile, tile.wide && x.tileWide, ...anim)} style={{ '--t': i }}>
+              <div key={i} {...sx(null, x.tile, tile.wide && x.tileWide, ...anim)} style={tileDelay(i)}>
                 <div {...sx(null, x.tileLabel)}>{tile.label}</div>
                 <div {...sx(null, x.tileValue)}>{tile.value}</div>
               </div>
@@ -159,7 +178,7 @@ function Card({ card, index, total, still, covered, st, body, onHideBody }) {
           <button
             type="button"
             {...sx('wr-hide', x.hide, ...up)}
-            style={{ '--d': 6 }}
+            style={delay(6)}
             onClick={(e) => {
               e.stopPropagation()
               onHideBody()
@@ -180,25 +199,25 @@ export default function Wrapped() {
   const close = useWrappedUI((s) => s.close)
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
-  const st = useMemo(
-    () => (month ? monthStats(S, month, todayISO()) : year ? yearStats(S, year) : null),
-    [year, month, S.workouts, S.bodyweight, S.unit, S.weekStart, S.wrappedBody, S.exUnit],
-  ) // eslint-disable-line react-hooks/exhaustive-deps
-  // The month's runs and matches.
-  const extras = useMemo(() => (month ? monthExtras(S, month) : null), [month, S.activities, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
-  const cards = useMemo(() => (month ? monthCards(st, S, extras) : wrappedCards(st, S)), [st, extras]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { st, cards } = useMemo(() => {
+    if (month) {
+      const st = monthStats(S, month, todayISO())
+      return { st, cards: monthCards(st, S, monthExtras(S, month)) }
+    }
+    const st = year ? yearStats(S, year) : null
+    return { st, cards: wrappedCards(st, S) }
+  }, [year, month, S.workouts, S.bodyweight, S.unit, S.weekStart, S.wrappedBody, S.exUnit, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const open = month || year
   const label = month ? monthLabel(month) : String(year)
   const [i, setI] = useState(0)
   const [dir, setDir] = useState(1)
   const still = useMemo(() => reducedMotion(), [])
-  // A sheet on top (Share) pauses the drifting glow: on phones it kept the GPU busy and the
+  // A sheet on top pauses the drifting glow so the
   // picture took seconds to draw (#1103).
   const covered = useUI((s) => s.sheets.length > 0)
   const rtl = isRtl()
-  const root = useRef(null)
-  const stage = useRef(null)
-  const back = useRef(null)
+  const stage = useRef<HTMLDivElement>(null)
+  const back = useRef<HTMLElement>(null)
   const idx = Math.min(i, Math.max(0, cards.length - 1))
   const card = cards[idx]
 
@@ -216,7 +235,8 @@ export default function Wrapped() {
   // Focus moves in, the page under it stops scrolling, and focus goes back where it was after.
   useEffect(() => {
     if (!open) return
-    back.current = document.activeElement
+    const focused = document.activeElement
+    back.current = focused instanceof HTMLElement ? focused : null
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
@@ -232,7 +252,7 @@ export default function Wrapped() {
     stage.current?.focus?.({ preventScroll: true })
   }, [idx, open])
 
-  const go = (d) => {
+  const go = (d: number) => {
     setDir(d)
     setI((x) => {
       const n = Math.min(cards.length - 1, Math.max(0, Math.min(x, cards.length - 1) + d))
@@ -247,7 +267,7 @@ export default function Wrapped() {
   const sheetOpen = () => useUI.getState().sheets.length > 0
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (sheetOpen()) return
       if (e.key === 'Escape') {
         e.preventDefault()
@@ -265,14 +285,14 @@ export default function Wrapped() {
   })
 
   // A tap on the far side goes back, anywhere else forward; a swipe goes the way it was swiped.
-  const touch = useRef(null)
-  const onDown = (e) => {
-    touch.current = { x: e.clientX, y: e.clientY, t: Date.now() }
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    touch.current = { x: e.clientX, y: e.clientY }
   }
-  const onUp = (e) => {
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
     const s = touch.current
     touch.current = null
-    if (!s || e.target.closest?.('button')) return
+    if (!s || (e.target instanceof Element && e.target.closest('button'))) return
     const dx = e.clientX - s.x,
       dy = e.clientY - s.y
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
@@ -287,7 +307,7 @@ export default function Wrapped() {
   }
 
   if (!open || !st || !card) return null
-  const share = (c) => {
+  const share = (c: StoryCard) => {
     const body = S.body
     useUI
       .getState()
@@ -311,7 +331,6 @@ export default function Wrapped() {
   return (
     <div
       {...sx(['wrapped', still && 'still', covered && 'covered'], x.root, ...anim)}
-      ref={root}
       role="dialog"
       aria-modal="true"
       aria-label={`Your ${label} in openGym`}
@@ -363,7 +382,7 @@ export default function Wrapped() {
             total={cards.length}
             still={still}
             covered={covered}
-            st={st}
+            load={st.load}
             body={S.body}
             onHideBody={hideBody}
           />

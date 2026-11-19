@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Share with a friend" (v1.4.4): one routine as a link, https://opengym.ch/r#<payload>.
 //
 // The payload is a plan file (lib/plan-share.js buildPlanBundle) holding just that routine, so it
@@ -18,6 +17,7 @@
 // exercises, so the website can show the routine without the exercise database.
 import { EXIDX, isCustomEx } from './exercises.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.ts'
+import type { AppState, Routine, RoutineSlot } from './domain-types.ts'
 
 export const LINK_FMT = 1
 const LINK_BASE = 'https://opengym.ch/r'
@@ -28,17 +28,18 @@ const MAX_PAYLOAD = 16000
 const MAX_JSON = 256 * 1024
 export const FROM_MAX = 40
 
-const linkError = (code) => Object.assign(new Error(code), { code, routineLink: true })
+const linkError = (code: 'bad-link' | 'too-big' | 'too-new' | 'no-inflate' | 'empty') =>
+  Object.assign(new Error(code), { code, routineLink: true })
 
 /* ------------------------------- base64url ------------------------------- */
 
-export function toBase64Url(bytes) {
+export function toBase64Url(bytes: Uint8Array) {
   let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000))
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-export function fromBase64Url(s) {
+export function fromBase64Url(s: unknown) {
   if (typeof s !== 'string' || !/^[A-Za-z0-9_-]*$/.test(s)) throw linkError('bad-link')
   const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)
   let bin
@@ -54,7 +55,7 @@ export function fromBase64Url(s) {
 
 /* ------------------------------- compression ------------------------------- */
 
-const canStream = (kind) => {
+const canStream = (kind: 'in' | 'out') => {
   const C = kind === 'in' ? globalThis.DecompressionStream : globalThis.CompressionStream
   if (typeof C !== 'function') return false
   try {
@@ -68,7 +69,7 @@ const canStream = (kind) => {
 // Through the stream by hand (no Blob or Response, which not every runtime pairs with these).
 // Read in pieces and stopped past `max`: a link is someone else's data, and a tiny one can
 // inflate to something huge.
-async function pipe(stream, bytes, max) {
+async function pipe(stream: ReadableWritablePair<Uint8Array, BufferSource>, bytes: Uint8Array<ArrayBuffer>, max: number) {
   const writer = stream.writable.getWriter()
   writer.write(bytes).catch(() => {})
   writer.close().catch(() => {})
@@ -87,7 +88,7 @@ async function pipe(stream, bytes, max) {
       parts.push(value)
     }
   } catch (e) {
-    if (e?.routineLink) throw e
+    if (e && typeof e === 'object' && 'routineLink' in e && e.routineLink) throw e
     throw linkError('bad-link')
   }
   const out = new Uint8Array(size)
@@ -98,12 +99,12 @@ async function pipe(stream, bytes, max) {
   }
   return out
 }
-const deflate = (bytes) => pipe(new CompressionStream('deflate-raw'), bytes, Infinity)
-const inflate = (bytes) => pipe(new DecompressionStream('deflate-raw'), bytes, MAX_JSON)
+const deflate = (bytes: Uint8Array<ArrayBuffer>) => pipe(new CompressionStream('deflate-raw'), bytes, Infinity)
+const inflate = (bytes: Uint8Array<ArrayBuffer>) => pipe(new DecompressionStream('deflate-raw'), bytes, MAX_JSON)
 
 /* ------------------------------- the bundle ------------------------------- */
 
-export const cleanFrom = (v) =>
+export const cleanFrom = (v: unknown) =>
   typeof v === 'string'
     ? v
         // oxlint-disable-next-line no-control-regex -- Control characters must be matched explicitly when sanitizing imported text.
@@ -113,7 +114,7 @@ export const cleanFrom = (v) =>
         .slice(0, FROM_MAX)
     : ''
 
-const stripWeights = (e) => {
+const stripWeights = (e: RoutineSlot) => {
   const { weight: _weight, pyramidWeight: _pyramidWeight, ...rest } = e
   return rest
 }
@@ -122,16 +123,21 @@ const stripWeights = (e) => {
  * One routine as the link's plan file. `weights` keeps the sender's weights (off: sets, reps,
  * times, rest and the rest of the prescription only); `from` is the sender's name, or nothing.
  */
-export function routineLinkBundle(S, routine, { weights = false, from = '' } = {}) {
+type LinkOptions = { weights?: boolean; from?: string; compress?: boolean }
+type PlanBundle = ReturnType<typeof buildPlanBundle>
+type LinkBundle = Pick<PlanBundle, 'opengym_plan' | 'name' | 'unit' | 'routines' | 'exUnit'> &
+  Partial<Pick<PlanBundle, 'customEx'>> & { names?: Record<string, string>; from?: string }
+
+export function routineLinkBundle(S: AppState, routine: Routine, { weights = false, from = '' }: LinkOptions = {}): LinkBundle {
   if (!routine || !Array.isArray(routine.ex) || !routine.ex.length) throw linkError('empty')
   const sub = { ...S, routines: [routine], week: {}, programmes: {} }
   const b = buildPlanBundle(sub, routine.name || '')
-  const out = { opengym_plan: b.opengym_plan, name: b.name, unit: b.unit, routines: b.routines, customEx: b.customEx }
-  if (!out.customEx.length) delete out.customEx
+  const out: LinkBundle = { opengym_plan: b.opengym_plan, name: b.name, unit: b.unit, routines: b.routines }
+  if (b.customEx.length) out.customEx = b.customEx
   if (b.exUnit) out.exUnit = b.exUnit
   if (!weights) out.routines = out.routines.map((r) => ({ ...r, ex: r.ex.map(stripWeights) }))
-  const names = {}
-  for (const e of out.routines[0].ex) {
+  const names: Record<string, string> = {}
+  for (const e of out.routines[0]?.ex ?? []) {
     const ex = EXIDX[e.id]
     if (ex && !isCustomEx(ex) && ex.n) names[e.id] = ex.n
   }
@@ -144,7 +150,7 @@ export function routineLinkBundle(S, routine, { weights = false, from = '' } = {
 /* ------------------------------- encode / decode ------------------------------- */
 
 /** The bundle as a payload string; `compress: false` forces the plain form (tests, old browsers). */
-export async function encodePayload(bundle, { compress = true } = {}) {
+export async function encodePayload(bundle: unknown, { compress = true } = {}) {
   const bytes = new TextEncoder().encode(JSON.stringify(bundle))
   if (compress && canStream('out')) {
     try {
@@ -161,7 +167,7 @@ export async function encodePayload(bundle, { compress = true } = {}) {
  * 'bad-link' (not ours, cut off, garbled), 'too-new' (a newer link format than this app reads),
  * 'too-big', 'no-inflate' (compressed, and this browser can't inflate).
  */
-export async function decodePayload(payload) {
+export async function decodePayload(payload: unknown): Promise<Record<string, unknown>> {
   if (typeof payload !== 'string') throw linkError('bad-link')
   const p = payload.trim()
   if (p.length > MAX_PAYLOAD) throw linkError('too-big')
@@ -175,29 +181,31 @@ export async function decodePayload(payload) {
     bytes = await inflate(bytes)
   } else if (m[2] !== 'j') throw linkError('too-new')
   if (bytes.length > MAX_JSON) throw linkError('too-big')
-  let data
+  let data: unknown
   try {
     data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
   } catch {
     throw linkError('bad-link')
   }
-  if (!data || typeof data !== 'object' || Array.isArray(data) || !data.opengym_plan || !Array.isArray(data.routines))
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+    !('opengym_plan' in data) || !data.opengym_plan ||
+    !('routines' in data) || !Array.isArray(data.routines))
     throw linkError('bad-link')
   return data
 }
 
-export const linkFor = (payload) => `${LINK_BASE}#${payload}`
+export const linkFor = (payload: string) => `${LINK_BASE}#${payload}`
 
 /**
  * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK (the caller shares a
  * plan file instead). { url, length, payload, bundle }.
  */
-export async function routineLink(S, routine, opts = {}) {
+export async function routineLink(S: AppState, routine: Routine, opts: LinkOptions = {}) {
   const bundle = routineLinkBundle(S, routine, opts)
   const payload = await encodePayload(bundle, opts)
   const url = linkFor(payload)
   return url.length > MAX_LINK
-    ? { tooLong: true, length: url.length, bundle }
+    ? { tooLong: true as const, length: url.length, bundle }
     : { url, length: url.length, payload, bundle }
 }
 
@@ -210,7 +218,7 @@ const PAYLOAD_RE = /^\d{1,4}\.[a-z]\.[A-Za-z0-9_-]+$/
  *   https://opengym.ch/r#P  https://opengym.ch/r/#P  (www. too)
  *   any web app's  .../#/r/P  (the hash route the website's "Open in the web app" uses)
  */
-export function routinePayloadFromUrl(raw) {
+export function routinePayloadFromUrl(raw: unknown) {
   if (typeof raw !== 'string' || raw.length > MAX_PAYLOAD + 512) return null
   let u
   try {
@@ -219,7 +227,7 @@ export function routinePayloadFromUrl(raw) {
     return null
   }
   const hash = (u.hash || '').replace(/^#/, '')
-  const ok = (s) => (PAYLOAD_RE.test(s) && s.length <= MAX_PAYLOAD ? s : null)
+  const ok = (s: string | undefined) => (s && PAYLOAD_RE.test(s) && s.length <= MAX_PAYLOAD ? s : null)
   const proto = u.protocol.toLowerCase()
   const route = /^\/r\/([^/?#]+)\/?$/.exec(hash)
   if (route) return ok(route[1])
@@ -236,14 +244,13 @@ export function routinePayloadFromUrl(raw) {
  * A decoded bundle, checked the way a plan file is (parsePlan), plus who sent it. Exactly one
  * routine with at least one exercise this app knows, or it throws { code: 'bad-link' | 'empty' }.
  */
-export function readRoutineBundle(data, unit = 'kg') {
+export function readRoutineBundle(data: unknown, unit = 'kg') {
   let parsed
   try {
     parsed = parsePlan(data, unit)
   } catch {
     throw linkError('bad-link')
   }
-  parsed.routines = parsed.routines.slice(0, 1)
   const r = parsed.routines[0]
   if (!r || !r.ex.length) throw linkError('empty')
   parsed.routineCount = 1
@@ -251,12 +258,14 @@ export function readRoutineBundle(data, unit = 'kg') {
   parsed.week = {}
   parsed.scheduledDays = 0
   parsed.programmes = []
-  return { ...parsed, from: cleanFrom(data.from) }
+  const routines: [typeof r] = [r]
+  const from = cleanFrom(data && typeof data === 'object' && 'from' in data ? data.from : null)
+  return { ...parsed, routines, from }
 }
 
 /** The name the routine gets here: the sender's suffix ("(from Alex)") when they said who they
  *  are, and never a name already taken ("Push Day 2"), so nothing reads as overwritten. */
-export function importedRoutineName(name, suffix = '', taken = []) {
+export function importedRoutineName(name: unknown, suffix = '', taken: readonly string[] = []) {
   const base = (String(name || '').trim() || 'Shared routine') + (suffix ? ' ' + suffix : '')
   const used = new Set(
     taken.map((n) =>
@@ -274,7 +283,7 @@ export function importedRoutineName(name, suffix = '', taken = []) {
  * Adds the shared routine to the draft state `s` (inside store.update) as a NEW routine, never
  * over one already there. Returns the new routine's id.
  */
-export function importRoutineLink(s, parsed) {
+export function importRoutineLink(s: AppState, parsed: ReturnType<typeof readRoutineBundle>) {
   const r = parsed.routines[0]
   const suffix = parsed.from ? `(from ${parsed.from})` : ''
   const name = importedRoutineName(

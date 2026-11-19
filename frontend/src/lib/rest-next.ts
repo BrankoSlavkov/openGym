@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The set a rest is for, in one line for the notification at its end (QOL Q6): "Bench press,
 // 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min". The same next set the spoken cues name
 // (lib/spoken-cues.ts nextSetAfter), in the unit the exercise is shown in.
@@ -6,18 +5,21 @@ import { nextSetAfter } from './spoken-cues.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
-import { EXIDX } from './exercises.ts'
+import { exerciseOf } from './exercises.ts'
+import type { AppState } from './domain-types.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */
-export function restNextLine(S, forIdx) {
+export function restNextLine(S: AppState | null | undefined, forIdx: number | undefined): string {
   const next = nextSetAfter(S?.active, forIdx)
   if (!next) return ''
-  const entry = S.active.entries[next.idx]
+  const entry: (NonNullable<AppState['active']>['entries'][number] & { n?: string }) | undefined =
+    S?.active?.entries[next.idx]
+  if (!S || !entry) return ''
   const view = viewEntry(S, entry) || entry
   const s = view?.sets?.[next.i]
   if (!s) return ''
-  const ex = EXIDX[entry.id]
+  const ex = entry.id == null ? undefined : exerciseOf(entry.id)
   const name = (ex ? exerciseNameText(ex) : entry.n) || ''
   const unit = exUnitOf(S, entry.id)
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
@@ -40,4 +42,4 @@ export function restNextLine(S, forIdx) {
 }
 
 /** The notification's title at the end of a rest: the next set when there is one. */
-export const restOverTitle = (line) => (line ? `Rest’s over: ${line}` : 'Rest’s over. Next set!')
+export const restOverTitle = (line: string | null | undefined): string => (line ? `Rest’s over: ${line}` : 'Rest’s over. Next set!')

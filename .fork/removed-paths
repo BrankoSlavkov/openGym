@@ -427,3 +427,5 @@ frontend/src/store/useStore.signout-nutrition.test.jsx
 frontend/src/views/Integrations.jsx
 frontend/src/views/Integrations.test.jsx
 scripts/build-hevy-id-map.mjs
+frontend/public/watch/rest-bar.png
+frontend/public/watch/rest-plain.png

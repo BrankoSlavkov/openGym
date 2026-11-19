@@ -1,31 +1,32 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // Back to the top, in the app itself: the floating button over a long page, the re-tapped tab,
 // neither of them on the workout screen, and the route's remembered scroll position untouched.
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelGlideCheck } from './lib/scroll-top.ts'
 import App from './App.tsx'
-import { DEF, useStore } from './store/useStore.ts'
+import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('./lib/sound.ts')>()),
   setPlayOnSilent: vi.fn(),
   setVibrate: vi.fn(),
   setAlarmBuzzer: vi.fn(),
-  setNativeBuzzer: vi.fn(),
 }))
 vi.mock('./lib/api.ts', async (importOriginal) => {
-  const actual = await importOriginal()
+  const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let host, root, originalS, scrolls
-const scrolledTo = async (y) => {
+let host: HTMLDivElement
+let root: Root
+let originalS: ProfileState
+let scrolls: (ScrollToOptions | [number | undefined, number?] | number | undefined)[]
+const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   await act(async () => {
     window.dispatchEvent(new Event('scroll'))
@@ -33,23 +34,26 @@ const scrolledTo = async (y) => {
 }
 const frame = () =>
   act(async () => {
-    await new Promise((r) => requestAnimationFrame(() => r()))
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   })
-const tap = async (el) => {
+const tap = async (el: Element | null | undefined) => {
+  if (!(el instanceof HTMLElement)) throw new Error('Expected a clickable element')
   await act(async () => {
     el.click()
   })
   await frame()
 }
-const appear = async (find) => {
+const appear = async (find: string | (() => Element | null | undefined)) => {
   const get = typeof find === 'string' ? () => document.querySelector(find) : find
   for (let i = 0; i < 500 && !get(); i++)
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
-  return get()
+  const el = get()
+  if (!el) throw new Error('Expected the route content to appear')
+  return el
 }
-const start = async (hash, S = JSON.parse(JSON.stringify(DEF))) => {
+const start = async (hash: string, S: ProfileState = structuredClone(DEF)) => {
   useStore.setState({ S })
   window.location.hash = hash
   await act(async () => {
@@ -66,7 +70,7 @@ beforeEach(() => {
   root = createRoot(host)
   scrolls = []
   // window.scrollTo(x, y) from the route restore, window.scrollTo({ top }) from the way back up.
-  window.scrollTo = vi.fn((x, y) => {
+  window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
     const top = typeof x === 'object' ? x.top : y
     scrolls.push(typeof x === 'object' ? x : [x, y])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: top })
@@ -96,7 +100,7 @@ describe('on a long page', () => {
   // beta 11-08: from the very bottom the tap did nothing on the iPhone. Taking the bottom
   // room away with the button shortened the page under the glide, and WebKit dropped it.
   it('keeps the bottom room while the page glides up, and lets it go near the top', async () => {
-    window.scrollTo = vi.fn((x) => {
+    window.scrollTo = vi.fn((x?: number | ScrollToOptions) => {
       scrolls.push(x)
     }) // a glide: nothing moves yet
     await start('#/stats')
@@ -133,7 +137,7 @@ describe('on a long page', () => {
 })
 
 it('never shows inside a workout', async () => {
-  const S = JSON.parse(JSON.stringify(DEF))
+  const S: ProfileState = structuredClone(DEF)
   S.sound = false
   S.active = {
     id: 'test',

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { EXDB } from './exercises-data.ts'
 import { EXIDX } from './exercises.ts'
@@ -21,7 +20,7 @@ import {
   withoutKind,
   removableKind,
 } from './machine-kinds.ts'
-import { MACHINE_KINDS as CATALOGUE_KINDS, MACHINE_EQUIPMENT } from '../../../scripts/catalogue/validate.mjs'
+import { MACHINE_KINDS as CATALOGUE_KINDS, MACHINE_EQUIPMENT } from '../../../scripts/catalogue/validate.ts'
 
 const byName = (n) => EXDB.find((e) => e.n === n)
 const LEG_PRESS_45 = byName('sled 45° leg press')

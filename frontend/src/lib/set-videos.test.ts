@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // A set's own form video (lib/set-videos.js): attaching and removing it, what goes with a removed
 // set or workout, the caps, the per-exercise timeline and its compare picker, where the files are

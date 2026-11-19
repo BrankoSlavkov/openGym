@@ -1,18 +1,24 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { bodyweightAt, effectiveLoad, relativeSeries, BW_MAX_GAP_DAYS } from './relative-strength.ts'
+import type { WeighInPoint } from './relative-strength.ts'
+import type { AppState, BodyweightDay, DbLoadMode, SetRow, Workout, WorkoutEntry } from './domain-types.ts'
 
 const DAY = 86400000
 const LIFT = '0025'
-const done = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
-const workout = (t, entries, bw) => ({
+const done = (w: number, r: number, extra: Partial<SetRow> = {}): SetRow => ({ w, r, done: true, ...extra })
+const workout = (t: number, entries: WorkoutEntry[], bw?: number): Workout => ({
   start: t,
   d: new Date(t).toISOString().slice(0, 10),
   entries,
   ...(bw ? { bw } : {}),
 })
-const entry = (sets, extra = {}) => ({ id: LIFT, sets, ...extra })
-const state = (workouts, bodyweight = []) => ({ workouts, bodyweight, unit: 'kg' })
+const entry = (sets: SetRow[], extra: Partial<WorkoutEntry> & { bodyweight?: boolean } = {}): WorkoutEntry => ({ id: LIFT, sets, ...extra })
+// Weigh-ins here carry only a stamp and a weight, which is all bodyweightAt reads.
+const state = (workouts: Workout[], bodyweight: WeighInPoint[] = []): AppState => ({
+  workouts,
+  bodyweight: bodyweight as BodyweightDay[],
+  unit: 'kg',
+})
 
 describe('bodyweightAt', () => {
   const T0 = 100 * DAY
@@ -130,8 +136,8 @@ describe('relativeSeries', () => {
 describe('relativeSeries: dumbbells', () => {
   const DB = '1175' // dumbbell forward leaning lunge: two bells
   const ONE_ARM = '1048' // dumbbell lying one arm rear lateral raise: one bell
-  const bell = (id, w, dbLoad) => ({ id, sets: [done(w, 1)], ...(dbLoad ? { target: { dbLoad } } : {}) })
-  const y = (S, id) => relativeSeries(S, id, { formula: 'epley' })[0].y
+  const bell = (id: string, w: number, dbLoad?: DbLoadMode): WorkoutEntry => ({ id, sets: [done(w, 1)], ...(dbLoad ? { target: { dbLoad } } : {}) })
+  const y = (S: AppState, id: string) => relativeSeries(S, id, { formula: 'epley' })[0].y
 
   it('counts "each" as both bells', () => {
     expect(y(state([workout(1000, [bell(DB, 20, 'each')], 80)]), DB)).toBeCloseTo(40 / 80)
@@ -143,7 +149,7 @@ describe('relativeSeries: dumbbells', () => {
 
   it('gives the same ratio whichever meaning the exercise is set to now', () => {
     const w = [workout(1000, [bell(DB, 20, 'each')], 80)]
-    for (const mode of ['each', 'total']) {
+    for (const mode of ['each', 'total'] as const) {
       expect(y({ ...state(w), dbLoad: { [DB]: { mode, _ts: 1 } } }, DB)).toBeCloseTo(0.5)
     }
   })
@@ -192,7 +198,7 @@ describe('relativeSeries: assisted machines', () => {
     // The reported case. Epley on the 78.6 kg actually moved gave a 102 kg "1RM", 113 % of body weight.
     const sets = [done(40.8, 12), done(11.4, 9), done(11.4, 9, { rir: 1 }), done(11.4, 8, { rir: 0.5 })]
     const S = state([workout(1000, [{ id: ASSISTED, sets, target: { bodyweight: true } }], 90)])
-    for (const basis of ['e1rm', 'top']) {
+    for (const basis of ['e1rm', 'top'] as const) {
       const [p] = relativeSeries(S, ASSISTED, { basis })
       expect(p.y).toBeCloseTo(78.6 / 90)
       expect(p.y).toBeLessThan(1)

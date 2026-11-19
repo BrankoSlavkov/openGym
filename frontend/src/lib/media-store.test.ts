@@ -1,6 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createMediaStore, memoryBackend, playType } from './media-store.ts'
+import type { MediaBackend, MediaStore } from './media-store.ts'
 
 const H1 = '1'.repeat(64)
 const H2 = '2'.repeat(64)
@@ -8,25 +8,25 @@ const H3 = '3'.repeat(64)
 
 function objectURLs() {
   let n = 0
-  const live = new Set()
-  const made = []
+  const live = new Set<string>()
+  const made: { u: string; type: string }[] = []
   return {
     live,
     made,
-    createObjectURL: (blob) => {
+    createObjectURL: (blob: Blob) => {
       const u = 'blob:test/' + ++n
       live.add(u)
       made.push({ u, type: blob.type })
       return u
     },
-    revokeObjectURL: (u) => {
+    revokeObjectURL: (u: string) => {
       live.delete(u)
     },
   }
 }
 
 describe('media store (memory backend)', () => {
-  let clock, urls, store
+  let clock: number, urls: ReturnType<typeof objectURLs>, store: MediaStore
   beforeEach(() => {
     vi.useFakeTimers()
     clock = 1_000_000
@@ -42,7 +42,7 @@ describe('media store (memory backend)', () => {
     ])
     clock += 5
     await store.put(H1, new Blob(['abc']), { mime: 'image/webp', pending: false })
-    expect((await store.get(H1)).pending).toBe(false)
+    expect((await store.get(H1))?.pending).toBe(false)
     expect((await store.list())[0].putAt).toBe(clock)
     expect(await store.usage()).toEqual({ bytes: 3, count: 1 })
   })
@@ -60,15 +60,15 @@ describe('media store (memory backend)', () => {
     expect(urls.made).toEqual([{ u: a, type: 'image/gif' }])
     store.release(H1)
     vi.advanceTimersByTime(60000)
-    expect(urls.live.has(a)).toBe(true) // one holder left
+    expect(urls.live.has(a ?? "")).toBe(true) // one holder left
     store.release(H1)
     vi.advanceTimersByTime(29000)
-    expect(urls.live.has(a)).toBe(true)
+    expect(urls.live.has(a ?? "")).toBe(true)
     const again = await store.url(H1) // taken again within the 30 s: kept
     expect(again).toBe(a)
     store.release(H1)
     vi.advanceTimersByTime(30001)
-    expect(urls.live.has(a)).toBe(false)
+    expect(urls.live.has(a ?? "")).toBe(false)
     expect(await store.url(H2)).toBeNull()
   })
 
@@ -134,7 +134,7 @@ describe('media store (memory backend)', () => {
     await store.markRejected(H2)
     expect([...store.pendingNow()]).toEqual([H2])
     expect([...store.rejectedNow()]).toEqual([H2])
-    expect((await store.get(H2)).rejected).toBe(true)
+    expect((await store.get(H2))?.rejected).toBe(true)
     // A rejected file put again (the user picked it anew) is still refused until the server
     // says otherwise; one the server sends is simply synced.
     await store.put(H2, new Blob(['2']), { mime: 'image/webp', pending: false })
@@ -153,7 +153,7 @@ describe('media store (memory backend)', () => {
   })
 
   it('falls back to memory, and says so, when its backend cannot open', async () => {
-    const broken = { name: 'idb', persistent: true, open: async () => false }
+    const broken = { name: 'idb', persistent: true, open: async () => false } as unknown as MediaBackend
     const s = createMediaStore(broken, { objectURL: urls })
     await s.ready()
     expect(s.persistent).toBe(false)

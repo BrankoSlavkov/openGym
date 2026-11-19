@@ -16,15 +16,17 @@ import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../password.ts';
 import { hashLinkCode } from '../device-link.ts';
 import { MAX_PASSKEYS } from '../passkeys-store.ts';
-import { boundPort, softPasskey as makeSoftPasskey } from './helpers.ts';
+import { must, boundPort, softPasskey as makeSoftPasskey } from './helpers.ts';
+import type { Db, AuditRow } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const ORIGIN = 'http://localhost:8080';
-const b64u = b => Buffer.from(b).toString('base64url');
-const sha = b => crypto.createHash('sha256').update(b).digest();
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
+const sha = (b: string | Uint8Array) => crypto.createHash('sha256').update(b).digest();
 
-const mintSession = (uid, sv = 0) => {
+const mintSession = (uid: string, sv = 0) => {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return 'gymsid=' + payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
@@ -32,12 +34,12 @@ const mintSession = (uid, sv = 0) => {
 const softPasskey = () => makeSoftPasskey(ORIGIN);
 
 const GOOD = 'correct horse battery staple';
-let pwHash;
+let pwHash: string | undefined;
 // Made before any test runs: withPassword() reads it while a test's arguments to startServer are
 // still being built, so a test run on its own would otherwise give its user no hash at all.
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 
-async function startServer(t, { env = {}, users = [], creds = [], deviceLinks }: { env?: any; users?: any; creds?: any; deviceLinks?: any; [key: string]: any } = {}) {
+async function startServer(t: TestContext, { env = {}, users = [], creds = [], deviceLinks }: { env?: Record<string, string>; users?: object[]; creds?: object[]; deviceLinks?: any } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pk-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
@@ -49,12 +51,12 @@ async function startServer(t, { env = {}, users = [], creds = [], deviceLinks }:
       PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.req = async (method, p, { body, cookie, ip = '198.51.100.1', headers = {} }: { body?: any; cookie?: any; ip?: string; headers?: any; [key: string]: any } = {}) => {
+  const req = async (method: string, p: string, { body, cookie, ip = '198.51.100.1', headers = {} }: { body?: unknown; cookie?: string | null; ip?: string; headers?: Record<string, string> } = {}) => {
     const r = await fetch(`${h.api}${p}`, {
       method,
       headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}), ...headers },
@@ -63,17 +65,18 @@ async function startServer(t, { env = {}, users = [], creds = [], deviceLinks }:
     const setCookie = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
     return { status: r.status, body: await r.json(), headers: r.headers, cookie: setCookie ? setCookie.split(';')[0] : null };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  const audit = (): AuditRow[] => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
   // A passkey assertion made for this request, the way Settings confirms before adding.
-  h.stepUp = async (key, ip) => {
-    const { cid, options } = (await h.req('POST', '/api/login/options', { body: {}, ip })).body;
+  const stepUp = async (key: Pick<ReturnType<typeof softPasskey>, 'assertion'>, ip: string) => {
+    const { cid, options } = (await req('POST', '/api/login/options', { body: {}, ip })).body;
     return { cid, credential: key.assertion(options.challenge) };
   };
-  return h;
+  return Object.assign(h, { req, db, audit, stepUp });
 }
-const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
-const withPassword = (id, name) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() } });
+type H = Awaited<ReturnType<typeof startServer>>;
+const user = (id: string, name: string, extra: object = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
+const withPassword = (id: string, name: string) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() } });
 
 test('the list is the caller’s own passkeys, without key material, and says when one is the last way in', async t => {
   const a = softPasskey(), b = softPasskey(), c = softPasskey();
@@ -84,9 +87,9 @@ test('the list is the caller’s own passkeys, without key material, and says wh
   assert.equal((await h.req('GET', '/api/account/passkeys')).status, 401);
   const r = await h.req('GET', '/api/account/passkeys', { cookie: mintSession('u1') });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.passkeys.map(p => p.id), [a.id, c.id]);
+  assert.deepEqual(r.body.passkeys.map((p: { id: unknown }) => p.id), [a.id, c.id]);
   assert.deepEqual(r.body.passkeys[0], { id: a.id, name: 'Laptop', created: '2026-09-01T00:00:00.000Z', lastUsed: null, transports: ['internal'] });
-  assert.ok(r.body.passkeys.every(p => !('publicKey' in p) && !('userId' in p) && !('counter' in p)));
+  assert.ok(r.body.passkeys.every((p: object) => !('publicKey' in p) && !('userId' in p) && !('counter' in p)));
   assert.equal(r.body.lastWayIn, false);
   assert.equal(r.body.password, false);
   const bea = await h.req('GET', '/api/account/passkeys', { cookie: mintSession('u2') });
@@ -104,19 +107,19 @@ test('adding a passkey needs proof, excludes the ones the profile has, and the n
 
   const opt = await h.req('POST', '/api/account/passkeys/options', { body: await h.stepUp(key, ip), cookie, ip });
   assert.equal(opt.status, 200);
-  assert.deepEqual(opt.body.options.excludeCredentials.map(c => c.id), [key.id]);
+  assert.deepEqual(opt.body.options.excludeCredentials.map((c: { id: unknown }) => c.id), [key.id]);
   assert.equal(opt.body.options.user.id, b64u('u1'));   // the profile's own user handle, as at sign-up
   const ver = await h.req('POST', '/api/account/passkeys/verify', {
     body: { cid: opt.body.cid, credential: fresh.attestation(opt.body.options.challenge), name: ' Phone\n' }, cookie, ip
   });
   assert.equal(ver.status, 200, JSON.stringify(ver.body));
-  assert.deepEqual(ver.body.passkeys.map(p => p.id), [key.id, fresh.id]);
+  assert.deepEqual(ver.body.passkeys.map((p: { id: unknown }) => p.id), [key.id, fresh.id]);
   const row = h.db().creds.find(c => c.id === fresh.id);
-  assert.equal(row.userId, 'u1');
-  assert.equal(row.name, 'Phone');
-  assert.ok(row.created);
+  assert.equal(row?.userId, 'u1');
+  assert.equal(row?.name, 'Phone');
+  assert.ok(row?.created);
   // The confirming passkey was used just now.
-  assert.ok(h.db().creds.find(c => c.id === key.id).lastUsed);
+  assert.ok(h.db().creds.find(c => c.id === key.id)?.lastUsed);
   assert.ok(h.audit().some(e => e.ev === 'auth.passkey.add' && e.uid === 'u1' && e.msg === 'passkey'));
 
   // The new passkey is a way in of its own.
@@ -124,7 +127,7 @@ test('adding a passkey needs proof, excludes the ones the profile has, and the n
   const signedIn = await h.req('POST', '/api/login/verify', { body: { cid: lo.cid, credential: fresh.assertion(lo.options.challenge) }, ip });
   assert.equal(signedIn.status, 200);
   assert.equal(signedIn.body.user.id, 'u1');
-  assert.ok(h.db().creds.find(c => c.id === fresh.id).lastUsed);
+  assert.ok(h.db().creds.find(c => c.id === fresh.id)?.lastUsed);
 
   // The same authenticator again is refused, not stored twice.
   const again = await h.req('POST', '/api/account/passkeys/options', { body: await h.stepUp(key, ip), cookie, ip });
@@ -221,7 +224,7 @@ test('with PASSWORD_LOGIN off only a passkey proves anything; a stored password 
   assert.equal((await h.req('POST', '/api/account/device-link', { body: await h.stepUp(key, ip), cookie, ip })).status, 200);
   const removed = await h.req('DELETE', '/api/account/passkeys?id=' + encodeURIComponent(other.id), { body: await h.stepUp(key, ip), cookie, ip });
   assert.equal(removed.status, 200);
-  assert.deepEqual(removed.body.passkeys.map(p => p.id), [key.id]);
+  assert.deepEqual(removed.body.passkeys.map((p: { id: unknown }) => p.id), [key.id]);
 });
 
 test('wrong current passwords on the way to a passkey count toward the sign-in pause', async t => {
@@ -230,7 +233,7 @@ test('wrong current passwords on the way to a passkey count toward the sign-in p
   const answers = [];
   for (let i = 0; i < 7; i++) answers.push(await h.req('POST', '/api/account/passkeys/options', { body: { current: 'wrong password ' + i }, cookie, ip }));
   assert.deepEqual(answers.map(r => r.status), [403, 403, 403, 403, 403, 403, 429]);
-  assert.ok(+answers[6].headers.get('retry-after') > 0);
+  assert.ok(+must(answers[6].headers.get('retry-after')) > 0);
   // The name is paused, so the right password waits too, from any address.
   assert.equal((await h.req('POST', '/api/account/passkeys/options', { body: { current: GOOD }, cookie, ip: '198.51.100.26' })).status, 429);
 });
@@ -253,7 +256,7 @@ test('renaming touches only the caller’s own passkey', async t => {
   assert.equal(r.body.passkeys[0].name, 'Work laptop');
   const theirs = await h.req('POST', '/api/account/passkeys/rename', { body: { id: b.id, name: 'mine' }, cookie: mintSession('u1') });
   assert.equal(theirs.status, 404);
-  assert.equal(h.db().creds.find(c => c.id === b.id).name, undefined);
+  assert.equal(h.db().creds.find(c => c.id === b.id)?.name, undefined);
   assert.equal((await h.req('POST', '/api/account/passkeys/rename', { body: { id: a.id, name: 'x' } })).status, 401);
 });
 
@@ -261,12 +264,12 @@ test('removing: never the last way in, never someone else’s, audited, and it s
   const a = softPasskey(), b = softPasskey(), bea = softPasskey();
   const h = await startServer(t, { users: [user('u1', 'Ana'), user('u2', 'Bea')], creds: [a.row('u1', { name: 'Old phone' }), b.row('u1'), bea.row('u2')] });
   const ip = '198.51.100.29', cookie = mintSession('u1');
-  const del = async (id, proof) => h.req('DELETE', '/api/account/passkeys?id=' + encodeURIComponent(id), { body: await h.stepUp(proof, ip), cookie, ip });
+  const del = async (id: string, proof: Parameters<H['stepUp']>[0]) => h.req('DELETE', '/api/account/passkeys?id=' + encodeURIComponent(id), { body: await h.stepUp(proof, ip), cookie, ip });
   assert.equal((await del(bea.id, a)).status, 404);
   // A passkey may confirm its own removal: whoever uses it holds it.
   const first = await del(a.id, a);
   assert.equal(first.status, 200);
-  assert.deepEqual(first.body.passkeys.map(p => p.id), [b.id]);
+  assert.deepEqual(first.body.passkeys.map((p: { id: unknown }) => p.id), [b.id]);
   assert.equal(first.body.lastWayIn, true);
   assert.ok(h.audit().some(e => e.ev === 'auth.passkey.remove' && e.uid === 'u1' && e.msg === 'Old phone'));
   const last = await del(b.id, b);
@@ -287,7 +290,7 @@ test('removing a passkey needs proof made for it: none, another profile’s pass
   const h = await startServer(t, { users: [user('u1', 'Ana'), user('u2', 'Bea')], creds: [a.row('u1'), b.row('u1'), bea.row('u2')] });
   const ip = '198.51.100.30', cookie = mintSession('u1');
   const url = '/api/account/passkeys?id=' + encodeURIComponent(a.id);
-  const refused = async (body, code) => {
+  const refused = async (body: unknown, code: string) => {
     const r = await h.req('DELETE', url, { body, cookie, ip });
     assert.equal(r.status, 403, JSON.stringify(body)?.slice(0, 60));
     assert.equal(r.body.code, code);
@@ -337,7 +340,7 @@ test('a proof is spent by the removal it was made for, and a replayed one remove
   assert.equal(replay.body.code, 'passkey');
   assert.deepEqual(h.db().creds.map(x => x.id), [b.id, c.id]);
   // The confirming passkey's use is recorded like any other.
-  assert.ok(h.db().creds.find(x => x.id === c.id).lastUsed);
+  assert.ok(h.db().creds.find(x => x.id === c.id)?.lastUsed);
 });
 
 test('wrong current passwords given to remove a passkey count toward the sign-in pause, and are audited as such', async t => {
@@ -366,7 +369,7 @@ test('the current password proves a removal too, while password sign-in is on', 
   const ip = '198.51.100.34', cookie = mintSession('u1');
   const r = await h.req('DELETE', '/api/account/passkeys?id=' + encodeURIComponent(other.id), { body: { current: GOOD }, cookie, ip });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.passkeys.map(p => p.id), [key.id]);
+  assert.deepEqual(r.body.passkeys.map((p: { id: unknown }) => p.id), [key.id]);
   assert.ok(h.audit().some(e => e.ev === 'auth.passkey.remove' && e.msg === 'Tablet'));
 });
 
@@ -389,7 +392,7 @@ test('removing the password and the last passkey at the same time leaves one of 
 });
 
 test('a password is a way in only while the instance offers password sign-in', async t => {
-  for (const [flag, status] of [['1', 200], ['', 409]]) {
+  for (const [flag, status] of [['1', 200], ['', 409]] as const) {
     const key = softPasskey();
     const h = await startServer(t, { env: { PASSWORD_LOGIN: flag }, users: [withPassword('u1', 'Ana')], creds: [key.row('u1')] });
     const ip = flag ? '198.51.100.36' : '198.51.100.37';
@@ -418,11 +421,11 @@ test('a password-only profile keeps its password until a passkey is added, and t
 /* ------------------------------------------------------------------ device links ---------- */
 
 // Makes a link as Ana would in Settings: confirmed with her passkey.
-async function makeLink(h, key, uid, ip) {
+async function makeLink(h: H, key: Parameters<H['stepUp']>[0], uid: string, ip: string) {
   return h.req('POST', '/api/account/device-link', { body: await h.stepUp(key, ip), cookie: mintSession(uid), ip });
 }
 // Redeems it as the other device would: options, then the new passkey.
-async function redeem(h, code, fresh, ip, name?) {
+async function redeem(h: H, code: unknown, fresh: Pick<ReturnType<typeof softPasskey>, 'attestation'>, ip: string, name?: string) {
   const opt = await h.req('POST', '/api/device-link/options', { body: { code }, ip });
   if (opt.status !== 200) return opt;
   return h.req('POST', '/api/device-link/verify', { body: { code, cid: opt.body.cid, credential: fresh.attestation(opt.body.options.challenge), name }, ip });
@@ -451,7 +454,7 @@ test('a device link: made with proof, kept only as a hash, redeemed once by a ne
   assert.equal(opt.status, 200);
   assert.equal(opt.body.name, 'Ana');
   assert.equal(opt.body.id, 'u1');   // what the other device tells profiles apart by, not the name
-  assert.deepEqual(opt.body.options.excludeCredentials.map(c => c.id), [key.id]);
+  assert.deepEqual(opt.body.options.excludeCredentials.map((c: { id: unknown }) => c.id), [key.id]);
   const done = await h.req('POST', '/api/device-link/verify', {
     body: { code, cid: opt.body.cid, credential: phone.attestation(opt.body.options.challenge), name: 'Phone' }, ip: '198.51.100.41'
   });
@@ -460,8 +463,8 @@ test('a device link: made with proof, kept only as a hash, redeemed once by a ne
   assert.ok(done.cookie);
   assert.equal((await h.req('GET', '/api/me', { cookie: done.cookie })).body.user.id, 'u1');
   const row = h.db().creds.find(c => c.id === phone.id);
-  assert.equal(row.userId, 'u1');
-  assert.equal(row.name, 'Phone');
+  assert.equal(row?.userId, 'u1');
+  assert.equal(row?.name, 'Phone');
   assert.deepEqual(h.db().deviceLinks, []);
   assert.ok(h.audit().some(e => e.ev === 'auth.link.ok' && e.uid === 'u1'));
 
@@ -608,7 +611,7 @@ test('wrong codes pause link redemption for the address, and only that', async t
   const paused = await h.req('POST', '/api/device-link/options', { body: { code: 'ZZZZ-ZZZZ-ZZZZ' }, ip });
   assert.equal(paused.status, 429);
   assert.equal(paused.body.code, 'locked');
-  assert.ok(+paused.headers.get('retry-after') > 0);
+  assert.ok(Number(paused.headers.get('retry-after')) > 0);
   // Even the right code waits at that address…
   assert.equal((await h.req('POST', '/api/device-link/options', { body: { code }, ip })).status, 429);
   assert.equal((await h.req('POST', '/api/device-link/verify', { body: { code }, ip })).status, 429);
@@ -741,7 +744,7 @@ test('deleting the account: a passkey of its own proves it, someone else’s doe
   const a = softPasskey(), b = softPasskey();
   const h = await startServer(t, { users: [user('u1', 'Ana'), user('u2', 'Bea')], creds: [a.row('u1'), b.row('u2')] });
   const ip = '198.51.100.90';
-  const del = (proof, uid = 'u1') => h.req('POST', '/api/account/delete', { body: { name: uid === 'u1' ? 'Ana' : 'Bea', ...proof }, cookie: mintSession(uid), ip });
+  const del = (proof: object, uid = 'u1') => h.req('POST', '/api/account/delete', { body: { name: uid === 'u1' ? 'Ana' : 'Bea', ...proof }, cookie: mintSession(uid), ip });
 
   const theirs = await del(await h.stepUp(b, ip));
   assert.equal(theirs.status, 403);

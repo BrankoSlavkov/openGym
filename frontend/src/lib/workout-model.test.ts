@@ -1,6 +1,7 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from './workout-model.ts'
 import { describe, it, expect } from 'vitest'
+import type { SetRow } from './domain-types.ts'
+import type { SideRow } from './workout-model.ts'
 import {
   isWarmupRow,
   modeForSet,
@@ -89,7 +90,7 @@ describe('dropsOf / clustersOf', () => {
 
   it('is defensive about missing/malformed arrays', () => {
     expect(dropsOf({ type: 'dropset' })).toEqual([])
-    expect(dropsOf({ type: 'dropset', drops: 'nope' })).toEqual([])
+    expect(dropsOf({ type: 'dropset', drops: 'nope' } as unknown as SetRow)).toEqual([])
     expect(clustersOf(null)).toEqual([])
   })
 })
@@ -130,7 +131,7 @@ describe('extraVolumeOf', () => {
   })
 
   it('sums both sides drops for a per-side drop-set (issue #60)', () => {
-    let s = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20) // each side: one 16×8 drop
+    let s: SideRow = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20) // each side: one 16×8 drop
     expect(extraVolumeOf(s)).toBe(16 * 8 * 2) // L + R
     // an asymmetric edit is reflected
     s = setSideDropAt(s, 'R', 0, { w: 10, r: 6 })
@@ -140,7 +141,7 @@ describe('extraVolumeOf', () => {
 
 describe('addDrop / addCluster', () => {
   it('appends a drop and stamps the row as a drop-set', () => {
-    const set = { w: 100, r: 5, done: true }
+    const set: SetRow = { w: 100, r: 5, done: true }
     const next = addDrop(set, { w: 80, r: 5 })
     expect(next.type).toBe('dropset')
     expect(next.drops).toEqual([{ w: 80, r: 5 }])
@@ -305,7 +306,7 @@ describe('isSideSet', () => {
   it('is true only for a row carrying both L and R sides', () => {
     expect(isSideSet({ sides: { L: { w: 10, r: 8 }, R: { w: 10, r: 8 } } })).toBe(true)
     expect(isSideSet({ w: 10, r: 8 })).toBe(false)
-    expect(isSideSet({ sides: { L: { w: 10, r: 8 } } })).toBe(false)
+    expect(isSideSet({ sides: { L: { w: 10, r: 8 } } } as SetRow)).toBe(false)
     expect(isSideSet(null)).toBe(false)
   })
 })
@@ -382,7 +383,7 @@ describe('setSideField', () => {
 
 describe('toggleSide', () => {
   it('flips one side and marks the row done only once both sides are', () => {
-    let s = makeSideSet({ w: 15, r: 16 })
+    let s: SideRow = makeSideSet({ w: 15, r: 16 })
     expect(s.done).toBe(false)
     s = toggleSide(s, 'L')
     expect(s.sides.L.done).toBe(true)
@@ -401,7 +402,7 @@ describe('toggleSide', () => {
 // extra volume sums both.
 describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
   it('adds a drop to both sides, each seeded from its own side weight and reps', () => {
-    let s = makeSideSet({ w: 20, r: 16 }) // sides: 20×8 each
+    let s: SideRow = makeSideSet({ w: 20, r: 16 }) // sides: 20×8 each
     s = setSideField(s, 'R', 'w', 18) // make the sides asymmetric first
     s = addSideDrop(s, 20) // 20% lighter
     expect(s.sides.L.drops).toEqual([{ w: 16, r: 8 }]) // 20 → 16
@@ -411,14 +412,14 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
   })
 
   it('edits one side drop independently, leaving the other side untouched', () => {
-    let s = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
+    let s: SideRow = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
     s = setSideDropAt(s, 'L', 0, { w: 12 })
-    expect(s.sides.L.drops[0].w).toBe(12)
-    expect(s.sides.R.drops[0].w).toBe(16)
+    expect(s.sides.L.drops?.[0]?.w).toBe(12)
+    expect(s.sides.R.drops?.[0]?.w).toBe(16)
   })
 
   it('removes a drop from both sides, reverting to straight when the last goes', () => {
-    let s = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
+    let s: SideRow = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
     s = removeSideDropAt(s, 0)
     expect(s.sides.L.drops).toEqual([])
     expect(s.sides.R.drops).toEqual([])
@@ -428,7 +429,7 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
 
 describe('addSideCluster / removeSideClusterAt / setSideClusterAt', () => {
   it('adds a burst to both sides and grows each side reps by its own added burst', () => {
-    let s = makeSideSet({ w: 20, r: 16 }) // 8 per side
+    let s: SideRow = makeSideSet({ w: 20, r: 16 }) // 8 per side
     s = addSideCluster(s, 15) // nextBurstReps(8) = 4
     expect(s.sides.L.clusters).toEqual([{ r: 4, restSec: 15 }])
     expect(s.sides.L.r).toBe(12) // 8 + 4
@@ -438,15 +439,15 @@ describe('addSideCluster / removeSideClusterAt / setSideClusterAt', () => {
   })
 
   it('editing one side burst keeps that side reps in step and leaves the other alone', () => {
-    let s = addSideCluster(makeSideSet({ w: 20, r: 16 }), 15) // L/R: r 12, burst 4
+    let s: SideRow = addSideCluster(makeSideSet({ w: 20, r: 16 }), 15) // L/R: r 12, burst 4
     s = setSideClusterAt(s, 'L', 0, 6) // +2 on L
-    expect(s.sides.L.clusters[0].r).toBe(6)
+    expect(s.sides.L.clusters?.[0]?.r).toBe(6)
     expect(s.sides.L.r).toBe(14) // 12 + 2
     expect(s.sides.R.r).toBe(12) // untouched
   })
 
   it('removing a burst subtracts its reps from that side', () => {
-    let s = addSideCluster(makeSideSet({ w: 20, r: 16 }), 15) // r 12 each
+    let s: SideRow = addSideCluster(makeSideSet({ w: 20, r: 16 }), 15) // r 12 each
     s = removeSideClusterAt(s, 0)
     expect(s.sides.L.clusters).toEqual([])
     expect(s.sides.L.r).toBe(8) // back to the base
@@ -457,7 +458,7 @@ describe('addSideCluster / removeSideClusterAt / setSideClusterAt', () => {
 // "Your last session" carries only the warm-ups you set up (#525), so the mark must land on
 // exactly those: a typed or stepped load, reps or length on a warm-up, never effort or a work row.
 describe('markWarmupEdited', () => {
-  const warm = { w: 40, r: 8, done: false, phase: 'warmup', warmup: true }
+  const warm: SetRow = { w: 40, r: 8, done: false, phase: 'warmup', warmup: true }
   it('marks a warm-up whose numbers were set', () => {
     for (const f of ['w', 'r', 'sec']) expect(markWarmupEdited(warm, f)).toEqual({ ...warm, edited: true })
     expect(markWarmupEdited(warm)).toEqual({ ...warm, edited: true })

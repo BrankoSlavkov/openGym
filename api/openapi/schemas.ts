@@ -542,7 +542,7 @@ export const AuditEvent = z.object({
   ev: z.string().openapi({
     description: `Event name. Currently one of:
 \`auth.register.ok|fail|denied\`, \`auth.login.ok|fail\`, \`auth.logout\`,
-\`auth.logout.all\`, \`auth.account.delete\`, \`auth.pair.create|ok|fail\`,
+\`auth.logout.all\`, \`auth.account.delete\`, \`auth.proof.fail\`,
 \`admin.denied\`, \`admin.user.disable|enable\`,
 \`admin.invite.create|revoke\`, \`admin.audit.clear\`.`
   }),
@@ -551,6 +551,7 @@ export const AuditEvent = z.object({
   name: z.string().openapi({ description: 'Acting user\'s name (max 40 chars).' }).optional(),
   tgt: z.string().openapi({ description: 'Target user id (admin actions).' }).optional(),
   tname: z.string().openapi({ description: 'Target user\'s name.' }).optional(),
+  act: z.string().openapi({ description: 'Account action a proof check was authorizing.' }).optional(),
   msg: z.string().openapi({
     description: 'Short detail: a failure reason code, or the invite code involved. Rejected invite guesses and unknown credential ids are deliberately never recorded.'
   }).optional(),

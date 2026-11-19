@@ -142,7 +142,7 @@ export function NumberField(props: NumberFieldProps) {
     committed.current = null
   }
   // Shown clean (lib/format.js cleanNum), so a stored 20.4117 never fills the field; typing replaces it.
-  const shown = localiseNumber(draft ?? (typeof value === 'number' ? cleanNum(value, step) : (value ?? '')))
+  const shown = localiseNumber(draft ?? (typeof value === 'number' ? String(cleanNum(value, step)) : (value ?? '')))
   const commit = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.currentTarget.value
     const kind = (e.nativeEvent as InputEvent)?.inputType || ''

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The gate between a language model's output and someone's training plan.
  *
  * Everything upstream of here is advisory — the prompt asks for a shape, the model usually
@@ -23,12 +22,30 @@ import { libraryHas, libraryName, equipmentAllows, isDumbbellLift, machineAllows
 // instead of the plan arriving with a machine they do not own.
 // Someone who owns no dumbbells (ctx.noDumbbells) is held to it even with no equipment stated, and
 // so is a gym that lists its machines (ctx.machines, library.js gymMachines).
-const offEquipment = (ctx, id) => libraryHas(id) && !(ctx.offered && ctx.offered.has(id))
+const offEquipment = (ctx: ValidationContext, id: unknown) => typeof id === 'string' && libraryHas(id) && !(ctx.offered && ctx.offered.has(id))
   && ((!!ctx.equipment?.length && !equipmentAllows(ctx.equipment, id)) || (ctx.noDumbbells === true && isDumbbellLift(id))
     || !machineAllows(ctx.machines, id));
-const OFF_EQUIPMENT = (where, id) => `${where} "${id}" needs equipment the user does not have — use an exercise from the library provided in the payload`;
+const OFF_EQUIPMENT = (where: string, id: unknown) => `${where} "${id}" needs equipment the user does not have — use an exercise from the library provided in the payload`;
 import { glyphStr } from './glyphs.ts';
 import { sortActions } from './ask-actions.ts';
+import type { OwnWarmupRow, ProgrammeWeek, RoutineSlot } from '../../../packages/shared/src/domain/routine.ts';
+
+type Row = Record<string, unknown>;
+const isRow = (value: unknown): value is Row => !!value && typeof value === 'object';
+const row = (value: unknown): Row => isRow(value) ? value : {};
+const array = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T => values.some(item => item === value);
+
+export interface ValidationContext {
+  customIds?: readonly string[];
+  equipment?: readonly unknown[];
+  offered?: ReadonlySet<string>;
+  noDumbbells?: boolean;
+  machines?: unknown;
+  workingWeights?: unknown;
+  daysPerWeek?: number | null;
+}
+
 
 // The closed list (FR-23 / C3). Adding a member here is a deliberate act with an apply
 // implementation on the client to match; there is no default case anywhere.
@@ -41,13 +58,14 @@ export const CHANGE_TYPES = [
   'week',
   // v1.4.5: how an exercise warms up, and a multi-week programme (frontend lib/programmes.js).
   'warmup', 'programme'
-];
-export const WARMUP_MODES = ['auto', 'own', 'none'];
+] as const;
+type ChangeType = (typeof CHANGE_TYPES)[number];
+export const WARMUP_MODES = ['auto', 'own', 'none'] as const;
 const MAX_PROGRAMME_WEEKS = 16;
 const MAX_WEEK_TARGETS = 24;
-const halfStep = v => Math.round(v * 2) / 2;
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
-const MODES = ['reps', 'time', 'cardio'];
+const halfStep = (v: number) => Math.round(v * 2) / 2;
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'] as const;
+const MODES = ['reps', 'time', 'cardio'] as const;
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
 // and either way it reaches the plan, the progression engine and a printed line reading "∞ kg".
@@ -57,18 +75,18 @@ const MAX_SPEED = 60;
 // silently ignored and reading them back yields Object.prototype, which persists into state as
 // {} — a scheduled day that is forever rest, or an exercise that is forever "Unknown".
 const RESERVED_IDS = ['__proto__', 'constructor', 'prototype'];
-const safeId = v => isStr(v) && !RESERVED_IDS.includes(v);
+const safeId = (v: unknown): v is string => isStr(v) && !RESERVED_IDS.includes(v);
 const MAX_CHANGES = 25;
 const MAX_ROUTINES = 7;
 const MAX_EX_PER_ROUTINE = 20;
 
-const isStr = v => typeof v === 'string' && v.trim().length > 0;
-const isNum = v => typeof v === 'number' && Number.isFinite(v);
-const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-const clampStr = (v, n) => String(v == null ? '' : v).slice(0, n);
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+const clampStr = (v: unknown, n: number) => String(v == null ? '' : v).slice(0, n);
 // Prose over the limit (a why, a summary, a note): cut at the last sentence (failing that, word) boundary and mark the cut with
 // an ellipsis, so the lifter never reads a coach's text that stops mid-word.
-const clampText = (v, n) => {
+const clampText = (v: unknown, n: number) => {
   const s = String(v == null ? '' : v);
   if (s.length <= n) return s;
   const head = s.slice(0, n - 1);
@@ -85,22 +103,22 @@ const clampText = (v, n) => {
  * exact-match checks below, and the single repair round was spent re-sending the same number
  * (temperature 0), so the job failed whatever the model. The numeric forms are read as the
  * padded id they mean; anything else is judged exactly as it arrived. */
-const asLibraryId = v => {
+const asLibraryId = (v: unknown) => {
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0) v = String(v);
   return typeof v === 'string' && /^\d{1,5}$/.test(v) ? v.padStart(4, '0') : v;
 };
 // An id that already resolves as sent keeps its identity — the padded reading is only the
 // fallback, so a custom exercise someone really did call "24" is never rewritten to "0024".
-const resolveExId = (id, has) => (typeof id === 'string' && has(id) ? id : asLibraryId(id));
+const resolveExId = (id: unknown, has: (id: unknown) => boolean) => (typeof id === 'string' && has(id) ? id : asLibraryId(id));
 /* The old "must be an exercise id from the library" said nothing about what arrived, and the
    repair round cannot fix what it cannot see — a model that sent 24 for "0024" sent 24 again.
    Name the received value and the exact-copy rule. */
-const BAD_EX_ID = (where, id) =>
+const BAD_EX_ID = (where: string, id: unknown) =>
   `${where} ${JSON.stringify(id) ?? 'was missing'} is not an exercise id from the library — `
   + `copy an id exactly as it appears in the library array, leading zeros included ("0024", not 24)`;
 // The minutes and pace of a cardio exercise a review adds, in the bounds the 'cardio' change
 // holds them to. Without them the app fell back to 20 min at 8 km/h whatever was shown (#640).
-const cardioTarget = e => (e.mode !== 'cardio' ? {} : {
+const cardioTarget = (e: Row) => (e.mode !== 'cardio' ? {} : {
   ...(isInt(e.min, 1, 180) ? { min: e.min } : {}),
   ...(isNum(e.speed) && e.speed > 0 && e.speed <= MAX_SPEED ? { speed: e.speed } : {})
 });
@@ -116,30 +134,30 @@ export { ROUTINE_GLYPHS } from './glyphs.ts';
 // #313: the review prompt now states this rule, and the message names it, the offending id and
 // what to do instead — a bare "is already in routine" left a temperature-0 model nothing to
 // act on, and it replayed the same answer in its one repair round.
-const ALREADY_IN = (where, c, routine) =>
-  `${where} (${c.type}) brings in after.id "${(c.after || {}).id}", which is already in routine "${routine.name}" `
+const ALREADY_IN = (where: string, c: { type: unknown; after: Row }, routine: Row) =>
+  `${where} (${c.type}) brings in after.id "${row(c.after).id}", which is already in routine "${routine.name}" `
   + `(routineId "${routine.id}") — a swap-exercise or add-exercise must bring in an exercise that routine does not have yet. `
   + `Its exercises now are: ${exIdsOf(routine)}. Pick a different library id, or leave this change out`;
-const exIdsOf = routine => (routine.ex || []).map(e => `"${e.id}"`).join(', ') || '(none)';
-const ODD_PER_SIDE = where =>
+const exIdsOf = (routine: Row) => array(routine.ex).map(e => `"${row(e).id}"`).join(', ') || '(none)';
+const ODD_PER_SIDE = (where: string) =>
   `${where} is a per-side exercise, so reps are the total across both sides and must be an even number`;
 // The longest plan note the Coach may write on an exercise: a cue or two, not an essay.
 export const NOTE_TIP_MAX = 300;
 export const MAX_COACH_BACKUPS = 3;
-function backupsOf(list, selfId, ctx) {
+function backupsOf(list: unknown, selfId: string, ctx: ValidationContext) {
   if (!Array.isArray(list)) return [];
-  const out = [];
-  for (const raw of list) {
+  const out: string[] = [];
+  for (const raw of array(list)) {
     if (!isStr(raw) && !(typeof raw === 'number' && Number.isInteger(raw))) continue;
-    const id = libraryHas(raw) ? raw : asLibraryId(raw);
-    if (!libraryHas(id) || id === selfId || out.includes(id) || offEquipment(ctx, id)) continue;
+    const id = typeof raw === 'string' && libraryHas(raw) ? raw : asLibraryId(raw);
+    if (typeof id !== 'string' || !libraryHas(id) || id === selfId || out.includes(id) || offEquipment(ctx, id)) continue;
     out.push(id);
     if (out.length >= MAX_COACH_BACKUPS) break;
   }
   return out;
 }
 
-const INVERTED_RANGE = where =>
+const INVERTED_RANGE = (where: string) =>
   `${where} sets a rep ceiling below its own floor — repsMax must be at least repsMin`;
 
 /* =============================== created plans =============================== */
@@ -148,13 +166,15 @@ const INVERTED_RANGE = where =>
  * Validate a creation bundle into something `mergePlan` can consume unchanged.
  * Returns { ok, bundle } or { ok:false, errors }.
  */
+type ValidatedSlot = RoutineSlot & { why?: string };
+type ValidatedRoutine = { id: string; name: string; emoji: string; ex: ValidatedSlot[]; prog?: RoutineSlot['prog']; why?: string };
 type ValidatedBundle = {
   opengym_plan: number;
   name: string;
   summary: string;
   basedOn: string;
-  week: Record<number, string[]>;
-  routines: { id: string; name: string; ex: (Record<string, unknown> & { note?: string })[]; [key: string]: unknown }[];
+  week: Record<number, string>;
+  routines: ValidatedRoutine[];
   customEx: Record<string, unknown>[];
 };
 
@@ -162,9 +182,10 @@ type ValidationResult<T extends object> =
   | ({ ok: true; errors?: never } & T)
   | ({ ok: false; errors: string[] } & { [K in keyof T]?: never });
 
-export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: ValidatedBundle }> {
-  const errors = [];
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
+export function validatePlan(answer: unknown, ctx: ValidationContext = {}): ValidationResult<{ bundle: ValidatedBundle }> {
+  const errors: string[] = [];
+  if (!isRow(answer)) return fail(['the answer was not an object']);
+  const data = answer;
   if (data.nochange) return fail(['a plan was requested but the answer said "no change"']);
   if (!Array.isArray(data.routines) || !data.routines.length) {
     // A review-style change list where a plan was asked for (#471): say what the task wants,
@@ -177,37 +198,37 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
   // A custom id that shadows a library id is the one case where the screen and the plan
   // disagree: the approval card resolves the id against the catalogue and shows that exercise,
   // while mergePlan remaps it to the model's invention. Whatever was approved is not applied.
-  (Array.isArray(data.customEx) ? data.customEx : []).forEach((c, i) => {
+  array(data.customEx).map(row).forEach((c, i) => {
     if (c && isStr(c.id) && libraryHas(c.id)) errors.push(`customEx[${i}].id "${c.id}" is already a library exercise id — give your own exercises their own ids`);
   });
-  const customEx = (Array.isArray(data.customEx) ? data.customEx : [])
+  const customEx = array(data.customEx).map(row)
     .filter(c => c && safeId(c.id) && !libraryHas(c.id) && isStr(c.n))
     .slice(0, 20)
     .map(c => ({ id: clampStr(c.id, 40), n: clampStr(c.n, 60), bp: clampStr(c.bp || 'waist', 30), ...(c.desc ? { desc: clampText(c.desc, 1000) } : {}) }));
   // Ids the plan may name: invented in this same answer, or already the user's own.
   const proposedIds = new Set([...customEx.map(c => c.id), ...(ctx.customIds || [])]);
 
-  const routines = [];
-  (Array.isArray(data.routines) ? data.routines : []).slice(0, MAX_ROUTINES).forEach((r, ri) => {
-    if (!r || typeof r !== 'object') { errors.push(`routines[${ri}] is not an object`); return; }
+  const routines: ValidatedRoutine[] = [];
+  array(data.routines).slice(0, MAX_ROUTINES).forEach((r, ri) => {
+    if (!isRow(r)) { errors.push(`routines[${ri}] is not an object`); return; }
     if (!isStr(r.name)) errors.push(`routines[${ri}].name is required`);
-    if (r.prog != null && !POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${POLICIES.join(', ')}`);
-    const ex = [];
-    (Array.isArray(r.ex) ? r.ex : []).slice(0, MAX_EX_PER_ROUTINE).forEach((e, ei) => {
+    if (r.prog != null && !isOneOf(POLICIES, r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${POLICIES.join(', ')}`);
+    const ex: ValidatedSlot[] = [];
+    array(r.ex).map(row).slice(0, MAX_EX_PER_ROUTINE).forEach((e, ei) => {
       const where = `routines[${ri}].ex[${ei}]`;
       if (!e || (!isStr(e.id) && !(typeof e.id === 'number' && Number.isInteger(e.id)))) { errors.push(`${where}.id is required`); return; }
       // The padded reading (asLibraryId) is only the fallback: an id that resolves as sent —
       // a customEx entry defined in this same answer — keeps its identity.
-      const eid = libraryHas(e.id) || proposedIds.has(e.id) ? e.id : asLibraryId(e.id);
+      const eid = typeof e.id === 'string' && (libraryHas(e.id) || proposedIds.has(e.id)) ? e.id : asLibraryId(e.id);
       // FR-16: an id that resolves to nothing invalidates the proposal rather than being
       // dropped into a plan that renders blank the first time it is trained.
-      if (!libraryHas(eid) && !proposedIds.has(eid)) {
+      if (typeof eid !== 'string' || (!libraryHas(eid) && !proposedIds.has(eid))) {
         errors.push(`${where}.id ${JSON.stringify(e.id)} is not in the exercise library and is not one of your own customEx entries — use an id from the library provided in the payload`);
         return;
       }
       if (offEquipment(ctx, eid)) { errors.push(OFF_EQUIPMENT(`${where}.id`, eid)); return; }
-      const clean = { id: eid, sets: isInt(e.sets, 1, 10) ? e.sets : 3 };
-      const mode = MODES.includes(e.mode) ? e.mode : 'reps';
+      const clean: ValidatedSlot = { id: eid, sets: isInt(e.sets, 1, 10) ? e.sets : 3 };
+      const mode = isOneOf(MODES, e.mode) ? e.mode : 'reps';
       const perSide = !!e.side;
       if (mode === 'cardio') {
         // Written out like 'time' below: without it every reader falls back to the catalogue,
@@ -227,7 +248,7 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
         if (isNum(e.weight) && e.weight > 0 && e.weight <= MAX_WEIGHT) clean.weight = e.weight;
       }
       if (e.prog != null) {
-        if (!POLICIES.includes(e.prog)) errors.push(`${where}.prog "${e.prog}" is not one of ${POLICIES.join(', ')}`);
+        if (!isOneOf(POLICIES, e.prog)) errors.push(`${where}.prog "${e.prog}" is not one of ${POLICIES.join(', ')}`);
         else clean.prog = e.prog;
       }
       if (isNum(e.inc) && e.inc > 0 && e.inc <= MAX_INC) clean.inc = e.inc;
@@ -277,7 +298,7 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
       id: rid,
       name: clampStr(r.name || 'Routine', 40),
       emoji: glyphStr(r.emoji),
-      ...(POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
+      ...(isOneOf(POLICIES, r.prog) ? { prog: r.prog } : {}),
       ...(isStr(r.why) ? { why: clampText(r.why, 1500) } : {}),
       ex
     });
@@ -285,8 +306,8 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
 
   // The week may only point at routines this bundle actually defines.
   const known = new Set(routines.map(r => r.id));
-  const week = {};
-  Object.entries(data.week || {}).forEach(([d, rid]) => {
+  const week: Record<number, string> = {};
+  Object.entries(row(data.week)).forEach(([d, rid]) => {
     const day = +d;
     if (!isInt(day, 0, 6)) { errors.push(`week key "${d}" is not a weekday number 0-6`); return; }
     // The create schema asks for all seven weekdays, because a schema cannot say "exactly
@@ -294,12 +315,13 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
     // That is not a routine id and not a scheduled day: skip it before the lookup, so a plan with
     // three training days is still three days here.
     if (rid === 'rest' || rid === '') return;
-    if (!known.has(rid)) { errors.push(`week[${d}] points at "${rid}", which is not one of the routines in this plan`); return; }
+    if (typeof rid !== 'string' || !known.has(rid)) { errors.push(`week[${d}] points at "${rid}", which is not one of the routines in this plan`); return; }
     week[day] = rid;
   });
 
   // FR-20: never start someone above what they have actually lifted.
-  const caps = new Map((ctx.workingWeights || []).map(w => [w.id, w.best]));
+  const caps = new Map(array(ctx.workingWeights).filter(isRow).flatMap(w =>
+    typeof w.id === 'string' && typeof w.best === 'number' ? [[w.id, w.best] as const] : []));
   routines.forEach(r => r.ex.forEach(e => {
     if (e.weight == null) return;
     const cap = caps.get(e.id);
@@ -338,20 +360,37 @@ export function validatePlan(data, ctx = {}): ValidationResult<{ bundle: Validat
  * `plan` is the payload's cleaned plan — every target must resolve against it, so a change
  * aimed at a routine that no longer exists never reaches the review screen.
  */
-export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochange?: boolean; reading?: string; proposal?: { summary: string; changes: Record<string, any>[]; notes?: string[] } }> {
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
+interface ReviewChange {
+  id: string;
+  type: ChangeType;
+  target: { routineId?: string; exId?: unknown; weekday?: number; programmeId?: string };
+  why: string;
+  routineName?: string;
+  before: unknown;
+  after: unknown;
+}
+type ReviewProposal = {
+  summary: string;
+  evidence: { from: string | null; to: string | null; sessions: number | null };
+  changes: ReviewChange[];
+  notes: string[];
+}
+export function validateReview(answer: unknown, currentPlan: unknown, ctx: ValidationContext = {}): ValidationResult<{ nochange?: boolean; reading?: string; proposal?: ReviewProposal }> {
+  if (!isRow(answer)) return fail(['the answer was not an object']);
+  const data = answer;
   if (data.nochange) {
     return { ok: true, nochange: true, reading: clampText(data.reading || data.summary || '', 4000) };
   }
-  const errors = [];
-  const routines = new Map((plan?.routines || []).map(r => [r.id, r]));
+  const errors: string[] = [];
+  const plan = row(currentPlan);
+  const routines = new Map(array(plan.routines).filter(isRow).map(r => [r.id, r]));
   // payload.librarySlice offers the model the user's own exercises alongside the catalogue, so
   // rejecting them here made every proposal naming one fail — and burn the single repair round.
   const known = new Set(ctx.customIds || []);
-  const knownEx = id => libraryHas(id) || known.has(id);
-  const changes = [];
+  const knownEx = (id: unknown): id is string => typeof id === 'string' && (libraryHas(id) || known.has(id));
+  const changes: ReviewChange[] = [];
   const seenIds = new Set();
-  const list = Array.isArray(data.changes) ? data.changes : null;
+  const list = Array.isArray(data.changes) ? array(data.changes) : null;
   if (!list) return fail(['changes must be an array (or set "nochange": true with a "reading")']);
 
   // A swap-exercise or add-exercise that brings in an exercise the routine already has (#313)
@@ -363,23 +402,23 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
   // Self-contained is checked, not assumed: another change in the same routine that names the
   // exercise it swapped out or brought in was written with it in mind — "swap 0001 for 0007"
   // next to "remove 0007" means something else once the swap is gone — so then it is fatal.
-  const dropped = [];
-  const droppedRefs = [];
-  const dropDuplicate = (msg, where, c) => {
+  const dropped: string[] = [];
+  const droppedRefs: { where: string; rid: unknown; ids: string[] }[] = [];
+  const dropDuplicate = (msg: string, where: string, c: Row) => {
     errors.push(msg); dropped.push(msg);
-    const t = c.target || {};
-    droppedRefs.push({ where, rid: t.routineId, ids: [t.exId, (c.after || {}).id].filter(isStr) });
+    const t = row(c.target);
+    droppedRefs.push({ where, rid: t.routineId, ids: [t.exId, row(c.after).id].filter(isStr) });
   };
 
   list.slice(0, MAX_CHANGES).forEach((c, i) => {
     const where = `changes[${i}]`;
-    if (!c || typeof c !== 'object') { errors.push(`${where} is not an object`); return; }
-    if (!CHANGE_TYPES.includes(c.type)) {
+    if (!isRow(c)) { errors.push(`${where} is not an object`); return; }
+    if (!isOneOf(CHANGE_TYPES, c.type)) {
       errors.push(`${where}.type "${c.type}" is not allowed — use one of: ${CHANGE_TYPES.join(', ')}`);
       return;
     }
     if (!isStr(c.why)) { errors.push(`${where}.why is required — every change must cite the evidence behind it`); return; }
-    const target = c.target || {};
+    const target = row(c.target);
     const routine = target.routineId ? routines.get(target.routineId) : null;
 
     // Targets: everything but add-routine, week and programme must name a routine that exists;
@@ -388,12 +427,12 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
       if (!routine) { errors.push(`${where}.target.routineId "${target.routineId}" is not one of the routines in the plan`); return; }
     }
     const needsEx = ['remove-exercise', 'swap-exercise', 'sets', 'reps', 'repsMin', 'repsMax', 'sec', 'cardio', 'exercise-prog', 'inc', 'superset', 'warmup'];
-    let planned = null;
-    if (needsEx.includes(c.type)) {
+    let planned: Row | null = null;
+    if (needsEx.includes(c.type) && routine) {
       if (!target.exId) { errors.push(`${where}.target.exId is required for type "${c.type}"`); return; }
       // Exact match first, then the padded reading of the id the model sent (see asLibraryId).
-      planned = (routine.ex || []).find(e => e.id === target.exId)
-        || (routine.ex || []).find(e => e.id === asLibraryId(target.exId)) || null;
+      planned = array(routine?.ex).filter(isRow).find(e => e.id === target.exId)
+        || array(routine?.ex).filter(isRow).find(e => e.id === asLibraryId(target.exId)) || null;
       if (!planned) {
         errors.push(`${where}.target.exId "${target.exId}" is not in routine "${routine.name}" (routineId "${routine.id}") — `
           + `a change's target.exId must be one of that routine's own exercises: ${exIdsOf(routine)}`); return;
@@ -406,7 +445,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
     if (seenIds.has(cid)) cid = `${cid}-${i}`;
     seenIds.add(cid);
 
-    const out = {
+    const out: ReviewChange = {
       id: cid,
       type: c.type,
       target: {
@@ -431,13 +470,13 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
     // off the plan above, which is the only copy either side should trust.
     switch (c.type) {
       case 'add-exercise': {
-        const a = c.after || {};
+        const a = row(c.after);
         const aid = resolveExId(a.id, knownEx);
         // The bundle path forbids the same exercise twice in one routine; so must this. A
         // duplicate makes every later reorder unsatisfiable, makes each targeted change resolve
         // to whichever copy comes first, and makes one "drop it" delete both.
-        if ((routine.ex || []).some(e => e.id === aid)) {
-          dropDuplicate(ALREADY_IN(where, { ...c, after: { ...a, id: aid } }, routine), where, c); return;
+        if (array(routine?.ex).filter(isRow).some(e => e.id === aid)) {
+          dropDuplicate(ALREADY_IN(where, { type: c.type, after: { ...a, id: aid } }, routine ?? {}), where, c); return;
         }
         if (!isStr(aid) || !knownEx(aid)) { errors.push(BAD_EX_ID(`${where}.after.id`, a.id)); return; }
         if (offEquipment(ctx, aid)) { errors.push(OFF_EQUIPMENT(`${where}.after.id`, aid)); return; }
@@ -447,12 +486,12 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
         out.after = {
           id: aid, name: libraryName(aid),
           sets: isInt(a.sets, 1, 10) ? a.sets : 3,
-          ...(MODES.includes(a.mode) ? { mode: a.mode } : { mode: 'reps' }),
+          ...(isOneOf(MODES, a.mode) ? { mode: a.mode } : { mode: 'reps' }),
           ...(isInt(a.reps, 1, 100) ? { reps: a.reps } : {}),
           ...(isInt(a.sec, 5, 3600) ? { sec: a.sec } : {}),
           ...cardioTarget(a),
           ...(isNum(a.weight) && a.weight > 0 && a.weight <= MAX_WEIGHT ? { weight: a.weight } : {}),
-          ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
+          ...(isOneOf(POLICIES, a.prog) ? { prog: a.prog } : {}),
           ...(isInt(a.repsMin, 1, 100) ? { repsMin: a.repsMin } : {}),
           ...(isInt(a.repsMax, 1, 100) ? { repsMax: a.repsMax } : {}),
           ...(isInt(a.setsMax, 1, 10) ? { setsMax: a.setsMax } : {}),
@@ -463,16 +502,16 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
         break;
       }
       case 'swap-exercise': {
-        const a = c.after || {};
+        const a = row(c.after);
         const aid = resolveExId(a.id, knownEx);
         // Same rule, minus the exercise being swapped out — replacing A with B when B is
         // already there is a duplicate, not a swap.
-        if ((routine.ex || []).some(e => e.id === aid && e.id !== planned.id)) {
-          dropDuplicate(ALREADY_IN(where, { ...c, after: { ...a, id: aid } }, routine), where, c); return;
+        if (array(routine?.ex).filter(isRow).some(e => e.id === aid && e.id !== planned?.id)) {
+          dropDuplicate(ALREADY_IN(where, { type: c.type, after: { ...a, id: aid } }, routine ?? {}), where, c); return;
         }
         if (!isStr(aid) || !knownEx(aid)) { errors.push(BAD_EX_ID(`${where}.after.id`, a.id)); return; }
         if (offEquipment(ctx, aid)) { errors.push(OFF_EQUIPMENT(`${where}.after.id`, aid)); return; }
-        if (aid === planned.id) { errors.push(`${where} swaps an exercise for itself`); return; }
+        if (aid === planned?.id) { errors.push(`${where} swaps an exercise for itself`); return; }
         out.after = {
           id: aid, name: libraryName(aid),
           ...(isInt(a.sets, 1, 10) ? { sets: a.sets } : {}),
@@ -494,15 +533,15 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
         break;
       case 'repsMin':
         if (!isInt(c.after, 1, 100)) { errors.push(`${where}.after must be a whole number (1-100)`); return; }
-        if (planned?.repsMax != null && c.after > planned.repsMax) { errors.push(INVERTED_RANGE(where)); return; }
+        if (planned?.repsMax != null && c.after > Number(planned.repsMax)) { errors.push(INVERTED_RANGE(where)); return; }
         break;
       case 'repsMax':
         if (!isInt(c.after, 1, 100)) { errors.push(`${where}.after must be a whole number (1-100)`); return; }
-        if (planned?.repsMin != null && c.after < planned.repsMin) { errors.push(INVERTED_RANGE(where)); return; }
+        if (planned?.repsMin != null && c.after < Number(planned.repsMin)) { errors.push(INVERTED_RANGE(where)); return; }
         break;
       case 'sec': if (!isInt(c.after, 5, 3600) ) { errors.push(`${where}.after must be seconds (5-3600)`); return; } break;
       case 'cardio': {
-        const a = c.after || {};
+        const a = row(c.after);
         if (!isInt(a.min, 1, 180) && !isNum(a.speed)) { errors.push(`${where}.after must carry min and/or speed`); return; }
         out.after = { ...(isInt(a.min, 1, 180) ? { min: a.min } : {}), ...(isNum(a.speed) && a.speed > 0 && a.speed <= MAX_SPEED ? { speed: a.speed } : {}) };
         break;
@@ -510,11 +549,11 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
       case 'inc': if (!isNum(c.after) || c.after <= 0 || c.after > MAX_INC) { errors.push(`${where}.after must be a positive increment no larger than ${MAX_INC}`); return; } break;
       case 'routine-prog':
       case 'exercise-prog':
-        if (!POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${POLICIES.join(', ')}`); return; }
+        if (!isOneOf(POLICIES, c.after)) { errors.push(`${where}.after must be one of ${POLICIES.join(', ')}`); return; }
         break;
       case 'reorder': {
         if (!Array.isArray(c.after)) { errors.push(`${where}.after must be an array of exercise ids in the new order`); return; }
-        const have = (routine.ex || []).map(e => e.id);
+        const have = array(routine?.ex).filter(isRow).map(e => e.id);
         // Same padded-id tolerance as everywhere else the model names an exercise back.
         const order = c.after.map(id => (have.includes(id) ? id : asLibraryId(id)));
         // Same ids, each exactly once. Length plus membership is not enough: a list that names
@@ -522,65 +561,66 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
         // type with nothing to show in the diff column — so it deletes an exercise on apply
         // with no way for the person approving it to see that it would.
         if (order.length !== have.length || new Set(order).size !== order.length || order.some(id => !have.includes(id))) {
-          errors.push(`${where}.after must list exactly the ${have.length} exercise ids already in "${routine.name}", each once, reordered`); return;
+          errors.push(`${where}.after must list exactly the ${have.length} exercise ids already in "${routine?.name}", each once, reordered`); return;
         }
         out.after = order;
         break;
       }
       case 'superset': {
-        const a = c.after || {};
+        const a = row(c.after);
         if (a.link && !isStr(a.with) && !(typeof a.with === 'number' && Number.isInteger(a.with))) { errors.push(`${where}.after.with is required when linking a superset`); return; }
         // The partner resolves against the routine's own entries, padded form tolerated.
-        const withId = a.link ? ((routine.ex || []).find(e => e.id === a.with || e.id === asLibraryId(a.with)) || {}).id : null;
+        const withId = a.link ? (array(routine?.ex).filter(isRow).find(e => e.id === a.with || e.id === asLibraryId(a.with)) || {}).id : null;
         // Supersetting something with itself resolves to a real exercise and passes the
         // membership check below; the apply path then moves the anchor out from under itself.
-        if (a.link && withId === planned.id) { errors.push(`${where} supersets an exercise with itself`); return; }
-        if (a.link && !withId) { errors.push(`${where}.after.with ${JSON.stringify(a.with)} is not in routine "${routine.name}"`); return; }
+        if (a.link && withId === planned?.id) { errors.push(`${where} supersets an exercise with itself`); return; }
+        if (a.link && !withId) { errors.push(`${where}.after.with ${JSON.stringify(a.with)} is not in routine "${routine?.name}"`); return; }
         out.after = { link: !!a.link, ...(a.link ? { with: withId } : {}) };
         break;
       }
       case 'add-routine': {
-        const a = c.after || {};
+        const a = row(c.after);
         if (!isStr(a.name)) { errors.push(`${where}.after.name is required`); return; }
         // FR-16 again, and for the same reason it applies to a created plan: an id that
         // resolves to nothing invalidates the proposal. Filtering it out instead would build
         // the routine the model asked for minus the exercises it could not have, and hand that
         // to someone as if it were what they were shown.
-        const listed = Array.isArray(a.ex) ? a.ex : [];
+        const listed = array(a.ex);
         // By index: find() hands back the entry itself, and a null in the list was falsy enough
         // to pass this check and crash on the next line instead of going back for repair.
-        const badAt = listed.findIndex(e => !e || typeof e !== 'object'
+        const badAt = listed.findIndex(e => !isRow(e)
           || (!isStr(e.id) && !(typeof e.id === 'number' && Number.isInteger(e.id)))
           || !knownEx(resolveExId(e.id, knownEx)));
         if (badAt >= 0) {
           const bad = listed[badAt];
-          errors.push(bad && typeof bad === 'object' && isStr(bad.id)
+          errors.push(isRow(bad) && isStr(bad.id)
             ? `${where}.after.ex "${bad.id}" is not in the exercise library — use an id from the library provided in the payload`
             : `${where}.after.ex[${badAt}] is not an exercise — each entry needs an id from the library provided in the payload`);
           return;
         }
-        const offEq = listed.find(e => offEquipment(ctx, resolveExId(e.id, knownEx)));
+        const exercises = listed.filter(isRow);
+        const offEq = exercises.find(e => offEquipment(ctx, resolveExId(e.id, knownEx)));
         if (offEq) { errors.push(OFF_EQUIPMENT(`${where}.after.ex`, resolveExId(offEq.id, knownEx))); return; }
         // The padded reading settled above travels: the applied routine must name the ids the
         // catalogue actually holds, not the quoting the model happened to send.
-        const ex = listed.slice(0, MAX_EX_PER_ROUTINE).map(e => ({ ...e, id: resolveExId(e.id, knownEx) }));
+        const ex = exercises.slice(0, MAX_EX_PER_ROUTINE).map((e): Row => ({ ...e, id: resolveExId(e.id, knownEx) }));
         if (!ex.length) { errors.push(`${where}.after.ex must list at least one exercise from the library`); return; }
         const odd = ex.find(e => e.side && isInt(e.reps, 1, 100) && e.reps % 2);
         if (odd) { errors.push(ODD_PER_SIDE(`${where}.after.ex "${odd.id}"`)); return; }
         out.after = {
           name: clampStr(a.name, 40), emoji: glyphStr(a.emoji),
-          ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
+          ...(isOneOf(POLICIES, a.prog) ? { prog: a.prog } : {}),
           ex: ex.map(e => ({
-            id: e.id, name: libraryName(e.id),
+            id: e.id, name: typeof e.id === 'string' ? libraryName(e.id) : null,
             sets: isInt(e.sets, 1, 10) ? e.sets : 3,
-            mode: MODES.includes(e.mode) ? e.mode : 'reps',
+            mode: isOneOf(MODES, e.mode) ? e.mode : 'reps',
             ...(isInt(e.reps, 1, 100) ? { reps: e.reps } : {}),
             ...(isInt(e.sec, 5, 3600) ? { sec: e.sec } : {}),
             ...cardioTarget(e),
             ...(isInt(e.repsMin, 1, 100) ? { repsMin: e.repsMin } : {}),
             ...(isInt(e.repsMax, 1, 100) ? { repsMax: e.repsMax } : {}),
             ...(isInt(e.setsMax, 1, 10) ? { setsMax: e.setsMax } : {}),
-            ...(POLICIES.includes(e.prog) ? { prog: e.prog } : {}),
+            ...(isOneOf(POLICIES, e.prog) ? { prog: e.prog } : {}),
             ...(isNum(e.inc) && e.inc > 0 && e.inc <= MAX_INC ? { inc: e.inc } : {}),
             ...(e.bodyweight != null ? { bodyweight: !!e.bodyweight } : {}),
             ...(e.side ? { side: true } : {})
@@ -595,20 +635,20 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
       case 'warmup': {
         // How this exercise warms up: Auto (the app ramps by load), a block of its own (shares of
         // the work weight, the bare bar or the body alone), or none. The app does the rounding.
-        const a = c.after || {};
-        if (!WARMUP_MODES.includes(a.mode)) { errors.push(`${where}.after.mode must be one of ${WARMUP_MODES.join(', ')}`); return; }
-        if ((planned.mode || 'reps') !== 'reps') { errors.push(`${where} sets warm-ups on an exercise that is not done in reps — only reps exercises warm up`); return; }
+        const a = row(c.after);
+        if (!isOneOf(WARMUP_MODES, a.mode)) { errors.push(`${where}.after.mode must be one of ${WARMUP_MODES.join(', ')}`); return; }
+        if ((planned?.mode || 'reps') !== 'reps') { errors.push(`${where} sets warm-ups on an exercise that is not done in reps — only reps exercises warm up`); return; }
         if (a.mode !== 'own') { out.after = { mode: a.mode }; break; }
-        const rows = Array.isArray(a.rows) ? a.rows : [];
+        const rows = array(a.rows);
         if (!rows.length || rows.length > 5) { errors.push(`${where}.after.rows must list 1-5 warm-up sets when mode is "own"`); return; }
-        const clean = [];
+        const clean: OwnWarmupRow[] = [];
         for (let k = 0; k < rows.length; k++) {
-          const r = rows[k] || {};
+          const r = row(rows[k]);
           if (!isInt(r.reps, 1, 30)) { errors.push(`${where}.after.rows[${k}].reps must be a whole number 1-30`); return; }
           if (r.bar === true) { clean.push({ wb: true, r: r.reps }); continue; }
           if (!isNum(r.pct) || r.pct < 0 || r.pct > 95) { errors.push(`${where}.after.rows[${k}].pct must be 0-95 (a share of the work weight; 0 is the body alone) or set "bar": true`); return; }
           const prev = clean[clean.length - 1];
-          if (prev && !prev.wb && Math.round(r.pct) <= prev.wp) { errors.push(`${where}.after.rows must climb: each warm-up heavier than the one before`); return; }
+          if (prev?.wp != null && !prev.wb && Math.round(r.pct) <= prev.wp) { errors.push(`${where}.after.rows must climb: each warm-up heavier than the one before`); return; }
           clean.push({ wp: Math.round(r.pct), r: r.reps });
         }
         out.after = { mode: 'own', rows: clean };
@@ -617,27 +657,27 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
       case 'programme': {
         // A block of weeks over the plan's routines (frontend lib/programmes.js): a new one, or a
         // revision of one the payload lists. The targets name exercises of the plan.
-        const a = c.after || {};
-        const existing = isStr(target.programmeId) ? (plan?.programmes || []).find(p => p.id === target.programmeId) : null;
+        const a = row(c.after);
+        const existing = isStr(target.programmeId) ? array(plan.programmes).filter(isRow).find(p => p.id === target.programmeId) : null;
         if (isStr(target.programmeId) && !existing) { errors.push(`${where}.target.programmeId "${target.programmeId}" is not one of plan.programmes — leave it out to write a new programme`); return; }
         if (!existing && !isStr(a.name)) { errors.push(`${where}.after.name is required for a new programme`); return; }
-        const weeks = Array.isArray(a.weeks) ? a.weeks : [];
+        const weeks = array(a.weeks);
         if (!weeks.length || weeks.length > MAX_PROGRAMME_WEEKS) { errors.push(`${where}.after.weeks must list 1-${MAX_PROGRAMME_WEEKS} weeks`); return; }
-        const inPlan = new Map([...routines.values()].map(r => [r.id, new Set((r.ex || []).map(e => e.id))]));
-        const anywhere = id => [...inPlan.values()].some(set => set.has(id));
+        const inPlan = new Map([...routines.values()].map(r => [r.id, new Set(array(r.ex).filter(isRow).map(e => e.id))]));
+        const anywhere = (id: string) => [...inPlan.values()].some(set => set.has(id));
         const outWeeks = [];
         for (let k = 0; k < weeks.length; k++) {
-          const w = weeks[k] || {};
-          const week = {};
+          const w = row(weeks[k]);
+          const week: ProgrammeWeek = {};
           if (w.deload === true) week.deload = true;
           if (w.rpe != null) {
             if (!isNum(w.rpe) || w.rpe < 6 || w.rpe > 10) { errors.push(`${where}.after.weeks[${k}].rpe must be 6-10`); return; }
             week.rpe = halfStep(w.rpe);
           }
-          const targets = Array.isArray(w.targets) ? w.targets.slice(0, MAX_WEEK_TARGETS) : [];
-          const t = {};
+          const targets = array(w.targets).slice(0, MAX_WEEK_TARGETS);
+          const t: NonNullable<ProgrammeWeek['t']> = {};
           for (let j = 0; j < targets.length; j++) {
-            const x = targets[j] || {};
+            const x = row(targets[j]);
             const at = `${where}.after.weeks[${k}].targets[${j}]`;
             if (!isStr(x.exId) || !anywhere(x.exId)) { errors.push(`${at}.exId must be an exercise of the plan`); return; }
             if (isStr(x.routineId) && !inPlan.get(x.routineId)?.has(x.exId)) { errors.push(`${at}.routineId must be a routine of the plan that has exercise "${x.exId}"`); return; }
@@ -650,7 +690,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
           outWeeks.push(week);
         }
         out.after = { ...(isStr(a.name) ? { name: clampStr(a.name, 60) } : existing ? { name: clampStr(existing.name || '', 60) } : {}), weeks: outWeeks };
-        out.before = existing ? { name: existing.name || '', weeks: existing.weeks.length } : null;
+        out.before = existing ? { name: existing.name || '', weeks: array(existing.weeks).length } : null;
         break;
       }
       case 'week': {
@@ -666,8 +706,8 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
     changes.push(out);
   });
 
-  const namesOf = ch => {
-    const a = ch.after && typeof ch.after === 'object' && !Array.isArray(ch.after) ? ch.after : {};
+  const namesOf = (ch: ReviewChange) => {
+    const a = Array.isArray(ch.after) ? {} : row(ch.after);
     return [ch.target.exId, a.id, a.with].filter(isStr);
   };
   droppedRefs.forEach(d => {
@@ -685,11 +725,11 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
   // are only wrong in company — each one validates alone, and together they are incoherent or
   // destructive. The user approves a screen, not a change, so the screen has to be coherent.
   const SCALAR = ['sets', 'reps', 'repsMin', 'repsMax', 'sec', 'inc', 'routine-prog', 'exercise-prog', 'rename-routine', 'week'];
-  const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-  const byRoutine = new Map();
+  const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const byRoutine = new Map<string, ChangeType[]>();
   const weekdays = new Set();
   const removedRoutines = new Set();
-  const addsPerRoutine = new Map();
+  const addsPerRoutine = new Map<string | undefined, number>();
   let addedRoutines = 0;
   let programmeChanges = 0;
 
@@ -699,7 +739,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
   // "no change" and is reported as such below.
   const kept = changes.filter(ch => !(SCALAR.includes(ch.type) && sameValue(ch.before, ch.after))
     // Auto or none on a slot that already says so restates the plan the same way.
-    && !(ch.type === 'warmup' && ch.after.mode !== 'own' && ch.before === ch.after.mode));
+    && !(ch.type === 'warmup' && row(ch.after).mode !== 'own' && ch.before === row(ch.after).mode));
 
   // Checked per change above against the plan as it stands; two changes that each bring the
   // same exercise into one routine pass that alone and duplicate it together.
@@ -707,14 +747,16 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
   kept.forEach(ch => {
     const rid = ch.target.routineId;
     if (['add-exercise', 'swap-exercise'].includes(ch.type)) {
-      const key = rid + '\u0000' + ch.after.id;
+      const after = row(ch.after);
+      const key = rid + '\u0000' + after.id;
       if (incoming.has(key)) {
-        errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${ch.after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
+        errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
       } else incoming.set(key, ch.id);
     }
     if (rid) {
-      if (!byRoutine.has(rid)) byRoutine.set(rid, []);
-      byRoutine.get(rid).push(ch.type);
+      const types = byRoutine.get(rid);
+      if (types) types.push(ch.type);
+      else byRoutine.set(rid, [ch.type]);
     }
     if (ch.type === 'remove-routine') removedRoutines.add(rid);
     if (ch.type === 'add-routine') addedRoutines++;
@@ -741,7 +783,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
 
   // The bundle path bounds these; the change path did not, so 25 changes could walk past both.
   addsPerRoutine.forEach((n, rid) => {
-    const have = (routines.get(rid)?.ex || []).length;
+    const have = array(routines.get(rid)?.ex).length;
     if (have + n > MAX_EX_PER_ROUTINE) errors.push(`routine "${routines.get(rid)?.name || rid}" would end up with ${have + n} exercises, more than the ${MAX_EX_PER_ROUTINE} allowed`);
   });
   // The cap is on what a review may grow the plan to, not on the plan it was handed. The app has
@@ -767,6 +809,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
     // rather than showing someone an empty proposal screen (FR-25).
     return { ok: true, nochange: true, reading: clampText(data.summary || data.reading || '', 4000) };
   }
+  const evidence = row(data.evidence);
   return {
     ok: true,
     proposal: {
@@ -775,9 +818,9 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
         // Clamped because this is stored verbatim in the synced coach log, and trim() cannot
         // shrink a single oversized entry — one answer could push a profile permanently over
         // the state-sync limit.
-        from: isStr(data.evidence?.from) ? clampStr(data.evidence.from, 40) : null,
-        to: isStr(data.evidence?.to) ? clampStr(data.evidence.to, 40) : null,
-        sessions: isInt(data.evidence?.sessions, 0, 10000) ? data.evidence.sessions : null
+        from: isStr(evidence.from) ? clampStr(evidence.from, 40) : null,
+        to: isStr(evidence.to) ? clampStr(evidence.to, 40) : null,
+        sessions: isInt(evidence.sessions, 0, 10000) ? evidence.sessions : null
       },
       changes: kept,
       notes: (Array.isArray(data.notes) ? data.notes : []).filter(isStr).slice(0, 6).map(n => clampText(n, 1500))
@@ -796,7 +839,7 @@ export function validateReview(data, plan, ctx = {}): ValidationResult<{ nochang
  * Mirrors `currentValue` in frontend/src/lib/coach.ts — structural changes have no single
  * scalar to compare and get null, which that function reads as "nothing to check".
  */
-function currentOf(type, routine, planned, plan, target) {
+function currentOf(type: ChangeType, routine: Row | null | undefined, planned: Row | null, plan: Row, target: Row) {
   switch (type) {
     case 'sets': return planned?.sets ?? null;
     case 'reps': return planned?.reps ?? null;
@@ -807,13 +850,13 @@ function currentOf(type, routine, planned, plan, target) {
     case 'exercise-prog': return planned?.prog ?? null;
     case 'routine-prog': return routine?.prog ?? null;
     case 'rename-routine': return routine?.name ?? null;
-    case 'week': return plan?.week?.[target?.weekday] ?? null;
+    case 'week': return isInt(target.weekday, 0, 6) ? row(plan.week)[target.weekday] ?? null : null;
     case 'warmup': return planned?.warmup ?? null;
     default: return null;
   }
 }
 
-function fail(errors) { return { ok: false, errors }; }
+function fail(errors: string[]) { return { ok: false as const, errors }; }
 
 /* =============================== chat answers =============================== */
 
@@ -825,16 +868,19 @@ export const MAX_ANSWER_CHARS = 2000;
  * Returns { ok, proposal:{ answer } } | { ok:false, errors }.
  * @param {Record<string, unknown> | null} [payload]
  */
-export function validateAsk(data, payload: Parameters<typeof sortActions>[1] | null = null, ctx = {}): ValidationResult<{ kind?: string; proposal?: { summary?: string; answer?: string; actions?: (Record<string, unknown> & { name?: string })[]; bundle?: ValidatedBundle; changes?: Record<string, unknown>[] } }> {
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
-  const errors = [];
+export function validateAsk(answerData: unknown, payload: Parameters<typeof sortActions>[1] | null = null, ctx: ValidationContext = {}): ValidationResult<{ kind?: string; proposal?: { summary?: string; answer?: string; actions?: (Record<string, unknown> & { name?: string })[]; bundle?: ValidatedBundle; changes?: Record<string, unknown>[] } }> {
+  if (!isRow(answerData)) return fail(['the answer was not an object']);
+  const data = answerData;
+  const errors: string[] = [];
   if (Array.isArray(data.changes) && data.changes.length) errors.push('an answer carries no "changes" — put what you would do in "actions" (swap, target, schedule, routine) and say it in "answer"');
-  if (!isStr(data.answer) || !data.answer.trim()) errors.push('answer is required — reply to the question in plain text');
+  const rawAnswer = typeof data.answer === 'string' ? data.answer.trim() : '';
+  if (!rawAnswer) errors.push('answer is required — reply to the question in plain text');
   if (errors.length) return fail(errors);
-  const answer = clampText(data.answer.trim(), MAX_ANSWER_CHARS);
+  const answer = clampText(rawAnswer, MAX_ANSWER_CHARS);
   // coach-146: actions (core/ask-actions.js). A plan-shaped one turns the answer into the
   // proposal it is (a created plan or a review), checked by those validators.
-  const sorted = payload ? sortActions(data, payload, answer, ctx) : { ok: true, kind: 'ask', actions: [] };
+  if (!payload) return { ok: true, proposal: { answer } };
+  const sorted = sortActions(data, payload, answer, ctx);
   if (!sorted.ok) return sorted;
   if (sorted.kind !== 'ask') return { ok: true, kind: sorted.kind, proposal: sorted.proposal };
   return { ok: true, proposal: { answer, ...(sorted.actions.length ? { actions: sorted.actions } : {}) } };
@@ -842,7 +888,7 @@ export function validateAsk(data, payload: Parameters<typeof sortActions>[1] | n
 
 /* =============================== workout debriefs =============================== */
 
-const DEBRIEF_LISTS = ['highlights', 'watch', 'nextTime'];
+const DEBRIEF_LISTS = ['highlights', 'watch', 'nextTime'] as const;
 const MAX_DEBRIEF_ITEMS = 5;
 
 /**
@@ -851,23 +897,24 @@ const MAX_DEBRIEF_ITEMS = 5;
  * at all, and one that tries is refused rather than trimmed.
  * Returns { ok, proposal:{ summary, score, highlights, watch, nextTime } } | { ok:false, errors }.
  */
-export function validateDebrief(data): ValidationResult<{ proposal: { summary: string; score: number; highlights?: string[]; watch?: string[]; nextTime?: string[] } }> {
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
-  const errors = [];
+export function validateDebrief(answer: unknown): ValidationResult<{ proposal: { summary: string; score: number; highlights?: string[]; watch?: string[]; nextTime?: string[] } }> {
+  if (!isRow(answer)) return fail(['the answer was not an object']);
+  const data = answer;
+  const errors: string[] = [];
   if (data.nochange) errors.push('a debrief was requested — "nochange" is not an answer here; read the session and say what you saw');
   if (Array.isArray(data.changes) && data.changes.length) errors.push('a debrief carries no plan changes — drop "changes" and put advice into "nextTime"');
   if (!isStr(data.summary)) errors.push('summary is required — two or three sentences on how the session went');
-  let score = null;
+  let score: number | null = null;
   if (typeof data.score === 'number' && Number.isFinite(data.score)) score = Math.max(1, Math.min(10, Math.round(data.score)));
   else errors.push('score must be a whole number from 1 to 10');
-  const lists = {};
+  const lists: Record<(typeof DEBRIEF_LISTS)[number], string[]> = { highlights: [], watch: [], nextTime: [] };
   DEBRIEF_LISTS.forEach(k => {
     const v = data[k];
     if (v != null && !Array.isArray(v)) { errors.push(`${k} must be an array of short strings`); lists[k] = []; return; }
-    lists[k] = (v || []).filter(isStr).map(x => clampText(x.trim(), 1000)).slice(0, MAX_DEBRIEF_ITEMS);
+    lists[k] = array(v).filter(isStr).map(x => clampText(x.trim(), 1000)).slice(0, MAX_DEBRIEF_ITEMS);
   });
   if (!DEBRIEF_LISTS.some(k => lists[k].length)) errors.push('at least one of highlights, watch or nextTime must have an item');
-  if (errors.length) return fail(errors);
+  if (errors.length || score === null || !isStr(data.summary)) return fail(errors);
   return { ok: true, proposal: { summary: clampText(data.summary.trim(), 2000), score, ...lists } };
 }
 
@@ -876,56 +923,76 @@ export function validateDebrief(data): ValidationResult<{ proposal: { summary: s
 // What the Coach may do to the unfinished part of today's session (the `adapt` job). Its own
 // closed list, applied by frontend/src/lib/coach-adapt.ts one handler per type. None of them can
 // reach a set already logged, the routine behind the session, or anything outside it.
-export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest'];
+export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'move', 'rest'] as const;
 export const MAX_ADAPT_CHANGES = 6;
 const ADAPT_ON_ENTRY = ['swap', 'sets', 'reps', 'weight', 'skip', 'move', 'rest'];
 
-const isWarmRow = s => s && s.warmup === true;
-const openWork = en => (en?.sets || []).filter(s => !isWarmRow(s) && !s.done);
-const doneWork = en => (en?.sets || []).filter(s => !isWarmRow(s) && s.done);
+const isWarmRow = (s: Row) => s && s.warmup === true;
+const openWork = (en: Row | null) => array(en?.sets).filter(isRow).filter(s => !isWarmRow(s) && !s.done);
+const doneWork = (en: Row | null) => array(en?.sets).filter(isRow).filter(s => !isWarmRow(s) && s.done);
 
 /**
  * Validate the answer to "Ask the Coach" on an exercise mid-workout against the session it was
  * asked about (`today`, the payload's own copy, each entry with its index `i`).
  * Returns { ok, nochange?, reading?, proposal:{ summary, changes } } | { ok:false, errors }.
  */
-export function validateAdapt(data, today, ctx = {}): ValidationResult<{ nochange?: boolean; reading?: string; proposal?: { summary: string; changes: Record<string, any>[] } }> {
-  if (!data || typeof data !== 'object') return fail(['the answer was not an object']);
+interface AdaptChange {
+  id: string;
+  type: (typeof ADAPT_TYPES)[number];
+  why: string;
+  entry?: number;
+  exId?: unknown;
+  name?: string | null;
+  to?: string;
+  toName?: string | null;
+  reps?: number;
+  weight?: number;
+  sets?: number;
+  before?: number;
+  pct?: number;
+  sec?: number;
+  place?: 'next' | 'last';
+  rest?: number;
+}
+export function validateAdapt(answer: unknown, today: unknown, ctx: ValidationContext = {}): ValidationResult<{ nochange?: boolean; reading?: string; proposal?: { summary: string; changes: AdaptChange[] } }> {
+  if (!isRow(answer)) return fail(['the answer was not an object']);
+  const data = answer;
   if (data.nochange) return { ok: true, nochange: true, reading: clampText(data.reading || data.summary || '', 600) };
-  const entries = Array.isArray(today?.entries) ? today.entries : [];
+  const entries = array(row(today).entries).map(row);
   if (!entries.length) return fail(['there is no workout running to change']);
-  const list = Array.isArray(data.changes) ? data.changes : null;
+  const list = Array.isArray(data.changes) ? array(data.changes) : null;
   if (!list) return fail(['changes must be an array (or set "nochange": true with a "reading")']);
   if (!isStr(data.summary)) return fail(['summary is required: one or two sentences on what you suggest and why']);
   const known = new Set(ctx.customIds || []);
-  const knownEx = id => libraryHas(id) || known.has(id);
+  const knownEx = (id: unknown): id is string => typeof id === 'string' && (libraryHas(id) || known.has(id));
   const inSession = new Set(entries.map(en => en.id));
-  const errors = [];
-  const changes = [];
+  const errors: string[] = [];
+  const changes: AdaptChange[] = [];
   const touched = new Set();
   list.slice(0, MAX_ADAPT_CHANGES).forEach((c, k) => {
     const where = `changes[${k}]`;
-    if (!c || typeof c !== 'object') { errors.push(`${where} is not an object`); return; }
-    if (!ADAPT_TYPES.includes(c.type)) { errors.push(`${where}.type "${c.type}" is not allowed — use one of: ${ADAPT_TYPES.join(', ')}`); return; }
+    if (!isRow(c)) { errors.push(`${where} is not an object`); return; }
+    if (!isOneOf(ADAPT_TYPES, c.type)) { errors.push(`${where}.type "${c.type}" is not allowed — use one of: ${ADAPT_TYPES.join(', ')}`); return; }
     if (!isStr(c.why)) { errors.push(`${where}.why is required — say in plain words why this helps today`); return; }
-    const out = { id: 'a' + k, type: c.type, why: clampText(c.why, 400) };
-    let en = null;
+    const out: AdaptChange = { id: 'a' + k, type: c.type, why: clampText(c.why, 400) };
+    let en: Row | null = null;
     if (ADAPT_ON_ENTRY.includes(c.type)) {
       if (!isInt(c.entry, 0, entries.length - 1)) { errors.push(`${where}.entry must be the index "i" of an exercise in today.entries`); return; }
-      en = entries[c.entry];
+      en = entries[c.entry] ?? null;
+      if (!en) { errors.push(`${where}.entry must be the index "i" of an exercise in today.entries`); return; }
       if (isStr(c.exId) && c.exId !== en.id) { errors.push(`${where}.exId "${c.exId}" is not today.entries[${c.entry}] — that one is "${en.id}"`); return; }
       if (!openWork(en).length) { errors.push(`${where} changes today.entries[${c.entry}], whose sets are all logged — logged sets are never changed`); return; }
       if (touched.has(c.entry)) { errors.push(`${where} is a second change to today.entries[${c.entry}] — one change per exercise`); return; }
       touched.add(c.entry);
-      out.entry = c.entry; out.exId = en.id; out.name = libraryName(en.id);
+      out.entry = c.entry; out.exId = en.id; out.name = typeof en.id === 'string' ? libraryName(en.id) : null;
     }
     // Flat fields rather than one `after` of many shapes: a provider that enforces a strict
     // schema (every object closed) can still write each of them (#804).
-    const repsMode = en ? (en.sets || []).some(s => s.r != null) : true;
+    const repsMode = en ? array(en.sets).filter(isRow).some(s => s.r != null) : true;
     switch (c.type) {
       case 'swap': {
         if (!isStr(c.to) || !knownEx(c.to)) { errors.push(`${where}.to must be an exercise id from the library provided in the payload`); return; }
-        if (c.to === en.id) { errors.push(`${where} swaps an exercise for itself`); return; }
+        if (c.to === en?.id) { errors.push(`${where} swaps an exercise for itself`); return; }
         if (inSession.has(c.to)) { errors.push(`${where}.to "${c.to}" is already in today's session — pick another`); return; }
         if (offEquipment(ctx, c.to)) { errors.push(OFF_EQUIPMENT(`${where}.to`, c.to)); return; }
         out.to = c.to; out.toName = libraryName(c.to);
@@ -949,7 +1016,7 @@ export function validateAdapt(data, today, ctx = {}): ValidationResult<{ nochang
       case 'weight': {
         const pct = isNum(c.pct) ? Math.round(c.pct) : NaN;
         if (!(pct >= -50 && pct <= 10) || pct === 0) { errors.push(`${where}.pct must change the weight of the open sets by -50 to +10 percent`); return; }
-        if (!openWork(en).some(x => (x.w || 0) > 0)) { errors.push(`${where} changes the weight of sets that carry none`); return; }
+        if (!openWork(en).some(x => Number(x.w || 0) > 0)) { errors.push(`${where} changes the weight of sets that carry none`); return; }
         out.pct = pct;
         break;
       }

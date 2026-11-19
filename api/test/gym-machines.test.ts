@@ -3,7 +3,7 @@
  * there are, and the validator sends a plan that names one back for repair. No list, no change. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, sampleState } from './helpers.ts';
+import { must, tempData, sampleState } from './helpers.ts';
 
 tempData();
 const payload = await import('../coach/core/payload.ts');
@@ -11,11 +11,11 @@ const { validatePlan } = await import('../coach/core/validate.ts');
 const { gymMachines, machineAllows, LIBRARY, swapSlice } = await import('../coach/core/library.ts');
 const { handleFor } = await import('../coach/handle.ts');
 
-const byName = n => LIBRARY.find(e => e.n === n);
-const LEG_EXT = byName('lever leg extension').id;
-const LEG_PRESS = byName('sled 45° leg press').id;
-const mkOf = id => LIBRARY.find(e => e.id === id)?.mk;
-const gymState = (machines, on = true) => ({
+const byName = (n: string) => LIBRARY.find(e => e.n === n);
+const LEG_EXT = must(byName('lever leg extension')).id;
+const LEG_PRESS = must(byName('sled 45° leg press')).id;
+const mkOf = (id?: string) => LIBRARY.find(e => e.id === id)?.mk;
+const gymState = (machines: unknown, on = true) => ({
   equipFilterOn: on, activeEquipId: 'g',
   equipProfiles: [{ id: 'g', name: 'Gym', equipment: ['leverage machine', 'sled machine', 'dumbbell'], ...(machines ? { machines } : {}) }]
 });
@@ -36,7 +36,7 @@ test('the active gym\'s list, only while the app filters by it', () => {
   assert.equal(machineAllows(null, LEG_EXT), true);
   assert.equal(machineAllows(['leg-press'], LEG_EXT), false);
   assert.equal(machineAllows(['leg-press'], LEG_PRESS), true);
-  assert.equal(machineAllows(['leg-press'], LIBRARY.find(e => e.eq === 'dumbbell').id), true);
+  assert.equal(machineAllows(['leg-press'], must(LIBRARY.find(e => e.eq === 'dumbbell')).id), true);
 });
 
 test('the library slice and the swap slice leave other machines out', () => {

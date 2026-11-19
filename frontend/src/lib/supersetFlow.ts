@@ -1,10 +1,32 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { supersetMeta } from './superset-meta.ts'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
 import { isWarmupRow } from './workout-model.ts'
+import type { EntryTarget, SetRow, WorkoutEntry } from './domain-types.ts'
 
-const hasWork = (entries, idx) => !!entries[idx]?.sets?.some((set) => !set.done)
+/** The kind of a rest: after a warm-up, a work set, a superset round, or before the next exercise. */
+export type RestKind = 'exercise' | 'superset' | 'warmup' | 'work'
+/** The rest fields of a slot or entry target. */
+export type RestTarget = Partial<
+  Pick<
+    EntryTarget,
+    | 'restSec'
+    | 'restOff'
+    | 'nextRestSec'
+    | 'nextRestOff'
+    | 'warmupRestSec'
+    | 'warmupRestOff'
+    | 'sideRestSec'
+    | 'sideRestOff'
+    | 'sgName'
+    | 'sgRest'
+  >
+>
+/** An entry as the flow helpers read it. */
+export type FlowEntry = Pick<WorkoutEntry, 'sets'> & { target?: RestTarget | null }
+
+const hasWork = (entries: readonly (FlowEntry | null | undefined)[], idx: number): boolean =>
+  !!entries[idx]?.sets?.some((set) => !set.done)
 
 /**
  * The unit Prev (`dir` -1) or Next (+1) lands on from unit `from` in Cards and Focus, or -1 at
@@ -12,30 +34,45 @@ const hasWork = (entries, idx) => !!entries[idx]?.sets?.some((set) => !set.done)
  * set is done; when everything that way is done it takes the next one after all, so the buttons
  * and the swipe still step through a finished session.
  */
-export function stepUnitIndex(entries, units, from, dir, skipDone = false) {
+export function stepUnitIndex(
+  entries: readonly (FlowEntry | null | undefined)[],
+  units: readonly number[][] | null | undefined,
+  from: number,
+  dir: number,
+  skipDone: boolean = false,
+): number {
   const n = from + dir
   if (!Array.isArray(units) || n < 0 || n >= units.length) return -1
   if (!skipDone) return n
   for (let i = n; i >= 0 && i < units.length; i += dir)
-    if ((units[i] || []).some((idx) => hasWork(entries, idx))) return i
+    if ((units[i] || []).some((idx: number) => hasWork(entries, idx))) return i
   return n
 }
 
 // Return the first unfinished navigation unit after the current one, wrapping once so a user
 // who completed units out of order is never offered workout completion while earlier work remains.
-export function nextUnfinishedUnit(entries, units, fromIdx) {
+export function nextUnfinishedUnit(
+  entries: readonly (FlowEntry | null | undefined)[] | null | undefined,
+  units: readonly number[][] | null | undefined,
+  fromIdx: number,
+): number[] | null {
   if (!Array.isArray(entries) || !Array.isArray(units) || units.length === 0) return null
   const current = units.findIndex((unit) => unit.includes(fromIdx))
   const ordered = current < 0 ? units : [...units.slice(current + 1), ...units.slice(0, current)]
-  return ordered.find((unit) => unit.some((idx) => hasWork(entries, idx))) || null
+  const list = entries
+  return ordered.find((unit: number[]) => unit.some((idx) => hasWork(list, idx))) || null
 }
 
 // The current exercise may be one member of a contiguous superset. Insert after that complete
 // navigation unit; invalid/empty state safely falls back to the end of the entry list.
-export function insertionIndexAfterCurrentUnit(units, currentIndex, entryCount) {
+export function insertionIndexAfterCurrentUnit(
+  units: readonly number[][] | null | undefined,
+  currentIndex: number | undefined,
+  entryCount: unknown,
+): number {
   const length = Math.max(0, Number(entryCount) || 0)
   if (!Array.isArray(units) || units.length === 0) return length
-  const unit = units.find((candidate) => candidate.includes(currentIndex))
+  const unit = units.find((candidate) => currentIndex != null && candidate.includes(currentIndex))
   if (!unit?.length) return length
   return Math.min(length, Math.max(...unit) + 1)
 }
@@ -43,7 +80,10 @@ export function insertionIndexAfterCurrentUnit(units, currentIndex, entryCount) 
 // A completion is new progress only when it takes this exercise beyond the largest number of
 // simultaneously completed sets seen in this mounted session. Uncheck/re-check therefore does
 // not repeat navigation or rest side effects, while completing an added set still can.
-export function setProgressHighWater(entry, previous = 0) {
+export function setProgressHighWater(
+  entry: Pick<WorkoutEntry, 'sets'> | null | undefined,
+  previous: number = 0,
+): { isNew: boolean; highWater: number } {
   const done = entry?.sets?.reduce((count, set) => count + (set.done ? 1 : 0), 0) || 0
   return { isNew: done > previous, highWater: Math.max(previous, done) }
 }
@@ -59,7 +99,7 @@ export function setProgressHighWater(entry, previous = 0) {
  * closing set, so a two-set exercise timed one rest instead of two (issue #3) and a rest
  * never carried across the gap into the next exercise. Supersets already did it this way.
  */
-export function restAfterSet({ unitDone, lastUnit }) {
+export function restAfterSet({ unitDone, lastUnit }: { unitDone: boolean; lastUnit: boolean }): boolean {
   return !unitDone || !lastUnit
 }
 
@@ -76,7 +116,15 @@ export function restAfterSet({ unitDone, lastUnit }) {
  * So: fill a gap, never disturb a rest that is already counting down. A timer that is running
  * belongs to the set you finished most recently, which is a better answer than restarting it.
  */
-export function restOnRecheck({ timerRunning, unitDone, lastUnit }) {
+export function restOnRecheck({
+  timerRunning,
+  unitDone,
+  lastUnit,
+}: {
+  timerRunning: boolean
+  unitDone: boolean
+  lastUnit: boolean
+}): boolean {
   return !timerRunning && restAfterSet({ unitDone, lastUnit })
 }
 
@@ -96,8 +144,13 @@ export function restOnRecheck({ timerRunning, unitDone, lastUnit }) {
  * have no rest of their own, but an exercise that explicitly asks for one still gets it — the
  * setting is a default, and this field overrides the default.
  */
-export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
-  const fallback = defaultRestSec > 0 ? defaultRestSec : 0
+export function restSecFor(
+  entries: readonly (FlowEntry | null | undefined)[] | null | undefined,
+  unit: readonly number[] | null | undefined,
+  defaultRestSec: number | null | undefined,
+  setRest: { idx: number; sec: number } | null = null,
+): number {
+  const fallback = defaultRestSec != null && defaultRestSec > 0 ? defaultRestSec : 0
   const idxs = Array.isArray(unit) && unit.length ? unit : []
   if (!idxs.length) return fallback
   // A superset with a rest of its own (#292) rests exactly that after each round.
@@ -105,7 +158,7 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
     const { rest } = supersetMeta(entries, idxs, { onTarget: true })
     if (rest > 0) return rest
   }
-  return idxs.reduce((longest, idx) => {
+  return idxs.reduce<number>((longest, idx) => {
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
     const own =
@@ -121,7 +174,7 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
  * and read such an exercise as following the default, which is what it did before. A time picked
  * on one of them next to a restOff it kept wins: it is the newer choice.
  */
-export function ownExerciseRest(target) {
+export function ownExerciseRest(target: RestTarget | null | undefined): number | null {
   const v = Math.round(Number(target?.restSec)) || 0
   if (v > 0) return v
   return target?.restOff === true ? 0 : null
@@ -134,9 +187,13 @@ export function ownExerciseRest(target) {
  * (Settings > Workout, `profileSec`, 0 = no timer); else null, which means "like the work sets",
  * the rest every exercise took into the next before this existed.
  */
-export function transitionRestFor(entries, unit, profileSec) {
+export function transitionRestFor(
+  entries: readonly (FlowEntry | null | undefined)[] | null | undefined,
+  unit: readonly number[] | null | undefined,
+  profileSec: unknown,
+): number | null {
   const idxs = Array.isArray(unit) && unit.length ? unit : []
-  let own = null
+  let own: number | null = null
   for (const idx of idxs) {
     const tg = entries?.[idx]?.target
     const v = Math.round(Number(tg?.nextRestSec)) || 0
@@ -159,7 +216,12 @@ export function transitionRestFor(entries, unit, profileSec) {
  * the profile's warm-up rest (0 = no timer), and without that, like a work set, rests
  * `workRestSec` — exactly what every routine did before either existed.
  */
-export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
+export function warmupRestSecFor(
+  entry: FlowEntry | null | undefined,
+  setIdx: number,
+  workRestSec: number,
+  profileSec: unknown,
+): number {
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   const set = sets[setIdx]
   if (!set || !isWarmupRow(set)) return workRestSec
@@ -173,14 +235,14 @@ export function warmupRestSecFor(entry, setIdx, workRestSec, profileSec) {
   // the work sets.
   const all = typeof profileSec === 'number' && Number.isFinite(profileSec) ? Math.round(profileSec) : null
   if (all === 0) return 0
-  return all > 0 ? all : workRestSec
+  return all != null && all > 0 ? all : workRestSec
 }
 
 /**
  * One set's own rest, picked from its set menu for this session (#609), or null for none.
  * 0 is a real choice ("No timer"), so only a missing or broken field means "as the exercise".
  */
-export function ownSetRest(row) {
+export function ownSetRest(row: SetRow | null | undefined): number | null {
   const v = row?.restSec
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null
 }
@@ -194,7 +256,15 @@ export function ownSetRest(row) {
  * `ownSec` is the set's own rest from its menu (ownSetRest, #609): given, it is this one set's
  * pause between its sides too (0 = none), before anything the exercise says (#853).
  */
-export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null }) {
+export function sideRestFor(
+  target: RestTarget | null | undefined,
+  {
+    timed,
+    restAfter,
+    switchSec,
+    ownSec = null,
+  }: { timed: boolean; restAfter: number; switchSec: number; ownSec?: number | null },
+): number | null {
   if (typeof ownSec === 'number' && Number.isFinite(ownSec) && ownSec >= 0)
     return ownSec > 0 ? Math.round(ownSec) : null
   if (target?.sideRestOff === true) return null
@@ -207,17 +277,22 @@ export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null
 // Decide where a newly completed superset set goes next. Spent members are skipped, including
 // across the wrap. A round ends when no later member in display order has work left; this makes
 // the last *active* member the boundary rather than blindly using the group's last array index.
-export function supersetFlowStep(entries, unit, fromIdx) {
+export function supersetFlowStep(
+  entries: readonly (FlowEntry | null | undefined)[] | null | undefined,
+  unit: readonly number[] | null | undefined,
+  fromIdx: number,
+): { unitDone: boolean; roundDone: boolean; nextIdx: number | null } | null {
   if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length <= 1) return null
   const pos = unit.indexOf(fromIdx)
   if (pos < 0) return null
 
-  const unitDone = !unit.some((idx) => hasWork(entries, idx))
+  const list = entries
+  const unitDone = !unit.some((idx) => hasWork(list, idx))
   if (unitDone) return { unitDone: true, roundDone: false, nextIdx: null }
 
   const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
-  const nextIdx = wrapped.find((idx) => hasWork(entries, idx)) ?? null
-  const roundDone = !unit.slice(pos + 1).some((idx) => hasWork(entries, idx))
+  const nextIdx = wrapped.find((idx) => hasWork(list, idx)) ?? null
+  const roundDone = !unit.slice(pos + 1).some((idx) => hasWork(list, idx))
   return { unitDone: false, roundDone, nextIdx }
 }
 
@@ -231,13 +306,20 @@ export function supersetFlowStep(entries, unit, fromIdx) {
  * Workout → "Next exercise when the rest ends"): the caller then passes an `isTimed` that says yes
  * to every exercise. A superset still only moves on once its whole round is done.
  */
-export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {
+export function advanceAfterTimedRest(
+  entries: readonly (FlowEntry | null | undefined)[] | null | undefined,
+  units: readonly number[][] | null | undefined,
+  forIdx: number,
+  cur: number,
+  isTimed: (idx: number) => boolean,
+): number | null {
   if (!Array.isArray(entries) || !Array.isArray(units) || !Number.isInteger(forIdx)) return null
   const unit = units.find((u) => u.includes(forIdx))
   if (!unit || !unit.includes(cur)) return null
-  if (!unit.every((idx) => isTimed(idx) && (entries[idx]?.sets || []).length > 0 && !hasWork(entries, idx))) return null
-  const next = nextUnfinishedUnit(entries, units, forIdx)
-  return next ? next[0] : null
+  const list = entries
+  if (!unit.every((idx: number) => isTimed(idx) && (list[idx]?.sets || []).length > 0 && !hasWork(list, idx))) return null
+  const next = nextUnfinishedUnit(list, units, forIdx)
+  return next ? (next[0] ?? null) : null
 }
 
 /**
@@ -245,7 +327,15 @@ export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {
  * is done and another one follows, 'superset' between the rounds of a superset, 'warmup' after a
  * warm-up set, 'work' between working sets. Settings → Sound can give each its own.
  */
-export function restKindAfter({ row, unitDone = false, superset = false }) {
+export function restKindAfter({
+  row,
+  unitDone = false,
+  superset = false,
+}: {
+  row?: SetRow | null
+  unitDone?: boolean
+  superset?: boolean
+}): RestKind {
   if (unitDone) return 'exercise'
   if (superset) return 'superset'
   if (row && isWarmupRow(row)) return 'warmup'

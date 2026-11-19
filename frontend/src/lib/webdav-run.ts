@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Backup to WebDAV (#582): the runs, as the app does them. lib/webdav.js holds the rules and the
 // client; this file wires them to the store, the secure storage and the network, and keeps one
 // run at a time. The daily one starts from App.tsx (on start, on coming back to the app, and
@@ -17,7 +16,14 @@ import {
   SECRET_KEY,
 } from './webdav.ts'
 
-let running = null
+import type { AppState } from './domain-types.ts'
+import type { DavConfig, DavFetch } from './webdav.ts'
+
+type BackupResult =
+  | { ok: true; name: string }
+  | { ok: false; error?: DavError; skipped?: string }
+type FetchOptions = { fetchFn?: DavFetch }
+let running: Promise<BackupResult> | null = null
 
 /**
  * Who is using the app right now, as WebDAV settings remember it: the signed-in (or paired)
@@ -40,20 +46,20 @@ export function claimWebdav(owner = currentOwner()) {
 }
 
 /** The settings as the screens see them: with `foreign` when another account set them up here. */
-export function webdavView(cfg = loadConfig(), owner = currentOwner()) {
+export function webdavView(cfg = loadConfig(), owner = currentOwner()): (DavConfig & { foreign?: true }) | null {
   if (!cfg) return null
   return owner && ownership(cfg, owner) === 'foreign' ? { ...cfg, foreign: true } : cfg
 }
 
 // Nothing goes up to and nothing comes down from another person's folder.
-const guard = (cfg) => {
+const guard = (cfg: DavConfig | null) => {
   const owner = currentOwner()
   if (!owner) throw new DavError('not-ready')
   if (ownership(cfg && !cfg.owner ? claimWebdav(owner) : cfg, owner) === 'foreign') throw new DavError('foreign')
 }
 
 export const getPassword = () => secureGet(SECRET_KEY)
-export const setPassword = (v) => secureSet(SECRET_KEY, v)
+export const setPassword = (v: string) => secureSet(SECRET_KEY, v)
 
 /** Forget this device's WebDAV settings and password (the backups on the server stay). */
 export async function forgetWebdav() {
@@ -61,14 +67,18 @@ export async function forgetWebdav() {
   await secureRemove(SECRET_KEY)
 }
 
-export async function clientFor(cfg = loadConfig(), password = null, fetchFn = fetch) {
+export async function clientFor(
+  cfg: Pick<DavConfig, 'url' | 'user'> | null = loadConfig(),
+  password: string | null = null,
+  fetchFn: DavFetch = fetch,
+) {
   if (!cfg) throw new DavError('bad-url')
   const pass = password ?? (await getPassword())
   if (!pass) throw new DavError('no-password')
   return davClient({ url: cfg.url, user: cfg.user, password: pass, fetchFn })
 }
 
-const hasSomething = (S) =>
+const hasSomething = (S: AppState | null | undefined): S is AppState =>
   !!(S && ((S.workouts || []).length || (S.routines || []).length || (S.bodyweight || []).length))
 
 /**
@@ -76,15 +86,16 @@ const hasSomething = (S) =>
  * Resolves { ok, name? , skipped?, error? } and never throws; the outcome is kept in the config
  * for the sheet to show.
  */
-export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch } = {}) {
+export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch }: FetchOptions & { manual?: boolean; now?: number } = {}) {
   if (running) return running
-  running = (async () => {
+  running = (async (): Promise<BackupResult> => {
     const cfg = loadConfig()
     if (!cfg) return { ok: false, skipped: 'off' }
     try {
       guard(cfg)
     } catch (e) {
-      return manual ? { ok: false, error: e } : { ok: false, skipped: e.code }
+      const error = e instanceof DavError ? e : new DavError('http')
+      return manual ? { ok: false, error } : { ok: false, skipped: error.code }
     }
     if (!manual && !isDue(cfg, now)) return { ok: false, skipped: 'not-due' }
     const S = useStore.getState().S
@@ -109,14 +120,14 @@ export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch } 
 }
 
 /** The list of backups in the folder, newest first. Throws a DavError. */
-export async function listBackups({ fetchFn = fetch } = {}) {
+export async function listBackups({ fetchFn = fetch }: FetchOptions = {}) {
   guard(loadConfig())
   const client = await clientFor(loadConfig(), null, fetchFn)
   return client.index()
 }
 
 /** One backup's text, checked. Throws a DavError. */
-export async function fetchBackup(name, { fetchFn = fetch } = {}) {
+export async function fetchBackup(name: string, { fetchFn = fetch }: FetchOptions = {}) {
   guard(loadConfig())
   const client = await clientFor(loadConfig(), null, fetchFn)
   return readBackup(client, name)

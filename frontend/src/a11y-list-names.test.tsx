@@ -8,7 +8,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { nameIn } from './lib/a11y-name.ts'
-import { Stepper } from './components/ui.tsx'
+import { Segmented, Stepper } from './components/ui.tsx'
 import SwipeRow from './components/SwipeRow.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

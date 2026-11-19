@@ -23,7 +23,8 @@ const TICK_MS = 60000;
  */
 type CadenceDeps = {
   users(): { id: string }[];
-  userNow(tz: unknown): { date: string; hhmm: string; weekday: number };
+  /** null for a zone the runtime does not know. */
+  userNow(tz: unknown): { date: string; hhmm: string; weekday: number } | null;
   skip?(uid: string): boolean;
 };
 export function startCadence(deps: CadenceDeps) {

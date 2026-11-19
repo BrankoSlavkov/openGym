@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The week streak: weeks in a row with at least one workout, in the profile's own weeks (Monday or
 // Sunday first, lib/format.js weekKey), with the best run ever, freezes and milestone badges.
 //
@@ -22,6 +21,8 @@
 // the first week of a new rule the freezes banked are trimmed to what it keeps.
 import { todayISO, weekKey } from './format.ts'
 import { streakWalk } from '../../../api/coach/core/streak.ts'
+import type { StreakInfo, StreakState, WeekLog } from '../../../api/coach/core/streak.ts'
+import type { AppState } from './domain-types.ts'
 
 export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core/streak.ts'
 
@@ -46,12 +47,12 @@ export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core
  * The walk itself is api/coach/core/streak.ts, shared with the server so a trainer's member list
  * shows the same number as the member's phone.
  */
-export function streakInfo(S, today = todayISO(), log = null) {
+export function streakInfo(S: StreakState | null | undefined, today = todayISO(), log: Map<string, WeekLog> | null = null) {
   return streakWalk(S, today, { log, weekKey })
 }
 
 /** Just the number, as Home, Stats and the report show it. */
-export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).current
+export const streakWeeks = (S: StreakState | null | undefined, today = todayISO()) => streakInfo(S, today).current
 
 /**
  * What Home should celebrate now, once: a milestone the best run reached since the last one
@@ -63,10 +64,15 @@ export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).curre
  * A profile that never saw one (no S.streakSeen yet, e.g. right after the update) gets its top
  * badge so far once: a welcome for the run it already has, then the usual one at a time.
  */
-export function streakCelebration(S, info, tally = {}) {
+export function streakCelebration(
+  S: Pick<AppState, 'streakSeen'> | null | undefined,
+  info: Pick<StreakInfo, 'badges' | 'current' | 'thisWeekDone' | 'weekKey'>,
+  tally: { done?: number; planned?: number } = {},
+) {
   const seen = S?.streakSeen && typeof S.streakSeen === 'object' ? S.streakSeen : {}
   const top = info.badges.at(-1) || 0
-  const weekDone = info.thisWeekDone && (tally.planned > 0 ? tally.done >= tally.planned : true)
+  const planned = tally.planned ?? 0
+  const weekDone = info.thisWeekDone && (planned <= 0 || (tally.done != null && tally.done >= planned))
   const wk = weekDone ? info.weekKey : (seen.wk ?? null)
   if (top > (Number(seen.badge) || 0)) return { kind: 'badge', weeks: top, seen: { badge: top, wk } }
   if (weekDone && seen.wk !== info.weekKey)

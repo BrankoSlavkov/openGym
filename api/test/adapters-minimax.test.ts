@@ -1,3 +1,4 @@
+import type { FetchTransport } from '../coach/core/adapters/types.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData } from './helpers.ts';
@@ -9,9 +10,9 @@ const { HTTP_PROVIDERS } = await import('../coach/core/providers.ts');
 const answer = { choices: [{ message: { content: '{"coach_contract":1,"nochange":true,"reading":"fine"}' }, finish_reason: 'stop' }] };
 
 test('MiniMax uses its default model and API endpoint', async () => {
-  const calls = [];
-  const fetch = async (url, init) => {
-    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+  const calls: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+  const fetch: FetchTransport = async (url, init) => {
+    calls.push({ url, headers: new Headers(init.headers), body: JSON.parse(String(init.body)) });
     return { ok: true, status: 200, text: async () => JSON.stringify(answer) };
   };
 
@@ -19,7 +20,7 @@ test('MiniMax uses its default model and API endpoint', async () => {
 
   assert.equal(result.code, 0);
   assert.equal(calls[0].url, 'https://api.minimax.io/v1/chat/completions');
-  assert.equal(calls[0].headers.authorization, 'Bearer test-key');
+  assert.equal(calls[0].headers.get('authorization'), 'Bearer test-key');
   assert.equal(calls[0].body.model, HTTP_PROVIDERS.minimax.defaultModel);
   assert.ok('max_tokens' in calls[0].body);
   assert.ok(!('max_completion_tokens' in calls[0].body));

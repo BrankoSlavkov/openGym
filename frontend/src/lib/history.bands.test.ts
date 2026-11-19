@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { buildSets, setLabel, seedBands } from './history.ts'
 import { setKnownBands } from './bands.ts'

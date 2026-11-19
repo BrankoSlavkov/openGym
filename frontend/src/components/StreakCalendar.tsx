@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './StreakCalendar.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './StreakCalendar.styles.ts'
@@ -10,6 +9,16 @@ import { streakRuleSheet } from './StreakRule.tsx'
 import { StreakFlame, Freezes, FreezeGlyph } from './Streak.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
+import type { StreakInfo, WeekLog } from '../../../api/coach/core/streak.ts'
+import type { StreakRuleId } from '../lib/domain-types.ts'
+
+type WeekProps = { wk?: string | null; entry?: WeekLog | null }
+const MARK_LABELS: Record<string, string> = {
+  on: 'Counted',
+  frozen: 'Frozen',
+  excused: 'Excused',
+  open: 'Still open',
+}
 
 /* The streak, explained where you look at it: the month calendar (sheets.tsx Calendar) puts a
    mark at the end of every week (flame, freeze, missed, still open), washes a frozen week in the
@@ -18,11 +27,10 @@ import { Button } from './ui.tsx'
    Discord, 11-04: a 43-week streak through a visibly patchy October read as a bug, and nobody
    knew what the snowflakes were. The walk itself is lib/streak.js; this only shows it. */
 
-const weekMarkLabel = (s) =>
-  ({ on: 'Counted', frozen: 'Frozen', excused: 'Excused', open: 'Still open' })[s] || 'Missed'
+const weekMarkLabel = (s: string) => MARK_LABELS[s] || 'Missed'
 
 /** A week's mark: the flame, the freeze, a hollow ring (missed) or a dashed one (this week, open). */
-function MarkGlyph({ s, tag = null }) {
+function MarkGlyph({ s, tag = null }: { s: string; tag?: string | null }) {
   if (s === 'on') return <StreakFlame />
   if (s === 'frozen')
     return (
@@ -41,7 +49,12 @@ function MarkGlyph({ s, tag = null }) {
 }
 
 /** The mark at the end of a calendar row: a button that selects the week, or nothing. */
-export function WeekMark({ wk, entry, selected, onSelect }) {
+export function WeekMark({
+  wk,
+  entry,
+  selected,
+  onSelect,
+}: WeekProps & { wk: string; selected?: boolean; onSelect: (week: string | null) => void }) {
   if (!entry) return <span className="cal-wk" aria-hidden="true" />
   const label = `Week of ${fmtDate(wk)}` + ': ' + weekMarkLabel(entry.s)
   return (
@@ -64,7 +77,12 @@ export function WeekMark({ wk, entry, selected, onSelect }) {
  * record in `entry`) with what its week made of it and a way to the day itself, or the hint.
  * Read out when it changes.
  */
-export function WeekNote({ wk, entry, day = null, onOpenDay }) {
+export function WeekNote({
+  wk,
+  entry,
+  day = null,
+  onOpenDay,
+}: WeekProps & { day?: string | null; onOpenDay?: (day: string) => void }) {
   // A week judged by a rule picked later on says so (lib/streak-rule.js: never retroactive).
   const note = useStore((s) => (wk && !day ? ruleNote(s.S, wk) : ''))
   return (
@@ -122,7 +140,7 @@ export function StreakLegend() {
 
 /** How it works, in four lines, for the rule in force (lib/streak-rule.js): once by itself, then
     behind the (i) beside the streak. Its link opens the rule's picker. */
-export function StreakHowTo({ onDone, rule = 'generous' }) {
+export function StreakHowTo({ onDone, rule = 'generous' }: { onDone: () => void; rule?: StreakRuleId }) {
   return (
     <div
       className={'streak-howto ' + stylex.props(componentStyles.streakHowto).className}
@@ -194,7 +212,7 @@ export function StreakHowTo({ onDone, rule = 'generous' }) {
  * The calendar's head: the streak and what it counts, the freezes with how the next is earned,
  * and the how-to (by itself until "Got it", S.streakHelpSeen, synced; `help` opens it anyway).
  */
-export function StreakSummary({ info, help = false }) {
+export function StreakSummary({ info, help = false }: { info: StreakInfo; help?: boolean }) {
   const seen = useStore((s) => s.S.streakHelpSeen === true)
   const update = useStore((s) => s.update)
   const [open, setOpen] = useState(help || !seen)

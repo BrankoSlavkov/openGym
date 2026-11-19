@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The swipe panes of every set row, routine and list item are `.swpane.del` and `.swpane.cp`. The
 // circuit player (1.4.5) named its full-screen root `.cp` with `position:fixed;inset:0;z-index:95`,
 // and index.css is global: every Copy pane turned into a 32 px green strip pinned to the left edge
@@ -9,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const strip = (f) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const strip = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const sheets = () => {
   const src = resolve(process.cwd(), 'src')
   const out = [resolve(src, 'index.css')]
@@ -29,7 +28,7 @@ describe('the swipe panes keep their class names to themselves', () => {
   })
   it('the circuit player has its own root class', () => {
     expect(strip(resolve(process.cwd(), 'src/components/CircuitPlayer.styles.ts'))).toMatch(
-      /cpScreen: \{\s+position: "fixed"/,
+      /cpScreen: \{\s+position: ['"]fixed['"]/,
     )
     expect(readFileSync(resolve(process.cwd(), 'src/components/CircuitPlayer.tsx'), 'utf8')).toMatch(
       /className=\{'cp-screen ' \+ stylex\.props\(styles\.cpScreen\)/,

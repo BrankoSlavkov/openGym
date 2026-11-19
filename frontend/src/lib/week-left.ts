@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Workouts left this week (#753, thanks @unabomberlive): "2 of 4 left this week" on Home, so the week's plan reads as a countdown and not only as a tally.
 //
 //  - Fixed week (and a planner's coach week): the streak card's own fraction (queue.ts
@@ -18,19 +17,28 @@ import { weekTally, queueOf } from './queue.ts'
 import { scheduleModeOf } from './rotation.ts'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
+import type { AppState, ISODate } from './domain-types.ts'
+
+/** How many workouts are left this week, of how many, and how many are done. */
+export interface WorkoutsLeft {
+  left: number
+  of: number
+  done: number
+}
+type CountedState = AppState & Required<Pick<AppState, 'routines' | 'workouts' | 'week'>>
 
 const WEEK_TARGET_MAX = 7
 
 /** The rotation's weekly target, 1 to 7, or null when none is set. */
-export function weekTargetOf(S) {
+export function weekTargetOf(S: Pick<AppState, 'weekTarget'> | null | undefined): number | null {
   const n = Math.round(Number(S?.weekTarget))
   return n >= 1 && n <= WEEK_TARGET_MAX ? n : null
 }
 
 /** `{ left, of, done }` for the week `today` is in, or null when there is no plan to count down. */
-export function workoutsLeft(S, today = todayISO()) {
+export function workoutsLeft(S: AppState | null | undefined, today: ISODate = todayISO()): WorkoutsLeft | null {
   if (!S) return null
-  const st = { ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {} }
+  const st: CountedState = { ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {} }
   const q = queueOf(st)
   const managed = !!q && !!st.rotation && q.rotationId === st.rotation.id
   if (scheduleModeOf(st) === 'rotation' && (managed || !q)) {
@@ -38,7 +46,7 @@ export function workoutsLeft(S, today = todayISO()) {
     if (!of) return null
     const ws = weekStartOf(st)
     const wk = weekKey(today, ws)
-    const done = st.workouts.filter((w) => w && weekKey(w.d, ws) === wk).length
+    const done = st.workouts.filter((w) => w && w.d != null && weekKey(w.d, ws) === wk).length
     return { left: Math.max(0, of - done), of, done }
   }
   let tally
@@ -47,15 +55,15 @@ export function workoutsLeft(S, today = todayISO()) {
   } catch {
     return null
   }
-  if (!(tally?.planned > 0)) return null
+  if (!tally || !(tally.planned > 0)) return null
   const left = Math.max(0, tally.planned - tally.done, todayOpen(st, today) ? 1 : 0)
   return { left, of: tally.planned, done: tally.done }
 }
 
 // Whether today has a planned routine that no workout logged today covers. A coach week's session
 // is never covered by another workout (the queue only names one it does not count as done yet).
-function todayOpen(S, today) {
-  let ids
+function todayOpen(S: CountedState, today: ISODate): boolean {
+  let ids: string[]
   try {
     ids = effectiveRoutineIds({ dayPlan: {}, ...S }, today, today)
   } catch {
@@ -64,7 +72,7 @@ function todayOpen(S, today) {
   if (!ids.length) return false
   const queueIds = queueOf(S)?.ids || []
   const logged = S.workouts.filter((w) => w && w.d === today)
-  const covered = (id) =>
+  const covered = (id: string) =>
     !queueIds.includes(id) &&
     logged.some((w) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return !ids.every(covered)

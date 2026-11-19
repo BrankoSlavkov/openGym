@@ -1,10 +1,9 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Measurements.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Measurements.styles.ts'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
-import { useStore } from '../store/useStore.ts'
+import { useStore, type StoreState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import DateField from '../components/DateField.tsx'
 import {
@@ -33,7 +32,9 @@ import {
   bpSeries,
   bpProblem,
   MEASUREMENT_NOTE_MAX,
+  type MeasurementField,
 } from '../lib/measurements.ts'
+import type { CustomMeasurement, CustomMeasurementUnit, LengthUnit, MeasurementEntry, MeasurementKey } from '../lib/domain-types.ts'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -43,27 +44,27 @@ import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField }
 import { confirmSheet } from '../sheets.tsx'
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
-const update = (fn, ...rest) =>
+const update = (fn: Parameters<StoreState['update']>[0], push?: boolean) =>
   useStore.getState().update(
     (s) => {
       fn(s)
       normalizeMeasurementsState(s)
     },
-    ...rest,
+    push,
   )
-const toast = (message) => useUI.getState().toast(message)
+const toast = (message: string) => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).
-const fieldUnit = (field, profileUnit) => measurementUnitLabel(measurementUnit(profileUnit, field))
-const unitOptions = (units) => units.map((value) => ({ value, label: value === 'none' ? 'No unit' : value }))
-const withUnit = (value, unit) => (unit ? fmtNum(value) + ' ' + unit : fmtNum(value))
-const shownValue = (entry, field, profileUnit) => {
+const fieldUnit = (field: MeasurementField | undefined, profileUnit: LengthUnit) => measurementUnitLabel(measurementUnit(profileUnit, field))
+const unitOptions = <Unit extends string,>(units: readonly Unit[]) => units.map((value) => ({ value, label: value === 'none' ? 'No unit' : value }))
+const withUnit = (value: number, unit: string) => (unit ? fmtNum(value) + ' ' + unit : fmtNum(value))
+const shownValue = (entry: MeasurementEntry | null | undefined, field: MeasurementField, profileUnit: LengthUnit) => {
   const value = measurementValue(entry, field.key)
   if (value == null) return null
   return toMeasurementDisplay(value, profileUnit, field)
 }
 
-function MeasurementLog({ sourceDate, close }) {
+function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; close: () => void }) {
   const S = useStore((s) => s.S)
   const source = sourceDate ? S.measurements.find((e) => e.d === sourceDate) : null
   const enabled = enabledMeasurementFields(S)
@@ -136,8 +137,12 @@ function MeasurementLog({ sourceDate, close }) {
           item.value = fromMeasurementDisplay(value, lengthUnitOf(S), field)
           if (field.unit) item.unit = field.unit
         }
-      } else if (field.key === 'bodyFat') base.bodyFat = value
-      else base[field.key] = value == null ? null : fromMeasurementDisplay(value, lengthUnitOf(S), field)
+      } else if (field.key === 'bodyFat') {
+        base.bodyFat = value
+      } else {
+        const builtin = MEASUREMENT_FIELDS.find(candidate => candidate.key === field.key)
+        if (builtin) base[builtin.key] = value == null ? null : fromMeasurementDisplay(value, lengthUnitOf(S), field)
+      }
     }
     const cleanNote = note.trim().slice(0, MEASUREMENT_NOTE_MAX)
     if (cleanNote) base.note = cleanNote
@@ -236,23 +241,23 @@ function MeasurementLog({ sourceDate, close }) {
   )
 }
 
-export function measurementLogSheet(sourceDate = null) {
+export function measurementLogSheet(sourceDate: string | null = null) {
   return useUI.getState().openSheet((close) => <MeasurementLog sourceDate={sourceDate} close={close} />)
 }
 
-function ManageMeasurements({ close }) {
+function ManageMeasurements({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const [name, setName] = useState('')
   // A new field's unit: what was picked here, else the lengths' own (#932: it used to start at
   // the weight unit's and forget a pick on every reopen, which read as the unit not sticking).
-  const [unitPick, setUnit] = useState(null)
-  const unit = unitPick || measurementUnit(lengthUnitOf(S))
+  const [unitPick, setUnit] = useState<CustomMeasurementUnit | null>(null)
   const lengths = lengthUnitOf(S)
-  const setLengths = (value) =>
+  const unit = unitPick ?? lengths
+  const setLengths = (value: LengthUnit) =>
     update((state) => {
       state.measureUnit = value
     })
-  const removeCustom = (field) =>
+  const removeCustom = (field: CustomMeasurement) =>
     confirmSheet({
       title: `Delete “${field.name}”?`,
       message: 'Removes the field and every reading logged in it. The other measurements stay.',
@@ -266,30 +271,32 @@ function ManageMeasurements({ close }) {
         }),
     })
   const groups = [...new Set(MEASUREMENT_FIELDS.map((f) => f.group))]
-  const toggleBuiltin = (key, on) =>
+  const toggleBuiltin = (key: MeasurementKey, on: boolean) =>
     update((state) => {
       const set = new Set(state.measurementEnabled || [])
       if (on) set.add(key)
       else set.delete(key)
       state.measurementEnabled = [...set]
     })
-  const toggleCustom = (id, on) =>
+  const toggleCustom = (id: string, on: boolean) =>
     update((state) => {
       const item = state.customMeasurements.find((c) => c.id === id)
       if (item) item.enabled = on
     })
-  const setCustomUnit = (id, value) =>
+  const setCustomUnit = (id: string, value: string) =>
     update((state) => {
       const item = state.customMeasurements.find((c) => c.id === id)
-      if (item && customMeasurementUnits(item, state.measurements).includes(value)) item.unit = value
+      if (!item) return
+      const allowed = customMeasurementUnits(item, state.measurements).find(unit => unit === value)
+      if (allowed) item.unit = allowed
     })
   // A custom field's name (#1009): its readings hang on its id, so a new name keeps every one of
   // them. Empty or taken leaves it as it was.
-  const [renaming, setRenaming] = useState(null)
-  const nameTaken = (clean, id) =>
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const nameTaken = (clean: string, id: string | null) =>
     S.customMeasurements.some((c) => c.id !== id && c.name.toLowerCase() === clean.toLowerCase()) ||
     MEASUREMENT_FIELDS.some((f) => f.label.toLowerCase() === clean.toLowerCase())
-  const rename = (field, value) => {
+  const rename = (field: CustomMeasurement, value: string) => {
     setRenaming(null)
     const clean = String(value || '')
       .trim()
@@ -482,7 +489,10 @@ export default function Measurements() {
     // Systolic and diastolic chart as one: blood pressure, both lines (#313). The pulse stays its own.
     const sys = out.findIndex((f) => f.key === 'bpSys' || f.key === 'bpDia')
     if (sys >= 0) out.splice(sys, 0, { key: BP_KEY, label: 'Blood pressure', group: 'Health', kind: 'mmHg' })
-    for (let i = out.length - 1; i >= 0; i--) if (out[i].key === 'bpSys' || out[i].key === 'bpDia') out.splice(i, 1)
+    for (let i = out.length - 1; i >= 0; i--) {
+      const key = out[i]?.key
+      if (key === 'bpSys' || key === 'bpDia') out.splice(i, 1)
+    }
     for (const custom of S.customMeasurements || []) {
       const key = 'other:' + custom.id
       if (latestMeasurement(S, key) && !out.some((f) => f.key === key))
@@ -505,7 +515,7 @@ export default function Measurements() {
   const latestBp = isBp && latest ? bpOf(S.measurements.find((e) => e.d === latest.d)) : null
   const recent = [...S.measurements].reverse()
 
-  const remove = (entry) =>
+  const remove = (entry: MeasurementEntry) =>
     confirmSheet({
       title: 'Delete measurements?',
       message: `Deletes the measurements logged on ${fmtDate(entry.d, true)}.`,
@@ -589,7 +599,7 @@ export default function Measurements() {
           ]}
         />
         <div className="chart">
-          {isBp ? (
+          {bpLines ? (
             <LineChart
               points={bpLines.sys}
               h={170}
@@ -649,7 +659,7 @@ export default function Measurements() {
             const previewFields = enabledMeasurementFields(S)
               .filter((f) => !f.pair)
               .map((f) => ({ field: f, value: shownValue(entry, f, lengthUnitOf(S)) }))
-              .filter((x) => x.value != null)
+              .filter((x): x is { field: MeasurementField; value: number } => x.value != null)
               .slice(0, bp ? 2 : 3)
             return (
               <div className="card measure-history" key={entry.d}>

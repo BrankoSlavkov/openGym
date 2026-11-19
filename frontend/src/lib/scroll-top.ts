@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Getting back to the top of a long page: the tab bar's re-tap (components/TabBar.jsx) and the
 // floating button (components/ScrollTopButton.tsx). The app scrolls the window, not a container
 // (App.tsx records and restores window.scrollY per route), so both go through window.scrollTo and
@@ -28,7 +27,7 @@ export const HIDE_AT = 1
 export const GLIDE_CHECK_MS = 120
 const GLIDE_GIVE_UP_MS = 900
 
-let pending = 0
+let pending: ReturnType<typeof setTimeout> | 0 = 0
 /** Drops a glide check still waiting (a new glide, or a test that starts over). */
 export function cancelGlideCheck() {
   clearTimeout(pending)
@@ -67,11 +66,11 @@ const sheetOpen = () => document.body.style.position === 'fixed'
 
 // The tab you are on, tapped again (the iOS convention): to the top of its page, and from the top
 // of Exercises into its search field, the way most apps with a list and a search do it.
-export function retapTab(path) {
+export function retapTab(path: string): void {
   if (sheetOpen()) return
   if (window.scrollY > AT_TOP) {
     scrollToTop()
     return
   }
-  if (path === '/library') document.querySelector('#app > .page:not(.under) .search input')?.focus()
+  if (path === '/library') document.querySelector<HTMLElement>('#app > .page:not(.under) .search input')?.focus()
 }

@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tempData, writeState, sampleState } from './helpers.ts';
+import { errCode, errMessage } from '../narrow.ts';
 
 const DIR = tempData();
 const cfg = await import('../coach/config.ts');
@@ -19,9 +20,9 @@ cfg.save({ enabled: true, provider: 'fixture' });
 forcePrivilegeVerdict({ ok: true, dropped: false, why: 'pinned by the test suite' });
 
 const today = new Date().toISOString().slice(0, 10);
-const userFile = uid => `${DIR}/coach/${uid}.json`;
+const userFile = (uid: string) => `${DIR}/coach/${uid}.json`;
 
-async function settle(uid, ms = 15000) {
+async function settle(uid: string, ms = 15000) {
   const until = Date.now() + ms;
   while (Date.now() < until) {
     const s = jobs.status(uid);
@@ -30,7 +31,7 @@ async function settle(uid, ms = 15000) {
   }
   throw new Error('job never finished');
 }
-const lastOutcome = uid => jobs.readUser(uid).history.at(-1);
+const lastOutcome = (uid: string) => jobs.readUser(uid).history.at(-1);
 
 /* ---------- the per-profile cap survives forget ---------- */
 
@@ -48,7 +49,7 @@ test('forgetting a profile does not hand it a fresh daily cap', async () => {
     assert.equal(s.pending, null, 'the proposal is gone');
     assert.deepEqual(jobs.readUser(uid).history, [], 'the history is gone');
     assert.equal(s.cap.used, 1, 'the day\'s count is a spending record, not the profile\'s data');
-    assert.throws(() => jobs.enqueue(uid, { kind: 'review' }), (e: any) => e.code === 'cap');
+    assert.throws(() => jobs.enqueue(uid, { kind: 'review' }), (e: unknown) => errCode(e) === 'cap');
   } finally {
     cfg.save({ caps: { perProfileDaily: 10, instanceDaily: 0 } });
   }
@@ -76,10 +77,10 @@ test('the instance cap is reserved at enqueue, so a job still running already co
     writeState(DIR, 'u-inst-2', sampleState());
     jobs.enqueue('u-inst-1', { kind: 'review' });
     assert.ok(jobs.status('u-inst-1').job, 'the first job is on its way');
-    assert.throws(() => jobs.enqueue('u-inst-2', { kind: 'review' }), (e: any) => e.code === 'cap',
+    assert.throws(() => jobs.enqueue('u-inst-2', { kind: 'review' }), (e: unknown) => errCode(e) === 'cap',
       'the second profile is refused before the first job has finished');
     await settle('u-inst-1');
-    assert.equal(lastOutcome('u-inst-1').outcome, 'ready');
+    assert.equal(lastOutcome('u-inst-1')?.outcome, 'ready');
     assert.deepEqual(cfg.load().daily, { date: today, count: 1 });
   } finally {
     cfg.save({ caps: { perProfileDaily: 10, instanceDaily: 0 } });
@@ -91,7 +92,7 @@ test('the instance count is not bounded by the length of the job log', () => {
   writeState(DIR, uid, sampleState());
   cfg.save({ caps: { perProfileDaily: 10, instanceDaily: 150 }, daily: { date: today, count: 150 }, log: [] });
   try {
-    assert.throws(() => jobs.enqueue(uid, { kind: 'review' }), (e: any) => e.code === 'cap',
+    assert.throws(() => jobs.enqueue(uid, { kind: 'review' }), (e: unknown) => errCode(e) === 'cap',
       'a hundred and fifty jobs today trip a cap of a hundred and fifty, empty log or not');
     // Yesterday's count is nobody's business today.
     cfg.save({ daily: { date: '2000-01-01', count: 150 } });
@@ -119,13 +120,13 @@ test('a job the daily caps refuse does not bind the instance credential', () => 
     fs.mkdirSync(`${DIR}/coach`, { recursive: true });
     fs.writeFileSync(userFile(own), JSON.stringify({ daily: { date: today, count: 1 }, history: [] }));
     cfg.save({ caps: { perProfileDaily: 1, instanceDaily: 0 } });
-    assert.throws(() => jobs.enqueue(own, { kind: 'review' }), (e: any) => e.code === 'cap' && e.message === 'daily limit reached');
+    assert.throws(() => jobs.enqueue(own, { kind: 'review' }), (e: unknown) => errCode(e) === 'cap' && errMessage(e) === 'daily limit reached');
     assert.equal(cfg.boundUidFor(), null, 'a profile over its own cap did not take the credential');
 
     const inst = 'u-cap-bind-inst';
     writeState(DIR, inst, sampleState());
     cfg.save({ caps: { perProfileDaily: 10, instanceDaily: 1 }, daily: { date: today, count: 1 } });
-    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: any) => e.code === 'cap' && /instance/.test(e.message));
+    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: unknown) => errCode(e) === 'cap' && /instance/.test(errMessage(e) ?? ''));
     assert.equal(cfg.boundUidFor(), null, 'nor did one the instance cap refused');
 
     // Not vacuous: this is a credential that binds on spend.
@@ -135,9 +136,9 @@ test('a job the daily caps refuse does not bind the instance credential', () => 
     // The refusals ahead of the caps still come first, caps reached or not: a profile the
     // credential is bound away from hears that it is someone else's account, and a profile with
     // no account of its own hears that, rather than "try again tomorrow".
-    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: any) => e.code === 'shared');
+    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: unknown) => errCode(e) === 'shared');
     cfg.save({ authMode: 'profile' });
-    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: any) => e.code === 'off' && e.message === 'this profile has no provider account connected');
+    assert.throws(() => jobs.enqueue(inst, { kind: 'review' }), (e: unknown) => errCode(e) === 'off' && errMessage(e) === 'this profile has no provider account connected');
   } finally {
     cfg.save({ provider: prev.provider, authMode: prev.authMode, boundUid: prev.boundUid, auth: prev.auth, daily: prev.daily, caps: { perProfileDaily: 10, instanceDaily: 0 } });
   }
@@ -146,15 +147,19 @@ test('a job the daily caps refuse does not bind the instance credential', () => 
 /* ---------- scheduled reviews ---------- */
 
 /** startCadence arms a setInterval; take the callback so the tests can tick it by hand. */
-function captureTick(deps) {
+function captureTick(deps: Parameters<typeof cadence.startCadence>[0]) {
   const real = globalThis.setInterval;
-  let fn = null;
-  globalThis.setInterval = ((f: any) => { fn = f; return { unref() {} }; }) as any;
+  const captured: { tick?: () => void } = {};
+  globalThis.setInterval = ((callback: () => void) => {
+    captured.tick = callback;
+    return { unref() {} };
+  }) as typeof setInterval;
   try { cadence.startCadence(deps); } finally { globalThis.setInterval = real; }
-  return fn;
+  if (!captured.tick) throw new Error('cadence did not install a timer');
+  return captured.tick;
 }
 // `end` lands a second past now, so the workout is after any review that has just finished.
-const newWorkout = id => ({ ...sampleState().workouts[0], id, d: today, start: Date.now() - 60000, end: Date.now() + 1000 });
+const newWorkout = (id: string) => ({ ...sampleState().workouts?.[0], id, d: today, start: Date.now() - 60000, end: Date.now() + 1000 });
 
 test('a scheduled review reads a batch of workouts once, not once per tick', async () => {
   const uid = 'u-cadence';
@@ -167,8 +172,8 @@ test('a scheduled review reads a batch of workouts once, not once per tick', asy
     assert.ok(jobs.status(uid).job, 'the first tick queues a review');
     tick();
     await settle(uid);
-    assert.equal(lastOutcome(uid).outcome, 'nochange');
-    assert.equal(lastOutcome(uid).trigger, 'scheduled');
+    assert.equal(lastOutcome(uid)?.outcome, 'nochange');
+    assert.equal(lastOutcome(uid)?.trigger, 'scheduled');
 
     // The phone never opened, so lastReview in the synced state is still unset — and the same
     // workout must not be reviewed again on every tick until the daily cap is gone.
@@ -178,7 +183,7 @@ test('a scheduled review reads a batch of workouts once, not once per tick', asy
     assert.equal(jobs.capState(uid).used, 1);
 
     // A new workout is new news.
-    S.workouts.push(newWorkout('w2'));
+    S.workouts?.push(newWorkout('w2'));
     writeState(DIR, uid, S);
     tick();
     assert.ok(jobs.status(uid).job, 'a fresh workout is due');
@@ -195,14 +200,14 @@ test('a workout the phone dated tomorrow is not re-read once the review has cove
   // tomorrow's date by the server's UTC clock. Its `end` is on the clock the review is timed on.
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const S = sampleState({ coach: { ...sampleState().coach, cadence: { everyWorkouts: 1 } } });
-  S.workouts.push({ ...newWorkout('w-ahead'), d: tomorrow, start: Date.now() - 45 * 60000, end: Date.now() - 60000 });
+  S.workouts?.push({ ...newWorkout('w-ahead'), d: tomorrow, start: Date.now() - 45 * 60000, end: Date.now() - 60000 });
   writeState(DIR, uid, S);
   const tick = captureTick({ users: () => [{ id: uid }], userNow: () => ({ date: today, hhmm: '18:00', weekday: 4 }) });
   process.env.FIXTURE_MODE = 'nochange';
   try {
     tick();
     await settle(uid);
-    assert.equal(lastOutcome(uid).outcome, 'nochange');
+    assert.equal(lastOutcome(uid)?.outcome, 'nochange');
     tick();
     assert.equal(jobs.status(uid).job, null, 'the review already read that workout, whatever date the phone gave it');
     assert.equal(jobs.readUser(uid).history.length, 1);
@@ -220,19 +225,19 @@ test('an answer the model was paid for counts as the review, even when it was un
   try {
     tick();
     await settle(uid);
-    assert.equal(lastOutcome(uid).outcome, 'failed');
-    assert.equal(lastOutcome(uid).errorClass, 'unusable');
+    assert.equal(lastOutcome(uid)?.outcome, 'failed');
+    assert.equal(lastOutcome(uid)?.errorClass, 'unusable');
     tick();
     assert.equal(jobs.status(uid).job, null, 'the model read those workouts; sending them again pays twice for the same data');
     assert.equal(jobs.capState(uid).used, 1);
 
     // A call that never reached the model read nothing, so the same workouts are asked about again.
     process.env.FIXTURE_MODE = 'crash';
-    S.workouts.push(newWorkout('w2'));
+    S.workouts?.push(newWorkout('w2'));
     writeState(DIR, uid, S);
     tick();
     await settle(uid);
-    assert.equal(lastOutcome(uid).errorClass, 'provider');
+    assert.equal(lastOutcome(uid)?.errorClass, 'provider');
     tick();
     assert.ok(jobs.status(uid).job, 'a provider that fell over is retried on the next tick');
     await settle(uid);
@@ -249,17 +254,17 @@ test('a proposal nobody has answered is not replaced by the next scheduled revie
 
   tick();
   const first = await settle(uid);
-  assert.equal(lastOutcome(uid).outcome, 'ready');
+  assert.equal(lastOutcome(uid)?.outcome, 'ready');
   assert.ok(first.pending, 'a proposal is waiting');
   // Nobody asked for it, so the app is told by the status it reads (Discord).
   assert.equal(first.pending.trigger, 'scheduled');
-  assert.equal(first.last.trigger, 'scheduled');
+  assert.equal(first.last?.trigger, 'scheduled');
 
-  S.workouts.push(newWorkout('w2'));
+  S.workouts?.push(newWorkout('w2'));
   writeState(DIR, uid, S);
   tick();
   assert.equal(jobs.status(uid).job, null, 'not while the proposal is unread');
-  assert.equal(jobs.status(uid).pending.id, first.pending.id, 'the unread proposal is still the same one');
+  assert.equal(jobs.status(uid).pending?.id, first.pending.id, 'the unread proposal is still the same one');
 
   // Once it is answered, the workout logged since is due.
   jobs.resolvePending(uid, { dismissed: true });
@@ -272,14 +277,14 @@ test('a proposal nobody has answered is not replaced by the next scheduled revie
   jobs.resolvePending(uid, { dismissed: true });
   jobs.enqueue(uid, { kind: 'review' });
   const asked = await settle(uid);
-  assert.equal(asked.pending.trigger, undefined);
-  assert.equal(asked.last.trigger, undefined);
+  assert.equal(asked.pending?.trigger, undefined);
+  assert.equal(asked.last?.trigger, undefined);
 });
 
 test('a rejected answer tells the admin which rule broke, without quoting the plan', async () => {
   const { whyUnusable } = await import('../coach/jobs.ts');
   assert.equal(whyUnusable([]), null);
   const why = whyUnusable(['routines[0].ex[1].id "0009" needs equipment the user does not have', 'routines[1].name is required']);
-  assert.ok(why.includes('needs equipment') && why.includes('routines[1].name is required'));
-  assert.ok(!why.includes('0009'), 'quoted values are cut out');
+  assert.ok(why?.includes('needs equipment') && why?.includes('routines[1].name is required'));
+  assert.ok(!why?.includes('0009'), 'quoted values are cut out');
 });

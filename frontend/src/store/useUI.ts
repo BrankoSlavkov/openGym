@@ -1,5 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
+import type { ReactNode } from 'react'
 import { create } from 'zustand'
+import type { StoreApi } from 'zustand'
 import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 
@@ -10,6 +11,7 @@ import { deviceId } from '../lib/push.ts'
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
 
+import type { PhaseClock } from '../lib/auto-holds.ts'
 import { COUNT_IN_SEC, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
 import { cues, bindCueState } from '../lib/spoken-cues.ts'
 import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
@@ -22,8 +24,172 @@ import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
 //   startHold(owner, at)     starts that hold as if its play button was tapped at `at`
 //   forecast(owner)          the holds after it, for the alerts a locked phone rings
 //   stop()                   "Stop auto": off for the rest of this workout
-let autoHooks = null
-export function bindAuto(h) {
+/** A set row of the running workout: the entry's index, the row's index, the entry's exercise id. */
+export interface SetRef {
+  idx: number
+  i: number
+  id: string
+}
+/** The set a hold belongs to; `plan` and `label` when the chain hands it in (lib/auto-holds.ts). */
+export interface HoldOwner extends SetRef {
+  plan?: number
+  label?: string
+}
+/** What the workout screen hands in for holds that run themselves (see above). */
+export interface AutoHooks {
+  peek?: () => HoldOwner | null
+  focus?: (owner: HoldOwner) => void
+  startHold?: (owner: HoldOwner, at: number) => void
+  forecast?: (owner: HoldOwner) => unknown
+  stop?: () => void
+}
+/** The rest countdown between sets. */
+export interface RestTimer {
+  left: number
+  total: number
+  endsAt: number
+  /** Index of the active entry whose set started the rest (undefined when unknown). */
+  forIdx?: number
+  /** Index of that set in the entry's rows, so removing the set stops its rest. */
+  forSet?: number
+  /** 'switch' for the short pause between the two sides of a timed set. */
+  kind?: 'switch'
+  /** What kind of rest this is (lib/user-sounds.ts REST_KINDS), for the sound at its end. */
+  rk?: string
+  /** The hold that counts in once this rest is over, for the bar. */
+  autoNext?: string
+  ready?: boolean
+  /** Held at `left`; `endsAt` means nothing until resumeRest sets it again. */
+  paused?: boolean
+}
+/** The work countdown during a timed set (issue #16). */
+export interface WorkTimer {
+  left: number
+  total: number
+  endsAt: number
+  label: string
+  overtime?: boolean
+  paused?: boolean
+  auto?: boolean
+  owner?: HoldOwner
+  alerted?: boolean
+}
+/** The 3-2-1 before a hold that starts by itself. */
+export interface CountIn {
+  owner: HoldOwner
+  total: number
+  left: number | null
+  endsAt: number
+  paused?: boolean
+  waiting?: boolean
+}
+/** Called when a hold ends: the seconds held, and how it ended. */
+export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: number; abandoned?: boolean }) => void
+export type SheetKind = 'sheet' | 'center'
+export interface SheetEntry {
+  id: string
+  render: (close: () => void) => ReactNode
+  kind: SheetKind
+  locked: boolean
+  wide: boolean
+}
+export interface SheetOptions {
+  kind?: SheetKind
+  locked?: boolean
+  wide?: boolean
+}
+export interface SheetHandle {
+  id: string
+  close: () => void
+  lock: (v: boolean) => void
+}
+export type ToastAction = { label: string; run: () => void; id: number }
+export interface ToastOptions {
+  action?: string
+  onAction?: () => void
+  ms?: number
+}
+export interface StartRestOptions {
+  kind?: string
+  forSet?: number
+  rest?: string
+}
+
+/** Ephemeral UI state: sheets, the toast, the rest, hold and count-in clocks. Never persisted with the profile. */
+export interface UIState {
+  sheets: SheetEntry[]
+  toastMsg: string
+  /** While the toast offers an action (Undo). */
+  toastAction: ToastAction | null
+  /** The set row showing the one-time swipe hint (Workout.tsx). */
+  swipeHint: SetRef | null
+  /** The set row a copy or an undo just brought, flashed once. */
+  setFlash: SetRef | null
+  timer: RestTimer | null
+  work: WorkTimer | null
+  countIn: CountIn | null
+  /** What the count-in last said, for a screen reader (RestTimer.tsx, a polite live region). */
+  autoSay: string
+  /** Changing the id retriggers the theme-blink visual alert. */
+  timerFlashId: number
+  bindAuto: (h: AutoHooks) => () => void
+  flashTimer: () => void
+  openSheet: (render: SheetEntry['render'], opts?: SheetOptions) => SheetHandle
+  closeSheet: (id: string) => void
+  closeAll: () => void
+  toast: (msg: string, opts?: ToastOptions) => void
+  runToastAction: () => void
+  dismissToast: () => void
+  pauseToast: () => void
+  resumeToast: () => void
+  startRest: (sec: number, forIdx?: number, opts?: StartRestOptions) => void
+  pauseRest: () => void
+  resumeRest: () => void
+  addRest: (sec: number) => void
+  shiftRestOwner: (at: number, delta: number) => void
+  backdateRest: (startedAt: number) => void
+  alignRest: (endsAt: number) => void
+  putRest: (tm: RestTimer | null | undefined) => void
+  stopRest: () => void
+  startWork: (
+    sec: number,
+    label: string,
+    onDone: WorkDone | null,
+    owner?: HoldOwner | null,
+    opts?: { startedAt?: number | null; auto?: boolean },
+  ) => void
+  bindWork: (make: (work: WorkTimer) => WorkDone) => void
+  finishWorkEarly: (at?: number) => void
+  abandonWork: () => void
+  stopWork: () => void
+  pauseWork: () => void
+  resumeWork: () => void
+  startCountIn: (owner: HoldOwner | null | undefined, opts?: { from?: number }) => void
+  stopCountIn: () => void
+  pauseCountIn: () => void
+  resumeCountIn: () => void
+  goNow: () => void
+  autoAfterRest: (at?: number) => boolean
+  autoAfterHold: (at?: number) => boolean
+  skipRest: (at?: number) => void
+  pauseAuto: () => void
+  resumeAuto: () => void
+  restartHold: () => void
+  stopAuto: () => void
+}
+type SetUI = StoreApi<UIState>['setState']
+type GetUI = StoreApi<UIState>['getState']
+type Timeout = ReturnType<typeof setTimeout>
+type Interval = ReturnType<typeof setInterval>
+
+// The count-in as lib/auto-holds.ts reads a phase: its `left` is null until the first tick.
+const clockOf = (ci: CountIn): PhaseClock => ({ ...ci, left: ci.left ?? undefined })
+
+const isRestKind = (k: unknown): k is string =>
+  typeof k === 'string' && (REST_KINDS as readonly string[]).includes(k)
+
+let autoHooks: AutoHooks | null = null
+export function bindAuto(h: AutoHooks): () => void {
   autoHooks = h
   return () => {
     if (autoHooks === h) autoHooks = null
@@ -43,7 +209,7 @@ const autoMustWait = () => {
   return shouldWait({
     sheets: useUI.getState().sheets.length,
     activeTag: a?.tagName || '',
-    editable: !!a?.isContentEditable,
+    editable: a instanceof HTMLElement && a.isContentEditable,
   })
 }
 
@@ -52,7 +218,7 @@ const autoMustWait = () => {
 // timer this browser's own: a desktop tab finishing its rest on screen used to cancel the
 // alert the phone in the gym was waiting for, because the server held one timer per account.
 // `next` names the set waiting ("Bench press, 80 kg × 8"), which the push carries as its body.
-const pushRestTimer = (sec, next = '') => {
+const pushRestTimer = (sec: number, next = '') => {
   if (useStore.getState().user)
     api('/api/push/rest-timer', {
       method: 'POST',
@@ -78,7 +244,7 @@ const cancelPushRestTimer = () => {
 // Books the end of a rest with whatever can announce it while the app is not looking: the
 // server's push. A switch-sides pause (Workout.tsx SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
 // it is ten seconds between the two sides of a hold, and the app is in your hand.
-const bookRestEnd = (endsAt, totalSec, kind) => {
+const bookRestEnd = (endsAt: number, _totalSec: number, kind: string | undefined) => {
   // The tour's practice workout (useStore enterTourSandbox) rests on screen only.
   if (useStore.getState().tourSandbox) return
   const switching = kind === 'switch'
@@ -93,7 +259,7 @@ const notificationsSupported = () => typeof window !== 'undefined' && 'Notificat
 // backgrounded/closed and we're only just catching up now that it's open again" — the
 // latter must skip beep/vibrate/flash and rely on the Web Push armed when the rest started. The toast still shows
 // on reopen so a countdown that vanished does not look like a bug.
-let pageHiddenAt = null
+let pageHiddenAt: number | null = null
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pageHiddenAt = Date.now()
@@ -104,7 +270,7 @@ if (typeof document !== 'undefined') {
 // browser holds a push subscription. This local alert used to ignore it: every rest asked for the
 // permission by itself, and once granted — a page cannot hand a permission back — it fired with the
 // switch off (issue #239). Off is off now; the permission is only ever asked for by the switch.
-const restAlertsOn = async (reg) => {
+const restAlertsOn = async (reg: ServiceWorkerRegistration | undefined) => {
   if (Notification.permission !== 'granted') return false
   try {
     return !!(await reg?.pushManager?.getSubscription?.())
@@ -123,7 +289,7 @@ const maybeRestNotification = async () => {
     // first instead of stacking a second banner. No body — it only repeated the title.
     // Android Chrome forbids the Notification constructor (Illegal constructor) - the
     // service-worker registration path is the one that actually pops there.
-    const opts = { tag: 'rest-timer', icon: 'icon-512.png' }
+    const opts: NotificationOptions = { tag: 'rest-timer', icon: 'icon-512.png' }
     // iOS ignores the tag replacement (issue #172): close the previous one by hand, as the
     // worker does on a push, or the end of a rest leaves two banners stacked there.
     try {
@@ -142,24 +308,24 @@ const maybeRestNotification = async () => {
   }
 }
 
-let toastTm = null
+let toastTm: Timeout | undefined
 const TOAST_MS = 2200
 const TOAST_ACTION_MS = 5000
 let toastLeft = 0
 let toastT0 = 0
 let toastPaused = false
 let toastSeq = 0
-const runToast = (set) => {
+const runToast = (set: SetUI) => {
   toastPaused = false
   toastT0 = Date.now()
   clearTimeout(toastTm)
   toastTm = setTimeout(() => set({ toastMsg: '', toastAction: null }), toastLeft)
 }
-let timerInt = null
-let timerTick = null
-let workInt = null
-let workTick = null
-let workDone = null
+let timerInt: Interval | null = null
+let timerTick: (() => void) | null = null
+let workInt: Timeout | null = null
+let workTick: (() => void) | null = null
+let workDone: WorkDone | null = null
 const MAX_WORK_OVERTIME_SEC = 15 * 60
 // A tick that finds its end this far behind it did not see it happen (see seenLive below).
 const LATE_END_MS = 2500
@@ -168,13 +334,13 @@ const LATE_END_MS = 2500
 // end itself land on the second (Discord "Problem With Timed holds": a 7 s front lever ran about 9 s).
 // A tick every 1000 ms from when it started drifted off the end by up to half a second by design
 // (the end rounds), and a main thread busy for a moment pushed every later tick back with it.
-export const nextBeatMs = (endsAt, now = Date.now()) => {
+export const nextBeatMs = (endsAt: number, now = Date.now()): number => {
   let r = (endsAt - now) % 1000
   if (r <= 0) r += 1000
   return r
 }
 // The hold's countdown tick, from a start or from a restore after a reload.
-const runWork = (set, get) => {
+const runWork = (set: SetUI, get: GetUI) => {
   stopWorkTicking()
   const tick = (workTick = () => {
     const wk = get().work
@@ -227,7 +393,7 @@ const runWork = (set, get) => {
     workInt = setTimeout(beat, wk.paused ? 1000 : nextBeatMs(wk.endsAt))
   }
   workInt = setTimeout(beat, nextBeatMs(get().work?.endsAt ?? Date.now()))
-  document.addEventListener('visibilitychange', workTick)
+  document.addEventListener('visibilitychange', tick)
 }
 const stopWorkTicking = () => {
   if (workInt) clearTimeout(workInt)
@@ -237,22 +403,24 @@ const stopWorkTicking = () => {
 }
 // The set a hold belongs to, while it still is that one: the same exercise at that place in the
 // running workout, not ticked off yet.
-const ownerSet = (o) => {
-  const e = useStore.getState().S?.active?.entries?.[o?.idx]
+const ownerSet = (o: SetRef | null | undefined) => {
+  if (!o) return null
+  const e = useStore.getState().S?.active?.entries?.[o.idx]
   const st = e && e.id === o.id ? e.sets?.[o.i] : null
   return st && !st.done ? st : null
 }
 // A restored hold that ends before the workout screen is back to bind its handler: the time still
 // goes to its set, and a hold that ran out (or got its Done) ticks the set off. No rest follows:
 // that is the workout screen's to start, and the hold mostly ended while the app was away.
-const ownerDone = (wk) =>
-  !wk?.owner
-    ? null
-    : (elapsed, { abandoned = false } = {}) => {
-        if (!ownerSet(wk.owner)) return
-        const { idx, i } = wk.owner
+const ownerDone = (wk: WorkTimer | null | undefined): WorkDone | null => {
+  const owner = wk?.owner
+  if (!wk || !owner) return null
+  return (elapsed, { abandoned = false } = {}) => {
+        if (!ownerSet(owner)) return
+        const { idx, i } = owner
         useStore.getState().update((s) => {
-          const st = s.active.entries[idx].sets[i]
+          const st = s.active?.entries?.[idx]?.sets?.[i]
+          if (!st) return
           st.sec = elapsed
           if (abandoned) {
             if (st.planSec == null) st.planSec = wk.total
@@ -264,6 +432,7 @@ const ownerDone = (wk) =>
           st.at = Date.now()
         }, true)
       }
+}
 const stopRestTicking = () => {
   if (timerInt) clearInterval(timerInt)
   timerInt = null
@@ -272,7 +441,7 @@ const stopRestTicking = () => {
 }
 // The rest countdown's tick, from a start or from a resume: the same endsAt-based count either
 // way, so a paused rest carries on exactly as a started one runs.
-const runRest = (set, get) => {
+const runRest = (set: SetUI, get: GetUI) => {
   stopRestTicking()
   timerTick = () => {
     const tm = get().timer
@@ -323,22 +492,21 @@ const runRest = (set, get) => {
     if (seenLive) cues.restLeft(left, tm.total)
     set({ timer: { ...tm, left } })
   }
-  timerInt = setInterval(timerTick, 1000)
-  document.addEventListener('visibilitychange', timerTick)
+  const tick = timerTick
+  timerInt = setInterval(tick, 1000)
+  document.addEventListener('visibilitychange', tick)
 }
 
 // The end of a rest or a hold, on screen: the page's own chime.
-function endTone(enabled, kind, _at = 0) {
+function endTone(enabled: boolean | undefined, kind: string | boolean | null | undefined, _at = 0) {
   if (!enabled) return
   chime(enabled, kind)
 }
 
-type ToastAction = { label: string; run: () => void; id: number }
-
-const initializeUI = (set, get) => ({
+const initializeUI = (set: SetUI, get: GetUI): UIState => ({
   sheets: [], // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
   toastMsg: '',
-  toastAction: null as ToastAction | null, // { label, run, id } while the toast offers an action (Undo)
+  toastAction: null, // { label, run, id } while the toast offers an action (Undo)
   swipeHint: null, // { idx, i, id }: the set row showing the one-time swipe hint (Workout.tsx)
   setFlash: null, // { idx, i, id }: the set row a copy or an undo just brought, flashed once
   timer: null, // rest countdown between sets — { left, total, endsAt, forIdx, ready?, paused?, kind? }
@@ -380,16 +548,15 @@ const initializeUI = (set, get) => ({
   // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
   // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
   // undone stays done. The action runs once at most, and the toast goes with it.
-  toast(
-    this: void,
-    msg: string,
-    { action, onAction, ms }: { action?: string; onAction?: () => void; ms?: number } = {},
-  ) {
+  toast(this: void, msg, { action, onAction, ms } = {}) {
     const withAction = !!(action && typeof onAction === 'function')
     clearTimeout(toastTm)
     toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
     toastSeq += 1
-    set({ toastMsg: msg, toastAction: withAction ? { label: action, run: onAction, id: toastSeq } : null })
+    set({
+      toastMsg: msg,
+      toastAction: action && typeof onAction === 'function' ? { label: action, run: onAction, id: toastSeq } : null,
+    })
     runToast(set)
   },
   runToastAction(this: void) {
@@ -450,7 +617,7 @@ const initializeUI = (set, get) => ({
         forIdx,
         ...(forSet != null ? { forSet } : {}),
         ...(kind === 'switch' ? { kind } : {}),
-        ...(kind !== 'switch' && REST_KINDS.includes(rest) ? { rk: rest } : {}),
+        ...(kind !== 'switch' && isRestKind(rest) ? { rk: rest } : {}),
         ...(next ? { autoNext: next.label } : {}),
       },
     })
@@ -520,7 +687,7 @@ const initializeUI = (set, get) => ({
   // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.
   shiftRestOwner(this: void, at, delta) {
     const tm = get().timer
-    if (!tm || !(tm.forIdx >= at)) return
+    if (!tm || !(tm.forIdx != null && tm.forIdx >= at)) return
     set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
   },
   // The rest a hold's tick just started began when the hold ended, which a phone that was locked
@@ -735,12 +902,12 @@ const initializeUI = (set, get) => ({
     const ci = get().countIn
     if (!ci || ci.paused) return
     stopCountInTicking()
-    set({ countIn: { ...ci, left: Math.max(1, phaseLeft(ci)), paused: true } })
+    set({ countIn: { ...ci, left: Math.max(1, phaseLeft(clockOf(ci))), paused: true } })
   },
   resumeCountIn(this: void) {
     const ci = get().countIn
     if (!ci?.paused) return
-    const endsAt = resumedEnd(ci)
+    const endsAt = resumedEnd(clockOf(ci))
     set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt } })
     runCountIn(set, get)
   },
@@ -836,26 +1003,27 @@ const initializeUI = (set, get) => ({
   },
 })
 
-export const useUI = create(initializeUI)
+export const useUI = create<UIState>()(initializeUI)
+
 
 // The count-in's tick: 3, 2, 1 with a beep and a short buzz each (the Timer alerts' sound and
 // vibration), then go, which starts the hold. Read from its end time, so one that ran out while
 // the app was away starts the hold from then, quietly: a number only sounds while it is on screen.
-let ciInt = null
-let ciTick = null
+let ciInt: Interval | null = null
+let ciTick: (() => void) | null = null
 const stopCountInTicking = () => {
   if (ciInt) clearInterval(ciInt)
   ciInt = null
   if (ciTick && typeof document !== 'undefined') document.removeEventListener('visibilitychange', ciTick)
   ciTick = null
 }
-const runCountIn = (set, get) => {
+const runCountIn = (set: SetUI, get: GetUI) => {
   stopCountInTicking()
-  ciTick = () => {
+  const tick = (ciTick = () => {
     const ci = get().countIn
     if (!ci || ci.paused) return
     const now = Date.now()
-    const left = phaseLeft(ci, now)
+    const left = phaseLeft(clockOf(ci), now)
     if (left === ci.left) return
     const snd = useStore.getState().S.sound
     const visible = typeof document === 'undefined' || !document.hidden
@@ -883,10 +1051,10 @@ const runCountIn = (set, get) => {
     } catch {
       /* the play button still works */
     }
-  }
+  })
   ciInt = setInterval(() => ciTick?.(), 250)
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', ciTick)
-  ciTick()
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', tick)
+  tick()
 }
 // A count-in held for a sheet (or a field with the keyboard) goes on once nothing is in the way.
 const autoResumeWhenFree = () => {
@@ -931,8 +1099,8 @@ const restStore = () => {
 // Written when the rest itself changes, not on each second's tick: a running rest comes back from
 // its `endsAt`, and its `left` (kept in the copy for older builds) is read only while paused. The
 // bar's tick used to rewrite the key every second of every rest.
-let savedRestKey = null
-const saveRest = (tm) => {
+let savedRestKey: string | null = null
+const saveRest = (tm: RestTimer | null) => {
   const ss = restStore()
   if (!ss) return
   try {
@@ -959,40 +1127,48 @@ const saveRest = (tm) => {
     /* the rest just does not outlive a reload */
   }
 }
-export function restoreRest(now = Date.now()) {
+// What saveRest wrote (read back from storage, so any field may be missing or of another type).
+type SavedRest = { endsAt?: unknown; total?: unknown; forIdx?: unknown; forSet?: unknown; kind?: unknown; rk?: unknown; paused?: unknown; left?: unknown }
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+const numOrUndef = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined)
+export function restoreRest(now = Date.now()): boolean {
   const ss = restStore()
-  let saved = null
+  let saved: SavedRest | null = null
   try {
-    saved = JSON.parse(ss?.getItem(REST_KEY) || 'null')
+    const v: unknown = JSON.parse(ss?.getItem(REST_KEY) || 'null')
+    saved = isObj(v) ? v : null
   } catch {
     saved = null
   }
   if (!saved || useUI.getState().timer) return false
   const total = Math.round(Number(saved.total))
-  const ok = useStore.getState().S?.active && total > 0 && (saved.paused ? saved.left > 0 : saved.endsAt > now)
+  const savedLeft = Number(saved.left)
+  const endsAt = Number(saved.endsAt)
+  const ok = useStore.getState().S?.active && total > 0 && (saved.paused ? savedLeft > 0 : endsAt > now)
   if (!ok) {
     try {
-      ss.removeItem(REST_KEY)
+      ss?.removeItem(REST_KEY)
     } catch {
       /* nothing to drop */
     }
     return false
   }
+  const forSet = numOrUndef(saved.forSet)
   const base = {
     total,
-    forIdx: saved.forIdx ?? undefined,
-    ...(saved.forSet != null ? { forSet: saved.forSet } : {}),
-    ...(saved.kind === 'switch' ? { kind: 'switch' } : {}),
-    ...(REST_KINDS.includes(saved.rk) ? { rk: saved.rk } : {}),
+    forIdx: numOrUndef(saved.forIdx),
+    ...(forSet != null ? { forSet } : {}),
+    ...(saved.kind === 'switch' ? { kind: 'switch' as const } : {}),
+    ...(isRestKind(saved.rk) ? { rk: saved.rk } : {}),
   }
   if (saved.paused) {
-    useUI.setState({ timer: { ...base, left: Math.round(saved.left), endsAt: saved.endsAt, paused: true } })
+    useUI.setState({ timer: { ...base, left: Math.round(savedLeft), endsAt, paused: true } })
 
     return true
   }
   pageHiddenAt = typeof document !== 'undefined' && document.hidden ? now : null
   useUI.setState({
-    timer: { ...base, left: Math.max(1, Math.round((saved.endsAt - now) / 1000)), endsAt: saved.endsAt },
+    timer: { ...base, left: Math.max(1, Math.round((endsAt - now) / 1000)), endsAt },
   })
 
   runRest(useUI.setState, useUI.getState)
@@ -1011,7 +1187,7 @@ restoreRest()
 // does the time still lands on the set (ownerDone). Only the start, total and owner are kept:
 // the tick reads `endsAt`, so what it shows after the reload is what the clock says.
 export const WORK_KEY = 'gym_work'
-const saveWork = (wk) => {
+const saveWork = (wk: WorkTimer | null) => {
   const ls = restStore()
   if (!ls) return
   try {
@@ -1034,11 +1210,15 @@ const saveWork = (wk) => {
     /* the hold just does not outlive a reload */
   }
 }
-export function restoreWork(now = Date.now()) {
+// A saved hold's owner: the set it belongs to, as saveWork wrote it.
+const isSetRef = (v: unknown): v is HoldOwner =>
+  isObj(v) && typeof v.idx === 'number' && typeof v.i === 'number' && typeof v.id === 'string'
+export function restoreWork(now = Date.now()): boolean {
   const ls = restStore()
-  let saved = null
+  let saved: Record<string, unknown> | null = null
   try {
-    saved = JSON.parse(ls?.getItem(WORK_KEY) || 'null')
+    const v: unknown = JSON.parse(ls?.getItem(WORK_KEY) || 'null')
+    saved = isObj(v) ? v : null
   } catch {
     saved = null
   }
@@ -1046,34 +1226,37 @@ export function restoreWork(now = Date.now()) {
   const total = Math.round(Number(saved.total))
   const drop = () => {
     try {
-      ls.removeItem(WORK_KEY)
+      ls?.removeItem(WORK_KEY)
     } catch {
       /* nothing to drop */
     }
     return false
   }
-  if (!(total > 0) || !(saved.endsAt > 0) || !ownerSet(saved.owner)) return drop()
-  const wk = {
+  const endsAt = Number(saved.endsAt)
+  const owner = isSetRef(saved.owner) ? saved.owner : null
+  if (!(total > 0) || !(endsAt > 0) || !owner || !ownerSet(owner)) return drop()
+  const wk: WorkTimer = {
     left: total,
     total,
-    endsAt: saved.endsAt,
-    label: saved.label || '',
+    endsAt,
+    label: typeof saved.label === 'string' ? saved.label : '',
     overtime: !!saved.overtime,
     ...(saved.alerted ? { alerted: true } : {}),
     ...(saved.auto ? { auto: true } : {}),
-    owner: saved.owner,
+    owner,
   }
   // A hold paused before the reload stays paused at the seconds it held.
-  if (saved.paused && saved.left > 0) {
-    useUI.setState({ work: { ...wk, left: Math.round(saved.left), paused: true } })
+  const savedLeft = Number(saved.left)
+  if (saved.paused && savedLeft > 0) {
+    useUI.setState({ work: { ...wk, left: Math.round(savedLeft), paused: true } })
     return true
   }
-  const left = Math.round((saved.endsAt - now) / 1000)
+  const left = Math.round((endsAt - now) / 1000)
   // Over while the app was away: held to the end (overtime past the target is not known, and
   // the target is what was planned), with no chime for an end nobody was there for.
   if (left <= 0 && !(wk.overtime && left > -MAX_WORK_OVERTIME_SEC)) {
     drop()
-    ownerDone(wk)(total)
+    ownerDone(wk)?.(total)
     return true
   }
   pageHiddenAt = typeof document !== 'undefined' && document.hidden ? now : null

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The circuit player's clock (lib/circuit.js decides, this runs it): one run at a time, for one
 // group of the workout in progress. Kept in its own store, beside useUI's rest and hold timers,
 // which it stops while it runs (they must never run together). The run is plain data and lives
@@ -7,6 +6,7 @@
 // Every finished station is written into the session at once (lib/circuit.js logStation), so
 // the history, the stats and a sync see the real sets as they happen.
 import { create } from 'zustand'
+import type { ActiveSession } from '../lib/domain-types.ts'
 import { useStore } from './useStore.ts'
 import { useUI } from './useUI.ts'
 import {
@@ -49,7 +49,40 @@ const store = () => {
     return null
   }
 }
-const save = (run) => {
+/** A run of lib/circuit.ts, one step of it (the run after a tick and what happened), and its result. */
+export type CircuitRun = ReturnType<typeof startRun>
+export type CircuitStep = ReturnType<typeof tickRun>
+export type CircuitEvent = CircuitStep['events'][number]
+export type CircuitRunResult = ReturnType<typeof runResult>
+export interface CircuitState {
+  /** lib/circuit.js run, or null. */
+  run: CircuitRun | null
+  /** The full-screen player is up. */
+  open: boolean
+  /** The station the cap caught you in: how many reps did you get? */
+  ask: { m: number } | null
+  /** The saved result of the run that just ended, for the player's last screen. */
+  result: CircuitRunResult | null
+  /** The group a player opened on, before its clock starts. */
+  pending?: { idx: number } | null
+  openAt: (idx: number) => boolean
+  close: () => void
+  start: () => void
+  apply: (step: { run: CircuitRun | null; events: CircuitEvent[] }, now?: number) => void
+  tick: (now?: number) => void
+  loop: () => void
+  done: () => void
+  skip: () => void
+  pause: () => void
+  resume: () => void
+  stop: () => void
+  adjust: (m: number, patch: { reps?: number; w?: number }) => void
+  finish: (partialReps?: number) => void
+  wrapUp: () => void
+  reset: () => void
+}
+
+const save = (run: CircuitRun | null) => {
   try {
     if (run) store()?.setItem(KEY, JSON.stringify(run))
     else store()?.removeItem(KEY)
@@ -57,75 +90,78 @@ const save = (run) => {
     /* the run just does not survive a reload */
   }
 }
-const load = () => {
+const load = (): CircuitRun | null => {
   try {
-    const v = JSON.parse(store()?.getItem(KEY) || 'null')
-    return v && v.v === 1 ? v : null
+    const v: unknown = JSON.parse(store()?.getItem(KEY) || 'null')
+    // Written by save() only (v: 1): a run as lib/circuit.ts keeps it.
+    return v && typeof v === 'object' && 'v' in v && v.v === 1 ? (v as CircuitRun) : null
   } catch {
     return null
   }
 }
 
-const nameOf = (id) => {
-  const ex = EXIDX[id]
+const nameOf = (id: unknown) => {
+  const ex = typeof id === 'string' ? EXIDX[id] : undefined
   return ex ? exerciseNameText(ex) : String(id ?? '')
 }
 const S = () => useStore.getState().S
 const sound = () => !!S()?.sound
 const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
 
-let timer = null
-let lastBeep = null
+let timer: ReturnType<typeof setInterval> | null = null
+let lastBeep: string | null = null
 
 /** The group around entry `idx` of the running workout: { unit, sg, cfg, roundRest }, or null. */
-export function circuitUnitAt(active, idx) {
+export function circuitUnitAt(active: ActiveSession | null | undefined, idx: number | undefined) {
   if (!active?.entries?.length) return null
-  const unit = supersetUnits(active.entries).find((u) => u.includes(idx))
-  if (!unit) return null
+  const unit = supersetUnits(active.entries).find((u: number[]) => idx != null && u.includes(idx))
+  const first = unit?.[0]
+  if (!unit || first === undefined) return null
   const cfg = circuitOf(active.entries, unit, { onTarget: true })
   if (!cfg) return null
   return {
     unit,
-    sg: active.entries[unit[0]]?.sg || null,
+    sg: active.entries[first]?.sg || null,
     cfg,
     roundRest: supersetMeta(active.entries, unit, { onTarget: true }).rest,
   }
 }
 
-function say(text, opts) {
+function say(text: string, opts?: Record<string, unknown>) {
   const st = S()
   if (!text || st?.spokenCues !== true) return
   void speak(text, { ...voiceOpts(st), ...(opts || {}) })
 }
 
 // The session, written as the stations finish.
-function writeEvents(run, events) {
+function writeEvents(run: CircuitRun, events: CircuitEvent[]) {
   const work = events.filter((e) => e.type === 'work')
   const step = events.filter((e) => e.type === 'step').at(-1)
   if (!work.length && !step) return
   useStore.getState().update((s) => {
     const A = s.active
     if (!A || (run.wid != null && A.id !== run.wid)) return
+    const entries = A.entries || []
     for (const e of work) {
       const st = run.stations[e.m]
       if (!st) continue
-      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
+      logStation(entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
     }
     // The station on now is the current exercise, so the screen and the notification show it.
     const now = runStep(run)
     if (now && now.k !== 'prep') {
       const idx = run.stations[now.m]?.idx
-      if (Number.isInteger(idx) && idx < A.entries.length) A.cur = idx
+      if (idx !== undefined && Number.isInteger(idx) && idx < entries.length) A.cur = idx
     }
   })
 }
 
 // Sound, buzz and voice for what just happened, only when it happened now and in front of you.
-function feedback(run, events, now) {
+function feedback(run: CircuitRun, events: CircuitEvent[], now: number) {
   if (!visible()) return
   const snd = sound()
   for (const e of events) {
-    if (now - (e.at ?? e.to ?? now) > FRESH_MS) continue
+    if (now - ('at' in e ? e.at : e.to) > FRESH_MS) continue
     if (e.type === 'step') {
       const nm = nameOf(run.stations[e.step.m]?.id)
       if (e.step.k === 'work') {
@@ -147,7 +183,7 @@ function feedback(run, events, now) {
   }
 }
 
-export const useCircuit = create((set, get) => ({
+export const useCircuit = create<CircuitState>()((set, get) => ({
   run: null, // lib/circuit.js run, or null
   open: false, // the full-screen player is up
   ask: null, // { m } the station the cap caught you in: how many reps did you get?
@@ -159,7 +195,7 @@ export const useCircuit = create((set, get) => ({
     const g = circuitUnitAt(A, idx)
     if (!g) return false
     const cur = get().run
-    if (cur && !cur.ended && cur.wid === (A.id ?? null) && cur.sg === g.sg) {
+    if (cur && !cur.ended && cur.wid === (A?.id ?? null) && cur.sg === g.sg) {
       set({ open: true })
       return true
     }
@@ -175,12 +211,12 @@ export const useCircuit = create((set, get) => ({
     const A = S()?.active
     const idx = get().pending?.idx ?? get().run?.unit?.[0]
     const g = circuitUnitAt(A, idx)
-    if (!g) return
+    if (!g || !A) return
     unlock(sound())
     useUI.getState().stopRest?.()
     useUI.getState().stopWork?.()
     useUI.getState().stopCountIn?.()
-    const stations = stationsOf(A.entries, g.unit, (cfg) => modeOf(cfg))
+    const stations = stationsOf(A.entries, g.unit, (cfg: Parameters<typeof modeOf>[0]) => modeOf(cfg))
     const run = startRun(
       { wid: A.id ?? null, sg: g.sg, unit: g.unit, cfg: g.cfg, stations, roundRest: g.roundRest },
       Date.now(),
@@ -220,18 +256,18 @@ export const useCircuit = create((set, get) => ({
     if (end != null && left != null && left <= 3 && left >= 1 && visible() && lastBeep !== `${end}:${left}`) {
       lastBeep = `${end}:${left}`
       beep(sound(), 880, 0.12)
-      if (runStep(run)?.sec >= 10 || run.capEndsAt) say(String(left), { queue: false })
+      if ((runStep(run)?.sec ?? 0) >= 10 || run.capEndsAt) say(String(left), { queue: false })
     }
     const r = tickRun(run, now)
     if (r.events.length) get().apply(r, now)
   },
 
   loop(this: void) {
-    clearInterval(timer)
+    clearInterval(timer ?? undefined)
     timer = setInterval(() => {
       const run = get().run
       if (!run || run.ended) {
-        clearInterval(timer)
+        clearInterval(timer ?? undefined)
         timer = null
         return
       }
@@ -275,11 +311,12 @@ export const useCircuit = create((set, get) => ({
   adjust(this: void, m, patch) {
     const run = get().run
     if (!run) return
-    const cur = stationNow(run, m) || {}
-    const next = { ...run, adj: { ...run.adj, [m]: { ...(run.adj?.[m] || {}), ...patch } } }
-    if (patch.reps != null) next.adj[m].reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
-    if (patch.w != null) next.adj[m].w = Math.max(0, Math.round(patch.w * 100) / 100)
-    if (cur.reps === next.adj[m].reps && cur.w === next.adj[m].w && patch.reps == null && patch.w == null) return
+    const cur = stationNow(run, m)
+    const adj: { reps?: number; w?: number } = { ...(run.adj?.[m] || {}), ...patch }
+    if (patch.reps != null) adj.reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
+    if (patch.w != null) adj.w = Math.max(0, Math.round(patch.w * 100) / 100)
+    const next = { ...run, adj: { ...run.adj, [m]: adj } }
+    if (cur?.reps === adj.reps && cur?.w === adj.w && patch.reps == null && patch.w == null) return
     set({ run: next })
     save(next)
   },
@@ -290,27 +327,31 @@ export const useCircuit = create((set, get) => ({
     if (!run || !run.ended) return
     const ask = get().ask
     const A0 = S()?.active
-    const name = A0 ? supersetMeta(A0.entries, run.unit, { onTarget: true }).name : ''
+    const name = A0 ? supersetMeta(A0.entries || [], run.unit, { onTarget: true }).name : ''
     const result = runResult(run, { partialReps: ask ? partialReps : 0, name })
     useStore.getState().update((s) => {
       const A = s.active
       if (!A || (run.wid != null && A.id !== run.wid)) return
-      if (ask && partialReps > 0) {
+      const entries = A.entries || []
+      if (ask && run.partial && partialReps > 0) {
         const st = run.stations[ask.m]
         if (st)
-          logStation(A.entries, st, run.partial.r, {
+          logStation(entries, st, run.partial.r, {
             reps: partialReps,
             w: stationNow(run, ask.m)?.w ?? st.w,
             sec: 0,
             at: run.endedAt,
           })
       }
-      trimUnlogged(A.entries, run.unit)
+      trimUnlogged(entries, run.unit)
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,
       // but only once the workout is saved (sheets.tsx doFinishWorkout, applyProgramAdvances):
       // here the step is only noted, so a workout discarded after the run does not count it.
-      const rid =
-        run.cfg.program === 'runwalk' ? A.entries[run.unit[0]]?.rid || A.routineId || (A.routineIds || [])[0] : null
+      const first = run.unit[0]
+      const rid = run.cfg.mode === 'intervals' && run.cfg.program === 'runwalk'
+        ? (first === undefined ? undefined : entries[first]?.rid) || A.routineId || A.routineIds?.[0]
+        : null
+
       const r = rid != null ? (s.routines || []).find((x) => x.id === rid) : null
       const advance = r ? programAdvance(run.cfg, result, rid) : null
       A.circuits = [
@@ -332,7 +373,7 @@ export const useCircuit = create((set, get) => ({
 
   /** Throws the clock away (the workout ended or was discarded under it). */
   reset(this: void) {
-    clearInterval(timer)
+    clearInterval(timer ?? undefined)
     timer = null
     set({ run: null, open: false, ask: null, result: null, pending: null })
     save(null)

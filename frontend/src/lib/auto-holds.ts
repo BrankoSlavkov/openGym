@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Timed holds that run themselves (Settings → Workout → "Timed holds start by themselves").
 //
 // Without it a hold waits for its play button after every rest. With it the chain goes on its
@@ -18,6 +17,38 @@ import { isWarmupRow } from './workout-model.ts'
 import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.ts'
 import { pyramidRestFor } from './pyramid.ts'
 import { supersetUnits } from './history.ts'
+import type { ActiveEntry, AppState, EntryTarget, SetRow } from './domain-types.ts'
+
+/** The settings and session the hold helpers read. */
+export type HoldState = Pick<AppState, 'active' | 'autoHolds' | 'restSec' | 'warmupRestSec'>
+/** A running or paused phase (a hold or a rest) as the timers keep it. */
+export interface PhaseClock {
+  paused?: boolean
+  left?: number
+  endsAt: number
+  total?: number
+}
+/** The next hold that would start by itself. */
+export interface AutoHold {
+  idx: number
+  i: number
+  id: string | undefined
+  plan: number
+  current: boolean
+}
+/** One hold forecast after the current one. */
+export interface HoldForecast {
+  i: number
+  restBefore: number
+  plan: number
+  kind: 'switch' | null
+}
+/** The spoken lines of a chain of holds. */
+export interface ChainWords {
+  ready: (name: string) => string
+  go: (name: string) => string
+  done: (name: string) => string
+}
 
 /** The count-in before a hold that starts by itself, in seconds: 3, 2, 1, go. */
 export const COUNT_IN_SEC = 3
@@ -31,19 +62,22 @@ const DEFAULT_HOLD_SEC = 45
  * auto" (`active.autoHoldsOff`) ends it for the rest of this workout, whatever either says. A
  * saved workout being edited, or one entered after the fact, runs nothing.
  */
-export function autoHoldsFor(S, target) {
+export function autoHoldsFor(
+  S: HoldState | null | undefined,
+  target: Pick<EntryTarget, 'autoHold'> | null | undefined,
+): boolean {
   const A = S && S.active
   if (!A || A.autoHoldsOff === true || A.editingWorkoutId || A.backfill) return false
   if (A.autoRun === true) return true // fork: the card's Auto button (lib/auto-run.js)
   if (target && target.autoHold === true) return true
   if (target && target.autoHold === false) return false
-  return S.autoHolds === true
+  return S?.autoHolds === true
 }
 
 /** Whether any exercise of the running workout could run its holds by itself. */
 
 /** How long a hold of this row lasts: a plan put aside by a hold that did not finish, else its seconds. */
-export function holdPlanSec(row) {
+export function holdPlanSec(row: SetRow | null | undefined): number {
   if (!row) return DEFAULT_HOLD_SEC
   const plan = (!row.done && Number(row.planSec)) || Number(row.sec) || DEFAULT_HOLD_SEC
   return Math.max(1, Math.round(plan))
@@ -55,21 +89,21 @@ export function holdPlanSec(row) {
  * is not a timed set that starts by itself. A reps set, a per-side reps row or an exercise with
  * auto off ends the chain there: the workout goes on as it always did.
  */
-export function nextAutoHold(S, isTimed) {
+export function nextAutoHold(S: HoldState | null | undefined, isTimed: (idx: number) => boolean): AutoHold | null {
   const A = S && S.active
   if (!A || !Array.isArray(A.entries) || !A.entries.length) return null
   const next = nextOpenSet(A.entries, A.cur)
   if (!next || next.side) return null
   const e = A.entries[next.idx]
   if (!e || !isTimed(next.idx) || !autoHoldsFor(S, e.target)) return null
-  return { idx: next.idx, i: next.i, id: e.id, plan: holdPlanSec(e.sets[next.i]), current: !!next.current }
+  return { idx: next.idx, i: next.i, id: e.id, plan: holdPlanSec(e.sets?.[next.i]), current: !!next.current }
 }
 
 /**
  * Seconds left of a phase (`{ endsAt, left, paused }`) at `now`: what a paused one holds, else
  * what its end says. Rounded up, so a count-in reads 3, 2, 1 and only then 0 (go).
  */
-export function phaseLeft(ph, now = Date.now()) {
+export function phaseLeft(ph: PhaseClock | null | undefined, now: number = Date.now()): number {
   if (!ph) return 0
   if (ph.paused) return Math.max(0, Math.round(ph.left || 0))
   return Math.max(0, Math.ceil((ph.endsAt - now) / 1000))
@@ -79,7 +113,7 @@ export function phaseLeft(ph, now = Date.now()) {
  * A paused phase carries on: its end moves out by however long it was held. Returns the new end.
  * Pause does not count, so the hold logs what was actually held and the rest is as long as planned.
  */
-export function resumedEnd(ph, now = Date.now()) {
+export function resumedEnd(ph: Pick<PhaseClock, 'left'> | null | undefined, now: number = Date.now()): number {
   return now + Math.max(0, Math.round((ph && ph.left) || 0)) * 1000
 }
 
@@ -88,7 +122,11 @@ export function resumedEnd(ph, now = Date.now()) {
  * held up to `now`, paused time left out (the end moved out by it). Never under one second for a
  * hold you ended yourself, never over the plan unless it ran into overtime.
  */
-export function heldSec(wk, now = Date.now(), { early = true, overtimeMax = 0 } = {}) {
+export function heldSec(
+  wk: PhaseClock | null | undefined,
+  now: number = Date.now(),
+  { early = true, overtimeMax = 0 }: { early?: boolean; overtimeMax?: number } = {},
+): number {
   if (!wk) return 0
   const total = Math.max(1, Math.round(wk.total || 0))
   if (!early) return total
@@ -101,17 +139,21 @@ export function heldSec(wk, now = Date.now(), { early = true, overtimeMax = 0 } 
  * note, the exercise's settings) or a field has the keyboard. A hold never starts under a sheet
  * someone is typing in; the count-in waits held at 3 and goes on once the sheet is closed.
  */
-export function shouldWait({ sheets = 0, activeTag = '', editable = false } = {}) {
+export function shouldWait({
+  sheets = 0,
+  activeTag = '',
+  editable = false,
+}: { sheets?: number; activeTag?: string; editable?: boolean } = {}): boolean {
   if (sheets > 0) return true
   return editable || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT'
 }
 
 /* ---------- the cues the phone books for a locked screen ---------- */
 
-const restAfterRow = (S, entries, idx, i) => {
+const restAfterRow = (S: HoldState, entries: ActiveEntry[], idx: number, i: number): number => {
   const e = entries[idx]
-  const rows = e.sets
-  const rest = restSecFor(entries, [idx], S.restSec, { idx, sec: pyramidRestFor(e.target, rows, i) })
+  const rows = e?.sets ?? []
+  const rest = restSecFor(entries, [idx], S.restSec, { idx, sec: pyramidRestFor(e?.target, rows, i) })
   const own = ownSetRest(rows[i])
   return own ?? warmupRestSecFor(e, i, rest, S.warmupRestSec)
 }
@@ -124,32 +166,36 @@ const restAfterRow = (S, entries, idx, i) => {
  * get ready and when to stop. Kept to one plain exercise: a superset, another exercise or a set
  * that is not a timed one ends the forecast (the page books again as soon as it runs).
  */
-export function forecastHolds(S, from, { isTimed, switchSec = 10, max = 4 } = {}) {
+export function forecastHolds(
+  S: HoldState | null | undefined,
+  from: { idx: number; i: number } | null | undefined,
+  { isTimed, switchSec = 10, max = 4 }: { isTimed: (idx: number) => boolean; switchSec?: number; max?: number },
+): HoldForecast[] {
   const A = S && S.active
-  if (!A || !from || !Array.isArray(A.entries)) return []
+  if (!S || !A || !from || !Array.isArray(A.entries)) return []
   const entries = A.entries
   const e = entries[from.idx]
   if (!e || !isTimed(from.idx) || !autoHoldsFor(S, e.target)) return []
   const units = supersetUnits(entries)
   const unit = units.find((u) => u.includes(from.idx))
   if (!unit || unit.length > 1) return []
-  const rows = e.sets
-  const out = []
+  const rows = e.sets ?? []
+  const out: HoldForecast[] = []
   let i = from.i
   for (let k = 0; k < max; k++) {
     const j = rows.findIndex((r, n) => n > i && r && !r.done)
     if (j < 0) break
     const row = rows[i],
       next = rows[j]
-    if (next.sides) break
-    const side = (r) => (r && !isWarmupRow(r) ? r.side : null)
+    if (!next || next.sides) break
+    const side = (r: SetRow | undefined) => (r && !isWarmupRow(r) ? r.side : null)
     const pair = side(row) === 'L' && side(next) === 'R' && j === i + 1
     const restAfter = restAfterRow(S, entries, from.idx, i)
     let restBefore = restAfter,
-      kind = null
+      kind: HoldForecast['kind'] = null
     if (pair) {
       const pause = sideRestFor(e.target, { timed: true, restAfter, switchSec, ownSec: ownSetRest(row) })
-      restBefore = pause > 0 ? pause : 0
+      restBefore = pause != null && pause > 0 ? pause : 0
       kind = 'switch'
     }
     out.push({ i: j, restBefore: Math.max(0, Math.round(restBefore || 0)), plan: holdPlanSec(next), kind })
@@ -165,14 +211,30 @@ export function forecastHolds(S, from, { isTimed, switchSec = 10, max = 4 } = {}
  * hold begins) or 'hold' (it ends, then the forecast holds follow). `words` are the titles, already
  * in the app's language: { ready(name), go(name), done(name) }.
  */
-export function chainCues({ start, at, name, plan, forecast = [], words, maxCues = 12 }) {
-  const cues = []
+export function chainCues({
+  start,
+  at,
+  name,
+  plan,
+  forecast = [],
+  words,
+  maxCues = 12,
+}: {
+  start: string
+  at: number
+  name: string
+  plan: number
+  forecast?: readonly Pick<HoldForecast, 'restBefore' | 'plan'>[]
+  words: ChainWords
+  maxCues?: number
+}): { at: number; title: string; cues: { dt: number; title: string }[] } {
+  const cues: { dt: number; title: string }[] = []
   let dt = 0
-  const push = (ms, title) => {
+  const push = (ms: number, title: string) => {
     dt += ms
     cues.push({ dt, title })
   }
-  let title
+  let title: string
   if (start === 'rest') {
     title = words.ready(name)
     push(COUNT_IN_SEC * 1000, words.go(name))

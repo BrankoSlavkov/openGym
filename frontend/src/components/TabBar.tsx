@@ -1,6 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useRef } from 'react'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
+import { locationStateString } from '../router/location-state.ts'
 import { useStore } from '../store/useStore.ts'
 import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
@@ -57,10 +58,10 @@ export default function TabBar({ onStart, onPick }) {
     muscles: 'library',
     trainer: 'home',
   }
-  const parent = cur === 'muscles' && loc.state?.from === '/stats' ? 'stats' : PARENT[cur]
+  const parent = cur === 'muscles' && locationStateString(loc, 'from') === '/stats' ? 'stats' : PARENT[cur]
   const on = (k) => cur === k || parent === k
 
-  // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
+  // Root tabs are peers in browser history. The tab you are already
   // on takes you to the top of its page instead (lib/scroll-top.js).
   const switchTab = (path) => {
     if (loc.pathname !== path || loc.search) nav(path, { replace: true })

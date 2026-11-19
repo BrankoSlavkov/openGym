@@ -9,6 +9,7 @@
     "start": "bun run ../scripts/start.ts",
     "test": "bun test --parallel=2 --timeout 120000 ./test/",
     "typecheck": "tsc -p .",
+    "typecheck:tests": "tsc -p tsconfig.test.json",
     "openapi": "bun scripts/openapi.ts",
     "openapi:check": "bun scripts/openapi-check.ts",
     "dev": "bun run ../scripts/dev.ts"

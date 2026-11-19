@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.ts'
 import { parseCSV } from './csv.test-util.ts'

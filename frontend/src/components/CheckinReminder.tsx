@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
@@ -7,6 +6,7 @@ import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
 import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.ts'
 import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
+import type { AppState, CheckinReminder as Reminder } from '../lib/domain-types.ts'
 
 // Check-in reminders (lib/checkin-reminder.js): one interval per thing you track, one time of day,
 // one notification for whatever is due that morning. Body measurements → the bell, Progress photos
@@ -21,7 +21,7 @@ const zone = () => {
 }
 
 /** The things one can be reminded of here, in the order the sheet lists them. */
-function reminderKeys(S) {
+function reminderKeys(S: AppState) {
   const keys = []
   if (isOn(S, 'body')) keys.push('weight')
   for (const f of enabledMeasurementFields(S)) {
@@ -37,20 +37,19 @@ function reminderKeys(S) {
   return keys
 }
 
-const everyLabel = (d) =>
+const everyLabel = (d: number) =>
   d === 7 ? 'Every week' : d === 14 ? 'Every 2 weeks' : d === 28 ? 'Every 4 weeks' : `Every ${d} days`
 
-function CheckinReminder({ close }) {
+function CheckinReminder({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const r = reminderOf(S)
-  const save = (patch) => {
+  const save = (patch: Reminder) => {
     update((s) => {
       s.checkinReminder = { ...withReminder(s, patch), tz: zone() }
     })
-    // On the phones the notifications are queued right away, asking for permission once.
   }
-  const setEvery = (key, every) => {
+  const setEvery = (key: string, every: number) => {
     const items = { ...r.items }
     if (!every) delete items[key]
     else items[key] = { every, since: items[key]?.since || todayISO() }

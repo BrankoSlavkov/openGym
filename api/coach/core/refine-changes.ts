@@ -20,7 +20,6 @@ const PLACEABLE = new Set(['swap-exercise', 'remove-exercise', 'add-exercise', '
 
 type Raw = Record<string, unknown>;
 interface RoutineInput extends Raw { id?: unknown; ex?: Raw[] }
-interface PlanInput extends Raw { routines?: RoutineInput[] }
 type ChangeList = Raw & { changes: unknown[] };
 const isObject = (value: unknown): value is Raw => !!value && typeof value === 'object';
 
@@ -41,9 +40,16 @@ function routineFor(routines: (RoutineInput & { ex: Raw[] })[], target: Raw) {
  * Apply a change list to the plan being revised. Returns a plan answer for validatePlan, or
  * null when any change cannot be placed exactly.
  */
-export function changesOntoPlan(previous: PlanInput | null | undefined, data: unknown) {
-  if (!previous || !Array.isArray(previous.routines) || !isChangeList(data)) return null;
-  const routines = previous.routines.map(r => ({ ...r, ex: (r.ex || []).map(e => ({ ...e })) }));
+export function changesOntoPlan(previous: unknown, data: unknown) {
+  if (!isObject(previous) || !Array.isArray(previous.routines) || !isChangeList(data)) return null;
+  const previousRoutines: unknown[] = previous.routines;
+  const routines: (RoutineInput & { ex: Raw[] })[] = [];
+  for (const routine of previousRoutines) {
+    if (!isObject(routine)) return null;
+    const ex: unknown[] = Array.isArray(routine.ex) ? routine.ex : [];
+    if (!ex.every(isObject)) return null;
+    routines.push({ ...routine, ex: ex.map(slot => ({ ...slot })) });
+  }
   for (const c of data.changes) {
     if (!isObject(c) || typeof c.type !== 'string' || !PLACEABLE.has(c.type)) return null;
     const target = isObject(c.target) ? c.target : {};

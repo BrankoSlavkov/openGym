@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { buildPlannedEntry, buildSessionEntries } from './session-start.ts'
 import { isWarmupRow, syncSideAggregate } from './workout-model.ts'

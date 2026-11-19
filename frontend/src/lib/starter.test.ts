@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { EXIDX } from './exercises.ts'
 import { ALL_EQUIPMENT, eqAvailable } from './equipment.ts'

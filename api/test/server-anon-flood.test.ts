@@ -10,19 +10,21 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort, softPasskey } from './helpers.ts';
+import type { AuditRow } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const KEY = softPasskey();
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-flood-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -32,22 +34,23 @@ async function startServer(t) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', AUDIT_LOG: '1' }
   });
-  const h: Record<string, any> = { api: '', dataDir, log: '' };
+  const h = { port: 0, api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.post = (p, body, headers = {}) => fetch(`${h.api}${p}`, {
+  const post = (p: string, body?: unknown, headers = {}) => fetch(`${h.api}${p}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body || {})
   });
-  h.audit = () => {
+  const audit = (): AuditRow[] => {
     let text = '';
     try { text = fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8'); } catch { /* none yet */ }
     return text.split('\n').filter(Boolean).map(l => JSON.parse(l));
   };
-  return h;
+  return Object.assign(h, { post, audit });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('junk passkey sign-ins and sign-ups are answered but not each written to the audit log', async t => {
   const h = await startServer(t);

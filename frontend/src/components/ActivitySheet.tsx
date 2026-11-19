@@ -1,5 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useRef, useState } from 'react'
+import type { AppState } from '../lib/domain-types.ts'
+
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
@@ -19,21 +20,23 @@ import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
+type LogOptions = { id?: string | null; day?: string | null }
+
 // Activities (lib/activities.ts): a run, a ride, a padel match. This sheet logs one by hand and
 // opens an existing one to fix or remove. Opened from History and a day in the calendar.
 
 // Distances in the profile's unit: km, or miles next to lb.
 const MI = 1.609344
-const distText = (S, km) =>
+const distText = (S: Pick<AppState, 'unit'> | null | undefined, km: number) =>
   S?.unit === 'lb' ? `${fmtNum(Math.round((km / MI) * 10) / 10)} mi` : `${fmtNum(Math.round(km * 10) / 10)} km`
 
-function ActivityLog({ id = null, day = null, close }) {
+function ActivityLog({ id = null, day = null, close }: LogOptions & { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const toast = useUI((s) => s.toast)
   const had = id ? activitiesOf(S).find((a) => a.id === id) : null
   const [sport, setSport] = useState(had?.sport || 'run')
-  const [min, setMin] = useState(had?.min || SPORT_PRESETS[1])
+  const [min, setMin] = useState(had?.min || (SPORT_PRESETS[1] ?? 60))
   const [d, setD] = useState(had?.d || day || todayISO())
   const [note, setNote] = useState(had?.note || '')
   const noteRef = useRef(null)
@@ -53,6 +56,7 @@ function ActivityLog({ id = null, day = null, close }) {
     toast(had ? 'Saved' : `${SPORT_LABEL[sport]} logged. Your legs have opinions.`)
   }
   const remove = () => {
+    if (id == null) return
     update((s) => {
       s.activities = withActivity(s.activities, id, null)
     })
@@ -142,11 +146,11 @@ function ActivityLog({ id = null, day = null, close }) {
 }
 
 /** Log a new activity (on `day`, else today), or open the one with `id`. */
-export const activitySheet = ({ id = null, day = null } = {}) =>
+export const activitySheet = ({ id = null, day = null }: LogOptions = {}) =>
   useUI.getState().openSheet((close) => <ActivityLog id={id} day={day} close={close} />)
 
 /** One activity as a list row, the way History lists a workout. */
-export function ActivityRow({ a, showDate = true }) {
+export function ActivityRow({ a, showDate = true }: { a: ReturnType<typeof activitiesOf>[number]; showDate?: boolean }) {
   const S = useStore((s) => s.S)
   return (
     <div className="item act-row" data-activity={a.id} {...tappable(() => activitySheet({ id: a.id }))}>

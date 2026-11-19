@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The calendar's words for each week (lib/streak-explain.js) come from the streak's own walk, so
 // they can never disagree with the number. The case from Discord (dimarei, 11-04): 5 weeks, a
 // gap in September a freeze covered, then 6 more: 11.

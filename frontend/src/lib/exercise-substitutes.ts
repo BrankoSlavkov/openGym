@@ -1,4 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
+import type { ExerciseLike } from './exercises.ts'
+
 // Reviewed catalogue IDs only: names alone also match stretches, holds and different movements.
 // shortcut: unclassified movements use a labelled muscle/type fallback; extend families after review.
 export const SUBSTITUTE_FAMILIES = {
@@ -21,25 +22,27 @@ export const SUBSTITUTE_FAMILIES = {
   'lateral raise': ['0907', '0178', '0334', '3740', '0584'],
 }
 
-const familyOf = new Map(Object.entries(SUBSTITUTE_FAMILIES).flatMap(([family, ids]) => ids.map((id) => [id, family])))
+const familyOf = new Map<string, string>(Object.entries(SUBSTITUTE_FAMILIES).flatMap(([family, ids]) => ids.map((id) => [id, family] as const)))
 
 // The caller applies equipment/search filters and favourite order before asking for suggestions.
-export function suggestedSubstitutes(list, exercise) {
-  const family = !exercise?.custom && familyOf.get(exercise?.id)
-  if (!family || !exercise.tg) return []
+export function suggestedSubstitutes<T extends ExerciseLike>(list: readonly T[], exercise: ExerciseLike | null | undefined): T[] {
+  if (!exercise?.id || exercise.custom || !exercise.tg) return []
+  const family = familyOf.get(exercise.id)
+  if (!family) return []
   return list
     .filter(
       (candidate) =>
         !candidate.custom &&
         candidate.id !== exercise.id &&
         candidate.tg === exercise.tg &&
+        candidate.id !== undefined &&
         familyOf.get(candidate.id) === family,
     )
     .slice(0, 3)
 }
 
 // Prefer the same type and primary muscle, then related muscles, then a labelled type change.
-export function relatedSubstitutes(list, exercise) {
+export function relatedSubstitutes<T extends ExerciseLike>(list: readonly T[], exercise: ExerciseLike | null | undefined): T[] {
   if (!exercise?.tg || !exercise.cat) return []
   const candidates = list.filter((candidate) => candidate.id !== exercise.id)
   const sameType = candidates.filter((candidate) => candidate.cat === exercise.cat)

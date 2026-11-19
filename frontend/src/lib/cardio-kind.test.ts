@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // P6 (1.4.5 UX round): "Walking on treadmill" opened at 8 km/h in a new routine, a jog. A new
 // cardio slot now starts at a pace that fits what it is; running stays where it was.
 import { describe, it, expect } from 'vitest'

@@ -1,4 +1,4 @@
-import type { WorkoutEntry } from '../lib/domain-types.ts'
+import type { RoutineSlot } from '../lib/domain-types.ts'
 import { useMemo } from 'react'
 import BodyMap from './BodyMap.tsx'
 import { loadOfRoutine } from '../lib/muscles.ts'
@@ -11,7 +11,7 @@ export default function MiniBodyMap({
   body,
   tour,
 }: {
-  routines: ({ ex?: WorkoutEntry[] } | null | undefined)[]
+  routines: readonly ({ ex?: RoutineSlot[] } | null | undefined)[]
   body?: string
   tour?: string
 }) {

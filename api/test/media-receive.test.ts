@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* receive(): one upload from the first byte to the rename. In-process, so the memory it holds
    and the state it leaves behind on every way out can be looked at directly. The production API
    runs with a 128 MB memory limit and a video may be 40 MB: the bytes must stream to disk, never
@@ -13,21 +14,22 @@ import vm from 'node:vm';
 import { Readable } from 'node:stream';
 import { createMediaStore, mediaLimits, MediaError } from '../media.ts';
 import * as M from './media-samples.ts';
+import { at } from '../narrow.ts';
 
 // Fork: the api and its tests run on Bun, whose collector is Bun.gc(true); V8's flag stays for Node.
 const gc = globalThis.Bun ? () => Bun.gc(true) : (v8.setFlagsFromString('--expose-gc'), vm.runInNewContext('gc'));
 const quiet = { warn() {}, error() {}, log() {} };
 
-function setup(t, limits = {}, opts = {}) {
+function setup(t: TestContext, limits = {}, opts = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-recv-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');
   const store = createMediaStore({ dir, limits: { ...mediaLimits({}), minFreeMB: 0, ...limits }, log: quiet, ...opts });
-  const tmpFiles = uid => { try { return fs.readdirSync(path.join(dir, uid, '.tmp')); } catch { return []; } };
-  const files = uid => { try { return fs.readdirSync(path.join(dir, uid)).filter(n => !n.startsWith('.')); } catch { return []; } };
+  const tmpFiles = (uid: string) => { try { return fs.readdirSync(path.join(dir, uid, '.tmp')); } catch { return []; } };
+  const files = (uid: string) => { try { return fs.readdirSync(path.join(dir, uid)).filter(n => !n.startsWith('.')); } catch { return []; } };
   return { dir, store, tmpFiles, files };
 }
-const isMediaError = (status, code) => e => e instanceof MediaError && e.status === status && e.code === code;
+const isMediaError = (status: number, code: string) => (e: unknown) => e instanceof MediaError && at(e, 'status') === status && at(e, 'code') === code;
 
 test('a 30 MB upload streams through with a flat memory profile', async t => {
   const h = setup(t);
@@ -40,9 +42,9 @@ test('a 30 MB upload streams through with a flat memory profile', async t => {
   headPart.writeUInt32BE(8 + bodyLen, headPart.length - 8);
   const crypto = await import('node:crypto');
   const hasher = crypto.createHash('sha256').update(headPart);
-  const lenAt = i => Math.min(CHUNK, bodyLen - i * CHUNK);
-  const fillOf = i => (i * 7) & 0xff;
-  const chunkAt = i => Buffer.allocUnsafeSlow(lenAt(i)).fill(fillOf(i));
+  const lenAt = (i: number) => Math.min(CHUNK, bodyLen - i * CHUNK);
+  const fillOf = (i: number) => (i * 7) & 0xff;
+  const chunkAt = (i: number) => Buffer.allocUnsafeSlow(lenAt(i)).fill(fillOf(i));
   const nChunks = Math.ceil(bodyLen / CHUNK);
   // Hashed through one scratch buffer: 30 MB of garbage made here would still be waiting for
   // the collector when the baseline is taken, and its release would then hide real growth.
@@ -84,7 +86,7 @@ test('a client that hangs up mid-upload leaves no temp file and gives back its s
     }
   });
   req.headers = { 'content-type': 'image/jpeg', 'content-length': String(bytes.length) };
-  await assert.rejects(h.store.receive('u1', M.sha(bytes), req), (e: any) => e.clientGone === true);
+  await assert.rejects(h.store.receive('u1', M.sha(bytes), req), (e: unknown) => at(e, 'clientGone') === true);
   assert.deepEqual(h.tmpFiles('u1'), []);
   assert.deepEqual(h.files('u1'), []);
   // The reservation came back: a file that needs almost the whole quota fits.
@@ -111,7 +113,7 @@ test('an upload without a length is capped while streaming, not after', async t 
   const h = setup(t, { imageMB: 0.1 });
   const bytes = M.jpeg(300000);
   const req = M.fakeReq(bytes, { length: null });
-  await assert.rejects(h.store.receive('u1', M.sha(bytes), req), (e: any) => isMediaError(413, 'media-too-large')(e) && e.extra.maxMB === 0.1);
+  await assert.rejects(h.store.receive('u1', M.sha(bytes), req), (e: unknown) => isMediaError(413, 'media-too-large')(e) && at(e, 'extra', 'maxMB') === 0.1);
   assert.deepEqual(h.tmpFiles('u1'), []);
   assert.deepEqual(h.store.usage('u1'), { bytes: 0, count: 0, quotaBytes: 200 * 1048576 });
 });
@@ -130,7 +132,7 @@ test('the file is stored as what it is: a JPEG declared as a GIF is a JPEG, over
   assert.deepEqual(r.body, { ok: true, hash: M.sha(small), mime: 'image/jpeg', size: 5000, existed: false });
   assert.deepEqual(h.files('u1'), [`${M.sha(small)}.jpg`]);
   const big = M.jpeg(50000);
-  await assert.rejects(h.store.receive('u1', M.sha(big), M.fakeReq(big, { declare: 'image/gif' })), (e: any) => isMediaError(413, 'media-too-large')(e) && e.extra.maxMB === 0.01);
+  await assert.rejects(h.store.receive('u1', M.sha(big), M.fakeReq(big, { declare: 'image/gif' })), (e: unknown) => isMediaError(413, 'media-too-large')(e) && at(e, 'extra', 'maxMB') === 0.01);
 });
 
 test('a video declared as an image, SVG declared as PNG, and an unknown type are refused', async t => {
@@ -158,7 +160,7 @@ test('videos: too long, unreadable, and a WebM that only the byte cap applies to
   const ok = M.mp4({ seconds: 61 });                 // one second of slack for rounding
   assert.equal((await h.store.receive('u1', M.sha(ok), M.fakeReq(ok, { declare: 'video/mp4' }))).status, 201);
   const long = M.mp4({ seconds: 62 });
-  await assert.rejects(h.store.receive('u1', M.sha(long), M.fakeReq(long, { declare: 'video/mp4' })), (e: any) => isMediaError(413, 'media-too-long')(e) && e.extra.maxSec === 60);
+  await assert.rejects(h.store.receive('u1', M.sha(long), M.fakeReq(long, { declare: 'video/mp4' })), (e: unknown) => isMediaError(413, 'media-too-long')(e) && at(e, 'extra', 'maxSec') === 60);
   const broken = Buffer.concat([M.ftyp(), M.box('mdat', Buffer.alloc(100))]);
   await assert.rejects(h.store.receive('u1', M.sha(broken), M.fakeReq(broken, { declare: 'video/mp4' })), isMediaError(415, 'media-invalid'));
   const mov = M.mp4({ brand: 'qt  ', seconds: 10 });
@@ -191,7 +193,7 @@ test('a third upload at once is refused as busy', async t => {
   const a = stalled(), b = stalled();
   const pa = h.store.receive('u1', 'a'.repeat(64), a), pb = h.store.receive('u1', 'b'.repeat(64), b);
   const c = M.jpeg();
-  await assert.rejects(h.store.receive('u1', M.sha(c), M.fakeReq(c)), (e: any) => isMediaError(429, 'busy')(e) && e.extra.retryAfter === 5 && e.headers['Retry-After'] === '5');
+  await assert.rejects(h.store.receive('u1', M.sha(c), M.fakeReq(c)), (e: unknown) => isMediaError(429, 'busy')(e) && at(e, 'extra', 'retryAfter') === 5 && at(e, 'headers', 'Retry-After') === '5');
   // Another profile is not affected.
   assert.equal((await h.store.receive('u2', M.sha(c), M.fakeReq(c))).status, 201);
   a.destroy(new Error('aborted')); b.destroy(new Error('aborted'));
@@ -209,7 +211,7 @@ test('a refused upload is drained up to twice the largest cap, then cut off', as
   const big = M.jpeg(200000);                        // far over: cut off, not read to the end
   const b = M.fakeReq(big, { chunk: 4096 });
   let seen = 0;
-  b.on('data', d => { seen += d.length; });
+  b.on('data', (d: { length: number }) => { seen += d.length; });
   h.store.discard(b);
   await new Promise(r => b.on('close', r));
   assert.ok(!b.readableEnded && seen < 40000, `read ${seen} bytes`);

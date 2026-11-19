@@ -5,9 +5,8 @@ export const selectorStyles = stylex.create({
   /* Nearly opaque, and deliberately so. At the old 72% the page read straight through the bar
      and the labels had to compete with whatever was scrolling behind them — nobody needs to read
      the content under a navigation bar. 94% keeps a hint of movement behind the glass without
-     letting text through. The blur is also down from 24px to 10px: this is a fixed element, so
-     the WebView recomposites the blurred region on every scroll frame, and on Android that is
-     the single most expensive thing on the screen. See @supports below for the no-blur case. */
+     letting text through. A smaller blur reduces the cost of recompositing the fixed bar while
+     scrolling. See @supports below for the no-blur case. */
   tabbar: {
     position: 'fixed',
     insetInlineStart: '0',

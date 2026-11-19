@@ -1,4 +1,5 @@
-import type { StateDocument, LoggedWorkout, LoggedEntry, CustomExercise } from "./types.ts";
+import type { Workout, WorkoutEntry } from "../../packages/shared/src/domain.ts";
+import type { StateDocument } from "./types.ts";
 import { defineTool } from "./tool-definition.ts";
 /* The write tool. log_workout files a session the user describes ("dumbbell curls, 12 kg,
    12/12/10, last set to failure") into their history, through their own openGym server
@@ -23,6 +24,8 @@ import {
 } from "../../frontend/src/lib/log-workout.ts";
 import { friendlyDuration } from "./labels.ts";
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from "../../frontend/src/lib/speed.ts";
+
+import type { BuiltLog } from "../../frontend/src/lib/log-workout.ts";
 
 const localIso = (d: Date) =>
   d.getFullYear() +
@@ -91,36 +94,37 @@ const inputOf = (p: LogInput) => ({
 // What was (or would be) saved, read back the way get_workout reads a session, so the user can
 // check it in the words the app uses ("12 × 12 kg", "1:00").
 function viewOf(
-  w: LoggedWorkout,
+  w: Workout,
   S: StateDocument,
-  resolved: ResolvedWorkout,
+  resolved: Pick<BuiltLog, "resolved" | "customEx">,
   speedUnit = speedUnitOf(S),
 ) {
   const withCustoms = { ...S, customEx: [...(S.customEx || []), ...resolved.customEx] };
   return {
     workout_id: w.id,
     date: w.d,
-    start: hhmm(w.start),
-    duration: w.end > w.start ? friendlyDuration(w.end - w.start) : null,
+    start: typeof w.start === "number" ? hhmm(w.start) : null,
+    duration: typeof w.end === "number" && typeof w.start === "number" && w.end > w.start
+      ? friendlyDuration(w.end - w.start) : null,
     name: w.name,
     unit: S.unit === "lb" ? "lb" : "kg",
     volume: w.vol,
     ...(w.note ? { note: w.note } : {}),
     prs: (w.prs || []).map((id) => resolved.resolved.find((r) => r.id === id)?.name || id),
-    exercises: w.entries.map((e) => {
+    exercises: (w.entries ?? []).filter((e): e is WorkoutEntry & { id: string } => typeof e.id === "string").map((e) => {
       const v = entryView(e, withCustoms, speedUnit);
       const r = resolved.resolved.find((x) => x.id === e.id);
       return {
         id: e.id,
         name: v.name,
-        ...(r?.input !== undefined && r.input !== v.name ? { you_said: r.input } : {}),
+        ...(typeof r?.input === "string" && r.input !== v.name ? { you_said: r.input } : {}),
         ...(r?.created ? { new_custom_exercise: true } : {}),
         ...(r?.weightMeans
           ? { weight_means: r.weightMeans === "each" ? "per dumbbell" : "both dumbbells together" }
           : {}),
         // The numbers spelled out next to the app's own label ("12×10 F": 12 kg, 10 reps, to
         // failure), so reading it back to the user cannot swap the weight and the reps.
-        sets: e.sets.map((row, i) =>
+        sets: (e.sets ?? []).map((row, i) =>
           row.min != null
             ? {
                 // A cardio set: its minutes, the speed in the unit the call used (or the profile's), the
@@ -298,10 +302,6 @@ const logSchema = {
     ),
 };
 type LogInput = z.infer<z.ZodObject<typeof logSchema>>;
-interface ResolvedWorkout {
-  customEx: CustomExercise[];
-  resolved: { id: string; name: string; input?: string; created?: boolean; weightMeans?: string }[];
-}
 
 export const logWorkout = defineTool({
   name: "log_workout",
@@ -376,7 +376,7 @@ export const logWorkout = defineTool({
         meanings: Record<string, string> | null;
       } = { now, unit, meanings };
       const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, buildOptions));
-      if (built.problems) {
+      if ("problems" in built) {
         return {
           logged: false,
           problems: built.problems,
@@ -387,7 +387,7 @@ export const logWorkout = defineTool({
       meanings =
         meanings ||
         Object.fromEntries(
-          built.workout.entries.map((e: LoggedEntry) => [e.id, e.target?.dbLoad || "as"]),
+          built.workout.entries.map((e) => [e.id, e.target?.dbLoad || "as"]),
         );
       const su = params.speed_unit || speedUnitOf(S);
       if (params.dry_run) {
@@ -395,8 +395,8 @@ export const logWorkout = defineTool({
         // (they are decided against the history around it); a duplicate previews the description.
         const dup = findDuplicate(S, built.workout);
         const refused = dup && (dup.sameRequest || !params.allow_duplicate);
-        let shown = built.workout,
-          against = S;
+        let shown: Workout = built.workout;
+        let against = S;
         if (!refused) {
           const copy = structuredClone(S);
           const tried = withCustomsIndexed(
@@ -448,12 +448,13 @@ export const logWorkout = defineTool({
         saves.push(now);
         // The operator's trail (stderr, as the profile guard's): which workout went in, for what
         // day and at which revision. Never the token, and nothing the model sees.
-        const sets = added.workout.entries.reduce(
-          (n: number, e: LoggedEntry) => n + e.sets.length,
+        const entries = added.workout.entries ?? [];
+        const sets = entries.reduce(
+          (n, e) => n + (e.sets?.length ?? 0),
           0,
         );
         console.error(
-          `[opengym-mcp] log_workout saved ${added.workout.id} for ${added.workout.d} (${added.workout.entries.length} exercises, ${sets} sets), rev ${put.body?.rev ?? "?"}`,
+          `[opengym-mcp] log_workout saved ${added.workout.id} for ${added.workout.d} (${entries.length} exercises, ${sets} sets), rev ${put.body?.rev ?? "?"}`,
         );
         return {
           logged: true,

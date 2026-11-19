@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 /* Equipment per gym (#808): each equipment profile keeps its own plates, dumbbells, bars and machine
    stacks; the top-level fields are the active gym's copy (lib/gym-inventory.js). */

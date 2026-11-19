@@ -4876,7 +4876,7 @@ function ExConfig({
                   on: !(c.restSec > 0) && c.restOff !== true,
                   onClick: () =>
                     setC((x) => {
-                      const { ...rest } = x
+                      const { restSec, restOff, ...rest } = x
                       return rest
                     }),
                 },
@@ -4886,7 +4886,7 @@ function ExConfig({
                   on: !(c.restSec > 0) && c.restOff === true,
                   onClick: () =>
                     setC((x) => {
-                      const { ...rest } = x
+                      const { restSec, restOff, ...rest } = x
                       return { ...rest, restOff: true }
                     }),
                 },
@@ -4902,7 +4902,7 @@ function ExConfig({
                       off: 'No timer',
                       onDone: (v) =>
                         setC((x) => {
-                          const { ...rest } = x
+                          const { restSec, restOff, ...rest } = x
                           return v > 0 ? { ...rest, restSec: v } : { ...rest, restOff: true }
                         }),
                     }),
@@ -4934,7 +4934,7 @@ function ExConfig({
                     on: !(c.nextRestOff === true) && !(c.nextRestSec > 0),
                     onClick: () =>
                       setC((x) => {
-                        const { ...rest } = x
+                        const { nextRestSec, nextRestOff, ...rest } = x
                         return rest
                       }),
                   },
@@ -4944,7 +4944,7 @@ function ExConfig({
                     on: c.nextRestOff === true,
                     onClick: () =>
                       setC((x) => {
-                        const { ...rest } = x
+                        const { nextRestSec, nextRestOff, ...rest } = x
                         return { ...rest, nextRestOff: true }
                       }),
                   },
@@ -4960,7 +4960,7 @@ function ExConfig({
                         off: 'No timer',
                         onDone: (v) =>
                           setC((x) => {
-                            const { ...rest } = x
+                            const { nextRestSec, nextRestOff, ...rest } = x
                             return v > 0 ? { ...rest, nextRestSec: v } : { ...rest, nextRestOff: true }
                           }),
                       }),
@@ -4997,7 +4997,7 @@ function ExConfig({
                       on: !(c.warmupRestOff === true) && !(c.warmupRestSec > 0),
                       onClick: () =>
                         setC((x) => {
-                          const { ...rest } = x
+                          const { warmupRestSec, warmupRestOff, ...rest } = x
                           return rest
                         }),
                     },
@@ -5007,7 +5007,7 @@ function ExConfig({
                       on: c.warmupRestOff === true,
                       onClick: () =>
                         setC((x) => {
-                          const { ...rest } = x
+                          const { warmupRestSec, warmupRestOff, ...rest } = x
                           return { ...rest, warmupRestOff: true }
                         }),
                     },
@@ -5023,7 +5023,7 @@ function ExConfig({
                           off: 'No timer',
                           onDone: (v) =>
                             setC((x) => {
-                              const { ...rest } = x
+                              const { warmupRestSec, warmupRestOff, ...rest } = x
                               return v > 0 ? { ...rest, warmupRestSec: v } : { ...rest, warmupRestOff: true }
                             }),
                         }),
@@ -5071,7 +5071,7 @@ function ExConfig({
                           on: c.sideRestOff !== true && !(c.sideRestSec > 0),
                           onClick: () =>
                             setC((x) => {
-                              const { ...rest } = x
+                              const { sideRestSec, sideRestOff, ...rest } = x
                               return rest
                             }),
                         },
@@ -5081,7 +5081,7 @@ function ExConfig({
                           on: c.sideRestOff === true,
                           onClick: () =>
                             setC((x) => {
-                              const { ...rest } = x
+                              const { sideRestSec, sideRestOff, ...rest } = x
                               return { ...rest, sideRestOff: true }
                             }),
                         },
@@ -5097,7 +5097,7 @@ function ExConfig({
                               off: 'No timer',
                               onDone: (v) =>
                                 setC((x) => {
-                                  const { ...rest } = x
+                                  const { sideRestSec, sideRestOff, ...rest } = x
                                   return v > 0 ? { ...rest, sideRestSec: v } : { ...rest, sideRestOff: true }
                                 }),
                             }),
@@ -5111,7 +5111,7 @@ function ExConfig({
                       off: 'No timer',
                       onDone: (v) =>
                         setC((x) => {
-                          const { ...rest } = x
+                          const { sideRestSec, sideRestOff, ...rest } = x
                           return v > 0 ? { ...rest, sideRestSec: v } : rest
                         }),
                     })
@@ -5135,7 +5135,7 @@ function ExConfig({
             value={c.autoHold === true ? 'on' : c.autoHold === false ? 'off' : 'default'}
             onChange={(v) =>
               setC((x) => {
-                const { ...rest } = x
+                const { autoHold, ...rest } = x
                 return v === 'on' ? { ...rest, autoHold: true } : v === 'off' ? { ...rest, autoHold: false } : rest
               })
             }

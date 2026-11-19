@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* How much of this device's copy the server has not seen yet.
  *
  * Signing out and disconnecting refuse to wipe a copy that still owes the server something, and
@@ -9,11 +8,28 @@
  * same workout are one change, and a changed setting and a changed plan are one change together.
  */
 
-const list = (v) => (Array.isArray(v) ? v : [])
+import type { AppState, Workout } from './domain-types.ts'
+
+type HashList = Record<string, string>
+type Fingerprint = { w: HashList; b: HashList; r: HashList; c: HashList; s: string }
+const LIST_KEYS = ['w', 'b', 'r', 'c'] as const
+
+function hashList<T>(items: readonly T[] | undefined, keyOf: (item: T) => string | null | undefined): HashList {
+  const result: HashList = {}
+  const list: readonly T[] = Array.isArray(items) ? items : []
+  for (const item of list) {
+    const id = keyOf(item)
+    if (id != null) result[id] = hash(item)
+  }
+  return result
+}
+
+const asMap = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? { ...v } : {}
 
 // FNV-1a over the JSON text: cheap, stable across runs, and plenty to tell an entry that is the
 // same from one that was edited.
-function hash(v) {
+function hash(v: unknown) {
   const s = JSON.stringify(v) ?? ''
   let h = 0x811c9dc5
   for (let i = 0; i < s.length; i++) {
@@ -23,33 +39,22 @@ function hash(v) {
   return h.toString(36)
 }
 
-const workoutKey = (w) => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
-// The lists counted entry by entry, keyed the way lib/sync-merge.js unions them.
-const LISTS = {
-  w: ['workouts', workoutKey],
-  b: ['bodyweight', (e) => e?.d],
-  r: ['routines', (r) => r?.id],
-  c: ['customEx', (e) => e?.id],
-}
-// Not content: the stamps and the revision say when, not what (`deleted` and `edited` go with a
-// change the lists or the rest already count); the running workout never syncs.
-const NOT_CONTENT = new Set(['_ts', '_rev', 'active', 'deleted', 'edited', ...Object.values(LISTS).map(([f]) => f)])
+const workoutKey = (w: Workout | null | undefined) => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
+// Not content: the stamps and revision say when. The running workout never syncs.
+const NOT_CONTENT = new Set(['_ts', '_rev', 'active', 'deleted', 'edited', 'workouts', 'bodyweight', 'routines', 'customEx'])
 
 /** A fingerprint of `S`: per-entry hashes of the counted lists, one hash (`s`) for the rest. */
-export function syncFingerprint(S) {
-  const fp = {}
-  for (const [k, [field, key]] of Object.entries(LISTS)) {
-    fp[k] = {}
-    for (const x of list(S?.[field])) {
-      const id = key(x)
-      if (id != null) fp[k][id] = hash(x)
-    }
+export function syncFingerprint(S: AppState | null | undefined): Fingerprint {
+  const rest: Record<string, unknown> = {}
+  for (const f of Object.keys(S || {}).sort())
+    if (!NOT_CONTENT.has(f)) rest[f] = S?.[f]
+  return {
+    w: hashList(S?.workouts, workoutKey),
+    b: hashList(S?.bodyweight, (entry) => entry?.d),
+    r: hashList(S?.routines, (entry) => entry?.id),
+    c: hashList(S?.customEx, (entry) => entry?.id),
+    s: hash(rest),
   }
-  const rest = {}
-  for (const f of Object.keys(S || {}).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
-    if (!NOT_CONTENT.has(f)) rest[f] = S[f]
-  fp.s = hash(rest)
-  return fp
 }
 
 /**
@@ -57,13 +62,14 @@ export function syncFingerprint(S) {
  * one when anything else changed. null when there is no fingerprint to compare with — the device
  * last agreed with the server before it kept one, so it cannot say how much is waiting.
  */
-export function countChanges(S, fp) {
+export function countChanges(S: AppState | null | undefined, fp: unknown) {
   if (!fp || typeof fp !== 'object') return null
   const now = syncFingerprint(S)
-  let n = now.s !== fp.s ? 1 : 0
-  for (const k of Object.keys(LISTS)) {
-    const a = now[k] || {}
-    const b = fp[k] || {}
+  const fingerprint = asMap(fp)
+  let n = now.s !== fingerprint.s ? 1 : 0
+  for (const k of LIST_KEYS) {
+    const a = now[k]
+    const b = asMap(fingerprint[k])
     for (const id of Object.keys(a)) if (a[id] !== b[id]) n++
     for (const id of Object.keys(b)) if (!(id in a)) n++
   }

@@ -152,9 +152,9 @@ describe('1.4.5 features pass', () => {
   it('tapped lines are finger-sized and press like rows', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/views/Workout.styles.ts'), 'utf8')
     const note = source.match(/setnoteLine: \{([\s\S]*?)^  \},/m)?.[1] || ''
-    expect(note).toMatch(/minHeight: "32px"/)
-    expect(note).toMatch(/inset:.*"::before": "-6px 0"/)
-    expect(note).toMatch(/background:.*":active": "var\(--press-fill\)"/)
+    expect(note).toMatch(/minHeight: ['"]32px['"]/)
+    expect(note).toMatch(/inset:.*['"]::before['"]: ['"]-6px 0['"]/)
+    expect(note).toMatch(/background:.*['"]:active['"]: ['"]var\(--press-fill\)['"]/)
     expect(rule('.wsets-home')).toMatch(/min-height:44px/)
     expect(rule('.wsets-home:active')).toMatch(/var\(--press-fill\)/)
   })
@@ -341,9 +341,9 @@ describe('Stats redesign', () => {
   it('one bar: the track, the fill in the inks by tone, the band with a plain colour first', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/components/StatBars.styles.ts'), 'utf8')
     const track = source.match(/sbarT: \{([\s\S]*?)^  \},/m)?.[1] || ''
-    expect(track).toMatch(/height: "8px"/)
-    expect(track).toMatch(/borderRadius: "4px"/)
-    expect(track).toMatch(/background: "var\(--surface-2\)"/)
+    expect(track).toMatch(/height: ['"]8px['"]/)
+    expect(track).toMatch(/borderRadius: ['"]4px['"]/)
+    expect(track).toMatch(/background: ['"]var\(--surface-2\)['"]/)
     expect(rule('.sbar-row.in .sbar-f')).toMatch(/var\(--green-ink\)/)
     expect(rule('.sbar-row.above .sbar-f')).toMatch(/var\(--orange-ink\)/)
     expect(rule('.slegend-m.band')).toMatch(/background:rgba\([^)]+\);background:color-mix/)

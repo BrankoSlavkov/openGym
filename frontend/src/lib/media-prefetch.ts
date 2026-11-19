@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Offline exercise media for the installed web app (#281).
 //
 // The service worker keeps every animation and still it has served in a cache that outlives
@@ -19,6 +18,37 @@
 // bounded by the plan (a few MB for a typical one) and each file goes once.
 
 import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
+import type { AppState, Exercise } from './domain-types.ts'
+
+/** What the browser says about the connection (navigator.connection, Chromium only). */
+export interface ConnectionInfo {
+  saveData?: boolean
+  type?: string
+  effectiveType?: string
+}
+/** The parts of navigator read here; Safari's home-screen flag and Chromium's connection included. */
+export interface PrefetchNavigator {
+  onLine?: boolean
+  connection?: ConnectionInfo
+  standalone?: boolean
+  serviceWorker?: Pick<ServiceWorkerContainer, 'controller' | 'addEventListener' | 'removeEventListener'>
+}
+export interface PrefetchWindow {
+  matchMedia?: (query: string) => MediaQueryList
+  navigator?: PrefetchNavigator
+}
+/** The plan the prefetch reads from the app state. */
+export type PlanSource = Pick<AppState, 'routines' | 'active'> & Partial<AppState>
+/** The zustand store, as far as the prefetch uses it. */
+export interface PlanStore {
+  getState(): { S: PlanSource | null | undefined }
+  subscribe(fn: (st: { S: PlanSource | null | undefined }) => void): () => void
+}
+export interface PrefetchResult {
+  wanted: number
+  missing: number
+  fetched: number
+}
 
 // The worker's media cache, src/sw.ts MEDIA. Duplicated because the worker is not bundled;
 // sw-media.test.ts pins the two together.
@@ -31,9 +61,13 @@ const CONCURRENCY = 2
 const MAX_FAILURES = 3
 
 /** Every same-origin img/gif URL for the exercises in the plan and the active session. */
-export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX) {
+export function planMediaUrls(
+  S: PlanSource | null | undefined,
+  base: string | undefined = globalThis.location?.href,
+  index: Record<string, Exercise | undefined> = EXIDX,
+): string[] {
   if (!base) return []
-  const ids = new Set()
+  const ids = new Set<string>()
   ;(S?.routines || []).forEach((r) =>
     (r?.ex || []).forEach((e) => {
       if (e?.id) ids.add(e.id)
@@ -43,13 +77,18 @@ export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX
     if (en?.id) ids.add(en.id)
   })
   const origin = new URL(base).origin
-  const urls = new Set()
+  const urls = new Set<string>()
   for (const id of ids) {
     const ex = index[id]
     // A custom exercise's photo or video is not a file of the shipped dataset: it lives in the
     // local media store and has its own prefetch (lib/media-sync.js). An unknown id has nothing.
     if (!ex || isCustomEx(ex)) continue
-    for (const src of [ex.gif && gifSrc(ex, figureOf(S)), ex.img && imgSrc(ex, figureOf(S))]) {
+    const srcs: unknown[] = [
+      'gif' in ex && ex.gif && gifSrc(ex, figureOf(S)),
+      'img' in ex && ex.img && imgSrc(ex, figureOf(S)),
+    ]
+    for (const src of srcs) {
+      if (typeof src !== 'string') continue
       if (!src) continue
       const u = new URL(src, base)
       // Media on another origin (a build that points at a CDN) never passes through this
@@ -68,7 +107,10 @@ const STANDALONE = '(display-mode: standalone)'
  * app there has had since before it knew display modes. `win.matchMedia` is called on `win` —
  * a detached matchMedia throws in a browser.
  */
-export function installedApp(win = globalThis, nav = win?.navigator) {
+export function installedApp(
+  win: PrefetchWindow | undefined = globalThis,
+  nav: PrefetchNavigator | undefined = win?.navigator,
+): boolean {
   if (nav?.standalone === true) return true
   try {
     return !!win?.matchMedia?.(STANDALONE)?.matches
@@ -78,7 +120,7 @@ export function installedApp(win = globalThis, nav = win?.navigator) {
 }
 
 /** Whether the connection is one to spend a few megabytes on without asking. */
-export function prefetchAllowed(nav = globalThis.navigator) {
+export function prefetchAllowed(nav: PrefetchNavigator | null | undefined = globalThis.navigator): boolean {
   if (!nav || nav.onLine === false) return false
   const c = nav.connection
   if (!c) return true
@@ -92,9 +134,22 @@ export function prefetchAllowed(nav = globalThis.navigator) {
  * Fetch whatever of `urls` the cache does not hold yet, through the worker. Two at a time,
  * and it stops as soon as the connection stops qualifying or the server keeps refusing.
  */
-export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch, allowed = prefetchAllowed } = {}) {
-  const missing = cache
-    ? (await Promise.all(urls.map(async (u) => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(Boolean)
+export async function prefetchMedia(
+  urls: string[],
+  {
+    cache,
+    fetchImpl = globalThis.fetch,
+    allowed = () => prefetchAllowed(),
+  }: {
+    cache?: Pick<Cache, 'match'> | null
+    fetchImpl?: (url: string, init?: RequestInit & { priority?: string }) => Promise<Response>
+    allowed?: () => boolean
+  } = {},
+): Promise<PrefetchResult> {
+  const missing: string[] = cache
+    ? (await Promise.all(urls.map(async (u) => ((await cache.match(u).catch(() => null)) ? null : u)))).filter(
+        (u): u is string => !!u,
+      )
     : urls.slice()
   let next = 0
   let fetched = 0
@@ -102,6 +157,7 @@ export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch,
   const lane = async () => {
     while (next < missing.length && failures < MAX_FAILURES && allowed()) {
       const u = missing[next++]
+      if (u === undefined) break
       try {
         const res = await fetchImpl(u, { priority: 'low' })
         // Read to the end, so the worker's copy of the same stream is complete as well.
@@ -124,12 +180,22 @@ export async function prefetchMedia(urls, { cache, fetchImpl = globalThis.fetch,
  * app. `store` is the zustand store (getState/subscribe). Returns a function that stops it.
  */
 export function startMediaPrefetch(
-  store,
-  { delay = PREFETCH_DELAY_MS, win = globalThis, nav = win?.navigator, cachesApi = globalThis.caches } = {},
-) {
+  store: PlanStore,
+  {
+    delay = PREFETCH_DELAY_MS,
+    win = globalThis,
+    nav = win?.navigator,
+    cachesApi = globalThis.caches,
+  }: {
+    delay?: number
+    win?: PrefetchWindow | undefined
+    nav?: PrefetchNavigator | undefined
+    cachesApi?: Pick<CacheStorage, 'open'> | undefined
+  } = {},
+): () => void {
   const sw = nav?.serviceWorker
   if (!sw || !cachesApi) return () => {}
-  let timer = null
+  let timer: ReturnType<typeof setTimeout> | null = null
   let running = false
   // The URL set the last complete run covered; the same set again has nothing left to fetch.
   let done = ''
@@ -169,7 +235,7 @@ export function startMediaPrefetch(
     schedule()
   })
   // A tab moved into the app's window becomes the installed app without a reload.
-  let mode = null
+  let mode: MediaQueryList | null = null
   try {
     mode = win?.matchMedia?.(STANDALONE) || null
   } catch {

@@ -5,11 +5,13 @@
  * import. Hence dynamic imports everywhere below, and one helper that does it in the right
  * order. node:test runs each file in its own process, so one directory per file is enough.
  */
+import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ChildProcess } from 'node:child_process';
+import type { AppState } from '../../packages/shared/src/domain.ts';
 
 /* The port a spawned server.js actually bound.
  *
@@ -44,6 +46,16 @@ export function boundPort(child: ChildProcess, tail: () => string = () => '') {
   });
 }
 
+/** A parsed JSON value as a test reads it back (what JSON.parse itself returns): a request a fake
+ *  provider recorded, a file the server wrote. Never app code. */
+export type Json = ReturnType<typeof JSON.parse>;
+
+/** `v`, asserted present: for a test that reads on from a lookup it has just checked. */
+export function must<T>(v: T | null | undefined, what = 'the value'): T {
+  if (v === null || v === undefined) throw new assert.AssertionError({ message: `${what} is missing` });
+  return v;
+}
+
 export function tempData() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coach-test-'));
   fs.writeFileSync(path.join(dir, 'secret'), 'a'.repeat(64), { mode: 0o600 });
@@ -76,8 +88,10 @@ export function D(iso: string) {
   return new Date(t + shiftWeeks * 7 * DAY_MS).toISOString().slice(0, 10) + String(iso).slice(10);
 }
 
-/** A profile that has consented and has some history — the usual starting point. */
-export function sampleState(over: Record<string, unknown> = {}): any {
+/** A profile that has consented and has some history — the usual starting point. Typed as the
+ *  app's profile document; a test that reshapes it on purpose (a field of the wrong type) says so
+ *  with `as AppState` at that spot. */
+export function sampleState(over: Partial<AppState> = {}): AppState {
   return {
     unit: 'kg', lang: 'en', effort: 'rpe', targetW: 80,
     coach: { consent: { agreedAt: new Date().toISOString(), version: 1 }, profile: { goal: 'muscle', daysPerWeek: 3, equipment: ['dumbbell'] } },

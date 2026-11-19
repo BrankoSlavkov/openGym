@@ -1,19 +1,21 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // GHSA-699c-6p5r-q574: a media sync started under account A and still going after this browser
 // signed in as B (another tab) used to send A's files in B's session, and a late download could
 // put A's file back after the sign-out cleared it. Network and storage are simulated here.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { createMediaSync } from './media-sync.ts'
+import type { MediaSyncAppState, MediaSyncDeps, MediaSyncStore } from './media-sync.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
+import type { MediaStore } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed } from './media-owed.ts'
 import { jpeg } from './media-samples.test-util.ts'
 
-const hex = (c) => c.repeat(64)
-const refOf = (hash) => ({ kind: 'image', hash, mime: 'image/webp', size: 10, width: 8, height: 6, at: 1 })
+const hex = (c: string) => c.repeat(64)
+const refOf = (hash: string) => ({ kind: 'image', hash, mime: 'image/webp', size: 10, width: 8, height: 6, at: 1 })
 const deferred = () => {
-  let resolve
+  let resolve: (v?: unknown) => void = () => {}
   const p = new Promise((r) => {
     resolve = r
   })
@@ -21,7 +23,9 @@ const deferred = () => {
 }
 const tick = () => new Promise((r) => setTimeout(r, 0))
 
-function appStore(init) {
+type TestStore = MediaSyncStore & { setState: (patch: Record<string, unknown>) => void }
+function appStore(init: Record<string, unknown> = {}): TestStore {
+  // A partial app state: only what the sync reads.
   let st = {
     ready: true,
     user: { id: 'A' },
@@ -30,7 +34,7 @@ function appStore(init) {
     S: { customEx: [] },
     stashedMediaHashes: async () => new Set(),
     ...init,
-  }
+  } as MediaSyncAppState
   return {
     getState: () => st,
     setState: (patch) => {
@@ -40,8 +44,8 @@ function appStore(init) {
   }
 }
 
-let media, api, apiUpload, apiBlob
-const make = (store, over = {}) =>
+let media: MediaStore, api: Mock, apiUpload: Mock, apiBlob: Mock
+const make = (store: MediaSyncStore | null, over: Partial<MediaSyncDeps> = {}) =>
   createMediaSync({
     store,
     media,
@@ -55,7 +59,7 @@ const make = (store, over = {}) =>
     storage: null,
     ...over,
   })
-const put = (hash) => media.put(hash, new Blob([new Uint8Array(10)]), { mime: 'image/webp', pending: true })
+const put = (hash: string) => media.put(hash, new Blob([new Uint8Array(10)]), { mime: 'image/webp', pending: true })
 const twoFiles = () => ({
   customEx: [
     { id: 'a', media: refOf(hex('a')) },
@@ -66,7 +70,7 @@ const twoFiles = () => ({
 beforeEach(() => {
   _resetMediaOwed()
   media = createMediaStore(memoryBackend())
-  api = vi.fn(async (path, { body }) => ({ missing: JSON.parse(body).hashes }))
+  api = vi.fn(async (_path: string, { body }: { body: string }) => ({ missing: JSON.parse(body).hashes }))
   apiUpload = vi.fn(async () => ({ ok: true, existed: false }))
   apiBlob = vi.fn()
 })
@@ -153,8 +157,8 @@ describe('signing out', () => {
     const h = await sha256Hex(file)
     apiBlob.mockResolvedValueOnce(new Blob([file]))
     const write = deferred()
-    const realPut = media.put.bind(media)
-    const slow = { ...media, put: (...a) => write.p.then(() => realPut(...a)) }
+    const realPut = media.put // a closure: it does not use `this`
+    const slow = { ...media, put: (...a: Parameters<MediaStore['put']>) => write.p.then(() => realPut(...a)) }
     media = Object.assign(Object.create(Object.getPrototypeOf(media)), media, slow)
     const sync = make(appStore({}))
     const job = sync.fetchToStore(h, { mime: 'image/jpeg' })

@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..')
 const spec = join(frontend, '../api/openapi.json')
@@ -21,7 +22,7 @@ export function ensureApiClient() {
 }
 
 /** Vite plugin: a fresh client on every `vp dev` start and every `vp build`, as needed for tests. */
-export function apiClient() {
+export function apiClient(): Plugin {
   return {
     name: 'opengym-api-client',
     config(_config, env) {

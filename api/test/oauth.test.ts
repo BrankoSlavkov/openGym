@@ -6,7 +6,8 @@ import * as oauth from '../oauth.ts';
 import type { TokenRow } from '../tokens.ts';
 
 const pkce = () => { const v = crypto.randomBytes(32).toString('base64url'); return { v, c: crypto.createHash('sha256').update(v).digest('base64url') }; };
-const q = o => new URLSearchParams(o);
+const q = (values: Record<string, string | null | undefined>) =>
+  new URLSearchParams(Object.entries(values).map(([name, value]): [string, string] => [name, String(value)]));
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback';
 
 test('metadata names the endpoints, S256 and public clients; the resource is the mcp address', () => {
@@ -25,7 +26,7 @@ test('registration takes https and loopback redirects only, and caps the number 
   assert.equal(oauth.registerClient(db, { redirect_uris: [] }).status, 400);
   const ok = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE, 'http://localhost/callback'] });
   assert.equal(ok.status, 201);
-  assert.match(ok.body.client_id, /^ogc_/);
+  assert.match(ok.body.client_id ?? '', /^ogc_/);
   for (let i = 0; i < oauth.CLIENTS_MAX + 5; i++) oauth.registerClient(db, { redirect_uris: [CLAUDE] }, Date.now() + i);
   assert.equal(db.oauthClients.length, oauth.CLIENTS_MAX);
 });
@@ -51,12 +52,13 @@ test('the whole flow: authorize, consent, a single-use code bound to the verifie
   const a: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 'st8', scope: 'workouts:view plans:apply junk' }), pending);
   assert.equal(a.ok, true);
   const shown = oauth.describeRequest(pending, a.request.id);
-  assert.equal(shown.client, 'Claude');
-  assert.equal(shown.redirectHost, 'claude.ai');
-  assert.deepEqual(shown.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' });
-  let made = null;
-  const ok = oauth.approve(pending, codes, a.request.id, { scopes: { workouts: 'view' }, days: 90 }, (name, scopes, days) => { made = { name, scopes, days }; return { value: 'ogt_' + 'a'.repeat(43), scopes: { workouts: 'view' }, expiresIn: 7776000 }; });
+  assert.equal(shown?.client, 'Claude');
+  assert.equal(shown?.redirectHost, 'claude.ai');
+  assert.deepEqual(shown?.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' });
+  const made: { name?: string } = {};
+  const ok = oauth.approve(pending, codes, a.request.id, { scopes: { workouts: 'view' }, days: 90 }, (name, scopes, days) => { made.name = name; return { value: 'ogt_' + 'a'.repeat(43), scopes: { workouts: 'view' }, expiresIn: 7776000 }; });
   assert.equal(made.name, 'Claude (connector)');
+  assert.ok(ok.ok);
   const back = new URL(ok.redirect);
   assert.equal(back.origin + back.pathname, CLAUDE);
   assert.equal(back.searchParams.get('state'), 'st8');
@@ -77,6 +79,7 @@ test('a good exchange gives the ogt_ token as a Bearer, with its scope and lifet
   const a: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: 'http://127.0.0.1:54321/callback', response_type: 'code', code_challenge: c, code_challenge_method: 'S256' }), pending);
   assert.equal(a.ok, true, 'a loopback redirect matches on any port');
   const r = oauth.approve(pending, codes, a.request.id, {}, () => ({ value: 'ogt_tok', scopes: { workouts: 'view', plans: 'apply' }, expiresIn: null }));
+  assert.ok(r.ok);
   const code = new URL(r.redirect).searchParams.get('code');
   const t = oauth.exchange(codes, q({ grant_type: 'authorization_code', code, code_verifier: v, redirect_uri: 'http://127.0.0.1:54321/callback' }), db);
   assert.deepEqual(t, { status: 200, body: { access_token: 'ogt_tok', token_type: 'Bearer', scope: 'workouts:view plans:apply' } });
@@ -90,17 +93,19 @@ test('deny sends access_denied back; an expired request cannot be approved', () 
   const pending = new Map();
   const { c } = pkce();
   const a: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', state: 'z' }), pending, 1000);
-  assert.match(oauth.deny(pending, a.request.id).redirect, /error=access_denied&state=z/);
+  const denied = oauth.deny(pending, a.request.id);
+  assert.ok(denied.ok);
+  assert.match(denied.redirect, /error=access_denied&state=z/);
   const b: any = oauth.startAuthorize(db, q({ client_id: id, redirect_uri: CLAUDE, response_type: 'code', code_challenge: c, code_challenge_method: 'S256' }), pending, 1000);
   assert.equal(oauth.approve(pending, new Map(), b.request.id, {}, () => ({ value: '', scopes: {} }), 1000 + oauth.REQUEST_TTL_MS + 1).ok, false);
 });
 
 /* ---------- sub-connect-146: what Claude's and ChatGPT's connector clients need ---------- */
-const ROW = (over = {}) => ({ id: 't_1', userId: 'u1', sv: 0, h: 'x'.repeat(64), hint: 'abc', name: 'Claude (connector)', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: 1, exp: null, used: null, ...over });
+const ROW = (over: Partial<TokenRow> = {}): TokenRow => ({ id: 't_1', userId: 'u1', sv: 0, h: 'x'.repeat(64), hint: 'abc', name: 'Claude (connector)', scopes: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' }, created: 1, exp: null, used: null, ...over });
 const owner = () => ({ id: 'u1', sv: 0 });
 
 function connected({ scope = 'workouts:view offline_access', now = 1_000_000, days = 0, grants }: { scope?: string; now?: number; days?: number; grants?: any; [key: string]: any } = {}) {
-  const db = { apiTokens: [] };
+  const db: { apiTokens: TokenRow[] } = { apiTokens: [] };
   const id = oauth.registerClient(db, { client_name: 'Claude', redirect_uris: [CLAUDE], ...(grants ? { grant_types: grants } : {}) }).body.client_id;
   const pending = new Map(), codes = new Map();
   const { v, c } = pkce();
@@ -110,6 +115,7 @@ function connected({ scope = 'workouts:view offline_access', now = 1_000_000, da
     db.apiTokens.push(row);
     return { value: 'ogt_' + 'a'.repeat(43), scopes: row.scopes, expiresIn: days ? days * 86400 : null, row, connector };
   }, now);
+  assert.ok(ok.ok);
   const back = new URL(ok.redirect);
   const t = oauth.exchange(codes, q({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: v, client_id: id, redirect_uri: CLAUDE }), db, now);
   return { db, id, back, t, row: db.apiTokens[0], request: a.request };
@@ -129,8 +135,8 @@ test('the code comes back with iss (RFC 9207), and the connector knows which ass
   const { back, row, request } = connected();
   assert.equal(back.searchParams.get('iss'), 'https://gym.example');
   assert.equal(request.assistant, 'claude');
-  assert.equal(row.connector.assistant, 'claude');
-  assert.equal(row.connector.name, 'Claude');
+  assert.equal(row.connector?.assistant, 'claude');
+  assert.equal(row.connector?.name, 'Claude');
 });
 
 test('offline_access gets a refresh token and a day-long access token; without it the old shape stays', () => {
@@ -153,7 +159,7 @@ test('refresh rotates the access and the refresh token; a replayed refresh token
   const now = 1_000_000;
   const { db, id, t, row } = connected({ now });
   const oldHash = row.h;
-  const r1: any = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token, client_id: id }), owner, now + 1000);
+  const r1: any = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: String(t.body.refresh_token), client_id: id }), owner, now + 1000);
   assert.equal(r1.status, 200);
   assert.match(r1.body.access_token, /^ogt_/);
   assert.notEqual(row.h, oldHash, 'the old access token stops working');
@@ -162,11 +168,11 @@ test('refresh rotates the access and the refresh token; a replayed refresh token
   // Another client cannot use it.
   assert.equal(oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: r1.body.refresh_token, client_id: 'ogc_other' }), owner, now + 2000).body.error, 'invalid_grant');
   // The old one again within the grace minute (a lost answer): a fresh pair, still one row.
-  const retry = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token }), owner, now + 5000);
+  const retry = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: String(t.body.refresh_token) }), owner, now + 5000);
   assert.equal(retry.status, 200);
   assert.equal(db.apiTokens.length, 1);
   // The old one long after: somebody holds a copy, the connection ends.
-  const replay: any = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: t.body.refresh_token }), owner, now + oauth.REFRESH_GRACE_MS + 10000);
+  const replay: any = oauth.refresh(db, q({ grant_type: 'refresh_token', refresh_token: String(t.body.refresh_token) }), owner, now + oauth.REFRESH_GRACE_MS + 10000);
   assert.equal(replay.status, 400);
   assert.equal(replay.body.error, 'invalid_grant');
   assert.equal(replay.changed, true);
@@ -201,12 +207,12 @@ test('CIMD: the document must name itself, list usable redirects and be a public
   assert.equal(oauth.isCimdId('https://127.0.0.1/x'), false);
   assert.equal(oauth.isCimdId('https://example.com'), false, 'needs a path');
   assert.equal(oauth.isCimdId('ogc_abc'), false);
-  const docs = {
+  const docs: Record<string, { client_id: string; client_name?: string; redirect_uris: string[]; grant_types?: string[]; token_endpoint_auth_method?: string }> = {
     [URLID]: { client_id: URLID, client_name: 'Claude Code', redirect_uris: ['http://localhost/callback', 'http://127.0.0.1/callback'], grant_types: ['authorization_code', 'refresh_token'], token_endpoint_auth_method: 'none' },
     'https://bad.example/meta': { client_id: 'https://other.example/meta', redirect_uris: [CLAUDE] },
     'https://secret.example/meta': { client_id: 'https://secret.example/meta', redirect_uris: [CLAUDE], token_endpoint_auth_method: 'client_secret_basic' },
   };
-  const fetchDoc = async u => { if (!docs[u]) throw new Error('HTTP 404'); return docs[u]; };
+  const fetchDoc = async (u: string) => { if (!docs[u]) throw new Error('HTTP 404'); return docs[u]; };
   const r = await oauth.resolveCimd(URLID, { fetchDoc });
   assert.equal(r.ok, true);
   assert.equal((await oauth.resolveCimd('https://bad.example/meta', { fetchDoc })).ok, false);
@@ -218,7 +224,7 @@ test('CIMD: the document must name itself, list usable redirects and be a public
   assert.equal(a.ok, true);
   assert.equal(a.request.refresh, true);
   assert.equal(a.request.assistant, 'claude');
-  assert.equal(oauth.describeRequest(new Map([[a.request.id, a.request]]), a.request.id).loopback, true);
+  assert.equal(oauth.describeRequest(new Map([[a.request.id, a.request]]), a.request.id)?.loopback, true);
 });
 
 test('which assistant: Claude, ChatGPT, Gemini by where they send you back', () => {

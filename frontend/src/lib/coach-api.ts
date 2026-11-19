@@ -27,12 +27,17 @@ import type {
   PostCoachResolveBody,
 } from '../generated/models/index.ts'
 import type { AppState } from './domain-types.ts'
+import type { PendingProposal } from '../../../packages/shared/src/coach/pending.ts'
 import type { ApiError } from './api.ts'
 
-export type CoachLiveStatus = Omit<CoachStatus, 'pending' | 'cap'> & {
-  pending?: CoachProposal | null
+export type CoachLiveStatus = Omit<CoachStatus, 'pending' | 'cap' | 'job'> & {
+  // The demo's proposals include `ask` and `adapt` answers, which CoachProposal does not describe.
+  pending?: CoachProposal | PendingProposal | null
   cap?: CoachStatus['cap'] | null
-  lastError?: string | null
+  // The demo also runs `ask` and `adapt` jobs, which the generated kind list does not name.
+  job?: (Omit<NonNullable<CoachStatus['job']>, 'kind'> & { kind?: string }) | null
+  // The demo reports a job that ended without a proposal as { errorClass, detail }.
+  lastError?: string | { errorClass: string; detail: string } | null
 }
 
 import { DEMO } from './demo.ts'

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Photos and videos of custom exercises and of logged workouts between this device and its server.
  *
  * ONE mechanism for every move between modes, keyed by content hash and safe to repeat: ask the
@@ -18,7 +17,13 @@
  * It also keeps the local store tidy (localMediaGc) and makes the plan's custom media local ahead
  * of time (startCustomMediaPrefetch), so a workout opened without a network still shows them.
  */
-import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './media-refs.ts'
+import { keptHashes, referencedFiles, uploadableFiles, isMediaMime, MEDIA_MIMES } from './media-refs.ts'
+import type { ReferencedFile } from './media-refs.ts'
+import type { MediaStore } from './media-store.ts'
+import type { MediaUsage } from './media-owed.ts'
+import type { ApiOptions } from './api.ts'
+import type { AppState } from './domain-types.ts'
+import type { GetConfig200 } from '../generated/models/index.ts'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore as sharedStore } from './media-store.ts'
@@ -56,25 +61,95 @@ const REJECTED = new Set([
 ])
 const PERSISTED_KEY = 'gym_state_v1'
 
-const hasSetMedia = (w) =>
-  Array.isArray(w?.entries) &&
-  w.entries.some((e) => Array.isArray(e?.sets) && e.sets.some((s) => Array.isArray(s?.media) && s.media.length))
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const isNetwork = (e) => !e || e.status == null || e.code === 'timeout' || e.code === 'network'
+/** The app store as the media sync reads it (store/useStore.ts StoreState is one). */
+export interface MediaSyncAppState {
+  S: AppState
+  user: { id: string } | null
+  ready?: boolean
+  config?: GetConfig200 | null
+  loadConfig?: () => Promise<GetConfig200 | null>
+  stashedMediaHashes?: () => Promise<Set<string>>
+  sync?: { lastSynced?: number }
+}
+export interface MediaSyncStore {
+  getState(): MediaSyncAppState
+  subscribe(fn: (s: MediaSyncAppState) => void): () => void
+}
+/** The local media store, as far as the sync uses it. */
+export type MediaSyncMedia = Pick<MediaStore, 'markSynced' | 'markRejected' | 'get' | 'put' | 'has' | 'list' | 'remove'> &
+  Partial<Pick<MediaStore, 'isHeld'>>
+export interface LockLike {
+  request<T>(name: string, fn: () => Promise<T>): Promise<T>
+}
+/** What one sync talks to; every one injectable (media-sync.test.ts). */
+export interface MediaSyncDeps {
+  media: MediaSyncMedia
+  api: (path: string, opts?: ApiOptions) => Promise<unknown>
+  apiBlob: (path: string, opts?: { expectSize?: number }) => Promise<Blob>
+  apiUpload: (path: string, blob: Blob, mime: string, opts?: { headers?: Record<string, string> | null }) => Promise<unknown>
+  sha256: (bytes: Uint8Array) => Promise<string>
+  allowed: () => boolean
+  now: () => number
+  toast: (msg: string) => unknown
+  locks?: LockLike | null
+  storage?: Pick<Storage, 'getItem'> | null
+  store?: MediaSyncStore | null
+}
+export interface SyncOptions {
+  force?: boolean
+  retryRejected?: boolean
+}
+/** What a download is checked against: the type and size the state says. */
+export interface FetchExpect {
+  mime?: unknown
+  size?: unknown
+}
+/** A media error code the sync throws or reads. */
+export type MediaSyncError = Error & { code: string }
+
+// A caught error as the transports throw them (lib/api.ts ApiError); anything else reads as empty.
+interface ErrorLike {
+  status?: unknown
+  code?: unknown
+  retryAfter?: unknown
+  data?: { code?: unknown; retryAfter?: unknown; usedMB?: unknown; quotaMB?: unknown; maxSec?: unknown } | null
+}
+const errOf = (e: unknown): ErrorLike => (e && typeof e === 'object' ? (e as ErrorLike) : {})
+const coded = (msg: string, code: string): MediaSyncError => Object.assign(new Error(msg), { code })
+
+const hasSetMedia = (w: unknown): boolean => {
+  if (!w || typeof w !== 'object' || !('entries' in w) || !Array.isArray(w.entries)) return false
+  return w.entries.some(
+    (e: unknown) =>
+      !!e &&
+      typeof e === 'object' &&
+      'sets' in e &&
+      Array.isArray(e.sets) &&
+      e.sets.some(
+        (s: unknown) => !!s && typeof s === 'object' && 'media' in s && Array.isArray(s.media) && s.media.length > 0,
+      ),
+  )
+}
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+const isNetwork = (e: unknown): boolean => {
+  if (!e) return true
+  const x = errOf(e)
+  return x.status == null || x.code === 'timeout' || x.code === 'network'
+}
 
 /**
  * One sync. `deps` are what it talks to — the app store (getState/subscribe), the local media
  * store, the transports — all injectable, which is how media-sync.test.ts runs it.
  */
-export function createMediaSync(deps = {}) {
-  const d = {
+export function createMediaSync(deps: Partial<MediaSyncDeps> = {}) {
+  const d: MediaSyncDeps = {
     media: sharedStore,
     // Reached through arrows, so a test that mocks lib/api.js without these never trips over
     // them before a sync actually runs.
-    api: (...a) => api(...a),
-    apiBlob: (...a) => apiBlob(...a),
-    apiUpload: (...a) => apiUpload(...a),
-    sha256: sha256Hex,
+    api: (path, opts) => api<unknown>(path, opts),
+    apiBlob: (path, opts) => apiBlob(path, opts),
+    apiUpload: (path, blob, mime, opts) => apiUpload(path, blob, mime, opts),
+    sha256: (bytes) => sha256Hex(bytes),
     allowed: () => prefetchAllowed(),
     now: () => Date.now(),
     toast: (msg) => import('../store/useUI.ts').then(({ useUI }) => useUI.getState().toast(msg)).catch(() => {}),
@@ -88,18 +163,19 @@ export function createMediaSync(deps = {}) {
     })(),
     ...deps,
   }
-  let store = d.store || null
-  let running = null
-  let again = null
+  let store: MediaSyncStore | null = d.store || null
+  let running: Promise<void> | null = null
+  let again: SyncOptions | null = null
   let lastRun = { refs: '', at: 0, complete: false }
   let retryNotBefore = 0
   let gcWaiting = false // a clean-up asked for before boot finished, run once it has
   let quotaTold = false
-  const rejectTold = new Set()
-  const upBackoff = new Map() // hash → { step, until }
-  const missBackoff = new Map() // hash → { step, until }
-  const fetching = new Map() // hash → the download in flight
-  const writing = new Set() // local store writes in flight (a download being kept)
+  type Backoff = Map<string, { step: number; until: number }>
+  const rejectTold = new Set<string>()
+  const upBackoff: Backoff = new Map() // hash → { step, until }
+  const missBackoff: Backoff = new Map() // hash → { step, until }
+  const fetching = new Map<string, Promise<true>>() // hash → the download in flight
+  const writing = new Set<Promise<void>>() // local store writes in flight (a download being kept)
 
   /* GHSA-699c-6p5r-q574. Every run, download and clean-up belongs to the account it started under
      (`ticket`). Another tab of this browser can sign out and in as someone else while one is still
@@ -109,38 +185,43 @@ export function createMediaSync(deps = {}) {
      for (the server refuses another with 409), and a sign-out's settle() ends the epoch, which
      calls off whatever it did not wait for. */
   let epoch = 0
-  const accountOf = () => store?.getState().user?.id ?? null
-  const ticketFor = () => ({ uid: accountOf(), epoch })
-  const current = (tk) => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
-  const forAccount = (uid) => ({ 'X-OpenGym-Account': String(uid) })
-  const Gone = () => Object.assign(new Error('account changed'), { code: 'account-changed' })
-  const mismatch = (e) => e?.code === 'account-mismatch' || e?.data?.code === 'account-mismatch'
+  type Ticket = { uid: string | null; epoch: number }
+  const accountOf = (): string | null => store?.getState().user?.id ?? null
+  const ticketFor = (): Ticket => ({ uid: accountOf(), epoch })
+  const current = (tk: Ticket) => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
+  const forAccount = (uid: string | null): Record<string, string> => ({ 'X-OpenGym-Account': String(uid) })
+  const Gone = () => coded('account changed', 'account-changed')
+  const mismatch = (e: unknown) => {
+    const x = errOf(e)
+    return x.code === 'account-mismatch' || x.data?.code === 'account-mismatch'
+  }
 
-  const bump = (map, hash, steps) => {
+  const bump = (map: Backoff, hash: string, steps: number[]) => {
     const cur = map.get(hash)
     const step = cur ? Math.min(cur.step + 1, steps.length - 1) : 0
-    map.set(hash, { step, until: d.now() + steps[step] })
+    map.set(hash, { step, until: d.now() + (steps[step] ?? 0) })
   }
-  const active = (map, hash) => (map.get(hash)?.until || 0) > d.now()
-  const withLock = (name, fn) => (d.locks && typeof d.locks.request === 'function' ? d.locks.request(name, fn) : fn())
+  const active = (map: Backoff, hash: string) => (map.get(hash)?.until || 0) > d.now()
+  const withLock = (name: string, fn: () => Promise<void>): Promise<void> =>
+    d.locks && typeof d.locks.request === 'function' ? d.locks.request(name, fn) : fn()
 
-  const publishPending = async (extra) => {
+  const publishPending = async (extra: Parameters<typeof publishMediaStatus>[0]) => {
     const S = store?.getState().S
     publishMediaStatus({ pending: S ? pendingRefCount(S) : 0, ...extra })
   }
 
-  async function run(opts = {}) {
+  async function run(opts: SyncOptions = {}): Promise<void> {
     const tk = ticketFor()
     try {
       await runFor(tk, opts)
     } catch (e) {
-      if (e?.code !== 'account-changed') throw e
+      if (errOf(e).code !== 'account-changed') throw e
       // Called off for another account: none of what it learnt is the next account's.
       lastRun = { refs: '', at: 0, complete: false }
     }
   }
 
-  async function runFor(tk, { force = false, retryRejected = false } = {}) {
+  async function runFor(tk: Ticket, { force = false, retryRejected = false }: SyncOptions = {}): Promise<void> {
     if (!store) return
     const st = store.getState()
     if (!st.user) {
@@ -182,8 +263,8 @@ export function createMediaSync(deps = {}) {
       rejectTold.clear()
     }
 
-    let missing = []
-    let usage = null
+    const missing: string[] = []
+    let usage: MediaUsage | null = null
     try {
       for (let i = 0; i < refs.length; i += MISSING_CHUNK) {
         still()
@@ -193,13 +274,16 @@ export function createMediaSync(deps = {}) {
           body: JSON.stringify({ hashes: refs.slice(i, i + MISSING_CHUNK) }),
         })
         still()
-        if (Array.isArray(r?.missing)) missing.push(...r.missing)
-        if (r?.usage) usage = r.usage
+        const res = r && typeof r === 'object' ? (r as { missing?: unknown; usage?: unknown }) : null
+        if (Array.isArray(res?.missing))
+          for (const h of res.missing) if (typeof h === 'string') missing.push(h)
+        if (res?.usage && typeof res.usage === 'object') usage = res.usage as MediaUsage
       }
     } catch (e) {
-      if (e?.code === 'account-changed' || mismatch(e) || !current(tk)) throw Gone()
+      const x = errOf(e)
+      if (x.code === 'account-changed' || mismatch(e) || !current(tk)) throw Gone()
       lastRun = { refs: key, at: d.now(), complete: false }
-      if (e?.status === 429) retryNotBefore = d.now() + (Number(e.data?.retryAfter) || 60) * 1000
+      if (x.status === 429) retryNotBefore = d.now() + (Number(x.data?.retryAfter) || 60) * 1000
       return
     }
     const missingSet = new Set(missing)
@@ -217,11 +301,11 @@ export function createMediaSync(deps = {}) {
       stopped = false
     let added = 0
     const lim = limitsFrom(cfg)
-    const capOf = (mime) => {
-      const kind = MEDIA_MIMES[mime]?.kind
+    const capOf = (mime: string) => {
+      const kind = isMediaMime(mime) ? MEDIA_MIMES[mime].kind : undefined
       return Math.round((kind === 'video' ? lim.videoMB : kind === 'gif' ? lim.gifMB : lim.imageMB) * MB)
     }
-    const refuse = async (h) => {
+    const refuse = async (h: string) => {
       await d.media.markRejected(h)
       rejected++
       if (!rejectTold.has(h)) {
@@ -264,27 +348,28 @@ export function createMediaSync(deps = {}) {
         await d.media.markSynced(h)
         upBackoff.delete(h)
         quotaTold = false
-        if (res && res.existed === false) added += rec.size
+        if (res && typeof res === 'object' && 'existed' in res && res.existed === false) added += rec.size
       } catch (e) {
-        const code = e?.code
+        const x = errOf(e)
+        const code = typeof x.code === 'string' ? x.code : undefined
         // The server says the session is someone else's now, or this device moved on: stop.
         if (code === 'account-changed' || mismatch(e) || !current(tk)) throw Gone()
         if (code === 'media-quota') {
           if (!quotaTold) {
             quotaTold = true
             void d.toast(
-              `Your photo and video space on the server is full (${fmtMB(Number(e.data?.usedMB) || 0)} of ${fmtMB(Number(e.data?.quotaMB) || 0)} MB).`,
+              `Your photo and video space on the server is full (${fmtMB(Number(x.data?.usedMB) || 0)} of ${fmtMB(Number(x.data?.quotaMB) || 0)} MB).`,
             )
           }
           stopped = true
           break
         }
-        if (e?.status === 429) {
-          retryNotBefore = d.now() + (Number(e.retryAfter) || 60) * 1000
+        if (x.status === 429) {
+          retryNotBefore = d.now() + (Number(x.retryAfter) || 60) * 1000
           stopped = true
           break
         }
-        if (REJECTED.has(code) || e?.status === 413 || e?.status === 415) {
+        if ((code !== undefined && REJECTED.has(code)) || x.status === 413 || x.status === 415) {
           await d.media.markRejected(h)
           rejected++
           if (!rejectTold.has(h)) {
@@ -293,7 +378,7 @@ export function createMediaSync(deps = {}) {
               code === 'media-type' || code === 'media-invalid'
                 ? 'That file type isn’t supported. Use a photo, a GIF, or an MP4, MOV or WebM video.'
                 : code === 'media-too-long'
-                  ? `That video is too long. Max ${Number(e.data?.maxSec) || 60} seconds.`
+                  ? `That video is too long. Max ${Number(x.data?.maxSec) || 60} seconds.`
                   : 'The server refused the file as too large.',
             )
           }
@@ -315,7 +400,7 @@ export function createMediaSync(deps = {}) {
   /** Makes the state's files and the server agree, once at a time (a second call while one runs
    *  is folded into one more run after it). `force` skips the 10-minute dedupe, the upload
    *  backoff and the wait for Wi-Fi; `retryRejected` also offers again what the server refused. */
-  function syncMedia(opts = {}) {
+  function syncMedia(opts: SyncOptions = {}): Promise<void> {
     if (running) {
       again = { force: !!(again?.force || opts.force), retryRejected: !!(again?.retryRejected || opts.retryRejected) }
       return running
@@ -340,7 +425,7 @@ export function createMediaSync(deps = {}) {
   /** Before a sign-out decides: the run in flight, then one forced run, at most 60 s. Whatever is
    *  still going after that is called off (a new epoch), and a download being written to the
    *  local store is waited for, so nothing of this account lands after the sign-out cleared it. */
-  async function settle() {
+  async function settle(): Promise<void> {
     if (running) await running.catch(() => {})
     await Promise.race([syncMedia({ force: true }), sleep(SETTLE_BUDGET_MS)])
     epoch++
@@ -355,33 +440,34 @@ export function createMediaSync(deps = {}) {
    * asking every render), 'offline', 'integrity' or 'unavailable' (no server to ask). `force`
    * asks past that backoff — a tap on a tile that failed.
    */
-  function fetchToStore(hash, expect = {}, { force = false } = {}) {
-    if (fetching.has(hash)) return fetching.get(hash)
+  function fetchToStore(hash: string, expect: FetchExpect = {}, { force = false }: { force?: boolean } = {}): Promise<true> {
+    const inFlight = fetching.get(hash)
+    if (inFlight) return inFlight
     const tk = ticketFor()
-    const job = (async () => {
-      if (!force && active(missBackoff, hash)) throw Object.assign(new Error('missing'), { code: 'missing' })
-      const gone = () => Object.assign(new Error('unavailable'), { code: 'unavailable' })
+    const job = (async (): Promise<true> => {
+      if (!force && active(missBackoff, hash)) throw coded('missing', 'missing')
+      const gone = () => coded('unavailable', 'unavailable')
       if (!current(tk)) throw gone()
-      let blob
+      let blob: Blob
       try {
-        blob = await d.apiBlob('/api/media/' + hash, {
-          expectSize: typeof expect.size === 'number' ? expect.size : undefined,
-        })
+        const opts = typeof expect.size === 'number' ? { expectSize: expect.size } : {}
+        blob = await d.apiBlob('/api/media/' + hash, opts)
       } catch (e) {
-        if (e?.status === 404) {
+        const x = errOf(e)
+        if (x.status === 404) {
           bump(missBackoff, hash, MISSING_BACKOFF)
-          throw Object.assign(new Error('missing'), { code: 'missing' })
+          throw coded('missing', 'missing')
         }
-        if (e?.status === 401) throw Object.assign(new Error('unavailable'), { code: 'unavailable' })
-        if (isNetwork(e)) throw Object.assign(new Error('offline'), { code: 'offline' })
-        throw Object.assign(new Error('integrity'), { code: 'integrity' })
+        if (x.status === 401) throw coded('unavailable', 'unavailable')
+        if (isNetwork(e)) throw coded('offline', 'offline')
+        throw coded('integrity', 'integrity')
       }
       if (!current(tk)) throw gone()
       const bytes = new Uint8Array(await blob.arrayBuffer())
       const sniffed = sniffKind(bytes.subarray(0, 64))
       const mime = sniffed?.mime
-      if (!mime || !MEDIA_MIMES[mime] || (expect.mime && mime !== expect.mime) || (await d.sha256(bytes)) !== hash) {
-        throw Object.assign(new Error('integrity'), { code: 'integrity' })
+      if (!mime || !isMediaMime(mime) || (expect.mime && mime !== expect.mime) || (await d.sha256(bytes)) !== hash) {
+        throw coded('integrity', 'integrity')
       }
       // Signed out or in as someone else meanwhile: the file is not kept for them.
       if (!current(tk)) throw gone()
@@ -400,7 +486,7 @@ export function createMediaSync(deps = {}) {
     return job
   }
   /** Whether a download of `hash` would be tried now (not inside a 'missing' backoff). */
-  const mayFetch = (hash) => !active(missBackoff, hash)
+  const mayFetch = (hash: string): boolean => !active(missBackoff, hash)
 
   /**
    * Deletes the local files nothing needs any more. Live = what the state in memory references,
@@ -416,9 +502,10 @@ export function createMediaSync(deps = {}) {
    * files memory does not know yet. A call that comes too early is remembered and runs once `ready`
    * flips (start). Resolves false when it did not run.
    */
-  async function localMediaGc() {
-    if (!store) return false
-    if (!store.getState().ready) {
+  async function localMediaGc(): Promise<boolean> {
+    const appStore = store
+    if (!appStore) return false
+    if (!appStore.getState().ready) {
       gcWaiting = true
       return false
     }
@@ -429,11 +516,11 @@ export function createMediaSync(deps = {}) {
       // not this one's, so nothing is deleted on it.
       const mine = () => tk.epoch === epoch && accountOf() === tk.uid
       if (!mine()) return
-      const st = store.getState()
+      const st = appStore.getState()
       const live = keptHashes(st.S)
       try {
         const raw = d.storage?.getItem(PERSISTED_KEY)
-        if (raw) for (const h of keptHashes(JSON.parse(raw))) live.add(h)
+        if (raw) for (const h of keptHashes(JSON.parse(raw) as unknown)) live.add(h)
       } catch {
         /* an unreadable copy keeps nothing extra */
       }
@@ -443,7 +530,7 @@ export function createMediaSync(deps = {}) {
         return
       } // the stash could not be read: delete nothing rather than guess
       // A file an open editor holds as its draft is live too, however long the editor has been open.
-      const held = (r) => typeof d.media.isHeld === 'function' && d.media.isHeld(r.hash)
+      const held = (r: { hash: string }) => typeof d.media.isHeld === 'function' && d.media.isHeld(r.hash)
       const cutoff = d.now() - LOCAL_GC_GRACE_MS
       const all = await d.media.list()
       for (const r of all) {
@@ -459,7 +546,9 @@ export function createMediaSync(deps = {}) {
       const inState = new Set(refs.map((f) => f.hash))
       const candidates = left
         .filter((r) => !r.pending && !posters.has(r.hash) && !held(r) && (r.putAt || 0) < cutoff)
-        .sort((a, b) => inState.has(a.hash) - inState.has(b.hash) || (a.shownAt || 0) - (b.shownAt || 0))
+        .sort(
+          (a, b) => Number(inState.has(a.hash)) - Number(inState.has(b.hash)) || (a.shownAt || 0) - (b.shownAt || 0),
+        )
       for (const r of candidates) {
         if (bytes <= LOCAL_CACHE_MAX_MB * MB || !mine()) break
         await d.media.remove(r.hash)
@@ -476,13 +565,14 @@ export function createMediaSync(deps = {}) {
    * thumbnails do too; their main files come down when one is opened. Signed in only (nothing to
    * fetch from otherwise), and only on a connection that is not metered (prefetchAllowed).
    */
-  function startCustomMediaPrefetch({ delay = 8000 } = {}) {
-    if (!store) return () => {}
-    let timer = null
+  function startCustomMediaPrefetch({ delay = 8000 }: { delay?: number } = {}): () => void {
+    const appStore = store
+    if (!appStore) return () => {}
+    let timer: ReturnType<typeof setTimeout> | null = null
     let busy = false
-    const want = () => {
-      const S = store.getState().S
-      const ids = new Set()
+    const want = (): ReferencedFile[] => {
+      const S: AppState | undefined = appStore.getState().S
+      const ids = new Set<string>()
       ;(S?.routines || []).forEach((r) =>
         (r?.ex || []).forEach((e) => {
           if (e?.id) ids.add(e.id)
@@ -505,13 +595,13 @@ export function createMediaSync(deps = {}) {
       // asked for (uploadableFiles).
       const posters = uploadableFiles(
         { workouts: withMedia.slice(-RECENT_WORKOUT_POSTERS) },
-        { sets: !!store.getState().config?.media?.sets },
+        { sets: !!appStore.getState().config?.media?.sets },
       ).filter((f) => f.poster)
       return [...referencedFiles(used), ...posters]
     }
     const runPrefetch = async () => {
       timer = null
-      const st = store.getState()
+      const st = appStore.getState()
       if (busy || !st.user || !st.config?.media || !d.allowed()) return
       busy = true
       try {
@@ -521,7 +611,8 @@ export function createMediaSync(deps = {}) {
           try {
             await fetchToStore(f.hash, f)
           } catch (e) {
-            if (e?.code === 'offline' || e?.code === 'unavailable') break
+            const code = errOf(e).code
+            if (code === 'offline' || code === 'unavailable') break
           }
         }
       } finally {
@@ -529,11 +620,11 @@ export function createMediaSync(deps = {}) {
       }
     }
     const schedule = () => {
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       timer = setTimeout(runPrefetch, delay)
     }
-    let seen = store.getState().S
-    const unsub = store.subscribe((s) => {
+    let seen: AppState | undefined = appStore.getState().S
+    const unsub = appStore.subscribe((s) => {
       if (
         s.S?.routines === seen?.routines &&
         s.S?.active === seen?.active &&
@@ -549,7 +640,7 @@ export function createMediaSync(deps = {}) {
     schedule()
     return () => {
       unsub()
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       globalThis.removeEventListener?.('online', schedule)
     }
   }
@@ -562,15 +653,15 @@ export function createMediaSync(deps = {}) {
    * are compared as a joined string, because every update clones the state and S.customEx is a
    * new array each time.
    */
-  function start(appStore) {
+  function start(appStore: MediaSyncStore): () => void {
     store = appStore
     loadPending()
     registerMediaRunner({ settle })
-    let timer = null
+    let timer: ReturnType<typeof setTimeout> | null = null
     let pendingForce = false
-    const schedule = (ms, force = false) => {
+    const schedule = (ms: number, force = false) => {
       pendingForce = pendingForce || force
-      clearTimeout(timer)
+      if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         const f = pendingForce
         pendingForce = false
@@ -578,19 +669,19 @@ export function createMediaSync(deps = {}) {
         syncMedia({ force: f })
       }, ms)
     }
-    let gcTimer = null
-    const scheduleGc = (ms) => {
-      clearTimeout(gcTimer)
+    let gcTimer: ReturnType<typeof setTimeout> | null = null
+    const scheduleGc = (ms: number) => {
+      if (gcTimer) clearTimeout(gcTimer)
       gcTimer = setTimeout(() => {
         gcTimer = null
         localMediaGc().catch(() => {})
       }, ms)
     }
-    const refsKey = (S) =>
+    const refsKey = (S: unknown): string =>
       [...keptHashes(S)].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)).join(',')
-    let prev = store.getState()
+    let prev = appStore.getState()
     let prevRefs = refsKey(prev.S)
-    const unsub = store.subscribe((s) => {
+    const unsub = appStore.subscribe((s) => {
       const refs = s.S === prev.S ? prevRefs : refsKey(s.S)
       const moved = refs !== prevRefs
       if (moved || s.sync?.lastSynced !== prev.sync?.lastSynced || s.user?.id !== prev.user?.id) schedule(2000)
@@ -602,7 +693,7 @@ export function createMediaSync(deps = {}) {
     })
     const online = () => schedule(500, true)
     globalThis.addEventListener?.('online', online)
-    const idle = (cb) =>
+    const idle = (cb: () => void) =>
       typeof globalThis.requestIdleCallback === 'function'
         ? globalThis.requestIdleCallback(cb, { timeout: 30000 })
         : setTimeout(() => cb(), 5000)
@@ -612,8 +703,8 @@ export function createMediaSync(deps = {}) {
     return () => {
       unsub()
       stopPrefetch()
-      clearTimeout(timer)
-      clearTimeout(gcTimer)
+      if (timer) clearTimeout(timer)
+      if (gcTimer) clearTimeout(gcTimer)
       globalThis.removeEventListener?.('online', online)
     }
   }
@@ -626,16 +717,18 @@ export function createMediaSync(deps = {}) {
     localMediaGc,
     startCustomMediaPrefetch,
     start,
-    _setStore: (s) => {
+    _setStore: (s: MediaSyncStore | null) => {
       store = s
     },
   }
 }
 
 // The app's own instance, made on first use so importing this module costs nothing.
-let shared = null
-const inst = () => shared || (shared = createMediaSync())
-export const startMediaSync = (appStore) => inst().start(appStore)
-export const syncMedia = (opts) => inst().syncMedia(opts)
-export const fetchToStore = (hash, expect, opts) => inst().fetchToStore(hash, expect, opts)
-export const mayFetch = (hash) => inst().mayFetch(hash)
+export type MediaSync = ReturnType<typeof createMediaSync>
+let shared: MediaSync | null = null
+const inst = (): MediaSync => shared || (shared = createMediaSync())
+export const startMediaSync = (appStore: MediaSyncStore): (() => void) => inst().start(appStore)
+export const syncMedia = (opts?: SyncOptions): Promise<void> => inst().syncMedia(opts)
+export const fetchToStore = (hash: string, expect?: FetchExpect, opts?: { force?: boolean }): Promise<true> =>
+  inst().fetchToStore(hash, expect, opts)
+export const mayFetch = (hash: string): boolean => inst().mayFetch(hash)

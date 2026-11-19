@@ -1,6 +1,7 @@
 // @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
+import { locationStateString } from '../router/location-state.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { api } from '../lib/api.ts'
@@ -929,7 +930,7 @@ export default function Admin() {
   const nav = useNavigate()
   // Opened from Settings → AI Coach (the hosted app's way to the Coach, which is the server's):
   // straight to the Coach card rather than the top of the page.
-  const toCoach = useLocation().state?.section === 'coach'
+  const toCoach = locationStateString(useLocation(), 'section') === 'coach'
   const coachRef = useRef(null)
   useEffect(() => {
     if (!toCoach) return

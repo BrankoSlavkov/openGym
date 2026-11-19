@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import {
   cleanCircuit,
@@ -28,7 +27,6 @@ import {
   previousResult,
   compareResult,
   stationSuggestions,
-  lockCues,
   plannedLength,
   nextWorkAfter,
   PREP_SEC,
@@ -356,27 +354,6 @@ describe('after the run', () => {
       { idx: 0, id: '0', field: 'reps', from: 10, to: 11 },
       { idx: 2, id: '2', field: 'sec', from: 30, to: 35 },
     ])
-  })
-})
-
-describe('lockCues', () => {
-  const words = { work: (n) => 'Go ' + n, rest: (n) => 'Rest ' + n, end: () => 'Time' }
-  it('books the fixed boundaries ahead, up to the end', () => {
-    const run = startRun({ unit: [0], cfg: { mode: 'intervals', work: 20, rest: 10, rounds: 2 }, stations: [S(0)] }, 0)
-    const c = lockCues(run, words, (id) => 'x' + id)
-    expect(c.at).toBe(PREP_SEC * 1000)
-    expect(c.title).toBe('Go x0')
-    expect(c.cues).toEqual([
-      { dt: 20_000, title: 'Rest x0' },
-      { dt: 30_000, title: 'Go x0' },
-      { dt: 50_000, title: 'Time' },
-    ])
-  })
-  it('stops at an open station, and AMRAP books its cap', () => {
-    const run = startRun({ unit: [0], cfg: { mode: 'circuit', rounds: 2 }, stations: [S(0)] }, 0)
-    expect(lockCues(run, words, String).cues).toEqual([])
-    const amrap = doneStep(startRun({ unit: [0], cfg: { mode: 'amrap', cap: 300 }, stations: [S(0)] }, 0), 1000).run
-    expect(lockCues(amrap, words, String)).toEqual({ at: 301_000, title: 'Time', cues: [] })
   })
 })
 

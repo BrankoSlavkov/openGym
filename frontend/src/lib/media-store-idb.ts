@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The browser's backend for lib/media-store.js: IndexedDB database 'opengym-media', object store
  * 'blobs', one record per file keyed by its hash — { hash, blob, mime, size, putAt, shownAt,
  * pending, rejected }.
@@ -10,35 +9,44 @@
  * refuses Blobs in it — and then open() answers false and the store falls back to memory.
  */
 
+import type { MediaBackend, MediaRecord } from './media-store.ts'
+
 const DB = 'opengym-media'
 const STORE = 'blobs'
 
-const req = (r) =>
+/** A record as IndexedDB holds it: the bytes in `data`, or in `blob` on a record from before. */
+type IdbRecord = Partial<MediaRecord> & { data?: ArrayBuffer; blob?: Blob }
+
+const req = <T>(r: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
     r.onsuccess = () => resolve(r.result)
     r.onerror = () => reject(r.error)
   })
-const done = (tx) =>
+const done = (tx: IDBTransaction): Promise<void> =>
   new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error || new Error('aborted'))
   })
-const meta = (r) => {
+// What is read back is what this module wrote: trusted as a MediaRecord once the bytes are off.
+const meta = (r: IdbRecord): MediaRecord => {
   const { blob: _blob, data: _data, ...rest } = r
-  return rest
+  return rest as MediaRecord
 }
 
-export function idbBackend({ idb = globalThis.indexedDB } = {}) {
-  let db = null
-  const tx = (mode) => db.transaction(STORE, mode)
+export function idbBackend({ idb = globalThis.indexedDB }: { idb?: IDBFactory | undefined } = {}): MediaBackend {
+  let db: IDBDatabase | null = null
+  const tx = (mode: IDBTransactionMode): IDBTransaction => {
+    if (!db) throw new Error('media-store-idb: not open')
+    return db.transaction(STORE, mode)
+  }
   return {
     name: 'idb',
     persistent: true,
     async open(this: void) {
       if (!idb) return false
       try {
-        db = await new Promise((resolve, reject) => {
+        const opened = await new Promise<IDBDatabase>((resolve, reject) => {
           const r = idb.open(DB, 1)
           r.onupgradeneeded = () => {
             if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE, { keyPath: 'hash' })
@@ -47,10 +55,11 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
           r.onerror = () => reject(r.error)
           r.onblocked = () => reject(new Error('blocked'))
         })
+        db = opened
         // Another tab upgrading a later version asks this one to let go.
-        db.onversionchange = () => {
+        opened.onversionchange = () => {
           try {
-            db.close()
+            opened.close()
           } catch {
             /* already closed */
           }
@@ -72,13 +81,15 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       }
     },
     async all(this: void) {
-      const out = []
-      await new Promise((resolve, reject) => {
+      const out: MediaRecord[] = []
+      await new Promise<void>((resolve, reject) => {
         const r = tx('readonly').objectStore(STORE).openCursor()
         r.onsuccess = () => {
           const c = r.result
           if (!c) return resolve()
-          if (typeof c.value?.hash === 'string' && !c.value.hash.startsWith('.')) out.push(meta(c.value))
+          const v: unknown = c.value
+          if (v && typeof v === 'object' && 'hash' in v && typeof v.hash === 'string' && !v.hash.startsWith('.'))
+            out.push(meta(v as IdbRecord))
           c.continue()
         }
         r.onerror = () => reject(r.error)
@@ -86,14 +97,14 @@ export function idbBackend({ idb = globalThis.indexedDB } = {}) {
       return out
     },
     async getBlob(this: void, hash) {
-      const r = await req(tx('readonly').objectStore(STORE).get(hash))
+      const r = (await req(tx('readonly').objectStore(STORE).get(hash))) as IdbRecord | undefined
       if (!r) return null
       if (r.data) return new Blob([r.data], { type: r.mime || '' })
       if (!r.blob) return null
       // A record from before `data`: read it through once. On WebKit a large one may no longer be
       // readable — then it is missing (the caller fetches it again or shows the fallback tile)
       // rather than a video that never plays. A readable one is rewritten in the new shape.
-      let buf
+      let buf: ArrayBuffer
       try {
         buf = await r.blob.arrayBuffer()
       } catch {

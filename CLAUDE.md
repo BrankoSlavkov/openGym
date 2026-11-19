@@ -7,7 +7,7 @@
 > outside data in (imports from other apps, integrations, sister apps), don't add translations or `t()`,
 > pin exact dependency versions, and prefer new files over edits to upstream ones.
 > Upstream changes are **ported, never merged**: use the `port-upstream` skill
-> (`.claude/skills/port-upstream/SKILL.md`, `.fork/upstream-base`, `scripts/upstream-changes.mjs`).
+> (`.claude/skills/port-upstream/SKILL.md`, `.fork/upstream-base`, `scripts/upstream-changes.ts`).
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -60,8 +60,8 @@ cd api && bun run openapi:check                  # the suite with every JSON ans
 cd mcp && npm test
 
 # Checks besides the suites
-node scripts/catalogue/build.mjs --check
-node scripts/build-coach-assets.mjs --check
+node scripts/catalogue/build.ts --check
+node scripts/build-coach-assets.ts --check
 
 # Build
 cd frontend && vp build
@@ -96,7 +96,7 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
   - `sync-merge.ts`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.ts` / `exercises-data.ts`: the exercise library (5,632 catalogue exercises plus
     user-defined ones). `exercises-data.ts`, `instr/en.ts` and `exercise-desc/en.ts` are
-    generated from `catalogue/` by `scripts/catalogue/build.mjs`; never edit them by hand.
+    generated from `catalogue/` by `scripts/catalogue/build.ts`; never edit them by hand.
   - `api.ts`: the only place that talks to the backend (`fetch` wrapper, session flows).
   - CONTRIBUTING.md is explicit: **anything that decides what you lift next, or reads a logged
     session back, is a pure helper here with a unit test beside it.**
@@ -174,7 +174,7 @@ which passkeys require). `web/nginx.conf.template` is rendered from env vars at 
 ### Exercise media (licence, read before touching media)
 
 The stills and animations are licensed from Gym visual, not AGPL. Only 180 px files may be in the
-repository, CI, the web image, the demo or a self-hosted server (`scripts/catalogue/check-media.mjs`
+repository, CI, the web image, the demo or a self-hosted server (`scripts/catalogue/check-media.ts`
 enforces it). Never commit, upload or serve anything larger, and
 never feed the media to an AI tool.
 

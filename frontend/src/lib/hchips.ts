@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Horizontal chip strips (`.chips` — the body-part and equipment filters in the Library
  * and the exercise picker, the muscle explorer) scroll by touch-swipe on a phone and by a
  * two-finger swipe on a trackpad. A plain mouse and a click do nothing sideways, so on a
@@ -13,32 +12,35 @@ const DRAG_SLOP = 6 // px of travel before a press counts as a drag, not a click
 
 const doc = () => (typeof document !== 'undefined' ? document : null)
 
-export function installChipDrag(root = doc()) {
+export function installChipDrag(root: Document | null = doc()): () => void {
   if (!root?.addEventListener) return () => {}
   const win = root.defaultView || (typeof window !== 'undefined' ? window : null)
   const body = root.body || root.documentElement
   if (!win) return () => {}
 
-  let strip = null,
+  let strip: HTMLElement | null = null,
     startX = 0,
     startLeft = 0,
     dragging = false
 
   // cursor hint on hover: only rows that actually overflow are draggable
-  const onOver = (e) => {
-    const s = e.target?.closest?.('.chips')
+  // The strip under an event, when the target is an element inside one.
+  const stripOf = (e: Event): HTMLElement | null =>
+    e.target instanceof Element ? e.target.closest<HTMLElement>('.chips') : null
+  const onOver = (e: PointerEvent): void => {
+    const s = stripOf(e)
     if (!s) return
     if (s.scrollWidth > s.clientWidth) s.dataset.xscroll = ''
     else delete s.dataset.xscroll
   }
 
-  const swallowClick = (e) => {
+  const swallowClick = (e: MouseEvent): void => {
     win.removeEventListener('click', swallowClick, true)
     e.stopPropagation()
     e.preventDefault()
   }
 
-  const onMove = (e) => {
+  const onMove = (e: PointerEvent): void => {
     if (!strip) return
     const dx = e.clientX - startX
     if (!dragging) {
@@ -71,10 +73,10 @@ export function installChipDrag(root = doc()) {
     dragging = false
   }
 
-  const onDown = (e) => {
+  const onDown = (e: PointerEvent): void => {
     if (e.button != null && e.button !== 0) return // primary button only
     if (e.pointerType && e.pointerType !== 'mouse') return // touch / pen already scroll
-    const s = e.target?.closest?.('.chips')
+    const s = stripOf(e)
     if (!s || s.scrollWidth <= s.clientWidth) return
     strip = s
     startX = e.clientX

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Your own streak flame and freeze (lib/streak-icons.js): what is accepted, and the tints worked
 // out from the symbol's colour, readable on the card in both themes.
 import { describe, expect, it } from 'vitest'

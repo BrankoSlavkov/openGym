@@ -1,3 +1,4 @@
+import type { PushSub } from '../server-types.ts';
 /* GHSA-g65f-rj2m-6wj9: a push subscription lands in db.json, which every save rewrites whole, so
    its endpoint and keys are capped and checked before anything is kept, and an oversized row left
    by an older version is dropped at boot. Harness copied from server-push-status.test.js.
@@ -15,11 +16,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -27,7 +29,7 @@ const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 const other = { Cookie: `gymsid=${mintSession('u_test_2')}` };
 const keys = { p256dh: 'p', auth: 'a' };
 
-async function startServer(t, subs = []) {
+async function startServer(t: TestContext, subs: PushSub[] = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pushsize-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -38,7 +40,7 @@ async function startServer(t, subs = []) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h: Record<string, any> = { api: '', dataDir, log: '' };
+  const h = { port: 0, api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -48,9 +50,10 @@ async function startServer(t, subs = []) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
-const readDb = h => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const status = (h, endpoint, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
+type H = Awaited<ReturnType<typeof startServer>>;
+const readDb = (h: { api: string; dataDir: string; log: string; }) => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+const post = (h: H, p: string, body: { subscription: { endpoint: string; keys: { p256dh: string; auth: string; }; }; } | { subscription: { endpoint: string; keys: { p256dh: { a: number; }; auth: string; }; }; }, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const status = (h: H, endpoint: unknown, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(String(endpoint))}`, { headers: hdr }).then(r => r.json());
 
 
 test('an oversized endpoint or key is refused and nothing is stored', async t => {
@@ -80,5 +83,5 @@ test('an oversized row from an older db.json is dropped at boot', async t => {
   const big = { userId: 'u_test_1', endpoint: 'https://push.example/' + 'b'.repeat(10000), keys, created: new Date().toISOString() };
   const h = await startServer(t, [ok, big]);
   const subs = readDb(h).subs;
-  assert.deepEqual(subs.map(s => s.endpoint), ['https://push.example/ok']);
+  assert.deepEqual(subs.map((s: { endpoint: unknown }) => s.endpoint), ['https://push.example/ok']);
 });

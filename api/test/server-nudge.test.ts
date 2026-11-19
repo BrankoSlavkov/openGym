@@ -12,6 +12,8 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { Db } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -19,12 +21,12 @@ const UID = 'u_nudge_1';
 const USERS = [{ id: UID, name: 'One', created: new Date().toISOString() }];
 const sub = { userId: UID, endpoint: 'https://localhost/x', keys: { p256dh: 'p', auth: 'a' }, created: new Date().toISOString() };
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 
-async function startServer(t, subs = [sub]) {
+async function startServer(t: TestContext, subs = [sub]) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-nudge-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs, invites: [] }));
@@ -32,37 +34,38 @@ async function startServer(t, subs = [sub]) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', REMINDER_TICK_MS: '200' }
   });
-  const h: Record<string, any> = { dataDir, child, log: '' };
+  const h = { port: 0, api: '', dataDir, child, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.write = state => fs.writeFileSync(path.join(dataDir, 'state-' + UID + '.json'), JSON.stringify(state));
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  return h;
+  const write = (state: unknown) => fs.writeFileSync(path.join(dataDir, 'state-' + UID + '.json'), JSON.stringify(state));
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  return Object.assign(h, { write, db });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 // An Etc/GMT zone whose local hour is `hour` right now (POSIX sign: Etc/GMT-5 is UTC+5).
-function zoneAt(hour) {
+function zoneAt(hour: number) {
   let off = (hour - new Date().getUTCHours() + 48) % 24;
   if (off > 14) off -= 24;
   return off === 0 ? 'UTC' : off > 0 ? `Etc/GMT-${off}` : `Etc/GMT+${-off}`;
 }
-const dateIn = (tz, ms = Date.now()) =>
+const dateIn = (tz: string, ms = Date.now()) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
-const daysAgo = (tz, n) => dateIn(tz, Date.now() - n * 86400000);
+const daysAgo = (tz: string, n: number) => dateIn(tz, Date.now() - n * 86400000);
 
 const routines = [{ id: 'r1', name: 'Push Day', emoji: '💪', ex: [] }];
 const everyDay = { 0: 'r1', 1: 'r1', 2: 'r1', 3: 'r1', 4: 'r1', 5: 'r1', 6: 'r1' };
 // Trained yesterday, today planned and not logged: a missed day, nothing to back off from.
-const missedToday = (tz, over = {}) => ({
+const missedToday = (tz: string, over = {}) => ({
   reminder: { on: true, time: '08:00', tz, nudge: true, tone: 'drill' },
   routines, week: everyDay, workouts: [{ id: 'w1', d: daysAgo(tz, 1), routineId: 'r1' }], ...over
 });
-const firings = log => (log.match(new RegExp(`nudge firing ${UID} r1`, 'g')) || []).length;
-const wait = ms => new Promise(r => setTimeout(r, ms));
-async function until(pred, ms = 15000) {
+const firings = (log: string) => (log.match(new RegExp(`nudge firing ${UID} r1`, 'g')) || []).length;
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+async function until(pred: () => boolean | Promise<boolean>, ms = 15000) {
   const end = Date.now() + ms;
   while (Date.now() < end && !pred()) await wait(100);
 }

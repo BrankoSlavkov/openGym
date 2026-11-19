@@ -1,6 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { EXIDX, EXDB, smOf } from './exercises.ts'
+import type { AppState, CatalogueExercise, SetRow, Workout } from './domain-types.ts'
 import {
   MUSCLE_NAME,
   exerciseMuscleSnapshot,
@@ -141,11 +141,11 @@ describe('catalogue secondary muscles', () => {
 
 describe('leg press and hack squat calves (#1034)', () => {
   const legWork = EXDB.filter(
-    (e) => /\b(leg press|hack squat)\b/i.test(e.n) && !/calf|calves|good morning|deadlift/i.test(e.n),
+    (e: CatalogueExercise) => /\b(leg press|hack squat)\b/i.test(e.n) && !/calf|calves|good morning|deadlift/i.test(e.n),
   )
   it('credits no calves to a leg press or hack squat', () => {
     expect(legWork.length).toBeGreaterThan(30)
-    expect(legWork.filter((e) => musclesOf(EXIDX[e.id]).calves).map((e) => e.id)).toEqual([])
+    expect(legWork.filter((e: CatalogueExercise) => musclesOf(EXIDX[e.id]).calves).map((e: CatalogueExercise) => e.id)).toEqual([])
   })
 
   it('still credits calves to a calf press on the leg press machine', () => {
@@ -155,7 +155,7 @@ describe('leg press and hack squat calves (#1034)', () => {
 
 describe('catalogue secondary additions', () => {
   it('enriches the muscle map without mutating the raw dataset', () => {
-    const raw = EXDB.find((e) => e.id === '0027')
+    const raw = EXDB.find((e: CatalogueExercise) => e.id === '0027')
     expect(raw.sm).not.toContain('rear deltoids')
     expect(smOf(raw)).toContain('rear deltoids')
     // the alias lands on the rear head in the canonical muscle map
@@ -164,7 +164,7 @@ describe('catalogue secondary additions', () => {
 
   it('credits the lower back on the deadlift variants the muscle map does not carry (#693)', () => {
     for (const id of ['4133', '10189']) {
-      const raw = EXDB.find((e) => e.id === id)
+      const raw = EXDB.find((e: CatalogueExercise) => e.id === id)
       // the generated rows name no back muscle at all
       expect([...raw.sm, raw.tg, raw.mg].join(' ')).not.toMatch(/back|spine|lats|traps/)
       expect(smOf(raw)).toContain('lower back')
@@ -257,20 +257,21 @@ describe('map load with warm-up phases', () => {
         },
       ],
     }
-    const load = loadOfWorkouts([w], null)
+    const load = loadOfWorkouts([w as Workout], null)
     expect(load.chest).toBe(1)
   })
 })
 
 describe('planned weekly muscle volume', () => {
-  const state = {
+  const own = { custom: true, n: 'Own', bp: '', eq: '' } as const
+  const state: AppState = {
     customEx: [
-      { id: 'press', primaries: ['chest'], secondaries: ['triceps'] },
-      { id: 'curl', primaries: ['biceps'], secondaries: [] },
+      { ...own, id: 'press', primaries: ['chest'], secondaries: ['triceps'] },
+      { ...own, id: 'curl', primaries: ['biceps'], secondaries: [] },
     ],
     routines: [
-      { id: 'push', ex: [{ id: 'press', sets: 2 }] },
-      { id: 'arms', ex: [{ id: 'curl', sets: 3 }] },
+      { id: 'push', name: 'Push', ex: [{ id: 'press', sets: 2 }] },
+      { id: 'arms', name: 'Arms', ex: [{ id: 'curl', sets: 3 }] },
     ],
     week: { 0: 'arms', 1: ['push', 'missing'], 3: ['push'] },
     dayPlan: { '2026-08-18': 'arms' },
@@ -288,7 +289,7 @@ describe('planned weekly muscle volume', () => {
   })
 
   it('counts a floating week once per session, beside the weekday routines it does not cover', () => {
-    const queued = { ...state, queue: { ids: ['push', 'push', 'gone'], since: 0, startsOn: '2026-08-17' } }
+    const queued = { ...state, queue: { ids: ['push', 'push', 'gone'], since: 0, startsOn: '2026-08-17', label: '' } }
     // weekday 'arms' (3) + the queue's 'push' once (2 chest, 0.8 triceps); the weekday 'push' rows
     // are the queue's session, not a second plan of their own.
     expect(loadOfWeeklyPlan(queued)).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
@@ -329,7 +330,9 @@ describe('deleted custom exercises', () => {
 // session runtime uses — including the legacy spellings phaseForSet normalises.
 describe('warm-up boundary', () => {
   it('excludes every phase spelling the workout model treats as a warm-up', () => {
-    const entries = (spelling) => [{ id: '0025', sets: [{ w: 100, r: 5, done: true, phase: spelling }] }]
+    const entries = (spelling: string) => [
+      { id: '0025', sets: [{ w: 100, r: 5, done: true, phase: spelling as SetRow['phase'] }] },
+    ]
     for (const spelling of ['warmup', 'warm-up', 'warm_up', 'Warmup', ' warmup ']) {
       expect(loadOfWorkouts([{ d: '2026-08-01', entries: entries(spelling) }]), spelling).toEqual({})
     }

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The performance report's numbers (lib/report.js): every figure the PDF prints is counted here.
 import { describe, it, expect } from 'vitest'
 import {

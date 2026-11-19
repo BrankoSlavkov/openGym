@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Check-in reminders (gm-journal): "measure your waist every 14 days, a progress photo every 4
 // weeks, in the morning". One reminder per thing you track, all of them bundled into one
 // notification on a day where any is due, never one ping per tape measure.
@@ -17,6 +16,9 @@
 // mirror each other (lib/checkin-reminder.test.js, api/test/checkin-reminder.test.js).
 import { measurementValue, MEASUREMENT_FIELDS, BP_KEY } from './measurements.ts'
 import { workoutMediaOf, normalizeMediaRef } from './media-refs.ts'
+import type { AppState, CheckinReminder, CheckinReminderItem } from './domain-types.ts'
+
+type CleanReminder = Required<Pick<CheckinReminder, 'on' | 'time' | 'items'>> & Pick<CheckinReminder, 'tz'>
 
 const DEFAULT_TIME = '07:30'
 export const EVERY_CHOICES = [7, 14, 28]
@@ -24,50 +26,39 @@ export const EVERY_CHOICES = [7, 14, 28]
 const EVERY_MAX = 90
 // How often an item that stays undone comes back after its day: at most this many days apart.
 const OVERDUE_EVERY = 3
-const CHECKIN_WINDOW_DAYS = 60
-export const CHECKIN_ID_BASE = 4000
-
-// The notification's words (the server's web push has its own copy in api/checkin-copy.ts).
-const CHECKIN_PUSH = {
-  title: 'Check-in time',
-  measure: 'Your check-in is due. A few numbers, two minutes, then on with your day.',
-  photos: 'Progress photo day. Same spot, same light, same proud face.',
-  both: 'Check-in and progress photo are due. Five minutes, tops.',
-}
-
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
-const dayNum = (iso) => Math.round(new Date(iso + 'T12:00:00Z').getTime() / 86400000)
+const dayNum = (iso: string) => Math.round(new Date(iso + 'T12:00:00Z').getTime() / 86400000)
 
 /** The settings as kept, with defaults: { on, time, tz?, items }. */
-export function reminderOf(S) {
-  const r = isMap(S?.checkinReminder) ? S.checkinReminder : {}
-  const items = {}
-  for (const [k, v] of Object.entries(isMap(r.items) ? r.items : {})) {
+export function reminderOf(S: Pick<AppState, 'checkinReminder'> | null | undefined): CleanReminder {
+  const r = S?.checkinReminder && isMap(S.checkinReminder) ? S.checkinReminder : {}
+  const items: Record<string, CheckinReminderItem> = {}
+  for (const [k, v] of Object.entries(r.items && isMap(r.items) ? r.items : {})) {
     const every = Math.round(Number(v?.every))
     if (!k || !(every >= 1)) continue
-    items[k] = { every: Math.min(EVERY_MAX, every), ...(ISO.test(String(v.since || '')) ? { since: v.since } : {}) }
+    items[k] = { every: Math.min(EVERY_MAX, every), ...(typeof v.since === 'string' && ISO.test(v.since) ? { since: v.since } : {}) }
   }
   return {
     on: r.on === true,
-    time: TIME.test(String(r.time || '')) ? r.time : DEFAULT_TIME,
+    time: typeof r.time === 'string' && TIME.test(r.time) ? r.time : DEFAULT_TIME,
     ...(typeof r.tz === 'string' && r.tz ? { tz: r.tz } : {}),
     items,
   }
 }
 
 /** The last day `key` was logged on or before `iso`, or null. */
-export function lastLogged(S, key, iso = '9999-12-31') {
-  let last = null
-  const see = (d) => {
-    if (ISO.test(String(d || '')) && d <= iso && (!last || d > last)) last = d
+export function lastLogged(S: AppState | null | undefined, key: string, iso = '9999-12-31') {
+  let last: string | null = null
+  const see = (d: string | undefined) => {
+    if (typeof d === 'string' && ISO.test(d) && d <= iso && (!last || d > last)) last = d
   }
   if (key === 'weight') {
     for (const b of Array.isArray(S?.bodyweight) ? S.bodyweight : []) if (b && b.w > 0) see(b.d)
   } else if (key === 'photos') {
     // Read straight from S.dayPhotos (lib/day-photos.js), a cleared entry has no `m`.
-    for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {}))
+    for (const p of Object.values(S?.dayPhotos && isMap(S.dayPhotos) ? S.dayPhotos : {}))
       if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
     for (const w of Array.isArray(S?.workouts) ? S.workouts : [])
       if (workoutMediaOf(w, Infinity).some((m) => m.kind === 'image')) see(w?.d)
@@ -79,7 +70,7 @@ export function lastLogged(S, key, iso = '9999-12-31') {
 }
 
 /** Whether one item is due on `iso`, given when it was last logged. */
-export function itemDue(item, last, iso) {
+export function itemDue(item: CheckinReminderItem, last: string | null, iso: string) {
   const anchor = last && (!item.since || last > item.since) ? last : item.since || last
   if (!anchor) return true
   const days = dayNum(iso) - dayNum(anchor)
@@ -88,7 +79,7 @@ export function itemDue(item, last, iso) {
 }
 
 /** The keys due on `iso` (none with the reminder off). */
-export function dueKeys(S, iso) {
+export function dueKeys(S: AppState | null | undefined, iso: string) {
   const r = reminderOf(S)
   if (!r.on) return []
   return Object.entries(r.items)
@@ -97,51 +88,20 @@ export function dueKeys(S, iso) {
 }
 
 /** What the day's one notification is about: 'measure', 'photos', 'both' or null. */
-export function dueKind(keys) {
+export function dueKind(keys: readonly string[]) {
   const photos = keys.includes('photos'),
     measure = keys.some((k) => k !== 'photos')
   return photos && measure ? 'both' : photos ? 'photos' : measure ? 'measure' : null
 }
 
-/**
- * The local notifications for the coming CHECKIN_WINDOW_DAYS: one per day that has something due,
- * at the reminder's time, none for a time already gone today. `names(keys)` gives the line that
- * says what. */
-export function buildCheckinNotifications(S, { now = new Date(), names = null } = {}) {
-  const r = reminderOf(S)
-  if (!r.on || !Object.keys(r.items).length) return []
-  const [hour, minute] = r.time.split(':').map(Number)
-  const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
-  const out = []
-  for (let offset = 0; offset < CHECKIN_WINDOW_DAYS; offset++) {
-    const day = new Date(base)
-    day.setDate(base.getDate() + offset)
-    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
-    const keys = dueKeys(S, iso)
-    const kind = dueKind(keys)
-    if (!kind) continue
-    const at = new Date(day)
-    at.setHours(hour, minute, 0, 0)
-    if (at <= now) continue
-    const what = names ? names(keys) : ''
-    out.push({
-      id: CHECKIN_ID_BASE + offset,
-      title: CHECKIN_PUSH.title,
-      body: what ? CHECKIN_PUSH[kind] + ' ' + what : CHECKIN_PUSH[kind],
-      schedule: { at, allowWhileIdle: true },
-    })
-  }
-  return out
-}
-
 /** S.checkinReminder with `patch` merged in (items replaced whole when given). */
-export function withReminder(S, patch) {
+export function withReminder(S: Pick<AppState, 'checkinReminder'> | null | undefined, patch: CheckinReminder): CleanReminder {
   const cur = reminderOf(S)
   return { ...cur, ...patch, items: patch.items ? patch.items : cur.items }
 }
 
 /** What a key reads as: 'Waist', 'Blood pressure', 'Progress photo'. */
-export function checkinLabel(S, key) {
+export function checkinLabel(S: Pick<AppState, 'customMeasurements'> | null | undefined, key: string) {
   if (key === 'weight') return 'Body weight'
   if (key === 'photos') return 'Progress photo'
   if (key === BP_KEY) return 'Blood pressure'
@@ -152,10 +112,4 @@ export function checkinLabel(S, key) {
     )
   const f = MEASUREMENT_FIELDS.find((x) => x.key === key)
   return f ? f.label : null
-}
-
-/** The line that says what is due: "Waist, Body weight, Progress photo." */
-export function checkinNames(S, keys) {
-  const names = keys.map((k) => checkinLabel(S, k)).filter(Boolean)
-  return names.length ? names.join(', ') + '.' : ''
 }

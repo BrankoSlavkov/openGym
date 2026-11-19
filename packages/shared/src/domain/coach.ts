@@ -70,7 +70,7 @@ export interface CoachSnapshot {
   label: string
   routines: Routine[]
   week: Record<string, RoutineId | RoutineId[]>
-  dayPlanRestore?: Record<string, string>
+  dayPlanRestore?: Record<string, string | string[]>
   rotationRestore?: { rotation: Rotation | null; queue: Queue | null }
   programmeRestore?: { id: string; prev?: Programme | null }
 }

@@ -4,8 +4,8 @@
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 
-export const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
-const pad = n => crypto.randomBytes(Math.max(0, n));
+export const sha = (buf: string | Uint8Array) => crypto.createHash('sha256').update(buf).digest('hex');
+const pad = (n: number) => crypto.randomBytes(Math.max(0, n));
 
 export const jpeg = (n = 1000) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), pad(n - 4)]);
 export const png = (n = 1000) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pad(n - 8)]);
@@ -33,7 +33,7 @@ export const zip = () => Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), p
 
 /* ---- EBML (WebM / Matroska) ---- */
 export function ebml(docType = 'webm', n = 400) {
-  const el = (id, body) => Buffer.concat([Buffer.from(id), Buffer.from([0x80 | body.length]), body]);
+  const el = (id: number[], body: Buffer<ArrayBuffer>) => Buffer.concat([Buffer.from(id), Buffer.from([0x80 | body.length]), body]);
   const kids = Buffer.concat([
     el([0x42, 0x86], Buffer.from([1])), el([0x42, 0xf7], Buffer.from([1])),
     el([0x42, 0xf2], Buffer.from([4])), el([0x42, 0xf3], Buffer.from([8])),
@@ -45,15 +45,15 @@ export function ebml(docType = 'webm', n = 400) {
 }
 
 /* ---- ISO-BMFF (MP4 / MOV / HEIC / M4A) ---- */
-export function box(type, ...parts) {
-  const body = Buffer.concat(parts.map(p => (Buffer.isBuffer(p) ? p : Buffer.from(p))));
+export function box(type: string, ...parts: (Uint8Array | string)[]) {
+  const body = Buffer.concat(parts.map(p => (typeof p === 'string' ? Buffer.from(p) : p)));
   const h = Buffer.alloc(8);
   h.writeUInt32BE(8 + body.length, 0);
   h.write(type, 4, 'latin1');
   return Buffer.concat([h, body]);
 }
 // size = 1 and a 64-bit size after the type, which is how a camera writes an mdat over 4 GB.
-export function box64(type, body) {
+export function box64(type: string, body: NonSharedBuffer) {
   const h = Buffer.alloc(16);
   h.writeUInt32BE(1, 0);
   h.write(type, 4, 'latin1');
@@ -76,7 +76,7 @@ export function mvhd({ version = 0, timescale = 1000, duration = 5000 }: { versi
   b.writeUInt32BE(duration >>> 0, 16);
   return box('mvhd', b);
 }
-export function mehd(duration) {
+export function mehd(duration: number) {
   const b = Buffer.alloc(8);
   b.writeUInt32BE(duration, 4);
   return box('mehd', b);
@@ -100,7 +100,7 @@ export function mp4({ brand = 'isom', seconds = 5, timescale = 1000, version = 0
  * pieces; `declare` is the Content-Type, `length` the Content-Length (true = the real length,
  * a number = that claim, null = none, as with chunked encoding).
  */
-export function fakeReq(bytes, { declare = 'image/jpeg', length = true, chunk = 64 * 1024 }: { declare?: string; length?: boolean; chunk?: number; [key: string]: any } = {}) {
+export function fakeReq(bytes: Uint8Array, { declare = 'image/jpeg', length = true, chunk = 64 * 1024 }: { declare?: string; length?: boolean | number | null; chunk?: number } = {}) {
   const parts = [];
   for (let i = 0; i < bytes.length; i += chunk) parts.push(bytes.subarray(i, i + chunk));
   const req: any = Readable.from(parts, { objectMode: false });

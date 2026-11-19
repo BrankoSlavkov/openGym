@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The training history as a spreadsheet (#647): Settings > Data > "Export as CSV".
 //
 // One row per set, the shape spreadsheets and other apps read, so a file from here opens in Excel
@@ -21,6 +20,11 @@ import { workoutDay } from './history.ts'
 import { setNoteOf } from './set-notes.ts'
 import { setTagCell } from './set-tags.ts'
 import { hasLevel } from './incline.ts'
+import type { AppState, MeasurementEntry, MeasurementOther, SetRow } from './domain-types.ts'
+
+type CsvCell = string | number | null | undefined
+type CsvRow = CsvCell[]
+type CsvRange = { from?: string | null; to?: string | null }
 
 export const WORKOUT_COLUMNS = [
   'date',
@@ -52,7 +56,7 @@ export const WORKOUT_COLUMNS = [
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
-export function csvField(v) {
+export function csvField(v: unknown) {
   if (v == null) return ''
   let s = String(v)
   // A name starting with = + - @ is a formula to a spreadsheet, and a shared plan's name came from
@@ -61,15 +65,17 @@ export function csvField(v) {
   return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
 }
 
-const line = (cells) => cells.map(csvField).join(',')
+const line = (cells: readonly CsvCell[]) => cells.map(csvField).join(',')
 // The BOM is for Excel, which reads a UTF-8 file without one as the system code page and turns
 // every "ü" into two characters. A reader strips it again.
-const csvText = (header, rows) => '﻿' + [line(header), ...rows.map(line)].join('\r\n') + '\r\n'
+const csvText = (header: readonly string[], rows: readonly CsvRow[]) =>
+  '﻿' + [line(header), ...rows.map(line)].join('\r\n') + '\r\n'
 
 // Dot decimal, no grouping, no float noise ("62.5", never "62,5" or "62.50000001").
-const n = (v) => (Number.isFinite(+v) && v !== '' && v != null ? String(Math.round(+v * 1e6) / 1e6) : '')
-const p2 = (x) => String(x).padStart(2, '0')
-const stamp = (ms) => {
+const n = (v: unknown) =>
+  v !== '' && v != null && Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 1e6) / 1e6) : ''
+const p2 = (x: number) => String(x).padStart(2, '0')
+const stamp = (ms: number | null | undefined) => {
   if (!Number.isFinite(ms) || !ms) return ''
   const d = new Date(ms)
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
@@ -80,14 +86,14 @@ const stamp = (ms) => {
  * 11.3, which nobody wants in a spreadsheet. Two decimals (ten metres) mostly do; a short set
  * gets more, as many as a reader needs to work out the same speed again (to 0.01 km/h).
  */
-function distanceKm(s) {
+function distanceKm(s: SetRow) {
   // Logged by distance (#887): that distance, as typed.
   if (Number(s.km) > 0) return n(Math.round(Number(s.km) * 10000) / 10000)
   const min = Number(s.min) || 0,
     speed = Number(s.speed) || 0
   const km = (speed * min) / 60
   if (!(km > 0)) return '0'
-  const back = (x) => Math.round((x / (min / 60)) * 100)
+  const back = (x: number) => Math.round((x / (min / 60)) * 100)
   for (let d = 2; d < 6; d++) {
     const r = Math.round(km * 10 ** d) / 10 ** d
     if (back(r) === Math.round(speed * 100)) return String(r)
@@ -96,21 +102,23 @@ function distanceKm(s) {
 }
 
 /** Workouts whose day falls inside [from, to] (ISO days, either may be null for open), oldest first. */
-const workoutsIn = (S, from, to) =>
+const workoutsIn = (S: AppState, from?: string | null, to?: string | null) =>
   (S.workouts || [])
     .filter((w) => {
       const d = workoutDay(w)
       return d && (!from || d >= from) && (!to || d <= to)
     })
-    .sort((a, b) =>
-      workoutDay(a) === workoutDay(b) ? (a.start || 0) - (b.start || 0) : workoutDay(a) < workoutDay(b) ? -1 : 1,
-    )
+    .sort((a, b) => {
+      const first = workoutDay(a) ?? ''
+      const second = workoutDay(b) ?? ''
+      return first === second ? (a.start || 0) - (b.start || 0) : first < second ? -1 : 1
+    })
 
 /** The exercise behind an entry and its name: the user's own as typed, a catalogue one in English. */
-function exerciseFor(S, id) {
+function exerciseFor(S: AppState, id: string | undefined) {
   const mine = (S.customEx || []).find((c) => c && c.id === id)
   if (mine) return { ex: mine, name: mine.n || id }
-  const ex = EXIDX[id] || null
+  const ex = id ? (EXIDX[id] ?? null) : null
   return { ex, name: ex ? capWords(ex.n) : id }
 }
 
@@ -118,16 +126,21 @@ function exerciseFor(S, id) {
  * Rows of the workout file. `from`/`to` limit it to a stretch of days. Only completed sets are
  * written, the way the history and the text export count them: an unticked set never happened.
  */
-/** @param {import('./domain-types.ts').AppState} S
- * @param {{from?: string | null, to?: string | null}} [range] */
-export function workoutRows(S, { from = null, to = null }: { from?: string | null; to?: string | null } = {}) {
+
+export function workoutRows(S: AppState, { from = null, to = null }: CsvRange = {}) {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
-  const rows = []
+  const rows: CsvRow[] = []
   for (const w of workoutsIn(S, from, to)) {
     const day = workoutDay(w)
     // Superset tags are random ids; in a spreadsheet 1, 2, 3 per workout reads better and says the same.
-    const groups = new Map()
-    const head = [day, stamp(w.start), w.end > w.start ? stamp(w.end) : '', w.name || '', w.note || '']
+    const groups = new Map<string, number>()
+    const head = [
+      day,
+      stamp(w.start),
+      w.end != null && w.start != null && w.end > w.start ? stamp(w.end) : '',
+      w.name || '',
+      w.note || '',
+    ]
     for (const e of w.entries || []) {
       const { ex, name } = exerciseFor(S, e.id)
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
@@ -140,11 +153,11 @@ export function workoutRows(S, { from = null, to = null }: { from?: string | nul
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       let tagNow = ''
-      const push = (cells, setNote = '', tempo = '', bands = '') => {
+      const push = (cells: CsvRow, setNote = '', tempo = '', bands = '') => {
         rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow])
         noteLeft = ''
       }
-      const cardio = (s) => !(s.r > 0) && (s.min > 0 || s.speed > 0)
+      const cardio = (s: SetRow) => !((s.r ?? 0) > 0) && ((s.min ?? 0) > 0 || (s.speed ?? 0) > 0)
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
         no++
@@ -171,31 +184,29 @@ export function workoutRows(S, { from = null, to = null }: { from?: string | nul
           )
           continue
         }
-        const effort = (x) => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']
-        const one = (x, side) => {
+        const effort = (x: Pick<SetRow, 'rpe' | 'rir'>) => [
+          x.rpe != null ? n(x.rpe) : '',
+          x.rir != null ? n(x.rir) : '',
+        ]
+        const one = (x: SetRow, side: 'L' | 'R' | '') => {
           if (side && !x.done) return
           // A carry or a sled (Reddit, #1011): its metres as distance_km, a load, no reps and no seconds.
-          if (x.m > 0 && !(x.r > 0) && !(x.sec > 0)) {
-            push([no, type, side, n(x.w || 0), unit, '', ...effort(x), n(Math.round(x.m) / 1000), '', '', ''], setNote)
+          const distance = x.m ?? 0
+          const reps = x.r ?? 0
+          const seconds = x.sec ?? 0
+          const hold = seconds > 0 && !(reps > 0)
+          if (distance > 0 && !(reps > 0) && !(seconds > 0)) {
+            push(
+              [no, type, side, n(x.w || 0), unit, '', ...effort(x), n(Math.round(distance) / 1000), '', '', ''],
+              setNote,
+            )
             setNote = ''
             return
           }
           push(
-            [
-              no,
-              type,
-              side,
-              n(x.w || 0),
-              unit,
-              x.sec > 0 && !(x.r > 0) ? '' : n(x.r || 0),
-              ...effort(x),
-              '',
-              x.sec > 0 && !(x.r > 0) ? n(x.sec) : '',
-              '',
-              '',
-            ],
+            [no, type, side, n(x.w || 0), unit, hold ? '' : n(reps), ...effort(x), '', hold ? n(seconds) : '', '', ''],
             setNote,
-            x.sec > 0 && !(x.r > 0) ? '' : tempoOf(e.target, s) || '',
+            hold ? '' : tempoOf(e.target, s) || '',
             bandsCell(x.bands ? x : s, bandsOf(S)),
           )
           setNote = ''
@@ -212,7 +223,7 @@ export function workoutRows(S, { from = null, to = null }: { from?: string | nul
   return rows
 }
 
-export const workoutsCSV = (S, range) => csvText(WORKOUT_COLUMNS, workoutRows(S, range))
+export const workoutsCSV = (S: AppState, range?: CsvRange) => csvText(WORKOUT_COLUMNS, workoutRows(S, range))
 
 /**
  * Body weight and measurements, one row per day, or per weigh-in on a day with several (#859):
@@ -223,15 +234,18 @@ export const workoutsCSV = (S, range) => csvText(WORKOUT_COLUMNS, workoutRows(S,
  * column each, under their own name with their unit in brackets and their values in it (#718;
  * lib/measurements.js customCsvColumn).
  */
-/** @param {import('./domain-types.ts').AppState} S
- * @param {{from?: string | null, to?: string | null}} [range] */
-export function bodyCSV(S, { from = null, to = null }: { from?: string | null; to?: string | null } = {}) {
+
+export function bodyCSV(S: AppState, { from = null, to = null }: CsvRange = {}) {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
-  const inside = (d) => d && (!from || d >= from) && (!to || d <= to)
-  const days = new Map()
-  const at = (d) => {
-    if (!days.has(d)) days.set(d, { rs: [], m: null })
-    return days.get(d)
+  const inside = (d: string | undefined) => d && (!from || d >= from) && (!to || d <= to)
+  type Day = { rs: { w: number; at?: string | null }[]; m: MeasurementEntry | null }
+  const days = new Map<string, Day>()
+  const at = (d: string) => {
+    const existing = days.get(d)
+    if (existing) return existing
+    const day: Day = { rs: [], m: null }
+    days.set(d, day)
+    return day
   }
   for (const b of S.bodyweight || []) {
     if (!inside(b?.d) || !(b.w > 0)) continue
@@ -242,7 +256,7 @@ export function bodyCSV(S, { from = null, to = null }: { from?: string | null; t
   const fields = MEASUREMENT_FIELDS.filter((f) => [...days.values()].some((v) => v.m && v.m[f.key] != null))
   // The field's own name and unit where it still exists, else what the reading carries.
   const defs = new Map((S.customMeasurements || []).filter((c) => c?.id).map((c) => [c.id, c]))
-  const custom = new Map()
+  const custom = new Map<string, Pick<MeasurementOther, 'name' | 'unit'>>()
   for (const v of days.values())
     for (const o of v.m?.other || []) {
       if (!o?.id || o.value == null || custom.has(o.id)) continue
@@ -255,11 +269,8 @@ export function bodyCSV(S, { from = null, to = null }: { from?: string | null; t
     ...fields.map(builtinCsvColumn),
     ...[...custom.values()].map((c) => customCsvColumn(c.name, c.unit)),
   ]
-  const rows = []
-  for (const d of [...days.keys((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))].sort((a, b) =>
-    String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
-  )) {
-    const { rs, m } = days.get(d)
+  const rows: CsvRow[] = []
+  for (const [d, { rs, m }] of [...days].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const meas = [
       ...fields.map((f) => (m && m[f.key] != null ? n(m[f.key]) : '')),
       ...[...custom].map(([id, c]) => {
@@ -277,10 +288,10 @@ export function bodyCSV(S, { from = null, to = null }: { from?: string | null; t
 }
 
 /** What each file would hold, for the line under its button: workouts and sets, weigh-ins and measurements. */
-export function csvCounts(S, range) {
+export function csvCounts(S: AppState, range?: CsvRange) {
   const from = range?.from,
     to = range?.to
-  const inside = (d) => d && (!from || d >= from) && (!to || d <= to)
+  const inside = (d: string | undefined) => d && (!from || d >= from) && (!to || d <= to)
   return {
     workouts: workoutsIn(S, from, to).length,
     sets: workoutRows(S, range).length,

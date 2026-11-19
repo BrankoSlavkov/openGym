@@ -1,10 +1,9 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtNum } from '../lib/format.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
+import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME, type MuscleEntry, type MuscleLoad } from '../lib/muscles.ts'
 import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
 
@@ -12,24 +11,25 @@ import { Button } from './ui.tsx'
 // are ticked, and a sheet behind it with the full map and done/planned sets per muscle. The
 // header re-renders on every keystroke in a set row, so the load is worked out again only when
 // the exercises or their ticks change, not when a weight is typed.
-const tickKey = (entries) =>
+type SessionEntries = readonly MuscleEntry[] | null | undefined
+const tickKey = (entries: SessionEntries) =>
   (entries || [])
     .map((e) => e.id + ':' + (e.sets || []).map((s) => (isWarmupRow(s) ? 'w' : s.done ? '1' : '0')).join(''))
     .join('|')
 
-function useSessionLoad(entries) {
+function useSessionLoad(entries: SessionEntries) {
   const key = tickKey(entries)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => sessionLoad(entries), [key])
 }
 
-const any = (load) => MUSCLES.some((m) => (load[m] || 0) > 0)
+const hasLoad = (load: MuscleLoad) => MUSCLES.some((m) => (load[m] || 0) > 0)
 
 /** The header button. Nothing at all until the session has a working set to show. */
-export function SessionMapButton({ entries, body }) {
+export function SessionMapButton({ entries, body }: { entries: SessionEntries; body?: string }) {
   const load = useSessionLoad(entries)
   const levels = useMemo(() => sessionLevels(load), [load])
-  if (!any(load.planned)) return null
+  if (!hasLoad(load.planned)) return null
   return (
     <button
       type="button"
@@ -47,12 +47,12 @@ export function SessionMapButton({ entries, body }) {
 // A secondary muscle counts as part of a set (bench is 0.4 of a set for the shoulders), which is
 // right for the bar but reads odd as "1/11.2". The numbers say whole sets; a little that would
 // round to nothing says "<1", so a muscle on the list never reads as 0 planned.
-const sets = (v) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
+const sets = (v: number) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
 const ROWS = 6
 
 // The sheet reads the live session itself, so a set ticked behind it (another device, another tab)
 // shows up while it is open.
-export function SessionMuscles({ close }) {
+export function SessionMuscles({ close }: { close: () => void }) {
   const entries = useStore((s) => s.S.active?.entries)
   const body = useStore((s) => s.S.body)
   const load = useSessionLoad(entries)
@@ -60,7 +60,7 @@ export function SessionMuscles({ close }) {
   const [all, setAll] = useState(false)
   const { done, planned } = load
   const muscles = MUSCLES.filter((m) => (planned[m] || 0) > 0).sort(
-    (a, b) => (done[b] || 0) - (done[a] || 0) || planned[b] - planned[a] || MUSCLES.indexOf(a) - MUSCLES.indexOf(b),
+    (a, b) => (done[b] || 0) - (done[a] || 0) || (planned[b] ?? 0) - (planned[a] ?? 0) || MUSCLES.indexOf(a) - MUSCLES.indexOf(b),
   )
   return (
     <div className="sm-sheet">
@@ -80,6 +80,7 @@ export function SessionMuscles({ close }) {
       {(all ? muscles : muscles.slice(0, ROWS)).map((m) => {
         const d = done[m] || 0
         const p = planned[m]
+        if (!p) return null
         return (
           <div className="mrow" key={m} data-muscle-session={m}>
             <span className="nm">{MUSCLE_NAME[m]}</span>

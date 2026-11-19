@@ -997,7 +997,7 @@
           },
           "ev": {
             "type": "string",
-            "description": "Event name. Currently one of:\n`auth.register.ok|fail|denied`, `auth.login.ok|fail`, `auth.logout`,\n`auth.logout.all`, `auth.account.delete`, `auth.pair.create|ok|fail`,\n`admin.denied`, `admin.user.disable|enable`,\n`admin.invite.create|revoke`, `admin.audit.clear`."
+            "description": "Event name. Currently one of:\n`auth.register.ok|fail|denied`, `auth.login.ok|fail`, `auth.logout`,\n`auth.logout.all`, `auth.account.delete`, `auth.proof.fail`,\n`admin.denied`, `admin.user.disable|enable`,\n`admin.invite.create|revoke`, `admin.audit.clear`."
           },
           "ok": {
             "type": "boolean",
@@ -1018,6 +1018,10 @@
           "tname": {
             "type": "string",
             "description": "Target user's name."
+          },
+          "act": {
+            "type": "string",
+            "description": "Account action a proof check was authorizing."
           },
           "msg": {
             "type": "string",
@@ -2831,6 +2835,10 @@
                         "web": {
                           "type": "boolean",
                           "description": "Whether the Coach may search the web for this instance."
+                        },
+                        "routinesUrl": {
+                          "type": "string",
+                          "description": "The routine library index URL, or an empty string or off to disable it."
                         }
                       },
                       "description": "Present for a signed-in caller and absent otherwise; `null` when this instance has no Coach enabled and connected. Every Coach entry point in the client hangs off the block being there."

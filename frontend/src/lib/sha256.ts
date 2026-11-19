@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* SHA-256 as lowercase hex — the name every photo and video is stored and fetched under.
  *
  * crypto.subtle does it natively, but only in a secure context: an instance reached over plain
@@ -21,7 +20,12 @@ const K = new Uint32Array([
 ])
 
 /** An incremental SHA-256: update(bytes) as often as needed, then hex(). */
-export function createSha256() {
+/** An incremental SHA-256 hash. */
+export interface Sha256 {
+  update(bytes: Uint8Array | ArrayBuffer): Sha256
+  hex(): string
+}
+export function createSha256(): Sha256 {
   const H = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
   ])
@@ -30,28 +34,30 @@ export function createSha256() {
   let bufLen = 0
   let total = 0
 
-  const block = (b, o) => {
+  // Every index below is inside its array (16/64-word blocks); `?? 0` only satisfies the checker.
+  const at = (a: Uint8Array | Uint32Array, i: number): number => a[i] ?? 0
+  const block = (b: Uint8Array, o: number) => {
     for (let i = 0; i < 16; i++)
-      W[i] = (b[o + i * 4] << 24) | (b[o + i * 4 + 1] << 16) | (b[o + i * 4 + 2] << 8) | b[o + i * 4 + 3]
+      W[i] = (at(b, o + i * 4) << 24) | (at(b, o + i * 4 + 1) << 16) | (at(b, o + i * 4 + 2) << 8) | at(b, o + i * 4 + 3)
     for (let i = 16; i < 64; i++) {
-      const x = W[i - 15],
-        y = W[i - 2]
+      const x = at(W, i - 15),
+        y = at(W, i - 2)
       const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)
       const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10)
-      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0
+      W[i] = (at(W, i - 16) + s0 + at(W, i - 7) + s1) | 0
     }
-    let a = H[0],
-      b1 = H[1],
-      c = H[2],
-      d = H[3],
-      e = H[4],
-      f = H[5],
-      g = H[6],
-      h = H[7]
+    let a = at(H, 0),
+      b1 = at(H, 1),
+      c = at(H, 2),
+      d = at(H, 3),
+      e = at(H, 4),
+      f = at(H, 5),
+      g = at(H, 6),
+      h = at(H, 7)
     for (let i = 0; i < 64; i++) {
       const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
       const ch = (e & f) ^ (~e & g)
-      const t1 = (h + S1 + ch + K[i] + W[i]) | 0
+      const t1 = (h + S1 + ch + at(K, i) + at(W, i)) | 0
       const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
       const maj = (a & b1) ^ (a & c) ^ (b1 & c)
       const t2 = (S0 + maj) | 0
@@ -64,17 +70,11 @@ export function createSha256() {
       b1 = a
       a = (t1 + t2) | 0
     }
-    H[0] += a
-    H[1] += b1
-    H[2] += c
-    H[3] += d
-    H[4] += e
-    H[5] += f
-    H[6] += g
-    H[7] += h
+    const add = [a, b1, c, d, e, f, g, h]
+    for (let i = 0; i < 8; i++) H[i] = at(H, i) + (add[i] ?? 0)
   }
 
-  return {
+  const hash: Sha256 = {
     update(bytes) {
       const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
       total += b.length
@@ -84,7 +84,7 @@ export function createSha256() {
         buf.set(b.subarray(0, take), bufLen)
         bufLen += take
         i = take
-        if (bufLen < 64) return this
+        if (bufLen < 64) return hash
         block(buf, 0)
         bufLen = 0
       }
@@ -93,7 +93,7 @@ export function createSha256() {
         buf.set(b.subarray(i), 0)
         bufLen = b.length - i
       }
-      return this
+      return hash
     },
     hex() {
       const bits = total * 8
@@ -111,30 +111,46 @@ export function createSha256() {
       pad[n - 3] = lo >>> 16
       pad[n - 2] = lo >>> 8
       pad[n - 1] = lo
-      this.update(pad)
+      hash.update(pad)
       return Array.from(H, (x) => x.toString(16).padStart(8, '0')).join('')
     },
   }
+  return hash
 }
 
 const SLICE = 4 * 1024 * 1024
 
 /** sha256 of bytes in pure JS. */
-export function sha256HexJs(bytes) {
+export function sha256HexJs(bytes: Uint8Array | ArrayBuffer): string {
   return createSha256()
     .update(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))
     .hex()
 }
 
+const isBlob = (v: unknown): v is Blob => typeof Blob !== 'undefined' && v instanceof Blob
+// The bytes as subtle.digest takes them: the same view over an ArrayBuffer (no copy), a copy only
+// of bytes held in a SharedArrayBuffer.
+const ownBuffer = (v: Uint8Array | ArrayBuffer | Blob): BufferSource =>
+  v instanceof Uint8Array
+    ? v.buffer instanceof ArrayBuffer
+      ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength)
+      : new Uint8Array(v)
+    : v instanceof ArrayBuffer
+      ? v
+      : new Uint8Array(0)
+
 /**
  * Lowercase hex SHA-256 of a Uint8Array, an ArrayBuffer or a Blob. `subtle` is injectable for
  * the tests; null forces the fallback.
  */
-export async function sha256Hex(input, { subtle = globalThis.crypto?.subtle } = {}) {
-  const isBlob = typeof Blob !== 'undefined' && input instanceof Blob
+export async function sha256Hex(
+  input: Uint8Array | ArrayBuffer | Blob,
+  { subtle = globalThis.crypto?.subtle }: { subtle?: Pick<SubtleCrypto, 'digest'> | null } = {},
+): Promise<string> {
+  const blob = isBlob(input) ? input : null
   if (subtle && typeof subtle.digest === 'function') {
     try {
-      const data = isBlob ? await input.arrayBuffer() : input
+      const data: BufferSource = blob ? await blob.arrayBuffer() : ownBuffer(input)
       const d = await subtle.digest('SHA-256', data)
       return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('')
     } catch {
@@ -142,8 +158,8 @@ export async function sha256Hex(input, { subtle = globalThis.crypto?.subtle } = 
     }
   }
   const h = createSha256()
-  if (isBlob) {
-    for (let o = 0; o < input.size; o += SLICE) h.update(new Uint8Array(await input.slice(o, o + SLICE).arrayBuffer()))
-  } else h.update(input instanceof Uint8Array ? input : new Uint8Array(input))
+  if (blob) {
+    for (let o = 0; o < blob.size; o += SLICE) h.update(new Uint8Array(await blob.slice(o, o + SLICE).arrayBuffer()))
+  } else if (!isBlob(input)) h.update(input instanceof Uint8Array ? input : new Uint8Array(input))
   return h.hex()
 }

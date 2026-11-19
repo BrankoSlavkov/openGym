@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspectWebm } from './media-sniff.ts'
 import {
@@ -22,7 +21,7 @@ import {
   webm,
 } from './media-samples.test-util.ts'
 
-const has = (hay, needle) => {
+const has = (hay: Uint8Array, needle: string) => {
   const n = latin1(needle)
   outer: for (let i = 0; i + n.length <= hay.length; i++) {
     for (let k = 0; k < n.length; k++) if (hay[i + k] !== n[k]) continue outer
@@ -33,15 +32,15 @@ const has = (hay, needle) => {
 
 describe('sniffKind', () => {
   it('knows each stored type by its bytes', () => {
-    expect(sniffKind(jpeg()).mime).toBe('image/jpeg')
-    expect(sniffKind(png()).mime).toBe('image/png')
-    expect(sniffKind(gif()).mime).toBe('image/gif')
-    expect(sniffKind(gif()).kind).toBe('gif')
-    expect(sniffKind(bytes('GIF87a', fill(20))).mime).toBe('image/gif')
-    expect(sniffKind(webpVp8()).mime).toBe('image/webp')
+    expect(sniffKind(jpeg())?.mime).toBe('image/jpeg')
+    expect(sniffKind(png())?.mime).toBe('image/png')
+    expect(sniffKind(gif())?.mime).toBe('image/gif')
+    expect(sniffKind(gif())?.kind).toBe('gif')
+    expect(sniffKind(bytes('GIF87a', fill(20)))?.mime).toBe('image/gif')
+    expect(sniffKind(webpVp8())?.mime).toBe('image/webp')
     expect(sniffKind(mp4().file)).toMatchObject({ mime: 'video/mp4', kind: 'video', category: 'video' })
-    expect(sniffKind(mp4({ brand: 'qt  ' }).file).mime).toBe('video/quicktime')
-    expect(sniffKind(webm()).mime).toBe('video/webm')
+    expect(sniffKind(mp4({ brand: 'qt  ' }).file)?.mime).toBe('video/quicktime')
+    expect(sniffKind(webm())?.mime).toBe('video/webm')
   })
 
   it('reads HEIC and AVIF photos as input only', () => {
@@ -93,10 +92,10 @@ describe('inspectGif', () => {
       frames: 3,
       durMs: 100 + 200 + 10,
     })
-    expect(inspectGif(gif({ delays: [5] })).frames).toBe(1)
+    expect(inspectGif(gif({ delays: [5] }))?.frames).toBe(1)
   })
   it('reads a GIF that stops after a whole block, and refuses what is not one', () => {
-    expect(inspectGif(gif({ delays: [10, 10], trailer: false })).frames).toBe(2)
+    expect(inspectGif(gif({ delays: [10, 10], trailer: false }))?.frames).toBe(2)
     expect(inspectGif(png())).toBeNull()
     expect(inspectGif(bytes('GIF89a', [1, 0, 1, 0, 0, 0, 0], [0x99]))).toBeNull()
   })
@@ -127,9 +126,9 @@ describe('cleanGif', () => {
     expect(has(out, 'ICCRGBG1')).toBe(false)
     expect(out[out.length - 1]).toBe(0x3b)
     const info = inspectGif(out)
-    expect(info.frames).toBe(2)
+    expect(info?.frames).toBe(2)
     // The control block that belonged to the dropped plain-text block went with it.
-    expect(info.durMs).toBe(100 + 300)
+    expect(info?.durMs).toBe(100 + 300)
   })
   it('keeps ANIMEXTS1.0 too, and gives a GIF without a trailer one', () => {
     const out = cleanGif(
@@ -165,15 +164,15 @@ describe('inspectMp4', () => {
   })
   it('turns an upright phone video round, and names HEVC, AV1 and the rest', () => {
     expect(inspectMp4(mp4({ rotate: true }).file)).toMatchObject({ width: 1080, height: 1920 })
-    const codec = (fourcc) =>
-      inspectMp4(mp4({ tracks: [{ handler: 'vide', fourcc, w: 640, h: 360, payload: fill(4) }] }).file).codec
+    const codec = (fourcc: string) =>
+      inspectMp4(mp4({ tracks: [{ handler: 'vide', fourcc, w: 640, h: 360, payload: fill(4) }] }).file)?.codec
     expect(codec('hvc1')).toBe('hvc1')
     expect(codec('hev1')).toBe('hvc1')
     expect(codec('avc3')).toBe('avc1')
     expect(codec('av01')).toBe('av01')
     expect(codec('vp09')).toBe('vp09')
     expect(codec('mp4v')).toBe('other')
-    expect(inspectMp4(mp4({ brand: 'qt  ' }).file).brand).toBe('qt  ')
+    expect(inspectMp4(mp4({ brand: 'qt  ' }).file)?.brand).toBe('qt  ')
   })
   it('refuses a file without ftyp first, without moov, or with a box overrunning the file', () => {
     const { file } = mp4()
@@ -184,7 +183,7 @@ describe('inspectMp4', () => {
 })
 
 // A box shaped like a full box (version, flags, one field), enough for a walker to step over.
-const fullBoxLike = (type) => box(type, fill(4, 0), fill(4, 0))
+const fullBoxLike = (type: string) => box(type, fill(4, 0), fill(4, 0))
 
 describe('scrubMp4', () => {
   const GPS = latin1('+47.3769+008.5417/ GPS FIX')
@@ -240,7 +239,7 @@ describe('scrubMp4', () => {
     const stco = [...Array(file.length - 4).keys()].find(
       (i) => file[i] === 0x73 && file[i + 1] === 0x74 && file[i + 2] === 0x63 && file[i + 3] === 0x6f,
     )
-    const off = stco + 4 + 4 + 4
+    const off = (stco ?? 0) + 4 + 4 + 4
     new DataView(file.buffer).setUint32(off, file.length + 10)
     const before = file.slice()
     expect(() => scrubMp4(file)).toThrow()
@@ -268,7 +267,7 @@ describe('scrubMp4', () => {
   })
 
   it('a fragmented file: zeroes the uuid and meta boxes of its fragments, and refuses one with a track that is neither picture nor sound', () => {
-    const frag = (...extra) => [
+    const frag = (...extra: Uint8Array[]) => [
       box('moof', fullBoxLike('mfhd'), box('traf', fullBoxLike('tfhd'), ...extra)),
       box('mdat', fill(16, 0x77)),
     ]
@@ -297,11 +296,11 @@ describe('inspectWebm', () => {
       codec: 'vp9',
       durationSec: 4,
     })
-    expect(inspectWebm(webm({ codec: 'V_VP8' })).codec).toBe('vp8')
-    expect(inspectWebm(webm({ codec: 'V_AV1' })).codec).toBe('av01')
+    expect(inspectWebm(webm({ codec: 'V_VP8' }))?.codec).toBe('vp8')
+    expect(inspectWebm(webm({ codec: 'V_AV1' }))?.codec).toBe('av01')
   })
   it('gives a null length for a recording that never wrote one', () => {
-    expect(inspectWebm(webm({ durationMs: null })).durationSec).toBeNull()
+    expect(inspectWebm(webm({ durationMs: null }))?.durationSec).toBeNull()
   })
   it('refuses Matroska and everything else', () => {
     expect(inspectWebm(webm({ docType: 'matroska' }))).toBeNull()

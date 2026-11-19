@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* Three handlers want one field out of the state document and used to parse the whole of it on
    the event loop: GET /api/data/rev (polled every 30 s and on every return to the foreground),
    and the two that only want `lang` (POST /api/push/test, POST /api/push/rest-timer — once per
@@ -31,13 +32,13 @@ import { boundPort } from './helpers.ts';
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 const headers = { Cookie: `gymsid=${mintSession('u_cost_1')}`, 'Content-Type': 'application/json' };
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-statecost-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -64,11 +65,12 @@ async function startServer(t) {
    the poll after it inside one tick. This does, at well under a millisecond a request.
    Deliberately NOT pipelined: pipelining lets the server start the poll's handler before the
    PUT's has finished, which is a different effect and would prove nothing about the cache. */
-async function keepAlive(t, port) {
+async function keepAlive(t: TestContext, port: number) {
   const sock = net.connect(port, '127.0.0.1');
   await new Promise(r => sock.once('connect', r));
   t.after(() => sock.destroy());
-  let buf = Buffer.alloc(0), want = null;
+  let buf = Buffer.alloc(0);
+  let want: ((value: unknown) => void) | null = null;
   const parse = () => {
     if (!want) return;
     const i = buf.indexOf('\r\n\r\n');
@@ -96,9 +98,9 @@ async function keepAlive(t, port) {
     const w = want; want = null; w(JSON.parse(body));
   };
   sock.on('data', (d: Buffer) => { buf = Buffer.concat([buf, d]); parse(); });
-  const send = raw => new Promise(res => { want = res; sock.write(raw); parse(); });
+  const send = (raw: string) => new Promise(res => { want = res; sock.write(raw); parse(); });
   return {
-    put: ts => {
+    put: (ts: number) => {
       const b = JSON.stringify({ state: { _ts: ts, workouts: [], routines: [] } });
       return send(`PUT /api/data HTTP/1.1\r\nHost: x\r\nCookie: ${headers.Cookie}\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(b)}\r\n\r\n${b}`);
     },
@@ -135,7 +137,7 @@ test('the poll really is reading through the stat cache', async t => {
   // apart. utimesSync round-trips this value exactly. Nothing in this tree writes a state file
   // this way — which is what makes it a probe for the cache rather than a bug report.
   const PINNED = new Date(1700000000000);
-  const writePinned = n => {
+  const writePinned = (n: number) => {
     fs.writeFileSync(file, JSON.stringify({ _rev: n, lang: 'en', workouts: [], routines: [] }));
     fs.utimesSync(file, PINNED, PINNED);
     return fs.statSync(file);
@@ -161,7 +163,7 @@ test('the hot-path state read goes through readStateCached', () => {
   const src = fs.readFileSync(path.join(API, 'server.ts'), 'utf8');
   // Every route is one `'METHOD /path': async (req, res) => {` entry in the routes object, so a
   // handler runs from its key to the start of the next one.
-  const handler = key => {
+  const handler = (key: string) => {
     const at = src.indexOf(`'${key}':`);
     assert.notEqual(at, -1, `route ${key} is gone — this test needs rewriting`);
     const end = src.indexOf("\n  '", at + 1);

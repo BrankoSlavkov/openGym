@@ -40,7 +40,7 @@ const MEDIA_TRIM_EVERY = 20
 const isMediaPath = (p: string) => p.includes('/exercise-media/') || p.includes('/img/') || p.includes('/gif/')
 
 // The code the app loads only when it needs it (the photo and video ingest, the QR reader...),
-// listed by the build (vite.config.ts, scripts/sw-stamp.mjs). Without it the first photo added
+// listed by the build (vite.config.ts, scripts/sw-stamp.ts). Without it the first photo added
 // offline after an update had no ingest to run. Unstamped (a dev server, a test) it is empty.
 const LAZY = '__LAZY__'
 const lazyAssets = (): string[] => {

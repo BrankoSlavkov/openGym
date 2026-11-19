@@ -1,19 +1,32 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The end-of-rest sounds (Settings → Sound, #306) as data: what lib/sound.js chime() plays
 // through Web Audio. Kept apart from lib/sound.js so the store and Settings can read the choice
 // without the audio code. See lib/sound.js chime() for how a sound is played.
 export const CHIME_PEAK = 0.9
-const CHIME = [
+import type { AppState, SoundId } from './domain-types.ts'
+
+/** One note: [frequency Hz, duration s, start s, glide-to Hz?]. */
+export type ChimeNote = [freq: number, dur: number, at: number, to?: number]
+/** A built-in end-of-rest sound (lib/sound.ts chime). */
+export interface RestSoundDef {
+  notes: ChimeNote[]
+  peak?: number
+  hold?: number
+  timbre?: 'bright' | 'bell'
+}
+
+const CHIME: ChimeNote[] = [
   [1319, 0.16, 0],
   [988, 0.16, 0.22],
   [1319, 0.5, 0.44],
 ]
-const CLASSIC = [
+const CLASSIC: ChimeNote[] = [
   [880, 0.15, 0],
   [880, 0.15, 0.25],
   [1320, 0.4, 0.5],
 ]
-export const REST_SOUNDS = {
+export type RestSoundId = 'chime' | 'classic' | 'bell' | 'beep' | 'whistle' | 'soft'
+
+export const REST_SOUNDS: Record<RestSoundId, RestSoundDef> = {
   chime: { notes: CHIME, peak: CHIME_PEAK, hold: 0.6, timbre: 'bright' },
   classic: { notes: CLASSIC },
   // ding-dong: two strikes a major third apart, left to ring out
@@ -58,7 +71,9 @@ export const REST_SOUNDS = {
     hold: 0,
   },
 }
-export const REST_SOUND_IDS = Object.keys(REST_SOUNDS)
+export const REST_SOUND_IDS = Object.keys(REST_SOUNDS) as RestSoundId[]
+
+const isRestSoundId = (k: unknown): k is RestSoundId => typeof k === 'string' && Object.hasOwn(REST_SOUNDS, k)
 
 /**
  * The end-of-rest sound a profile plays. `S.restSound` names it; `S.classicChime` is how the
@@ -67,8 +82,8 @@ export const REST_SOUND_IDS = Object.keys(REST_SOUNDS)
  * other pick, so true can only be an older app's later choice), and a stored `restSound` of
  * 'classic' without it means that older app switched back to the chime.
  */
-export function restSoundOf(S) {
+export function restSoundOf(S: Pick<AppState, 'classicChime' | 'restSound'> | null | undefined): RestSoundId {
   if (S?.classicChime === true) return 'classic'
-  const k = S?.restSound
-  return Object.hasOwn(REST_SOUNDS, k) && k !== 'classic' ? k : 'chime'
+  const k: SoundId | undefined = S?.restSound
+  return isRestSoundId(k) && k !== 'classic' ? k : 'chime'
 }

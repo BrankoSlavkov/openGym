@@ -1,3 +1,4 @@
+import type { PushSub } from '../server-types.ts';
 /* The subscription's server side. The browser keeps its PushSubscription through anything that
    happens here — a row pruned after a dead send, a rebuilt db.json — so the client re-sends it on
    every boot (an upsert that keeps `created`), asks /api/push/status before Settings shows "on",
@@ -12,11 +13,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -24,7 +26,7 @@ const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 const other = { Cookie: `gymsid=${mintSession('u_test_2')}` };
 const keys = { p256dh: 'p', auth: 'a' };
 
-async function startServer(t, subs = []) {
+async function startServer(t: TestContext, subs: PushSub[] = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pushstatus-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -35,7 +37,7 @@ async function startServer(t, subs = []) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h: Record<string, any> = { api: '', dataDir, log: '' };
+  const h = { port: 0, api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -45,9 +47,10 @@ async function startServer(t, subs = []) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
-const readDb = h => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const status = (h, endpoint, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
+type H = Awaited<ReturnType<typeof startServer>>;
+const readDb = (h: { api: string; dataDir: string; log: string; }) => JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
+const post = (h: H, p: string, body: { subscription: { endpoint: string; keys: { p256dh: string; auth: string; }; }; deviceId: string; } | { subscription: { endpoint: string; keys: { p256dh: string; auth: string; }; }; deviceId: { evil: boolean; }; } | { subscription: { endpoint: string; keys: { p256dh: string; auth: string; }; }; deviceId: string | { evil: boolean; } | undefined; } | { seconds: number; deviceId: string; } | { subscription: { endpoint: string; keys: { p256dh: string; auth: string; }; }; } | { deviceId: string; } | { seconds: number; } | {}, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const status = (h: H, endpoint: string, hdr = cookie) => fetch(`${h.api}/api/push/status?endpoint=${encodeURIComponent(endpoint)}`, { headers: hdr }).then(r => r.json());
 
 test('status tells whether the server holds the endpoint; subscribe is an upsert that keeps created and stores the device id', async t => {
   const h = await startServer(t);
@@ -70,7 +73,7 @@ test('status tells whether the server holds the endpoint; subscribe is an upsert
 
   // a device id that is not a short token is dropped, not stored
   assert.equal((await post(h, '/api/push/subscribe', { subscription: { endpoint: 'https://push.example/two', keys }, deviceId: { evil: true } })).status, 200);
-  assert.equal('deviceId' in readDb(h).subs.find(s => s.endpoint.endsWith('/two')), false);
+  assert.equal('deviceId' in readDb(h).subs.find((s: { endpoint: string }) => s.endpoint.endsWith('/two')), false);
 
   assert.equal((await fetch(`${h.api}/api/push/status?endpoint=x`)).status, 401);
 });
@@ -145,7 +148,7 @@ test('another account cannot take over a subscription without its keys; the same
   assert.equal(r.status, 409);
   assert.deepEqual(await r.json(), { error: 'this subscription belongs to another account' });
   assert.deepEqual(await status(h, endpoint), { subscribed: true, deviceId: null }, "the owner's row is untouched");
-  assert.deepEqual(readDb(h).subs.map(s => [s.userId, s.keys.auth]), [['u_test_1', 'a-victim']]);
+  assert.deepEqual(readDb(h).subs.map((s: { userId: unknown; keys: { auth: unknown } }) => [s.userId, s.keys.auth]), [['u_test_1', 'a-victim']]);
 
   // A shared browser: u_test_1 signed out (which leaves the push subscription in place), u_test_2
   // signed in, and boot re-registers the same subscription. That browser holds the keys, so the
@@ -159,7 +162,7 @@ test('another account cannot take over a subscription without its keys; the same
 test('a rest timer belongs to the device that set it: another device cancelling does not silence it', async t => {
   // localhost resolves to a loopback address, which PUSH_AGENT refuses — every send fails locally
   // and quietly, and "push send failed" in the log is the proof that a send was attempted.
-  const mk = (deviceId, n) => ({ userId: 'u_test_1', endpoint: `https://localhost/${n}`, keys, deviceId, created: new Date().toISOString() });
+  const mk = (deviceId: string, n: string) => ({ userId: 'u_test_1', endpoint: `https://localhost/${n}`, keys, deviceId, created: new Date().toISOString() });
   const h = await startServer(t, [mk('dev_phone000', 'phone'), mk('dev_desk0000', 'desk')]);
   const sends = () => (h.log.match(/push send failed u_test_1/g) || []).length;
 
@@ -199,8 +202,8 @@ test('rest timers and test pushes are throttled per account', async t => {
   const h = await startServer(t);
   let last;
   for (let i = 0; i < 61; i++) last = await post(h, '/api/push/rest-timer', { seconds: 3600, deviceId: 'dev_phone000' });
-  assert.equal(last.status, 429);
-  assert.ok(Number(last.headers.get('retry-after')) >= 1);
+  assert.equal(last?.status, 429);
+  assert.ok(Number(last?.headers.get('retry-after')) >= 1);
   assert.equal((await post(h, '/api/push/rest-timer', { seconds: 3600 }, other)).status, 200, 'another account has its own budget');
   for (let i = 0; i < 10; i++) assert.equal((await post(h, '/api/push/test', {})).status, 200);
   assert.equal((await post(h, '/api/push/test', {})).status, 429);
@@ -211,7 +214,7 @@ test('rest timers and test pushes are throttled per account', async t => {
 test('a path that only normalizes into a route is refused', async t => {
   const h = await startServer(t);
   const net = await import('node:net');
-  const raw = p => new Promise((resolve, reject) => {
+  const raw = (p: string) => new Promise((resolve, reject) => {
     const s = net.connect(h.port, '127.0.0.1', () => s.write(`GET ${p} HTTP/1.1\r\nHost: x\r\nCookie: ${cookie.Cookie}\r\nConnection: close\r\n\r\n`));
     let out = ''; s.on('data', d => out += d); s.on('end', () => resolve(out.split(' ')[1])); s.on('error', reject);
   });

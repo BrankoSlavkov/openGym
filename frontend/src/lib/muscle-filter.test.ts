@@ -1,5 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // #885, #900: several muscles at once (AND by default), and groups that open into their muscles.
+import type { CatalogueExercise } from './domain-types.ts'
 import { describe, expect, it } from 'vitest'
 import { MUSCLE_GROUPS, groupTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from './muscle-filter.ts'
 import { MUSCLES, musclesOf } from './muscles.ts'
@@ -23,8 +23,8 @@ describe('the muscle filter', () => {
     expect(matchesTerms(w, [])).toBe(false)
   })
   it('finds real exercises for quads and hamstrings together, fewer than for either', () => {
-    const quads = EXDB.filter((e) => matchesTerms(musclesOf(e), ['quadriceps']))
-    const both = EXDB.filter((e) => matchesTerms(musclesOf(e), ['quadriceps', 'hamstring']))
+    const quads = EXDB.filter((e: CatalogueExercise) => matchesTerms(musclesOf(e), ['quadriceps']))
+    const both = EXDB.filter((e: CatalogueExercise) => matchesTerms(musclesOf(e), ['quadriceps', 'hamstring']))
     expect(both.length).toBeGreaterThan(0)
     expect(both.length).toBeLessThan(quads.length)
   })

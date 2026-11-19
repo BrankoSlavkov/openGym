@@ -8,6 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData } from './helpers.ts';
+import type { Json } from './helpers.ts';
 
 tempData();
 const anthropic = (await import('../coach/core/adapters/anthropic.ts')).default;
@@ -22,19 +23,22 @@ const { REVIEW_SCHEMA, CREATE_SCHEMA } = await import('../coach/core/schemas.ts'
 
 /** A fetch that records what it was asked and answers from a script. Like the real one, it
  *  refuses an already-aborted signal without putting anything on the wire. */
-function fakeFetch(answers) {
-  const calls = [];
-  const f = async (url, init) => {
+type Answer = { status: number; body?: unknown } | Error;
+type Call = { url: string; method?: string; headers: Record<string, string>; body: Json };
+function fakeFetch(answers: Answer[] | ((n: number, url: string, init: RequestInit) => Answer)) {
+  const calls: Call[] = [];
+  const f = async (url: string, init: RequestInit) => {
     if (init.signal?.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' });
-    calls.push({ url, method: init.method, headers: init.headers || {}, body: init.body ? JSON.parse(init.body) : null });
+    calls.push({ url, method: init.method, headers: headersOf(init), body: init.body ? JSON.parse(String(init.body)) : null });
     const a = typeof answers === 'function' ? answers(calls.length, url, init) : answers[Math.min(calls.length, answers.length) - 1];
     if (a instanceof Error) throw a;
     return { ok: a.status >= 200 && a.status < 300, status: a.status, text: async () => (typeof a.body === 'string' ? a.body : JSON.stringify(a.body)) };
   };
-  f.calls = calls;
-  return f;
+  return Object.assign(f, { calls });
 }
-const ok = body => ({ status: 200, body });
+// The adapters always send a plain object of headers.
+const headersOf = (init: RequestInit) => (init.headers || {}) as Record<string, string>;
+const ok = (body: unknown) => ({ status: 200, body });
 const env = { ANTHROPIC_API_KEY: 'sk-ant-1', OPENAI_API_KEY: 'sk-oa-1', GEMINI_API_KEY: 'AIza-1', OPENAI_COMPAT_API_KEY: 'compat-1' };
 const cfgCompat = { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'http://ollama.lan:11434/' } } };
 const ANSWER = '{"coach_contract":1,"nochange":true,"reading":"fine"}';
@@ -140,7 +144,7 @@ test('compatible: the configured base URL, max_tokens, and no Authorization head
 
 test('compatible: a base that already names its API version is used as the full prefix (#437)', async () => {
   const answer = ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
-  const at = baseUrl => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl } } });
+  const at = (baseUrl: string) => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl } } });
   const cases = [
     // Zhipu GLM serves Chat Completions only under v4; there is no /v1 alias.
     ['https://open.bigmodel.cn/api/coding/paas/v4', 'https://open.bigmodel.cn/api/coding/paas/v4'],
@@ -166,11 +170,11 @@ test('compatible: a base that already names its API version is used as the full 
 test('compatible: a mount whose API has no version segment is reached on the 404 fallback and remembered (#508)', async () => {
   // The issue's repro: an OpenAI-shaped mount (Open WebUI's /openai) that 404s anything with /v1.
   const { createServer } = await import('node:http');
-  const hits = [];
+  const hits: string[] = [];
   const server = createServer((req, res) => {
-    const url = req.url.split('?')[0];
+    const url = req.url?.split('?')[0];
     hits.push(req.method + ' ' + url);
-    const send = (status, o) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+    const send = (status: number, o: unknown) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (url === '/openai/models') return send(200, { object: 'list', data: [{ id: 'a-local-model', object: 'model' }] });
     if (url === '/openai/chat/completions' && req.method === 'POST') {
       req.resume();
@@ -198,7 +202,7 @@ test('compatible: a mount whose API has no version segment is reached on the 404
 // #520 (Bortlesboat): a busy versionless endpoint (503) after the /v1 404 was turned back into the
 // 404, so the call ended as "not found" instead of retrying.
 test('compatible: a 503 from the versionless form is retried, not reported as the first 404 (#520)', async () => {
-  const f = fakeFetch(n => (n % 2 === 1 ? { status: 404, body: '404 page not found' }
+  const f = fakeFetch((n) => (n % 2 === 1 ? { status: 404, body: '404 page not found' }
     : n === 2 ? { status: 503, body: { error: { message: 'busy' } } }
       : ok({ object: 'chat.completion', choices: [{ index: 0, message: { role: 'assistant', content: ANSWER }, finish_reason: 'stop' }] })));
   // Its own base: the form that answered is remembered per base.
@@ -210,7 +214,7 @@ test('compatible: a 503 from the versionless form is retried, not reported as th
 
 test('compatible: the 404 fallback keeps the first error when neither form answers, and never touches other providers (#508)', async () => {
   // Ollama answers an unknown model with a 404 of its own; that message must survive the retry.
-  const f = fakeFetch(n => (n === 1
+  const f = fakeFetch((n) => (n === 1
     ? { status: 404, body: { error: { message: 'model "nope" not found, try pulling it first' } } }
     : { status: 404, body: '404 page not found' }));
   const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', env: {}, model: 'nope', fetch: f });
@@ -246,7 +250,7 @@ test('compatible: no endpoint configured, or no model chosen, is a clean failure
 });
 
 test('compatible: a server that rejects JSON mode gets the same request once more without it', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? { status: 400, body: { error: { message: 'response_format is not supported' } } }
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', env: {}, model: 'llama3', fetch: f });
@@ -258,7 +262,7 @@ test('compatible: a server that rejects JSON mode gets the same request once mor
 
 // OpenRouter in front of Gemini, as it really answers a schema Gemini cannot serve: the
 // provider's words are only in metadata.raw (JSON in a string), the outer message is generic.
-const openRouterWrapped = providerMessage => ({
+const openRouterWrapped = (providerMessage: string) => ({
   status: 400,
   body: { error: { message: 'Provider returned error', code: 400, metadata: {
     raw: JSON.stringify({ error: { code: 400, message: providerMessage, status: 'INVALID_ARGUMENT' } }),
@@ -267,7 +271,7 @@ const openRouterWrapped = providerMessage => ({
 });
 
 test('compatible: a schema the provider cannot serve, wrapped by OpenRouter, is retried once in plain JSON mode', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? openRouterWrapped('The specified schema produces a constraint that has too many states for serving.')
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const schema = { type: 'object', properties: { coach_contract: { type: 'integer' } } };
@@ -281,7 +285,7 @@ test('compatible: a schema the provider cannot serve, wrapped by OpenRouter, is 
 // MiniMax's chat endpoint refuses a schema with a union type (["number","string"]) without ever
 // saying "schema": the only words are "invalid params" and a type mismatch at some offset.
 test('compatible: MiniMax refusing a union type in the schema is retried once in plain JSON mode', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? { status: 400, body: { error: { message: 'invalid params, Mismatch type string with value array "at index 19932: mismatched type with value"' } } }
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const schema = { type: 'object', properties: { after: { type: ['number', 'string'] } } };
@@ -293,7 +297,7 @@ test('compatible: MiniMax refusing a union type in the schema is retried once in
 });
 
 test('compatible: an "invalid params" 400 that is not a type mismatch keeps the JSON mode', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? { status: 400, body: { error: { message: 'invalid params, temperature out of range' } } }
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const schema = { type: 'object', properties: { a: { type: 'string' } } };
@@ -329,7 +333,7 @@ test('a wrapped provider error whose raw text is not JSON is passed through as i
 });
 
 test('a validator that rejects the flat schema on additionalProperties gets one strict copy of the same request (#701)', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? { status: 400, body: { error: { type: 'invalid_request_error', message: "output_config.format.schema: For 'object' type, 'additionalProperties' must be explicitly set to false" } } }
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', env: {}, model: 'anthropic/claude-haiku', schema: REVIEW_SCHEMA, fetch: f });
@@ -355,11 +359,11 @@ test('a validator that rejects the flat schema on additionalProperties gets one 
   assert.equal(f.calls[1].body.model, f.calls[0].body.model);
   assert.deepEqual(f.calls[1].body.messages, f.calls[0].body.messages);
   assert.equal(REVIEW_SCHEMA.additionalProperties, undefined);
-  assert.equal(REVIEW_SCHEMA.properties.evidence.additionalProperties, undefined);
+  assert.equal(REVIEW_SCHEMA.properties?.evidence.additionalProperties, undefined);
 });
 
 test('a validator that rejects the strict copy as well still falls back to plain JSON mode', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? { status: 400, body: { error: { message: "output_config.format.schema: For 'object' type, 'additionalProperties' must be explicitly set to false" } } }
     : n === 2
       ? { status: 400, body: { error: { message: 'response_format is not supported' } } }
@@ -388,17 +392,17 @@ test('an additionalProperties complaint about a request with no schema never inv
 
 // Gemini as it answers a key made after a model was retired for new users (#758).
 const GEMINI_GONE = { status: 404, body: { error: { code: 404, status: 'NOT_FOUND', message: 'This model models/gemini-2.5-pro is no longer available to new users. Please update your code to use models/gemini-3.1-pro-preview for the latest features and improvements.' } } };
-const geminiList = names => ok({ models: names.map(n => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) });
+const geminiList = (names: string[]) => ok({ models: names.map((n: unknown) => ({ name: 'models/' + n, supportedGenerationMethods: ['generateContent'] })) });
 const geminiAnswer = ok({ candidates: [{ content: { parts: [{ text: ANSWER }] }, finishReason: 'STOP' }] });
-const geminiAt = host => ({ provider: 'gemini', providerOptions: { gemini: { baseUrl: `https://${host}` } } });
+const geminiAt = (host: string) => ({ provider: 'gemini', providerOptions: { gemini: { baseUrl: `https://${host}` } } });
 
 test('Gemini: the default is a current model, not one Google refuses new keys (#758)', () => {
-  assert.doesNotMatch(HTTP_PROVIDERS.gemini.defaultModel, /^gemini-(1|2)\./);
+  assert.doesNotMatch(HTTP_PROVIDERS.gemini.defaultModel ?? '', /^gemini-(1|2)\./);
 });
 
 test('a model the key cannot use is swapped once for the provider default it lists, and remembered (#758)', async () => {
   const cfg = geminiAt('g1.test');
-  const f = fakeFetch((n, url) => url.includes('/models?') ? geminiList(['gemini-2.5-pro', 'gemini-embedding-001', HTTP_PROVIDERS.gemini.defaultModel])
+  const f = fakeFetch((n, url) => url.includes('/models?') ? geminiList(['gemini-2.5-pro', 'gemini-embedding-001', HTTP_PROVIDERS.gemini.defaultModel ?? ''])
     : url.includes('gemini-2.5-pro') ? GEMINI_GONE : geminiAnswer);
   const r: any = await gemini.invoke({ cfg, prompt: 'P', env, model: 'gemini-2.5-pro', fetch: f });
   assert.equal(r.code, 0, r.stderr);
@@ -411,7 +415,7 @@ test('a model the key cannot use is swapped once for the provider default it lis
   const again = await gemini.invoke({ cfg, prompt: 'P', env, model: 'gemini-2.5-pro', fetch: g });
   assert.equal(again.code, 0);
   assert.equal(g.calls.length, 1);
-  assert.ok(g.calls[0].url.includes(HTTP_PROVIDERS.gemini.defaultModel));
+  assert.ok(g.calls[0].url.includes(HTTP_PROVIDERS.gemini.defaultModel ?? ''));
 });
 
 test('without the default in the list, the newest plain Flash the key lists is the one tried (#758)', async () => {
@@ -448,7 +452,7 @@ test('the swap is one try: a substitute that is refused as well ends the job, na
 test('a 400 that names an unknown model (OpenRouter) is a model problem too; other 400s are not (#758)', async () => {
   const cfg = { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://openrouter.test/api/v1' } } };
   const f = fakeFetch((n, url, init) => init.method === 'GET' ? ok({ data: [{ id: 'anthropic/claude-x' }, { id: 'google/gemini-3.8-flash' }, { id: 'openai/gpt-x' }] })
-    : JSON.parse(init.body).model === 'google/gemini-2.5-pro' ? { status: 400, body: { error: { message: 'google/gemini-2.5-pro is not a valid model ID' } } }
+    : JSON.parse(String(init.body)).model === 'google/gemini-2.5-pro' ? { status: 400, body: { error: { message: 'google/gemini-2.5-pro is not a valid model ID' } } }
       : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const r: any = await compatible.invoke({ cfg, prompt: 'P', env: {}, model: 'google/gemini-2.5-pro', fetch: f });
   assert.equal(r.code, 0, r.stderr);
@@ -470,7 +474,7 @@ test('a missing key is "missing", like an absent CLI — no request is made', as
 
 test('a failed status reaches the pipeline as its class: auth, quota or outage', async () => {
   const payload = { plan: { routines: [], week: {} } };
-  for (const [status, expect] of [[401, 'auth'], [403, 'auth'], [429, 'quota'], [500, 'outage'], [503, 'outage']]) {
+  for (const [status, expect] of [[401, 'auth'], [403, 'auth'], [429, 'quota'], [500, 'outage'], [503, 'outage']] as [number, string][]) {
     const f = fakeFetch([{ status, body: { error: { message: 'nope' } } }]);
     const r = await openai.invoke({ cfg: {}, prompt: 'P', env, fetch: f, retryDelayMs: 0 });
     assert.equal(r.code, 1);
@@ -524,7 +528,7 @@ test('a body that is not JSON on an error yields its status, never the body itse
   const g = fakeFetch([{ status: 403, body: 'router admin: secret-ssid' }, { status: 403, body: 'router admin: secret-ssid' }]);
   const m = await compatible.models(cfgCompat, {}, { fetch: g });
   assert.equal(m.ok, false);
-  assert.doesNotMatch(m.error, /secret/);
+  assert.doesNotMatch(m.error ?? '', /secret/);
 });
 
 test('an answer cut off at the output limit fails as "provider", not as a half-parsed proposal', async () => {
@@ -563,7 +567,7 @@ test('a fetch that throws names the host; an abort is a timeout', async () => {
   assert.match(r.stderr, /could not reach ollama\.lan:11434/);
 
   // A fetch that only settles when the signal aborts — what a hung server looks like.
-  const hang = (url, init) => new Promise<never>((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  const hang = (url: string, init: RequestInit) => new Promise<never>((_, reject) => init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
   const t = await openai.invoke({ cfg: {}, prompt: 'P', env, timeoutMs: 20, fetch: hang });
   assert.equal(t.timedOut, true);
   const cls: any = await attemptOnce({ adapter: openai, cfg: {}, kind: 'review', payload: { plan: { routines: [], week: {} } }, timeoutMs: 20, invokeOpts: { env, fetch: hang } }, null);
@@ -591,7 +595,7 @@ test('models(): each list shape is read, sorted, and Gemini is filtered to gener
   const bad = fakeFetch([{ status: 401, body: { error: { message: 'bad key' } } }]);
   const r = await openai.models({}, env, { fetch: bad });
   assert.equal(r.ok, false);
-  assert.match(r.error, /^401 bad key/);
+  assert.match(r.error ?? '', /^401 bad key/);
 });
 
 test('check(): without a key the runtime is ready and the key is what is missing; with one it lists models', async () => {
@@ -601,7 +605,7 @@ test('check(): without a key the runtime is ready and the key is what is missing
   const f = fakeFetch([ok({ data: [{ id: 'claude-a' }] })]);
   const some = await anthropic.check({}, env, { fetch: f });
   assert.equal(some.ok, true);
-  assert.match(some.version, /api\.anthropic\.com · 1 models/);
+  assert.match(some.version ?? '', /api\.anthropic\.com · 1 models/);
   const noBase = await compatible.check({}, {}, { fetch: fakeFetch([]) });
   assert.equal(noBase.ok, false);
 });
@@ -609,13 +613,13 @@ test('check(): without a key the runtime is ready and the key is what is missing
 test('check(): the Runtime line names the scheme the endpoint is really called with', async () => {
   const lan = await compatible.check(cfgCompat, env, { fetch: fakeFetch([ok({ data: [{ id: 'llama' }] })]) });
   assert.equal(lan.ok, true);
-  assert.match(lan.version, /^HTTP · ollama\.lan:11434 · 1 models$/);
+  assert.match(lan.version ?? '', /^HTTP · ollama\.lan:11434 · 1 models$/);
   const lanNoKey = await compatible.check(cfgCompat, {}, { fetch: fakeFetch([ok({ data: [] })]) });
-  assert.match(lanNoKey.version, /^HTTP · /);
+  assert.match(lanNoKey.version ?? '', /^HTTP · /);
   const cloud = await anthropic.check({}, env, { fetch: fakeFetch([ok({ data: [{ id: 'claude-a' }] })]) });
-  assert.match(cloud.version, /^HTTPS · api\.anthropic\.com/);
+  assert.match(cloud.version ?? '', /^HTTPS · api\.anthropic\.com/);
   const cloudNoKey = await openai.check({}, {}, { fetch: fakeFetch([]) });
-  assert.match(cloudNoKey.version, /^HTTPS · api\.openai\.com$/);
+  assert.match(cloudNoKey.version ?? '', /^HTTPS · api\.openai\.com$/);
 });
 
 test('validateBaseUrl: http(s) only, no credentials, no query, trailing slash dropped', () => {
@@ -635,7 +639,7 @@ test('validateBaseUrl: an Azure OpenAI Responses or deployment URL is answered w
   assert.equal(validateBaseUrl('https://res.openai.azure.com').ok, false);
   assert.deepEqual(validateBaseUrl('https://res.openai.azure.com/openai/v1/'), { ok: true, value: 'https://res.openai.azure.com/openai/v1' });
   // Anyone else's full endpoint path: the base only, please.
-  assert.match(validateBaseUrl('https://gw.example/v1/chat/completions').error, /base URL only/);
+  assert.match(validateBaseUrl('https://gw.example/v1/chat/completions').error ?? '', /base URL only/);
 });
 
 
@@ -706,20 +710,20 @@ test('validateHeaders: small maps pass, framing names and junk do not', () => {
   assert.equal(validateHeaders({ a: '' }).ok, false);
   assert.equal(validateHeaders('x-opencode-session: abc').ok, false);
   assert.equal(validateHeaders([['a', 'b']]).ok, false);
-  const many = {}; for (let i = 0; i < 9; i++) many['x-h-' + i] = 'v';
+  const many: Record<string, string> = {}; for (let i = 0; i < 9; i++) many['x-h-' + i] = 'v';
   assert.equal(validateHeaders(many).ok, false);
 });
 
 // #973: OpenRouter holds a slow non-streamed call open with whitespace, so a refusal from the
 // model behind it arrives as "200 OK" with { error } and no choices. It is the 400 it names.
 test('compatible: an error in a 200 body runs the fallbacks the status it names would', async () => {
-  const f = fakeFetch(n => n === 1
+  const f = fakeFetch((n) => n === 1
     ? ok({ error: { message: 'Schema is too complex.', code: 400, metadata: { error_type: 'invalid_request' } } })
     : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
   const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', schema: CREATE_SCHEMA, env: {}, model: 'anthropic/claude-sonnet-973', fetch: f });
   assert.equal(r.code, 0, r.stderr);
   assert.equal(f.calls[0].body.response_format.type, 'json_schema');
-  assert.deepEqual(f.calls.at(-1).body.response_format, { type: 'json_object' });
+  assert.deepEqual(f.calls.at(-1)?.body.response_format, { type: 'json_object' });
 });
 
 test('an error in a 200 body with no code reads as a 502 in the provider’s own words', async () => {
@@ -742,9 +746,9 @@ test('a normal answer that happens to carry an error field next to its choices i
 const SSE_CHAT = ['data: {"choices":[{"delta":{"content":"{\\"coach_contract\\":1,"}}]}', 'data: {"choices":[{"delta":{"content":"\\"nochange\\":true,\\"reading\\":\\"fine\\"}"},"finish_reason":"stop"}]}', 'data: [DONE]', ''].join('\n\n');
 test('compatible and OpenAI ask for a stream and fold the deltas back into one answer (#1035)', async () => {
   for (const [adapter, cfg] of [[compatible, { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://api.deepseek.test/' } } }], [openai, {}]] as const) {
-    const bodies = [];
-    const f = async (url, init) => {
-      bodies.push({ body: JSON.parse(init.body), accept: init.headers.accept });
+    const bodies: Json[] = [];
+    const f = async (url: string, init: RequestInit) => {
+      bodies.push({ body: JSON.parse(String(init.body)), accept: headersOf(init).accept });
       return { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }), text: async () => SSE_CHAT };
     };
     const r = await adapter.invoke({ cfg, prompt: 'P', env, model: 'deepseek-v4-pro', fetch: f });
@@ -793,9 +797,9 @@ test('a connection that dies after a long wait is a dropped connection, not an u
 
 test('compatible: an endpoint that refuses to stream goes back to one answer, remembered (#546)', async () => {
   const cfg = { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://nostream.test/' } } };
-  const bodies = [];
-  const f = async (url, init) => {
-    const body = JSON.parse(init.body);
+  const bodies: Json[] = [];
+  const f = async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
     bodies.push(body);
     if (body.stream) return { ok: false, status: 400, headers: new Headers(), text: async () => JSON.stringify({ error: { message: 'stream is not supported' } }) };
     return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }) };
@@ -808,7 +812,7 @@ test('compatible: an endpoint that refuses to stream goes back to one answer, re
 });
 
 test('Anthropic: the Messages stream is folded back into one message, citations and stop reason kept (#1035)', async () => {
-  const ev = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  const ev = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   const sse = ev('message_start', { type: 'message_start', message: { id: 'm1', role: 'assistant', content: [] } })
     + ev('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } })
     + ev('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '{"coach_contract":1,' } })
@@ -818,8 +822,8 @@ test('Anthropic: the Messages stream is folded back into one message, citations 
     + ev('content_block_stop', { type: 'content_block_stop', index: 0 })
     + ev('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn' } })
     + ev('message_stop', { type: 'message_stop' });
-  const bodies = [];
-  const f = async (url, init) => { bodies.push(JSON.parse(init.body)); return { ok: true, status: 200, text: async () => sse }; };
+  const bodies: Json[] = [];
+  const f = async (url: string, init: RequestInit) => { bodies.push(JSON.parse(String(init.body))); return { ok: true, status: 200, text: async () => sse }; };
   const r: any = await anthropic.invoke({ cfg: {}, prompt: 'P', env, fetch: f });
   assert.equal(r.code, 0, r.stderr);
   assert.equal(r.text, ANSWER);
@@ -838,7 +842,7 @@ test('Anthropic: the Messages stream is folded back into one message, citations 
 });
 
 test('Gemini: streamGenerateContent events are joined, thoughts left out, grounding kept (#1035)', async () => {
-  const d = o => `data: ${JSON.stringify(o)}\r\n\r\n`;
+  const d = (o: unknown) => `data: ${JSON.stringify(o)}\r\n\r\n`;
   const sse = d({ candidates: [{ content: { parts: [{ text: 'thinking about it', thought: true }] } }] })
     + d({ candidates: [{ content: { parts: [{ text: '{"coach_contract":1,' }] } }] })
     + d({ candidates: [{ content: { parts: [{ text: '"nochange":true,"reading":"fine"}' }] }, finishReason: 'STOP', groundingMetadata: { groundingChunks: [{ web: { uri: 'https://example.org/g', title: 'G' } }] } }] });
@@ -859,11 +863,11 @@ test('Open WebUI: a 405 for the versioned path tries the bare one, and SPA HTML 
   const f = fakeFetch((n, url) => (url.includes('/v1/') ? { status: 405, body: 'Method Not Allowed' } : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] })));
   const r = await compatible.invoke({ cfg, prompt: 'P', env: {}, model: 'm', fetch: f });
   assert.equal(r.code, 0, r.stderr);
-  assert.equal(f.calls.at(-1).url, 'https://webui.test/openai/chat/completions');
+  assert.equal(f.calls.at(-1)?.url, 'https://webui.test/openai/chat/completions');
   const html = fakeFetch([{ status: 200, body: '<!doctype html><html><body>app</body></html>' }]);
   const m = await compatible.models({ providerOptions: { compatible: { baseUrl: 'https://webui2.test' } } }, {}, { fetch: html });
   assert.equal(m.ok, false);
-  assert.match(m.error, /web page, not a model list/);
+  assert.match(m.error ?? '', /web page, not a model list/);
 });
 
 test('OpenRouter: its own base, attribution headers, the web plugin only when asked, prices from the listing', async () => {

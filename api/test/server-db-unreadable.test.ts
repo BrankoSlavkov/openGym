@@ -11,28 +11,30 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const cookie = uid => { const p = `${uid}:${Date.now() + 86400000}:0`; return `gymsid=${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`; };
+const cookie = (uid: unknown) => { const p = `${uid}:${Date.now() + 86400000}:0`; return `gymsid=${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`; };
 const USERS = [{ id: 'u_a', name: 'Anna', created: new Date().toISOString() }, { id: 'u_b', name: 'Bruno', created: new Date().toISOString() }];
 
-function dataDir(t) {
+function dataDir(t: TestContext) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-dbx-'));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
   fs.writeFileSync(path.join(d, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(d, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
   return d;
 }
-function start(t, d, env = {}) {
+function start(t: TestContext, d: string, env = {}) {
   const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: d, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env } });
-  const h: Record<string, any> = { log: '', child };
+  const h = { log: '', child };
   child.stdout.on('data', x => h.log += x); child.stderr.on('data', x => h.log += x);
-  h.exit = new Promise(r => child.on('exit', code => r(code)));
+  const exit = new Promise(r => child.on('exit', code => r(code)));
   t.after(() => child.kill('SIGKILL'));
-  return h;
+  return Object.assign(h, { exit });
 }
+type H = Awaited<ReturnType<typeof start>>;
 
 test('db.json cut short with no previous version: the server refuses to start and keeps the file', async t => {
   const d = dataDir(t);

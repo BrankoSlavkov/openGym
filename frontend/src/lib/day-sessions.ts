@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A day's plan as the sessions you train it in (#908). Two routines on one weekday are one
 // combined session by default (docs/dev/COMBINE_ROUTINES.md). A weekday marked "separately" in
 // Plan (S.weekApart[weekday] = true) keeps each routine its own session instead: a run in the
@@ -8,14 +7,16 @@
 import { effectiveRoutineIds } from './history.ts'
 import { queueOf } from './queue.ts'
 import { todayISO } from './format.ts'
+import type { PlanState } from './history.ts'
+import type { AppState } from './domain-types.ts'
 
-const weekdayOf = (iso) => new Date(iso + 'T12:00:00').getDay()
+const weekdayOf = (iso: string) => new Date(iso + 'T12:00:00').getDay()
 
 /** Whether the weekday of `iso` trains its routines one at a time. */
-export const dayApart = (S, iso) => !!(S?.weekApart && S.weekApart[weekdayOf(iso)] === true)
+export const dayApart = (S: Pick<AppState, 'weekApart'> | null | undefined, iso: string) => !!(S?.weekApart && S.weekApart[weekdayOf(iso)] === true)
 
 /** S.weekApart with `day` (0 to 6) set apart or back together; a false key is dropped. */
-export function withDayApart(map, day, apart) {
+export function withDayApart(map: AppState['weekApart'] | null, day: number, apart: boolean) {
   const out = { ...(map && typeof map === 'object' && !Array.isArray(map) ? map : {}) }
   if (apart) out[day] = true
   else delete out[day]
@@ -27,7 +28,7 @@ export function withDayApart(map, day, apart) {
  * combined day (the way it always was), one per routine on a day trained separately. [] on a
  * rest day.
  */
-export function daySessions(S, iso, today = todayISO()) {
+export function daySessions(S: PlanState, iso: string, today = todayISO()) {
   const ids = effectiveRoutineIds(S, iso, today)
   if (!ids.length) return []
   return dayApart(S, iso) ? ids.map((id) => [id]) : [ids]
@@ -38,14 +39,14 @@ export function daySessions(S, iso, today = todayISO()) {
  * logged today that covers every routine of the session, else null. A coach-week session is never
  * covered by an earlier workout (the queue only names one it does not count as done yet).
  */
-export function daySessionsStatus(S, iso = todayISO()) {
+export function daySessionsStatus(S: PlanState, iso = todayISO()) {
   const logged = (S.workouts || []).filter((w) => w.d === iso)
   const queueIds = queueOf(S)?.ids || []
-  const covered = (id) =>
+  const covered = (id: string) =>
     !queueIds.includes(id) &&
     logged.some((w) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return daySessions(S, iso).map((ids) => {
-    const routines = ids.map((id) => (S.routines || []).find((r) => r.id === id)).filter(Boolean)
+    const routines = ids.map((id) => (S.routines || []).find((r) => r.id === id)).filter((r) => r !== undefined)
     const doneW =
       routines.length && routines.every((r) => covered(r.id))
         ? logged
@@ -57,7 +58,7 @@ export function daySessionsStatus(S, iso = todayISO()) {
 }
 
 /** The session the Start button begins today: the first one not done yet with exercises in it, else null. */
-export function nextSessionIds(S, iso = todayISO()) {
+export function nextSessionIds(S: PlanState, iso = todayISO()) {
   const s = daySessionsStatus(S, iso).find((x) => !x.done && x.routines.some((r) => (r.ex || []).length))
   return s ? s.ids : null
 }

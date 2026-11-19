@@ -8,14 +8,14 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { cleanPayload, cleanText, cleanUrl, refsOf, LibraryError } from '../library/clean.ts';
 import { jpegClean, pngClean, webpClean, gifClean, wavInfo, mp4Clean } from '../library/metadata.ts';
-import { asRecord } from '../narrow.ts';
+import { asRecord, errCode } from '../narrow.ts';
 import type { LibraryItem } from '../library/types.ts';
 import { createLibraryStore, loadCatalogueHashes, newItemId, ITEM_ID_RE } from '../library/store.ts';
 import { libraryConfig } from '../library/config.ts';
 import { autoHide } from '../library/moderation.ts';
 import * as M from './media-samples.ts';
 
-const h = n => crypto.createHash('sha256').update(String(n)).digest('hex');
+const h = (n: number | string) => crypto.createHash('sha256').update(String(n)).digest('hex');
 
 test('config: off unless LIBRARY=on, SHARING=off wins, personal media need their own switch', () => {
   assert.equal(libraryConfig({}).on, false);
@@ -46,7 +46,7 @@ test('payloads: per type, no catalogue ids, refs collected, prototype keys gone'
   assert.deepEqual(exo.sm, ['glutes', 4]);
   assert.deepEqual(refsOf(ex), [h(1), h(2)]);
   assert.throws(() => cleanPayload('sound', { name: 'x' }), LibraryError);
-  assert.throws(() => cleanPayload('nope', {}), (e: any) => e.code === 'type-off');
+  assert.throws(() => cleanPayload('nope', {}), (e: unknown) => errCode(e) === 'type-off');
   const plan = cleanPayload('plan', JSON.parse('{"bundle":{"routines":[{"name":"A","__proto__":{"x":1}}]}}'));
   const r0 = asRecord((asRecord(plan.bundle).routines as unknown[])[0]);
   assert.equal(Object.getPrototypeOf(r0), Object.prototype);
@@ -61,25 +61,26 @@ test('metadata: Exif, XMP, text chunks, GIF comments, WAV tags and MP4 boxes are
   const exif = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, 4, 0, 0, 0xff, 0xda]);
   assert.equal(jpegClean(jfif), true);
   assert.equal(jpegClean(exif), false);
-  const chunk = (id, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(id, 4, 'latin1'); data.copy(b, 8); return b; };
+  const chunk = (id: string, data: Buffer<ArrayBuffer>) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(id, 4, 'latin1'); data.copy(b, 8); return b; };
   const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   assert.equal(pngClean(Buffer.concat([pngSig, chunk('IHDR', Buffer.alloc(13)), chunk('IEND', Buffer.alloc(0))])), true);
   assert.equal(pngClean(Buffer.concat([pngSig, chunk('tEXt', Buffer.from('Author\0me')), chunk('IEND', Buffer.alloc(0))])), false);
-  const riff = (...cs) => { const body = Buffer.concat(cs); const b = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), body]); b.writeUInt32LE(b.length - 8, 4); return b; };
-  const wc = (id, n) => { const b = Buffer.alloc(8 + n); b.write(id, 0, 'latin1'); b.writeUInt32LE(n, 4); return b; };
+  const riff = (...cs: Buffer[]) => { const body = Buffer.concat(cs); const b = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), body]); b.writeUInt32LE(b.length - 8, 4); return b; };
+  const wc = (id: string, n: number) => { const b = Buffer.alloc(8 + n); b.write(id, 0, 'latin1'); b.writeUInt32LE(n, 4); return b; };
   assert.equal(webpClean(riff(wc('VP8 ', 10))), true);
   assert.equal(webpClean(riff(wc('VP8X', 10), wc('EXIF', 4), wc('VP8 ', 10))), false);
   const gifHead = Buffer.concat([Buffer.from('GIF89a'), Buffer.from([1, 0, 1, 0, 0, 0, 0])]);
   const img = Buffer.from([0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 1, 0, 0]);
   assert.equal(gifClean(Buffer.concat([gifHead, img, Buffer.from([0x3b])])), true);
   assert.equal(gifClean(Buffer.concat([gifHead, Buffer.from([0x21, 0xfe, 3, 0x61, 0x62, 0x63, 0]), img, Buffer.from([0x3b])])), false);
-  assert.equal(wavInfo(M.wav(22050)).ok, true);
-  assert.ok(Math.abs(wavInfo(M.wav(22050)).sec - 1) < 0.01);
+  const sound = wavInfo(M.wav(22050));
+  assert.equal(sound.ok, true);
+  assert.ok(Math.abs((sound.sec ?? NaN) - 1) < 0.01);
   const tagged = Buffer.concat([M.wav(100), Buffer.from('LIST\x04\0\0\0INFO', 'latin1')]);
   assert.equal(wavInfo(tagged).ok, false);
   // MP4: a clean one, and one with a udta box under moov.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lib-mp4-'));
-  const check = bytes => { const f = path.join(dir, 'x.mp4'); fs.writeFileSync(f, bytes); const fd = fs.openSync(f, 'r'); try { return mp4Clean(fd, bytes.length); } finally { fs.closeSync(fd); } };
+  const check = (bytes: Buffer<ArrayBuffer>) => { const f = path.join(dir, 'x.mp4'); fs.writeFileSync(f, bytes); const fd = fs.openSync(f, 'r'); try { return mp4Clean(fd, bytes.length); } finally { fs.closeSync(fd); } };
   assert.equal(check(M.mp4()), true);
   assert.equal(check(M.mp4({ extraMoov: [M.box('udta', Buffer.from('©xyz+47.3+008.5/'))] })), false);
   assert.equal(check(M.mp4({ extraMoov: [M.box('free', Buffer.alloc(16))] })), true, 'what scrubMp4 leaves behind');
@@ -110,12 +111,12 @@ test('store: ids, catalogue hashes blocked, blocklist kept, files and GC', () =>
 
 test('the real catalogue list blocks every built-in media file (by hash, nothing decoded)', () => {
   const set = loadCatalogueHashes();
-  assert.ok(set.size > 10000, `only ${set.size} catalogue hashes: run node scripts/catalogue/media-hashes.mjs`);
+  assert.ok(set.size > 10000, `only ${set.size} catalogue hashes: run node scripts/catalogue/media-hashes.ts`);
   const media = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'catalogue', 'media');
   // A handful of files, read as bytes for the checksum only.
   const sample = [];
   for (const sub of ['still', 'clip']) {
-    let names = [];
+    let names: string[] = [];
     try { names = fs.readdirSync(path.join(media, sub)).slice(0, 3); } catch { /* an image without the catalogue */ }
     for (const n of names) sample.push(path.join(media, sub, n));
   }

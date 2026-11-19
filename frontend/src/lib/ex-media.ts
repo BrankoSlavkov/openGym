@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Your own photo, GIF or video on a built-in exercise (#259, #534, v1.4.5): the stock animation
 // shows how the catalogue does it, yours shows how YOU do it on YOUR machine. Kept like the media
 // of a custom exercise, one per exercise, and private: only your own devices ever see it.
@@ -19,12 +18,21 @@
 // (lib/shared-items.js lists custom exercises and workout photos only), nor written into a plan
 // file (lib/plan-share.js), nor handed to API tokens (api/tokens.js).
 import { normalizeMediaRef } from './media-refs.ts'
+import type { AppState, MediaRef } from './domain-types.ts'
+import type { GetConfig200 } from '../generated/models/index.ts'
 
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+/** Your media on an exercise as it may be shown. */
+export interface ExMedia {
+  m: MediaRef
+  show: 'own' | 'stock'
+}
+
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** Your media on one exercise: { m, show } or null (none, cleared or malformed). */
-export function exMediaOf(S, id) {
-  const e = isMap(S?.exMedia) ? S.exMedia[id] : null
+export function exMediaOf(S: Pick<AppState, 'exMedia'> | null | undefined, id: string): ExMedia | null {
+  const map: unknown = S?.exMedia
+  const e = isMap(map) ? map[id] : null
   if (!isMap(e)) return null
   const m = normalizeMediaRef(e.m)
   if (!m || m.kind === 'audio') return null
@@ -32,11 +40,14 @@ export function exMediaOf(S, id) {
 }
 
 /** Whether the server keeps this: none at all (local or a guest phone), or one that says so. */
-export const serverTakesExMedia = (user, config) =>
+export const serverTakesExMedia = (
+  user: unknown,
+  config: Pick<GetConfig200, 'media'> | null | undefined,
+): boolean =>
   !user || (!!config && !!config.media && config.media.builtin === true)
 
 /** Sets your media on exercise `id` (shown by default). False for a ref that is not a picture or clip. */
-export function setExMedia(state, id, ref, now = Date.now()) {
+export function setExMedia(state: AppState, id: string, ref: unknown, now = Date.now()): boolean {
   const m = normalizeMediaRef(ref)
   if (!id || !m || m.kind === 'audio') return false
   const map = isMap(state.exMedia) ? state.exMedia : {}
@@ -45,7 +56,7 @@ export function setExMedia(state, id, ref, now = Date.now()) {
 }
 
 /** Takes your media off exercise `id`, as a stamped empty entry so the removal syncs. */
-export function clearExMedia(state, id, now = Date.now()) {
+export function clearExMedia(state: AppState, id: string, now = Date.now()): boolean {
   const map = isMap(state.exMedia) ? state.exMedia : {}
   if (!map[id]) return false
   state.exMedia = { ...map, [id]: { _ts: now } }
@@ -53,12 +64,13 @@ export function clearExMedia(state, id, now = Date.now()) {
 }
 
 /** Which one exercise `id` shows: 'own' or 'stock'. False when there is nothing of yours there. */
-export function setExMediaShow(state, id, show, now = Date.now()) {
+export function setExMediaShow(state: AppState, id: string, show: unknown, now = Date.now()): boolean {
   const cur = exMediaOf(state, id)
   if (!cur) return false
+  const map = state.exMedia || {}
   state.exMedia = {
-    ...state.exMedia,
-    [id]: { ...state.exMedia[id], m: cur.m, show: show === 'stock' ? 'stock' : 'own', _ts: now },
+    ...map,
+    [id]: { ...map[id], m: cur.m, show: show === 'stock' ? 'stock' : 'own', _ts: now },
   }
   return true
 }

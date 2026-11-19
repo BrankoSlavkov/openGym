@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './DeleteWorkouts.styles.ts'
 import { useState } from 'react'
@@ -9,6 +8,7 @@ import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/de
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Row, Switch } from './ui.tsx'
+import type { Workout } from '../lib/domain-types.ts'
 
 // Settings → Data → Delete workouts only (gm-journal): a clean slate for the log without losing the
 // plan. What goes and what stays is said in plain words, a backup is offered first (and is the
@@ -16,7 +16,12 @@ import { Button, Row, Switch } from './ui.tsx'
 // ordinary change through the store (lib/delete-workouts.js), so the sync records every removal
 // and the other devices drop the same workouts.
 
-function DeleteWorkouts({ close, onBackup, signedIn }) {
+interface DeleteWorkoutsOptions {
+  onBackup: () => void | Promise<void>
+  signedIn?: boolean
+}
+
+function DeleteWorkouts({ close, onBackup, signedIn }: DeleteWorkoutsOptions & { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const toast = useUI((s) => s.toast)
@@ -34,7 +39,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }) {
     }
   }
   const go = () => {
-    let removed = []
+    let removed: Workout[] = []
     update((s) => {
       removed = deleteWorkoutsOnly(s, onlyBefore ? { before } : {})
     })
@@ -76,7 +81,7 @@ function DeleteWorkouts({ close, onBackup, signedIn }) {
         <b>{n === 1 ? `${n} workout goes` : `${n} workouts go`}</b>
         <span className="muted small">
           {n
-            ? `With their sets, notes, photos and videos. ${fmtDate(going[0].d, true)} to ${fmtDate(going[n - 1].d, true)}.`
+            ? `With their sets, notes, photos and videos. ${fmtDate(going[0]?.d, true)} to ${fmtDate(going.at(-1)?.d, true)}.`
             : 'Nothing to delete here.'}
         </span>
         {signedIn && n > 0 && <span className="muted small">From this server and every signed-in device too.</span>}
@@ -98,5 +103,5 @@ function DeleteWorkouts({ close, onBackup, signedIn }) {
   )
 }
 
-export const deleteWorkoutsSheet = ({ onBackup, signedIn = false }) =>
+export const deleteWorkoutsSheet = ({ onBackup, signedIn = false }: DeleteWorkoutsOptions) =>
   useUI.getState().openSheet((close) => <DeleteWorkouts close={close} onBackup={onBackup} signedIn={signedIn} />)

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // When the first-run question ("How much app do you want?" / "Want a 1-minute tour?") or the
 // "Finish the tour?" one may open: once the app is idle. It used to open a fixed 1.2 s after the
 // first screen, whatever the person was doing, so a tap on "Load starter plan" in that moment put
@@ -12,6 +11,11 @@ import { useEffect, useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { tourState, openTour, readTour, shouldOffer, resumeAt } from './tour.ts'
+import type { TourQuestion } from './tour.ts'
+
+type Interaction = { at: number; down: number | boolean }
+type Preload = () => unknown
+type OfferOptions = { onAsked?: () => void; preload?: Preload; settle?: number }
 
 /** After the first screen settles: the wait for someone who touches nothing. */
 export const OFFER_SETTLE_MS = 1200
@@ -36,7 +40,7 @@ const EVENTS = [
 ]
 
 /** Which question is due for this profile, { kind: 'resume', at } or { kind: 'offer' }, or null. */
-export function offerDue(st = useStore.getState()) {
+export function offerDue(st = useStore.getState()): TourQuestion | null {
   if (!st.S || st.S.active) return null
   const rec = readTour()
   const at = resumeAt(rec)
@@ -47,7 +51,9 @@ export function offerDue(st = useStore.getState()) {
 
 const inField = () => {
   const a = typeof document !== 'undefined' ? document.activeElement : null
-  return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '') || !!a.isContentEditable)
+  return (
+    !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || '') || ('isContentEditable' in a && !!a.isContentEditable))
+  )
 }
 // Anything modal that is not one of the store's sheets: the photo viewer, the camera, the circuit
 // timer, the recap, the "still training?" prompt.
@@ -58,7 +64,7 @@ const dialogOpen = () =>
  * Why the question has to wait right now, or '' when the app is idle.
  * `touch`: { at, down } from the watch, the last interaction and whether a finger is still down.
  */
-export function offerBlocked(touch, now = Date.now()) {
+export function offerBlocked(touch: Interaction | null | undefined, now = Date.now()) {
   if (tourState()) return 'tour'
   if (useStore.getState().S?.active || (globalThis.location?.hash || '').startsWith('#/workout')) return 'workout'
   if (useUI.getState().sheets.length) return 'sheet'
@@ -75,12 +81,12 @@ export function offerBlocked(touch, now = Date.now()) {
  * `preload`: fetches the question's chunk first, so nothing can be tapped between the decision
  * and the card. Returns stop().
  */
-export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = {}) {
+export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS }: OfferOptions = {}) {
   let stopped = false
-  let tm = null
+  let tm: ReturnType<typeof setTimeout> | undefined
   // Nothing touched yet: the settle wait alone decides for someone who just looks at Home.
   const touch = { at: -Infinity, down: 0 }
-  const stamp = (e) => {
+  const stamp = (e: Event) => {
     touch.at = Date.now()
     if (e?.type === 'pointerdown') touch.down += 1
     else if (e?.type === 'pointerup' || e?.type === 'pointercancel') touch.down = Math.max(0, touch.down - 1)
@@ -97,7 +103,7 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
     for (const ev of EVENTS) window.removeEventListener(ev, stamp, opts)
     unsub()
   }
-  const again = (ms) => {
+  const again = (ms: number) => {
     tm = setTimeout(check, Math.max(50, ms))
   }
   async function check() {
@@ -131,7 +137,7 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
 }
 
 /** App's side: asks once per start, after the first setup (`ready`), in the first idle moment. */
-export function useTourOffer(ready, preload) {
+export function useTourOffer(ready: boolean, preload?: Preload) {
   const asked = useRef(false)
   const S = useStore((s) => s.S)
   const synced = useStore((s) => !s.user || (s.sync?.status === 'ok' && s.sync.lastSynced > 0))

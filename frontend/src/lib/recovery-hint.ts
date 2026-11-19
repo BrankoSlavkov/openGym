@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The recovery hint on Home: the friendly reverse of the missed-workout nudge (lib/nudge.js).
 // Where the nudge says "you skipped", this says what has rested and what has not, read off the
 // same fatigue model the Stats muscle map shows (lib/recovery.js fatigueOf). One hint at a time,
@@ -22,6 +21,28 @@ import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
 import { workoutAt, effectiveRoutines } from './history.ts'
 import { DAYN, fmtDate, todayISO } from './format.ts'
 import { activityStimuli } from './activities.ts'
+import type { AppState, ISODate, Workout } from './domain-types.ts'
+import type { MuscleLoad } from './muscles.ts'
+
+/** The two regions the hint talks about. */
+export type HintRegion = 'legs' | 'upper'
+/** The groups a "left alone" hint names. */
+export type HintGroup = 'legs' | 'back' | 'chest' | 'shoulders'
+
+/** Today's recovery hint (recoveryHint); see there for the kinds. */
+export type RecoveryHint =
+  | { kind: 'rest'; region: HintRegion; day: ISODate | null }
+  | { kind: 'lighter'; region: HintRegion; day: ISODate | null; routine: string }
+  | { kind: 'split'; region: HintRegion; day: ISODate | null }
+  | { kind: 'covered'; group: HintGroup; days: number }
+  | { kind: 'neglect'; group: HintGroup; days: number }
+
+/** recoveryHint's clock and the fatigue map for that moment. */
+export interface RecoveryHintOptions {
+  now?: number
+  today?: ISODate
+  fatigue?: MuscleLoad
+}
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7
@@ -33,38 +54,39 @@ const HINT_HEAVY_SETS = 3
 const FATIGUED = 0.5
 
 // The two regions the hint talks about, by their main muscles.
-const REGIONS = {
+const REGIONS: Record<HintRegion, string[]> = {
   legs: ['quadriceps', 'hamstring', 'gluteal'],
   upper: ['chest', 'lats', 'upper-back', 'front-delts', 'side-delts', 'rear-delts'],
 }
 // The groups a "left alone" hint names, most important first on a tie.
-const GROUPS = {
+const GROUPS: Record<HintGroup, string[]> = {
   legs: ['quadriceps', 'hamstring', 'gluteal'],
   back: ['lats', 'upper-back'],
   chest: ['chest'],
   shoulders: ['front-delts', 'side-delts', 'rear-delts'],
 }
 
-const iso = (ms) => {
+const iso = (ms: number): ISODate => {
   const x = new Date(ms)
   return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
 }
-const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / DAY)
+const daysBetween = (a: ISODate, b: ISODate): number =>
+  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / DAY)
 
 /** When each muscle last had a real set of work (one effective set or more): slug → ms. */
-export function lastWorked(workouts) {
-  const out = {}
+export function lastWorked(workouts: readonly Workout[] | null | undefined): Record<string, number> {
+  const out: Record<string, number> = {}
   for (const w of workouts || []) {
     const at = workoutAt(w)
     if (!Number.isFinite(at)) continue
     const load = loadOfWorkouts([w])
-    for (const [slug, v] of Object.entries(load)) if (v >= 1 && !(out[slug] >= at)) out[slug] = at
+    for (const [slug, v] of Object.entries(load)) if (v >= 1 && !((out[slug] ?? -Infinity) >= at)) out[slug] = at
   }
   return out
 }
 
-const regionFatigued = (fatigue, r) => REGIONS[r].some((m) => (Number(fatigue?.[m]) || 0) > FATIGUED)
-const regionSets = (load, r) => REGIONS[r].reduce((s, m) => s + (Number(load?.[m]) || 0), 0)
+const regionFatigued = (fatigue: MuscleLoad | null | undefined, r: HintRegion): boolean => REGIONS[r].some((m) => (Number(fatigue?.[m]) || 0) > FATIGUED)
+const regionSets = (load: MuscleLoad | null | undefined, r: HintRegion): number => REGIONS[r].reduce((s, m) => s + (Number(load?.[m]) || 0), 0)
 
 /**
  * The hint for today, or null. `fatigue` is fatigueOf's map for `now`; `today` the local day.
@@ -75,7 +97,10 @@ const regionSets = (load, r) => REGIONS[r].reduce((s, m) => s + (Number(load?.[m
  *   'covered'  today's plan brings back `group`, left alone `days` days
  *   'neglect'  freestyle: `group` left alone `days` days
  */
-export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = {} } = {}) {
+export function recoveryHint(
+  S: AppState | null | undefined,
+  { now = Date.now(), today = iso(now), fatigue = {} }: RecoveryHintOptions = {},
+): RecoveryHint | null {
   if (!S || S.recoveryHint === false || S.recoveryHintDay === today || S.active) return null
   const workouts = Array.isArray(S.workouts) ? S.workouts : []
   if (workouts.some((w) => w?.d === today)) return null
@@ -90,22 +115,24 @@ export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = 
   for (const a of activityStimuli(S, now)) {
     for (const [m, v] of Object.entries(a.sets)) if (v >= 1 && a.timestamp > (last[m] || 0)) last[m] = a.timestamp
   }
-  const lastDay = (slugs) => {
+  const lastDay = (slugs: readonly string[]): ISODate | null => {
     const at = Math.max(...slugs.map((m) => last[m] || 0))
     return at > 0 ? iso(at) : null
   }
-  const recovering = Object.keys(REGIONS).filter((r) => regionFatigued(fatigue, r))
+  const recovering = (Object.keys(REGIONS) as HintRegion[]).filter((r) => regionFatigued(fatigue, r))
   // A group left alone: worked within the habit window, not for 7+ days. The longest gap first.
-  const neglected = Object.entries(GROUPS)
+  const neglected = (Object.entries(GROUPS) as [HintGroup, string[]][])
     .map(([group, slugs]) => {
       const at = Math.max(...slugs.map((m) => last[m] || 0))
       return { group, at, days: at > 0 ? daysBetween(iso(at), today) : null }
     })
-    .filter((g) => g.at > now - HINT_HABIT_DAYS * DAY && g.days >= HINT_NEGLECT_DAYS)
+    .filter((g): g is { group: HintGroup; at: number; days: number } => g.at > now - HINT_HABIT_DAYS * DAY && g.days !== null && g.days >= HINT_NEGLECT_DAYS)
     .sort((a, b) => b.days - a.days)
 
   const routines = effectiveRoutines(S, today).filter((r) => (r?.ex || []).length)
-  const hasPlan = Object.values(S.week || {}).some((v) => [].concat(v || []).length) || !!(S.queue?.ids || []).length
+  const hasPlan =
+    Object.values(S.week || {}).some((v) => (v == null ? [] : Array.isArray(v) ? v : [v]).length) ||
+    !!(S.queue?.ids || []).length
   const restDay = !routines.length && (hasPlan || S.dayPlan?.[today] === 'rest')
 
   if (restDay) {
@@ -117,37 +144,40 @@ export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = 
     const heavy = recovering
       .filter((r) => regionSets(load, r) >= HINT_HEAVY_SETS)
       .sort((a, b) => regionSets(load, b) - regionSets(load, a))
-    if (heavy.length)
+    const top = heavy[0]
+    if (top)
       return {
         kind: 'lighter',
-        region: heavy[0],
-        day: lastDay(REGIONS[heavy[0]]),
+        region: top,
+        day: lastDay(REGIONS[top]),
         routine: routines.map((r) => r.name).join(' + '),
       }
     const covered = neglected.find((g) => GROUPS[g.group].some((m) => (Number(load[m]) || 0) >= 1))
     return covered ? { kind: 'covered', group: covered.group, days: covered.days } : null
   }
   // Freestyle: nothing planned for today and no plan to follow.
-  if (recovering.length === 1) return { kind: 'split', region: recovering[0], day: lastDay(REGIONS[recovering[0]]) }
+  const only = recovering[0]
+  if (recovering.length === 1 && only) return { kind: 'split', region: only, day: lastDay(REGIONS[only]) }
   if (recovering.length) return null
-  return neglected.length ? { kind: 'neglect', group: neglected[0].group, days: neglected[0].days } : null
+  const longest = neglected[0]
+  return longest ? { kind: 'neglect', group: longest.group, days: longest.days } : null
 }
 
 // ---- Words ---------------------------------------------------------------------------------
 
 // "from Tuesday": the day a region was worked last, as a weekday within the week, else a date.
-export function hintDay(day, today = todayISO()) {
+export function hintDay(day: ISODate | null | undefined, today: ISODate = todayISO()): string {
   if (!day) return ''
-  const n = Math.round((new Date(today + 'T12:00:00') - new Date(day + 'T12:00:00')) / 86400000)
+  const n = Math.round((new Date(today + 'T12:00:00').getTime() - new Date(day + 'T12:00:00').getTime()) / 86400000)
   if (n === 1) return 'yesterday'
-  if (n > 1 && n < 7) return DAYN[new Date(day + 'T12:00:00').getDay()]
+  if (n > 1 && n < 7) return DAYN[new Date(day + 'T12:00:00').getDay()] ?? ''
   return fmtDate(day)
 }
 
-const regionLine = (region, day) =>
+const regionLine = (region: HintRegion, day: string): string =>
   region === 'legs' ? `Your legs are still recovering from ${day}.` : `Your upper body is still recovering from ${day}.`
 
-const groupLine = (group, days) =>
+const groupLine = (group: HintGroup, days: number): string =>
   group === 'legs'
     ? `Your legs haven’t had any work in ${days} days.`
     : group === 'back'
@@ -157,9 +187,9 @@ const groupLine = (group, days) =>
         : `Your shoulders haven’t had any work in ${days} days.`
 
 /** The words of a hint: [main line, follow-up]. */
-export function hintText(h, today = todayISO()) {
+export function hintText(h: RecoveryHint | null | undefined, today: ISODate = todayISO()): [string, string] | null {
   if (!h) return null
-  const day = hintDay(h.day, today)
+  const day = hintDay('day' in h ? h.day : undefined, today)
   if (h.kind === 'rest') return ['Rest day, good timing.', regionLine(h.region, day)]
   if (h.kind === 'lighter') return [regionLine(h.region, day), 'Go a bit lighter today, or swap the session.']
   if (h.kind === 'split') return [regionLine(h.region, day), h.region === 'legs' ? 'Upper body today?' : 'Legs today?']
@@ -173,7 +203,7 @@ export function hintText(h, today = todayISO()) {
  * its ×: a switch that says on while the card stays gone read as broken (Discord, 2026-11-05).
  * Mutates the draft `s`.
  */
-export function setRecoveryHint(s, on) {
+export function setRecoveryHint<T extends Pick<AppState, 'recoveryHint' | 'recoveryHintDay'>>(s: T, on: unknown): T {
   s.recoveryHint = !!on
   if (on) s.recoveryHintDay = null
   return s

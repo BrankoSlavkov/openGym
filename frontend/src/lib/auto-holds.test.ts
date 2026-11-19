@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Timed holds that run themselves: the pure decisions (which hold comes next, what a hold logs,
 // when the chain waits, what a locked phone is told). The clocks are store/useUI.auto-holds.test.js.
 import { describe, expect, it } from 'vitest'

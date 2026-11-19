@@ -11,6 +11,9 @@
  * gateway's own words.
  */
 import test from 'node:test';
+import type { Json } from './helpers.ts';
+import type { FetchTransport, InvokeOptions } from '../coach/core/adapters/types.ts';
+import type { ProviderConfig } from '../coach/core/providers.ts';
 import assert from 'node:assert/strict';
 import { tempData } from './helpers.ts';
 
@@ -25,9 +28,12 @@ const GENERIC = 'The request could not be processed. Please check the request pa
 
 // Walks a JSON schema the way a strict validator does: every object closed, every array typed,
 // one type per node.
-function strictProblems(node, at = '$') {
-  if (!node || typeof node !== 'object') return [];
-  const out = [];
+// A schema node, as JSON: read field by field.
+type SchemaNode = { type?: unknown; additionalProperties?: unknown; items?: unknown; properties?: Record<string, unknown> };
+function strictProblems(input: unknown, at = '$'): string[] {
+  if (!input || typeof input !== 'object') return [];
+  const node = input as SchemaNode;
+  const out: string[] = [];
   if (Array.isArray(node.type)) out.push(`${at}: type unions are not supported`);
   if ((node.type === 'object' || (Array.isArray(node.type) && node.type.includes('object'))) && node.additionalProperties !== false) out.push(`${at}: additionalProperties must be false`);
   if ((node.type === 'array' || (Array.isArray(node.type) && node.type.includes('array'))) && !node.items) out.push(`${at}: array schema missing items`);
@@ -35,25 +41,25 @@ function strictProblems(node, at = '$') {
   if (node.items) out.push(...strictProblems(node.items, `${at}[]`));
   return out;
 }
-const schemaOf = b => b.response_format && b.response_format.type === 'json_schema' ? b.response_format.json_schema.schema : null;
+const schemaOf = (b: Json) => b.response_format && b.response_format.type === 'json_schema' ? b.response_format.json_schema.schema : null;
 
 // Each rule: [name, body => true when the gateway refuses it, its own words].
-const RULES = {
-  closedSchema: [b => !!schemaOf(b) && strictProblems(schemaOf(b)).some(p => /additionalProperties/.test(p)), "For 'object' type, 'additionalProperties' must be explicitly set to false"],
-  portableSchema: [b => !!schemaOf(b) && strictProblems(schemaOf(b)).length > 0, 'Invalid schema for response_format: array schema missing items'],
-  noSchema: [b => !!schemaOf(b), "response_format type 'json_schema' is not supported"],
-  noJsonMode: [b => 'response_format' in b, 'response_format is not supported by this model'],
-  completionTokens: [b => 'max_tokens' in b, "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."],
-  legacyTokens: [b => 'max_completion_tokens' in b, 'Unrecognized request argument supplied: max_completion_tokens'],
-  noStream: [b => 'stream' in b, 'Unknown field: stream'],
-  noTemperature: [b => 'temperature' in b, "Unsupported value: 'temperature' does not support 0 with this model. Only the default (1) value is supported."]
+const RULES: Record<string, [(b: Json) => boolean, string]> = {
+  closedSchema: [(b: Json) => !!schemaOf(b) && strictProblems(schemaOf(b)).some(p => /additionalProperties/.test(p)), "For 'object' type, 'additionalProperties' must be explicitly set to false"],
+  portableSchema: [(b: Json) => !!schemaOf(b) && strictProblems(schemaOf(b)).length > 0, 'Invalid schema for response_format: array schema missing items'],
+  noSchema: [(b: Json) => !!schemaOf(b), "response_format type 'json_schema' is not supported"],
+  noJsonMode: [(b: Json) => 'response_format' in b, 'response_format is not supported by this model'],
+  completionTokens: [(b: Json) => 'max_tokens' in b, "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."],
+  legacyTokens: [(b: Json) => 'max_completion_tokens' in b, 'Unrecognized request argument supplied: max_completion_tokens'],
+  noStream: [(b: Json) => 'stream' in b, 'Unknown field: stream'],
+  noTemperature: [(b: Json) => 'temperature' in b, "Unsupported value: 'temperature' does not support 0 with this model. Only the default (1) value is supported."]
 };
 
 /** A gateway that enforces `rules` and answers a broken one generically unless `say` is set. */
-function gateway(rules, { say = false, status = 400 }: { say?: boolean; status?: number; [key: string]: any } = {}) {
-  const calls = [];
-  const f = async (url, init) => {
-    const body = init.body ? JSON.parse(init.body) : null;
+function gateway(rules: string[], { say = false, status = 400 }: { say?: boolean; status?: number } = {}) {
+  const calls: { url: string; body: Json }[] = [];
+  const f = async (url: string, init: RequestInit) => {
+    const body = init.body ? JSON.parse(String(init.body)) : null;
     calls.push({ url, body });
     if (init.method === 'GET') return reply(200, { data: [{ id: 'gpt-6.1-sol' }] });
     for (const name of rules) {
@@ -62,15 +68,14 @@ function gateway(rules, { say = false, status = 400 }: { say?: boolean; status?:
     }
     return reply(200, { choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
   };
-  f.calls = calls;
-  return f;
+  return Object.assign(f, { calls });
 }
-const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) });
+const reply = (status: number, body: unknown) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) });
 let n = 0;
 // A fresh endpoint per test, so what one test taught the adapter never helps the next.
 const at = () => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl: `https://gw${++n}.test/v1` } } });
 // The ladder is about the request shape, so these run unstreamed; the stream rung has its own test.
-const ask = (cfg, f, extra = {}) => compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f, stream: false, ...extra });
+const ask = (cfg: ProviderConfig, f: FetchTransport, extra: Partial<InvokeOptions> = {}) => compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f, stream: false, ...extra });
 
 test('the request the phone sends a compatible endpoint, as a strict gateway sees it (#804)', async () => {
   const f = gateway([]);
@@ -97,9 +102,9 @@ test('a generic 400 for a schema the gateway cannot take at all lands on plain J
   const f = gateway(['portableSchema']);
   const r = await ask(at(), f);
   assert.equal(r.code, 0, r.stderr);
-  assert.deepEqual(f.calls.at(-1).body.response_format, { type: 'json_object' });
-  assert.equal(f.calls.at(-1).body.temperature, 0, 'nothing else was given up on the way');
-  assert.equal(f.calls.at(-1).body.max_tokens, 16000);
+  assert.deepEqual(f.calls.at(-1)?.body.response_format, { type: 'json_object' });
+  assert.equal(f.calls.at(-1)?.body.temperature, 0, 'nothing else was given up on the way');
+  assert.equal(f.calls.at(-1)?.body.max_tokens, 16000);
 });
 
 test('a reasoning model behind a gateway that wants max_completion_tokens, said generically or in words (#804)', async () => {
@@ -107,7 +112,7 @@ test('a reasoning model behind a gateway that wants max_completion_tokens, said 
     const f = gateway(['completionTokens'], { say });
     const r = await ask(at(), f);
     assert.equal(r.code, 0, r.stderr);
-    const last = f.calls.at(-1).body;
+    const last = f.calls.at(-1)?.body;
     assert.equal(last.max_completion_tokens, 16000);
     assert.ok(!('max_tokens' in last));
     // told in words, the adapter goes straight there and keeps the schema
@@ -120,7 +125,7 @@ test('a model that refuses temperature 0 gets the request without it (#804)', as
     const f = gateway(['noTemperature'], { say });
     const r = await ask(at(), f);
     assert.equal(r.code, 0, r.stderr);
-    assert.ok(!('temperature' in f.calls.at(-1).body));
+    assert.ok(!('temperature' in f.calls.at(-1)?.body));
     if (say) assert.equal(f.calls.length, 2);
   }
 });
@@ -129,7 +134,7 @@ test('a gateway that takes no response_format at all gets JSON asked for in the 
   const f = gateway(['noJsonMode']);
   const r = await ask(at(), f);
   assert.equal(r.code, 0, r.stderr);
-  const last = f.calls.at(-1).body;
+  const last = f.calls.at(-1)?.body;
   assert.ok(!('response_format' in last));
   assert.match(last.messages[0].content, /JSON/);
 });
@@ -181,7 +186,7 @@ test('a 400 that names a parameter the request does not carry is not retried bli
   // OpenAI itself sends no temperature; a complaint about one is not something a retry fixes.
   const f = gateway(['noTemperature'], { say: true });
   const r = await openai.invoke({ cfg: {}, prompt: 'P', env: { OPENAI_API_KEY: 'k' }, fetch: async (u, i) => {
-    f.calls.push(1); return reply(400, { error: { message: 'temperature must be between 0 and 2' } });
+    f.calls.push({ url: u, body: null }); return reply(400, { error: { message: 'temperature must be between 0 and 2' } });
   } });
   assert.equal(r.code, 1);
   assert.equal(f.calls.length, 1);
@@ -201,7 +206,7 @@ const OPENAI_WORDS = "Unsupported parameter: 'max_tokens' is not supported with 
 const azure = () => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl: `https://res${++n}.openai.azure.com/openai/v1` } } });
 
 test('Azure OpenAI and OpenAI reasoning models get max_completion_tokens from the first request (#869)', async () => {
-  for (const [cfg, model] of [[azure(), 'my-deployment'], [at(), 'gpt-5.4-mini'], [at(), 'o4-mini']]) {
+  for (const [cfg, model] of [[azure(), 'my-deployment'], [at(), 'gpt-5.4-mini'], [at(), 'o4-mini']] as const) {
     const f = gateway(['completionTokens'], { say: true });
     const r = await ask(cfg, f, { model });
     assert.equal(r.code, 0, r.stderr);
@@ -225,21 +230,22 @@ test('Azure OpenAI and OpenAI reasoning models get max_completion_tokens from th
 test('the exact OpenAI 400 is answered once with the other field and remembered for that endpoint (#869)', async () => {
   const cfg = at();
   // A model name the guess does not know, on a host it does not know.
-  const f = async (url, init) => {
-    const b = JSON.parse(init.body);
-    f.calls.push(b);
+  const calls: Json[] = [];
+  const f = async (url: string, init: RequestInit) => {
+    const b = JSON.parse(String(init.body));
+    calls.push(b);
     return 'max_tokens' in b ? reply(400, { error: { message: OPENAI_WORDS, type: 'invalid_request_error', param: 'max_tokens', code: 'unsupported_parameter' } })
       : reply(200, { choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
   };
-  f.calls = [];
+  calls.length = 0;
   const r = await ask(cfg, f, { model: 'company-gpt' });
   assert.equal(r.code, 0, r.stderr);
-  assert.equal(f.calls.length, 2, 'one retry');
-  assert.equal(f.calls[1].max_completion_tokens, 16000);
+  assert.equal(calls.length, 2, 'one retry');
+  assert.equal(calls[1].max_completion_tokens, 16000);
   assert.deepEqual(compatProfile('compatible', cfg, 'company-gpt'), ['tokens']);
-  f.calls = [];
+  calls.length = 0;
   assert.equal((await ask(cfg, f, { model: 'company-gpt' })).code, 0);
-  assert.equal(f.calls.length, 1, 'the next job asks with max_completion_tokens straight away');
+  assert.equal(calls.length, 1, 'the next job asks with max_completion_tokens straight away');
 });
 
 test('a wrong guess of the token field is undone once, even against a remembered swap (#869)', async () => {

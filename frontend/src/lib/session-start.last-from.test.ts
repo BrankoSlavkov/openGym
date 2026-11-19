@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Last time means → Any workout" (#770): the same lift on Monday and Thursday read as one line of
 // history instead of one per routine. The default keeps each routine's own last session (#216),
 // for the lifter whose Monday is heavy and Thursday light. Sessions are started and finished the

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { exifDateOf, exifDateOfFile } from './exif-date.ts'
 
@@ -6,9 +5,9 @@ import { exifDateOf, exifDateOfFile } from './exif-date.ts'
    byte: SOI, an APP1 "Exif" segment with a TIFF header, IFD0 pointing at the Exif IFD, and
    DateTimeOriginal in it. */
 function tiffBlock({ le = true, date = '2026:09:14 07:31:02', tagId = 0x9003 } = {}) {
-  const tiff = []
-  const u16 = (n) => (le ? [n & 255, n >> 8] : [n >> 8, n & 255])
-  const u32 = (n) =>
+  const tiff: number[] = []
+  const u16 = (n: number) => (le ? [n & 255, n >> 8] : [n >> 8, n & 255])
+  const u32 = (n: number) =>
     le ? [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24] : [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255]
   tiff.push(...(le ? [0x49, 0x49] : [0x4d, 0x4d]), ...u16(42), ...u32(8))
   // IFD0 at 8: one entry, the Exif IFD pointer -> 26
@@ -20,8 +19,8 @@ function tiffBlock({ le = true, date = '2026:09:14 07:31:02', tagId = 0x9003 } =
 }
 // IFD0 holding only its own DateTime (0x0132), no Exif IFD: what some editors leave.
 function ifd0Only(date = '2026:09:14 07:31:02') {
-  const u16 = (n) => [n & 255, n >> 8]
-  const u32 = (n) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24]
+  const u16 = (n: number) => [n & 255, n >> 8]
+  const u32 = (n: number) => [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24]
   return [
     0x49,
     0x49,
@@ -38,8 +37,12 @@ function ifd0Only(date = '2026:09:14 07:31:02') {
   ]
 }
 const EXIF = [0x45, 0x78, 0x69, 0x66, 0, 0]
-const bytes = (s) => [...s].map((c) => c.charCodeAt(0))
-function jpeg({ extra = [], tiff, ...o } = {}) {
+const bytes = (s: string) => [...s].map((c) => c.charCodeAt(0))
+function jpeg({
+  extra = [],
+  tiff,
+  ...o
+}: { extra?: number[]; tiff?: number[]; le?: boolean; date?: string; tagId?: number } = {}) {
   const app1 = [...EXIF, ...(tiff || tiffBlock(o))]
   const len = app1.length + 2
   return new Uint8Array([0xff, 0xd8, ...extra, 0xff, 0xe1, len >> 8, len & 255, ...app1, 0xff, 0xda, 0, 2])
@@ -80,7 +83,7 @@ describe('exifDateOf', () => {
     expect(exifDateOf(jpeg({ date: '2000:01:01 00:00:00' }))).toBeNull()
   })
   it('reads a PNG eXIf chunk, with or without the Exif prefix', () => {
-    const png = (data) => {
+    const png = (data: number[]) => {
       const len = data.length
       return new Uint8Array([
         0x89,
@@ -96,7 +99,7 @@ describe('exifDateOf', () => {
         0,
         13,
         ...bytes('IHDR'),
-        ...Array.from({ length: 13 }).fill(0),
+        ...Array.from({ length: 13 }, () => 0),
         0,
         0,
         0,
@@ -128,7 +131,7 @@ describe('exifDateOf', () => {
   it('reads a WebP EXIF chunk past the image chunk, padding included', () => {
     const vp8 = [1, 2, 3] // odd length: one pad byte follows
     const ex = tiffBlock()
-    const chunk = (id, data) => [
+    const chunk = (id: string, data: number[]) => [
       ...bytes(id),
       data.length & 255,
       (data.length >> 8) & 255,
@@ -145,7 +148,7 @@ describe('exifDateOf', () => {
     const box = [0, 0, 0, 24, ...bytes('ftypheic'), 0, 0, 0, 0, ...bytes('mif1heic')]
     const heic = new Uint8Array([
       ...box,
-      ...Array.from({ length: 40 }).fill(7),
+      ...Array.from({ length: 40 }, () => 7),
       0,
       0,
       0,
@@ -154,7 +157,7 @@ describe('exifDateOf', () => {
       ...tiffBlock({ date: '2025:12:31 23:59:59' }),
     ])
     expect(exifDateOf(heic)).toBe('2025-12-31')
-    const avif = new Uint8Array([0, 0, 0, 24, ...bytes('ftypavif'), 0, 0, 0, 0, ...Array.from({ length: 30 }).fill(1)])
+    const avif = new Uint8Array([0, 0, 0, 24, ...bytes('ftypavif'), 0, 0, 0, 0, ...Array.from({ length: 30 }, () => 1)])
     expect(exifDateOf(avif)).toBeNull()
   })
   it('from a File, and quietly null for no file', async () => {

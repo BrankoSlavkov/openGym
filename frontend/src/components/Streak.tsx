@@ -1,8 +1,8 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Streak.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Streak.styles.ts'
 import { useEffect, useId, useMemo, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { fmtDate } from '../lib/format.ts'
 import { STREAK_BADGES, FREEZE_MAX, streakCelebration, streakInfo } from '../lib/streak.ts'
@@ -15,6 +15,14 @@ import { freezeLine } from '../lib/streak-explain.ts'
 import { levelOf, earnedBadges, pinnedBadges, pinnedIds, togglePin, PIN_MAX } from '../lib/levels.ts'
 import { monthLabel } from '../lib/challenge-copy.ts'
 import { useUI } from '../store/useUI.ts'
+import type { AppState, StreakIcon } from '../lib/domain-types.ts'
+import type { EarnedBadge, StreakBadgesInfo } from '../lib/levels.ts'
+import type { StreakInfo } from '../../../api/coach/core/streak.ts'
+
+type SymbolProps = { className?: string; style?: CSSProperties }
+type InfoProps = { info: StreakInfo }
+type ProgressStyle = CSSProperties & { '--p': number }
+const progressStyle = (value: number): ProgressStyle => ({ '--p': Math.min(1, value) })
 
 /* The week streak's extras (lib/streak.js): the best run and the freezes under the streak, the
    milestone badges on Stats, and Home's little party when a week is done or a badge is reached.
@@ -27,7 +35,12 @@ import { useUI } from '../store/useUI.ts'
  * where the icon sat.
  * `lit` false (no streak yet) draws it in grey.
  */
-export function StreakFlame({ className = '', style, lit = true, plain = false }) {
+export function StreakFlame({
+  className = '',
+  style,
+  lit = true,
+  plain = false,
+}: SymbolProps & { lit?: boolean; plain?: boolean }) {
   const id = 'fl' + useId().replace(/[^a-zA-Z0-9]/g, '')
   // Settings → Icons → Streak flame (lib/streak-icons.js): your own icon or emoji, in the same
   // 1em box, tinted by index.css from its own colour. It wins over the openGym/Emoji switch.
@@ -87,15 +100,15 @@ export const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'legend']
     Decorative: the row it sits in says what it is. */
 // The emoji a medal is with Settings → Icons on Emoji (components/Glyph.tsx: the drawing hides and
 // the emoji, drawn in the same box, shows). One still to earn stays drawn.
-const MEDAL_EMOJI = { bronze: '🥉', silver: '🥈', gold: '🥇', platinum: '🏅', legend: '🏆' }
+const MEDAL_EMOJI: Record<string, string> = { bronze: '🥉', silver: '🥈', gold: '🥇', platinum: '🏅', legend: '🏆' }
 // The emoji inside an svg of ours, in its 24×24 box, shown only with emoji chosen (index.css).
-const svgEmoji = (e) => (
+const svgEmoji = (e: string) => (
   <text className="glyph-e" x="12" y="19.5" textAnchor="middle" fontSize="19">
     {e}
   </text>
 )
 
-export function Medal({ tier = 'gold', className = '' }) {
+export function Medal({ tier = 'gold', className = '' }: { tier?: string; className?: string }) {
   const emoji = MEDAL_EMOJI[tier]
   return (
     <svg
@@ -128,25 +141,21 @@ function Burst() {
     <span className="burst" aria-hidden="true">
       {Array.from({ length: BURST }, (_, i) => {
         const a = (i / BURST) * Math.PI * 2 + (i % 2 ? 0.22 : -0.12)
-        const d = [30, 23, 17][i % 3]
-        return (
-          <i
-            key={i}
-            style={{
-              '--dx': Math.round(Math.cos(a) * d) + 'px',
-              '--dy': Math.round(Math.sin(a) * d) + 'px',
-              '--rot': ((i * 67) % 240) - 120 + 'deg',
-              animationDelay: (i % 4) * 30 + 'ms',
-            }}
-          />
-        )
+        const d = [30, 23, 17][i % 3] ?? 30
+        const style: CSSProperties & Record<'--dx' | '--dy' | '--rot', string> = {
+          '--dx': Math.round(Math.cos(a) * d) + 'px',
+          '--dy': Math.round(Math.sin(a) * d) + 'px',
+          '--rot': ((i * 67) % 240) - 120 + 'deg',
+          animationDelay: (i % 4) * 30 + 'ms',
+        }
+        return <i key={i} style={style} />
       })}
     </span>
   )
 }
 
 /** A chosen flame or freeze: an openGym icon in its own colour, or the emoji itself. */
-function OwnSymbol({ own, cls, style }) {
+function OwnSymbol({ own, cls, style }: { own: StreakIcon; cls: string; style?: CSSProperties }) {
   return (
     <span className={cls + ' own-' + own.k} style={style} aria-hidden="true">
       {own.k === 'icon' ? <Icon name={own.v} /> : <span className="own-e">{own.v}</span>}
@@ -171,7 +180,7 @@ export function FreezeGlyph({ on = true, className = '' }) {
 }
 
 /** Snowflakes for the freezes banked: filled chips are there, outlined ones still to earn. */
-export function Freezes({ n, max = FREEZE_MAX, className = '' }) {
+export function Freezes({ n, max = FREEZE_MAX, className = '' }: { n: number; max?: number; className?: string }) {
   // A rule without freezes (lib/streak-rule.js) has no chips to show.
   if (!max) return null
   const label = `Streak freezes: ${n} of ${max}`
@@ -187,7 +196,7 @@ export function Freezes({ n, max = FREEZE_MAX, className = '' }) {
 }
 
 /** "Best 12 · ❄❄": one line under the streak. */
-export function StreakMeta({ info }) {
+export function StreakMeta({ info }: InfoProps) {
   return (
     <span className={'streak-meta ' + stylex.props(styles.streakMeta).className}>
       <span>{`Best: ${info.best}`}</span>
@@ -197,7 +206,7 @@ export function StreakMeta({ info }) {
 }
 
 /** The milestones as a row of medals, bronze to legend; the ones still to reach are outlined. */
-function StreakBadges({ info }) {
+function StreakBadges({ info }: InfoProps) {
   return (
     <div
       className={'streak-badges ' + stylex.props(styles.streakBadges).className}
@@ -227,7 +236,7 @@ function StreakBadges({ info }) {
 }
 
 /** Stats: the streak with its best, the freezes, the badges and how far the next one is. */
-export function StreakCard({ info, onHelp }) {
+export function StreakCard({ info, onHelp }: InfoProps & { onHelp?: () => void }) {
   const hint = freezeLine(info)
   const nextLine = info.next ? `Next badge at ${info.next} weeks.` : 'Every badge collected. Legend.'
   return (
@@ -265,7 +274,7 @@ export function StreakCard({ info, onHelp }) {
             aria-valuemax={info.next}
             aria-valuenow={Math.min(info.current, info.next)}
           >
-            <i style={{ '--p': Math.min(1, info.current / info.next) }} />
+            <i style={progressStyle(info.current / info.next)} />
           </div>
         </div>
       ) : null}
@@ -297,7 +306,7 @@ export function StreakCard({ info, onHelp }) {
  * weeks trained, streak badges and finished challenges. Tap for where the points come from and to
  * pin badges to your profile.
  */
-function LevelBar({ info }) {
+function LevelBar({ info }: InfoProps) {
   const S = useStore((s) => s.S)
   const lv = levelOf(S, info)
   if (!lv) return null
@@ -320,7 +329,7 @@ function LevelBar({ info }) {
           <span>{line}</span>
         </span>
         <span className="pbar" aria-hidden="true">
-          <i style={{ '--p': Math.min(1, lv.pct) }} />
+          <i style={progressStyle(lv.pct)} />
         </span>
       </span>
       <Icon name="chevronRight" className="chev" />
@@ -329,9 +338,9 @@ function LevelBar({ info }) {
 }
 
 /** One earned badge as a medal with its name: a streak milestone or a challenge month. */
-const badgeName = (b) =>
-  b.kind === 'streak' ? `${b.weeks} week streak` : (b.gold ? 'Gold month' + ' · ' : '') + monthLabel(b.key)
-function BadgeMedal({ b, className = '' }) {
+const badgeName = (b: EarnedBadge) =>
+  b.kind === 'streak' ? `${b.weeks} week streak` : (b.gold ? 'Gold month' + ' · ' : '') + monthLabel(b.key ?? '')
+function BadgeMedal({ b, className = '' }: { b: EarnedBadge; className?: string }) {
   return b.kind === 'month' && b.gold ? (
     <span className={'badge-crown ' + className} aria-hidden="true">
       <Icon name="crown" />
@@ -365,13 +374,13 @@ export function PinnedBadges({ className = '' }) {
 }
 
 /** Where the points come from, and up to three badges to pin to your profile. */
-function ProfileBadgesSheet({ info, close }) {
+function ProfileBadgesSheet({ info, close }: { info?: StreakBadgesInfo | null; close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const lv = levelOf(S, info)
   const earned = earnedBadges(S, info)
   const pins = pinnedIds(S)
-  const flip = (id) =>
+  const flip = (id: string) =>
     update((s) => {
       s.profileBadges = togglePin(s, id)
       if (!s.profileBadges.length) delete s.profileBadges
@@ -431,7 +440,7 @@ function ProfileBadgesSheet({ info, close }) {
     </div>
   )
 }
-export const profileBadgesSheet = (info) =>
+export const profileBadgesSheet = (info?: StreakBadgesInfo | null) =>
   useUI.getState().openSheet((close) => <ProfileBadgesSheet info={info} close={close} />)
 
 /**
@@ -439,7 +448,7 @@ export const profileBadgesSheet = (info) =>
  * through a gap you can see on the calendar looked like a counting error (Discord, dimarei: 11
  * weeks with a hole in September). The freeze week itself adds nothing to the count.
  */
-function FrozenWeeks({ frozen }) {
+function FrozenWeeks({ frozen }: { frozen: readonly string[] }) {
   if (!Array.isArray(frozen) || !frozen.length) return null
   const shown = frozen
     .slice(-3)
@@ -462,7 +471,7 @@ function FrozenWeeks({ frozen }) {
  * newest three, with how many are left this year. Same idea as FrozenWeeks: a gap you can see on
  * the calendar is never a mystery.
  */
-function ExcusedWeeks({ excused, left }) {
+function ExcusedWeeks({ excused, left }: { excused: readonly string[]; left?: number }) {
   if (!Array.isArray(excused) || !excused.length) return null
   const shown = excused
     .slice(-3)
@@ -488,10 +497,21 @@ export const PARTY_MS = 7000
 
 /**
  * A party banner, the streak's and the challenges': the icon popping in with its burst, one line,
- * tap anywhere on it to close. It sits in the card's flow, never over anything, and one short buzz
- * on the phone goes with it (lib/sound.js vibrate; Settings → Vibrate turns it off).
+ * tap anywhere on it to close. It sits in the card's flow and uses browser vibration where available.
  */
-export function PartyBanner({ text, icon, className = '', onClose, children }) {
+export function PartyBanner({
+  text,
+  icon,
+  className = '',
+  onClose,
+  children,
+}: {
+  text: string
+  icon: ReactNode
+  className?: string
+  onClose: () => void
+  children?: ReactNode
+}) {
   const still = reducedMotion()
   useEffect(() => {
     vibrate([14, 40, 22])
@@ -528,9 +548,15 @@ export function PartyBanner({ text, icon, className = '', onClose, children }) {
  * Home: a week done or a badge reached, said once (S.streakSeen remembers it, synced like any
  * setting, so the other device does not say it again). The tour's practice copy never celebrates.
  */
-export function StreakParty({ S, info, tally }) {
+export function StreakParty({
+  S,
+  info,
+  tally,
+}: InfoProps & { S: AppState; tally?: Parameters<typeof streakCelebration>[2] }) {
   const sandbox = useStore((s) => s.tourSandbox)
-  const [party, setParty] = useState(null)
+  const [party, setParty] = useState<Pick<NonNullable<ReturnType<typeof streakCelebration>>, 'kind' | 'weeks'> | null>(
+    null,
+  )
   const c = sandbox ? null : streakCelebration(S, info, tally)
   const seenKey = c ? JSON.stringify(c.seen) : null
   useEffect(() => {

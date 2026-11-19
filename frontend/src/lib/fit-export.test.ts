@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A finished workout as a Garmin .fit file (#447). The file is read back here with a decoder
 // written from the FIT protocol document, independent of the encoder: header, both CRCs, the
 // definition and data records, and what the messages say about the workout.

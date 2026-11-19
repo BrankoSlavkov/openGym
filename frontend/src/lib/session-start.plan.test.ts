@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A routine saved as "2 × 10" has to open as 2 × 10 (Discord report, #275). Every scenario starts
 // the session the way beginWorkout does (buildCombinedEntries → buildSessionEntries) and logs it
 // the way the finish path does (buildCompletedWorkout), so the history each one reads has the

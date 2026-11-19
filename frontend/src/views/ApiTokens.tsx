@@ -211,7 +211,7 @@ function TokenDetail({
       <p className="intg-lead">{tokenLine(tok.scopes)}</p>
       <Section>
         <Row title="Starts with" value={<span translate="no">ogt_{tok.hint}…</span>} />
-        <Row title="Made" value={fmtAgo(tok.created)} />
+        <Row title="Made" value={tok.created === undefined ? 'Unknown' : fmtAgo(tok.created)} />
         <Row title="Last used" value={tok.used ? fmtAgo(tok.used) : 'Never used'} />
         <Row title="Ends" value={endsLabel(tok.exp)} />
       </Section>

@@ -91,7 +91,8 @@ signed in when you asked" and knows whether asking again would change it.`,
                 providerLabel: z.string().openapi({ description: 'Human-readable provider name.' }).optional(),
                 authMode: z.enum(['instance', 'profile']).openapi({ description: 'Whose credential the jobs spend.' }).optional(),
                 community: z.boolean().openapi({ description: 'Whether "compare with others" is offered on this instance.' }).optional(),
-                web: z.boolean().openapi({ description: 'Whether the Coach may search the web for this instance.' }).optional()
+                web: z.boolean().openapi({ description: 'Whether the Coach may search the web for this instance.' }).optional(),
+                routinesUrl: z.string().openapi({ description: 'The routine library index URL, or an empty string or off to disable it.' }).optional()
               }).nullable().openapi({
                 description: 'Present for a signed-in caller and absent otherwise; `null` when this instance has no Coach enabled and connected. Every Coach entry point in the client hangs off the block being there.'
               }).optional(),

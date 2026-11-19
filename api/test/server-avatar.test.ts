@@ -13,22 +13,23 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
 import * as M from './media-samples.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mint = uid => {
+const mint = (uid: unknown) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const ANA = 'u_av_ana', BO = 'u_av_bo', ADMIN = 'u_av_adm';
-const cookie = uid => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
-const avatarState = (hash, size) => ({
+const cookie = (uid: string) => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
+const avatarState = (hash: string, size: number) => ({
   unit: 'kg', routines: [], workouts: [],
   avatar: { m: { kind: 'image', hash, mime: 'image/webp', size, width: 256, height: 256, at: 1 } }
 });
 
-async function start(t, env = {}) {
+async function start(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-avatar-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -43,18 +44,19 @@ async function start(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', MEDIA_MIN_FREE_MB: '1', ADMIN_UIDS: ADMIN, ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
+  const h = { port: 0, api: '', log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.put = (bytes, { uid = ANA, declare = 'image/webp', hash = M.sha(bytes) }: { uid?: string; declare?: string; hash?: string; [key: string]: any } = {}) =>
+  const put = (bytes: Buffer<ArrayBuffer>, { uid = ANA, declare = 'image/webp', hash = M.sha(bytes) }: { uid?: string; declare?: string; hash?: string } = {}) =>
     fetch(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': declare }, body: bytes });
-  h.get = (hash, headers) => fetch(`${h.api}/api/media/${hash}`, { headers });
-  h.pushState = (state, uid = ANA) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
-  return h;
+  const get = (hash: string, headers?: { Cookie: string; Origin: string; } | { Origin: string; }) => fetch(`${h.api}/api/media/${hash}`, { headers });
+  const pushState = (state: unknown, uid = ANA) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+  return Object.assign(h, { put, get, pushState });
 }
+type H = Awaited<ReturnType<typeof start>>;
 
 test('a profile picture is the account\'s alone: not another user\'s, not an admin\'s, not in the admin views', async t => {
   const h = await start(t);

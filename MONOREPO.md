@@ -9,7 +9,7 @@ applications; reusable domain models and coach functions live in `packages/share
 - `bun run generate`: regenerate the API schema and frontend client without a server.
 - `bun run build`: regenerate and build the frontend.
 - `bun run --cwd frontend typecheck:tests`: check converted frontend tests and their imports.
-- `bun run typecheck`: API, frontend production TypeScript, shared TypeScript, and MCP.
+- `bun run typecheck`: API, frontend, shared, MCP and TypeScript tooling.
 - `bun run test:api` / `bun run test:web` / `bun run test:mcp`: application suites.
 
 The API and frontend root test commands cap workers at two to avoid memory contention.
@@ -39,5 +39,5 @@ Application sources and tests use `.ts` and `.tsx`. Previously unchecked modules
 need types carry an explicit `@ts-nocheck` directive. Frontend production and MCP keep their
 strict settings, frontend tests check fixtures separately, and the API retains its existing
 non-strict settings. Vite compiles the TypeScript service worker to the public `sw.js` URL.
-Standalone `.mjs` tooling continues to run directly in Node. The root Bun lock is canonical for
+Standalone TypeScript tooling continues to run directly in Node. The root Bun lock is canonical for
 all workspaces and Docker installs.

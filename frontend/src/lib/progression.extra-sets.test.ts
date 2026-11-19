@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Issue #233: a set logged on top of the plan is extra work, not part of the prescription.
 // Before this, one heavier bonus set pulled the next session's weight up with it, and a bonus
 // set taken short of the target reps reported the whole session as missed.

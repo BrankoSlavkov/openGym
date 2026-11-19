@@ -1,7 +1,18 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { EXDB } from './exercises-data.ts'
 import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
+import type { AppState, BenchSetting, EquipProfile } from './domain-types.ts'
+
+/** What the equipment checks read of an exercise. */
+export interface EquipEx {
+  n?: string
+  eq?: string
+  mk?: string
+  nd?: string[]
+  kit?: string[]
+}
+/** A gym or home as the filter reads it: a stored profile, or the built-in home kit (id ''). */
+export type EquipProfileLike = Pick<EquipProfile, 'id' | 'name' | 'equipment'> & Partial<EquipProfile>
 
 // Pieces of kit the catalogue never names as an exercise's equipment — "dumbbell bench press" is
 // tagged `dumbbell`, yet it needs a bench; "chin-up" is tagged `body weight`, yet it needs a bar.
@@ -9,7 +20,7 @@ import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
 // give away (a dumbbell fly lies on a bench, an inverted row hangs under a bar) carry `nd` from the
 // catalogue's "needs". They sit in the profile checklist beside the real equipment values.
 // "adjustable bench" (1.4.5): one that tilts, for the incline and decline work a flat bench can't do.
-export const ACCESSORIES = ['bench', 'adjustable bench', 'pull-up bar']
+export const ACCESSORIES: readonly string[] = ['bench', 'adjustable bench', 'pull-up bar']
 
 // Machines that carry their own seat, bar or bench: "lever incline chest press" needs no bench.
 const SELF_CONTAINED = new Set(['leverage machine', 'sled machine', 'assisted'])
@@ -23,10 +34,10 @@ const NO_TILT_BENCH =
 // Which accessories an exercise needs, e.g. ['bench', 'adjustable bench'] for "dumbbell incline
 // bench press" and ['bench'] for "dumbbell bench press". Incline and decline work on a bench needs
 // one that tilts (#1.4.5 "flat vs adjustable"), so a flat-bench gym is not offered it.
-export function accessoriesOf(ex) {
-  if (!ex.n || SELF_CONTAINED.has(ex.eq)) return []
+export function accessoriesOf(ex: EquipEx): string[] {
+  if (!ex.n || (ex.eq != null && SELF_CONTAINED.has(ex.eq))) return []
   const n = ex.n.toLowerCase()
-  const need = []
+  const need: string[] = []
   const tilt = /\bincline\b|\bdecline\b/.test(n) && !NO_TILT_BENCH.test(n)
   if (/\bbench\b/.test(n) || tilt) need.push('bench')
   if (tilt) need.push('adjustable bench')
@@ -37,12 +48,12 @@ export function accessoriesOf(ex) {
 
 // Every equipment value present in the catalogue, most common first, then the accessories —
 // this becomes the checklist Settings shows when you build a profile.
-export const ALL_EQUIPMENT = (() => {
-  const c = {}
-  EXDB.forEach((e) => {
+export const ALL_EQUIPMENT: readonly string[] = (() => {
+  const c: Record<string, number> = {}
+  EXDB.forEach((e: { eq?: string }) => {
     if (e.eq) c[e.eq] = (c[e.eq] || 0) + 1
   })
-  const ranked = Object.keys(c).sort((a, b) => c[b] - c[a] || (a < b ? -1 : 1))
+  const ranked = Object.keys(c).sort((a, b) => (c[b] ?? 0) - (c[a] ?? 0) || (a < b ? -1 : 1))
   // Clubbell and macebell have no catalogue entries yet (issue #393). They still belong on the
   // profile checklist and the custom-exercise chips, after everything the catalogue already uses.
   for (const extra of ['clubbell', 'macebell']) if (!ranked.includes(extra)) ranked.push(extra)
@@ -62,27 +73,27 @@ const ALWAYS_AVAILABLE = 'body weight'
 // so nothing changes for anyone who never says), 'flat' or 'none'. Like the dumbbell switch it
 // stands in as the active profile when no profile filters, everything but what it rules out.
 
-const benchSetting = (S) => (S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable')
+const benchSetting = (S: Pick<AppState, 'bench'> | null | undefined): BenchSetting => (S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable')
 /** The bench an equipment list has: 'adjustable', 'flat' or 'none'. */
-export function benchIn(equipment) {
+export function benchIn(equipment: readonly string[] | null | undefined): BenchSetting {
   const have = equipment || []
   return !have.includes('bench') ? 'none' : have.includes('adjustable bench') ? 'adjustable' : 'flat'
 }
 /** An equipment list with its bench set to `kind`. */
-export function withBench(equipment, kind) {
+export function withBench(equipment: readonly string[] | null | undefined, kind: BenchSetting | string): string[] {
   const rest = (equipment || []).filter((e) => e !== 'bench' && e !== 'adjustable bench')
   return kind === 'none' ? rest : kind === 'flat' ? [...rest, 'bench'] : [...rest, 'bench', 'adjustable bench']
 }
 /** What the Bench row shows and edits: the profile that filters, else the profile-free setting. */
-export function benchKindOf(S) {
+export function benchKindOf(S: AppState): BenchSetting {
   const p = filteringProfile(S)
   return p ? benchIn(profileEquipment(p)) : benchSetting(S)
 }
 
-const filteringProfile = (S) =>
+const filteringProfile = (S: AppState): EquipProfile | null =>
   (S.equipFilterOn ? S.equipProfiles || [] : []).find((p) => p.id === S.activeEquipId) || null
 
-const homeKitProfile = (S) => {
+const homeKitProfile = (S: AppState): EquipProfileLike => {
   const noBells = ownsNoDumbbells(S)
   const bench = benchSetting(S)
   const name =
@@ -107,7 +118,7 @@ const homeKitProfile = (S) => {
   }
 }
 
-export function activeProfile(S) {
+export function activeProfile(S: AppState): EquipProfileLike | null {
   return filteringProfile(S) || (ownsNoDumbbells(S) || benchSetting(S) !== 'adjustable' ? homeKitProfile(S) : null)
 }
 
@@ -115,7 +126,7 @@ export function activeProfile(S) {
 // selected, everything is available — this is purely additive, never a trap that hides your
 // whole library because you haven't set anything up yet. Owning no dumbbells holds under any
 // profile, even one that has them ticked: the switch is the more direct thing to have said.
-export function exAvailable(S, ex) {
+export function exAvailable(S: AppState, ex: EquipEx): boolean {
   const p = activeProfile(S)
   if (!p) return true
   if (ownsNoDumbbells(S) && ex.eq === 'dumbbell') return false
@@ -133,18 +144,18 @@ export function exAvailable(S, ex) {
 // (lib/sync-merge.js), and an older app keeps them as it keeps any key it does not know.
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
-export const cleanKitName = (v) =>
+export const cleanKitName = (v: unknown): string =>
   String(v ?? '')
     // oxlint-disable-next-line no-control-regex -- Control characters must be matched explicitly when sanitizing imported text.
     .replace(/[\u0000-\u001f\u007f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, KIT_NAME_MAX)
-const kitKey = (v) => cleanKitName(v).toLowerCase()
+const kitKey = (v: unknown): string => cleanKitName(v).toLowerCase()
 /** A kit list cleaned: names, no repeats (by key), at most KIT_MAX. */
-export function cleanKit(list) {
-  const out = [],
-    seen = new Set()
+export function cleanKit(list: unknown): string[] {
+  const out: string[] = [],
+    seen = new Set<string>()
   for (const v of Array.isArray(list) ? list : []) {
     const n = cleanKitName(v),
       k = n.toLowerCase()
@@ -155,17 +166,19 @@ export function cleanKit(list) {
   }
   return out
 }
-export const kitOf = (x) => cleanKit(x?.kit)
+export const kitOf = (x: { kit?: unknown } | null | undefined): string[] => cleanKit(x?.kit)
 /** Whether profile `p` has every piece of your own kit `ex` needs. */
-export function kitAvailable(p, ex) {
+export function kitAvailable(p: { kit?: unknown } | null | undefined, ex: { kit?: unknown } | null | undefined): boolean {
   const need = kitOf(ex)
   if (!need.length) return true
   const have = new Set(kitOf(p).map(kitKey))
   return need.every((n) => have.has(kitKey(n)))
 }
 /** Every kit name in use, on any profile or exercise, in the order first seen. */
-export function knownKit(S) {
-  return cleanKit([...(S?.equipProfiles || []).flatMap(kitOf), ...(S?.customEx || []).flatMap(kitOf)].slice(0, 200))
+export function knownKit(S: Pick<AppState, 'equipProfiles' | 'customEx'> | null | undefined): string[] {
+  return cleanKit(
+    [...(S?.equipProfiles || []).flatMap((p) => kitOf(p)), ...(S?.customEx || []).flatMap((x) => kitOf(x))].slice(0, 200),
+  )
 }
 
 // A profile saved before the bench and the bar were on the checklist (#464) never had the chance
@@ -176,7 +189,7 @@ export function knownKit(S) {
 // Version 3 split the adjustable bench off the bench (1.4.5): a profile that had a bench kept its
 // incline and decline work, again until it is saved.
 export const ACC_V = 3
-export function profileEquipment(p) {
+export function profileEquipment(p: Partial<Pick<EquipProfile, 'equipment' | 'accV'>> | null | undefined): string[] {
   const have = p?.equipment || []
   if (!p || p.accV === ACC_V) return have
   const add = (p.accV || 0) < 1 ? [...ACCESSORIES] : []
@@ -190,10 +203,14 @@ export function profileEquipment(p) {
 // machine equipment values decide as they always did; with kinds, they decide every catalogue
 // machine exercise instead, whatever its equipment value, and an "assisted" row that needs no
 // machine at all (a partner, a band) stays like body weight.
-export function eqAvailable(equipment, ex, machines) {
+export function eqAvailable(
+  equipment: readonly string[] | null | undefined,
+  ex: EquipEx,
+  machines?: readonly string[] | null,
+): boolean {
   const have = equipment || []
   const kind = Array.isArray(machines) && machines.length ? machineKindOf(ex) : null
-  if (kind) {
+  if (kind && machines) {
     if (kind !== NO_MACHINE && !machines.includes(kind)) return false
   } else if (ex.eq && ex.eq !== ALWAYS_AVAILABLE) {
     // Equipment no profile can tick (an imported exercise's "custom") would hide the user's own
@@ -204,7 +221,7 @@ export function eqAvailable(equipment, ex, machines) {
   return accessoriesOf(ex).every((a) => have.includes(a))
 }
 
-export function newProfile(name) {
+export function newProfile(name: string): EquipProfile {
   return {
     id: 'eq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name,

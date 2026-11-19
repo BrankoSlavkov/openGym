@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A weight unit per exercise (#657): shown and typed in its own unit, stored in the profile's.
 import { describe, expect, it } from 'vitest'
 import {

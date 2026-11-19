@@ -1,38 +1,37 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // "Export as spreadsheet (CSV)" (#647): the range picker says what the file will hold, and each
-// button saves its own file through the share sheet on the phone (as the JSON backup does).
+// button downloads its own file.
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AppState, Workout } from '../lib/domain-types.ts'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
-
-const mocks = vi.hoisted(() => ({ S: null, share: vi.fn(async () => {}), toast: vi.fn() }))
+const mocks = vi.hoisted(() => {
+  const S: AppState = { unit: 'kg' }
+  return { S, toast: vi.fn() }
+})
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: mocks.S })
-  const useStore = (selector) => (selector ? selector(snap()) : snap())
-  useStore.getState = snap
-  return { useStore }
+  return { useStore: Object.assign(<T,>(selector: (state: ReturnType<typeof snap>) => T) => selector(snap()), { getState: snap }) }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: mocks.toast, openSheet: vi.fn() })
-  const useUI = (selector) => (selector ? selector(snap()) : snap())
-  useUI.getState = snap
-  return { useUI }
+  return { useUI: Object.assign(<T,>(selector: (state: ReturnType<typeof snap>) => T) => selector(snap()), { getState: snap }) }
 })
 
 const { CsvExportSheet } = await import('./CsvExportSheet.tsx')
 const { todayISO } = await import('../lib/format.ts')
 
-let root, host, close
-const iso = (n) => {
+let root: Root
+let host: HTMLDivElement
+let close: () => void
+const iso = (n: number) => {
   const d = new Date()
   d.setHours(12)
   d.setDate(d.getDate() - n)
   return d.toISOString().slice(0, 10)
 }
-const wk = (id, n) => ({
+const wk = (id: string, n: number): Workout => ({
   id,
   d: iso(n),
   start: new Date(iso(n) + 'T18:00:00').getTime(),
@@ -48,7 +47,7 @@ const wk = (id, n) => ({
 })
 
 beforeEach(() => {
-  mocks.share.mockClear()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   mocks.toast.mockClear()
   mocks.S = { unit: 'kg', workouts: [wk('a', 2), wk('b', 200)], bodyweight: [{ d: iso(1), w: 80 }] }
   close = vi.fn()
@@ -60,11 +59,17 @@ beforeEach(() => {
 afterEach(() => {
   void act(() => root.unmount())
   host.remove()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
-const button = (text) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const summary = () => host.querySelector('[data-csv-summary]').textContent
-const count = (kind) => host.querySelector(`[data-csv-count="${kind}"]`).textContent
+const button = (text: string) => {
+  const found = [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
+  if (!found) throw new Error(`Missing button: ${text}`)
+  return found
+}
+const summary = () => host.querySelector('[data-csv-summary]')?.textContent
+const count = (kind: string) => host.querySelector(`[data-csv-count="${kind}"]`)?.textContent
 const flush = () =>
   act(async () => {
     await Promise.resolve()
@@ -86,7 +91,7 @@ describe('CsvExportSheet', () => {
         { d: iso(1), w: 80 },
         { d: iso(300), w: 82 },
       ],
-      measurements: [{ d: iso(3), waist: 80 }],
+      measurements: [{ d: iso(3), t: Date.now(), waist: 80 }],
     }
     void act(() => root.render(<CsvExportSheet close={close} />))
     expect(count('body')).toBe('2 weigh-ins · 1 measurement')
@@ -99,11 +104,16 @@ describe('CsvExportSheet', () => {
     expect(count('body')).toBe('1 weigh-in')
   })
 
-  it('shares body weight as its own file', async () => {
+  it('downloads body weight as its own file', async () => {
+    let filename: string | undefined
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      filename = this.download
+    })
+    const objectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv')
     void act(() => button('Body weight & measurements (CSV)').click())
     await flush()
-    const [text, name] = mocks.share.mock.calls[0]
-    expect(name).toBe('opengym-body-' + todayISO() + '.csv')
-    expect(text).toContain('weight_kg')
+    expect(filename).toBe('opengym-body-' + todayISO() + '.csv')
+    const blob = objectURL.mock.calls[0]?.[0]
+    expect(blob instanceof Blob && await blob.text()).toContain('weight_kg')
   })
 })

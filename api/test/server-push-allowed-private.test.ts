@@ -7,11 +7,12 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -21,7 +22,7 @@ const keys = {
   auth: crypto.randomBytes(16).toString('base64url')
 };
 
-async function startServer(t, allowedPrivateIps) {
+async function startServer(t: TestContext, allowedPrivateIps: string) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-allowed-ips-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -31,16 +32,17 @@ async function startServer(t, allowedPrivateIps) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ALLOWED_PRIVATE_IPS: allowedPrivateIps }
   });
-  const h: Record<string, any> = { log: '' };
+  const h = { api: '', log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.subscribe = async endpoint => (await fetch(`${h.api}/api/push/subscribe`, {
+  const subscribe = async (endpoint: string) => (await fetch(`${h.api}/api/push/subscribe`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: { endpoint, keys } })
   })).status;
-  return h;
+  return Object.assign(h, { subscribe });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('no ALLOWED_PRIVATE_IPS keeps every private address blocked', async t => {
   const h = await startServer(t, '');

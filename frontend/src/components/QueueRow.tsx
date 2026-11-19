@@ -1,6 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { queueView } from '../lib/queue.ts'
-import { effectiveRoutineIds } from '../lib/history.ts'
+import { effectiveRoutineIds, type PlanState } from '../lib/history.ts'
 import { fmtDate } from '../lib/format.ts'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.ts'
 import Icon from './Icon.tsx'
@@ -13,14 +12,21 @@ import Icon from './Icon.tsx'
 // S.dayPlan) is not lit and wears its day instead of a state word — it still starts on a tap.
 // Reads through queueView so the words here and the today row (effectiveRoutineIds →
 // queueNext) can never disagree about which is next.
-export default function QueueRow({ S, today, onStart, managed }) {
+export default function QueueRow({ S, today, onStart, managed }: {
+  S: PlanState
+  today: string
+  onStart: (id: string) => void
+  managed?: boolean
+}) {
   const v = queueView(S, today)
   if (!v) return null
   const word = { done: 'Done', next: 'Up next', later: 'Later' }
   const next = v.items.find((i) => i.state === 'next')
   // With every remaining session pinned to its own day nothing floats, so there is no 'next'
   // chip at all; the status line then names the soonest pinned one with its day.
-  const pinned = v.items.filter((i) => i.state === 'pinned').sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))[0]
+  const pinned = v.items
+    .filter((i): i is typeof i & { on: string } => i.state === 'pinned' && typeof i.on === 'string')
+    .sort((a, b) => a.on.localeCompare(b.on))[0]
   // "today" only when the today row really offers it: a 'rest' or routine override for today
   // wins over the queue there (effectiveRoutineIds), and this line must not contradict it.
   const shownToday = !!next && effectiveRoutineIds(S, today, today).includes(next.id)
@@ -41,7 +47,9 @@ export default function QueueRow({ S, today, onStart, managed }) {
         ? `Next: ${next.name}, today`
         : next
           ? `Next: ${next.name}`
-          : `Next: ${pinned.name + ' · ' + fmtDate(pinned.on, true)}`
+          : pinned
+            ? `Next: ${pinned.name + ' · ' + fmtDate(pinned.on, true)}`
+            : null
   return (
     <div className="queue">
       <div className="row between" style={{ marginBottom: 8 }}>

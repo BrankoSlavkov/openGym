@@ -12,7 +12,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.ts';
+import type { RoutineSlot, SetRow, WorkoutEntry } from '../../packages/shared/src/domain.ts';
 import { isWarmupRow } from '../../frontend/src/lib/workout-model.ts';
+import type { RowLike } from '../../frontend/src/lib/workout-model.ts';
 import { readSession as frontendReadSession } from '../../frontend/src/lib/progression.ts';
 import { NOTE_MAX as frontendNoteMax } from '../../frontend/src/lib/history.ts';
 
@@ -34,7 +36,7 @@ test('isWarmupSet agrees with the frontend isWarmupRow', () => {
     { phase: 'work' }, { phase: '' }, { phase: 'bogus' },
     { phase: 'warmup', warmup: false }, { phase: 'work', warmup: true },
   ];
-  for (const c of cases) assert.equal(payload.isWarmupSet(c), isWarmupRow(c), JSON.stringify(c));
+  for (const c of cases) assert.equal(payload.isWarmupSet(c), isWarmupRow(c as RowLike), JSON.stringify(c));   // malformed rows on purpose
 });
 
 /* readSession decides whether a logged session counts as a hit, feeding stallCount and every
@@ -42,11 +44,11 @@ test('isWarmupSet agrees with the frontend isWarmupRow', () => {
    engine itself reads it: through build()'s aggregates, on an exercise with three sessions (the
    inclusion floor `aggregates` applies before it will report on an exercise at all). */
 const EX_ID = '0001'; // bodyweight, real catalogue id — same one coach-parity.test.ts uses
-const PLAN = { id: EX_ID, sets: 3, reps: 10, mode: 'reps', weight: 20, prog: 'linear' };
-const set = r => ({ w: 0, r, done: true });
-const entry = sets => ({ id: EX_ID, target: { sets: 3, reps: 10 }, sets });
+const PLAN: RoutineSlot = { id: EX_ID, sets: 3, reps: 10, mode: 'reps', weight: 20, prog: 'linear' };
+const set = (r: number): SetRow => ({ w: 0, r, done: true });
+const entry = (sets: SetRow[]): WorkoutEntry => ({ id: EX_ID, target: { sets: 3, reps: 10 }, sets });
 
-function reviewFor(entries) {
+function reviewFor(entries: WorkoutEntry[]) {
   const S = sampleState({
     routines: [{ id: 'r1', name: 'Full body A', ex: [PLAN] }],
     workouts: entries.map((en, i) => ({
@@ -56,12 +58,12 @@ function reviewFor(entries) {
   });
   return payload.build(S, { handle: handleFor('u_parity'), kind: 'review' });
 }
-const exOf = p => p.aggregates.exercises.find(e => e.id === EX_ID);
+const exOf = (p: ReturnType<typeof payload.build>) => p.aggregates?.exercises.find(e => e.id === EX_ID);
 
 test('readSession agrees with the frontend on an ordinary session', () => {
   const passing = entry([set(10), set(10), set(10)]);
   const p = reviewFor([passing, passing, passing]);
-  assert.equal(exOf(p).lastOk, true);
+  assert.equal(exOf(p)?.lastOk, true);
   assert.equal(frontendReadSession(passing, PLAN).ok, true);
 });
 
@@ -77,20 +79,20 @@ test('readSession agrees with the frontend on a bonus set logged beyond the plan
   const p = reviewFor([passing, passing, bonus]);
 
   assert.equal(frontendReadSession(bonus, PLAN).ok, true, 'the frontend grades the first 3 sets and calls this a hit');
-  assert.equal(exOf(p).lastOk, true, 'and so must this, or stallCount invents a stall');
-  assert.equal(exOf(p).stalls, 0);
+  assert.equal(exOf(p)?.lastOk, true, 'and so must this, or stallCount invents a stall');
+  assert.equal(exOf(p)?.stalls, 0);
 
   // A short set INSIDE the plan is still a miss on both sides: the slicing must not swallow it.
   const short = entry([set(10), set(10), set(5)]);
   assert.equal(frontendReadSession(short, PLAN).ok, false);
-  assert.equal(exOf(reviewFor([passing, passing, short])).lastOk, false);
-  assert.equal(exOf(reviewFor([passing, passing, short])).stalls, 1);
+  assert.equal(exOf(reviewFor([passing, passing, short]))?.lastOk, false);
+  assert.equal(exOf(reviewFor([passing, passing, short]))?.stalls, 1);
 
   // Fewer sets than planned is short whichever way it is read, and `enough` says so on both
   // sides before the slicing is reached.
   const tooFew = entry([set(10), set(10)]);
   assert.equal(frontendReadSession(tooFew, PLAN).ok, false);
-  assert.equal(exOf(reviewFor([passing, passing, tooFew])).lastOk, false);
+  assert.equal(exOf(reviewFor([passing, passing, tooFew]))?.lastOk, false);
 });
 
 // An entry with no target of its own (a Hevy or CSV import, anything logged before v1.2.2) is
@@ -102,19 +104,19 @@ test('readSession agrees with the frontend on an imported session with no plan o
   const imported = { id: EX_ID, sets: [set(10), set(10), set(10), set(5)] };
 
   assert.equal(frontendReadSession(imported, PLAN).ok, false, 'the frontend reads all four sets');
-  assert.equal(exOf(reviewFor([passing, passing, imported])).lastOk, false, 'and so does the payload');
-  assert.equal(exOf(reviewFor([passing, passing, imported])).stalls, 1);
+  assert.equal(exOf(reviewFor([passing, passing, imported]))?.lastOk, false, 'and so does the payload');
+  assert.equal(exOf(reviewFor([passing, passing, imported]))?.stalls, 1);
 });
 
 // Triple progression (issue #179) asks each set for its own reps: a fourth set climbing from 8
 // is a hit at 8, though the top of the range is 12. Both copies grade by the session's own aims.
 test('readSession agrees with the frontend on per-set aims under triple progression', () => {
   const passing = entry([set(10), set(10), set(10)]);
-  const triple = sets => ({ id: EX_ID, target: { sets: 4, reps: 12, rowReps: [12, 12, 12, 8] }, sets });
+  const triple = (sets: SetRow[]): WorkoutEntry => ({ id: EX_ID, target: { sets: 4, reps: 12, rowReps: [12, 12, 12, 8] }, sets });
   const hit = triple([set(12), set(12), set(12), set(8)]);
   const miss = triple([set(12), set(12), set(12), set(7)]);
   assert.equal(frontendReadSession(hit, PLAN).ok, true);
-  assert.equal(exOf(reviewFor([passing, passing, hit])).lastOk, true);
+  assert.equal(exOf(reviewFor([passing, passing, hit]))?.lastOk, true);
   assert.equal(frontendReadSession(miss, PLAN).ok, false);
-  assert.equal(exOf(reviewFor([passing, passing, miss])).lastOk, false);
+  assert.equal(exOf(reviewFor([passing, passing, miss]))?.lastOk, false);
 });

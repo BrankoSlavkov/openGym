@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The day a photo was taken, from the EXIF block the camera wrote into it, to suggest the date a
 // progress photo is filed under (#557, #940). A few container walks rather than a library:
 //
@@ -18,17 +17,17 @@
 const DATE = /^(\d{4})[:\-/](\d{2})[:\-/](\d{2})/
 const EXIF_MARK = [0x45, 0x78, 0x69, 0x66, 0, 0] // "Exif\0\0"
 
-const at = (b, p, bytes) => bytes.every((x, i) => b[p + i] === x)
-const ascii = (b, p, s) => [...s].every((c, i) => b[p + i] === c.charCodeAt(0))
-const isTiff = (b, p) =>
+const at = (b: Uint8Array, p: number, bytes: number[]): boolean => bytes.every((x, i) => b[p + i] === x)
+const ascii = (b: Uint8Array, p: number, s: string): boolean => [...s].every((c, i) => b[p + i] === c.charCodeAt(0))
+const isTiff = (b: Uint8Array, p: number): boolean =>
   (b[p] === 0x49 && b[p + 1] === 0x49 && b[p + 2] === 0x2a && b[p + 3] === 0) ||
   (b[p] === 0x4d && b[p + 1] === 0x4d && b[p + 2] === 0 && b[p + 3] === 0x2a)
 
 /** A real calendar day as 'YYYY-MM-DD', or null. */
-export function isoDay(y, mo, d) {
-  y = +y
-  mo = +mo
-  d = +d
+export function isoDay(yIn: string | number | undefined, moIn: string | number | undefined, dIn: string | number | undefined): string | null {
+  const y = Number(yIn)
+  const mo = Number(moIn)
+  const d = Number(dIn)
   if (!(y >= 1900 && y <= 9999) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return null
   const dt = new Date(Date.UTC(y, mo - 1, d))
   if (dt.getUTCMonth() !== mo - 1) return null // 31 February
@@ -36,8 +35,8 @@ export function isoDay(y, mo, d) {
 }
 
 /** 'YYYY-MM-DD' from a photo's bytes (ArrayBuffer or Uint8Array), or null. */
-export function exifDateOf(input) {
-  let b
+export function exifDateOf(input: Uint8Array | ArrayBuffer | null | undefined): string | null {
+  let b: Uint8Array
   try {
     b = input instanceof Uint8Array ? input : new Uint8Array(input || [])
   } catch {
@@ -54,17 +53,18 @@ export function exifDateOf(input) {
 }
 
 /** Where the TIFF header of a block that may or may not start with "Exif\0\0" begins, or -1. */
-function tiffIn(b, p, end) {
+function tiffIn(b: Uint8Array, p: number, end: number): number {
   if (at(b, p, EXIF_MARK)) p += 6
   return p + 8 <= end && isTiff(b, p) ? p : -1
 }
 
-function jpegTiff(b, v) {
+function jpegTiff(b: Uint8Array, v: DataView): number {
   let p = 2
   while (p + 4 <= b.length) {
     if (b[p] !== 0xff) return -1
     while (b[p + 1] === 0xff && p + 2 < b.length) p++ // fill bytes
     const marker = b[p + 1]
+    if (marker === undefined) return -1
     if (marker === 0xda || marker === 0xd9) return -1 // the image data: no EXIF
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
       p += 2
@@ -83,7 +83,7 @@ function jpegTiff(b, v) {
   return -1
 }
 
-function pngTiff(b, v) {
+function pngTiff(b: Uint8Array, v: DataView): number {
   let p = 8
   while (p + 12 <= b.length) {
     const len = v.getUint32(p)
@@ -94,7 +94,7 @@ function pngTiff(b, v) {
   return -1
 }
 
-function webpTiff(b, v) {
+function webpTiff(b: Uint8Array, v: DataView): number {
   let p = 12
   while (p + 8 <= b.length) {
     const len = v.getUint32(p + 4, true)
@@ -107,19 +107,24 @@ function webpTiff(b, v) {
 /* HEIC and AVIF keep the EXIF as an item somewhere in the file (where iloc says), written as a
    4-byte offset, then "Exif\0\0" and the TIFF block. Walking iloc properly is a lot of code for
    one date; the marker followed by a valid TIFF header is distinctive enough. */
-function markedTiff(b, from) {
+function markedTiff(b: Uint8Array, from: number): number {
   for (let p = from; p + 14 <= b.length; p++) {
     if (b[p] === 0x45 && at(b, p, EXIF_MARK) && isTiff(b, p + 6)) return p + 6
   }
   return -1
 }
 
-function fromTiff(b, v, start, end) {
+interface TiffEntry {
+  type: number | null
+  count: number | null
+  value: number
+}
+function fromTiff(b: Uint8Array, v: DataView, start: number, end: number): string | null {
   if (start + 8 > end) return null
   const le = b[start] === 0x49
-  const u16 = (o) => (o >= 0 && o + 2 <= end ? v.getUint16(o, le) : null)
-  const u32 = (o) => (o >= 0 && o + 4 <= end ? v.getUint32(o, le) : null)
-  const tag = (ifd, want) => {
+  const u16 = (o: number): number | null => (o >= 0 && o + 2 <= end ? v.getUint16(o, le) : null)
+  const u32 = (o: number): number | null => (o >= 0 && o + 4 <= end ? v.getUint32(o, le) : null)
+  const tag = (ifd: number | null, want: number): TiffEntry | null => {
     if (ifd == null) return null
     const base = start + ifd
     const n = u16(base)
@@ -132,9 +137,10 @@ function fromTiff(b, v, start, end) {
     }
     return null
   }
-  const dateOf = (entry) => {
-    if (!entry || entry.type !== 2 || !(entry.count >= 10)) return null
-    const off = entry.count > 4 ? start + u32(entry.value) : entry.value
+  const dateOf = (entry: TiffEntry | null): string | null => {
+    if (!entry || entry.type !== 2 || entry.count === null || !(entry.count >= 10)) return null
+    // An offset past the end reads as 0 (as `start + null` always did); the date check refuses it.
+    const off = entry.count > 4 ? start + (u32(entry.value) ?? 0) : entry.value
     if (!(off >= 0) || off + 10 > end) return null
     const m = DATE.exec(String.fromCharCode(...b.subarray(off, off + 10)))
     return m ? isoDay(m[1], m[2], m[3]) : null
@@ -149,7 +155,7 @@ function fromTiff(b, v, start, end) {
 
 /** The same from a File or Blob: the first 512 KB, where EXIF lives (a HEIC may keep it a little
  *  further in than a JPEG does). Never throws. */
-export async function exifDateOfFile(file) {
+export async function exifDateOfFile(file: Blob | null | undefined): Promise<string | null> {
   try {
     if (!file || typeof file.slice !== 'function') return null
     const head = await file.slice(0, 512 * 1024).arrayBuffer()

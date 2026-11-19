@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Tap muscles, get a session (1.4.5, gm-builder). Pure: the muscles you picked on the body map
 // (lib/muscle-filter.js terms), how long you have, and the profile decide; the same inputs and the
 // same `seed` always give the same session, and Shuffle is just another seed.
@@ -38,6 +37,27 @@ import { FATIGUE_RECOVERING_BELOW } from './recovery-view.ts'
 import { favIds } from './favourites.ts'
 import { defaultConfig, lastBW } from './history.ts'
 import { activityStimuli } from './activities.ts'
+import type { AppState, Exercise, Routine, RoutineSlot } from './domain-types.ts'
+import type { MuscleLoad } from './muscles.ts'
+
+type SessionConfig = RoutineSlot & { sets: number }
+type SessionPick = { id: string; cfg: SessionConfig; muscles: string[]; why: string[]; compound: boolean }
+interface BuiltSession {
+  picks: SessionPick[]
+  minutes: number
+  muscles: string[]
+  tired: string[]
+  allTired: boolean
+  profileName: string | null
+}
+interface SessionOptions {
+  terms?: readonly string[]
+  minutes?: number
+  seed?: number
+  now?: number
+  today?: string | null
+  exclude?: readonly string[]
+}
 
 export const DURATIONS = [20, 40, 60]
 const MAX_PICKS = 9
@@ -51,7 +71,7 @@ const OK_CAT = new Set(['strength', 'calisthenics', 'isometric'])
 const CORE = new Set(['abs', 'obliques'])
 
 // A tiny seeded generator (xorshift), so a shuffle is reproducible.
-function rng(seed) {
+function rng(seed: number) {
   let x = Number(seed) >>> 0 || 0x9e3779b9
   return () => {
     x ^= x << 13
@@ -67,7 +87,7 @@ function rng(seed) {
 // as one movement and a session never gets both.
 const KIT =
   /\b(barbell|dumbbells?|cable|lever(age)?|machine|smith|band|kettlebell|ez|body ?weight|weighted|sled|assisted|seated|standing|lying|close[- ]grip|wide[- ]grip|v\.? ?\d|\(.*?\))\b/gi
-const movementOf = (e) =>
+const movementOf = (e: Pick<Exercise, 'n'> | null | undefined) =>
   String(e?.n || '')
     .toLowerCase()
     .replace(KIT, ' ')
@@ -75,14 +95,14 @@ const movementOf = (e) =>
     .trim()
 
 /** How often each exercise was logged, and the last day it was. */
-function historyOf(S) {
-  const count = {},
-    last = {}
+function historyOf(S: AppState) {
+  const count: Record<string, number> = {}
+  const last: Record<string, string> = {}
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     for (const e of w?.entries || []) {
       if (!e?.id || !(e.sets || []).some((s) => s?.done)) continue
       count[e.id] = (count[e.id] || 0) + 1
-      if (!last[e.id] || w.d > last[e.id]) last[e.id] = w.d
+      if (w.d && w.d > (last[e.id] ?? '')) last[e.id] = w.d
     }
   }
   return { count, last }
@@ -102,10 +122,10 @@ const NEEDS_BALL = /exercise ball|stability ball|swiss ball|bosu/i
 // At most this many exercises with the same main muscle; past it, sets go up instead. A big
 // muscle gets three, a small one two, and a muscle tapped on its own four.
 const BIG = new Set(['chest', 'lats', 'upper-back', 'quadriceps', 'gluteal', 'hamstring'])
-export const capOf = (m, alone) => (alone ? 4 : BIG.has(m) ? 3 : 2)
+export const capOf = (m: string, alone: boolean) => (alone ? 4 : BIG.has(m) ? 3 : 2)
 
 /** The muscles the session is for: the filter's, minus the tired ones (unless that is all of them). */
-export function targetMuscles(terms, fatigue = {}) {
+export function targetMuscles(terms: readonly string[] | null | undefined, fatigue: MuscleLoad = {}) {
   const named = new Set((terms || []).filter((x) => typeof x === 'string' && !x.startsWith('group:')))
   const muscles = shownMuscles(terms).filter((m) => named.has(m) || !MINOR.has(m))
   const tired = muscles.filter((m) => (fatigue[m] || 0) >= FATIGUE_RECOVERING_BELOW)
@@ -114,7 +134,7 @@ export function targetMuscles(terms, fatigue = {}) {
 }
 
 /** The routine entry a pick starts with: compound, isolation or a hold. */
-function pickConfig(S, e, compound) {
+function pickConfig(e: Exercise, compound: boolean): SessionConfig {
   if (isHold(e)) return { ...defaultConfig(e.id, 'time'), id: e.id, sets: 3, sec: 30, restSec: 60 }
   const base = { ...defaultConfig(e.id, 'reps'), id: e.id }
   const loaded = isLoadedEq(e)
@@ -123,7 +143,7 @@ function pickConfig(S, e, compound) {
 }
 
 /** The minutes a list of routine entries takes, roughly: work, rest and a minute and a half to set up each. */
-export function estimateMinutes(cfgs) {
+export function estimateMinutes(cfgs: readonly Pick<RoutineSlot, 'sets' | 'mode' | 'sec' | 'reps' | 'restSec'>[]) {
   let sec = 0
   for (const c of cfgs) {
     const sets = Math.max(1, c.sets || 1)
@@ -138,12 +158,12 @@ export function estimateMinutes(cfgs) {
  * `today` keep it pure for tests. `exclude` holds ids to leave out (a pick swapped away).
  */
 export function buildSession(
-  S,
-  { terms = [], minutes = 40, seed = 1, now = Date.now(), today = null, exclude = [] } = {},
-) {
+  S: AppState,
+  { terms = [], minutes = 40, seed = 1, now = Date.now(), today = null, exclude = [] }: SessionOptions = {},
+): BuiltSession {
   const bw = Array.isArray(S?.bodyweight) ? lastBW(S) : null
   const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
-  let fatigue = {}
+  let fatigue: MuscleLoad = {}
   try {
     fatigue =
       fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {}
@@ -152,7 +172,7 @@ export function buildSession(
   }
   const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigue)
   const profile = activeProfile(S)
-  const out = {
+  const out: BuiltSession = {
     picks: [],
     minutes: 0,
     muscles,
@@ -172,13 +192,14 @@ export function buildSession(
   const rand = rng(seed)
 
   // Every exercise that can be done here and is a real working set for at least one target muscle.
-  const pool = []
+  const pool: { e: Exercise; main: string[]; score: number; n: number; compound: boolean }[] = []
   for (const e of allExercises(S)) {
     if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
     const custom = isCustomEx(e)
     const n = count[e.id] || 0
     const name = e.n || ''
-    if (!custom && (!OK_CAT.has(e.cat) || NOT_A_LIFT.test(name) || /female/i.test(name))) continue
+    const category = 'cat' in e ? e.cat : undefined
+    if (!custom && (!OK_CAT.has(category ?? '') || NOT_A_LIFT.test(name) || /female/i.test(name))) continue
     if (!custom && !n && !hasBall && NEEDS_BALL.test(name)) continue
     // Dips need bars, which no profile can tick yet (the pull-up bar's tower usually has them):
     // without one, only the bench, chair and floor kinds. Your own logged dips always stay.
@@ -192,13 +213,13 @@ export function buildSession(
     )
       continue
     const w = musclesOf(e)
-    const main = fresh.filter((m) => w[m] >= 1)
+    const main = fresh.filter((m) => (w[m] ?? 0) >= 1)
     if (!main.length) continue
     if (isHold(e) && !main.some((m) => CORE.has(m))) continue
     // A tired main muscle is out (unless every picked muscle is tired); a tired helper costs a bit.
-    if (Object.keys(w).some((m) => w[m] >= 1 && tiredSet.has(m))) continue
-    const helpers = Object.keys(w).filter((m) => w[m] > 0 && w[m] < 1 && tiredSet.has(m)).length
-    const recent = !!last[e.id] && last[e.id] >= recentCut
+    if (Object.keys(w).some((m) => (w[m] ?? 0) >= 1 && tiredSet.has(m))) continue
+    const helpers = Object.keys(w).filter((m) => (w[m] ?? 0) > 0 && (w[m] ?? 0) < 1 && tiredSet.has(m)).length
+    const recent = (last[e.id] ?? '') >= recentCut
     const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
     // What you already do leads: anything logged beats an unfamiliar staple, more often more so.
     const score =
@@ -210,30 +231,31 @@ export function buildSession(
       helpers * 3 -
       (recent ? 5 : 0) +
       rand() * 4
-    pool.push({ e, w, main, score, n, compound: COMPOUND.test(name) || main.length >= 2 })
+    pool.push({ e, main, score, n, compound: COMPOUND.test(name) || main.length >= 2 })
   }
   pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
 
   // Round-robin over the muscles: each turn the muscle with the fewest picks so far takes its best
   // candidate whose movement is not in the session yet. A muscle at its cap (capOf) is done; when
   // every one is done and time is left, sets go up instead (4, then 5 on the big lifts).
-  const taken = new Set(),
-    moves = new Set(),
-    hits = Object.fromEntries(fresh.map((m) => [m, 0]))
-  const cap = (m) => capOf(m, fresh.length === 1)
-  const picks = []
-  const time = (extra = []) => estimateMinutes([...picks.map((p) => p.cfg), ...extra])
+  const taken = new Set<string>()
+  const moves = new Set<string>()
+  const hits: Record<string, number> = Object.fromEntries(fresh.map((m) => [m, 0]))
+  const cap = (m: string) => capOf(m, fresh.length === 1)
+  const picks: SessionPick[] = []
+  const time = (extra: RoutineSlot[] = []) => estimateMinutes([...picks.map((p) => p.cfg), ...extra])
   for (let guard = 0; guard < 40 && picks.length < MAX_PICKS; guard++) {
     if (picks.length && time() >= minutes - 3) break
-    const open = fresh.filter((m) => hits[m] < cap(m))
+    const open = fresh.filter((m) => (hits[m] ?? 0) < cap(m))
     if (!open.length) break
-    const m = [...open].sort((a, b) => hits[a] - hits[b] || fresh.indexOf(a) - fresh.indexOf(b))[0]
+    const m = open.sort((a, b) => (hits[a] ?? 0) - (hits[b] ?? 0) || fresh.indexOf(a) - fresh.indexOf(b))[0]
+    if (!m) break
     const c = pool.find((p) => !taken.has(p.e.id) && !moves.has(movementOf(p.e)) && p.main.includes(m))
     if (!c) {
       hits[m] = cap(m)
       continue
     }
-    const cfg = pickConfig(S, c.e, c.compound)
+    const cfg = pickConfig(c.e, c.compound)
     // Past the time asked for by more than a few minutes: that one stays out.
     if (picks.length >= 2 && time([cfg]) > minutes + 5) break
     taken.add(c.e.id)
@@ -242,12 +264,12 @@ export function buildSession(
     const why = []
     if (favs.has(c.e.id)) why.push('One of your favourites')
     if (c.n) why.push(c.n === 1 ? 'You did it once' : `You did it ${c.n} times`)
-    else if (everydayScore(c.e) >= 8) why.push(`A classic for ${MUSCLE_NAME[c.main[0]] || c.main[0]}`)
+    else if (everydayScore(c.e) >= 8 && c.main[0]) why.push(`A classic for ${MUSCLE_NAME[c.main[0]] || c.main[0]}`)
     picks.push({ id: c.e.id, cfg, muscles: c.main, compound: c.compound, why })
   }
   // Time left over with every muscle covered: a set more, the big lifts first.
   for (let round = 0; round < 2 && picks.length; round++) {
-    for (const p of [...picks].sort((a, b) => b.compound - a.compound)) {
+    for (const p of [...picks].sort((a, b) => Number(b.compound) - Number(a.compound))) {
       if (time() >= minutes - 3) break
       if (p.cfg.sets >= (p.compound ? 5 : 4)) continue
       const more = { ...p.cfg, sets: p.cfg.sets + 1 }
@@ -256,14 +278,14 @@ export function buildSession(
     }
   }
   // Big lifts first, then the rest in the order they were picked.
-  picks.sort((a, b) => b.compound - a.compound)
+  picks.sort((a, b) => Number(b.compound) - Number(a.compound))
   out.picks = picks
   out.minutes = time()
   return out
 }
 
 /** One pick swapped for the next best that is not in the session (`seed` varies the choice). */
-export function swapPick(S, session, index, opts = {}) {
+export function swapPick(S: AppState, session: BuiltSession, index: number, opts: SessionOptions = {}): BuiltSession {
   const was = session.picks[index]
   if (!was) return session
   const keep = session.picks.filter((_, i) => i !== index).map((p) => p.id)
@@ -283,6 +305,6 @@ export function swapPick(S, session, index, opts = {}) {
 }
 
 /** A routine made of the session: the picks' entries, a name from the muscles. */
-export function sessionRoutine(session, { id, name, emoji = 'figureStrength' }) {
+export function sessionRoutine(session: BuiltSession, { id, name, emoji = 'figureStrength' }: { id: string; name: string; emoji?: string }): Routine {
   return { id, name, emoji, ex: session.picks.map((p) => ({ ...p.cfg })) }
 }

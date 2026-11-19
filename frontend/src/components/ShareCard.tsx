@@ -1,28 +1,32 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The sheet every shared picture goes out through: a preview of the picture, 9:16 or 1:1, dark or
 // light, and Share. The workout card (after a workout, and in History) and Your year both use it,
 // so a picture looks and leaves the same way wherever it was made. The picture is drawn on the
 // device (`render`), shown before it goes anywhere, and handed to the share sheet as a PNG.
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Button, Segmented } from './ui.tsx'
-import { shareImage, saveImage } from '../lib/share-image.ts'
+import { shareImage, saveImage, type Toast } from '../lib/share-image.ts'
 
-import { FORMAT_IDS, STYLE_IDS } from '../lib/card-draw.ts'
+import { FORMAT_IDS, STYLE_IDS, type CardFormat, type CardStyle } from '../lib/card-draw.ts'
 
 // The last format and look picked, per device: a person who posts Stories keeps posting Stories.
 const PREF = 'og_share_card'
-function readPref() {
+type CardPreference = { format: CardFormat; style: CardStyle }
+function readPref(): CardPreference {
   try {
-    const v = JSON.parse(localStorage.getItem(PREF) || '{}')
-    return {
-      format: FORMAT_IDS.includes(v.format) ? v.format : 'story',
-      style: STYLE_IDS.includes(v.style) ? v.style : 'dark',
+    const v: unknown = JSON.parse(localStorage.getItem(PREF) || '{}')
+    if (v && typeof v === 'object') {
+      return {
+        format: FORMAT_IDS.find((format) => 'format' in v && v.format === format) ?? 'story',
+        style: STYLE_IDS.find((style) => 'style' in v && v.style === style) ?? 'dark',
+      }
     }
   } catch {
-    return { format: 'story', style: 'dark' }
+    /* Use the default when local preferences are unavailable. */
   }
+  return { format: 'story', style: 'dark' }
 }
-function writePref(p) {
+function writePref(p: CardPreference) {
   try {
     localStorage.setItem(PREF, JSON.stringify(p))
   } catch {
@@ -35,12 +39,21 @@ function writePref(p) {
  * are what else should redraw it (a switch in `children`). `name` is the file name, `shareTitle`
  * what the share sheet is told it is.
  */
-export default function ShareCardSheet({ title, render, deps = [], name, shareTitle, close, toast, children }) {
+export default function ShareCardSheet({ title, render, deps = [], name, shareTitle, close, toast, children }: {
+  title: ReactNode
+  render: (pref: CardPreference) => Blob | null | Promise<Blob | null>
+  deps?: readonly unknown[]
+  name: string
+  shareTitle?: string
+  close?: () => void
+  toast?: Toast
+  children?: ReactNode
+}) {
   const [pref, setPref] = useState(readPref)
-  const [img, setImg] = useState(null)
+  const [img, setImg] = useState<{ blob?: Blob; url?: string; failed?: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
-  const shown = useRef(null)
-  const set = (patch) =>
+  const shown = useRef<string | null>(null)
+  const set = (patch: Partial<CardPreference>) =>
     setPref((p) => {
       const next = { ...p, ...patch }
       writePref(next)
@@ -75,6 +88,7 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
     [],
   )
   const share = async (how = shareImage) => {
+    if (!img?.blob) return
     setBusy(true)
     const done = await how(img.blob, name, shareTitle, toast)
     setBusy(false)

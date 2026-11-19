@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { policyFor, profileRule, nextPrescription } from './progression.ts'
 import { EXDB, isAssisted } from './exercises.ts'

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Converts frontend files to TypeScript, one rename at a time (FORK.md, migration phase 4).
 //
-//   node scripts/ts-convert.mjs src/lib/onerm.js src/lib/onerm.test.js
-//   node scripts/ts-convert.mjs --dry src/lib/format.js
+//   node scripts/ts-convert.ts src/lib/onerm.js src/lib/onerm.test.js
+//   node scripts/ts-convert.ts --dry src/lib/format.js
 //
 // For each file: `git mv` x.js -> x.ts (x.tsx when it holds JSX; .jsx -> .tsx), then every relative
 // import of it anywhere in frontend/, api/ and mcp/ is rewritten to the new name. Imports always
@@ -10,7 +10,7 @@
 // resolver), so `./onerm.js` would not find onerm.ts there. Typing the converted file is then done
 // by hand; `vp check` (tsc) says what is missing.
 //
-// Plain string mentions that are not imports (mcp/scripts/check-node-loadable.mjs's module list,
+// Plain string mentions that are not imports (mcp/scripts/check-node-loadable.ts's module list,
 // comments) are reported at the end, not rewritten.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
@@ -21,11 +21,11 @@ const repo = resolve(frontend, '..')
 const args = process.argv.slice(2)
 const dry = args.includes('--dry')
 const files = args.filter(a => a !== '--dry').map(f => resolve(process.cwd(), f))
-if (!files.length) { console.error('usage: node scripts/ts-convert.mjs [--dry] <file.js|file.jsx>...'); process.exit(1) }
+if (!files.length) { console.error('usage: node scripts/ts-convert.ts [--dry] <file.js|file.jsx>...'); process.exit(1) }
 
 const SCAN_ROOTS = ['frontend/src', 'frontend/web-only', 'frontend/scripts', 'frontend/vite.config.ts', 'api', 'mcp', 'packages'].map(p => join(repo, p))
 const CODE = /\.(m?js|jsx|ts|tsx|mts)$/
-function* walk(p) {
+function* walk(p: string): Generator<string> {
   if (!existsSync(p)) return
   if (statSync(p).isFile()) { if (CODE.test(p)) yield p; return }
   for (const e of readdirSync(p, { withFileTypes: true })) {
@@ -34,15 +34,15 @@ function* walk(p) {
   }
 }
 
-const hasJsx = src => /<[A-Za-z][\w.]*[\s/>]|<>/.test(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '').replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""'))
-const target = f => {
+const hasJsx = (src: string) => /<[A-Za-z][\w.]*[\s/>]|<>/.test(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '').replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""'))
+const target = (f: string) => {
   const ext = extname(f)
   if (ext === '.jsx') return f.slice(0, -4) + '.tsx'
   if (ext === '.js') return f.slice(0, -3) + (hasJsx(readFileSync(f, 'utf8')) ? '.tsx' : '.ts')
   throw new Error(`not a .js/.jsx file: ${f}`)
 }
 
-const moves = new Map()
+const moves = new Map<string, string>()
 for (const f of files) {
   if (!existsSync(f)) { console.error(`missing: ${relative(repo, f)}`); process.exit(1) }
   moves.set(f, target(f))
@@ -56,8 +56,9 @@ const touched = []
 for (const file of new Set(SCAN_ROOTS.flatMap(r => [...walk(r)]))) {
   const src = readFileSync(file, 'utf8')
   const dir = dirname(file)
-  const out = src.replace(SPEC, (m, pre, q, spec) => {
+  const out = src.replace(SPEC, (m: string, pre: string, q: string, spec: string) => {
     const [path, query = ''] = spec.split(/(?=\?)/)
+    if (!path) return m
     const abs = resolve(dir, path)
     const to = moves.get(abs)
     if (!to) return m
@@ -79,6 +80,6 @@ let grep = ''
 try {
   grep = execFileSync('git', ['grep', '-n', '-I', '-F', ...names.flatMap(n => ['-e', `'${n}'`]), '--', 'frontend', 'api', 'mcp'], { cwd: repo, encoding: 'utf8' })
 } catch { /* git grep exits 1 when nothing matches */ }
-const isImport = l => new RegExp(SPEC.source).test(l.split(':').slice(2).join(':'))
+const isImport = (l: string) => new RegExp(SPEC.source).test(l.split(':').slice(2).join(':'))
 const loose = grep.split('\n').filter(Boolean).filter(l => !isImport(l))
 if (loose.length) { console.log('\nStill named as plain strings (check by hand):'); for (const l of loose.slice(0, 40)) console.log('  ' + l) }

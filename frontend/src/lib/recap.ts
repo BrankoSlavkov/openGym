@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Your week" and "Your month": a small Home card on the first day of a week (the profile's week
 // start) about the week before, and on the 1st about the month before. Tap it for the numbers,
 // share them as a picture (components/ShareCard.jsx) or save them as the performance report's PDF
@@ -13,21 +12,30 @@ import { isoOf, todayISO, weekStartOf } from './format.ts'
 import { streakWeeks } from './streak.ts'
 import { isOn } from './modules.ts'
 
-const dateOf = (iso) => new Date(iso + 'T12:00:00')
-const addDays = (iso, n) => {
+import type { AppState } from './domain-types.ts'
+
+interface RecapPeriod {
+  kind: 'month' | 'week'
+  from: string
+  to: string
+  key: string
+}
+
+const dateOf = (iso: string) => new Date(iso + 'T12:00:00')
+const addDays = (iso: string, n: number) => {
   const d = dateOf(iso)
   d.setDate(d.getDate() + n)
   return isoOf(d)
 }
 
-const recapOn = (S) => S?.recap !== false && isOn(S, 'motivation')
+const recapOn = (S: AppState | null | undefined) => S?.recap !== false && isOn(S, 'motivation')
 
 /**
  * The stretch due today, or null: `{ kind: 'month' | 'week', from, to, key }`. The 1st looks back on
  * the month before; the week's first day on the week before. A 1st that is also a Monday shows the
  * month (it is the bigger story, and the week is in it).
  */
-export function recapPeriod(S, today = todayISO()) {
+export function recapPeriod(S: AppState | null | undefined, today = todayISO()): RecapPeriod | null {
   const d = dateOf(today)
   if (d.getDate() === 1) {
     const to = addDays(today, -1)
@@ -42,7 +50,7 @@ export function recapPeriod(S, today = todayISO()) {
 }
 
 /** The numbers of a stretch: workouts, volume, sets, PRs, active days, the streak and the top muscle. */
-export function recapOf(S, period, today = todayISO()) {
+export function recapOf(S: AppState, period: RecapPeriod, today = todayISO()) {
   const R = reportData(S, { range: 'custom', from: period.from, to: period.to, today })
   const top = R.muscles.worked[0] || null
   return {
@@ -60,7 +68,7 @@ export function recapOf(S, period, today = todayISO()) {
 }
 
 /** The recap Home shows today, or null (off, nothing due, put away, or a stretch without a workout). */
-export function recapDue(S, today = todayISO()) {
+export function recapDue(S: AppState, today = todayISO()) {
   if (!recapOn(S)) return null
   const p = recapPeriod(S, today)
   if (!p || S?.recapSeen === p.key) return null

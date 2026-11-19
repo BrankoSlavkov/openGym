@@ -13,10 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { ROUTE_BY_KEY, openApiDocument, OPENAPI_VERSION } from '../openapi/document.ts';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = f => fs.readFileSync(path.join(API, f), 'utf8');
+const read = (f: string) => fs.readFileSync(path.join(API, f), 'utf8');
 
 /** Every `'GET /api/x': ...` key in the route table. */
-const routeKeys = src => [...src.matchAll(/^\s*'(GET|POST|PUT|PATCH|DELETE) (\/(?:api|\.well-known)\/[^']*)':/gm)].map(m => `${m[1]} ${m[2]}`);
+const routeKeys = (src: string) => [...src.matchAll(/^\s*'(GET|POST|PUT|PATCH|DELETE) (\/(?:api|\.well-known)\/[^']*)':/gm)].map(m => `${m[1]} ${m[2]}`);
 
 const TABLE_FILES = [
   'server.ts', 'library/routes.ts', 'library/moderation.ts', 'coach/routes.ts',
@@ -51,7 +51,7 @@ test('api/openapi.json is the document the code generates (run `bun run openapi`
 
 test('every error code the e-mail and password signup routes return is in their spec entry', () => {
   const server = read('server.ts');
-  const handler = key => {
+  const handler = (key: string) => {
     const start = server.indexOf(`  '${key}': async`);
     assert.ok(start >= 0, key);
     const next = server.slice(start + 1).search(/\n {2}'(GET|POST|PUT|DELETE) \//);
@@ -62,7 +62,7 @@ test('every error code the e-mail and password signup routes return is in their 
   for (const [key, p, method] of [
     ['POST /api/register/password', '/api/register/password', 'post'],
     ['POST /api/account/email', '/api/account/email', 'post']
-  ]) {
+  ] as const) {
     const src = handler(key);
     const codes = new Set([
       ...[...src.matchAll(/code: '([^']+)'/g)].map(m => m[1]),

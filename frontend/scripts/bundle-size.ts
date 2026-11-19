@@ -4,8 +4,8 @@
 // so a merge request can fetch main's numbers and show what it adds — the one thing
 // reviewers otherwise never see until a self-hoster asks why the app got slower.
 //
-//   node scripts/bundle-size.mjs --out bundle-size.json              # measure dist/
-//   node scripts/bundle-size.mjs --compare baseline.json current.json # print the delta
+//   node scripts/bundle-size.ts --out bundle-size.json              # measure dist/
+//   node scripts/bundle-size.ts --compare baseline.json current.json # print the delta
 //
 // Report-only: growth is a review question, not a build failure.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,14 +16,24 @@ import { gzipSync } from 'node:zlib'
 const args = process.argv.slice(2)
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 
-function walk(dir) {
+function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]
   )
 }
 
-function measure() {
-  const files = {}
+interface Size {
+  raw: number
+  gzip: number
+}
+
+interface BundleSize {
+  total: Size
+  files: Record<string, Size>
+}
+
+function measure(): BundleSize {
+  const files: Record<string, Size> = {}
   let raw = 0, gzip = 0
   for (const f of walk(dist)) {
     if (!/\.(js|css|html)$/.test(f)) continue
@@ -38,22 +48,44 @@ function measure() {
   return { total: { raw, gzip }, files }
 }
 
-const kb = (n) => (n / 1024).toFixed(1).padStart(8) + ' kB'
-const delta = (a, b) => {
+function isSize(value: unknown): value is Size {
+  return typeof value === 'object' && value !== null &&
+    'raw' in value && typeof value.raw === 'number' &&
+    'gzip' in value && typeof value.gzip === 'number'
+}
+
+function readBundleSize(path: string): BundleSize {
+  const data: unknown = JSON.parse(readFileSync(path, 'utf8'))
+  if (typeof data !== 'object' || data === null ||
+    !('total' in data) || !isSize(data.total) ||
+    !('files' in data) || typeof data.files !== 'object' || data.files === null) {
+    throw new Error(`Invalid bundle size report: ${path}`)
+  }
+  const files: Record<string, Size> = {}
+  for (const [name, value] of Object.entries(data.files)) {
+    if (!isSize(value)) throw new Error(`Invalid file size in ${path}: ${name}`)
+    files[name] = value
+  }
+  return { total: data.total, files }
+}
+
+const kb = (n: number) => (n / 1024).toFixed(1).padStart(8) + ' kB'
+const delta = (a: number, b: number) => {
   const d = b - a
   if (!a) return '     (new)'
   const pct = ((d / a) * 100).toFixed(1)
   return (d >= 0 ? '+' : '') + (d / 1024).toFixed(1) + ' kB (' + (d >= 0 ? '+' : '') + pct + '%)'
 }
 
-if (args[0] === '--out') {
+const [command, firstPath, secondPath] = args
+if (command === '--out' && firstPath) {
   const r = measure()
-  writeFileSync(args[1], JSON.stringify(r, null, 2))
+  writeFileSync(firstPath, JSON.stringify(r, null, 2))
   console.log(`bundle: ${kb(r.total.raw).trim()} raw, ${kb(r.total.gzip).trim()} gzip, ${Object.keys(r.files).length} files`)
-} else if (args[0] === '--compare') {
-  let base
-  try { base = JSON.parse(readFileSync(args[1], 'utf8')) } catch { base = null }
-  const cur = JSON.parse(readFileSync(args[2], 'utf8'))
+} else if (command === '--compare' && firstPath && secondPath) {
+  let base: BundleSize | null
+  try { base = readBundleSize(firstPath) } catch { base = null }
+  const cur = readBundleSize(secondPath)
   if (!base) {
     console.log('no baseline from main available — nothing to compare against')
     process.exit(0)
@@ -69,6 +101,6 @@ if (args[0] === '--out') {
   const growth = (cur.total.gzip - base.total.gzip) / base.total.gzip
   if (growth > 0.1) console.log(`\n⚠ the gzipped bundle grew by ${(growth * 100).toFixed(1)}% — worth a look in review`)
 } else {
-  console.error('usage: bundle-size.mjs --out FILE | --compare BASE CURRENT')
+  console.error('usage: bundle-size.ts --out FILE | --compare BASE CURRENT')
   process.exit(2)
 }

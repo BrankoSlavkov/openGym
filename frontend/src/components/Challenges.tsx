@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Challenges.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Challenges.styles.ts'

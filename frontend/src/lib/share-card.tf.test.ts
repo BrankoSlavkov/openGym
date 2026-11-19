@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // beta 11-08: the logo on a photo card (see-through, a line over it), the colours one can
 // pick, and "On the card" being honest about what fits together.
 import { describe, expect, it } from 'vitest'

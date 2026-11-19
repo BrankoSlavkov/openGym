@@ -91,7 +91,7 @@ test('queue: a routine whose own name contains " + " is matched by its whole nam
   // which is the routine, so that session's reminder went on firing after it was trained.
   const rs = [{ id: 'pp', name: 'Push + Pull' }, { id: 'r2', name: 'Pull' }];
   const q = { ids: ['pp', 'r2'], since: 5000, startsOn: '2026-09-07', label: 'W1' };
-  const S = name => ({ ...base, routines: rs, queue: q, workouts: [{ d: '2026-09-07', start: 1000, routineIds: ['pp'], name }] });
+  const S = (name: string) => ({ ...base, routines: rs, queue: q, workouts: [{ d: '2026-09-07', start: 1000, routineIds: ['pp'], name }] });
   assert.equal(effectiveRoutineId(S('Push + Pull'), '2026-09-08'), 'r2');
   assert.equal(effectiveRoutineId(S('Push + Pull + Core'), '2026-09-08'), 'r2');
   assert.equal(effectiveRoutineId(S('Core + Push + Pull'), '2026-09-08'), 'r2');
@@ -157,7 +157,7 @@ test('queue: a session whose routine was deleted is dropped; a missing startsOn 
 const own = { id: 'own', name: 'Core' };
 const W1 = { ids: ['r1', 'r2', 'r3'], since: 1000, startsOn: '2026-09-07', label: 'W1' };
 const P = (over = {}) => ({ ...base, routines: [...routines, own], queue: W1, ...over });
-const done = (id, d = '2026-09-08') => ({ d, start: 2000, routineIds: [id], name: routines.find(r => r.id === id).name });
+const done = (id: string, d = '2026-09-08') => ({ d, start: 2000, routineIds: [id], name: routines.find(r => r.id === id)?.name });
 const TODAY = '2026-09-09'; // Wednesday
 const FRI = '2026-09-11';
 
@@ -332,8 +332,8 @@ test('queue: a strict pass (the app\'s "Start new pass") ignores a same-named wo
 // minutes at the size a PUT allows, with everyone else's requests and reminders waiting behind it.
 // These are a fraction of that size; each took several seconds before.
 test('queue: a crafted state of any shape is read in time linear in its size', () => {
-  const ids = n => Array.from({ length: n }, (_, i) => 'r' + i);
-  const within = (S, iso) => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => 'r' + i);
+  const within = (S: Parameters<typeof effectiveRoutineId>[0], iso: string) => {
     const t = Date.now();
     effectiveRoutineId(S, iso);
     return Date.now() - t;

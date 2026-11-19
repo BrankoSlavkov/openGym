@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Programmes in the sync (#159): merged one programme at a time, the running one as a setting,
 // and kept by an older app that has never heard of them.
 import { describe, it, expect } from 'vitest'

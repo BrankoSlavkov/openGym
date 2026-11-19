@@ -1,18 +1,12 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// A routines-library link that came into the app (lib/library-link.js): a tap on
-// https://opengym.ch/routines/<slug>/ in a chat, the phone camera on the page's QR code, or
-// Plan > Scan a QR code. The routine's plan file is fetched and shown in the same import sheet
-// as Plan > Import a plan file, with the author's name on it. Anything that is not a routine, or
-// a routine that cannot be fetched, goes to the website.
+// A routines-library plan opened from a URL or QR code uses the same preview as a plan file.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fetchLibraryRoutine, authorFromEntries } from '../lib/library-link.ts'
+import { fetchLibraryRoutine, authorFromEntries, type LibraryLink, type LibraryFetchOptions, type LibraryRoutineLink } from '../lib/library-link.ts'
 import { confirmSheet, planImportSheet } from '../sheets.tsx'
 
 const ui = () => useUI.getState()
 
-/** The website for a library address: index.html, which no app filter claims, so it stays there. */
-function openInBrowser(url) {
+function openInBrowser(url: string) {
   try {
     window.open(url, '_blank', 'noopener,noreferrer')
   } catch {
@@ -26,7 +20,7 @@ const ERRORS = {
   'bad-file': () => 'That routine came back scrambled. The website has the real thing.',
 }
 
-let last = { key: null, at: 0 }
+let last: { key: string | null; at: number } = { key: null, at: 0 }
 
 async function indexAddress() {
   try {
@@ -40,10 +34,12 @@ async function indexAddress() {
  * Opens a library link: { kind: 'routine' } fetches and previews it, { kind: 'page' } opens the
  * website. Resolves true when the import sheet opened. `deps` is for tests.
  */
-export async function openLibraryLink(link, { fetchImpl = fetch, now = Date.now(), authorOf } = {}) {
+export async function openLibraryLink(
+  link: LibraryLink | null | undefined,
+  { fetchImpl = fetch, now = Date.now(), authorOf }: Omit<LibraryFetchOptions, 'unit'> & { now?: number } = {},
+) {
   if (!link) return false
-  // The cold-start link can arrive twice (getLaunchUrl and the retained appUrlOpen event).
-  const key = link.pageUrl || link.browserUrl
+  const key = link.kind === 'routine' ? link.pageUrl : link.browserUrl
   if (last.key === key && now - last.at < 5000) return false
   last = { key, at: now }
   if (link.kind !== 'routine') {
@@ -53,7 +49,7 @@ export async function openLibraryLink(link, { fetchImpl = fetch, now = Date.now(
   ui().toast('Fetching the routine…')
   const author =
     authorOf ||
-    (async (l) => {
+    (async (l: LibraryRoutineLink) => {
       const lib = await import('../lib/routine-library.ts')
       const at = await indexAddress()
       return authorFromEntries(await lib.communityEntries({ url: at || undefined }), l, at)
@@ -67,16 +63,13 @@ export async function openLibraryLink(link, { fetchImpl = fetch, now = Date.now(
     planImportSheet(bundle)
     return true
   } catch (e) {
+    const code = e && typeof e === 'object' && 'code' in e ? e.code : null
     confirmSheet({
       title: 'Couldn’t fetch that routine',
-      message: (ERRORS[e?.code] || ERRORS.offline)(),
+      message: (code === 'missing' || code === 'bad-file' ? ERRORS[code] : ERRORS.offline)(),
       confirmText: 'Open in browser',
       onConfirm: () => openInBrowser(link.browserUrl),
     })
     return false
   }
-}
-
-function _resetLibraryLinksForTests() {
-  last = { key: null, at: 0 }
 }

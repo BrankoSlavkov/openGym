@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // The edge swipe back shows the page it returns to underneath while the finger moves (beta
 // 1.4.2 (27): only a dark backdrop, then the app "teleported"). App renders that page from the
@@ -6,41 +5,44 @@
 // the swipe lands it IS the page (the same element, not a second mount), and the window is back
 // at that position in the same pass. A cancelled swipe takes it away again.
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
-import { DEF, useStore } from './store/useStore.ts'
+import { DEF, useStore, type ProfileState } from './store/useStore.ts'
+import { ok } from 'node:assert/strict'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('./lib/sound.ts')>()),
   setPlayOnSilent: vi.fn(),
   setVibrate: vi.fn(),
   setAlarmBuzzer: vi.fn(),
-  setNativeBuzzer: vi.fn(),
 }))
 vi.mock('./lib/api.ts', async (importOriginal) => {
-  const actual = await importOriginal()
+  const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let host, root, originalS, scrolls
-const pages = () => [...document.querySelectorAll('#app > .page')]
+let host: HTMLDivElement
+let root: Root
+let originalS: ProfileState
+let scrolls: [number | ScrollToOptions | undefined, number?][]
+const pages = () => [...document.querySelectorAll<HTMLElement>('#app > .page')]
 const under = () => document.querySelector('#app > .page.under')
-const send = (detail) =>
+const send = (detail: { path: string | null } | { commit: string }) =>
   act(() => {
     window.dispatchEvent(new CustomEvent(BACK_PREVIEW_EVENT, { detail }))
   })
-const go = async (hash) => {
+const go = async (hash: string) => {
   await act(async () => {
     window.location.hash = hash
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
 }
-const scrolledTo = async (y) => {
+const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   await act(async () => {
     window.dispatchEvent(new Event('scroll'))
@@ -56,7 +58,7 @@ beforeEach(async () => {
   document.body.appendChild(host)
   root = createRoot(host)
   scrolls = []
-  window.scrollTo = vi.fn((x, y) => {
+  window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
     scrolls.push([x, y])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
@@ -83,14 +85,16 @@ describe('the page underneath an edge swipe back', () => {
     await go('#/settings/units')
     expect(pages().map((p) => p.dataset.path)).toEqual(['/settings/units'])
     const back = document.querySelector('#app [data-back]')
+    ok(back)
     expect(back.getAttribute('data-back')).toBe('/settings')
 
     send({ path: '/settings' })
     expect(pages().map((p) => p.dataset.path)).toEqual(['/settings/units', '/settings'])
     const u = under()
+    ok(u)
     expect(u.getAttribute('aria-hidden')).toBe('true')
     expect(u.hasAttribute('inert')).toBe(true)
-    expect(u.querySelector('.page-in').style.transform).toBe('translateY(-420px)')
+    expect(u.querySelector<HTMLElement>('.page-in')?.style.transform).toBe('translateY(-420px)')
     // The page on top is still the one whose back button the gesture presses.
     expect(document.querySelector('#app > .page:not(.under) [data-back]')).toBe(back)
   })
@@ -100,10 +104,13 @@ describe('the page underneath an edge swipe back', () => {
     await go('#/settings/units')
     send({ path: '/settings' })
     const u = under()
+    ok(u)
     const marker = u.querySelector('.page-in > *')
     send({ commit: '/settings' })
     await act(async () => {
-      document.querySelector('#app > .page:not(.under) [data-back]').click()
+      const button = document.querySelector<HTMLElement>('#app > .page:not(.under) [data-back]')
+      ok(button)
+      button.click()
     })
     expect(pages()).toEqual([u]) // kept, not mounted again
     expect(u.querySelector('.page-in > *')).toBe(marker) // its content too
@@ -111,7 +118,7 @@ describe('the page underneath an edge swipe back', () => {
     expect(u.classList.contains('vfade')).toBe(false) // no fade-in on a page already shown
     expect(u.hasAttribute('inert')).toBe(false)
     expect(u.getAttribute('aria-hidden')).toBeNull()
-    expect(u.querySelector('.page-in').style.transform).toBe('')
+    expect(u.querySelector<HTMLElement>('.page-in')?.style.transform).toBe('')
     expect(u.id).toBe('')
     expect(scrolls.at(-1)).toEqual([0, 420])
   })

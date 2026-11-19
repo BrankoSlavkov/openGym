@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The workout share card, redone for 1.4.5 (Sharan's idea, Discord): four templates, your own
 // photo behind the numbers, a switch per element and three export sizes. Same three steps as
 // lib/workout-card.js, so everything that decides what goes where is testable without a canvas:
@@ -31,9 +30,89 @@ import {
   FLAME_COLOR,
   CARD_FONT,
 } from './workout-card.ts'
+import type { AppState, SetRow, SpeedUnit, WeightUnit, Workout, WorkoutEntry } from './domain-types.ts'
+import type { CardMap, CardMeasure, TextColor } from './workout-card.ts'
+import type { CardPalette } from './card-draw.ts'
 
-export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker']
-export const SHARE_LOOKS = ['dark', 'light', 'accent']
+type BestSetOptions = { unit?: WeightUnit; speedUnit?: SpeedUnit }
+type ShareModelOptions = BestSetOptions & {
+  nameOf?: (entry: WorkoutEntry) => string
+  warmups?: boolean
+  streak?: number
+  state?: AppState | null
+}
+type ShareColor = Omit<CardPalette, 'bg'> & {
+  bg: string | null
+  glow?: string | null
+  clear?: boolean
+  shadow?: boolean
+  onAccent?: boolean
+}
+type Pan = { x?: number; y?: number; zoom?: number }
+type Position = { x: number; y: number }
+type Rectangle = Position & { w: number; h: number }
+type ShareText = Position & {
+  kind: 'text'
+  text: string
+  size: number
+  weight: number
+  color: TextColor
+  anchor?: 'end' | 'center'
+  num?: boolean
+  track?: number
+}
+type ShareItem =
+  | ShareText
+  | { kind: 'bg'; w: number; h: number }
+  | { kind: 'shade'; y0: number; y1: number; top: number }
+  | (Position & { kind: 'glow'; r: number })
+  | (Position & { kind: 'sep'; w: number })
+  | (Position & { kind: 'trophy' | 'flame'; size: number })
+  | (Position & { kind: 'brand'; w: number; size: number; badge?: boolean })
+  | (Rectangle & { kind: 'photo'; empty: boolean })
+  | (Rectangle & { kind: 'bar' | 'tile' })
+  | (Rectangle & { kind: 'map'; view: 'front' | 'back' })
+type ShareStat = { id: 'duration' | 'volume' | 'sets' | 'prs'; label: string; value: string; icon?: 'trophy' }
+type ShareLift = { id?: string; name: string; sets: number; best: string | null; pr: boolean }
+type ShareModel = ReturnType<typeof shareCardModel>
+type ShareLayout = {
+  width: number
+  height: number
+  rtl: boolean
+  transparent: boolean
+  items: ShareItem[]
+  left: ShareElement[]
+}
+interface ShareOptions {
+  template?: ShareTemplate
+  format?: ShareFormat
+  show?: Partial<Record<ShareElement, boolean>>
+  measure: CardMeasure
+  rtl?: boolean
+  map?: { aspect: number } | null
+  photo?: boolean
+}
+type ShareContext = {
+  model: ShareModel
+  show: NonNullable<ShareOptions['show']>
+  measure: CardMeasure
+  rtl: boolean
+  width: number
+  small: boolean
+  start: number
+  end: number
+  dir: number
+  inner: number
+  stats: ShareStat[]
+  hasMap: boolean
+  aspect: number
+}
+type HeadingSizes = { title: number; titleLines: number; date: number }
+type ReadyPhoto = { image?: CanvasImageSource | null; width: number; height: number; pan?: Pan; shade?: number }
+type DrawOptions = { map?: CardMap | null; photo?: ReadyPhoto | null; family?: string }
+
+export const SHARE_TEMPLATES = ['classic', 'photo', 'lifts', 'sticker'] as const
+export const SHARE_LOOKS = ['dark', 'light', 'accent'] as const
 // Story keeps out of Instagram's own chrome: the top 250 px (the name and the progress bars) and
 // the bottom 340 px (the reply field) stay free of anything that has to be read.
 export const SHARE_FORMATS = {
@@ -41,7 +120,11 @@ export const SHARE_FORMATS = {
   portrait: { width: 1080, height: 1350, top: 104, bottom: 104 },
   square: { width: 1080, height: 1080, top: 88, bottom: 88 },
 }
-export const SHARE_FORMAT_IDS = Object.keys(SHARE_FORMATS)
+export type ShareTemplate = (typeof SHARE_TEMPLATES)[number]
+export type ShareLook = (typeof SHARE_LOOKS)[number]
+export type ShareFormat = keyof typeof SHARE_FORMATS
+type Format = (typeof SHARE_FORMATS)[ShareFormat]
+export const SHARE_FORMAT_IDS: ShareFormat[] = ['story', 'portrait', 'square']
 // Everything that can be switched off, in the order the sheet lists the switches.
 export const SHARE_ELEMENTS = [
   'title',
@@ -54,18 +137,30 @@ export const SHARE_ELEMENTS = [
   'map',
   'streak',
   'logo',
-]
+] as const
+type ShareElement = (typeof SHARE_ELEMENTS)[number]
 export const MAX_LIFTS = 8
 const PAD = 96
 
 /** Which elements are on: every one, minus the ids in `hidden` (the profile's list). */
-export function shownElements(hidden = []) {
+export function shownElements(hidden: readonly string[] = []): Record<ShareElement, boolean> {
   const off = new Set(Array.isArray(hidden) ? hidden : [])
-  return Object.fromEntries(SHARE_ELEMENTS.map((id) => [id, !off.has(id)]))
+  return {
+    title: !off.has('title'),
+    date: !off.has('date'),
+    duration: !off.has('duration'),
+    volume: !off.has('volume'),
+    sets: !off.has('sets'),
+    prs: !off.has('prs'),
+    exercises: !off.has('exercises'),
+    map: !off.has('map'),
+    streak: !off.has('streak'),
+    logo: !off.has('logo'),
+  }
 }
 
 // The finished sides of a per-side set as sets of their own, everything else as it is.
-const flatSets = (sets) =>
+const flatSets = (sets: readonly SetRow[]): SetRow[] =>
   sets.flatMap((s) => (isSideSet(s) ? [s.sides.L, s.sides.R].filter((x) => x?.done === true) : [s]))
 
 /**
@@ -73,11 +168,12 @@ const flatSets = (sets) =>
  * weighted lift (the heaviest by estimated 1RM), "12 reps" or "+10 × 12" for body weight, the
  * longest hold or the longest cardio set otherwise. null when nothing was finished.
  */
-export function bestSetLabel(entry, opts = {}) {
+export function bestSetLabel(entry: WorkoutEntry | null | undefined, opts: BestSetOptions = {}) {
   return bestSetText(entry, opts)
 }
-function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
-  const sets = (entry?.sets || []).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
+function bestSetText(entry: WorkoutEntry | null | undefined, { unit = 'kg', speedUnit }: BestSetOptions = {}) {
+  if (!entry) return null
+  const sets = (entry.sets || []).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
   if (!sets.length) return null
   const cfg = { ...(entry.target || {}), id: entry.target?.id ?? entry.id }
   const mode = modeOf(cfg)
@@ -86,18 +182,18 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
     const best = bw ? null : bestSetOf(entry)
     if (best && best.w > 0) return `${fmtNum(best.w)} ${unit} × ${best.r}`
     // Added weight beats more reps on a body-weight lift: "+10 × 6" says more than "12 reps".
-    const score = (s) => (Number(s.w) > 0 ? 1e6 + Number(s.w) * 1000 : 0) + (Number(s.r) || 0)
-    const top = flatSets(sets).reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
+    const score = (s: SetRow) => (Number(s.w) > 0 ? 1e6 + Number(s.w) * 1000 : 0) + (Number(s.r) || 0)
+    const top = flatSets(sets).reduce<SetRow | null>((a, s) => (!a || score(s) > score(a) ? s : a), null)
     if (!top || !(Number(top.r) > 0)) return null
     const r = Math.round(Number(top.r))
     return Number(top.w) > 0
       ? bw
-        ? `+${fmtNum(top.w)} ${unit} × ${r}`
-        : `${fmtNum(top.w)} ${unit} × ${r}`
+        ? `+${fmtNum(Number(top.w))} ${unit} × ${r}`
+        : `${fmtNum(Number(top.w))} ${unit} × ${r}`
       : `${r} reps`
   }
-  const score = (s) => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
-  const top = sets.reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
+  const score = (s: SetRow) => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
+  const top = sets.reduce<SetRow | null>((a, s) => (!a || score(s) > score(a) ? s : a), null)
   return top ? setLabel(entry.id, top, entry.target, speedUnit) : null
 }
 
@@ -107,11 +203,21 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
  * element id so the switches can drop them; `lifts` is every exercise with a finished work set,
  * in the order the detail sheet lists them, a lift done twice counted once.
  */
-export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak = 0, state = null, speedUnit } = {}) {
+export function shareCardModel(
+  w: Workout,
+  {
+    unit = 'kg',
+    nameOf = (entry) => entry.id ?? '',
+    warmups = false,
+    streak = 0,
+    state = null,
+    speedUnit,
+  }: ShareModelOptions = {},
+) {
   const base = workoutCardModel(w, { unit, nameOf, warmups, streak })
   const prs = new Set(w.prs || [])
   const entries = w.entries || []
-  const lifts = []
+  const lifts: ShareLift[] = []
   for (const i of sessionSections(entries)
     .flatMap((section) => section.units)
     .flat()) {
@@ -129,16 +235,16 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
     const name = nameOf(entry)
     lifts.push({
       id: entry.id,
-      name: exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name,
+      name: exerciseNameClass(entry.id ? EXIDX[entry.id] : undefined) ? capWords(name) : name,
       sets,
       best,
-      pr: prs.has(entry.id),
+      pr: entry.id !== undefined && prs.has(entry.id),
     })
   }
   const ms = workoutDuration(w)
   const records = lifts.filter((l) => l.pr).length
-  const stats = [
-    ...(ms >= 60000 ? [{ id: 'duration', label: 'Duration', value: fmtDur(ms) }] : []),
+  const stats: ShareStat[] = [
+    ...(ms >= 60000 ? [{ id: 'duration' as const, label: 'Duration', value: fmtDur(ms) }] : []),
     {
       id: 'volume',
       label: 'Volume',
@@ -160,7 +266,8 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
 
 /* ---------------------------------------------------------------- photo placement -- */
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : 0))
+const clamp = (v: number | undefined, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, typeof v === 'number' && Number.isFinite(v) ? v : 0))
 export const ZOOM_MAX = 4
 
 /**
@@ -169,7 +276,7 @@ export const ZOOM_MAX = 4
  * on top of the cover scale, 1 to ZOOM_MAX. Kept relative so a photo placed for a story still
  * sits right when the size changes to a square.
  */
-export function photoRect(iw, ih, W, H, pan = {}) {
+export function photoRect(iw: number, ih: number, W: number, H: number, pan: Pan = {}) {
   const s = Math.max(W / iw, H / ih) * clamp(pan.zoom || 1, 1, ZOOM_MAX)
   const w = iw * s,
     h = ih * s
@@ -179,7 +286,7 @@ export function photoRect(iw, ih, W, H, pan = {}) {
 }
 
 /** The pan after a drag of dx, dy card pixels: the photo follows the finger, and stops at its edges. */
-export function panBy(pan, dx, dy, iw, ih, W, H) {
+export function panBy(pan: Pan, dx: number, dy: number, iw: number, ih: number, W: number, H: number) {
   const r = photoRect(iw, ih, W, H, { ...pan, x: 0, y: 0 })
   const ox = r.w - W,
     oy = r.h - H
@@ -191,7 +298,7 @@ export function panBy(pan, dx, dy, iw, ih, W, H) {
 }
 
 /** The pan at another zoom, clamped. */
-export const zoomTo = (pan, zoom) => ({
+export const zoomTo = (pan: Pan, zoom: number) => ({
   x: clamp(pan.x, -1, 1),
   y: clamp(pan.y, -1, 1),
   zoom: clamp(zoom, 1, ZOOM_MAX),
@@ -202,13 +309,13 @@ export const zoomTo = (pan, zoom) => ({
  * the text sits on (a few hundred sampled pixels are plenty). A night shot needs little, a
  * bright beach a lot.
  */
-export function shadeFor(data) {
+export function shadeFor(data: ArrayLike<number> | null | undefined) {
   if (!data || data.length < 4) return 0.6
   let sum = 0,
     n = 0
   for (let i = 0; i + 3 < data.length; i += 4) {
-    if (data[i + 3] < 8) continue
-    sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255
+    if ((data[i + 3] ?? 0) < 8) continue
+    sum += (0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0)) / 255
     n++
   }
   if (!n) return 0.6
@@ -217,16 +324,16 @@ export function shadeFor(data) {
 
 /* ---------------------------------------------------------------- colours -- */
 
-const lum = (c) => {
+const lum = (c: string) => {
   const p = parseColor(c)
   if (!p) return 0
-  const f = (v) => {
+  const f = (v: number) => {
     v /= 255
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
   }
   return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2])
 }
-const rgba = (c, a) => {
+const rgba = (c: string, a: number) => {
   const p = parseColor(c) || [0, 0, 0]
   return `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})`
 }
@@ -236,7 +343,7 @@ const rgba = (c, a) => {
  * sticker has no background at all: white type (dark look), black (light) or the accent. The
  * accent look paints the page in the accent and picks black or white type for it.
  */
-export function sharePalette(template, look, acc = BRAND.green) {
+export function sharePalette(template: ShareTemplate, look: ShareLook, acc = BRAND.green): ShareColor {
   const a = parseColor(acc) ? acc : BRAND.green
   const white = {
     label: '#ffffff',
@@ -317,18 +424,19 @@ export const SHARE_HI_PRESETS = ['auto', 'brand', 'white', 'black']
 const NAMED = { brand: BRAND.ink, black: '#000000', white: '#ffffff' }
 const HI_NAMED = { brand: BRAND.green, white: '#ffffff', black: '#000000' }
 const INK_NAMED = { white: '#ffffff', black: '#000000', brand: BRAND.green }
-const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
+const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
 
 /** A picked colour as a CSS colour: a preset's, a custom #rrggbb, or null for the look's own. */
-export function pickedColor(v, named, acc) {
+export function pickedColor(v: string | null | undefined, named: Record<string, string>, acc: string) {
   if (!v || v === 'auto') return null
   if (v === 'accent') return acc
   return named[v] || hex(v)
 }
 
-function contrastOf(a, b) {
-  const [hi, lo] = [lum(a), lum(b)].sort((p, q) => q - p)
-  return (hi + 0.05) / (lo + 0.05)
+function contrastOf(a: string, b: string) {
+  const first = lum(a)
+  const second = lum(b)
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
 }
 
 /**
@@ -338,8 +446,13 @@ function contrastOf(a, b) {
  * too close to the paper falls back to the type's colour. A photo keeps its photo behind.
  */
 export function customPalette(
-  base,
-  { template = 'classic', bg = 'auto', ink = 'auto', hi = 'auto' } = {},
+  base: ShareColor,
+  {
+    template = 'classic',
+    bg = 'auto',
+    ink = 'auto',
+    hi = 'auto',
+  }: { template?: ShareTemplate; bg?: string; ink?: string; hi?: string } = {},
   acc = BRAND.green,
 ) {
   const out = { ...base }
@@ -395,14 +508,22 @@ export function customPalette(
  * photo is behind the photo template. Returns { width, height, transparent, items }.
  */
 export function layoutShareCard(
-  model,
-  { template = 'classic', format = 'story', show = shownElements(), measure, rtl = false, map = null, photo = false },
-) {
+  model: ShareModel,
+  {
+    template = 'classic',
+    format = 'story',
+    show = shownElements(),
+    measure,
+    rtl = false,
+    map = null,
+    photo = false,
+  }: ShareOptions,
+): ShareLayout {
   const tpl = SHARE_TEMPLATES.includes(template) ? template : 'classic'
   const F = SHARE_FORMATS[format] || SHARE_FORMATS.story
   const width = F.width
   const small = format === 'square'
-  const ctx = {
+  const ctx: ShareContext = {
     model,
     show,
     measure,
@@ -413,13 +534,13 @@ export function layoutShareCard(
     end: rtl ? PAD : width - PAD,
     dir: rtl ? -1 : 1,
     inner: width - PAD * 2,
+    stats: model.stats.filter((s) => show[s.id] !== false && !(s.id === 'prs' && !show.prs)),
+    hasMap: !!(map && model.levels && show.map),
+    aspect: map?.aspect || 1.76,
   }
-  ctx.stats = model.stats.filter((s) => show[s.id] !== false && !(s.id === 'prs' && !show.prs))
-  ctx.hasMap = !!(map && model.levels && show.map)
-  ctx.aspect = map?.aspect || 1.76
   if (tpl === 'sticker') return stickerLayout(ctx)
   const height = F.height
-  const items = []
+  const items: ShareItem[] = []
   if (tpl === 'photo') {
     items.push({ kind: 'photo', x: 0, y: 0, w: width, h: height, empty: !photo })
     return photoLayout(ctx, items, F, height)
@@ -429,13 +550,22 @@ export function layoutShareCard(
   return pageLayout(ctx, items, F, height, tpl)
 }
 
-const lh = (size) => Math.round(size * 1.28)
-function textItem(ctx, items, str, y, size, weight, color, extra = {}) {
+const lh = (size: number) => Math.round(size * 1.28)
+function textItem(
+  ctx: ShareContext,
+  items: ShareItem[],
+  str: string,
+  y: number,
+  size: number,
+  weight: number,
+  color: TextColor,
+  extra: Pick<ShareText, 'track'> = {},
+) {
   items.push({ kind: 'text', text: str, x: ctx.start, y: y + size, size, weight, color, ...extra })
   return y + lh(size)
 }
 // The heading: the title (two lines at most) and the date under it.
-function headH(ctx, sizes) {
+function headH(ctx: ShareContext, sizes: HeadingSizes) {
   let h = 0
   if (ctx.show.title && ctx.model.title)
     h +=
@@ -444,7 +574,13 @@ function headH(ctx, sizes) {
   if (ctx.show.date && ctx.model.date) h += 6 + lh(sizes.date)
   return h
 }
-function head(ctx, items, y, sizes, colors = {}) {
+function head(
+  ctx: ShareContext,
+  items: ShareItem[],
+  y: number,
+  sizes: HeadingSizes,
+  colors: Partial<Record<'title' | 'date', TextColor>> = {},
+) {
   if (ctx.show.title && ctx.model.title) {
     for (const line of wrapText(ctx.model.title, ctx.inner, (s) => ctx.measure(s, 700, sizes.title), sizes.titleLines))
       y = textItem(ctx, items, line, y, sizes.title, 700, colors.title || 'label', { track: -0.02 })
@@ -456,19 +592,19 @@ function head(ctx, items, y, sizes, colors = {}) {
 
 // The numbers in rows, value over label: up to four in a row, five go three and two, so a number
 // never shrinks to nothing next to its neighbours.
-const chunk = (list, per) => {
-  const out = []
+const chunk = <T>(list: readonly T[], per: number) => {
+  const out: T[][] = []
   for (let i = 0; i < list.length; i += per) out.push(list.slice(i, i + per))
   return out
 }
-const rowsOf = (n, max) =>
+const rowsOf = (n: number, max: number) =>
   n <= max ? [n] : chunk(Array.from({ length: n }), Math.ceil(n / Math.ceil(n / max))).map((r) => r.length)
-const statLineH = (size) => Math.round(size * 1.05) + 12 + lh(28)
-function statRowH(ctx, size) {
+const statLineH = (size: number) => Math.round(size * 1.05) + 12 + lh(28)
+function statRowH(ctx: ShareContext, size: number) {
   const rows = rowsOf(ctx.stats.length, 4)
   return ctx.stats.length ? rows.length * statLineH(size) + (rows.length - 1) * 22 : 0
 }
-function statRow(ctx, items, y, size) {
+function statRow(ctx: ShareContext, items: ShareItem[], y: number, size: number) {
   const n = ctx.stats.length
   if (!n) return y
   const gap = 28
@@ -484,6 +620,7 @@ function statRow(ctx, items, y, size) {
     const ry = y + r * (statLineH(size) + 22)
     for (let c = 0; c < count; c++, i++) {
       const s = ctx.stats[i]
+      if (!s) continue
       const x = ctx.rtl ? ctx.width - PAD - c * (colW + gap) : PAD + c * (colW + gap)
       const base = ry + vSize
       let tx = x
@@ -492,7 +629,7 @@ function statRow(ctx, items, y, size) {
         items.push({ kind: s.icon, x: ctx.rtl ? x - ic : x, y: base - ic + Math.round(ic * 0.04), size: ic })
         tx = x + (ic + 10) * ctx.dir
       }
-      const [value] = wrapText(s.value, colW - Math.abs(tx - x), (t2) => ctx.measure(t2, 700, vSize), 1)
+      const [value = ''] = wrapText(s.value, colW - Math.abs(tx - x), (t2) => ctx.measure(t2, 700, vSize), 1)
       items.push({
         kind: 'text',
         text: value,
@@ -504,7 +641,7 @@ function statRow(ctx, items, y, size) {
         num: true,
         track: -0.01,
       })
-      const [label] = wrapText(s.label, colW, (t2) => ctx.measure(t2, 500, 28), 1)
+      const [label = ''] = wrapText(s.label, colW, (t2) => ctx.measure(t2, 500, 28), 1)
       items.push({ kind: 'text', text: label, x, y: base + 12 + 28 + 2, size: 28, weight: 500, color: 'label2' })
     }
   })
@@ -513,31 +650,32 @@ function statRow(ctx, items, y, size) {
 
 // The numbers as tiles: two to a row on a story or a 4:5 (three when there are five), up to
 // three on a square. A short last row's tiles share its whole width.
-const tileRows = (ctx) => rowsOf(ctx.stats.length, ctx.small ? 3 : ctx.stats.length >= 5 ? 3 : 2)
-const tileH = (ctx) => (ctx.small ? 128 : ctx.stats.length >= 5 ? 150 : 164)
-function tilesH(ctx) {
+const tileRows = (ctx: ShareContext) => rowsOf(ctx.stats.length, ctx.small ? 3 : ctx.stats.length >= 5 ? 3 : 2)
+const tileH = (ctx: ShareContext) => (ctx.small ? 128 : ctx.stats.length >= 5 ? 150 : 164)
+function tilesH(ctx: ShareContext) {
   if (!ctx.stats.length) return 0
   const rows = tileRows(ctx)
   return rows.length * tileH(ctx) + (rows.length - 1) * 18
 }
-function tiles(ctx, items, y) {
+function tiles(ctx: ShareContext, items: ShareItem[], y: number) {
   if (!ctx.stats.length) return y
   const gap = 18
   const th = tileH(ctx)
   const rows = tileRows(ctx)
-  const statMax = ctx.small ? 46 : rows[0] > 2 ? 54 : 62
+  const statMax = ctx.small ? 46 : (rows[0] ?? 0) > 2 ? 54 : 62
   const labelSize = ctx.small ? 24 : 28
   let i = 0
   rows.forEach((count, r) => {
     const w = (ctx.inner - gap * (count - 1)) / count
     for (let c = 0; c < count; c++, i++) {
       const s = ctx.stats[i]
+      if (!s) continue
       const x = ctx.rtl ? ctx.width - PAD - c * (w + gap) - w : PAD + c * (w + gap)
       const ty = y + r * (th + gap)
       items.push({ kind: 'tile', x, y: ty, w, h: th })
       const tx = ctx.rtl ? x + w - 28 : x + 28
       const room = w - 56
-      const [label] = wrapText(s.label, room, (t2) => ctx.measure(t2, 500, labelSize), 1)
+      const [label = ''] = wrapText(s.label, room, (t2) => ctx.measure(t2, 500, labelSize), 1)
       items.push({
         kind: 'text',
         text: label,
@@ -551,8 +689,9 @@ function tiles(ctx, items, y) {
       const icGap = ic ? 12 : 0
       const size = fitSize(s.value, room - ic - icGap, ctx.measure, 700, statMax, 20)
       const base = ty + th - 26
-      if (ic) items.push({ kind: s.icon, x: ctx.rtl ? tx - ic : tx, y: base - ic + Math.round(ic * 0.06), size: ic })
-      const [value] = wrapText(s.value, room - ic - icGap, (t2) => ctx.measure(t2, 700, size), 1)
+      if (ic && s.icon)
+        items.push({ kind: s.icon, x: ctx.rtl ? tx - ic : tx, y: base - ic + Math.round(ic * 0.06), size: ic })
+      const [value = ''] = wrapText(s.value, room - ic - icGap, (t2) => ctx.measure(t2, 700, size), 1)
       items.push({
         kind: 'text',
         text: value,
@@ -569,7 +708,7 @@ function tiles(ctx, items, y) {
   return y + tilesH(ctx)
 }
 
-function mapItems(ctx, items, y, h, align = 'center') {
+function mapItems(ctx: ShareContext, items: ShareItem[], y: number, h: number, align: 'center' | 'start' = 'center') {
   const gap = Math.round(h * 0.06)
   let viewH = h
   let viewW = viewH / ctx.aspect
@@ -584,11 +723,16 @@ function mapItems(ctx, items, y, h, align = 'center') {
   return y + viewH
 }
 
-function streakLine(ctx, items, y, size = 40) {
+function streakLine(ctx: ShareContext, items: ShareItem[], y: number, size = 40) {
   if (!(ctx.show.streak && ctx.model.streak > 0)) return y
   const ic = Math.round(size * 1.35)
   items.push({ kind: 'flame', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y - Math.round(size * 0.12), size: ic })
-  const [line] = wrapText(`${ctx.model.streak} week streak`, ctx.inner - ic - 14, (s) => ctx.measure(s, 600, size), 1)
+  const [line = ''] = wrapText(
+    `${ctx.model.streak} week streak`,
+    ctx.inner - ic - 14,
+    (s) => ctx.measure(s, 600, size),
+    1,
+  )
   items.push({
     kind: 'text',
     text: line,
@@ -600,11 +744,23 @@ function streakLine(ctx, items, y, size = 40) {
   })
   return y + Math.round(size * 1.75)
 }
-const streakH = (ctx, size = 40) => (ctx.show.streak && ctx.model.streak > 0 ? Math.round(size * 1.75) : 0)
+const streakH = (ctx: ShareContext, size = 40) =>
+  ctx.show.streak && ctx.model.streak > 0 ? Math.round(size * 1.75) : 0
 
 // One row of an exercise list: its name on the reading side, `right` (its sets, or its best set)
 // at the other end, a trophy in front of a new record.
-function liftRow(ctx, items, y, lift, { size, right, rightColor = 'label2', rightWeight = 500 }) {
+function liftRow(
+  ctx: ShareContext,
+  items: ShareItem[],
+  y: number,
+  lift: ShareLift,
+  {
+    size,
+    right,
+    rightColor = 'label2',
+    rightWeight = 500,
+  }: { size: number; right?: string; rightColor?: TextColor; rightWeight?: number },
+) {
   const rightW = right ? ctx.measure(right, rightWeight, size) : 0
   const ic = lift.pr ? Math.round(size * 1.05) : 0
   const nameRoom = ctx.inner - rightW - 32 - (ic ? ic + 14 : 0)
@@ -613,7 +769,7 @@ function liftRow(ctx, items, y, lift, { size, right, rightColor = 'label2', righ
     items.push({ kind: 'trophy', x: ctx.rtl ? x - ic : x, y: y + Math.round(size * 0.08), size: ic })
     x += (ic + 14) * ctx.dir
   }
-  const [name] = wrapText(lift.name, Math.max(80, nameRoom), (s) => ctx.measure(s, 500, size), 1)
+  const [name = ''] = wrapText(lift.name, Math.max(80, nameRoom), (s) => ctx.measure(s, 500, size), 1)
   items.push({ kind: 'text', text: name, x, y: y + size, size, weight: 500, color: 'label' })
   if (right)
     items.push({
@@ -629,14 +785,14 @@ function liftRow(ctx, items, y, lift, { size, right, rightColor = 'label2', righ
     })
 }
 
-function moreLine(ctx, items, y, n, size) {
+function moreLine(ctx: ShareContext, items: ShareItem[], y: number, n: number, size: number) {
   return textItem(ctx, items, `and ${n} more`, y, size, 500, 'label2')
 }
 
 // Classic and Lifts: the page from the top of the safe area down, the logo at its bottom. Classic
 // gives the muscle map the room first and lists what fits under it; Lifts lists first and draws
 // the map only when a readable one still fits.
-function pageLayout(ctx, items, F, height, tpl) {
+function pageLayout(ctx: ShareContext, items: ShareItem[], F: Format, height: number, tpl: ShareTemplate): ShareLayout {
   const { model, show, small } = ctx
   const lifted = tpl === 'lifts'
   const sizes = small
@@ -661,8 +817,8 @@ function pageLayout(ctx, items, F, height, tpl) {
   const moreSize = small ? 28 : 32
   const listTop = small ? 20 : 34
   const cap = Math.min(lifted ? MAX_LIFTS : 8, lifts.length)
-  const listH = (n) => (n ? listTop + n * rowH + (lifts.length > n ? lh(moreSize) : 0) : 0)
-  const rowsIn = (r) => {
+  const listH = (n: number) => (n ? listTop + n * rowH + (lifts.length > n ? lh(moreSize) : 0) : 0)
+  const rowsIn = (r: number) => {
     let n = cap
     while (n > 0 && listH(n) > r) n--
     return n
@@ -706,7 +862,7 @@ function pageLayout(ctx, items, F, height, tpl) {
     }
     if (ctx.hasMap && spare >= (lifts.length ? minBoth : minMap)) mapH = Math.min(maxMap, spare)
   }
-  const left = []
+  const left: ShareElement[] = []
   if (ctx.hasMap && !mapH) left.push('map')
   if (lifts.length && !rows) left.push('exercises')
 
@@ -745,10 +901,10 @@ function pageLayout(ctx, items, F, height, tpl) {
   }
   return { width: ctx.width, height, rtl: ctx.rtl, transparent: false, items, left }
 }
-const format4 = (F) => F.height === 1350
+const format4 = (F: Format) => F.height === 1350
 
 // Names joined with a dot, broken between names (never in one), the last line cut with "…".
-export function joinLines(names, width, measure, max) {
+export function joinLines(names: readonly string[], width: number, measure: (text: string) => number, max: number) {
   const SEP = '  ·  '
   const lines = []
   let line = ''
@@ -768,7 +924,7 @@ export function joinLines(names, width, measure, max) {
   if (line && lines.length < max) lines.push(line)
   const cut = lines.join(SEP) !== names.join(SEP)
   return lines.map((l, i) =>
-    i === lines.length - 1 && (cut || measure(l) > width) ? wrapText(l + ' …', width, measure, 1)[0] : l,
+    i === lines.length - 1 && (cut || measure(l) > width) ? (wrapText(l + ' …', width, measure, 1)[0] ?? '') : l,
   )
 }
 
@@ -778,7 +934,7 @@ export function joinLines(names, width, measure, max) {
 // says so). The logo is last, on its dark badge, with nothing under or over it (beta 11-08:
 // a line ran over it, and on a photo it read as see-through).
 const PHOTO_BRAND_H = 86
-function photoLayout(ctx, items, F, height) {
+function photoLayout(ctx: ShareContext, items: ShareItem[], F: Format, height: number): ShareLayout {
   const { model, show, small } = ctx
   const statSize = small ? 50 : 60
   const lifts0 = show.exercises ? model.lifts : []
@@ -793,7 +949,7 @@ function photoLayout(ctx, items, F, height) {
     list: lifts0.length > 0,
     streak: true,
   }
-  const left = []
+  const left: ShareElement[] = []
   const measureAll = () => {
     const sizes = small
       ? { title: 64, titleLines: plan.titleLines, date: 32 }
@@ -808,7 +964,7 @@ function photoLayout(ctx, items, F, height) {
         )
       : []
     const recs = show.prs && !lifts.length ? model.lifts.filter((l) => l.pr) : []
-    const recLine = recs.length ? `${tnRecords(recs.length)}: ${recs.map((r) => r.name).join(', ')}` : ''
+    const recLine = recs.length ? `${tnRecords()}: ${recs.map((r) => r.name).join(', ')}` : ''
     const hh = headH(ctx, sizes)
     const blocks = [
       plan.mapH ? plan.mapH + gap : 0,
@@ -848,8 +1004,8 @@ function photoLayout(ctx, items, F, height) {
     if (prs.length) {
       const ic = Math.round(listSize * 1.05)
       items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-      const [line] = wrapText(
-        `${tnRecords(prs.length)}: ${prs.map((r) => r.name).join(', ')}`,
+      const [line = ''] = wrapText(
+        `${tnRecords()}: ${prs.map((r) => r.name).join(', ')}`,
         ctx.inner - ic - 12,
         (s2) => ctx.measure(s2, 600, listSize),
         1,
@@ -870,7 +1026,7 @@ function photoLayout(ctx, items, F, height) {
   if (recLine) {
     const ic = Math.round(listSize * 1.05)
     items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-    const [line] = wrapText(recLine, ctx.inner - ic - 12, (s2) => ctx.measure(s2, 600, listSize), 1)
+    const [line = ''] = wrapText(recLine, ctx.inner - ic - 12, (s2) => ctx.measure(s2, 600, listSize), 1)
     items.push({
       kind: 'text',
       text: line,
@@ -900,8 +1056,8 @@ const tnRecords = () => 'PRs'
 
 // Sticker: the numbers alone on a transparent canvas, cut to their own height, to lay over a
 // photo that is already in Instagram.
-function stickerLayout(ctx) {
-  const items = []
+function stickerLayout(ctx: ShareContext): ShareLayout {
+  const items: ShareItem[] = []
   const sizes = { title: 72, titleLines: 2, date: 34 }
   const pad = 64
   let y = pad
@@ -923,8 +1079,8 @@ function stickerLayout(ctx) {
   } else if (prs.length) {
     const ic = 38
     items.push({ kind: 'trophy', x: ctx.rtl ? ctx.start - ic : ctx.start, y: y + 2, size: ic })
-    const [line] = wrapText(
-      `${tnRecords(prs.length)}: ${prs.map((r) => r.name).join(', ')}`,
+    const [line = ''] = wrapText(
+      `${tnRecords()}: ${prs.map((r) => r.name).join(', ')}`,
       ctx.inner - ic - 12,
       (s) => ctx.measure(s, 600, 36),
       1,
@@ -951,7 +1107,12 @@ function stickerLayout(ctx) {
  * Paint a layout. `colors` from sharePalette; `map` { body, levels } as for drawWorkoutCard;
  * `photo` { image, width, height, pan, shade } with a decoded bitmap of the owner's own photo.
  */
-export function drawShareCard(ctx, layout, colors, { map = null, photo = null, family = CARD_FONT } = {}) {
+export function drawShareCard(
+  ctx: CanvasRenderingContext2D,
+  layout: ShareLayout,
+  colors: ShareColor,
+  { map = null, photo = null, family = CARD_FONT }: DrawOptions = {},
+) {
   const { width, height, items } = layout
   const shades = mapColors({
     label: colors.label,
@@ -1022,7 +1183,7 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
         break
       case 'map': {
         const view = map?.body?.[item.view]
-        if (view) withShadow(ctx, colors, () => drawView(ctx, view, item, map.levels, shades))
+        if (view && map) withShadow(ctx, colors, () => drawView(ctx, view, item, map.levels, shades))
         break
       }
       case 'trophy':
@@ -1039,14 +1200,14 @@ export function drawShareCard(ctx, layout, colors, { map = null, photo = null, f
         // The badge is solid: no sticker shadow under the lockup, it would read as a smudge.
         drawBrand(ctx, { x: item.x, y: item.y, width: item.w, colors, family, size: item.size, badge: !!item.badge })
         break
-      default:
+      case 'text':
         withShadow(ctx, colors, () => paintText(ctx, item, colors, !!layout.rtl, family))
     }
   }
 }
 
 // White type on a sticker sits on photos nobody has seen yet: a soft shadow keeps it readable.
-function withShadow(ctx, colors, fn) {
+function withShadow(ctx: CanvasRenderingContext2D, colors: ShareColor, fn: () => void) {
   if (!colors.shadow) return fn()
   ctx.save()
   ctx.shadowColor = 'rgba(0, 0, 0, 0.45)'
@@ -1056,7 +1217,7 @@ function withShadow(ctx, colors, fn) {
   ctx.restore()
 }
 
-function paintText(ctx, item, colors, rtl, family) {
+function paintText(ctx: CanvasRenderingContext2D, item: ShareText, colors: ShareColor, rtl: boolean, family: string) {
   ctx.direction = rtl ? 'rtl' : 'ltr'
   ctx.textAlign = item.anchor === 'end' ? 'end' : item.anchor === 'center' ? 'center' : 'start'
   ctx.fillStyle = colors[item.color] || colors.label

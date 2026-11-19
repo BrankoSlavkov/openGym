@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* A video picked or filmed for an exercise, made smaller on the device before it is kept and
  * uploaded (v1.4.5). A phone films a minute of 4K at 50 to 400 MB; the server takes 100 MB at
  * most by default (MEDIA_VIDEO_MAX_MB), and a form video needs nowhere near that.
@@ -16,6 +15,13 @@
 
 import { MB } from './media-limits.ts'
 
+type RecorderCtor = typeof MediaRecorder
+/** The parts of lib/media-limits.ts's limits read here. */
+export interface ShrinkLimits {
+  videoMB?: number
+  videoSec?: number
+}
+
 export const MAX_EDGE = 1280 // px, the long edge of a shrunk clip
 export const MAX_BITRATE = 2_500_000 // bit/s: 1280 px of gym footage looks fine at this
 export const MIN_BITRATE = 400_000
@@ -26,7 +32,7 @@ const MP4 = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4
 const WEBM = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
 
 /** The type a MediaRecorder here can write, MP4 first; null where there is no recorder at all. */
-export function recorderType(MR = globalThis.MediaRecorder) {
+export function recorderType(MR: RecorderCtor | undefined = globalThis.MediaRecorder): string | null {
   if (typeof MR !== 'function' || typeof MR.isTypeSupported !== 'function') return null
   for (const t of [...MP4, ...WEBM]) {
     try {
@@ -38,11 +44,15 @@ export function recorderType(MR = globalThis.MediaRecorder) {
   return null
 }
 
-const looksLikeVideo = (file) =>
+const looksLikeVideo = (file: { type?: string; name?: string } | null | undefined): boolean =>
   (file?.type || '').startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file?.name || '')
 
 /** Whether a picked file is worth shrinking here: a video, big enough, with a recorder that helps. */
-export function shouldShrink(file, limits, type = recorderType()) {
+export function shouldShrink(
+  file: { type?: string; name?: string; size: number } | null | undefined,
+  limits: ShrinkLimits | null | undefined,
+  type: string | null = recorderType(),
+): boolean {
   if (!file || !type || !looksLikeVideo(file)) return false
   const cap = (Number(limits?.videoMB) || 0) * MB
   if (type.startsWith('video/mp4')) return file.size > Math.min(SHRINK_ABOVE_MB * MB, cap || Infinity)
@@ -50,21 +60,21 @@ export function shouldShrink(file, limits, type = recorderType()) {
 }
 
 /** w × h scaled to fit `edge` on its long side, even numbers (encoders want them), never upscaled. */
-export function scaledSize(w, h, edge = MAX_EDGE) {
+export function scaledSize(w: number, h: number, edge = MAX_EDGE): { width: number; height: number } | null {
   if (!(w > 0) || !(h > 0)) return null
   const k = Math.min(1, edge / Math.max(w, h))
-  const even = (v) => Math.max(2, Math.round((v * k) / 2) * 2)
+  const even = (v: number) => Math.max(2, Math.round((v * k) / 2) * 2)
   return { width: even(w), height: even(h) }
 }
 
 /** A bitrate that lands a clip of `sec` seconds well inside `capMB`, between the floor and MAX_BITRATE. */
-export function bitrateFor(sec, capMB) {
+export function bitrateFor(sec: number, capMB: number | undefined): number {
   if (!(sec > 0)) return MAX_BITRATE
-  const fit = capMB > 0 ? Math.floor((capMB * MB * 8 * 0.8) / sec) : MAX_BITRATE
+  const fit = capMB !== undefined && capMB > 0 ? Math.floor((capMB * MB * 8 * 0.8) / sec) : MAX_BITRATE
   return Math.max(MIN_BITRATE, Math.min(MAX_BITRATE, fit))
 }
 
-const once = (el, ev, ms) =>
+const once = (el: HTMLElement, ev: string, ms: number): Promise<void> =>
   new Promise((resolve, reject) => {
     const tm = setTimeout(() => {
       cleanup()
@@ -92,15 +102,25 @@ const once = (el, ev, ms) =>
  * hears 0 to 1 as it plays through. `limits` are lib/media-limits.js's (videoMB, videoSec).
  */
 export async function shrinkVideo(
-  file,
-  { limits = {}, onProgress = () => {}, doc = globalThis.document, MR = globalThis.MediaRecorder } = {},
-) {
+  file: Blob,
+  {
+    limits = {},
+    onProgress = () => {},
+    doc = globalThis.document,
+    MR = globalThis.MediaRecorder,
+  }: {
+    limits?: ShrinkLimits
+    onProgress?: (share: number) => void
+    doc?: Document | undefined
+    MR?: RecorderCtor | undefined
+  } = {},
+): Promise<Blob | null> {
   const type = recorderType(MR)
-  if (!type || !doc) return null
+  if (!type || !doc || !MR) return null
   const video = doc.createElement('video')
   const url = URL.createObjectURL(file)
   let frame = 0
-  let rec = null
+  let rec: MediaRecorder | null = null
   try {
     video.muted = true
     video.playsInline = true
@@ -111,7 +131,7 @@ export async function shrinkVideo(
     const sec = video.duration
     // Without a length there is no bitrate to aim for and no progress to show: keep it as it is.
     if (!Number.isFinite(sec) || sec <= 0) return null
-    if (limits.videoSec > 0 && sec > limits.videoSec + 1) return null
+    if (limits.videoSec !== undefined && limits.videoSec > 0 && sec > limits.videoSec + 1) return null
     const size = scaledSize(video.videoWidth, video.videoHeight)
     if (!size) return null
     const canvas = doc.createElement('canvas')
@@ -120,13 +140,14 @@ export async function shrinkVideo(
     const ctx = canvas.getContext('2d')
     if (!ctx || typeof canvas.captureStream !== 'function') return null
     const stream = canvas.captureStream(FPS)
-    rec = new MR(stream, { mimeType: type, videoBitsPerSecond: bitrateFor(sec, limits.videoMB) })
-    const chunks = []
-    rec.ondataavailable = (e) => {
+    const recorder = new MR(stream, { mimeType: type, videoBitsPerSecond: bitrateFor(sec, limits.videoMB) })
+    rec = recorder
+    const chunks: Blob[] = []
+    recorder.ondataavailable = (e) => {
       if (e.data && e.data.size) chunks.push(e.data)
     }
     const stopped = new Promise((resolve) => {
-      rec.onstop = resolve
+      recorder.onstop = resolve
     })
     const draw = () => {
       ctx.drawImage(video, 0, 0, size.width, size.height)
@@ -135,16 +156,16 @@ export async function shrinkVideo(
         frame = video.requestVideoFrameCallback ? video.requestVideoFrameCallback(draw) : requestAnimationFrame(draw)
     }
     ctx.drawImage(video, 0, 0, size.width, size.height)
-    rec.start(1000)
+    recorder.start(1000)
     const ended = once(video, 'ended', Math.ceil(sec * 3000) + 15000)
     await video.play()
     draw()
     await ended
     ctx.drawImage(video, 0, 0, size.width, size.height)
-    rec.stop()
+    recorder.stop()
     await stopped
     onProgress(1)
-    const mime = type.split(';')[0]
+    const mime = type.split(';')[0] ?? type
     const out = new Blob(chunks, { type: mime })
     if (!out.size || out.size >= file.size) return null
     const File_ = globalThis.File

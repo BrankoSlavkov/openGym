@@ -17,7 +17,7 @@ we ported up to. The job is always `base..upstream/main` (or a tag the user name
 git status --short                          # must be clean; commit or ask first
 git switch main && git pull --ff-only       # port on top of the current fork
 git switch -c port/upstream-$(date +%Y-%m-%d)
-node scripts/upstream-changes.mjs           # fetches upstream, lists base..upstream/main per commit
+node scripts/upstream-changes.ts           # fetches upstream, lists base..upstream/main per commit
 ```
 
 The report classifies every changed file: `same`, `moved` (with our path), `removed`,
@@ -26,7 +26,7 @@ The report classifies every changed file: `same`, `moved` (with our path), `remo
 Then read the commits that matter, oldest first:
 
 ```bash
-node scripts/upstream-changes.mjs --no-fetch --diff <sha>   # one commit, removed paths filtered out
+node scripts/upstream-changes.ts --no-fetch --diff <sha>   # one commit, removed paths filtered out
 git show <sha> --stat                                       # message + full file list
 git show <sha>:<path>                                       # a file as upstream has it after
 ```
@@ -53,7 +53,7 @@ reworked several times).
   tests map to `router/hooks.tsx` / `router/testing.tsx` (FORK.md, "Routing").
 - **`new` files:** add them in our conventions (TypeScript `.ts/.tsx` once the folder is converted,
   our router, exact-pinned deps). Imports name the real file (`./foo.ts`) and TypeScript stays erasable
-  (FORK.md, "Converting a file to TypeScript"); `node frontend/scripts/ts-convert.mjs` renames a JS file
+  (FORK.md, "Converting a file to TypeScript"); `node frontend/scripts/ts-convert.ts` renames a JS file
   and its importers. If you place one somewhere other than its upstream path, add a
   `.fork/path-map` line.
 - **`missing` files:** find where the code lives now (`git log --diff-filter=R --summary`,

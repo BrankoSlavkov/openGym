@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Rendering for the admin activity log (GET /api/admin/audit).
 //
 // The server stores reason codes, not sentences — `{ ev: 'auth.login.fail', msg: 'unknown-credential' }`
@@ -10,10 +9,12 @@
 // stays out of the per-language string packs (see the header of views/Admin.jsx). Times still
 // follow the UI language, the way numbers and dates already do.
 
-// The first segment of an event name is also the filter chip it belongs to.
-export const auditCat = (ev) => String(ev || '').split('.')[0]
+import type { AuditEvent } from '../generated/models/index.ts'
 
-const LABELS = {
+// The first segment of an event name is also the filter chip it belongs to.
+export const auditCat = (ev: unknown) => String(ev || '').split('.')[0] ?? ''
+
+const LABELS: Record<string, string> = {
   'auth.login.ok': 'Signed in',
   'auth.login.fail': 'Sign-in failed',
   'auth.register.ok': 'Created a profile',
@@ -101,9 +102,9 @@ const LABELS = {
 }
 // An unknown event is shown raw rather than dropped or rendered as "undefined": a dashboard
 // that is one version behind the server should still say *something* truthful.
-export const auditLabel = (ev) => LABELS[ev] || String(ev || 'Unknown event')
+export const auditLabel = (ev: unknown) => LABELS[String(ev)] || String(ev || 'Unknown event')
 
-const REASONS = {
+const REASONS: Record<string, string> = {
   'challenge-expired': 'the sign-in took too long and expired',
   // A scoped token or a calendar feed's address that is unknown, revoked or ended (api tokenAuth).
   'token-invalid': 'an unknown, revoked or ended token',
@@ -158,10 +159,10 @@ const REASONS = {
   upload: 'photo and video uploads',
   sweep: 'clearing unused photos and videos',
 }
-export const auditReason = (msg) => REASONS[msg] || (msg ? String(msg) : '')
+export const auditReason = (msg: unknown) => REASONS[String(msg)] || (msg ? String(msg) : '')
 
 // What an `auth.proof.fail` was confirming (the server's `act`).
-const ACTS = {
+const ACTS: Record<string, string> = {
   email: 'changing the sign-in e-mail',
   'email-remove': 'removing the sign-in e-mail',
   password: 'setting or changing the password',
@@ -171,10 +172,10 @@ const ACTS = {
   'device-link': 'making a one-time code for another device',
   'account-delete': 'deleting their account',
 }
-export const auditAct = (act) => ACTS[act] || (act ? String(act) : '')
+export const auditAct = (act: unknown) => ACTS[String(act)] || (act ? String(act) : '')
 
 // → { title, sub }. `sub` is the house "a · b · c" metadata line used by every list row.
-export function auditLine(e) {
+export function auditLine(e: AuditEvent | null | undefined) {
   if (!e) return { title: '', sub: '' }
   const parts = []
   if (e.name) parts.push(e.name)
@@ -190,7 +191,7 @@ export function auditLine(e) {
 
 // The activity log is the one place in the app that needs a clock, and fmtDate() renders none —
 // it is used by every other view and is not worth changing for this.
-export function fmtWhen(ts, now = Date.now()) {
+export function fmtWhen(ts: number | null | undefined, now = Date.now()) {
   if (!ts) return ''
   const d = new Date(ts)
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

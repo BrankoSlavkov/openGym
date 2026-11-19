@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A finished workout as a picture: "Share" on the finish summary and "Share as image" in a past
 // workout's options (#453) make this same card. Plain text loses its layout in most chat apps, a
 // card keeps it. Three steps, so the part that decides what the card says and where it goes is
@@ -18,6 +17,50 @@ import { regionLevel } from './body-geometry-level.ts'
 import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
 import { exerciseNameClass } from './exercise-name.ts'
 import { parseColor, mixColor, FORMATS, roundRect } from './card-draw.ts'
+import type { CardFormat, CardPalette } from './card-draw.ts'
+import type { BodyView } from './body-geometry.ts'
+import type { WeightUnit, Workout, WorkoutEntry } from './domain-types.ts'
+import type { MuscleLevels } from './muscles.ts'
+
+interface WorkoutCardOptions {
+  unit: WeightUnit
+  nameOf: (entry: WorkoutEntry) => string
+  warmups?: boolean
+  streak?: number
+}
+
+type ModelStat = { label: string; value: string; icon?: 'trophy' }
+type WorkoutCardModel = ReturnType<typeof workoutCardModel>
+type Position = { x: number; y: number }
+export type CardMap = { body: Record<'front' | 'back', BodyView>; levels: MuscleLevels }
+export type CardMeasure = (text: string, weight: number, size: number) => number
+export type TextColor = 'label' | 'label2' | 'acc' | 'accText'
+type Text = Position & { text: string; size: number; weight: number; color: TextColor; anchor?: 'left' | 'center' }
+export type CardText = Text & { kind: 'text' }
+type LayoutItem =
+  | CardText
+  | (Position & { kind: 'bar' | 'tile'; w: number; h: number })
+  | (Position & { kind: 'sep'; w: number })
+  | (Position & { kind: 'statIcon' | 'trophy' | 'flame'; size: number; icon?: 'trophy' })
+  | (Position & { kind: 'map'; view: 'front' | 'back'; w: number; h: number })
+  | (Position & { kind: 'swatch'; size: number; level: number })
+  | (Position & { kind: 'brand'; w: number; size: number })
+
+interface LayoutOptions {
+  measure: CardMeasure
+  rtl?: boolean
+  map?: { aspect: number } | null
+  format?: CardFormat
+}
+
+type CardBottom = Required<Pick<LayoutOptions, 'measure' | 'map' | 'rtl'>> & {
+  model: WorkoutCardModel
+  items: LayoutItem[]
+  y: number
+  footY: number
+  inner: number
+  width: number
+}
 
 export const CARD_WIDTH = 1080
 const PAD = 96
@@ -36,7 +79,7 @@ const STAT_SIZE = 64
  * profile's "Count warm-ups in volume" (#719): the volume counts them then, the sets still do not.
  * `streak` is the week streak (lib/streak.js) to show with its flame, 0 for none.
  */
-export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 }) {
+export function workoutCardModel(w: Workout, { unit, nameOf, warmups = false, streak = 0 }: WorkoutCardOptions) {
   const entries = w.entries || []
   const sets = entries.reduce(
     (n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0),
@@ -45,12 +88,12 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 
   // New bests in the order the sheet lists the exercises, each named once — a combined session
   // can hold the same lift twice.
   const prs = new Set(w.prs || [])
-  const records = []
+  const records: { id: string; name: string }[] = []
   for (const i of sessionSections(entries)
     .flatMap((section) => section.units)
     .flat()) {
     const entry = entries[i]
-    if (!entry || !prs.has(entry.id) || records.some((r) => r.id === entry.id)) continue
+    if (!entry?.id || !prs.has(entry.id) || records.some((r) => r.id === entry.id)) continue
     const name = nameOf(entry)
     records.push({ id: entry.id, name: exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name })
   }
@@ -74,29 +117,29 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 
         value: records.length ? fmtNum(records.length) : '–',
         ...(records.length ? { icon: 'trophy' } : {}),
       },
-    ],
+    ] satisfies ModelStat[],
     records: records.map((r) => r.name),
     streak: Number(streak) > 0 ? Number(streak) : 0,
-    levels: MUSCLES.some((m) => levels[m] > 0) ? levels : null,
+    levels: MUSCLES.some((m) => (levels[m] ?? 0) > 0) ? levels : null,
   }
 }
 
 // Greedy word wrap to `max` lines; the last line that does not fit is cut with an ellipsis.
 // A word wider than the line on its own (a long German compound) is cut too, never overflowed.
-export function wrapText(text, width, measure, max) {
+export function wrapText(text: string, width: number, measure: (text: string) => number, max: number) {
   const words = String(text || '')
     .split(/\s+/)
     .filter(Boolean)
   const lines = []
   let line = ''
-  for (let i = 0; i < words.length; i++) {
-    const next = line ? line + ' ' + words[i] : words[i]
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word
     if (measure(next) <= width) {
       line = next
       continue
     }
     if (line) lines.push(line)
-    line = words[i]
+    line = word
     if (lines.length === max) break
   }
   if (line && lines.length < max) lines.push(line)
@@ -105,7 +148,7 @@ export function wrapText(text, width, measure, max) {
     i === lines.length - 1 && (rest || measure(l) > width) ? ellipsize(l, width, measure) : l,
   )
 }
-function ellipsize(text, width, measure) {
+function ellipsize(text: string, width: number, measure: (text: string) => number) {
   let s = text
   while (s && measure(s + '…') > width) s = s.slice(0, -1)
   return s.trimEnd() + '…'
@@ -113,7 +156,7 @@ function ellipsize(text, width, measure) {
 
 // The largest size up to `max` at which `text` fits `width`: a 12,345.5 kg volume shrinks to fit
 // its tile rather than running into the next one.
-export function fitSize(text, width, measure, weight, max, min = 24) {
+export function fitSize(text: string, width: number, measure: CardMeasure, weight: number, max: number, min = 24) {
   let size = max
   while (size > min && measure(text, weight, size) > width) size -= 2
   return size
@@ -130,16 +173,19 @@ export function fitSize(text, width, measure, weight, max, min = 24) {
  * and a flat list of items for drawWorkoutCard; a text item carries its size and weight, the
  * font family is the drawer's.
  */
-export function layoutWorkoutCard(model, { measure, rtl = false, map = null, format = 'story' }) {
+export function layoutWorkoutCard(
+  model: WorkoutCardModel,
+  { measure, rtl = false, map = null, format = 'story' }: LayoutOptions,
+) {
   const square = format === 'square'
   const { width, height } = square ? FORMATS.square : FORMATS.story
-  const items = []
+  const items: LayoutItem[] = []
   const inner = width - PAD * 2
   const start = rtl ? width - PAD : PAD
   const dir = rtl ? -1 : 1
   let y = PAD + (square ? 0 : 40)
-  const text = (str, size, weight, color, x = start, extra) => {
-    items.push({ kind: 'text', text: str, x, y: y + size, size, weight, color, ...extra })
+  const text = (str: string, size: number, weight: number, color: TextColor, x = start) => {
+    items.push({ kind: 'text', text: str, x, y: y + size, size, weight, color })
     y += Math.round(size * 1.3)
   }
 
@@ -170,7 +216,7 @@ export function layoutWorkoutCard(model, { measure, rtl = false, map = null, for
     const textX = rtl ? x + tileW - 28 : x + 28
     const room = tileW - 56
     items.push({ kind: 'tile', x, y: ty, w: tileW, h: tileH })
-    const [label] = wrapText(stat.label, room, (s) => measure(s, 500, labelSize), 1)
+    const [label = ''] = wrapText(stat.label, room, (s) => measure(s, 500, labelSize), 1)
     items.push({
       kind: 'text',
       text: label,
@@ -184,7 +230,7 @@ export function layoutWorkoutCard(model, { measure, rtl = false, map = null, for
     const ic = stat.icon ? Math.round(statMax * 0.82) : 0
     const icGap = ic ? 14 : 0
     const size = fitSize(stat.value, room - ic - icGap, measure, 700, statMax, 20)
-    const [value] = wrapText(stat.value, room - ic - icGap, (s) => measure(s, 700, size), 1)
+    const [value = ''] = wrapText(stat.value, room - ic - icGap, (s) => measure(s, 700, size), 1)
     const base = ty + tileH - 30
     if (ic)
       items.push({
@@ -205,14 +251,27 @@ export function layoutWorkoutCard(model, { measure, rtl = false, map = null, for
 
   items.push({ kind: 'sep', x: PAD, y: footY - 78, w: inner })
   items.push({ kind: 'brand', x: PAD, y: footY, w: inner, size: 40 })
-  return { width, height, rtl, format: square ? 'square' : 'story', items }
+  return { width, height, rtl, format: square ? ('square' as const) : ('story' as const), items }
 }
 
 // A story's lower half: the map as large as the room allows, then the records and the streak
 // right above the footer. Worked out from the bottom up, so the map gets what is left.
-function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, measure, map, start, dir }) {
-  const text = (str, size, weight, color, x = start, extra) => {
-    items.push({ kind: 'text', text: str, x, y: y + size, size, weight, color, ...extra })
+function storyBottom({
+  model,
+  items,
+  y,
+  footY,
+  footRoom,
+  inner,
+  width,
+  rtl,
+  measure,
+  map,
+  start,
+  dir,
+}: CardBottom & { footRoom: number; start: number; dir: number }) {
+  const text = (str: string, size: number, weight: number, color: TextColor, x = start) => {
+    items.push({ kind: 'text', text: str, x, y: y + size, size, weight, color })
     y += Math.round(size * 1.3)
   }
   // Worked out from the bottom up: the logo, the streak and the records keep their room, and the
@@ -287,7 +346,7 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
     const indent = icon + 22
     for (const name of shown) {
       items.push({ kind: 'trophy', x: rtl ? start - icon : start, y: y + 4, size: icon })
-      const [line] = wrapText(name, inner - indent, (s) => measure(s, 500, recSize), 1)
+      const [line = ''] = wrapText(name, inner - indent, (s) => measure(s, 500, recSize), 1)
       text(line, recSize, 500, 'label', start + indent * dir)
       y += 14
     }
@@ -299,7 +358,7 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
     items.push({ kind: 'flame', x: rtl ? start - size : start, y: y - 6, size })
     const label = `${model.streak} week streak`
     const room = inner - size - 18
-    const [line] = wrapText(label, room, (s) => measure(s, 600, 40), 1)
+    const [line = ''] = wrapText(label, room, (s) => measure(s, 600, 40), 1)
     items.push({
       kind: 'text',
       text: line,
@@ -315,7 +374,7 @@ function storyBottom({ model, items, y, footY, footRoom, inner, width, rtl, meas
 
 // A square's lower half: the records and the streak in a column on the reading side, the two body
 // views small beside them, both under the tiles.
-function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map }) {
+function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map }: CardBottom) {
   const top = y + 34
   const room = footY - top
   const hasMap = !!(map && model.levels && room > 200)
@@ -350,7 +409,7 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
   if (shown.length || more) {
     items.push({
       kind: 'text',
-      text: wrapText('New personal records', colW, (s) => measure(s, 600, 28), 1)[0],
+      text: wrapText('New personal records', colW, (s) => measure(s, 600, 28), 1)[0] ?? '',
       x: start,
       y: cy + 28,
       size: 28,
@@ -362,7 +421,7 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
     const indent = icon + 18
     for (const name of shown) {
       items.push({ kind: 'trophy', x: rtl ? start - icon : start, y: cy + 2, size: icon })
-      const [line] = wrapText(name, colW - indent, (s) => measure(s, 500, recSize), 1)
+      const [line = ''] = wrapText(name, colW - indent, (s) => measure(s, 500, recSize), 1)
       items.push({
         kind: 'text',
         text: line,
@@ -375,7 +434,12 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
       cy += recLine
     }
     if (more) {
-      const [line] = wrapText(`and ${more} more`, colW - (shown.length ? indent : 0), (s) => measure(s, 400, 30), 1)
+      const [line = ''] = wrapText(
+        `and ${more} more`,
+        colW - (shown.length ? indent : 0),
+        (s) => measure(s, 400, 30),
+        1,
+      )
       items.push({
         kind: 'text',
         text: line,
@@ -392,7 +456,7 @@ function squareBottom({ model, items, y, footY, inner, width, rtl, measure, map 
   if (model.streak > 0) {
     const size = 44
     items.push({ kind: 'flame', x: rtl ? start - size : start, y: cy, size })
-    const [line] = wrapText(`${model.streak} week streak`, colW - size - 16, (s) => measure(s, 600, 36), 1)
+    const [line = ''] = wrapText(`${model.streak} week streak`, colW - size - 16, (s) => measure(s, 600, 36), 1)
     items.push({
       kind: 'text',
       text: line,
@@ -414,7 +478,7 @@ export { parseColor, mixColor } from './card-draw.ts'
  * and more accent over that. A semi-transparent label (the light theme's) is flattened onto the
  * surface first.
  */
-export function mapColors({ label, surface, acc }) {
+export function mapColors({ label, surface, acc }: Pick<CardPalette, 'label' | 'surface' | 'acc'>) {
   const lab = parseColor(label)
   const flat = lab && lab[3] < 1 ? mixColor(`rgb(${lab[0]}, ${lab[1]}, ${lab[2]})`, surface, lab[3]) : label
   const base = mixColor(flat, surface, 0.11)
@@ -437,21 +501,32 @@ export const FLAME_COLOR = '#ff9f0a'
 export const CARD_FONT = "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif"
 
 /** One body view's height over its width, from its `vb` ("minX minY width height"). */
-export const viewAspect = (view) => {
-  const [, , w, h] = String(view?.vb || '')
+export const viewAspect = (view: Pick<BodyView, 'vb'> | null | undefined) => {
+  const [, , w = 0, h = 0] = String(view?.vb || '')
     .split(/\s+/)
     .map(Number)
   return w > 0 && h > 0 ? h / w : 1.76
 }
 
 /** A 24×24 icon path, stroked (`fill` false) or filled, at x, y and `size` px. */
-export function drawIcon(ctx, paths, { x, y, size, color, fill = false, width = 1.7 }) {
+export function drawIcon(
+  ctx: CanvasRenderingContext2D,
+  paths: string | readonly string[],
+  {
+    x,
+    y,
+    size,
+    color,
+    fill = false,
+    width = 1.7,
+  }: Position & { size: number; color: string; fill?: boolean; width?: number },
+) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 24, size / 24)
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  for (const d of [].concat(paths)) {
+  for (const d of typeof paths === 'string' ? [paths] : paths) {
     const p = new Path2D(d)
     if (fill) {
       ctx.fillStyle = color
@@ -473,7 +548,12 @@ export function drawIcon(ctx, paths, { x, y, size, color, fill = false, width = 
  */
 
 /** The page and its rounded card, every shared picture's background. */
-export function drawCardBase(ctx, width, height, colors) {
+export function drawCardBase(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  colors: Pick<CardPalette, 'bg' | 'surface'>,
+) {
   ctx.fillStyle = colors.bg
   ctx.fillRect(0, 0, width, height)
   const inset = 36
@@ -482,7 +562,7 @@ export function drawCardBase(ctx, width, height, colors) {
   ctx.fill()
   ctx.textBaseline = 'alphabetic'
 }
-export function drawText(ctx, item, colors, rtl, family) {
+export function drawText(ctx: CanvasRenderingContext2D, item: Text, colors: CardPalette, rtl: boolean, family: string) {
   ctx.direction = item.anchor === 'left' ? 'ltr' : rtl ? 'rtl' : 'ltr'
   ctx.textAlign = item.anchor === 'left' ? 'left' : item.anchor === 'center' ? 'center' : 'start'
   ctx.fillStyle = colors[item.color] || colors.label
@@ -490,7 +570,13 @@ export function drawText(ctx, item, colors, rtl, family) {
   ctx.fillText(item.text, item.x, item.y)
 }
 /** One body view (front or back) into a box, shaded by `levels`. */
-export function drawView(ctx, view, box, levels, shades) {
+export function drawView(
+  ctx: CanvasRenderingContext2D,
+  view: BodyView,
+  box: Position & { w: number; h: number },
+  levels: MuscleLevels,
+  shades: ReturnType<typeof mapColors>,
+) {
   const [minX = 0, minY = 0, vw = 1, vh = 1] = String(view.vb).split(/\s+/).map(Number)
   ctx.save()
   ctx.translate(box.x, box.y)
@@ -499,7 +585,7 @@ export function drawView(ctx, view, box, levels, shades) {
   ctx.fillStyle = shades.sil
   for (const slug of INERT) for (const d of view.p[slug] || []) ctx.fill(new Path2D(d))
   for (const slug of MUSCLES) {
-    ctx.fillStyle = shades.levels[regionLevel(levels, slug, view)]
+    ctx.fillStyle = shades.levels[regionLevel(levels, slug, view)] ?? shades.sil
     for (const d of view.p[slug] || []) ctx.fill(new Path2D(d))
   }
   ctx.restore()

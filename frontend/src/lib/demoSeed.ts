@@ -1,14 +1,14 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The example profile behind the demo build (see demo.ts). Imported dynamically, so it stays
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.ts'
 import { starterRoutines } from './starter.ts'
 import { modeOf } from './history.ts'
 import { emptyMeasurement } from './measurements.ts'
+import type { AppState, BodyweightDay, DayPlan, ExerciseWeight, MeasurementEntry, Routine, SetRow, Workout } from './domain-types.ts'
 
 // Starting weight and weekly increment per exercise of the starter plan (kg).
 // Chest dips are body-weight only here, so they log reps at 0 added weight.
-const PROG = {
+const PROG: Record<string, [base: number, increment: number]> = {
   '0025': [60, 1.25],
   '0047': [45, 1],
   '0426': [20, 0.5],
@@ -39,7 +39,7 @@ const TARGET_W = 77
 // back off it, another block going a little deeper than the first.
 const DELOAD_WEEK = 5
 // Reps left in the tank the block is aiming for, by week.
-const weekTarget = (wk) =>
+const weekTarget = (wk: number) =>
   wk === DELOAD_WEEK ? 4.5 : wk < DELOAD_WEEK ? 2.8 - wk * 0.3 : 2.6 - (wk - DELOAD_WEEK - 1) * 0.26
 // Leg day is trained further from failure than the upper body — deliberate, so the muscle
 // map's "hard sets" mode shows a different picture from its all-sets mode.
@@ -48,14 +48,14 @@ const EASY = new Set(['0043', '0085', '0739', '0585', '0586'])
 // off by default), and it shows the per-exercise Effort toggle correctly staying away.
 const NEVER_RATED = '0605'
 const UNRATED = 0.1 // …plus this share of the remaining sets, at random
-// The first weeks are logged in RPE, as if they came out of another app before the profile
-// switched to RIR. A set is never rewritten (see history.ts), so the stats have to average a
+// The first weeks are logged in RPE before the profile switches to RIR. Saved sets keep
+// the scale they were logged with (see history.ts), so the stats have to average a
 // mixed history as one series — the demo should be showing that, not hiding it.
 const RPE_UNTIL = 3
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 // Deterministic PRNG — the demo should look the same on every visit and in screenshots.
-function rng(seed) {
+function rng(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -64,8 +64,8 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
-const round = (w, step) => Math.round(w / step) * step
-const at = (date, h, m) => {
+const round = (w: number, step: number) => Math.round(w / step) * step
+const at = (date: Date, h: number, m: number) => {
   const d = new Date(date)
   d.setHours(h, m, 0, 0)
   return d.getTime()
@@ -73,7 +73,7 @@ const at = (date, h, m) => {
 // The Monday of a date. The effort trend is plotted per calendar week, so the training block
 // has to run on calendar weeks too — a deload counted off the first day of the history would
 // straddle two points and average itself away in both.
-const monday = (date) => {
+const monday = (date: Date) => {
   const d = new Date(date)
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   d.setHours(12, 0, 0, 0)
@@ -91,8 +91,10 @@ export function buildDemoState() {
   // and silently rewrite the demo history that mcp/test/tools.test.ts pins exact values against.
   // Anything added here later wants its own generator too, not a share of this one.
   const mrnd = rng(20260724)
-  const [push, pull, legs] = starterRoutines()
-  const byWeekday = { 1: push, 3: pull, 5: legs }
+  const routines: Routine[] = starterRoutines()
+  const [push, pull, legs] = routines
+  if (!push || !pull || !legs) throw new Error('The demo requires a three-day starter plan')
+  const byWeekday: Record<number, Routine> = { 1: push, 3: pull, 5: legs }
 
   const nowH = new Date().getHours()
   const today = new Date()
@@ -100,16 +102,16 @@ export function buildDemoState() {
   const start = new Date(today)
   start.setDate(start.getDate() - WEEKS * 7)
 
-  const workouts = []
-  const bodyweight = []
-  const measurements = []
-  const exWeights = {}
-  const best = {}
+  const workouts: Workout[] = []
+  const bodyweight: BodyweightDay[] = []
+  const measurements: MeasurementEntry[] = []
+  const exWeights: Record<string, ExerciseWeight> = {}
+  const best: Record<string, number> = {}
 
   for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
     const day = new Date(d)
     const iso = isoOf(day)
-    const weekIdx = Math.floor((day - start) / (7 * 86400000))
+    const weekIdx = Math.floor((day.getTime() - start.getTime()) / (7 * 86400000))
     const p = Math.min(1, weekIdx / WEEKS)
 
     // weigh-ins: Monday and Thursday mornings
@@ -145,7 +147,7 @@ export function buildDemoState() {
     if (rnd() < 0.09) continue // life happens — a few missed sessions
     if (iso === isoOf(today) && nowH < 18) continue // leave today's session to try out, unless it's already evening
 
-    const prs = []
+    const prs: string[] = []
     const blockWk = Math.round((monday(day) - monday(start)) / (7 * 86400000))
     const rir0 = weekTarget(blockWk)
     const scale = blockWk < RPE_UNTIL ? 'rpe' : 'rir'
@@ -157,15 +159,16 @@ export function buildDemoState() {
       const back = blockWk === DELOAD_WEEK ? 0.88 : 1
       const w = base ? Math.max(step, round((base + inc * weekIdx) * back, step)) : 0
       const rateable = modeOf(cfg) === 'reps' && cfg.id !== NEVER_RATED
-      const sets = []
-      for (let i = 0; i < cfg.sets; i++) {
+      const sets: (SetRow & { w: number; r: number })[] = []
+      const setCount = cfg.sets ?? 0
+      for (let i = 0; i < setCount; i++) {
         // last set is where reps usually start slipping
-        const drop = i === cfg.sets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
-        const s = { w, r: Math.max(4, cfg.reps - drop), done: true }
+        const drop = i === setCount - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
+        const s: (typeof sets)[number] = { w, r: Math.max(4, (cfg.reps ?? 4) - drop), done: true }
         const rir = clamp(
           round(
             rir0 +
-              (cfg.sets - 1 - i) * 0.6 - // a first set sits further from failure than a last
+              (setCount - 1 - i) * 0.6 - // a first set sits further from failure than a last
               exIdx * 0.12 + // …and fatigue accumulates across the session
               (EASY.has(cfg.id) ? 1.2 : 0) -
               (drop ? 0.5 : 0) + // reps slipping is the set that ran out of room
@@ -191,9 +194,9 @@ export function buildDemoState() {
       return { id: cfg.id, sets, topW: w || null }
     })
 
-    const bw = bodyweight.length ? bodyweight[bodyweight.length - 1].w : BW_FROM
+    const bw = bodyweight.at(-1)?.w ?? BW_FROM
     const startMs = at(day, 18, 5 + Math.floor(rnd() * 25))
-    const w = {
+    const w: Workout = {
       id: uid(),
       d: iso,
       start: startMs,
@@ -210,12 +213,13 @@ export function buildDemoState() {
 
   // A visitor should always have something to press "Start" on, so if they land on a rest day
   // the next routine in the rotation is moved onto today — which also shows off rescheduling.
-  const dayPlan = {}
+  const dayPlan: DayPlan = {}
   const tIso = isoOf(today)
   if (!byWeekday[today.getDay()] && !workouts.some((w) => w.d === tIso)) {
     const order = [push, pull, legs]
-    const lastName = workouts.length ? workouts[workouts.length - 1].name : legs.name
-    dayPlan[tIso] = order[(order.findIndex((r) => r.name === lastName) + 1) % order.length].id
+    const lastName = workouts.at(-1)?.name ?? legs.name
+    const next = order[(order.findIndex((r) => r.name === lastName) + 1) % order.length]
+    if (next) dayPlan[tIso] = next.id
   }
 
   return {
@@ -230,5 +234,5 @@ export function buildDemoState() {
     // The history is rated, so the demo turns the column on and the stats get a scale to
     // label their aggregates with instead of guessing one (see displayScale).
     effort: 'rir',
-  }
+  } satisfies AppState
 }

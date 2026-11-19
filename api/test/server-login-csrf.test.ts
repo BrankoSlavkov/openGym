@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* Login CSRF: another site signing the victim's browser into an account the attacker controls.
 
    The challenge from /api/login/options is bound to nothing but the `cid` that comes back in the
@@ -28,10 +29,10 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const ORIGIN = 'https://gym.test';
 const RP_ID = 'gym.test';
-const b64u = b => Buffer.from(b).toString('base64url');
-const sha256 = b => crypto.createHash('sha256').update(b).digest();
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
+const sha256 = (b: string | Buffer<ArrayBuffer>) => crypto.createHash('sha256').update(b).digest();
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -43,11 +44,11 @@ function coseKey() {
   const { x, y } = KEY.publicKey.export({ format: 'jwk' });
   // {1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y}
   return Buffer.concat([
-    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(x, 'base64url'),
-    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(y, 'base64url')
+    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(x ?? '', 'base64url'),
+    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(y ?? '', 'base64url')
   ]);
 }
-function assertion(challenge) {
+function assertion(challenge: string) {
   const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin: ORIGIN, crossOrigin: false }));
   const authData = Buffer.concat([sha256(RP_ID), Buffer.from([0x05]), Buffer.alloc(4)]);   // UP|UV, counter 0
   const signature = crypto.sign('sha256', Buffer.concat([authData, sha256(clientDataJSON)]), KEY.privateKey);
@@ -57,7 +58,7 @@ function assertion(challenge) {
   };
 }
 
-async function startServer(t, extraEnv = {}) {
+async function startServer(t: TestContext, extraEnv = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-logincsrf-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -81,7 +82,7 @@ async function startServer(t, extraEnv = {}) {
 }
 
 // Step one happens on the attacker's own machine: no browser, so no Origin and no Sec-Fetch-Site.
-async function attackerChallenge(h) {
+async function attackerChallenge(h: { api: string; log: string; }) {
   const r = await fetch(`${h.api}/api/login/options`, { method: 'POST' });
   assert.equal(r.status, 200);
   const { cid, options } = await r.json();
@@ -90,8 +91,8 @@ async function attackerChallenge(h) {
 
 // What <form enctype="text/plain"> builds out of one field whose name is most of a JSON document:
 // `name=value` and a CRLF. The value closes the string the name left open.
-const textPlainForm = obj => JSON.stringify({ ...obj, pad: '' }).slice(0, -2) + '=' + '"}' + '\r\n';
-const sessionUid = r => /__Host-gymsid=([^.;]+)/.exec(r.headers.get('set-cookie') || '')?.[1]?.split(':')[0] || null;
+const textPlainForm = (obj: object) => JSON.stringify({ ...obj, pad: '' }).slice(0, -2) + '=' + '"}' + '\r\n';
+const sessionUid = (r: Response) => /__Host-gymsid=([^.;]+)/.exec(r.headers.get('set-cookie') || '')?.[1]?.split(':')[0] || null;
 
 test('a cross-site form cannot sign the victim into the attacker\'s account', async t => {
   const h = await startServer(t);

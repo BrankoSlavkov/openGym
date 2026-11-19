@@ -1,3 +1,4 @@
+import type { InvokeOptions } from '../coach/core/adapters/types.ts';
 /* #471: a returning lifter accepts a Coach plan, asks the Coach about it, and every answer it
  * gives comes back as "something the app couldn't use" — a single, well-formed swap included.
  *
@@ -18,8 +19,8 @@ const { runPipeline } = await import('../coach/core/pipeline.ts');
 const { validateReview } = await import('../coach/core/validate.ts');
 const payloadLib = await import('../coach/core/payload.ts');
 
-const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-const ex = (id, sets = 3, reps = 10) => ({ id, sets, reps });
+const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+const ex = (id: string, sets = 3, reps = 10) => ({ id, sets, reps });
 
 // What the lifter had before the Coach: four routines and the sessions logged on them.
 const OWN = [
@@ -36,7 +37,7 @@ const COACH = [
   { id: 'mumgkckgrla3i', name: 'Upper B', ex: [ex('0047'), ex('0150'), ex('0285')] },
   { id: 'mumgkckgrla4j', name: 'Lower B', ex: [ex('0032', 3, 5), ex('0001', 3, 15)] }
 ];
-const state = routines => ({
+const state = (routines: unknown) => ({
   routines,
   week: { 1: ['mumgkckgrla1g'], 2: ['mumgkckgrla2h'], 4: ['mumgkckgrla3i'], 5: ['mumgkckgrla4j'] },
   workouts: [20, 13, 6].map((n, i) => ({
@@ -45,7 +46,7 @@ const state = routines => ({
   })),
   coach: { consent: { agreedAt: 1 }, profile: { goal: 'strength', daysPerWeek: 4, equipment: ['barbell', 'dumbbell', 'cable', 'body weight'] } }
 });
-const reviewPayload = routines => payloadLib.build(state(routines), {
+const reviewPayload = (routines: unknown) => payloadLib.build(state(routines), {
   handle: 'h'.repeat(16), kind: 'review', note: 'I do not have a leverage machine, what can replace it?'
 });
 
@@ -65,11 +66,11 @@ const ANSWER = JSON.stringify({
   notes: []
 }, null, 2);
 
-function stub(answers) {
-  const calls = [];
+function stub(answers: string[]) {
+  const calls: InvokeOptions[] = [];
   return {
     calls,
-    adapter: { spawns: false, async invoke(req) { calls.push(req); return { code: 0, text: answers[Math.min(calls.length, answers.length) - 1] }; } }
+    adapter: { spawns: false, async invoke(req: InvokeOptions) { calls.push(req); return { code: 0, text: answers[Math.min(calls.length, answers.length) - 1] }; } }
   };
 }
 

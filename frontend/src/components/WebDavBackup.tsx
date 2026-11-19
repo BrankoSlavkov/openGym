@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
@@ -21,6 +20,10 @@ import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, Switch, Button, TextField } from './ui.tsx'
 import Icon from './Icon.tsx'
 
+type ConfigView = NonNullable<ReturnType<typeof webdavView>>
+type BackupItem = Awaited<ReturnType<typeof listBackups>>[number]
+type SheetProps = { close: () => void }
+
 /* Settings → Data & backup → WebDAV backup (#582): the folder,
    the name and password, a daily backup on this device, Back up now and Restore. The rules and
    the client are lib/webdav.js; the runs lib/webdav-run.js. */
@@ -40,8 +43,7 @@ export function useWebdavConfig() {
 }
 
 /** The line a row or a card shows about the last backup. */
-function webdavStatus(cfg) {
-  if (!cfg) return null
+function webdavStatus(cfg: ConfigView) {
   if (cfg.foreign) return { tone: 'attention', text: 'This backup belongs to another account' }
   if (cfg.last && !cfg.last.ok) return { tone: 'attention', text: errorText({ code: cfg.last.msg }) }
   if (cfg.lastOk) return { tone: 'ok', text: `Last backup ${fmtAgo(cfg.lastOk)}` }
@@ -50,7 +52,7 @@ function webdavStatus(cfg) {
 
 export const webdavSheet = () => useUI.getState().openSheet((close) => <WebDavSheet close={close} />)
 
-export function WebDavSheet({ close }) {
+export function WebDavSheet({ close }: SheetProps) {
   const cfg = useWebdavConfig()
   if (cfg?.foreign) return <WebDavForeign close={close} />
   return cfg ? <WebDavManage cfg={cfg} close={close} /> : <WebDavSetup close={close} />
@@ -71,7 +73,7 @@ const confirmForget = () =>
 /* Somebody else set this device's WebDAV backup up (a shared phone or browser): nothing of this
    account goes to their folder and nothing of theirs is read back. Their address is not shown
    either. Disconnecting frees the device for a folder of this account's own. */
-function WebDavForeign({ close }) {
+function WebDavForeign({ close }: SheetProps) {
   return (
     <>
       <div className="intg-head">
@@ -104,19 +106,20 @@ function WebDavForeign({ close }) {
   )
 }
 
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
 
-function WebDavSetup({ close, cfg = null }) {
+function WebDavSetup({ close, cfg = null }: SheetProps & { cfg?: ConfigView | null }) {
   const [url, setUrl] = useState(cfg?.url || '')
   const [user, setUser] = useState(cfg?.user || '')
   const [pass, setPass] = useState('')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null)
+  const [err, setErr] = useState<string | null>(null)
   const problem = url ? urlProblem(url) : null
   const save = async () => {
     const p = urlProblem(url)
-    if (p) {
-      setErr(p)
+    const folder = folderUrl(url)
+    if (p || !folder) {
+      setErr(p || 'That does not look like an address.')
       return
     }
     setBusy(true)
@@ -124,7 +127,7 @@ function WebDavSetup({ close, cfg = null }) {
     // Bound to whoever sets it up: another account on this device never backs up into it.
     const next = {
       ...(cfg || {}),
-      url: folderUrl(url),
+      url: folder,
       user: user.trim(),
       daily: cfg ? cfg.daily : true,
       owner: currentOwner() || cfg?.owner || undefined,
@@ -225,7 +228,7 @@ function WebDavSetup({ close, cfg = null }) {
   )
 }
 
-function WebDavManage({ cfg, close }) {
+function WebDavManage({ cfg, close }: SheetProps & { cfg: ConfigView }) {
   const [busy, setBusy] = useState(false)
   const st = webdavStatus(cfg)
   const host = (() => {
@@ -333,9 +336,9 @@ function WebDavManage({ cfg, close }) {
   )
 }
 
-function RestoreList({ list, close }) {
-  const [busy, setBusy] = useState(null)
-  const pick = async (b) => {
+function RestoreList({ list, close }: SheetProps & { list: readonly BackupItem[] }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const pick = async (b: BackupItem) => {
     setBusy(b.name)
     try {
       const text = await fetchBackup(b.name)
@@ -390,7 +393,7 @@ function RestoreList({ list, close }) {
 /** Settings → Data & backup: the way to the same sheet, with how the last backup went. */
 export function WebDavRow() {
   const cfg = useWebdavConfig()
-  const st = webdavStatus(cfg)
+  const st = cfg && webdavStatus(cfg)
   return (
     <Row
       icon="cloud"

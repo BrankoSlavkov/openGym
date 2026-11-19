@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The question the Coach asks once per AI provider, right before your training would first go
 // there (lib/coach-api.ts ensureAiConsent), and the list in the Coach settings that takes it back.
 //
@@ -10,7 +9,7 @@ import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { DATA_CATEGORIES } from '../../../api/coach/core/categories.ts'
-import { aiConsents, withdrawAi, onAiConsentChange } from '../lib/coach-consent.ts'
+import { aiConsents, withdrawAi, onAiConsentChange, type ConsentTarget } from '../lib/coach-consent.ts'
 import { emptyCoach } from '../lib/coach.ts'
 import Icon from './Icon.tsx'
 import { Button, Section, Row } from './ui.tsx'
@@ -18,7 +17,7 @@ import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'
 import { ob } from '../coach.styles.ts'
 
-const LINES = {
+const LINES: Record<string, () => string> = {
   plan: () => 'Your plan: routines, exercises, sets, reps and schedule',
   training: () => 'Your workouts: weights, reps, times, effort and session notes',
   bodyweight: () => 'Your body weight and goal weight',
@@ -31,10 +30,10 @@ const sharedLines = () => [
 ]
 
 /** Resolves true for "Allow", false for "Not now" and for a sheet closed any other way. */
-export function askAiConsent(target) {
-  return new Promise((resolve) => {
+export function askAiConsent(target: ConsentTarget) {
+  return new Promise<boolean>((resolve) => {
     let done = false
-    const finish = (v) => {
+    const finish = (v: boolean) => {
       if (!done) {
         done = true
         unsub && unsub()
@@ -58,7 +57,7 @@ export function askAiConsent(target) {
   })
 }
 
-function ConsentSheet({ target, onAnswer }) {
+function ConsentSheet({ target, onAnswer }: { target: ConsentTarget; onAnswer: (allowed: boolean) => void }) {
   const server = target.via === 'server'
   return (
     <div className="ai-consent">
@@ -97,7 +96,8 @@ function ConsentSheet({ target, onAnswer }) {
 
 /** The allowed providers on this device, each with a way to take it back. */
 export function AiConsentSection() {
-  const [list, setList] = useState(null)
+  type Consents = Awaited<ReturnType<typeof aiConsents>>
+  const [list, setList] = useState<Consents | null>(null)
   const toast = useUI((s) => s.toast)
   useEffect(() => {
     const load = () =>
@@ -107,7 +107,7 @@ export function AiConsentSection() {
     void load()
     return onAiConsentChange(load)
   }, [])
-  const withdraw = async (c) => {
+  const withdraw = async (c: Consents[number]) => {
     await withdrawAi(c.key)
     // Automatic reviews run on the server with nobody there to ask, so a "no" to the server's
     // provider switches them off too; turning them back on asks again (CoachChat CadenceSheet).

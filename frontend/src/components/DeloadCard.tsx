@@ -1,5 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useMemo } from 'react'
+import type { AppState, DeloadCycle } from '../lib/domain-types.ts'
+
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, fmtDate, weekKey, weekStartOf } from '../lib/format.ts'
@@ -22,6 +23,10 @@ import {
 import CardHead from './CardHead.tsx'
 import { Button, Row, Segmented, Switch } from './ui.tsx'
 
+type DeloadView =
+  | { kind: 'now' | 'next'; wk: string }
+  | { kind: 'ask'; wk: string; reason: NonNullable<ReturnType<typeof deloadSuggestion>>['reason'] }
+
 /* Deload weeks without a programme (lib/deload-cycle.js). Home says it when this week or next
    week is one, with a one-tap way to move it, and asks when the numbers (and the daily form,
    when it is logged) say a lighter week would help. Settings → Advanced → Deload weeks sets the
@@ -29,10 +34,10 @@ import { Button, Row, Segmented, Switch } from './ui.tsx'
 
 const pct = Math.round((1 - DELOAD_SET_SHARE) * 100)
 
-export function DeloadCard({ S }) {
+export function DeloadCard({ S }: { S: AppState }) {
   const today = todayISO()
   const update = useStore((s) => s.update)
-  const view = useMemo(() => {
+  const view = useMemo<DeloadView | null>(() => {
     if (programmeStatus(S, today)?.current) return null
     const cur = weekKey(today, weekStartOf(S))
     if (deloadWhy(S, cur)) return { kind: 'now', wk: cur }
@@ -42,7 +47,7 @@ export function DeloadCard({ S }) {
     return sug ? { kind: 'ask', wk: sug.week, reason: sug.reason } : null
   }, [S.deloadCycle, S.workouts, S.weekStart, S.programme, S.programmes, today]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!view) return null
-  const toast = (msg, undo) =>
+  const toast = (msg: string, undo?: DeloadCycle) =>
     useUI.getState().toast(
       msg,
       undo
@@ -55,8 +60,8 @@ export function DeloadCard({ S }) {
           }
         : undefined,
     )
-  const before = S.deloadCycle ? JSON.parse(JSON.stringify(S.deloadCycle)) : undefined
-  const act = (fn, msg) => {
+  const before = S.deloadCycle ? structuredClone(S.deloadCycle) : undefined
+  const act = (fn: (state: AppState) => void, msg: string) => {
     update((s) => {
       fn(s)
     })

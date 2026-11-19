@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Screen Wake Lock — keeps the display on while a workout is running, so nobody has to
 // unlock their phone between sets.
 //
@@ -7,10 +6,11 @@
 // exactly once and then silently dies, which is why `wanted` is kept as our own intent
 // and the lock is re-acquired on every visibilitychange for as long as it holds.
 import { useEffect } from 'react'
+import type { AppState } from './domain-types.ts'
 
 export const wakeLockSupported = () => 'wakeLock' in navigator
 
-let sentinel = null // the live WakeLockSentinel, null when we hold nothing
+let sentinel: WakeLockSentinel | null = null // the live WakeLockSentinel, null when we hold nothing
 let wanted = false // do we currently want the screen to stay on?
 let pending = false // a request() is in flight — don't stack a second one
 
@@ -58,7 +58,7 @@ export function releaseWakeLock() {
 }
 
 // Holds the lock for as long as `enabled` stays true.
-export function useWakeLock(enabled) {
+export function useWakeLock(enabled: boolean): void {
   useEffect(() => {
     if (!enabled) return
     requestWakeLock()
@@ -71,5 +71,5 @@ export function useWakeLock(enabled) {
  * a saved one), the setting is on, and the workout is not paused. A paused workout waits for you,
  * possibly for hours, and used to hold the screen awake the whole time (QA 1.4.5).
  */
-export const wantsWakeLock = (S) =>
+export const wantsWakeLock = (S: AppState | null | undefined): boolean =>
   !!S?.active && !S.active.editingWorkoutId && !S.active.pausedAt && S.keepAwake !== false

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copies the exercise stills and animations next to a built app, as exercise-media/still and /clip:
 //
-//   node scripts/catalogue/stage-media.mjs frontend/dist
+//   node scripts/catalogue/stage-media.ts frontend/dist
 //
 // The media are licensed from Gym visual for openGym only (catalogue/media/NOTICE.md). Only the
 // 180 px files in this repository are ever staged.
@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const out = path.resolve(process.argv[2] || 'frontend/dist')
 const media = path.join(ROOT, 'catalogue/media')
 
-const copyDir = (from, to, ext) => {
+const copyDir = (from: string, to: string, ext: string) => {
   fs.mkdirSync(to, { recursive: true })
   let n = 0
   for (const f of fs.readdirSync(from)) {

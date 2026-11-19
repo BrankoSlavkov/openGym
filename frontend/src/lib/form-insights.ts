@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Daily form insights (v1.4.5, gm-insights): how the days you slept well, felt full of beans or
 // woke up sore compare with how the workout went. Patterns, not proof: the card says how many
 // workouts are on each side, says when a gap could just be chance, and shows nothing until there is
@@ -21,6 +20,34 @@ import { isCardio } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { rirOf } from './effort.ts'
 import { formOf, formScore } from './daily-form.ts'
+import type { FormReading } from './daily-form.ts'
+import type { AppState, ISODate } from './domain-types.ts'
+
+/** How one workout went, each against your own recent normal; null where it cannot be told. */
+export interface WorkoutPerformance {
+  id: string | null | undefined
+  d: ISODate | null
+  strength: number | null
+  volume: number | null
+  effort: number | null
+}
+/** A check-in answer the insights compare by. */
+export type FormFactor = 'sleep' | 'energy' | 'sore' | 'stress' | 'form'
+/** A way a workout is measured. */
+export type PerformanceMetric = 'strength' | 'volume' | 'effort'
+/** How sure a gap is. */
+export type InsightConfidence = 'chance' | 'maybe' | 'consistent'
+/** One comparison (formInsights). */
+export interface FormInsight {
+  factor: FormFactor
+  metric: PerformanceMetric
+  diff: number
+  good: { n: number; mean: number }
+  other: { n: number; mean: number }
+  flat: boolean
+  confidence: InsightConfidence
+  t: number
+}
 
 export const MIN_GROUP = 5
 export const MIN_TOTAL = 14
@@ -29,37 +56,37 @@ const LOOKBACK = 5
 const FLAT_PCT = 2
 const FLAT_RIR = 0.3
 
-const median = (xs) => {
+const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b)
   const m = s.length >> 1
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+  return s.length % 2 ? (s[m] ?? NaN) : ((s[m - 1] ?? NaN) + (s[m] ?? NaN)) / 2
 }
-const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
-const variance = (xs) => {
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length
+const variance = (xs: readonly number[]): number => {
   const m = mean(xs)
   return xs.length > 1 ? xs.reduce((a, x) => a + (x - m) ** 2, 0) / (xs.length - 1) : 0
 }
 
-const sorted = (S) =>
+const sorted = (S: AppState | null | undefined) =>
   (Array.isArray(S?.workouts) ? S.workouts : [])
     .filter((w) => w && workoutDay(w))
     .sort((a, b) =>
-      workoutDay(a) < workoutDay(b)
+      (workoutDay(a) ?? '') < (workoutDay(b) ?? '')
         ? -1
-        : workoutDay(a) > workoutDay(b)
+        : (workoutDay(a) ?? '') > (workoutDay(b) ?? '')
           ? 1
           : (Number(a.start) || 0) - (Number(b.start) || 0),
     )
 
 /** Per workout, oldest first: { id, d, strength, volume, effort }, each null when it cannot be told. */
-export function workoutPerformance(S) {
+export function workoutPerformance(S: AppState | null | undefined): WorkoutPerformance[] {
   const formula = formulaOf(S)
-  const exHist = new Map() // exercise id -> recent best estimates
-  const volHist = new Map() // routine key -> recent volumes
-  const out = []
+  const exHist = new Map<string, number[]>() // exercise id -> recent best estimates
+  const volHist = new Map<string, number[]>() // routine key -> recent volumes
+  const out: WorkoutPerformance[] = []
   for (const w of sorted(S)) {
-    const ratios = []
-    const seen = new Set()
+    const ratios: number[] = []
+    const seen = new Set<string>()
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
       if (!e || typeof e.id !== 'string' || seen.has(e.id) || isCardio(e.id)) continue
       const best = bestSetOf(e, formula)
@@ -69,9 +96,9 @@ export function workoutPerformance(S) {
       if (prev.length >= 2) ratios.push(best.est / median(prev))
       exHist.set(e.id, [...prev, best.est].slice(-LOOKBACK))
     }
+    const routines = w.routineIds || w.routineId || []
     const key =
-      []
-        .concat(w.routineIds || w.routineId || [])
+      (Array.isArray(routines) ? routines : [routines])
         .filter(Boolean)
         .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
         .join('+') || 'free'
@@ -80,8 +107,8 @@ export function workoutPerformance(S) {
     const volume = vol > 0 && prevVol.length >= 2 ? vol / median(prevVol) : null
     if (vol > 0) volHist.set(key, [...prevVol, vol].slice(-LOOKBACK))
     const rirs = (w.entries || [])
-      .flatMap((e) => (e?.sets || []).filter((s) => s && s.done && !isWarmupRow(s)).map(rirOf))
-      .filter((r) => r != null)
+      .flatMap((e) => (e?.sets || []).filter((s) => s && s.done && !isWarmupRow(s)).map((s) => rirOf(s)))
+      .filter((r): r is number => r != null)
     out.push({
       id: w.id,
       d: workoutDay(w),
@@ -94,16 +121,16 @@ export function workoutPerformance(S) {
 }
 
 // The factors, each with the side of it that counts as the good one.
-const FACTORS = {
+const FACTORS: Record<FormFactor, { good: (v: number) => boolean }> = {
   sleep: { good: (v) => v >= 4 },
   energy: { good: (v) => v >= 4 },
   sore: { good: (v) => v <= 2 },
   stress: { good: (v) => v <= 2 },
   form: { good: (v) => v >= 3.5 },
 }
-const METRICS = ['strength', 'volume', 'effort']
+const METRICS: readonly PerformanceMetric[] = ['strength', 'volume', 'effort']
 
-function factorValue(name, f) {
+function factorValue(name: FormFactor, f: FormReading | null): number | null {
   if (!f) return null
   if (name === 'form') return formScore(f)
   return f[name] ?? null
@@ -117,16 +144,19 @@ function factorValue(name, f) {
  * is 'chance' (the gap is within the day-to-day noise), 'maybe' or 'consistent', from a plain
  * two-sample t statistic; `flat` is a gap too small to mention as one.
  */
-export function formInsights(S, { perf = workoutPerformance(S) } = {}) {
-  const out = []
-  for (const factor of Object.keys(FACTORS)) {
+export function formInsights(
+  S: AppState | null | undefined,
+  { perf = workoutPerformance(S) }: { perf?: readonly WorkoutPerformance[] } = {},
+): FormInsight[] {
+  const out: FormInsight[] = []
+  for (const factor of Object.keys(FACTORS) as FormFactor[]) {
     for (const metric of METRICS) {
-      const good = [],
-        other = []
+      const good: number[] = [],
+        other: number[] = []
       for (const p of perf) {
         const v = p[metric]
         if (v == null) continue
-        const f = formOf(S, p.d)
+        const f = p.d ? formOf(S, p.d) : null
         if (f?.lighter) continue
         const x = factorValue(factor, f)
         if (x == null) continue
@@ -157,9 +187,12 @@ export function formInsights(S, { perf = workoutPerformance(S) } = {}) {
  * How far the data is from the first insight: { have, need } workouts with both a check-in and a
  * performance reading. For the card's "come back in a while" line.
  */
-export function insightProgress(S, { perf = workoutPerformance(S) } = {}) {
+export function insightProgress(
+  S: AppState | null | undefined,
+  { perf = workoutPerformance(S) }: { perf?: readonly WorkoutPerformance[] } = {},
+): { have: number; need: number } {
   const have = perf.filter(
-    (p) => (p.strength != null || p.volume != null) && !!formOf(S, p.d) && !formOf(S, p.d)?.lighter,
+    (p) => (p.strength != null || p.volume != null) && !!p.d && !!formOf(S, p.d) && !formOf(S, p.d)?.lighter,
   ).length
   return { have, need: MIN_TOTAL }
 }

@@ -15,22 +15,23 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
 import * as M from './media-samples.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mint = uid => {
+const mint = (uid: unknown) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const U1 = 'u_media_1', U2 = 'u_media_2', ADMIN = 'u_media_adm';
-const cookie = uid => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
-const refState = (...hashes) => ({
+const cookie = (uid: string) => ({ Cookie: `gymsid=${mint(uid)}`, Origin: ORIGIN });
+const refState = (...hashes: string[]) => ({
   unit: 'kg', routines: [], workouts: [],
   customEx: hashes.map((h, i) => ({ id: 'cx' + i, n: 'Sandbag ' + i, bp: 'back', custom: true, media: { kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 } }))
 });
 
-async function start(t, env = {}) {
+async function start(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-media-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -45,27 +46,28 @@ async function start(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', MEDIA_MIN_FREE_MB: '1', ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
+  const h = { port: 0, api: '', log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
-  h.put = (bytes, { uid = U1, declare = 'image/jpeg', hash = M.sha(bytes), headers }: { uid?: string; declare?: string; hash?: string; headers?: any; [key: string]: any } = {}) =>
+  const put = (bytes: Buffer<ArrayBuffer>, { uid = U1, declare = 'image/jpeg', hash = M.sha(bytes), headers }: { uid?: string; declare?: string; hash?: string; headers?: Record<string, string> } = {}) =>
     fetch(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: { ...(headers || cookie(uid)), 'Content-Type': declare }, body: bytes });
-  h.get = (hash, uid = U1, headers) => fetch(`${h.api}/api/media/${hash}`, { headers: headers || cookie(uid) });
-  h.post = (route, body, uid = U1) => fetch(`${h.api}${route}`, { method: 'POST', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  h.pushState = (state, uid = U1) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
-  h.files = uid => { try { return fs.readdirSync(path.join(h.uploads, uid)).filter(n => !n.startsWith('.')).sort(); } catch { return []; } };
-  h.tmp = uid => { try { return fs.readdirSync(path.join(h.uploads, uid, '.tmp')); } catch { return []; } };
-  h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
-  return h;
+  const get = (hash: string, uid = U1, headers?: RequestInit['headers']) => fetch(`${h.api}/api/media/${hash}`, { headers: headers || cookie(uid) });
+  const post = (route: string, body: unknown, uid = U1) => fetch(`${h.api}${route}`, { method: 'POST', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const pushState = (state: unknown, uid = U1) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie(uid), 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+  const files = (uid: string) => { try { return fs.readdirSync(path.join(h.uploads, uid)).filter(n => !n.startsWith('.')).sort(); } catch { return []; } };
+  const tmp = (uid: string) => { try { return fs.readdirSync(path.join(h.uploads, uid, '.tmp')); } catch { return []; } };
+  const stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
+  return Object.assign(h, { put, get, post, pushState, files, tmp, stackFrames });
 }
+type H = Awaited<ReturnType<typeof start>>;
 
 /* A request written by hand, for what fetch cannot do: stop halfway, stream without a length,
    or claim a length it never sends. Resolves `response` with {status, headers, body}. */
-function rawPut(h, hash, { headers = {}, declare = 'image/jpeg', length }: { headers?: any; declare?: string; length?: any; [key: string]: any } = {}) {
-  const hd = { ...cookie(U1), 'Content-Type': declare, ...headers };
+function rawPut(h: H, hash: string, { headers = {}, declare = 'image/jpeg', length }: { headers?: Record<string, string>; declare?: string; length?: any } = {}) {
+  const hd: Record<string, string> = { ...cookie(U1), 'Content-Type': declare, ...headers };
   if (length != null) hd['Content-Length'] = String(length);
   const req = http.request(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: hd });
   const response = new Promise((resolve, reject) => {
@@ -79,7 +81,7 @@ function rawPut(h, hash, { headers = {}, declare = 'image/jpeg', length }: { hea
   });
   return { req, response };
 }
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 test('every media route wants a session', async t => {
   const h = await start(t);
@@ -263,7 +265,7 @@ test('the hourly budget answers 429 with Retry-After, and is recorded once', asy
   for (let i = 0; i < 3; i++) {
     const r = await h.put(M.jpeg());
     assert.equal(r.status, 429);
-    const retry = +r.headers.get('retry-after');
+    const retry = Number(r.headers.get('retry-after'));
     assert.ok(retry > 3000 && retry <= 3600, `retry-after ${retry}`);
     assert.deepEqual(await r.json(), { error: 'too many uploads, try again later', code: 'locked', retryAfter: retry });
   }
@@ -378,7 +380,7 @@ test('folders are 0700 and files 0600, and an admin deleting the profile removes
   const a = M.jpeg();
   await h.put(a);
   await h.put(M.jpeg(), { uid: U2 });
-  const mode = p => fs.statSync(p).mode & 0o777;
+  const mode = (p: string) => fs.statSync(p).mode & 0o777;
   assert.equal(mode(h.uploads), 0o700);
   assert.equal(mode(path.join(h.uploads, U1)), 0o700);
   assert.equal(mode(path.join(h.uploads, U1, '.tmp')), 0o700);
@@ -423,7 +425,7 @@ test('boot removes the temp files of uploads the previous process was receiving'
 test('a trickled body is cut after the body deadline on every route but a signed-in upload', async t => {
   const h = await start(t, { BODY_TIMEOUT_MS: '400' });
   // Headers and a tenth of the promised body, then nothing: resolves with how the socket ended.
-  const trickle = (line, headers) => new Promise(resolve => {
+  const trickle = (line: string, headers: string) => new Promise(resolve => {
     const s = net.connect(h.port, '127.0.0.1', () => {
       s.write(`${line} HTTP/1.1\r\nHost: 127.0.0.1\r\n${headers}Content-Length: 100\r\n\r\n` + '{"hashes":');
     });

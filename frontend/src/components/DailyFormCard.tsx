@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Stats → Overview → Daily form (v1.4.5, gm-insights): what your check-ins say about how the
 // workouts went (lib/form-insights.js). Patterns only once there is enough to compare, with the
 // counts on both sides and a plain word on how sure it is. Shown with the Health module on, once
@@ -14,6 +13,7 @@ import { Button } from './ui.tsx'
 import { formInsights, insightProgress, workoutPerformance } from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
+import type { AppState } from '../lib/domain-types.ts'
 
 // The good side of each factor, as the row's title.
 const FACTOR_LABEL = {
@@ -34,11 +34,11 @@ const SURE = {
   consistent: () => 'Pretty consistent so far',
 }
 
-const signed = (n, digits = 0) =>
+const signed = (n: number, digits = 0) =>
   (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits))
 
 /** The words of one insight row: { title, value, sub }. */
-function insightWords(x, S) {
+function insightWords(x: ReturnType<typeof formInsights>[number], S: AppState) {
   const value = x.flat
     ? 'About the same'
     : x.metric === 'effort'
@@ -56,8 +56,8 @@ function insightWords(x, S) {
 
 // One computation per workout list (the store keeps the same array until a workout changes), so
 // coming back to Stats does not walk the whole history again.
-let perfCache = null
-export function cachedPerformance(S) {
+let perfCache: { key: unknown[]; perf: ReturnType<typeof workoutPerformance> } | null = null
+export function cachedPerformance(S: AppState) {
   // Everything workoutPerformance reads: the 1RM formula and what counts towards volume too.
   const key = [S.workouts, S.unit, S.oneRmFormula, S.volumeWarmups, S.volumeBodyweight, S.bodyweight]
   if (perfCache && perfCache.key.every((k, i) => k === key[i])) return perfCache.perf
@@ -66,7 +66,7 @@ export function cachedPerformance(S) {
   return perf
 }
 
-export default function DailyFormCard({ S }) {
+export default function DailyFormCard({ S }: { S: AppState }) {
   const today = todayISO()
   const days = formDays(S)
   const offer = offerCheckin(S)
@@ -80,7 +80,7 @@ export default function DailyFormCard({ S }) {
   const insights = useMemo(() => (needPerf ? formInsights(S, { perf }) : []), [needPerf, perf, S.dayForm]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!days.length && S.dailyForm !== true && !offer) return null
   // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
-  const setOn = (v) =>
+  const setOn = (v: boolean) =>
     useStore.getState().update((s) => {
       s.dailyForm = v
     })
@@ -163,7 +163,7 @@ export default function DailyFormCard({ S }) {
   )
 }
 
-function isoBack(iso, n) {
+function isoBack(iso: string, n: number) {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() - n)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

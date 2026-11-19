@@ -1,3 +1,4 @@
+import type { PushSub } from '../server-types.ts';
 /* Two halves of the same rule — a state whose `workouts` or `routines` is not an array must not
    be able to take the api down:
    - PUT /api/data refuses the shape at the door (every real client sends arrays or leaves the
@@ -15,12 +16,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
 // Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -31,7 +33,7 @@ const USERS = [
   { id: 'u_test_2', name: 'Two', created: new Date().toISOString() }
 ];
 
-async function startServer(t, subs = []) {
+async function startServer(t: TestContext, subs: PushSub[] = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-reminder-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs, invites: [] }));
@@ -39,7 +41,7 @@ async function startServer(t, subs = []) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', REMINDER_TICK_MS: '300' }
   });
-  const h: Record<string, any> = { api: '', dataDir, child, log: '' };
+  const h = { port: 0, api: '', dataDir, child, log: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -49,10 +51,11 @@ async function startServer(t, subs = []) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('PUT /api/data refuses a state whose workouts or routines is not an array', async t => {
   const h = await startServer(t);
-  const put = state => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
+  const put = (state: unknown) => fetch(`${h.api}/api/data`, { method: 'PUT', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ state }) });
   const file = path.join(h.dataDir, 'state-u_test_1.json');
 
   for (const bad of [{ workouts: {} }, { workouts: 'abc' }, { workouts: 7 }, { workouts: true }, { routines: {} }, { routines: 'r1' }, { workouts: [], routines: {} }]) {
@@ -83,7 +86,7 @@ test('a non-array workouts on disk is logged and skipped by the reminder tick; t
   // hh:mm exactly the way server.js userNow() derives it, so the reminder is "now" in UTC
   const nowHHMM = () => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(new Date());
-    const g = type => parts.find(p => p.type === type)?.value;
+    const g = (type: string) => parts.find(p => p.type === type)?.value;
     return `${g('hour')}:${g('minute')}`;
   };
   // The tick re-reads each state file every pass and only acts when the reminder is for the
@@ -107,27 +110,27 @@ test('a non-array workouts on disk is logged and skipped by the reminder tick; t
   assert.match(h.log, /reminder firing u_test_2 r1/, h.log);
   assert.equal((await fetch(`${h.api}/api/health`)).status, 200);
   const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-  assert.ok(db.users.find(u => u.id === 'u_test_2').lastReminder, 'the good user\'s reminder was recorded');
+  assert.ok(db.users.find((u: { id: unknown }) => u.id === 'u_test_2').lastReminder, 'the good user\'s reminder was recorded');
 });
 
 /* The catch-up window. The tick used to want the exact minute — an API restart or a stalled
    tick across those 60 s lost the whole day's reminder. A reminder is now owed for 15 minutes
    after its time, once per local date, and not later than that. */
-const hhmmMinusMinutes = m => {
+const hhmmMinusMinutes = (m: number) => {
   const d = new Date(Date.now() - m * 60000);
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', hour12: false, hour: '2-digit', minute: '2-digit' }).formatToParts(d);
-  const g = type => parts.find(p => p.type === type)?.value;
+  const g = (type: string) => parts.find(p => p.type === type)?.value;
   return { hhmm: `${g('hour')}:${g('minute')}`, sameDay: d.getUTCDate() === new Date().getUTCDate() };
 };
-const goodState = (time, over = {}) => JSON.stringify({
+const goodState = (time: string, over = {}) => JSON.stringify({
   reminder: { on: true, time, tz: 'UTC' },
   routines: [{ id: 'r1', name: 'Full body', emoji: '💪', ex: [] }],
   week: { 0: 'r1', 1: 'r1', 2: 'r1', 3: 'r1', 4: 'r1', 5: 'r1', 6: 'r1' },
   workouts: [], ...over
 });
 const sub = { userId: 'u_test_1', endpoint: 'https://localhost/x', keys: { p256dh: 'p', auth: 'a' }, created: new Date().toISOString() };
-const firings = log => (log.match(/reminder firing u_test_1 r1/g) || []).length;
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const firings = (log: string) => (log.match(/reminder firing u_test_1 r1/g) || []).length;
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 test('a reminder whose minute passed 3 minutes ago still fires — once', async t => {
   const late = hhmmMinusMinutes(3);
@@ -141,7 +144,7 @@ test('a reminder whose minute passed 3 minutes ago still fires — once', async 
   await wait(1500);
   assert.equal(firings(h.log), 1, 'fired again inside the window');
   const db = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8'));
-  assert.ok(db.users.find(u => u.id === 'u_test_1').lastReminder, 'the day is recorded');
+  assert.ok(db.users.find((u: { id: unknown }) => u.id === 'u_test_1').lastReminder, 'the day is recorded');
 });
 
 test('a reminder 20 minutes past is not delivered late, and a day already trained is skipped', async t => {

@@ -17,7 +17,7 @@ import Icon from './Icon.tsx'
 export default function OwnExerciseMedia({ ex }: { ex: { id: string; missing?: boolean; custom?: boolean } }) {
   // The raw entry, then read: a selector that builds a new object every time would re-render forever.
   const entry = useStore((s) => s.S.exMedia?.[ex?.id])
-  const own = exMediaOf({ exMedia: { [ex?.id]: entry } }, ex?.id)
+  const own = entry ? exMediaOf({ exMedia: { [ex.id]: entry } }, ex.id) : null
   const update = useStore((s) => s.update)
   const user = useStore((s) => s.user)
   const config = useStore((s) => s.config)

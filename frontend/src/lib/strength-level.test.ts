@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
 import {
   strengthLevel,
@@ -9,17 +8,18 @@ import {
   liftOf,
   ageOf,
 } from './strength-level.ts'
+import type { AppState, Workout, WorkoutEntry } from './domain-types.ts'
 
 const BENCH = '0025',
   DB_BENCH = '0289',
   CURL_X = '0001'
-const wk = (d, id, w, r, extra = {}) => ({
+const wk = (d: string, id: string, w: number, r: number, extra: Partial<WorkoutEntry> = {}): Workout => ({
   id: d + id,
   d,
   start: new Date(d + 'T10:00:00').getTime(),
   entries: [{ id, target: { mode: 'reps' }, sets: [{ w, r, done: true }], ...extra }],
 })
-const base = (extra) => ({ unit: 'kg', bodyweight: [{ d: '2026-10-01', w: 80 }], workouts: [], ...extra })
+const base = (extra: AppState = {}): AppState => ({ unit: 'kg', bodyweight: [{ d: '2026-10-01', w: 80 }], workouts: [], ...extra })
 
 describe('strength level per lift', () => {
   test('a 100 kg bench at 80 kg body weight is Intermediate for a man, Advanced for a woman', () => {
@@ -62,11 +62,11 @@ describe('strength level per lift', () => {
     expect(ageCoefficient(60)).toBeCloseTo(1.3)
     expect(ageCoefficient(62.5)).toBeCloseTo(1.365)
     expect(ageCoefficient(95)).toBe(2.03)
-    expect(thresholdsFor('bench', { age: 60 })[2]).toBeCloseTo(1 / 1.3, 3)
+    expect(thresholdsFor('bench', { age: 60 })?.[2]).toBeCloseTo(1 / 1.3, 3)
     expect(ageOf({ birthYear: 1966 }, 2026)).toBe(60)
     expect(ageOf({}, 2026)).toBe(null)
     const S = base({ birthYear: 1966, workouts: [wk('2026-10-02', BENCH, 100, 1)] })
-    expect(strengthLevel(S, BENCH).name).toBe('advanced')
+    expect(strengthLevel(S, BENCH)?.name).toBe('advanced')
   })
   test('levelAt and the list of lifts', () => {
     expect(levelAt(1.0, [0.5, 0.75, 1, 1.5, 2])).toBe(2)

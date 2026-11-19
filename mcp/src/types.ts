@@ -1,3 +1,4 @@
+import type { MuscleSource } from "../../frontend/src/lib/muscles.ts";
 import type {
   AppState,
   CustomExercise as DomainCustomExercise,
@@ -131,7 +132,7 @@ export interface StoredEntry extends WorkoutEntry {
   id: string;
   sets?: StoredSet[];
   /** A custom exercise attached for the muscle-load readers only; never saved. */
-  exercise?: unknown;
+  exercise?: MuscleSource | null;
 }
 export interface StoredSet extends SetRow {
   note?: string;

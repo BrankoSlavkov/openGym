@@ -1,10 +1,11 @@
+import { at } from '../narrow.ts';
 /* The admin routes, driven with fake server helpers — the layer between the card and the
  * config store, which learned per-provider keys, a base URL, a model list and the "this
  * provider spawns nothing" report. The user routes are exercised through jobs.test.js. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { tempData } from './helpers.ts';
+import { must, tempData } from './helpers.ts';
 
 tempData();
 const cfg = await import('../coach/config.ts');
@@ -57,7 +58,7 @@ test('the admin card is told which providers hold a key, and switching never dro
 
     r = await call('GET /api/admin/coach');
     assert.equal(r.status, 200);
-    const byId = Object.fromEntries(r.body.providers.map(p => [p.id, p]));
+    const byId = Object.fromEntries(r.body.providers.map((p: { id: unknown }) => [p.id, p]));
     assert.equal(byId.compatible.connected, true);
     assert.equal(byId.anthropic.connected, true);
     assert.equal(byId.openai.connected, true);
@@ -84,7 +85,7 @@ test('the admin card is told which providers hold a key, and switching never dro
     await call('POST /api/admin/coach/config', { provider: 'anthropic' });
     assert.equal(cfg.modelFor(), 'claude-opus-5', 'anthropic falls back to its default');
     assert.equal(cfg.modelFor(cfg.load(), 'openai'), 'gpt-x');
-    assert.equal(cfg.credentialFor('alice').auth.token, 'sk-ant-x');
+    assert.equal(cfg.credentialFor('alice').auth?.token, 'sk-ant-x');
     await call('POST /api/admin/coach/config', { provider: 'compatible' });
     r = await call('GET /api/admin/coach');
     assert.equal(r.body.auth.state, 'connected');
@@ -96,8 +97,8 @@ test('the admin card is told which providers hold a key, and switching never dro
     assert.equal(r.status, 200);
     r = await call('GET /api/admin/coach');
     assert.equal(r.body.auth.state, 'connected', 'the active provider is still connected');
-    assert.equal(r.body.providers.find(p => p.id === 'openai').connected, false);
-    assert.equal(r.body.providers.find(p => p.id === 'anthropic').connected, true);
+    assert.equal(r.body.providers.find((p: { id: unknown }) => p.id === 'openai').connected, false);
+    assert.equal(r.body.providers.find((p: { id: unknown }) => p.id === 'anthropic').connected, true);
   } finally { mock.close(); }
 });
 
@@ -139,7 +140,7 @@ test('the compatible endpoint: base URL is validated, a keyless endpoint counts 
     assert.equal(r.body.runtime.ok, true);
     assert.deepEqual(r.body.knownModels, ['gemma', 'llama3'], 'the status call already listed them');
     assert.equal(cfg.isConnected(), true);
-    assert.equal(cfg.publicConfig().provider, 'compatible', 'the Coach is offered to users');
+    assert.equal(cfg.publicConfig()?.provider, 'compatible', 'the Coach is offered to users');
 
     r = await call('POST /api/admin/coach/models', {});
     assert.equal(r.status, 200);
@@ -156,9 +157,9 @@ test('the card does not run a runtime to ask its version when the privilege drop
   const { forcePrivilegeVerdict } = await import('../coach/adapters/spawn.ts');
   const { adapterFor } = await import('../coach/adapters/index.ts');
   const ids = ['codex', 'claude', 'fixture'];
-  const real = Object.fromEntries(ids.map(id => [id, adapterFor(id).check]));
+  const real = Object.fromEntries(ids.map(id => [id, adapterFor(id)?.check]));
   let calls = 0;
-  for (const id of ids) adapterFor(id).check = async () => { calls++; return { ok: true, version: 'stubbed' }; };
+  for (const id of ids) must(adapterFor(id)).check = async () => { calls++; return { ok: true, version: 'stubbed' }; };
   forcePrivilegeVerdict({ ok: false, dropped: false, why: 'no `coach` user exists in this image' });
   try {
     const { call } = harness();
@@ -179,7 +180,7 @@ test('the card does not run a runtime to ask its version when the privilege drop
     assert.equal(calls, 1);
   } finally {
     forcePrivilegeVerdict(null);
-    for (const id of ids) adapterFor(id).check = real[id];
+    for (const id of ids) must(adapterFor(id)).check = must(real[id]);
   }
 });
 
@@ -216,7 +217,7 @@ test('a debrief is enqueued as its own kind, and the cohort routes gate on the a
   const { writeState, sampleState, D } = await import('./helpers.ts');
   const { forcePrivilegeVerdict } = await import('../coach/adapters/spawn.ts');
   forcePrivilegeVerdict({ ok: true, dropped: false, why: 'pinned by the test suite' });
-  writeState(process.env.DATA_DIR, 'admin-1', sampleState());
+  writeState(must(process.env.DATA_DIR), 'admin-1', sampleState());
   const { call } = harness();
 
   const off = await call('GET /api/coach/cohort');
@@ -226,7 +227,7 @@ test('a debrief is enqueued as its own kind, and the cohort routes gate on the a
   assert.equal(cfgOn.status, 200);
   assert.equal(cfg.load().community, true);
   assert.equal((await call('GET /api/admin/coach')).body.community, true);
-  assert.equal(cfg.publicConfig().community, true);
+  assert.equal(cfg.publicConfig()?.community, true);
 
   const notSharing = await call('GET /api/coach/cohort');
   assert.deepEqual(notSharing.body, { ok: false, enabled: true, sharing: false });
@@ -240,23 +241,23 @@ test('a debrief is enqueued as its own kind, and the cohort routes gate on the a
 
   const r = await call('POST /api/coach/debrief', { workoutId: 'w1' });
   assert.equal(r.status, 202);
-  assert.equal(jobs.status('admin-1').job.kind, 'debrief');
+  assert.equal(jobs.status('admin-1').job?.kind, 'debrief');
   const until = Date.now() + 15000;
   while (jobs.status('admin-1').job && Date.now() < until) await new Promise(res => setTimeout(res, 25));
   const s = jobs.status('admin-1');
-  assert.equal(s.pending.kind, 'debrief');
-  assert.deepEqual(s.pending.workout, { id: 'w1', d: D('2026-07-20'), name: 'Full body A', minutes: 45, vol: 600, sets: 3, prs: 0 });
-  assert.equal(s.pending.score, 8);
-  assert.ok(s.pending.summary.includes('3 sets'));
-  assert.ok(Array.isArray(s.pending.nextTime) && s.pending.nextTime.length);
+  assert.equal(s.pending?.kind, 'debrief');
+  assert.deepEqual(s.pending?.workout, { id: 'w1', d: D('2026-07-20'), name: 'Full body A', minutes: 45, vol: 600, sets: 3, prs: 0 });
+  assert.equal(s.pending?.score, 8);
+  assert.ok(typeof s.pending?.summary === 'string' && s.pending.summary.includes('3 sets'));
+  assert.ok(Array.isArray(s.pending?.nextTime) && s.pending?.nextTime.length);
   assert.equal('changes' in s.pending, false);
 
   // A profile with nothing logged cannot be debriefed.
   jobs.resolvePending('admin-1', { accepted: ['debrief'] });
-  writeState(process.env.DATA_DIR, 'admin-1', sampleState({ workouts: [] }));
+  writeState(must(process.env.DATA_DIR), 'admin-1', sampleState({ workouts: [] }));
   await call('POST /api/coach/debrief', {});
   while (jobs.status('admin-1').job && Date.now() < until) await new Promise(res => setTimeout(res, 25));
-  assert.equal(jobs.status('admin-1').last.errorClass, 'noworkout');
+  assert.equal(jobs.status('admin-1').last?.errorClass, 'noworkout');
 });
 
 /* ---------- the workout in progress (the `adapt` job), end to end with the fixture provider ---------- */
@@ -265,7 +266,7 @@ test('Ask the Coach mid-workout: the running session goes along, changes come ba
   const { call } = harness();
   const jobs = await import('../coach/jobs.ts');
   const { writeState, sampleState } = await import('./helpers.ts');
-  writeState(process.env.DATA_DIR, 'admin-1', sampleState());
+  writeState(must(process.env.DATA_DIR), 'admin-1', sampleState());
   jobs.resolvePending('admin-1', { dismissed: true });
 
   // No session, or no exercise of it: refused before anything is queued.
@@ -283,10 +284,10 @@ test('Ask the Coach mid-workout: the running session goes along, changes come ba
   const s = jobs.status('admin-1');
   assert.equal(s.pending?.kind, 'adapt', JSON.stringify(s.last));
   assert.equal(s.pending.activeId, 'act-1');
-  assert.deepEqual(s.pending.focus, { entry: 0, exId: '0001', name: s.pending.focus.name, reason: 'pain' });
-  assert.equal(s.pending.changes[0].type, 'swap');
-  assert.equal(s.pending.changes[0].entry, 0);
-  assert.notEqual(s.pending.changes[0].to, '0001');
+  assert.deepEqual(s.pending.focus, { entry: 0, exId: '0001', name: at(s.pending.focus, 'name'), reason: 'pain' });
+  assert.equal(at(s.pending.changes, '0', 'type'), 'swap');
+  assert.equal(at(s.pending.changes, '0', 'entry'), 0);
+  assert.notEqual(at(s.pending.changes, '0', 'to'), '0001');
   // Read and resolved: the slot is free again (an adapt hands back what was waiting before it).
   jobs.resolvePending('admin-1', { accepted: ['a0'] });
   assert.equal(jobs.status('admin-1').pending, null);

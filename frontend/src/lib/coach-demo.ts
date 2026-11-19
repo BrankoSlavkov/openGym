@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The Coach, in the demo build.
 //
 // The GitHub Pages demo has no backend at all, so there is nothing to run a CLI and nothing
@@ -20,25 +19,51 @@ import { best1RM } from './onerm.ts'
 import { fmtNum } from './format.ts'
 import { planHash } from './coach.ts'
 import { waitingProposal } from '../../../api/coach/core/pending.ts'
+import type { PendingProposal } from '../../../api/coach/core/pending.ts'
+import type { AppState, CatalogueExercise, CoachProfile } from './domain-types.ts'
+import type { AdaptChange } from './coach-adapt.ts'
+import type { BundleRoutine, ReviewChange } from './coach.ts'
+import type { CoachToday } from './coach-context.ts'
+
+/** The job the demo is running, in the server's status shape. */
+export interface DemoJob {
+  id: string
+  kind: string
+  state: 'running'
+  startedAt: number
+}
+/** A job that ended without a proposal, in the server's shape. */
+export interface DemoJobError {
+  errorClass: string
+  detail: string
+}
+/** What demoAdapt is asked: the running session, which exercise, and why. */
+export interface DemoAdaptAsk {
+  today?: CoachToday | null
+  entry?: number
+  reason?: string
+  activeId?: string | null
+}
 
 const DELAY = 2200 // long enough to see "the Coach is thinking…", short enough to forgive
 
-let pending = null
-let job = null
-let timer = null
-let lastError = null // the last job that ended without a proposal, in the server's shape
+let pending: PendingProposal | null = null
+let job: DemoJob | null = null
+let timer: ReturnType<typeof setTimeout> | undefined
+let lastError: DemoJobError | null = null // the last job that ended without a proposal, in the server's shape
 
-const iso = (d) => d.toISOString().slice(0, 10)
+const iso = (d: Date): string => d.toISOString().slice(0, 10)
 
 /** The routine the canned review aims at: the first with two exercises, one to swap and one to cut a set from. */
-const reviewable = (S) => (S.routines || []).find((r) => (r.ex || []).length >= 2)
+const reviewable = (S: AppState) => (S.routines || []).find((r) => (r.ex || []).length >= 2)
 
 /** A change-set that reads like a real one, aimed at whatever the demo profile actually has. */
-function buildReview(S) {
+function buildReview(S: AppState): PendingProposal | null {
   const routine = reviewable(S)
   if (!routine) return null
   const reps = (routine.ex || []).filter((e) => modeOf(e) === 'reps')
   const first = reps[0] || routine.ex[0]
+  if (!first) return null
   // Anything but `first`: the two changes below swap `first` away and re-set `second`, so the
   // same entry in both aborts the whole change-set on apply (`missing target`). `reps[1]` was
   // not enough — a routine whose only rep-mode exercise sits at index 1 landed on it twice.
@@ -48,12 +73,13 @@ function buildReview(S) {
   // Something plausible that is *not* in this routine, from the same body part as the first
   // exercise — a swap the reader can believe rather than a random pick out of 1,324.
   const bp = EXIDX[first.id]?.bp
-  const swapTo =
-    EXDB.find((e) => e.bp === bp && e.eq === 'dumbbell' && !(routine.ex || []).some((x) => x.id === e.id)) ||
-    EXDB.find((e) => e.bp === bp && !(routine.ex || []).some((x) => x.id === e.id))
+  const swapTo: CatalogueExercise | undefined =
+    EXDB.find(
+      (e: CatalogueExercise) => e.bp === bp && e.eq === 'dumbbell' && !(routine.ex || []).some((x) => x.id === e.id),
+    ) || EXDB.find((e: CatalogueExercise) => e.bp === bp && !(routine.ex || []).some((x) => x.id === e.id))
 
   const sessions = (S.workouts || []).slice(-9)
-  const changes = []
+  const changes: ReviewChange[] = []
   if (swapTo)
     changes.push({
       id: 'd1',
@@ -104,12 +130,20 @@ function buildReview(S) {
 }
 
 /** A small, honest starter plan for the demo's creation flow. */
-function buildPlan(S, intake) {
-  const pick = (bp, eq) => EXDB.find((e) => e.bp === bp && (!eq || e.eq === eq)) || EXDB.find((e) => e.bp === bp)
+function buildPlan(S: AppState, intake: CoachProfile | null | undefined): PendingProposal {
+  const pick = (bp: string, eq: string | null): CatalogueExercise | undefined =>
+    EXDB.find((e: CatalogueExercise) => e.bp === bp && (!eq || e.eq === eq)) ||
+    EXDB.find((e: CatalogueExercise) => e.bp === bp)
   const days = intake?.preferredDays?.length ? intake.preferredDays.slice(0, 3) : [1, 3, 5]
   const eq = (intake?.equipment || [])[0] || null
-  const mk = (id, name, sets, reps, why) => ({ id, sets, reps, mode: 'reps', why })
-  const routines = [
+  const mk = (id: string | undefined, _name: null, sets: number, reps: number, why: string) => ({
+    id,
+    sets,
+    reps,
+    mode: 'reps',
+    why,
+  })
+  const routines: BundleRoutine[] = [
     {
       id: 'dr1',
       name: 'Full body A',
@@ -141,9 +175,9 @@ function buildPlan(S, intake) {
       ].filter((e) => e.id),
     },
   ]
-  const week = {}
+  const week: Record<string, string | undefined> = {}
   days.forEach((d, i) => {
-    week[d] = routines[i % routines.length].id
+    week[d] = routines[i % routines.length]?.id
   })
   return {
     id: 'demo-plan',
@@ -170,7 +204,7 @@ function buildPlan(S, intake) {
 }
 
 /** One session, read back with its own numbers — no plan changes, just what a coach would say after. */
-function buildDebrief(S, workoutId) {
+function buildDebrief(S: AppState, workoutId: string | null | undefined): PendingProposal | null {
   const all = (S.workouts || []).filter((w) => w && w.d)
   const w = all.find((x) => x.id === workoutId) || all[all.length - 1]
   if (!w) return null
@@ -181,7 +215,7 @@ function buildDebrief(S, workoutId) {
   const entries = (w.entries || []).map((en) => ({ ...en, sets: en.sets || [] }))
   const done = entries.reduce((n, en) => n + en.sets.filter((s) => s.done && !isWarmupRow(s)).length, 0)
   const planned = entries.reduce((n, en) => n + en.sets.filter((s) => !isWarmupRow(s)).length, 0)
-  const vol = Math.round(Number.isFinite(w.vol) ? w.vol : workoutVolume({ ...w, entries }))
+  const vol = Math.round(w.vol !== undefined && Number.isFinite(w.vol) ? w.vol : workoutVolume({ ...w, entries }))
   const prs = (w.prs || []).length
   const minutes = w.end && w.start ? Math.round((w.end - w.start) / 60000) : null
   const complete = planned > 0 && done >= planned
@@ -218,7 +252,20 @@ function buildDebrief(S, workoutId) {
 }
 
 /** What "the room" would say on a busy instance — five people, plausible medians, your real bests. */
-export function demoCohort(S) {
+/** The cohort card's numbers, as the server's cohort endpoint answers. */
+export interface DemoCohort {
+  ok: true
+  enabled: true
+  sharing: true
+  people: number
+  minPeople: number
+  unit: AppState['unit']
+  sessionsPerWeek: { median: number; you: number }
+  exercises: { id: string; name: string; people: number; median: number; you: number | null }[]
+  rankPct: number
+}
+
+export function demoCohort(S: AppState): DemoCohort {
   const since = Date.now() - 56 * 864e5
   const you = Math.round(((S.workouts || []).filter((w) => workoutAt(w) > since).length / 8) * 10) / 10
   const ids = [...new Set((S.routines || []).flatMap((r) => (r.ex || []).map((e) => e.id)))].slice(0, 5)
@@ -242,11 +289,17 @@ export function demoCohort(S) {
 
 /* ---------------- the API surface the demo stands in for ---------------- */
 
-export const demoStatus = () => ({ job, pending, cap: { used: 0, limit: 0 }, lastError })
+export const demoStatus = (): {
+  job: DemoJob | null
+  pending: PendingProposal | null
+  cap: { used: number; limit: number }
+  lastError: DemoJobError | null
+} => ({ job, pending, cap: { used: 0, limit: 0 }, lastError })
 
-function start(kind, make) {
+function start(kind: string, make: () => PendingProposal | null): { job: DemoJob } {
   if (job) throw Object.assign(new Error('The Coach is already thinking about your training.'), { status: 409 })
-  job = { id: 'demo-' + kind, kind, state: 'running', startedAt: Date.now() }
+  const running: DemoJob = { id: 'demo-' + kind, kind, state: 'running', startedAt: Date.now() }
+  job = running
   lastError = null
   clearTimeout(timer)
   // A builder that throws still has to end the job: left uncaught, one throw kept `job` at
@@ -258,14 +311,14 @@ function start(kind, make) {
     try {
       pending = make()
     } catch (e) {
-      lastError = { errorClass: 'nostate', detail: String((e && e.message) || e) }
+      lastError = { errorClass: 'nostate', detail: String((e instanceof Error && e.message) || e) }
     } finally {
       job = null
     }
   }, DELAY)
-  return { job }
+  return { job: running }
 }
-export const demoReview = (S) => {
+export const demoReview = (S: AppState): { job: DemoJob } => {
   // Refused before the job starts, the way demoDebrief refuses with no workout: without a
   // two-exercise routine buildReview has nothing to aim at, and a job that runs the whole wait
   // and ends with neither a proposal nor an error reads as the Coach ignoring you.
@@ -276,20 +329,20 @@ export const demoReview = (S) => {
     })
   return start('review', () => buildReview(S))
 }
-export const demoPlan = (S, intake) => start('create', () => buildPlan(S, intake))
+export const demoPlan = (S: AppState, intake: CoachProfile | null | undefined): { job: DemoJob } => start('create', () => buildPlan(S, intake))
 // A refine re-reads the saved answers, as the server's payload does when a refine carries no
 // intake of its own (`opts.intake || coach.profile`). Built from nothing, every revised plan
 // went back to Mon/Wed/Fri whatever days were chosen at intake.
-export const demoRefine = (S) =>
+export const demoRefine = (S: AppState): { job: DemoJob } =>
   start('create', () => {
     const p = buildPlan(S, S.coach?.profile || null)
     return {
       ...p,
-      iteration: (pending?.iteration || 1) + 1,
+      iteration: (Number(pending?.iteration) || 1) + 1,
       summary: 'Revised as you asked. Everything you did not question is exactly as it was.' + ' ' + p.summary,
     }
   })
-export const demoDebrief = (S, workoutId) => {
+export const demoDebrief = (S: AppState, workoutId: string | null | undefined): { job: DemoJob } => {
   if (!(S.workouts || []).some((w) => w && w.d))
     throw Object.assign(new Error('There’s no workout to look at yet. Log one first.'), {
       status: 409,
@@ -298,7 +351,7 @@ export const demoDebrief = (S, workoutId) => {
   return start('debrief', () => buildDebrief(S, workoutId))
 }
 // The demo has no model behind it: a question gets a sample answer that says so.
-export const demoAsk = (S, text) =>
+export const demoAsk = (S: AppState, text: unknown): { job: DemoJob } =>
   start('ask', () => ({
     id: 'demo-ask-' + Date.now().toString(36),
     kind: 'ask',
@@ -311,21 +364,22 @@ export const demoAsk = (S, text) =>
   }))
 // "Ask the Coach" mid-workout: a canned answer aimed at the exercise asked about, with the same
 // change types and fields a real one carries, so ticking and applying them runs the real code.
-export const demoAdapt = (S, { today, entry, reason, activeId } = {}) =>
+export const demoAdapt = (S: AppState, { today, entry, reason, activeId }: DemoAdaptAsk = {}): { job: DemoJob } =>
   start('adapt', () => {
-    const en = today?.entries?.[entry]
+    const en = entry === undefined ? undefined : today?.entries?.[entry]
     const open = (en?.sets || []).filter((x) => !x.warmup && !x.done).length
-    const name = EXIDX[en?.id]?.n || ''
+    const ex = en?.id != null ? EXIDX[en.id] : undefined
+    const name = ex?.n || ''
     const inSession = new Set((today?.entries || []).map((e) => e.id))
-    const like = EXDB.find(
-      (e) =>
-        e.tg === EXIDX[en?.id]?.tg &&
+    const like: CatalogueExercise | undefined = EXDB.find(
+      (e: CatalogueExercise) =>
+        e.tg === ex?.tg &&
         e.id !== en?.id &&
         !inSession.has(e.id) &&
         /dumbbell|cable|lever/.test(e.eq || ''),
     )
     const at = { entry, exId: en?.id }
-    const changes =
+    const changes: AdaptChange[] =
       !en || !open
         ? []
         : reason === 'pain'

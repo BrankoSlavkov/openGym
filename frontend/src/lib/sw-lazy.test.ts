@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { lazyAssets, stampSw } from '../../scripts/sw-stamp.mjs'
+import { lazyAssets, stampSw } from '../../scripts/sw-stamp.ts'
 
 const source = workerSource()
 const shell = '<html><head><script src="./assets/index-new.js"></script></head></html>'

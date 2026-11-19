@@ -26,7 +26,7 @@ export interface AppLocation {
   pathname: string
   search: string
   hash: string
-  state: any
+  state: unknown
   key: string
 }
 
@@ -43,12 +43,12 @@ interface LocationSnapshot {
 }
 
 const toAppLocation = (l: HistoryLocation): AppLocation => {
-  const st = (l.state ?? {}) as unknown as Record<string, unknown>
+  const st = l.state ?? {}
   return {
     pathname: l.pathname,
     search: l.search || '',
     hash: l.hash || '',
-    state: st.usr ?? null,
+    state: ('usr' in st ? st.usr : undefined) ?? null,
     key: typeof st.__TSR_key === 'string' ? st.__TSR_key : typeof st.key === 'string' ? st.key : 'default',
   }
 }
@@ -76,8 +76,8 @@ export function createLocationStore(history: RouterHistory) {
     const state = opts?.state === undefined ? {} : { usr: opts.state }
     ours = true
     try {
-      if (opts?.replace) history.replace(to, state as any)
-      else history.push(to, state as any)
+      if (opts?.replace) history.replace(to, state)
+      else history.push(to, state)
       // TanStack writes to window.history in a microtask; the app reads location.href right after
       // a navigation (Modals.tsx: did the page move on under this sheet?), as it could with
       // react-router, so the entry is written now.
@@ -172,7 +172,7 @@ export function useSearchParams(): [
   const navigate = useNavigate()
   const params = useMemo(() => new URLSearchParams(search), [search])
   const set = (next: URLSearchParams | Record<string, string>, opts?: NavigateOptions) => {
-    const q = new URLSearchParams(next as Record<string, string>).toString()
+    const q = new URLSearchParams(next).toString()
     navigate(pathname + (q ? '?' + q : ''), opts)
   }
   return [params, set]

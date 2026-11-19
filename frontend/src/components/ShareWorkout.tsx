@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Share" on the finish summary and "Share as image" in a past workout's options (#453, redone in
 // 1.4.5 after Sharan's post on Discord): the card drawn live on a canvas, four templates, your own
 // photo behind the numbers (dragged and pinched into place), a switch per element and three sizes.
@@ -10,6 +9,7 @@ import { componentStyles } from './ShareWorkout.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './ShareWorkout.styles.ts'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ChangeEvent, PointerEvent, WheelEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exerciseNameFor } from '../lib/exercise-name.ts'
@@ -49,28 +49,41 @@ import {
 import { CustomThumb } from './CustomMedia.tsx'
 import { Button, Segmented, Slider } from './ui.tsx'
 import Icon from './Icon.tsx'
+import type { AppState, MediaRef, Workout } from '../lib/domain-types.ts'
+import type { BodyGeometry } from '../lib/body-geometry.ts'
+import type { CardMeasure } from '../lib/workout-card.ts'
+import type { ShareFormat, ShareLook, ShareTemplate } from '../lib/share-card.ts'
 
-const toast = (m) => useUI.getState().toast(m)
+type Preference = { template: ShareTemplate; format: ShareFormat; look: ShareLook; bg: string; ink: string; hi: string }
+type ElementId = keyof ReturnType<typeof shownElements>
+type WorkoutPhoto = { key: string; file: MediaRef | NonNullable<MediaRef['poster']>; ref: MediaRef }
+type Photo = Awaited<ReturnType<typeof decodePhoto>> & { key: string }
+type Point = { x: number; y: number }
+
+const toast = (m: string) => useUI.getState().toast(m)
 
 // The template, size and look last used, per device. A sticker person keeps making stickers.
 const PREF = 'og_share_workout'
 // A colour pick: a preset's id or a custom #rrggbb (customPalette in lib/share-card.js).
-const colorPick = (v, presets) =>
-  presets.includes(v) || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) ? v : 'auto'
-export function readSharePref() {
+const colorPick = (v: unknown, presets: readonly string[]) =>
+  typeof v === 'string' && (presets.includes(v) || /^#[0-9a-f]{6}$/i.test(v)) ? v : 'auto'
+export function readSharePref(): Preference {
   try {
-    const v = JSON.parse(localStorage.getItem(PREF) || '{}')
-    return {
-      template: SHARE_TEMPLATES.includes(v.template) ? v.template : 'classic',
-      format: SHARE_FORMAT_IDS.includes(v.format) ? v.format : 'story',
-      look: SHARE_LOOKS.includes(v.look) ? v.look : 'dark',
-      bg: colorPick(v.bg, SHARE_BG_PRESETS),
-      ink: colorPick(v.ink, SHARE_INK_PRESETS),
-      hi: colorPick(v.hi, SHARE_HI_PRESETS),
+    const v: unknown = JSON.parse(localStorage.getItem(PREF) || '{}')
+    if (v && typeof v === 'object') {
+      return {
+        template: SHARE_TEMPLATES.find((template) => 'template' in v && v.template === template) ?? 'classic',
+        format: SHARE_FORMAT_IDS.find((format) => 'format' in v && v.format === format) ?? 'story',
+        look: SHARE_LOOKS.find((look) => 'look' in v && v.look === look) ?? 'dark',
+        bg: colorPick('bg' in v ? v.bg : undefined, SHARE_BG_PRESETS),
+        ink: colorPick('ink' in v ? v.ink : undefined, SHARE_INK_PRESETS),
+        hi: colorPick('hi' in v ? v.hi : undefined, SHARE_HI_PRESETS),
+      }
     }
   } catch {
-    return { template: 'classic', format: 'story', look: 'dark', bg: 'auto', ink: 'auto', hi: 'auto' }
+    /* Use the defaults when local preferences are unavailable. */
   }
+  return { template: 'classic', format: 'story', look: 'dark', bg: 'auto', ink: 'auto', hi: 'auto' }
 }
 
 // The swatches of one colour row: what each preset is called and what it shows.
@@ -90,7 +103,23 @@ const HI_LABEL = () => ({ auto: 'Accent', brand: 'openGym green', white: 'White'
 
 /** One row of colour swatches, with a custom colour at its end. Each swatch carries its name, not
  *  only its colour, so the row reads without colour vision. */
-function ColorRow({ title, value, presets, labels, named, acc, onPick }) {
+function ColorRow({
+  title,
+  value,
+  presets,
+  labels,
+  named,
+  acc,
+  onPick,
+}: {
+  title: string
+  value: string
+  presets: readonly string[]
+  labels: () => Record<string, string>
+  named: Record<string, string>
+  acc: string
+  onPick: (choice: string) => void
+}) {
   const custom = (value || '').startsWith('#')
   const names = labels()
   return (
@@ -105,7 +134,7 @@ function ColorRow({ title, value, presets, labels, named, acc, onPick }) {
               type="button"
               className={'sharew-sw' + (value === id ? ' on' : '')}
               aria-pressed={value === id}
-              aria-label={nameIn(title, names[id])}
+              aria-label={nameIn(title, names[id] ?? id)}
               onClick={() => onPick(id)}
             >
               <span
@@ -113,7 +142,7 @@ function ColorRow({ title, value, presets, labels, named, acc, onPick }) {
                 style={c ? { background: c } : undefined}
                 aria-hidden="true"
               />
-              <span>{names[id]}</span>
+              <span>{names[id] ?? id}</span>
             </button>
           )
         })}
@@ -137,13 +166,13 @@ function ColorRow({ title, value, presets, labels, named, acc, onPick }) {
   )
 }
 /** The card's colours: the look's, with the sheet's own picks on top. */
-const paletteOf = (pref, acc) =>
+const paletteOf = (pref: Preference, acc: string) =>
   customPalette(
     sharePalette(pref.template, pref.look, acc),
     { template: pref.template, bg: pref.bg, ink: pref.ink, hi: pref.hi },
     acc,
   )
-function writePref(p) {
+function writePref(p: Preference) {
   try {
     localStorage.setItem(PREF, JSON.stringify(p))
   } catch {
@@ -153,7 +182,7 @@ function writePref(p) {
 
 /** The element switches as the profile keeps them: a list of the ones turned off, and the muscle
  *  map's own older switch (shareMap) still honoured. */
-export function hiddenOf(S) {
+export function hiddenOf(S: Pick<AppState, 'shareHide' | 'shareMap'>) {
   const hide = Array.isArray(S.shareHide) ? S.shareHide.filter((x) => typeof x === 'string') : []
   return S.shareMap === false ? [...new Set([...hide, 'map'])] : hide
 }
@@ -161,15 +190,15 @@ export function hiddenOf(S) {
 const MAX_EDGE = 2400
 // A file or blob as something a canvas can paint, its long edge cut to MAX_EDGE (a 48 MP photo
 // would otherwise sit in memory at full size), turned upright by its EXIF on the way in.
-async function decodePhoto(blob) {
-  let bmp = null
+async function decodePhoto(blob: Blob) {
+  let bmp: ImageBitmap | HTMLImageElement | null = null
   try {
     bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' })
   } catch {
     bmp = null
   }
   if (!bmp) {
-    bmp = await new Promise((resolve, reject) => {
+    bmp = await new Promise<HTMLImageElement>((resolve, reject) => {
       const url = URL.createObjectURL(blob)
       const img = new Image()
       img.onload = () => {
@@ -183,13 +212,13 @@ async function decodePhoto(blob) {
       img.src = url
     })
   }
-  const w = bmp.width || bmp.naturalWidth,
-    h = bmp.height || bmp.naturalHeight
+  const w = bmp.width || ('naturalWidth' in bmp ? bmp.naturalWidth : 0)
+  const h = bmp.height || ('naturalHeight' in bmp ? bmp.naturalHeight : 0)
   if (!w || !h) throw new Error('decode')
   const s = Math.min(1, MAX_EDGE / Math.max(w, h))
-  let image = bmp,
-    width = w,
-    height = h
+  let image: CanvasImageSource = bmp
+  let width = w
+  let height = h
   if (s < 1) {
     width = Math.round(w * s)
     height = Math.round(h * s)
@@ -197,7 +226,7 @@ async function decodePhoto(blob) {
     if (c) {
       c.ctx.drawImage(bmp, 0, 0, width, height)
       image = c.canvas
-      bmp.close?.()
+      if ('close' in bmp) bmp.close()
     }
   }
   // How dark the lower half is decides how much the shade under the type darkens it.
@@ -216,33 +245,33 @@ async function decodePhoto(blob) {
 
 // The pictures on this workout that can go behind the card: its photos, and the poster of a
 // video. Only the owner's own files: catalogue media is not on a workout record.
-export function workoutPhotos(w) {
+export function workoutPhotos(w: Workout): WorkoutPhoto[] {
   return workoutMediaOf(w)
     .map((m) =>
       m.kind === 'image'
         ? { key: m.hash, file: m, ref: m }
-        : m.poster
+        : m.poster?.hash
           ? { key: m.poster.hash, file: m.poster, ref: m }
           : null,
     )
-    .filter(Boolean)
+    .filter((p) => p !== null)
 }
 
-export default function ShareWorkout({ w, close }) {
+export default function ShareWorkout({ w, close }: { w: Workout; close?: () => void }) {
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const [pref, setPref] = useState(readSharePref)
-  const [photo, setPhoto] = useState(null) // { image, width, height, shade, key }
+  const [photo, setPhoto] = useState<Photo | null>(null)
   const [pan, setPan] = useState({ x: 0, y: 0, zoom: 1 })
-  const [body, setBody] = useState(null)
+  const [body, setBody] = useState<BodyGeometry | null>(null)
   const [busy, setBusy] = useState(false)
-  const [loading, setLoading] = useState(null)
+  const [loading, setLoading] = useState<string | null>(null)
   // What is switched on but did not fit this size (layoutShareCard's `left`), as "map,exercises".
   const [leftOut, setLeftOut] = useState('')
-  const canvasRef = useRef(null)
-  const pickRef = useRef(null)
-  const camRef = useRef(null)
-  const set = (patch) =>
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const pickRef = useRef<HTMLInputElement>(null)
+  const camRef = useRef<HTMLInputElement>(null)
+  const set = (patch: Partial<Preference>) =>
     setPref((p) => {
       const next = { ...p, ...patch }
       writePref(next)
@@ -259,7 +288,11 @@ export default function ShareWorkout({ w, close }) {
         streak: streakInfo(st, day).current,
         state: st,
         speedUnit: speedUnitOf(st),
-        nameOf: (e) => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : e.n || e.id),
+        nameOf: (e) => {
+          const exercise = e.id ? EXIDX[e.id] : undefined
+          const legacyName = 'n' in e && typeof e.n === 'string' ? e.n : undefined
+          return exercise ? exerciseNameFor(exercise) : legacyName || e.id || ''
+        },
       }),
     [w, st.unit, warmups, st.workouts, st.weekStart, day],
   ) // eslint-disable-line react-hooks/exhaustive-deps
@@ -281,13 +314,13 @@ export default function ShareWorkout({ w, close }) {
     }
   }, [model.levels, show.map, body])
 
-  const shape = body && model.levels ? body[st.body] || body.male : null
+  const shape = body && model.levels ? body[st.body ?? 'male'] || body.male : null
   const draw = () => {
     const canvas = canvasRef.current
     if (!canvas) return null
     const ctx = canvas.getContext?.('2d')
     if (!ctx) return null
-    const measure = (text, weight, size) => {
+    const measure: CardMeasure = (text, weight, size) => {
       ctx.font = `${weight} ${size}px ${CARD_FONT}`
       return ctx.measureText(String(text)).width
     }
@@ -305,7 +338,7 @@ export default function ShareWorkout({ w, close }) {
     if (canvas.width !== layout.width) canvas.width = layout.width
     if (canvas.height !== layout.height) canvas.height = layout.height
     drawShareCard(ctx, layout, paletteOf(pref, currentAccent()), {
-      map: shape ? { body: shape, levels: model.levels } : null,
+      map: shape && model.levels ? { body: shape, levels: model.levels } : null,
       photo: photo && pref.template === 'photo' ? { ...photo, pan } : null,
     })
     return layout
@@ -318,7 +351,7 @@ export default function ShareWorkout({ w, close }) {
     return () => cancelAnimationFrame(frame.current)
   }) // every render: the canvas is the preview
 
-  const usePhoto = async (load, key) => {
+  const usePhoto = async (load: () => Promise<Blob | null | undefined>, key: string) => {
     setLoading(key)
     try {
       const blob = await load()
@@ -333,14 +366,14 @@ export default function ShareWorkout({ w, close }) {
       setLoading(null)
     }
   }
-  const fromWorkout = (p) =>
+  const fromWorkout = (p: WorkoutPhoto) =>
     usePhoto(async () => {
       const here = await mediaStore.get(p.key).catch(() => null)
       if (here?.blob) return here.blob
       await fetchToStore(p.key, p.file)
       return (await mediaStore.get(p.key))?.blob
     }, p.key)
-  const onFile = (ev) => {
+  const onFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0]
     ev.target.value = ''
     if (file) void usePhoto(async () => file, 'pick')
@@ -348,53 +381,55 @@ export default function ShareWorkout({ w, close }) {
 
   // Drag to move, pinch (or a wheel) to zoom. The photo follows the finger 1:1: a move on the
   // preview is scaled up to the card's own pixels.
-  const pointers = useRef(new Map())
-  const pinch = useRef(null)
+  const pointers = useRef(new Map<number, Point>())
+  const pinch = useRef<{ d: number; zoom: number } | null>(null)
   const canMove = pref.template === 'photo' && !!photo
   const toCard = () => {
     const c = canvasRef.current
     const r = c?.getBoundingClientRect()
-    return r && r.width ? c.width / r.width : 1
+    return c && r?.width ? c.width / r.width : 1
   }
-  const onDown = (e) => {
+  const onDown = (e: PointerEvent<HTMLCanvasElement>) => {
     if (!canMove) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()]
-      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: pan.zoom }
+      if (a && b) pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, zoom: pan.zoom }
     }
   }
-  const onMove = (e) => {
+  const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const prev = pointers.current.get(e.pointerId)
-    if (!canMove || !prev) return
+    if (!canMove || !photo || !prev) return
     const next = { x: e.clientX, y: e.clientY }
     pointers.current.set(e.pointerId, next)
     const F = SHARE_FORMATS[pref.format]
     if (pointers.current.size >= 2 && pinch.current) {
       const [a, b] = [...pointers.current.values()]
+      if (!a || !b) return
       const d = Math.hypot(a.x - b.x, a.y - b.y)
-      setPan((p) => zoomTo(p, pinch.current.zoom * (d / pinch.current.d)))
+      const zoom = pinch.current.zoom * (d / pinch.current.d)
+      setPan((p) => zoomTo(p, zoom))
       return
     }
     const k = toCard()
     setPan((p) => panBy(p, (next.x - prev.x) * k, (next.y - prev.y) * k, photo.width, photo.height, F.width, F.height))
   }
-  const onUp = (e) => {
+  const onUp = (e: PointerEvent<HTMLCanvasElement>) => {
     pointers.current.delete(e.pointerId)
     if (pointers.current.size < 2) pinch.current = null
   }
-  const onWheel = (e) => {
+  const onWheel = (e: WheelEvent<HTMLCanvasElement>) => {
     if (!canMove) return
     setPan((p) => zoomTo(p, p.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)))
   }
 
-  // Share hands the card to another app; Save puts it straight into Photos / the gallery.
+  // Share opens the browser’s share panel. Save downloads the image.
   const share = async (how = shareImage) => {
-    const layout = draw()
-    if (!layout) return
+    const canvas = canvasRef.current
+    if (!canvas || !draw()) return
     setBusy(true)
-    const blob = await toPng(canvasRef.current)
+    const blob = await toPng(canvas)
     if (!blob) {
       toast('Could not create the image')
       setBusy(false)
@@ -410,7 +445,7 @@ export default function ShareWorkout({ w, close }) {
     if (done !== false) close?.()
   }
 
-  const toggle = (id) =>
+  const toggle = (id: ElementId) =>
     update((s) => {
       if (id === 'map') {
         s.shareMap = !(s.shareMap !== false)
@@ -423,7 +458,7 @@ export default function ShareWorkout({ w, close }) {
       s.shareHide = [...cur]
     })
   // Only what this workout has: no map for pure cardio.
-  const elements = [
+  const elements: [ElementId, string, boolean][] = [
     ['title', 'Title', !!model.title],
     ['date', 'Date', !!model.date],
     ['duration', 'Duration', model.stats.some((s) => s.id === 'duration')],
@@ -434,7 +469,7 @@ export default function ShareWorkout({ w, close }) {
     ['map', 'Muscle map', !!model.levels],
     ['streak', 'Streak', model.streak > 0],
     ['logo', 'Logo', true],
-  ].filter((e) => e[2])
+  ]
 
   const sticker = pref.template === 'sticker'
   const acc = currentAccent()
@@ -596,22 +631,24 @@ export default function ShareWorkout({ w, close }) {
 
       <div className="small muted sharew-h">On the card</div>
       <div className="sharew-els">
-        {elements.map(([id, label]) => {
-          const cut = show[id] && cutIds.includes(id)
-          return (
-            <button
-              key={id}
-              type="button"
-              className={'chip' + (show[id] ? ' on' : '') + (cut ? ' cut' : '')}
-              aria-pressed={show[id]}
-              aria-description={cut ? 'Doesn’t fit on this size' : undefined}
-              onClick={() => toggle(id)}
-            >
-              {cut && <Icon name="warning" />}
-              {label}
-            </button>
-          )
-        })}
+        {elements
+          .filter(([, present]) => present)
+          .map(([id, label]) => {
+            const cut = show[id] && cutIds.includes(id)
+            return (
+              <button
+                key={id}
+                type="button"
+                className={'chip' + (show[id] ? ' on' : '') + (cut ? ' cut' : '')}
+                aria-pressed={show[id]}
+                aria-description={cut ? 'Doesn’t fit on this size' : undefined}
+                onClick={() => toggle(id)}
+              >
+                {cut && <Icon name="warning" />}
+                {label}
+              </button>
+            )
+          })}
       </div>
       {/* Honest about what fits together (beta 11-08): what is on but left out is named. */}
       <p className={'small sharew-hint sharew-fit' + (cutIds.length ? ' warn' : ' muted')} aria-live="polite">
@@ -631,5 +668,3 @@ export default function ShareWorkout({ w, close }) {
     </div>
   )
 }
-
-// Kept for a test that wants a picture without the sheet: the card for a template as a PNG blob.

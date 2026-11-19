@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
@@ -7,7 +6,6 @@ import {
   workoutsOfYear,
   seasonYear,
   homeCardYear,
-  notificationPlan,
   withYear,
   wrappedOf,
   comparisonFor,
@@ -18,7 +16,6 @@ import {
   daypartOf,
   wrappedNow,
   NOW_KEY,
-  NOTIFY_HOUR,
 } from './wrapped.ts'
 import { LB_KG } from './units.ts'
 
@@ -368,31 +365,5 @@ describe('the season and the Home card', () => {
     expect(now.getHours()).toBe(15)
     localStorage.setItem(NOW_KEY, 'soon')
     expect(seasonYear(wrappedNow(new Date('2026-10-28T15:04:00')))).toBeNull()
-  })
-})
-
-describe('the phone’s December notification: once a year', () => {
-  const st = S([W('2026-03-10', '10:00', 40, [[BENCH, [set(60, 5)]]])])
-  const nov = new Date(2026, 10, 15, 9, 0)
-  it('is planned for Dec 1 at 18:00 local when the app opens in November with notifications allowed', () => {
-    const plan = notificationPlan(st, nov, { granted: true })
-    expect(plan.action).toBe('schedule')
-    expect(plan.year).toBe(2026)
-    expect(plan.at).toEqual(new Date(2026, 11, 1, NOTIFY_HOUR, 0, 0, 0))
-  })
-  it('is planned on Dec 1 itself until 18:00, and not after', () => {
-    expect(notificationPlan(st, new Date(2026, 11, 1, 17, 59), { granted: true }).action).toBe('schedule')
-    expect(notificationPlan(st, new Date(2026, 11, 1, 18, 0), { granted: true }).action).toBe('none')
-    expect(notificationPlan(st, new Date(2026, 11, 20), { granted: true }).action).toBe('none')
-  })
-  it('never asks for permission: without it there is only the Home card', () => {
-    expect(notificationPlan(st, nov, { granted: false }).action).toBe('none')
-  })
-  it('waits for November, and for a year with a workout in it', () => {
-    expect(notificationPlan(st, new Date(2026, 8, 1), { granted: true }).action).toBe('none')
-    expect(notificationPlan(S([]), nov, { granted: true }).action).toBe('none')
-  })
-  it('is taken back when switched off', () => {
-    expect(notificationPlan({ ...st, wrappedNotify: false }, nov, { granted: true }).action).toBe('cancel')
   })
 })

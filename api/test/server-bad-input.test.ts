@@ -11,12 +11,13 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
 // Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
-function mintSession(uid, sv = 0) {
+function mintSession(uid: string, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -24,7 +25,7 @@ const UID = 'u_bad_1';
 const authed = { Cookie: `gymsid=${mintSession(UID)}`, 'Content-Type': 'application/json' };
 const anon = { 'Content-Type': 'application/json' };
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-bad-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -34,7 +35,7 @@ async function startServer(t) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { port: 0, api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -43,12 +44,13 @@ async function startServer(t) {
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   // The boot line is fine; anything that looks like a stack frame after this is a defect.
-  h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
-  return h;
+  const stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
+  return Object.assign(h, { stackFrames });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
-const send = (h, method, p, headers, body) => fetch(`${h.api}${p}`, { method, headers, body });
-const status = async (h, method, p, headers, body?) => {
+const send = (h: H, method: string, p: string, headers: RequestInit['headers'], body: RequestInit['body']) => fetch(`${h.api}${p}`, { method, headers, body });
+const status = async (h: H, method: string, p: string, headers: RequestInit['headers'], body?: RequestInit['body']) => {
   const r = await send(h, method, p, headers, body);
   return { status: r.status, body: await r.json() };
 };
@@ -56,7 +58,7 @@ const status = async (h, method, p, headers, body?) => {
 test('malformed and non-object JSON bodies are a 400 with no stack trace, on every route', async t => {
   const h = await startServer(t);
   const bad = ['not json', '{bad', 'null', '"str"', '42', '[]'];
-  const routes = [
+  const routes: [string, string, RequestInit['headers']][] = [
     ['POST', '/api/register/options', anon],
     ['POST', '/api/register/verify', anon],
     ['PUT', '/api/data', authed],
@@ -91,7 +93,7 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
 // node's own http client, writing the whole body in one go on a keep-alive socket: the client
 // the QA proxy (and any node-side caller) is, and the one that used to report a reset instead
 // of the 413 when the server closed the socket under the still-running upload.
-const rawPut = (h, agent, body) => new Promise((resolve, reject) => {
+const rawPut = (h: H, agent: http.Agent, body: string) => new Promise((resolve, reject) => {
   const rq = http.request(`${h.api}/api/data`, { method: 'PUT', headers: authed, agent }, res => {
     let data = ''; res.on('data', d => data += d); res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(data) }));
   });
@@ -126,7 +128,7 @@ test('a body over the 5 MiB cap is a 413 that every client gets to read, and not
 
 test('PUT /api/data: an array is not a document, and null entries never reach the disk', async t => {
   const h = await startServer(t);
-  const put = body => status(h, 'PUT', '/api/data', authed, JSON.stringify(body));
+  const put = (body: unknown) => status(h, 'PUT', '/api/data', authed, JSON.stringify(body));
   const onDisk = () => JSON.parse(fs.readFileSync(path.join(h.dataDir, `state-${UID}.json`), 'utf8'));
 
   let r: any = await put({ state: { _ts: 100, workouts: [{ id: 'w1', d: '2026-09-01' }], routines: [], unit: 'kg' }, baseRev: 0 });
@@ -140,7 +142,7 @@ test('PUT /api/data: an array is not a document, and null entries never reach th
   assert.equal(r.status, 400);
   assert.equal(r.body.error, 'invalid state');
   assert.equal(onDisk()._rev, 1);
-  assert.deepEqual(onDisk().workouts.map(w => w.id), ['w1']);
+  assert.deepEqual(onDisk().workouts.map((w: { id: unknown }) => w.id), ['w1']);
   r = await status(h, 'GET', '/api/data/rev', authed);
   assert.deepEqual(r.body, { rev: 1, wid: onDisk()._wid });
 
@@ -150,14 +152,14 @@ test('PUT /api/data: an array is not a document, and null entries never reach th
   r = await put({ state: { workouts: [null, { id: 'w2', d: '2026-09-02' }, 7, 'x', [], { id: 'w3', d: '2026-09-03' }], routines: [null, { id: 'r1', name: 'A', ex: [] }], unit: 'kg' }, baseRev: 1 });
   assert.equal(r.status, 200);
   assert.equal(r.body.rev, 2);
-  assert.deepEqual(onDisk().workouts.map(w => w.id), ['w2', 'w3']);
-  assert.deepEqual(onDisk().routines.map(x => x.id), ['r1']);
+  assert.deepEqual(onDisk().workouts.map((w: { id: unknown }) => w.id), ['w2', 'w3']);
+  assert.deepEqual(onDisk().routines.map((x: { id: unknown }) => x.id), ['r1']);
   // Absent lists stay absent from a client that stamps its own changes: every client fills its
   // own defaults. From one that does not, a list it left out is one it never knew, and the stored
   // one stays (sync-stamps.js keepUnknown).
   r = await put({ state: { unit: 'kg' }, baseRev: 2 });
   assert.equal(r.status, 200);
-  assert.deepEqual(onDisk().workouts.map(w => w.id), ['w2', 'w3']);
+  assert.deepEqual(onDisk().workouts.map((w: { id: unknown }) => w.id), ['w2', 'w3']);
   // What it was told is not what is stored, so the revision moves on past the one it was told.
   assert.equal(r.body.rev, 3);
   assert.equal(onDisk()._rev, 4);
@@ -188,7 +190,7 @@ test('PUT /api/data: a document nested too deep to store is a 400, not a 500, an
 
 test('POST /api/push/rest-timer: a missing or invalid `seconds` is a 400, never a 1-second timer', async t => {
   const h = await startServer(t);
-  const post = b => status(h, 'POST', '/api/push/rest-timer', authed, b);
+  const post = (b: string) => status(h, 'POST', '/api/push/rest-timer', authed, b);
   for (const b of ['{}', '{"seconds":"abc"}', '{"seconds":0}', '{"seconds":-5}', '{"seconds":null}', '{"seconds":0.4}', '{"seconds":{"valueOf":1}}', '{"seconds":[90]}']) {
     const r: any = await post(b);
     // Fork: an object or a list is not a number or a string at all: the OpenAPI check's 400.

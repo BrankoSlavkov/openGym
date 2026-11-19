@@ -4,8 +4,8 @@
 // the list into the community library's blocklist (api/library/store.js), so a 1:1 copy of a
 // licensed exercise picture or animation can never be shared on any server.
 //
-//   node scripts/catalogue/media-hashes.mjs           writes api/library/catalogue-hashes.json
-//   node scripts/catalogue/media-hashes.mjs --check   fails when the file is out of date
+//   node scripts/catalogue/media-hashes.ts           writes api/library/catalogue-hashes.json
+//   node scripts/catalogue/media-hashes.ts --check   fails when the file is out of date
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -15,8 +15,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const MEDIA = path.join(ROOT, 'catalogue/media')
 const OUT = path.join(ROOT, 'api/library/catalogue-hashes.json')
 
-function* files(dir) {
-  let entries = []
+function* files(dir: string): Generator<string> {
+  let entries: fs.Dirent[]
   try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
   for (const d of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const p = path.join(dir, d.name)
@@ -26,20 +26,20 @@ function* files(dir) {
 }
 
 export function catalogueHashes(dir = MEDIA) {
-  const set = new Set()
+  const set = new Set<string>()
   for (const f of files(dir)) set.add(crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'))
   return [...set].sort()
 }
 
-const render = hashes => JSON.stringify({ v: 1, algo: 'sha256', count: hashes.length, hashes }) + '\n'
+const render = (hashes: string[]) => JSON.stringify({ v: 1, algo: 'sha256', count: hashes.length, hashes }) + '\n'
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const hashes = catalogueHashes()
   const text = render(hashes)
   if (process.argv.includes('--check')) {
     let have = ''
     try { have = fs.readFileSync(OUT, 'utf8') } catch { /* missing */ }
-    if (have !== text) { console.error('api/library/catalogue-hashes.json is out of date: run node scripts/catalogue/media-hashes.mjs'); process.exit(1) }
+    if (have !== text) { console.error('api/library/catalogue-hashes.json is out of date: run node scripts/catalogue/media-hashes.ts'); process.exit(1) }
     console.log(`catalogue hashes up to date (${hashes.length})`)
   } else {
     fs.writeFileSync(OUT, text)

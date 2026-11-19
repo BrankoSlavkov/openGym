@@ -30,11 +30,11 @@ const MODULES = [
 let failed = 0
 for (const m of MODULES) {
   try {
-    await import(new URL(m, LIB))
+    await import(new URL(m, LIB).href)
     console.log(`  ok    ${m}`)
   } catch (e) {
     failed++
-    console.error(`  FAIL  ${m} — ${e.message}`)
+    console.error(`  FAIL  ${m} — ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 
@@ -42,11 +42,11 @@ for (const m of MODULES) {
 // A module added to the graph later is covered by this even if the list above never learns it.
 for (const entry of ['../src/state.ts', '../src/tools.ts', '../src/write-tools.ts', '../src/routine-tools.ts', '../src/server.ts', '../src/remote.ts', '../src/http.ts']) {
   try {
-    await import(new URL(entry, import.meta.url))
+    await import(new URL(entry, import.meta.url).href)
     console.log(`  ok    mcp/${entry.replace('../', '')}`)
   } catch (e) {
     failed++
-    console.error(`  FAIL  mcp/${entry.replace('../', '')} — ${e.message}`)
+    console.error(`  FAIL  mcp/${entry.replace('../', '')} — ${e instanceof Error ? e.message : String(e)}`)
   }
 }
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { reportRange } from './report-range.ts'
 // The performance report: everything a stretch of training adds up to, as plain data. The PDF
 // (lib/report-print.js) draws it; this file only counts, so every number on the paper is tested
@@ -20,17 +19,28 @@ import { isAssisted } from './exercises.ts'
 import { weighInAt } from './bodyweight.ts'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 import { activityTotals } from './activities.ts'
+import type { E1rmPoint } from './onerm.ts'
+import type { AppState, BodyweightDay, Workout } from './domain-types.ts'
+
+type DateRange = Pick<ReturnType<typeof reportRange>, 'from' | 'to'>
+type ReportRange = ReturnType<typeof reportRange>
+export type ReportOptions = Parameters<typeof reportRange>[1] & { range?: string }
+export type ReportData = ReturnType<typeof reportData>
+export type ReportTotals = ReturnType<typeof totalsOf>
+export type ReportBucket = { key: string; from: string; volume: number; sets: number; workouts: number }
+export type ReportCalendarDay = { d: string; n: number; volume: number; level: number }
 
 const DAY = 86400000
 
-const dateOf = (iso) => new Date(iso + 'T12:00:00')
-const addDays = (iso, n) => {
+const dateOf = (iso: string) => new Date(iso + 'T12:00:00')
+const addDays = (iso: string, n: number) => {
   const d = dateOf(iso)
   d.setDate(d.getDate() + n)
   return isoOf(d)
 }
-const daysBetween = (a, b) => Math.round((dateOf(b) - dateOf(a)) / DAY)
-const validIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(dateOf(s)) === s
+const daysBetween = (a: string, b: string) => Math.round((dateOf(b).getTime() - dateOf(a).getTime()) / DAY)
+const validIso = (s: unknown): s is string =>
+  typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(dateOf(s)) === s
 
 /**
  * The days a report covers, both ends included. '7d' is the last seven days with today, '4w' the
@@ -41,13 +51,13 @@ const validIso = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &
 export { reportRange } from './report-range.ts'
 
 // Ticked work sets: warm-ups left out, a per-side set counted once per side.
-export const workSetsOf = (w) =>
+export const workSetsOf = (w: Workout) =>
   (w.entries || []).reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0), 0)
 
 // sessionVolume: counted from the sets, warm-ups in only when the profile says so (#719); legacy
 // records without entries carry the cached volume. `S` is the profile, absent in older callers.
 
-export const inRange = (S, { from, to }) =>
+export const inRange = (S: Pick<AppState, 'workouts'>, { from, to }: DateRange) =>
   (S.workouts || [])
     .filter((w) => {
       const d = workoutDay(w)
@@ -56,7 +66,11 @@ export const inRange = (S, { from, to }) =>
     .sort((a, b) => (workoutAt(a) || 0) - (workoutAt(b) || 0))
 
 /** Headline numbers for a list of workouts (and the weigh-ins over the same days). */
-export function totalsOf(workouts, bodyweight = [], S) {
+export function totalsOf(
+  workouts: readonly Workout[],
+  bodyweight: readonly Pick<BodyweightDay, 'w'>[] = [],
+  S?: AppState,
+) {
   const t = { workouts: workouts.length, volume: 0, sets: 0, ms: 0, prs: 0, days: 0 }
   const days = new Set()
   for (const w of workouts) {
@@ -69,13 +83,13 @@ export function totalsOf(workouts, bodyweight = [], S) {
   t.days = days.size
   t.volume = Math.round(t.volume * 10) / 10
   const bw = bodyweight.filter((b) => b && b.w > 0)
-  t.bwStart = bw.length ? bw[0].w : null
-  t.bwEnd = bw.length ? bw[bw.length - 1].w : null
-  t.bwChange = bw.length > 1 ? Math.round((bw[bw.length - 1].w - bw[0].w) * 10) / 10 : null
-  return t
+  const bwStart = bw[0]?.w ?? null
+  const bwEnd = bw.at(-1)?.w ?? null
+  const bwChange = bw.length > 1 && bwStart !== null && bwEnd !== null ? Math.round((bwEnd - bwStart) * 10) / 10 : null
+  return { ...t, bwStart, bwEnd, bwChange }
 }
 
-const weighInsIn = (S, { from, to }) =>
+const weighInsIn = (S: Pick<AppState, 'bodyweight'>, { from, to }: DateRange) =>
   (S.bodyweight || [])
     .filter((b) => b && validIso(b.d) && b.d >= from && b.d <= to && b.w > 0)
     .sort((a, b) => weighInAt(a) - weighInAt(b))
@@ -85,20 +99,23 @@ const weighInsIn = (S, { from, to }) =>
  * weeks or less, per week (the profile's first weekday) up to about four months, per month beyond.
  * Every bucket in the range is there, the empty ones too, so the gaps show.
  */
-export function bucketsOf(workouts, { from, to, days }, ws, S) {
+export function bucketsOf(workouts: readonly Workout[], { from, to, days }: ReportRange, ws: number, S?: AppState) {
   const unit = days <= 14 ? 'day' : days <= 124 ? 'week' : 'month'
-  const keyOf = (iso) => (unit === 'day' ? iso : unit === 'week' ? weekKey(iso, ws) : iso.slice(0, 7) + '-01')
-  const buckets = []
-  const byKey = {}
+  const keyOf = (iso: string) => (unit === 'day' ? iso : unit === 'week' ? weekKey(iso, ws) : iso.slice(0, 7) + '-01')
+  const buckets: ReportBucket[] = []
+  const byKey = new Map<string, ReportBucket>()
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const k = keyOf(d)
-    if (!byKey[k]) {
-      byKey[k] = { key: k, from: d, volume: 0, sets: 0, workouts: 0 }
-      buckets.push(byKey[k])
+    if (!byKey.has(k)) {
+      const bucket = { key: k, from: d, volume: 0, sets: 0, workouts: 0 }
+      byKey.set(k, bucket)
+      buckets.push(bucket)
     }
   }
   for (const w of workouts) {
-    const b = byKey[keyOf(workoutDay(w))]
+    const day = workoutDay(w)
+    if (!day) continue
+    const b = byKey.get(keyOf(day))
     if (!b) continue
     b.volume += sessionVolume(w, S)
     b.sets += workSetsOf(w)
@@ -111,10 +128,11 @@ export function bucketsOf(workouts, { from, to, days }, ws, S) {
 }
 
 /** Every day of the range for the consistency calendar, shaded 0–4 by volume like the heatmap. */
-export function calendarOf(workouts, { from, to }, S) {
-  const agg = {}
+export function calendarOf(workouts: readonly Workout[], { from, to }: DateRange, S?: AppState) {
+  const agg: Record<string, { n: number; volume: number }> = {}
   for (const w of workouts) {
     const d = workoutDay(w)
+    if (!d) continue
     const a = (agg[d] = agg[d] || { n: 0, volume: 0 })
     a.n++
     a.volume += sessionVolume(w, S)
@@ -123,11 +141,11 @@ export function calendarOf(workouts, { from, to }, S) {
     .map((a) => a.volume)
     .filter((v) => v > 0)
     .sort((a, b) => a - b)
-  const q = (p) => (values.length ? values[Math.min(values.length - 1, Math.floor(p * values.length))] : 0)
+  const q = (p: number) => values[Math.min(values.length - 1, Math.floor(p * values.length))] ?? 0
   const t1 = q(0.25),
     t2 = q(0.5),
     t3 = q(0.75)
-  const out = []
+  const out: ReportCalendarDay[] = []
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const a = agg[d]
     const level = !a ? 0 : !a.volume ? 1 : a.volume >= t3 ? 4 : a.volume >= t2 ? 3 : a.volume >= t1 ? 2 : 1
@@ -141,9 +159,9 @@ export function calendarOf(workouts, { from, to }, S) {
  * an estimated 1RM (ties: the heavier estimate first), at most `max`. Each with its points in the
  * range, its best, and the change from its first to its last session in the range.
  */
-export function topLiftsOf(S, workouts, { from, to }, max = 4) {
+export function topLiftsOf(S: AppState, workouts: readonly Workout[], { from, to }: DateRange, max = 4) {
   const formula = formulaOf(S)
-  const seen = {}
+  const seen: Record<string, { id: string; sessions: Set<string | number>; top: number }> = {}
   for (const w of workouts) {
     for (const e of w.entries || []) {
       if (!e?.id || isAssisted({ id: e.id })) continue
@@ -159,17 +177,22 @@ export function topLiftsOf(S, workouts, { from, to }, max = 4) {
     .slice(0, max)
     .map(({ id }) => {
       const points = e1rmSeries(S, id, formula)
-        .filter((p) => p.d >= from && p.d <= to)
+        .filter((p): p is E1rmPoint & { d: string } => typeof p.d === 'string' && p.d >= from && p.d <= to)
         .map((p) => ({ d: p.d, t: p.t, y: p.y, w: p.w, r: p.r }))
       const first = points[0],
         last = points[points.length - 1]
-      const best = points.reduce((b, p) => (!b || p.y > b.y ? p : b), null)
-      return { id, points, best, change: points.length > 1 ? Math.round((last.y - first.y) * 10) / 10 : null }
+      const best = points.reduce<(typeof points)[number] | null>((b, p) => (!b || p.y > b.y ? p : b), null)
+      return {
+        id,
+        points,
+        best,
+        change: points.length > 1 && first && last ? Math.round((last.y - first.y) * 10) / 10 : null,
+      }
     })
 }
 
 /** Each new best a workout in the range recorded, newest first, with the set behind it. */
-export function prsOf(S, workouts) {
+export function prsOf(S: AppState, workouts: readonly Workout[]) {
   const formula = formulaOf(S)
   const out = []
   for (const w of workouts) {
@@ -185,24 +208,33 @@ export function prsOf(S, workouts) {
       })
     }
   }
-  return out.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
+  return out.sort((a, b) => ((a.d ?? '') < (b.d ?? '') ? 1 : (a.d ?? '') > (b.d ?? '') ? -1 : 0))
 }
 
 /** Muscles by effective sets in the range (Muscle balance), and the ones the range never reached. */
-function musclesOfRange(workouts) {
+function musclesOfRange(workouts: Workout[]) {
   const load = loadOfWorkouts(workouts)
   const { worked, missed } = rankOf(load)
   return {
-    worked: worked.map((slug) => ({ slug, name: MUSCLE_NAME[slug] || slug, sets: Math.round(load[slug] * 10) / 10 })),
+    worked: worked.map((slug) => ({
+      slug,
+      name: MUSCLE_NAME[slug] || slug,
+      sets: Math.round((load[slug] ?? 0) * 10) / 10,
+    })),
     missed: missed.map((slug) => ({ slug, name: MUSCLE_NAME[slug] || slug })),
   }
 }
 
 // Longest run of weeks in a row with at least one workout, within the range.
-function longestWeekRun(workouts, ws) {
-  const weeks = [...new Set(workouts.map((w) => weekKey(workoutDay(w), ws)))].sort((a, b) =>
-    String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
-  )
+function longestWeekRun(workouts: readonly Workout[], ws: number) {
+  const weeks = [
+    ...new Set(
+      workouts
+        .map(workoutDay)
+        .filter((day) => day !== null)
+        .map((day) => weekKey(day, ws)),
+    ),
+  ].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   let best = 0,
     run = 0,
     prev = null
@@ -215,8 +247,8 @@ function longestWeekRun(workouts, ws) {
 }
 
 // Longest run of days in a row with a workout, within the range.
-function longestDayRun(workouts) {
-  const days = [...new Set(workouts.map(workoutDay))].sort((a, b) =>
+function longestDayRun(workouts: readonly Workout[]) {
+  const days = [...new Set(workouts.map(workoutDay).filter((day) => day !== null))].sort((a, b) =>
     String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
   )
   let best = 0,
@@ -237,7 +269,7 @@ function longestDayRun(workouts) {
  *
  * Activities (lib/activities.ts: runs, matches) are always counted, as `R.activities`.
  */
-export function reportData(S, { range = '4w', from, to, today = todayISO() } = {}) {
+export function reportData(S: AppState, { range = '4w', from, to, today = todayISO() }: ReportOptions = {}) {
   const r = reportRange(range, { from, to, today })
   const ws = weekStartOf(S)
   const workouts = inRange(S, r)

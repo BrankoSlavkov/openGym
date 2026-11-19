@@ -62,7 +62,7 @@ so upstream's commits no longer merge. They are **ported**: each upstream commit
 port is read, understood and re-implemented in our code.
 
 - `.fork/upstream-base` is the last upstream commit we ported up to.
-- `node scripts/upstream-changes.mjs` lists `base..upstream/main`, commit by commit, and says where
+- `node scripts/upstream-changes.ts` lists `base..upstream/main`, commit by commit, and says where
   every changed file lives here (same path, moved, removed, new, missing).
 - `.fork/path-map` records files that moved beyond the `.js -> .ts(x)` rename.
 - `.fork/removed-paths` lists what the fork deleted; changes there are skipped.
@@ -194,7 +194,7 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
 
 ```bash
 cd frontend
-node scripts/ts-convert.mjs src/lib/foo.js src/lib/foo.test.js   # git mv + rewrite every import
+node scripts/ts-convert.ts src/lib/foo.js src/lib/foo.test.js   # git mv + rewrite every import
 vp check                                                         # types (strict), lint, format
 vp fmt src/lib/foo.ts src/lib/foo.test.ts
 vp test run src/lib/foo
@@ -211,7 +211,7 @@ vp test run src/lib/foo
   carry `@ts-nocheck`. Remove the directive after typing the module and checking its callers.
 - A converted file is formatted by Oxfmt (single quotes, no semicolons, 120 columns); the JS
   stays in upstream's hand-set style until its turn.
-- Names that are plain strings rather than imports (`mcp/scripts/check-node-loadable.mjs`'s module
+- Names that are plain strings rather than imports (`mcp/scripts/check-node-loadable.ts`'s module
   list) are printed by the codemod; update them by hand.
 
 ## Running it

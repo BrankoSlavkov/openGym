@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "What the Coach sees" (Coach menu): the categories every answer is
 // built from, the ones each person switches on or off (api/coach/core/categories.js
 // OPTIONAL_CATEGORIES, stored in S.coach.share), and whether the Coach may search the web.
@@ -9,9 +8,12 @@ import { DATA_CATEGORIES, OPTIONAL_CATEGORIES, shareOf } from '../../../api/coac
 import { Section, Row, Switch } from './ui.tsx'
 import * as stylex from '@stylexjs/stylex'
 import { ob } from '../coach.styles.ts'
+import type { GetConfig200 } from '../generated/models/index.ts'
+
+type OptionalCategory = (typeof OPTIONAL_CATEGORIES)[number]['id']
 
 /** Whether web research can be offered here, and if not, why not (null when it can). */
-function webBlocker(config) {
+function webBlocker(config: GetConfig200 | null | undefined) {
   return config?.coach?.web ? null : 'Your server’s admin hasn’t switched this on.'
 }
 
@@ -20,7 +22,7 @@ export function CoachSeesSection() {
   const update = useStore((s) => s.update)
   const config = useStore((s) => s.config)
   const share = shareOf(S)
-  const set = (id, on) =>
+  const set = (id: OptionalCategory, on: boolean) =>
     update((s) => {
       s.coach = s.coach || emptyCoach()
       s.coach.share = { ...(s.coach.share || {}), [id]: on }
@@ -84,7 +86,7 @@ export function OptionalRows() {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const share = shareOf(S)
-  const set = (id, on) =>
+  const set = (id: OptionalCategory, on: boolean) =>
     update((s) => {
       s.coach = s.coach || emptyCoach()
       s.coach.share = { ...(s.coach.share || {}), [id]: on }

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The weekly rate under the body-weight chart (#759), on Home and in Stats: the trend through the
 // last three weeks of weigh-ins (lib/bodyweight.js weightRate), in the profile's unit and in
 // percent of body weight, and, with a corridor set, whether it is on pace. Tapping it sets the
@@ -8,30 +7,32 @@ import { styles } from './WeightRate.styles.ts'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.ts'
+import { weightRate, rateCorridor, rateStatus, type WeightRate as Rate } from '../lib/bodyweight.ts'
+import type { AppState, RateGoal } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import { Button, NumberField, Segmented } from './ui.tsx'
 
 // Two decimals, signed: a lean bulk is +0.2 kg a week, and one decimal would round half of it away.
-const signed = (v) =>
+const signed = (v: number) =>
   new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(
     Math.round(v * 100) / 100 + 0,
   )
-const size = (v) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(v)
+const size = (v: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(v)
 
 const STATUS = {
   in: { text: () => 'On pace', color: 'var(--acc-ink)' },
   slow: { text: () => 'Slower than planned', color: 'var(--gold-ink)' },
   fast: {
-    text: (dir) => (dir === 'gain' ? 'Gaining faster than planned' : 'Losing faster than planned'),
+    text: (dir: RateGoal['dir']) => (dir === 'gain' ? 'Gaining faster than planned' : 'Losing faster than planned'),
     color: 'var(--gold-ink)',
   },
   off: { text: () => 'Outside your range', color: 'var(--gold-ink)' },
 }
 
-const rateText = (rate, unit) => `Trend ${signed(rate.perWeek) + ' ' + unit} a week (${signed(rate.pct) + ' %'})`
+const rateText = (rate: Extract<Rate, { enough: true }>, unit = 'kg') =>
+  `Trend ${signed(rate.perWeek) + ' ' + unit} a week (${signed(rate.pct) + ' %'})`
 
-export default function WeightRate({ S }) {
+export default function WeightRate({ S }: { S: AppState }) {
   const rate = useMemo(() => weightRate(S.bodyweight), [S.bodyweight])
   const corridor = rateCorridor(S.rateGoal)
   if (!rate.enough && !corridor) return null
@@ -44,18 +45,18 @@ export default function WeightRate({ S }) {
           ? rateText(rate, S.unit)
           : 'A few more weigh-ins, spread over the next days, and you get a weekly trend.'}
       </span>
-      {status && <b style={{ color: STATUS[status].color }}>{STATUS[status].text(corridor.dir)}</b>}
+      {status && corridor && <b style={{ color: STATUS[status].color }}>{STATUS[status].text(corridor.dir)}</b>}
       <Icon name="chevronRight" className="dim" style={{ fontSize: 'var(--fs-caption2)', marginInlineStart: 'auto' }} />
     </button>
   )
 }
 
-function RateGoalSheet({ close }) {
+function RateGoalSheet({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const rate = weightRate(S.bodyweight)
   const had = rateCorridor(S.rateGoal)
-  const [dir, setDir] = useState(had?.dir || 'lose')
-  const [by, setBy] = useState(had?.by || '%')
+  const [dir, setDir] = useState<RateGoal['dir']>(S.rateGoal && had ? S.rateGoal.dir : 'lose')
+  const [by, setBy] = useState<RateGoal['by']>(had?.by === 'w' ? 'w' : '%')
   const [lo, setLo] = useState(had ? Math.abs(had.dir === 'gain' ? had.min : had.max) : 0.5)
   const [hi, setHi] = useState(had ? Math.abs(had.dir === 'gain' ? had.max : had.min) : 1)
   const unit = by === 'w' ? S.unit : '%'

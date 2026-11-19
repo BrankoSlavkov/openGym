@@ -1,11 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
 import { exerciseNameFor, exerciseNameClass } from './exercise-name.ts'
-export const todayISO = () => {
+import type { ISODate } from './domain-types.ts'
+export const todayISO = (): ISODate => {
   const d = new Date()
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 }
-export const isoOf = (d) =>
+export const isoOf = (d: Date): ISODate =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -29,28 +29,40 @@ export const MONTHS_LONG = [
 // toLocaleDateString / toLocaleString build a new Intl formatter on every call, which is most of
 // what a long list of dates and weights costs (History with 400 workouts: ~430 ms in fmtDate
 // alone). The formatters are kept per locale and options; their output is the same text.
-const formatters = new Map()
-const formatter = (Kind, locale, options) => {
-  const key = Kind.name + '|' + locale + '|' + (options ? JSON.stringify(options) : '')
-  let f = formatters.get(key)
+const dateFormatters = new Map<string, Intl.DateTimeFormat>()
+const numberFormatters = new Map<string, Intl.NumberFormat>()
+const formatterKey = (kind: string, locale: string, options?: object) =>
+  kind + '|' + locale + '|' + (options ? JSON.stringify(options) : '')
+const dateFormatter = (locale: string, options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
+  const key = formatterKey('DateTimeFormat', locale, options)
+  let f = dateFormatters.get(key)
   if (!f) {
-    f = new Kind(locale, options)
-    formatters.set(key, f)
+    f = new Intl.DateTimeFormat(locale, options)
+    dateFormatters.set(key, f)
   }
   return f
 }
-const DATE_SHORT = { day: 'numeric', month: 'short' }
-const DATE_LONG = { weekday: 'short', day: 'numeric', month: 'short' }
-const DATE_SHORT_Y = { ...DATE_SHORT, year: 'numeric' }
-const DATE_LONG_Y = { ...DATE_LONG, year: 'numeric' }
-export function fmtDate(iso: string | null | undefined, long?: boolean, withYear = false) {
+const numberFormatter = (locale: string, options?: Intl.NumberFormatOptions): Intl.NumberFormat => {
+  const key = formatterKey('NumberFormat', locale, options)
+  let f = numberFormatters.get(key)
+  if (!f) {
+    f = new Intl.NumberFormat(locale, options)
+    numberFormatters.set(key, f)
+  }
+  return f
+}
+const DATE_SHORT: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+const DATE_LONG: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
+const DATE_SHORT_Y: Intl.DateTimeFormatOptions = { ...DATE_SHORT, year: 'numeric' }
+const DATE_LONG_Y: Intl.DateTimeFormatOptions = { ...DATE_LONG, year: 'numeric' }
+export function fmtDate(iso: string | null | undefined, long?: boolean, withYear = false): string {
   const d = new Date(iso + 'T12:00:00')
   const options = long ? (withYear ? DATE_LONG_Y : DATE_LONG) : withYear ? DATE_SHORT_Y : DATE_SHORT
   // An unreadable date says "Invalid Date" as it always did; a formatter would throw instead.
   if (Number.isNaN(d.getTime())) return d.toLocaleDateString('en-GB', options)
-  return formatter(Intl.DateTimeFormat, 'en-GB', options).format(d)
+  return dateFormatter('en-GB', options).format(d)
 }
-export function fmtChatTimestamp(at, now = Date.now()) {
+export function fmtChatTimestamp(at: number | string | Date, now: number = Date.now()): string {
   const d = new Date(at)
   const day = isoOf(d)
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -58,7 +70,12 @@ export function fmtChatTimestamp(at, now = Date.now()) {
 }
 // A span of days, e.g. an import's first and last workout. The year is shown when the span
 // crosses one or lies outside the current year: "3 Feb – 21 Dec" over two years read as one.
-export function fmtDateRange(from, to, long, now = new Date()) {
+export function fmtDateRange(
+  from: string | null | undefined,
+  to?: string | null,
+  long?: boolean,
+  now: Date = new Date(),
+): string {
   if (!from) return ''
   const last = to || from
   const year = String(now.getFullYear())
@@ -68,21 +85,22 @@ export function fmtDateRange(from, to, long, now = new Date()) {
     : fmtDate(from, long, withYear) + ' – ' + fmtDate(last, long, withYear)
 }
 // In the UI language: the Latin h, m and min stood inside Arabic and Ukrainian rows.
-export function fmtDur(ms) {
+export function fmtDur(ms: number): string {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`
 }
 // Imported history has no clock — an unknown duration is left out rather than shown as "0 min".
-export const durPart = (ms) => (ms >= 60000 ? [fmtDur(ms)] : [])
+export const durPart = (ms: number): string[] => (ms >= 60000 ? [fmtDur(ms)] : [])
 // Numbers follow the UI language, like the dates above — a hardcoded locale put Swiss
 // apostrophes ("7'535 kg") in front of every user, in every language.
 // Exercise names are stored lower-case and shown through CSS `capitalize`; text that has no
 // element of its own (a toast) capitalises here instead.
-export const capWords = (s) => String(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (m, pre, ch) => pre + ch.toUpperCase())
+export const capWords = (s: unknown): string =>
+  String(s || '').replace(/(^|[\s(\-/])(\p{Ll})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase())
 // An exercise's display name as plain text, cased the way its element would be on screen
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.
-export const exerciseNameText = (ex) => (exerciseNameClass(ex) ? capWords(exerciseNameFor(ex)) : exerciseNameFor(ex))
+export const exerciseNameText = (ex: Parameters<typeof exerciseNameFor>[0]): string => (exerciseNameClass(ex) ? capWords(exerciseNameFor(ex)) : exerciseNameFor(ex))
 /* How many decimals a weight is shown with. One is enough for plate-loadable numbers, but a
  * per-side figure from kg plates lands on .25 and .75 and reading those as .3 and .8 is the
  * complaint in issue #139 — as is microplate work. The setting is read here rather than passed
@@ -93,51 +111,51 @@ export const exerciseNameText = (ex) => (exerciseNameClass(ex) ? capWords(exerci
  * 62.5 is 62.5 either way. Nothing rounds differently in storage — this is display only.
  */
 let decimals = 1
-export const setWeightDecimals = (n) => {
+export const setWeightDecimals = (n: unknown): void => {
   decimals = n === 2 ? 2 : 1
 }
-export const weightDecimals = () => decimals
-export const fmtNum = (n) => {
+export const weightDecimals = (): number => decimals
+export const fmtNum = (n: number): string => {
   const p = decimals === 2 ? 100 : 10
   // `+ 0` turns a -0 into 0: a change that rounds away ("-0.03") printed "-0".
-  return formatter(Intl.NumberFormat, 'en-GB', decimals === 2 ? NUM_2 : NUM_1).format(Math.round(n * p) / p + 0)
+  return numberFormatter('en-GB', decimals === 2 ? NUM_2 : NUM_1).format(Math.round(n * p) / p + 0)
 }
-const NUM_1 = { maximumFractionDigits: 1 }
-const NUM_2 = { maximumFractionDigits: 2 }
+const NUM_1: Intl.NumberFormatOptions = { maximumFractionDigits: 1 }
+const NUM_2: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
 // A number as an input field shows it: two places at most, and a hair off a clean value (the step,
 // or a whole or half number) shown as that value. 44.996 lb, a CSV round trip of a lb set stored in
 // kg (#657), reads 45; 20.4117 kg, an exercise unpinned from lb, reads 20.41. Display only: the
 // field keeps the stored number until it is edited.
-export function cleanNum(v, step) {
+export function cleanNum<T>(v: T, step?: number): T | number {
   const n = Number(v)
   if (v == null || v === '' || typeof v === 'boolean' || !Number.isFinite(n)) return v
   for (const s of [step, 0.5]) {
-    if (!(s > 0)) continue
+    if (s === undefined || !(s > 0)) continue
     const c = Math.round(n / s) * s
     if (Math.abs(n - c) < 0.01) return Math.round(c * 100) / 100 + 0
   }
   return Math.round(n * 100) / 100 + 0
 }
 // Plate sizes keep their quarter: 1.25 and 21.25 are real numbers on a plate and a bar.
-export const fmtPlate = (n) => formatter(Intl.NumberFormat, 'en-GB').format(Math.round(n * 100) / 100)
+export const fmtPlate = (n: number): string => numberFormatter('en-GB').format(Math.round(n * 100) / 100)
 // Volume stays in the profile's unit throughout: the old shorthand turned anything over
 // 10 000 into "t", which is wrong for a pound profile and made one list mix "18.8t" with
 // "7'535 kg" — two numbers you can't compare at a glance.
-export const fmtVol = (v, unit) => fmtNum(v) + ' ' + unit
+export const fmtVol = (v: number, unit: string): string => fmtNum(v) + ' ' + unit
 /** A weight with its unit, "78.6 kg". */
-export const fmtWeight = (v, unit) => fmtNum(v) + ' ' + unit
-export const exCount = (n) => (n === 1 ? `${n} exercise` : `${n} exercises`)
-export const routineCount = (n) => (n === 1 ? `${n} routine` : `${n} routines`)
-export const changeCount = (n) => (n === 1 ? `${n} change` : `${n} changes`)
+export const fmtWeight = (v: number, unit: string): string => fmtNum(v) + ' ' + unit
+export const exCount = (n: number): string => (n === 1 ? `${n} exercise` : `${n} exercises`)
+export const routineCount = (n: number): string => (n === 1 ? `${n} routine` : `${n} routines`)
+export const changeCount = (n: number): string => (n === 1 ? `${n} change` : `${n} changes`)
 // The Sets tile of the finish summary: all the sets logged, then how many of them were work sets.
-export const setsWorkCount = (n, work) => (n === 1 ? `${n} set · ${work} work` : `${n} sets · ${work} work`)
+export const setsWorkCount = (n: number, work: number): string => (n === 1 ? `${n} set · ${work} work` : `${n} sets · ${work} work`)
 
 // "5 minutes ago", "yesterday", "now" — in the UI language, from the platform's own rules
 // (Intl.RelativeTimeFormat), so no pack has to carry a word for every unit and plural. Used for
 // when this device last synced; a time in the future (a clock set back since) reads as now.
-export function fmtAgo(ts, now = Date.now()) {
+export function fmtAgo(ts: number, now: number = Date.now()): string {
   const s = Math.max(0, Math.round((now - ts) / 1000))
-  const [n, unit] =
+  const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
     s < 60
       ? [0, 'second']
       : s < 3600
@@ -160,12 +178,12 @@ export function fmtAgo(ts, now = Date.now()) {
 // ("1 week 1 day ago"), which is why a span rounds down to its coarsest unit. A year or more
 // back reads as the date with its year, which says more than "1 year ago". A day after `dayIso`
 // (a clock set back) reads as today.
-export function fmtDaysAgo(iso, dayIso = todayISO()) {
-  const at = (s) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
+export function fmtDaysAgo(iso: ISODate, dayIso: ISODate = todayISO()): string {
+  const at = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
   const days = Math.max(0, Math.round((at(dayIso) - at(iso)) / 86400000))
   if (!(days >= 0)) return fmtDate(iso)
   if (days >= 365) return fmtDate(iso, false, true)
-  const [n, unit] =
+  const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
     days < 7
       ? [days, 'day']
       : days < 35
@@ -191,14 +209,14 @@ export function fmtDaysAgo(iso, dayIso = todayISO()) {
 export const MONDAY = 1
 export const SUNDAY = 0
 /** The profile's first weekday, defaulting to Monday for every state written before this. */
-export const weekStartOf = (S) => (S?.weekStart === SUNDAY ? SUNDAY : MONDAY)
+export const weekStartOf = (S: { weekStart?: number } | null | undefined): number => (S?.weekStart === SUNDAY ? SUNDAY : MONDAY)
 /** getDay() indices in display order — [1..6,0] for a Monday start, [0..6] for a Sunday one. */
-export const weekOrder = (ws = MONDAY) => Array.from({ length: 7 }, (_, i) => (ws + i) % 7)
+export const weekOrder = (ws: number = MONDAY): number[] => Array.from({ length: 7 }, (_, i) => (ws + i) % 7)
 /** How many days a weekday sits past the start of its week. 0..6, so it doubles as a column. */
-export const weekDayOffset = (day, ws = MONDAY) => (day - ws + 7) % 7
+export const weekDayOffset = (day: number, ws: number = MONDAY): number => (day - ws + 7) % 7
 
 /** The Date (noon local, so DST cannot shift the day) that starts the week `iso` falls in. */
-export function startOfWeek(iso, ws = MONDAY) {
+export function startOfWeek(iso: string | Date, ws: number = MONDAY): Date {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() - weekDayOffset(d.getDay(), ws))
   return d
@@ -215,8 +233,8 @@ export function startOfWeek(iso, ws = MONDAY) {
 // Memoised: Home's streak and week tally and Stats' weekly charts ask it for every workout on
 // every render, and each call parses a Date. The answer only depends on the calendar date and
 // the week start (noon local, so not on the time zone), so a string date is safe to remember.
-const weekKeys = new Map()
-export const weekKey = (iso, ws = MONDAY) => {
+const weekKeys = new Map<string, string>()
+export const weekKey = (iso: string | Date, ws: number = MONDAY): string => {
   if (typeof iso !== 'string') return isoOf(startOfWeek(iso, ws))
   const k = ws + '|' + iso
   let v = weekKeys.get(k)
@@ -228,7 +246,7 @@ export const weekKey = (iso, ws = MONDAY) => {
   return v
 }
 
-export const localTZ = () => {
+export const localTZ = (): string => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
   } catch {
@@ -236,12 +254,12 @@ export const localTZ = () => {
   }
 }
 
-export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+export const uid = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 // What each accent is called, for a screen reader (Settings' swatches carry no text). The first
 // is the brand's own green, the logo's #a3e635, and what a new profile starts on (lib/accent.ts
 // NEW_ACCENT); 'lime' is the iOS green every profile wore before 1.4.5, kept as "Classic green"
 // and still what a profile that never picked one draws (DEFAULT_ACCENT).
-export const ACCENT_NAMES = {
+export const ACCENT_NAMES: Record<string, string> = {
   brand: 'openGym green',
   lime: 'Classic green',
   sky: 'Blue',
@@ -278,7 +296,7 @@ export const ACCENT_INK = {
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 
 /** A clock time in the app's language ("18:42", "6:42 PM"). */
-export function fmtClock(ms) {
+export function fmtClock(ms: unknown): string {
   const d = new Date(Number(ms) || 0)
   return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }

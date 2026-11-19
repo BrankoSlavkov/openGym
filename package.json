@@ -14,7 +14,7 @@
     "start": "bun run scripts/start.ts",
     "dev": "bun run scripts/dev.ts",
     "build": "bun run generate && bun run --cwd frontend build",
-    "typecheck": "bun run --cwd api typecheck && bun run --cwd frontend typecheck && bun run --cwd packages/shared typecheck && bun run --cwd mcp typecheck",
+    "typecheck": "bun run --cwd api typecheck && bun run --cwd frontend typecheck && bun run --cwd packages/shared typecheck && bun run --cwd mcp typecheck && tsc -p tsconfig.scripts.json",
     "test:api": "bun run --cwd api test",
     "test:web": "bun run --cwd frontend test --maxWorkers=2",
     "test:mcp": "bun run --cwd mcp test"

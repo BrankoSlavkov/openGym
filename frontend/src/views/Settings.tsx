@@ -7,6 +7,7 @@ import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, useLocation, Navigate } from '../router/hooks.tsx'
+import { locationStateString } from '../router/location-state.ts'
 import { useStore, DEF, hasData } from '../store/useStore.ts'
 
 import { workoutControls } from '../lib/workout-controls.ts'
@@ -151,8 +152,8 @@ export function SettingsRoute() {
     <Settings
       key={page || 'root'}
       page={page || null}
-      find={loc.state?.find || null}
-      via={loc.state?.via || null}
+      find={locationStateString(loc, 'find') || null}
+      via={locationStateString(loc, 'via') || null}
       entryKey={loc.key}
     />
   )

@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* Self-hosting friction (Discord tcmac, 10-21): an api service whose ORIGIN is not the address in
    the browser. Over plain http to a LAN address there is no Sec-Fetch-Site, the Origin is compared
    with ORIGIN, and every write is refused. The log has to say which setting fixes it, and the 403
@@ -17,7 +18,7 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
 const key = softPasskey(ORIGIN);
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-originhint-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -35,7 +36,7 @@ async function startServer(t) {
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   return h;
 }
-const post = (h, p, body, headers = {}) => fetch(h.api + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+const post = (h: { api: string; log: string; }, p: string, body: unknown, headers = {}) => fetch(h.api + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
 test('a write from the LAN address names ORIGIN in the log and the answer', async t => {
   const h = await startServer(t);
@@ -43,8 +44,8 @@ test('a write from the LAN address names ORIGIN in the log and the answer', asyn
   assert.equal(r.status, 403);
   assert.deepEqual(await r.json(), { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN });
   const line = h.log.split('\n').find(l => l.startsWith('refused cross-origin'));
-  assert.match(line, /origin="http:\/\/10\.11\.0\.4:3030" expected=http:\/\/localhost:8080/);
-  assert.match(line, /set ORIGIN=http:\/\/10\.11\.0\.4:3030 and RP_ID=10\.11\.0\.4 on the api service/);
+  assert.match(line ?? '', /origin="http:\/\/10\.11\.0\.4:3030" expected=http:\/\/localhost:8080/);
+  assert.match(line ?? '', /set ORIGIN=http:\/\/10\.11\.0\.4:3030 and RP_ID=10\.11\.0\.4 on the api service/);
 });
 
 test('a page on another site gets the same refusal, and the log does not advise changing ORIGIN', async t => {
@@ -53,7 +54,7 @@ test('a page on another site gets the same refusal, and the log does not advise 
   assert.equal(r.status, 403);
   assert.equal((await r.json()).code, 'origin-mismatch');
   const line = h.log.split('\n').find(l => l.startsWith('refused cross-origin'));
-  assert.doesNotMatch(line, /set ORIGIN/);
+  assert.doesNotMatch(line ?? '', /set ORIGIN/);
 });
 
 test('a passkey made at another address is refused with the same code', async t => {

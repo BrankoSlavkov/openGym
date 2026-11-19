@@ -10,9 +10,10 @@ import {
   createToken, findToken, listTokens, revokeTokens, touchToken, scopedState, mergeScoped, cleanTokenScopes,
   sameHash, ScopeError, TOKENS_MAX, readCategories,
 } from '../tokens.ts';
+import { at, errCode } from '../narrow.ts';
 
 const user = (over = {}) => ({ id: 'u1', name: 'Ana', sv: 0, ...over });
-const ownerOf = users => uid => users.find(u => u.id === uid) || null;
+const ownerOf = (users: { id: string; name: string; sv: number; }[]) => (uid: unknown) => users.find((u: { id: unknown }) => u.id === uid) || null;
 
 test('a token is shown once and stored only as its SHA-256', () => {
   const db: Record<string, any> = {};
@@ -32,10 +33,10 @@ test('scopes are capped and a token that sees nothing is refused', () => {
   assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply' }),
     { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view' });
   assert.throws(() => createToken({}, user(), { scopes: {} }), e => e instanceof ScopeError && e.code === 'nothing-granted');
-  assert.throws(() => createToken({}, user(), { scopes: { workouts: 'view' }, days: 5 }), (e: any) => e.code === 'bad-days');
+  assert.throws(() => createToken({}, user(), { scopes: { workouts: 'view' }, days: 5 }), (e: unknown) => errCode(e) === 'bad-days');
   const db = {};
   for (let i = 0; i < TOKENS_MAX; i++) createToken(db, user(), { scopes: { workouts: 'view' } });
-  assert.throws(() => createToken(db, user(), { scopes: { workouts: 'view' } }), (e: any) => e.code === 'too-many');
+  assert.throws(() => createToken(db, user(), { scopes: { workouts: 'view' } }), (e: unknown) => errCode(e) === 'too-many');
 });
 
 test('findToken: right token only, and every way a token ends', () => {
@@ -43,8 +44,8 @@ test('findToken: right token only, and every way a token ends', () => {
   const db = {};
   const a = createToken(db, users[0], { scopes: { workouts: 'view' }, days: 7 }, 1000);
   const b = createToken(db, users[1], { scopes: { plans: 'apply' } }, 1000);
-  assert.equal(findToken(db, a.token, ownerOf(users), 2000).userId, 'u1');
-  assert.equal(findToken(db, b.token, ownerOf(users), 2000).userId, 'u2');
+  assert.equal(findToken(db, a.token, ownerOf(users), 2000)?.userId, 'u1');
+  assert.equal(findToken(db, b.token, ownerOf(users), 2000)?.userId, 'u2');
   // One character off, a session-shaped value, junk.
   const off = a.token.slice(0, -1) + (a.token.endsWith('A') ? 'B' : 'A');
   for (const bad of [off, a.token + 'x', 'ogt_', '', null, 42, 'u1:9999:0.mac', a.token.slice(4)]) {
@@ -62,7 +63,7 @@ test('findToken: right token only, and every way a token ends', () => {
   assert.equal(revokeTokens(db, 'u1', a.row.id).length, 1);
   assert.equal(findToken(db, a.token, ownerOf(users), 2000), null);
   assert.equal(revokeTokens(db, 'u1').length, 0);
-  assert.equal(findToken(db, b.token, ownerOf(users), 2000).userId, 'u2', "u1's revoke left u2's token alone");
+  assert.equal(findToken(db, b.token, ownerOf(users), 2000)?.userId, 'u2', "u1's revoke left u2's token alone");
 });
 
 test('the compare is constant time: crypto.timingSafeEqual over digests, never ===', () => {
@@ -117,7 +118,7 @@ test('scopedState: own sounds never, body facts only with body weight or measure
   const bw: any = scopedState(S, { bodyweight: 'view' });
   assert.equal(bw.heightCm, 181); assert.equal(bw.sex, 'female'); assert.equal('sounds' in bw, false);
   assert.equal(scopedState(S, { measurements: 'view' }).birthYear, 1990);
-  assert.throws(() => mergeScoped(S, { sounds: [] }, { workouts: 'apply' }), (e: any) => e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { sounds: [] }, { workouts: 'apply' }), (e: unknown) => errCode(e) === 'scope');
 });
 
 test('mergeScoped: writes what it may, ignores what it read back unchanged, refuses the rest', () => {
@@ -132,23 +133,23 @@ test('mergeScoped: writes what it may, ignores what it read back unchanged, refu
   assert.deepEqual(next.coach, S.coach);
   assert.equal(S.workouts.length, 1, 'the stored copy is not touched');
   // A key it may only see, changed: refused.
-  assert.throws(() => mergeScoped(S, { ...sent, routines: [] }, scopes), (e: any) => e.status === 403 && e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { ...sent, routines: [] }, scopes), (e: unknown) => at(e, 'status') === 403 && errCode(e) === 'scope');
   // A setting: read only.
-  assert.throws(() => mergeScoped(S, { unit: 'lb' }, scopes), (e: any) => e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { unit: 'lb' }, scopes), (e: unknown) => errCode(e) === 'scope');
   // A key it could never read, even sent "unchanged".
-  assert.throws(() => mergeScoped(S, { dayPhotos: S.dayPhotos }, scopes), (e: any) => e.code === 'scope');
-  assert.throws(() => mergeScoped(S, { bodyweight: S.bodyweight }, scopes), (e: any) => e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { dayPhotos: S.dayPhotos }, scopes), (e: unknown) => errCode(e) === 'scope');
+  assert.throws(() => mergeScoped(S, { bodyweight: S.bodyweight }, scopes), (e: unknown) => errCode(e) === 'scope');
   // Bookkeeping is the server's.
   assert.deepEqual(mergeScoped(S, { _rev: 99, _wid: 'x' }, scopes).touched, []);
   // A view-only token writes nothing at all.
-  assert.throws(() => mergeScoped(S, { workouts: [] }, { workouts: 'view' }), (e: any) => e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { workouts: [] }, { workouts: 'view' }), (e: unknown) => errCode(e) === 'scope');
   // customEx with plans at apply but workouts only at view.
   const r = mergeScoped(S, { customEx: [] }, { plans: 'apply', workouts: 'view' });
   assert.deepEqual(r.touched, ['plans']);
-  assert.throws(() => mergeScoped(S, [], scopes), (e: any) => e.code === 'bad-state');
+  assert.throws(() => mergeScoped(S, [], scopes), (e: unknown) => errCode(e) === 'bad-state');
   // Keys every object inherits name no category: refused like any other, never a crash.
   for (const k of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
-    assert.throws(() => mergeScoped(S, JSON.parse(`{"${k}": {"polluted": 1}}`), scopes), (e: any) => e.code === 'scope', k);
+    assert.throws(() => mergeScoped(S, JSON.parse(`{"${k}": {"polluted": 1}}`), scopes), (e: unknown) => errCode(e) === 'scope', k);
   }
   assert.equal(({} as any).polluted, undefined);
   assert.equal('constructor' in scopedState({ constructor: 1, workouts: [] }, scopes), true, 'an own key named constructor is a setting');
@@ -156,7 +157,7 @@ test('mergeScoped: writes what it may, ignores what it read back unchanged, refu
 
 test('at the limit an evictable token makes room (the least recently used), others never', async () => {
   const { createToken, TOKENS_MAX } = await import('../tokens.ts');
-  const db = { apiTokens: [] };
+  const db: { apiTokens: import('../tokens.ts').TokenRow[] } = { apiTokens: [] };
   const user = { id: 'u1', sv: 0 };
   for (let i = 0; i < TOKENS_MAX; i++) {
     const { row }: { row: any } = createToken(db, user, { name: 'n' + i, scopes: { workouts: 'view' } }, 1000 + i);
@@ -170,7 +171,7 @@ test('at the limit an evictable token makes room (the least recently used), othe
 
 test('a connector access token past aexp is not found; rotateToken changes the value on the same row', async () => {
   const { createToken, findToken, rotateToken } = await import('../tokens.ts');
-  const db = { apiTokens: [] };
+  const db: { apiTokens: import('../tokens.ts').TokenRow[] } = { apiTokens: [] };
   const user = { id: 'u1', sv: 0 };
   const { token, row }: { token: string; row: any } = createToken(db, user, { name: 'c', scopes: { workouts: 'view' } }, 1000);
   row.aexp = 5000;

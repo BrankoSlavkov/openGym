@@ -5,7 +5,7 @@
  *   DATA_DIR/shared/blocklist.json  hashes that are never shared, served or copied again
  *
  * Plus the hashes of every built-in catalogue file (catalogue-hashes.json, made by
- * scripts/catalogue/media-hashes.mjs from the bytes alone), which join the blocklist in memory:
+ * scripts/catalogue/media-hashes.ts from the bytes alone), which join the blocklist in memory:
  * the licensed exercise media can never be shared, not even as a 1:1 copy someone uploaded.
  *
  * A file the size of a few thousand items is read once and kept in memory; every write goes

@@ -2,7 +2,7 @@
 // Folds the v1.4.0 drafting work into catalogue/: the new exercises of the Gym visual pack and
 // descriptions for the ones that shipped before. One-off, kept for the record like import-legacy.
 //
-//   node scripts/catalogue/import-drafts.mjs /path/to/opengym-media
+//   node scripts/catalogue/import-drafts.ts /path/to/opengym-media
 //
 // Reads <archive>/work/drafts.json (ids, female drawings) and <archive>/work/meta/out/*.json (the
 // text, checked against work/meta/SPEC.md). Existing entries only ever gain a description and a
@@ -10,31 +10,46 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { ExerciseSource, VariantSource } from './validate.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const EX = path.join(ROOT, 'catalogue/exercises')
 const archive = path.resolve(process.argv[2] || '/mnt/build-fast/from-hdd/opengym-media')
 const outDir = path.join(archive, 'work/meta/out')
-const { drafts, femaleVariants } = JSON.parse(fs.readFileSync(path.join(archive, 'work/drafts.json'), 'utf8'))
+interface DraftIndex {
+  drafts: { id: string }[]
+  femaleVariants: Record<string, string>
+}
+type DraftRow = Pick<ExerciseSource,
+  'id' | 'name' | 'bodyPart' | 'equipment' | 'target' | 'secondaryMuscles' | 'category' | 'description' | 'instructions'
+>
+type CatalogueRow = Partial<ExerciseSource> & { id: string }
 
-const read = id => JSON.parse(fs.readFileSync(path.join(EX, id + '.json'), 'utf8'))
-const write = e => fs.writeFileSync(path.join(EX, e.id + '.json'), JSON.stringify(e, null, 2) + '\n')
-const ORDER = ['id', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'category', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'variantOf', 'textSource']
-const ordered = e => Object.fromEntries(ORDER.filter(k => e[k] !== undefined).map(k => [k, e[k]]))
+const { drafts, femaleVariants } = JSON.parse(fs.readFileSync(path.join(archive, 'work/drafts.json'), 'utf8')) as DraftIndex
+const read = (id: string) => JSON.parse(fs.readFileSync(path.join(EX, id + '.json'), 'utf8')) as CatalogueRow | VariantSource
+const write = (e: CatalogueRow | VariantSource) => fs.writeFileSync(path.join(EX, e.id + '.json'), JSON.stringify(e, null, 2) + '\n')
+const ORDER = ['id', 'name', 'bodyPart', 'equipment', 'target', 'secondaryMuscles', 'category', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'variantOf', 'textSource'] as const
+const ordered = (e: CatalogueRow): CatalogueRow => ({ id: e.id, ...Object.fromEntries(ORDER.filter(k => e[k] !== undefined).map(k => [k, e[k]])) })
 
-const rows = new Map()
+const rows = new Map<string, DraftRow>()
 for (const f of fs.readdirSync(outDir).filter(f => f.endsWith('.json')).sort()) {
-  for (const r of JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8'))) rows.set(r.id, r)
+  for (const r of JSON.parse(fs.readFileSync(path.join(outDir, f), 'utf8')) as DraftRow[]) rows.set(r.id, r)
 }
 
 const existing = new Set(fs.readdirSync(EX).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)))
-const names = new Map([...existing].map(id => [read(id).name, id]))
-let described = 0, added = 0, renamed = 0, missing = []
+const names = new Map<string, string>()
+for (const id of existing) {
+  const e = read(id)
+  if (e.variantOf === undefined && e.name) names.set(e.name, id)
+}
+let described = 0, added = 0, renamed = 0
+const missing: string[] = []
 
 for (const id of existing) {
   const r = rows.get(id)
   if (!r) continue
   const e = read(id)
+  if (e.variantOf !== undefined) continue
   if (!e.description && r.description) { e.description = r.description; described++ }
   if (!e.category && r.category) e.category = r.category
   write(ordered(e))
@@ -67,6 +82,7 @@ let linked = 0
 for (const [male, female] of Object.entries(femaleVariants)) {
   if (!fs.existsSync(path.join(EX, male + '.json'))) continue
   const e = read(male)
+  if (e.variantOf !== undefined) continue
   e.femaleVariant = female
   write(ordered(e))
   write({ id: female, variantOf: male })

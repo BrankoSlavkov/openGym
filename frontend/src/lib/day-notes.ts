@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A note on a day you did not train (#261): "Sick", "Travelling", a line of your own. A day that
 // carries one is excused: the missed-day nudge (lib/nudge.js, and its server copy api/nudge.js)
 // and the workout-day reminder leave it alone, and the calendar, the heatmap and the week strip
@@ -17,38 +16,41 @@
 // skip it, and the issue asked for nothing that nudges towards procrastination.
 import { NOTE_MAX } from './history.ts'
 import { todayISO } from './format.ts'
+import type { DayNote, DayNotes, DayNoteTag } from './domain-types.ts'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */
-export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured']
+export const DAY_NOTE_TAGS: readonly DayNoteTag[] = ['sick', 'travel', 'rest', 'injured']
 export const DAY_NOTE_LABEL = { sick: 'Sick', travel: 'Travelling', rest: 'Rest day', injured: 'Injured' }
 // Icons the set already has (components/Icon.tsx): under the weather, away, asleep, ouch.
 export const DAY_NOTE_ICON = { sick: 'cloud', travel: 'globe', rest: 'moon', injured: 'warning' }
 
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
 /** A stored entry read back: { tag, text } with the junk left out, or null for none or a cleared one. */
-export function readDayNote(entry) {
+export function readDayNote(entry: unknown) {
   if (!isMap(entry)) return null
-  const tag = DAY_NOTE_TAGS.includes(entry.tag) ? entry.tag : null
+  const tag = DAY_NOTE_TAGS.find((tag) => tag === entry.tag) ?? null
   const text = typeof entry.text === 'string' ? entry.text.trim().slice(0, NOTE_MAX) : ''
   return tag || text ? { tag, text } : null
 }
 
 /** The note on `iso`, or null. */
-export const dayNoteOf = (S, iso) => readDayNote(isMap(S?.dayNotes) ? S.dayNotes[iso] : null)
+type DayNoteState = { dayNotes?: unknown } | null | undefined
+
+export const dayNoteOf = (S: DayNoteState, iso: string) => readDayNote(isMap(S?.dayNotes) ? S.dayNotes[iso] : null)
 
 /** Whether `iso` is excused: it carries a note. The nudge and the reminder skip such a day. */
-export const excusedOn = (S, iso) => dayNoteOf(S, iso) != null
+export const excusedOn = (S: DayNoteState, iso: string) => dayNoteOf(S, iso) != null
 
 /** Whether `iso` can take a note at all: a real date, today or earlier. */
-export const canNoteDay = (iso, today = todayISO()) => ISO.test(String(iso || '')) && iso <= today
+export const canNoteDay = (iso: string, today = todayISO()) => ISO.test(String(iso || '')) && iso <= today
 
 /**
  * S.dayNotes with `iso` set to `note` ({ tag, text }), stamped `now`. An empty note (no tag, no
  * text) is written as a cleared entry, so the removal syncs (see the top of this file).
  */
-export function withDayNote(map, iso, note, now = Date.now()) {
+export function withDayNote(map: DayNotes | null | undefined, iso: string, note: unknown, now = Date.now()): DayNotes {
   const clean = readDayNote(note)
   const entry = clean
     ? { ...(clean.tag ? { tag: clean.tag } : {}), ...(clean.text ? { text: clean.text } : {}), _ts: now }
@@ -57,8 +59,8 @@ export function withDayNote(map, iso, note, now = Date.now()) {
 }
 
 /** The label a note reads as in a list or a tooltip: its quick pick, its text, or both. */
-export function dayNoteLine(note) {
+export function dayNoteLine(note: DayNote | null | undefined) {
   if (!note) return ''
   const label = note.tag ? DAY_NOTE_LABEL[note.tag] : ''
-  return label && note.text ? `${label} · ${note.text}` : label || note.text
+  return label && note.text ? `${label} · ${note.text}` : label || note.text || ''
 }

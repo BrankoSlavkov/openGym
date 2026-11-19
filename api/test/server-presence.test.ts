@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* "Training now" on the admin dashboard, and the reasons a workout page gives when it sends its
    "left" signal (POST /api/activity { active: false, reason }).
 
@@ -23,16 +24,16 @@ import { boundPort } from './helpers.ts';
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 // Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
-const mintSession = uid => {
+const mintSession = (uid: string) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const ADMIN = 'u_adm_1', ATHLETE = 'u_ath_1';
-const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
+const as = (uid: string) => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
 const TTL = 70000, GRACE = 45000;
 const T0 = Math.floor(Date.now() / 1000) * 1000;
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-presence-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -47,29 +48,29 @@ async function startServer(t) {
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_DATA_VIEW: 'on' }
   });
   let log = '';
-  child.stdout.on('data', d => log += d);
-  child.stderr.on('data', d => log += d);
+  child.stdout?.on('data', d => log += d);
+  child.stderr?.on('data', d => log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const api = `http://127.0.0.1:${await boundPort(child, () => log)}`;
 
-  const post = async body => {
+  const post = async (body: unknown) => {
     const r = await fetch(`${api}/api/activity`, { method: 'POST', headers: as(ATHLETE), body: JSON.stringify(body) });
     assert.equal(r.status, 200, log);
   };
   return {
     // Set the server's clock and wait until it has taken.
-    at: now => new Promise<void>(resolve => {
-      const done = m => { if (m && m.now === now) { child.off('message', done); resolve(); } };
+    at: (now: number) => new Promise<void>(resolve => {
+      const done = (m: { now: unknown }) => { if (m && m.now === now) { child.off('message', done); resolve(); } };
       child.on('message', done);
       child.send({ now });
     }),
     beat: () => post({ active: true, name: 'Push Day', exIdx: 2, exTotal: 5, setsDone: 7, setsTotal: 16, startedAt: T0 - 600000 }),
-    left: reason => post(reason === undefined ? { active: false } : { active: false, reason }),
+    left: (reason?: string) => post(reason === undefined ? { active: false } : { active: false, reason }),
     // The athlete's row as the dashboard gets it: the presence object, or null.
     live: async () => {
       const r = await fetch(`${api}/api/admin/users`, { headers: as(ADMIN) });
       assert.equal(r.status, 200, log);
-      return (await r.json()).users.find(u => u.id === ATHLETE).live;
+      return (await r.json()).users.find((u: { id: unknown }) => u.id === ATHLETE).live;
     }
   };
 }

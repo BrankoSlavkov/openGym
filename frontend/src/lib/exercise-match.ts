@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // An exercise named in words ("Bench Press (Barbell)", "db curls") matched to the catalogue, for
 // the MCP's log_workout (lib/log-workout.ts): the catalogue id it names, or the candidates to put
 // to the user. Moved here from the CSV importer when the fork removed imports from other apps.
@@ -7,7 +6,7 @@ import { EXDB, EXIDX, canonicalExId } from './exercises.ts'
 // People bolt qualifiers onto names ("Leg Press (Machine)", "Snatch (Barbell)",
 // "Lat Pulldown (Pulley)") while the dataset writes "barbell snatch". Strip the parentheses, expand the shorthand, then compare as a
 // sorted bag of words so word order stops mattering.
-const SYN = [
+const SYN: [RegExp, string][] = [
   [/\bbb\b/g, 'barbell'],
   [/\bdb\b/g, 'dumbbell'],
   [/\bkb\b/g, 'kettlebell'],
@@ -35,7 +34,7 @@ const SYN = [
 // Words that say nothing about which exercise this is, so they shouldn't stop a match.
 const FILLER = new Set(['the', 'a', 'with', 'and', 'v', 'variation', 'version', 'pulley', 'weighted'])
 
-function wordsOf(name) {
+function wordsOf(name: unknown): string[] {
   // Parentheses are unwrapped rather than dropped: "Bench Press (Barbell)" carries its
   // equipment in there, and the dataset writes that as "barbell bench press".
   let k = String(name || '')
@@ -48,18 +47,26 @@ function wordsOf(name) {
   })
   return k.split(' ').filter((w) => w && !FILLER.has(w))
 }
-let INDEX = null
+interface IndexEntry {
+  id: string
+  set: Set<string>
+  n: number
+  k: string
+}
+type MatchIndex = { exact: Map<string, string>; all: IndexEntry[] }
+let INDEX: MatchIndex | null = null
 function buildIndex() {
   if (INDEX) return INDEX
-  INDEX = { exact: new Map(), all: [] }
+  const idx: MatchIndex = { exact: new Map(), all: [] }
+  INDEX = idx
   EXDB.forEach((e) => {
     const w = wordsOf(e.n)
     const k = w
       .slice()
       .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
       .join(' ')
-    if (!INDEX.exact.has(k)) INDEX.exact.set(k, e.id)
-    INDEX.all.push({ id: e.id, set: new Set(w), n: w.length, k })
+    if (!idx.exact.has(k)) idx.exact.set(k, e.id)
+    idx.all.push({ id: e.id, set: new Set(w), n: w.length, k })
   })
   return INDEX
 }
@@ -73,7 +80,7 @@ function buildIndex() {
 // common vocabulary is spelled out. The convention is that an unqualified name means the
 // canonical barbell version, which is what people mean when they say it.
 // Extending this table is the intended way to improve matching.
-const ALIAS_EX = {
+const ALIAS_EX: Record<string, string> = {
   'bench press': '0025',
   'barbell bench press': '0025',
   'flat bench press': '0025',
@@ -330,7 +337,7 @@ const ALIAS_EX = {
   'machine lat pull down': '0579',
 }
 
-let ALIAS_IDX = null
+let ALIAS_IDX: Map<string, string | undefined> | null = null
 const aliasIndex = () => {
   if (!ALIAS_IDX) {
     ALIAS_IDX = new Map()
@@ -355,7 +362,13 @@ const aliasIndex = () => {
  * With nothing close, the entries sharing the most words are offered instead. `kind` says which
  * step answered: 'alias', 'exact', 'near', or 'none' (nothing close; the candidates only share a word).
  */
-export function exerciseCandidates(name, limit = 5) {
+/** What a name could mean: one id, or the candidates to choose from, and which step answered. */
+export interface ExerciseCandidates {
+  id: string | null
+  candidates: string[]
+  kind?: 'alias' | 'exact' | 'near' | 'none'
+}
+export function exerciseCandidates(name: unknown, limit = 5): ExerciseCandidates {
   const idx = buildIndex()
   const w = wordsOf(name)
   if (!w.length) return { id: null, candidates: [] }
@@ -365,12 +378,12 @@ export function exerciseCandidates(name, limit = 5) {
     .join(' ')
   const aliased = aliasIndex().get(sorted)
   if (aliased && EXIDX[aliased]) return { id: canonicalExId(aliased), candidates: [], kind: 'alias' }
-  const uniq = (ids) => [...new Set(ids.map(canonicalExId))]
+  const uniq = (ids: string[]) => [...new Set(ids.map(canonicalExId))]
   const exact = uniq(idx.all.filter((c) => c.k === sorted).map((c) => c.id))
-  if (exact.length === 1) return { id: exact[0], candidates: [], kind: 'exact' }
+  if (exact.length === 1) return { id: exact[0] ?? null, candidates: [], kind: 'exact' }
   if (exact.length > 1) return { id: null, candidates: exact.slice(0, limit), kind: 'exact' }
   const q = new Set(w)
-  const near = []
+  const near: IndexEntry[] = []
   for (const c of idx.all) {
     let ok = true
     for (const word of q)
@@ -382,7 +395,7 @@ export function exerciseCandidates(name, limit = 5) {
   }
   near.sort((a, b) => a.n - b.n)
   const closest = uniq(near.filter((c) => c.n === near[0]?.n).map((c) => c.id))
-  if (closest.length === 1) return { id: closest[0], candidates: [], kind: 'near' }
+  if (closest.length === 1) return { id: closest[0] ?? null, candidates: [], kind: 'near' }
   if (near.length) return { id: null, candidates: uniq(near.map((c) => c.id)).slice(0, limit), kind: 'near' }
   const shared = idx.all
     .map((c) => ({ id: c.id, hits: w.filter((word) => c.set.has(word)).length, n: c.n }))
@@ -399,7 +412,7 @@ export function exerciseCandidates(name, limit = 5) {
 // Grip" is a back exercise); a wrist or reverse curl is a forearm exercise that happens to say
 // "curl"; a leg curl is not an arm curl; and a Romanian or stiff-leg deadlift trains the legs where
 // the conventional pull is filed under the back. "grip" alone still reads as forearms — last.
-const NAME_BP = [
+const NAME_BP: [RegExp, string][] = [
   [/\b(wrist|forearm|forearms|reverse curl)\b/, 'lower arms'],
   [/\b(leg curl|leg curls|hamstring curl|nordic)\b/, 'upper legs'],
   [/\b(romanian|rdl|stiff leg|stiff legged|straight leg)\b.*\bdeadlifts?\b|\brdl\b/, 'upper legs'],
@@ -418,19 +431,20 @@ const NAME_BP = [
 // Hyphens, underscores and slashes read as spaces first: "Stiff-Legged Deadlift" and
 // "Chest-Supported Row" are the same names the rules above spell with a space, and the
 // matcher (wordsOf) already treats the two spellings as one exercise — the body part has to agree.
-export const bpFromName = (name) => {
+export const bpFromName = (name: unknown): string | null => {
   const n = String(name || '')
     .toLowerCase()
     .replace(/[-_/]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return (NAME_BP.find(([re]) => re.test(n)) || [])[1] || null
+  return NAME_BP.find(([re]) => re.test(n))?.[1] || null
 }
 
 // An id made from what something is rather than at random, so the same description logged twice
 // (a retried call, two devices before they synced) names the same thing and the merge, which
 // unites by id, keeps one. (cyrb53, 53 bits, base 36.)
-export function stableId(prefix, text) {
+export function stableId(prefix: string, text: string): string {
+
   let h1 = 0xdeadbeef,
     h2 = 0x41c6ce57
   for (let i = 0; i < text.length; i++) {

@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* The stat cache behind GET /api/data/rev (and the reminder tick, and the two push routes) holds
    a whole parsed state per user — megabytes each on a long-used profile — and used to hold every
    one of them for the life of the process. Two bounds now: an entry nobody has hit for
@@ -24,13 +25,13 @@ const PROBE = 'u_cache_probe';
 // One more than the cap, so polling all of them pushes exactly one entry — the probe's — out.
 const FILLERS = Array.from({ length: 64 }, (_, i) => `u_cache_${i}`);
 
-const mint = uid => {
+const mint = (uid: unknown) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
-const headers = uid => ({ Cookie: `gymsid=${mint(uid)}` });
+const headers = (uid: unknown) => ({ Cookie: `gymsid=${mint(uid)}` });
 
-async function startServer(t, env = {}) {
+async function startServer(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-cachebound-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   const users = [PROBE, ...FILLERS].map(id => ({ id, name: id, created: new Date().toISOString() }));
@@ -52,7 +53,7 @@ async function startServer(t, env = {}) {
 // utimesSync round-trips this value exactly, and the document is the same length at every
 // revision below, so (mtimeMs, size) cannot tell two of these apart.
 const PINNED = new Date(1700000000000);
-const writePinned = (dir, uid, rev) => {
+const writePinned = (dir: string, uid: string, rev: number) => {
   const file = path.join(dir, `state-${uid}.json`);
   fs.writeFileSync(file, JSON.stringify({ _rev: rev, lang: 'en', workouts: [], routines: [] }));
   fs.utimesSync(file, PINNED, PINNED);
@@ -60,7 +61,7 @@ const writePinned = (dir, uid, rev) => {
 
 test('the cache holds at most 64 users, and the least recently polled is the one dropped', async t => {
   const h = await startServer(t);
-  const rev = async uid => (await fetch(`${h.api}/api/data/rev`, { headers: headers(uid) }).then(r => r.json())).rev;
+  const rev = async (uid: string) => (await fetch(`${h.api}/api/data/rev`, { headers: headers(uid) }).then(r => r.json())).rev;
 
   writePinned(h.dataDir, PROBE, 7);
   assert.equal(await rev(PROBE), 7, 'the first poll reads the file');
@@ -76,7 +77,7 @@ test('the cache holds at most 64 users, and the least recently polled is the one
 
 test('an entry nobody has polled for longer than the TTL is dropped', async t => {
   const h = await startServer(t, { STATE_CACHE_TTL_MS: '150' });
-  const rev = async uid => (await fetch(`${h.api}/api/data/rev`, { headers: headers(uid) }).then(r => r.json())).rev;
+  const rev = async (uid: string) => (await fetch(`${h.api}/api/data/rev`, { headers: headers(uid) }).then(r => r.json())).rev;
 
   writePinned(h.dataDir, PROBE, 7);
   assert.equal(await rev(PROBE), 7);

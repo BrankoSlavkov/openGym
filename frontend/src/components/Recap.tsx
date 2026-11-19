@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Your week" / "Your month" (lib/recap.js): the Home card, and the sheet behind it with the
 // numbers, Share as image (components/ShareCard.jsx) and Save as PDF (the performance report for
 // that stretch, lib/report-print.js).
@@ -16,12 +15,15 @@ import CardHead from './CardHead.tsx'
 import { Button } from './ui.tsx'
 import { openMonthStory } from '../lib/wrapped-ui.ts'
 import { isOn } from '../lib/modules.ts'
+import type { AppState } from '../lib/domain-types.ts'
 
-const titleOf = (r) => (r.kind === 'month' ? 'Your month' : 'Your week')
-const datesOf = (r) => fmtDateRange(r.from, r.to, true)
+type Recap = ReturnType<typeof recapOf>
+type RecapPeriod = Parameters<typeof recapOf>[1]
+const titleOf = (r: RecapPeriod) => (r.kind === 'month' ? 'Your month' : 'Your week')
+const datesOf = (r: RecapPeriod) => fmtDateRange(r.from, r.to, true)
 
 /** The four headline tiles, translated, for the sheet and the picture. */
-function tilesOf(r, unit) {
+function tilesOf(r: Recap, unit?: string) {
   return [
     { label: r.workouts === 1 ? 'workout' : 'workouts', value: fmtNum(r.workouts) },
     { label: 'Volume', value: fmtVol(r.volume, unit) },
@@ -29,10 +31,10 @@ function tilesOf(r, unit) {
     { label: r.streak === 1 ? 'week in a row' : 'weeks in a row', value: fmtNum(r.streak) },
   ]
 }
-const topOf = (r) => (r.top ? `Most work: ${r.top.name}, ${fmtNum(r.top.sets)} sets` : null)
+const topOf = (r: Recap) => (r.top ? `Most work: ${r.top.name}, ${fmtNum(r.top.sets)} sets` : null)
 
 /** One line for the Home card: "4 workouts · 12,300 kg · 2 new bests". */
-function lineOf(r, unit) {
+function lineOf(r: Recap, unit?: string) {
   return [
     r.workouts === 1 ? `${r.workouts} workout` : `${r.workouts} workouts`,
     fmtVol(r.volume, unit),
@@ -43,7 +45,7 @@ function lineOf(r, unit) {
 }
 
 /** Home: the recap due today, or nothing. */
-export function RecapHomeCard({ S }) {
+export function RecapHomeCard({ S }: { S: AppState }) {
   const update = useStore((s) => s.update)
   const r = recapDue(S)
   if (!r) return null
@@ -71,7 +73,7 @@ export function RecapHomeCard({ S }) {
   )
 }
 
-function RecapSheet({ period, close }) {
+function RecapSheet({ period, close }: { period: RecapPeriod; close: () => void }) {
   const S = useStore((s) => s.S)
   const user = useStore((s) => s.user)
   const r = recapOf(S, period)
@@ -139,4 +141,4 @@ function RecapSheet({ period, close }) {
     </>
   )
 }
-const recapSheet = (period) => useUI.getState().openSheet((close) => <RecapSheet period={period} close={close} />)
+const recapSheet = (period: RecapPeriod) => useUI.getState().openSheet((close) => <RecapSheet period={period} close={close} />)

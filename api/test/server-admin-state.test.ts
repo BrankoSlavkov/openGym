@@ -13,19 +13,20 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
 // Same construction as server.js makeSession(): payload `uid:exp:sv`, HMAC-SHA256 over SECRET.
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 const ADMIN = 'u_adm_1', VICTIM = 'u_vic_1';
 const asAdmin = { Cookie: `gymsid=${mintSession(ADMIN)}`, 'Content-Type': 'application/json' };
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-admin-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -39,7 +40,7 @@ async function startServer(t) {
     // The drill-down and the live row with their contents: ADMIN_DATA_VIEW on (off is server-trainers.test.js).
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_DATA_VIEW: 'on' }
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { port: 0, api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -48,11 +49,12 @@ async function startServer(t) {
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   // The boot line is fine; anything that looks like a stack frame after this is a defect.
-  h.stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
-  h.plant = S => fs.writeFileSync(path.join(h.dataDir, `state-${VICTIM}.json`), JSON.stringify(S));
-  h.get = async p => { const r = await fetch(`${h.api}${p}`, { headers: asAdmin }); return { status: r.status, body: await r.json() }; };
-  return h;
+  const stackFrames = () => h.log.split('\n').filter(l => /^\s+at /.test(l)).length;
+  const plant = (S: unknown) => fs.writeFileSync(path.join(h.dataDir, `state-${VICTIM}.json`), JSON.stringify(S));
+  const get = async (p: string) => { const r = await fetch(`${h.api}${p}`, { headers: asAdmin }); return { status: r.status, body: await r.json() }; };
+  return Object.assign(h, { stackFrames, plant, get });
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 // One good entry of each kind, so every case below can say what survived as well as what did not.
 const okW = { id: 'w1', name: 'Fine', d: '2026-09-18', start: 1, end: 2, entries: [{ id: 'e', sets: [{ w: 10, r: 5, done: true }] }] };
@@ -91,7 +93,7 @@ test('GET /api/admin/user opens a profile whose stored state predates the entry 
   h.plant(DOCS['a null routine entry']);
   let r = await h.get(`/api/admin/user?id=${VICTIM}`);
   assert.deepEqual(r.body.routines, [{ id: 'r1', name: 'Full body', emoji: '💪', count: 1 }]);
-  assert.deepEqual(r.body.workouts.map(w => w.id), ['w1']);
+  assert.deepEqual(r.body.workouts.map((w: { id: unknown }) => w.id), ['w1']);
   assert.deepEqual(r.body.bodyweight, [okB]);
   h.plant({ routines: [{ id: 'r2', name: 'Broken', ex: 'nope' }] });
   r = await h.get(`/api/admin/user?id=${VICTIM}`);
@@ -105,7 +107,7 @@ test('GET /api/admin/user leaves a workout\'s photos and videos out', async t =>
   h.plant({ workouts: [{ ...okW, media: [ref] }], routines: [okR], bodyweight: [okB], unit: 'kg' });
   const r = await h.get(`/api/admin/user?id=${VICTIM}`);
   assert.equal(r.status, 200);
-  assert.deepEqual(r.body.workouts.map(w => w.id), ['w1']);
+  assert.deepEqual(r.body.workouts.map((w: { id: unknown }) => w.id), ['w1']);
   assert.equal('media' in r.body.workouts[0], false);
   assert.equal(JSON.stringify(r.body).includes('a'.repeat(64)), false);
 });
@@ -116,21 +118,21 @@ test('the user list and the disable switch survive the same document', async t =
     h.plant(doc);
     const r = await h.get('/api/admin/users');
     assert.equal(r.status, 200, what);
-    const row = r.body.users.find(u => u.id === VICTIM);
+    const row = r.body.users.find((u: { id: unknown }) => u.id === VICTIM);
     // "Workouts" is a count of what the drill-down will show, so it is a number, and it does
     // not count entries the sheet drops.
     assert.equal(typeof row.workouts, 'number', `${what}: workouts is a number`);
-    assert.equal(row.workouts, Array.isArray(doc.workouts) ? doc.workouts.filter(w => w && typeof w === 'object' && !Array.isArray(w)).length : 0, what);
+    assert.equal(row.workouts, Array.isArray(doc.workouts) ? doc.workouts.filter((w: unknown) => w && typeof w === 'object' && !Array.isArray(w)).length : 0, what);
   }
   // The end state the whole thing is about: the account can be stopped from the dashboard.
   h.plant(DOCS['a null routine entry']);
   const r = await fetch(`${h.api}/api/admin/user/disable`, { method: 'POST', headers: asAdmin, body: JSON.stringify({ id: VICTIM, disabled: true }) });
   assert.equal(r.status, 200);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).users.find(u => u.id === VICTIM).disabled, true);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).users.find((u: { id: unknown }) => u.id === VICTIM).disabled, true);
   // …and the audit log still reads back, with that change in it.
   const a = await h.get('/api/admin/audit?limit=10&cat=');
   assert.equal(a.status, 200);
-  assert.ok(a.body.events.some(e => e.ev === 'admin.user.disable'), JSON.stringify(a.body.events));
+  assert.ok(a.body.events.some((e: { ev: unknown }) => e.ev === 'admin.user.disable'), JSON.stringify(a.body.events));
   assert.equal(h.stackFrames(), 0, `stack traces in the log:\n${h.log}`);
 });
 
@@ -139,18 +141,18 @@ test('the user list and the disable switch survive the same document', async t =
 test('a pull shows as the last sync, in the list and the drill-down', async t => {
   const h = await startServer(t);
   h.plant({ _rev: 3, workouts: [okW] });
-  let row = (await h.get('/api/admin/users')).body.users.find(u => u.id === VICTIM);
+  let row = (await h.get('/api/admin/users')).body.users.find((u: { id: unknown }) => u.id === VICTIM);
   assert.equal(row.lastSync, null);
   const before = Date.now();
   const pull = await fetch(`${h.api}/api/data`, { headers: { Cookie: `gymsid=${mintSession(VICTIM)}` } });
   assert.equal(pull.status, 200);
-  row = (await h.get('/api/admin/users')).body.users.find(u => u.id === VICTIM);
+  row = (await h.get('/api/admin/users')).body.users.find((u: { id: unknown }) => u.id === VICTIM);
   assert.ok(row.lastSync >= before, JSON.stringify(row));
   assert.ok((await h.get(`/api/admin/user?id=${VICTIM}`)).body.lastSync >= before);
   // Kept across a restart: it is on the user record.
-  assert.ok(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).users.find(u => u.id === VICTIM).lastPull >= before);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8')).users.find((u: { id: unknown }) => u.id === VICTIM).lastPull >= before);
   // A later push still wins when it is the newer of the two.
   h.plant({ _rev: 4, _ts: Date.now() + 60000, workouts: [okW] });
-  row = (await h.get('/api/admin/users')).body.users.find(u => u.id === VICTIM);
+  row = (await h.get('/api/admin/users')).body.users.find((u: { id: unknown }) => u.id === VICTIM);
   assert.ok(row.lastSync > Date.now());
 });

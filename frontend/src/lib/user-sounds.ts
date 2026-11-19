@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Sounds of one's own (Settings → Sound, v1.4.5): a few short clips a person added, each usable
  * for a sound slot instead of the built-in ones (lib/rest-sounds.js).
  *
@@ -12,7 +11,7 @@
  * (restSoundOf), so nothing breaks on an older phone.
  *
  * What the timer plays is a "tone": a built-in id, or 'u:<sha-256>' naming the file itself, which
- * the native sides find in the app's media folder (RestTone.java / RestTone.swift).
+ * lib/sound.ts finds in the media store.
  *
  * A sound for each kind of rest (#165, v1.4.5): the rest after a warm-up, between working sets,
  * between the rounds of a superset and into the next exercise can each end with a sound of its
@@ -22,15 +21,34 @@
  */
 import { normalizeMediaRef } from './media-refs.ts'
 import { restSoundOf, REST_SOUNDS } from './rest-sounds.ts'
+import type { AppState, MediaRef, RestSoundByKind, SoundId } from './domain-types.ts'
 
 export const SOUNDS_MAX = 8
 const NAME_MAX = 40
 
-export const REST_KINDS = ['warmup', 'work', 'superset', 'exercise']
-const SLOT_KEY = { rest: 'restSound', hold: 'holdSound' }
-const TONE_RE = /^u:[0-9a-f]{64}$/
+/** A kind of rest that may end with a sound of its own. */
+export type RestKind = keyof RestSoundByKind
+/** The two slots a sound plays in: the end of a rest, the end of a timed hold. */
+export type SoundSlot = 'rest' | 'hold'
+/** A sound of one's own as it may be used. */
+export interface OwnSound {
+  id: string
+  name: string
+  m: MediaRef
+}
+/** The profile fields read here. */
+export type SoundSource =
+  | Pick<AppState, 'sounds' | 'restSound' | 'holdSound' | 'classicChime' | 'restSoundByKind'>
+  | null
+  | undefined
 
-const cleanName = (n) =>
+export const REST_KINDS: RestKind[] = ['warmup', 'work', 'superset', 'exercise']
+const SLOT_KEY = { rest: 'restSound', hold: 'holdSound' } as const
+const TONE_RE = /^u:[0-9a-f]{64}$/
+const isRestKind = (v: unknown): v is RestKind => (REST_KINDS as unknown[]).includes(v)
+const isBuiltin = (v: unknown): v is string => typeof v === 'string' && Object.hasOwn(REST_SOUNDS, v)
+
+const cleanName = (n: unknown): string =>
   String(n ?? '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -39,12 +57,16 @@ const cleanName = (n) =>
 /** The profile's own sounds as they may be used: each with a usable WAV ref, ids unique, at most SOUNDS_MAX. */
 // A voice clip (lib/voice-clips.js) lives in the same list, marked with the moment it is for
 // (`voice`): it is not a sound for a slot, and never offered to the community library.
-const isVoiceClip = (e) => !!e && typeof e === 'object' && typeof e.voice === 'string' && !!e.voice
+type LooseSound = { id?: unknown; name?: unknown; m?: unknown; voice?: unknown } | null
+const isVoiceClip = (e: LooseSound): boolean => !!e && typeof e === 'object' && typeof e.voice === 'string' && !!e.voice
 
-export function soundsOf(S) {
-  const out = []
-  const seen = new Set()
-  for (const e of Array.isArray(S?.sounds) ? S.sounds : []) {
+export function soundsOf(S: Pick<AppState, 'sounds'> | null | undefined): OwnSound[] {
+  const out: OwnSound[] = []
+  const seen = new Set<string>()
+  const list: unknown[] = Array.isArray(S?.sounds) ? S.sounds : []
+  for (const raw of list) {
+    // An entry as another device or a backup wrote it: checked field by field.
+    const e = raw as LooseSound
     if (!e || typeof e !== 'object' || typeof e.id !== 'string' || !e.id || seen.has(e.id) || isVoiceClip(e)) continue
     const m = normalizeMediaRef(e.m)
     if (!m || m.kind !== 'audio') continue
@@ -56,7 +78,7 @@ export function soundsOf(S) {
 }
 
 /** A file name as a sound's name: no extension, underscores and dashes as spaces. */
-export const nameFromFile = (name) =>
+export const nameFromFile = (name: unknown): string =>
   cleanName(
     String(name || '')
       .replace(/\.[a-z0-9]{2,4}$/i, '')
@@ -64,7 +86,11 @@ export const nameFromFile = (name) =>
   ) || 'Sound'
 
 /** Adds a sound to a store draft; returns its id, or null when the list is full. */
-export function addSound(s, { name, m }, id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)) {
+export function addSound(
+  s: AppState,
+  { name, m }: { name?: unknown; m: MediaRef },
+  id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+): string | null {
   const list = Array.isArray(s.sounds) ? s.sounds : []
   if (soundsOf(s).length >= SOUNDS_MAX) return null
   s.sounds = [...list, { id, name: cleanName(name) || 'Sound', m }]
@@ -72,7 +98,7 @@ export function addSound(s, { name, m }, id = 's' + Date.now().toString(36) + Ma
 }
 
 /** Takes a sound out of a store draft; a slot that used it goes back to the chime. */
-export function removeSound(s, id) {
+export function removeSound(s: AppState, id: string): void {
   s.sounds = (Array.isArray(s.sounds) ? s.sounds : []).filter((e) => e?.id !== id)
   for (const k of Object.values(SLOT_KEY)) if (s[k] === 'u:' + id) s[k] = k === 'restSound' ? 'chime' : undefined
   if (s.holdSound === undefined) delete s.holdSound
@@ -83,24 +109,31 @@ export function removeSound(s, id) {
     else delete s.restSoundByKind
   }
   // A reminder that rang with it goes back to the default.
-  if (s.reminderSounds && typeof s.reminderSounds === 'object') {
-    const left = Object.fromEntries(Object.entries(s.reminderSounds).filter(([, v]) => v?.tone !== 'u:' + id))
+  // Not a field this app names (AppState keeps it as an unknown key): read with care.
+  const reminderSounds = s.reminderSounds
+  if (reminderSounds && typeof reminderSounds === 'object') {
+    const left = Object.fromEntries(
+      Object.entries(reminderSounds).filter(
+        ([, v]: [string, unknown]) => !(v && typeof v === 'object' && 'tone' in v && v.tone === 'u:' + id),
+      ),
+    )
     if (Object.keys(left).length) s.reminderSounds = left
     else delete s.reminderSounds
   }
 }
 
 /** What a slot is set to: a built-in id or 'u:<id>' (a hold without its own follows the rest). */
-export function slotChoice(S, slot = 'rest') {
-  const raw = S?.[SLOT_KEY[slot] || 'restSound']
+export function slotChoice(S: SoundSource, slot: SoundSlot | string = 'rest'): SoundId {
+  const key = slot === 'hold' ? SLOT_KEY.hold : SLOT_KEY.rest
+  const raw = S?.[key]
   if (typeof raw === 'string' && raw.startsWith('u:') && soundsOf(S).some((e) => 'u:' + e.id === raw)) return raw
   if (slot === 'hold' && (raw == null || raw === '')) return slotChoice(S, 'rest')
-  if (slot === 'hold' && Object.hasOwn(REST_SOUNDS, raw)) return raw
+  if (slot === 'hold' && isBuiltin(raw)) return raw
   return restSoundOf(S)
 }
 
 /** Sets a slot on a store draft: a built-in id or 'u:<id>'. The rest keeps the old classic switch right. */
-export function setSlot(s, slot, value) {
+export function setSlot(s: AppState, slot: SoundSlot | string, value: SoundId): void {
   if (slot === 'hold') {
     s.holdSound = value
     return
@@ -110,25 +143,25 @@ export function setSlot(s, slot, value) {
 }
 
 /** The sound of one's own a slot plays, or null for a built-in one. */
-export function slotSound(S, slot = 'rest') {
+export function slotSound(S: SoundSource, slot: SoundSlot | string = 'rest'): OwnSound | null {
   const c = slotChoice(S, slot)
   return c.startsWith('u:') ? soundsOf(S).find((e) => 'u:' + e.id === c) || null : null
 }
 
 /** The sound a kind of rest was given: a built-in id or 'u:<id>', or null to follow the rest's. */
-export function kindChoice(S, kind) {
-  if (!REST_KINDS.includes(kind)) return null
+export function kindChoice(S: SoundSource, kind: unknown): SoundId | null {
+  if (!isRestKind(kind)) return null
   const map = S?.restSoundByKind
-  const raw = map && typeof map === 'object' && !Array.isArray(map) ? map[kind] : null
+  const raw: unknown = map && typeof map === 'object' && !Array.isArray(map) ? map[kind] : null
   if (typeof raw !== 'string' || !raw) return null
   if (raw.startsWith('u:')) return soundsOf(S).some((e) => 'u:' + e.id === raw) ? raw : null
-  return Object.hasOwn(REST_SOUNDS, raw) ? raw : null
+  return isBuiltin(raw) ? raw : null
 }
 
 /** Gives a kind of rest its own sound on a store draft; null takes it back to the rest's. */
-export function setKindSound(s, kind, value) {
-  if (!REST_KINDS.includes(kind)) return
-  const map = { ...(s.restSoundByKind && typeof s.restSoundByKind === 'object' ? s.restSoundByKind : {}) }
+export function setKindSound(s: AppState, kind: unknown, value: SoundId | null | undefined): void {
+  if (!isRestKind(kind)) return
+  const map: RestSoundByKind = { ...(s.restSoundByKind && typeof s.restSoundByKind === 'object' ? s.restSoundByKind : {}) }
   if (value == null || value === '') delete map[kind]
   else map[kind] = value
   if (Object.keys(map).length) s.restSoundByKind = map
@@ -137,7 +170,7 @@ export function setKindSound(s, kind, value) {
 
 /** What the timer plays for a slot: a built-in id, or 'u:<sha-256>' for one's own. A rest of a
  *  known `kind` plays that kind's own sound when it was given one. */
-export function toneFor(S, slot = 'rest', kind = null) {
+export function toneFor(S: SoundSource, slot: SoundSlot | string = 'rest', kind: RestKind | string | null = null): string {
   if (slot === 'rest' && kind) {
     const c = kindChoice(S, kind)
     if (c && c.startsWith('u:')) {
@@ -149,4 +182,4 @@ export function toneFor(S, slot = 'rest', kind = null) {
   return own ? 'u:' + own.m.hash : slotChoice(S, slot)
 }
 
-export const isUserTone = (tone) => typeof tone === 'string' && TONE_RE.test(tone)
+export const isUserTone = (tone: unknown): tone is string => typeof tone === 'string' && TONE_RE.test(tone)

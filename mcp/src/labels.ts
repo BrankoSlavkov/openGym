@@ -36,7 +36,7 @@ export function exLine(cfg: ExerciseConfig, unit: string) {
   if (mode === "cardio") return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h`;
   if (mode === "time") return `${n} × ${fmtSec(cfg.sec || 45)}${load}`;
   // Pyramid sets read as their per-set targets, the way the app shows them ("12 · 8 · 6 · Max · 12").
-  if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid);
+  if (cfg.pyramid && isPyramid(cfg)) return pyramidLabel(cfg.pyramid);
   // A double-progression range is stored as its top (`reps`) and bottom (`repsMin`); it reads
   // as the range, the way the app's routine editor shows it ("3 × 8–12").
   const reps =

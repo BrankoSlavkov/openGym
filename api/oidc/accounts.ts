@@ -49,7 +49,7 @@ export const linkedTo = (db: UsersDb, iss: unknown, sub: unknown) => db.users.fi
  * `normalizeEmail` folds an address the way db stores them (api/password.js).
  */
 export type Decision = { kind: 'existing' | 'link' | 'create' | 'refuse'; user?: OidcUser; code?: string };
-export function decide(db: UsersDb, claims: Claims, cfg: AccessCfg, { inviteOnly = false, normalizeEmail = (e: string) => e }: { inviteOnly?: boolean; normalizeEmail?: (e: string) => string } = {}): Decision {
+export function decide(db: UsersDb, claims: Claims, cfg: AccessCfg, { inviteOnly = false, normalizeEmail = (e: string) => e }: { inviteOnly?: boolean; normalizeEmail?: (e: string) => string | null } = {}): Decision {
   const { allowed } = accessOf(claims, cfg);
   const known = linkedTo(db, claims.iss, claims.sub);
   if (known) {

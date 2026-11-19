@@ -123,8 +123,8 @@ export interface ChangeSummary {
 export function exName(id: string | number, customEx?: CustomExerciseName[] | null) {
   const c = (customEx || []).find((x) => String(x.id) === String(id))
   if (c?.name) return c.name
-  const e = exOr(id)
-  return e.missing ? 'Unknown exercise' : exerciseNameText(e)
+  const e = exOr(String(id))
+  return 'missing' in e && e.missing ? 'Unknown exercise' : exerciseNameText(e)
 }
 
 export const initials = (name: string | null | undefined) => {

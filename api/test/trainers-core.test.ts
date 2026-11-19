@@ -1,3 +1,4 @@
+import { must } from './helpers.ts';
 /* The small modules under the trainer feature: scopes, consent records, the org store on disk,
    the sharing log, the OIDC role map, provenance and the budgets. */
 import { test } from 'node:test';
@@ -12,6 +13,7 @@ import { createShareLog } from '../share-log.ts';
 import { parseRoleMap, rolesFromGroups } from '../role-claims.ts';
 import { cleanOrigin, originFor } from '../origin.ts';
 import { createBudgets, BUDGETS } from '../budgets.ts';
+import { at, errCode } from '../narrow.ts';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-org-'));
 
@@ -43,9 +45,9 @@ test('scopes: the lead row is pre-filled from the trainer, read only, and can on
 test('consent: current text has a version and a stable hash, records carry both', () => {
   for (const k of CONSENT_KINDS) {
     const c = currentConsent(k);
-    assert.ok(c.v >= 1 && /^[0-9a-f]{64}$/.test(c.hash) && c.text.length > 40, k);
-    assert.equal(currentConsent(k).hash, c.hash);
-    assert.doesNotMatch(c.text, /—/, 'no em dashes');
+    assert.ok(must(c?.v) >= 1 && /^[0-9a-f]{64}$/.test(must(c).hash) && must(c?.text.length) > 40, k);
+    assert.equal(currentConsent(k)?.hash, c?.hash);
+    assert.doesNotMatch(c?.text ?? '', /—/, 'no em dashes');
   }
   const cur = currentConsent('trainer');
   assert.equal(consentCurrent('trainer', { v: cur.v, hash: cur.hash }), true);
@@ -67,9 +69,9 @@ test('codes: 50 random bits, typed any way, only the hash stored, used up and ex
   org.setFreeTrainer('tr', true);
   const { code, row } = org.createCode({ ownerId: 'tr', maxUses: 2, days: 1 });
   assert.ok(!JSON.stringify(org.get()).includes(code.slice(3, 8)), 'the code itself is never stored');
-  assert.equal(org.findCode(code).id, row.id);
-  org.connect({ memberId: 'a', code: org.findCode(code), scopes: TRAINER_DEFAULTS });
-  org.connect({ memberId: 'b', code: org.findCode(code), scopes: TRAINER_DEFAULTS });
+  assert.equal(org.findCode(code)?.id, row.id);
+  org.connect({ memberId: 'a', code: must(org.findCode(code)), scopes: TRAINER_DEFAULTS });
+  org.connect({ memberId: 'b', code: must(org.findCode(code)), scopes: TRAINER_DEFAULTS });
   assert.equal(org.findCode(code), null, 'used up');
   const second = org.createCode({ ownerId: 'tr', days: 1 });
   t += 86400001;
@@ -86,27 +88,27 @@ test('connect: never to yourself, never twice, never sharing nothing; a failed c
   const org = createOrgStore({ file });
   const g = org.createGym({ name: 'FitBox' });
   org.setStaff(g.id, 'tr', 'trainer', true);
-  const code = () => org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code);
-  assert.throws(() => org.connect({ memberId: 'tr', code: code(), scopes: TRAINER_DEFAULTS }), (e: any) => e.code === 'self');
-  assert.throws(() => org.connect({ memberId: 'm', code: code(), scopes: {} }), (e: any) => e.code === 'nothing-shared');
+  const code = () => must(org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code));
+  assert.throws(() => org.connect({ memberId: 'tr', code: code(), scopes: TRAINER_DEFAULTS }), (e: unknown) => errCode(e) === 'self');
+  assert.throws(() => org.connect({ memberId: 'm', code: code(), scopes: {} }), (e: unknown) => errCode(e) === 'nothing-shared');
   const before = fs.readFileSync(file, 'utf8');
   assert.equal(JSON.parse(before).grants.length, 0, 'the refused ones left nothing behind');
   const { grant, lead } = org.connect({ memberId: 'm', code: code(), scopes: TRAINER_DEFAULTS, lang: 'de' });
-  assert.equal(grant.status, 'pending'); assert.equal(lead.status, 'pending');
+  assert.equal(grant.status, 'pending'); assert.equal(lead?.status, 'pending');
   assert.ok(org.membership(g.id, 'm'), 'a studio trainer brings the studio membership');
-  assert.throws(() => org.connect({ memberId: 'm', code: code(), scopes: TRAINER_DEFAULTS }), (e: any) => e.code === 'already-connected');
+  assert.throws(() => org.connect({ memberId: 'm', code: code(), scopes: TRAINER_DEFAULTS }), (e: unknown) => errCode(e) === 'already-connected');
   // Two consent records, one per row, with the scopes as agreed.
   const rec = org.memberRecord('m');
   assert.equal(rec.consents.length, 2);
-  assert.equal(rec.consents.find(c => c.subjectId === lead.id).scopes.plans, 'view');
+  assert.equal(rec.consents.find(c => c.subjectId === lead?.id)?.scopes?.plans, 'view');
   // On disk, and the .bak beside it; a fresh store reads it back.
   const again = createOrgStore({ file });
-  assert.equal(again.grant(grant.id).memberId, 'm');
+  assert.equal(again.grant(grant.id)?.memberId, 'm');
   assert.ok(fs.existsSync(file + '.bak'));
   // A damaged org.json falls back to the .bak.
   fs.writeFileSync(file, '{ not json');
   const fallback = createOrgStore({ file });
-  assert.equal(fallback.grant(grant.id).memberId, 'm');
+  assert.equal(fallback.grant(grant.id)?.memberId, 'm');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -114,36 +116,36 @@ test('answer, update, end: the lead row follows the trainer down, consents are r
   const org = createOrgStore({ file: null });
   const g = org.createGym({ name: 'FitBox' });
   org.setStaff(g.id, 'tr', 'trainer', true);
-  const { grant, lead } = org.connect({ memberId: 'm', code: org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code), scopes: { metrics: 'view', workouts: 'view', plans: 'apply' } });
-  assert.throws(() => org.answer('other', grant.id, true), (e: any) => e.status === 404);
+  const { grant, lead } = org.connect({ memberId: 'm', code: must(org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code)), scopes: { metrics: 'view', workouts: 'view', plans: 'apply' } });
+  assert.throws(() => org.answer('other', grant.id, true), (e: unknown) => at(e, 'status') === 404);
   org.answer('tr', grant.id, true);
-  assert.equal(org.grant(lead.id).status, 'active');
-  assert.throws(() => org.answer('tr', grant.id, true), (e: any) => e.code === 'no-request', 'answered once');
+  assert.equal(org.grant(lead?.id)?.status, 'active');
+  assert.throws(() => org.answer('tr', grant.id, true), (e: unknown) => errCode(e) === 'no-request', 'answered once');
   org.updateScopes('m', grant.id, { metrics: 'view', workouts: 'off', plans: 'suggest' });
-  assert.equal(org.grant(lead.id).scopes.workouts, 'off', 'down with the trainer');
-  assert.equal(org.grant(lead.id).scopes.plans, 'view');
-  org.updateScopes('m', lead.id, { metrics: 'off', plans: 'view' });
-  assert.equal(org.grant(lead.id).scopes.metrics, 'off');
+  assert.equal(org.grant(lead?.id)?.scopes.workouts, 'off', 'down with the trainer');
+  assert.equal(org.grant(lead?.id)?.scopes.plans, 'view');
+  org.updateScopes('m', must(lead).id, { metrics: 'off', plans: 'view' });
+  assert.equal(org.grant(lead?.id)?.scopes.metrics, 'off');
   org.updateScopes('m', grant.id, { metrics: 'view', workouts: 'view', plans: 'suggest' });
-  assert.equal(org.grant(lead.id).scopes.metrics, 'off', 'what the member took from the lead stays taken');
-  assert.equal(org.grant(lead.id).scopes.workouts, 'off', 'and the lead never climbs back up on its own');
+  assert.equal(org.grant(lead?.id)?.scopes.metrics, 'off', 'what the member took from the lead stays taken');
+  assert.equal(org.grant(lead?.id)?.scopes.workouts, 'off', 'and the lead never climbs back up on its own');
   const live = org.memberRecord('m').consents.filter(c => !c.revokedAt);
   assert.equal(live.length, 2, 'one live consent per row, the older ones closed');
-  assert.throws(() => org.updateScopes('intruder', grant.id, {}), (e: any) => e.status === 404);
+  assert.throws(() => org.updateScopes('intruder', grant.id, {}), (e: unknown) => at(e, 'status') === 404);
   org.endGrant(grant.id, 'member');
-  assert.equal(org.grant(lead.id).status, 'ended');
+  assert.equal(org.grant(lead?.id)?.status, 'ended');
   assert.equal(org.memberRecord('m').consents.filter(c => !c.revokedAt).length, 0);
   // Declining a request ends it too.
-  const second = org.connect({ memberId: 'n', code: org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code), scopes: TRAINER_DEFAULTS });
+  const second = org.connect({ memberId: 'n', code: must(org.findCode(org.createCode({ ownerId: 'tr', gymId: g.id }).code)), scopes: TRAINER_DEFAULTS });
   org.answer('tr', second.grant.id, false);
-  assert.equal(org.grant(second.grant.id).status, 'ended');
+  assert.equal(org.grant(second.grant.id)?.status, 'ended');
 });
 
 test('removeUser: a member leaves no trace, a trainer leaves ended grants and the members to anonymize', () => {
   const org = createOrgStore({ file: null });
   org.setFreeTrainer('tr', true);
-  const a = org.connect({ memberId: 'a', code: org.findCode(org.createCode({ ownerId: 'tr' }).code), scopes: TRAINER_DEFAULTS });
-  org.connect({ memberId: 'b', code: org.findCode(org.createCode({ ownerId: 'tr' }).code), scopes: TRAINER_DEFAULTS });
+  const a = org.connect({ memberId: 'a', code: must(org.findCode(org.createCode({ ownerId: 'tr' }).code)), scopes: TRAINER_DEFAULTS });
+  org.connect({ memberId: 'b', code: must(org.findCode(org.createCode({ ownerId: 'tr' }).code)), scopes: TRAINER_DEFAULTS });
   org.answer('tr', a.grant.id, true);
   org.removeUser('a');
   assert.equal(JSON.stringify(org.memberRecord('a')), JSON.stringify({ memberships: [], grants: [], consents: [] }));
@@ -185,16 +187,16 @@ test('share log: append only, looks folded per day, newest first, retention, ano
   const { log: rows } = log.list('m');
   assert.equal(rows.length, 4);
   assert.equal(rows[0].ev, 'access'); assert.equal(rows[0].n, 1);
-  assert.equal(rows.find(e => e.cat === 'workouts' && e.n === 5).day, '2026-11-05');
+  assert.equal(rows.find(e => e.cat === 'workouts' && e.n === 5)?.day, '2026-11-05');
   // Paging.
   const p1 = log.list('m', { limit: 2 });
   assert.equal(p1.log.length, 2);
-  assert.equal(log.list('m', { limit: 2, before: p1.nextBefore }).log.length, 2);
+  assert.equal(log.list('m', { limit: 2, before: must(p1.nextBefore) }).log.length, 2);
   // Read back from disk by a new instance.
   assert.equal(createShareLog({ dir, now: () => t }).all('m').length, 4);
   log.anonymize(['m'], 'tr');
   assert.equal(log.all('m').filter(e => e.actor?.name === 'Marco').length, 0);
-  assert.equal(log.all('m').find(e => e.ev === 'grant.create').actor.name, 'Lea', 'the member keeps their own name');
+  assert.equal(log.all('m').find(e => e.ev === 'grant.create')?.actor?.name, 'Lea', 'the member keeps their own name');
   t += 31 * 86400000; log.append('m', { ev: 'grant.end' });
   assert.equal(log.all('m').length, 1, 'older than keepDays went');
   assert.equal(fs.statSync(path.join(dir, 'm.json')).mode & 0o777, 0o600);
@@ -209,8 +211,8 @@ test('origin: one shape for trainer and library copies, cleaned', () => {
   assert.equal(cleanOrigin({ kind: 'library' }), null);
   const o = cleanOrigin({ kind: 'library', id: 's_abc', sourceId: 'r1', version: 3, by: 'Anna‮', at: 5, server: 'https://gym.example', extra: 1 });
   assert.deepEqual(o, { kind: 'library', id: 's_abc', by: 'Anna', at: 5, sourceId: 'r1', version: 3, server: 'https://gym.example' });
-  assert.equal(cleanOrigin({ kind: 'trainer', id: 'u1', server: 'javascript:alert(1)' }).server, undefined);
-  assert.equal(originFor({ kind: 'trainer', id: 'u1', by: 'Marco', now: 9 }).at, 9);
+  assert.equal(cleanOrigin({ kind: 'trainer', id: 'u1', server: 'javascript:alert(1)' })?.server, undefined);
+  assert.equal(originFor({ kind: 'trainer', id: 'u1', by: 'Marco', now: 9 })?.at, 9);
 });
 
 test('budgets: per key, per name, and the configured numbers are sane', () => {

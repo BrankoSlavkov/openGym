@@ -1,17 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// A whole routine from the routines library (docs/ROUTINES_LIBRARY.md), "like Spotify": the page
-// https://opengym.ch/routines/<slug>/ opens the app when it is installed (the AASA components and
-// the Android intent filter claim it) and the website when it is not. The app fetches the page's
-// plan file, `<library>/plans/<slug>.opengym-plan.json` (scripts/routines/build.mjs), reads it
-// with the same parsePlan as Plan > Import a plan file, and shows the usual import sheet.
-//
-// The library is opengym.ch's, or the one this instance points the Coach at (coach.routinesUrl,
-// lib/routine-library.js indexUrl): a link into either one is read, anything else is not ours.
-//
-// Pages of the library that are not a routine (the list, the submit form, the files under it)
-// are never claimed by the iPhone, and on Android they can still arrive (an intent filter has no
-// "except"): those go back to the browser as .../index.html, which no filter claims, so the
-// phone cannot bounce the link straight back into the app.
+// Recognize links to the built-in or configured routines library. A routine page's plan JSON
+// goes through the same parser as an uploaded plan. Other pages open in the browser.
 import { DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.ts'
 import { parsePlan } from './plan-share.ts'
 import { cleanFrom } from './routine-link.ts'
@@ -33,10 +21,25 @@ const NOT_SLUGS = new Set([
 ])
 const MAX_PLAN = 256 * 1024
 
-const libError = (code) => Object.assign(new Error(code), { code, libraryLink: true })
+export interface LibraryRoutineLink {
+  kind: 'routine'
+  slug: string
+  pageUrl: string
+  planUrl: string
+  browserUrl: string
+}
+export type LibraryLink = LibraryRoutineLink | { kind: 'page'; browserUrl: string }
+type LibraryErrorCode = 'offline' | 'missing' | 'bad-file'
+const libError = (code: LibraryErrorCode) => Object.assign(new Error(code), { code, libraryLink: true })
+
+export interface LibraryFetchOptions {
+  fetchImpl?: (url: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'text'>>
+  unit?: string
+  authorOf?: (link: LibraryRoutineLink) => string | Promise<string>
+}
 
 /** The library's base address (ends in /) from an index address, or null. */
-export function libraryBase(indexAddress = DEFAULT_INDEX_URL) {
+export function libraryBase(indexAddress: unknown = DEFAULT_INDEX_URL): string | null {
   if (typeof indexAddress !== 'string') return null
   let u
   try {
@@ -52,7 +55,7 @@ export function libraryBase(indexAddress = DEFAULT_INDEX_URL) {
 }
 
 const DEFAULT_BASE = libraryBase(DEFAULT_INDEX_URL)
-const sameHost = (a, b) => a.replace(/^www\./, '') === b.replace(/^www\./, '')
+const sameHost = (a: string, b: string) => a.replace(/^www\./, '') === b.replace(/^www\./, '')
 
 /**
  * What a link into a routines library is, or null for anything else. Never throws.
@@ -60,7 +63,7 @@ const sameHost = (a, b) => a.replace(/^www\./, '') === b.replace(/^www\./, '')
  *   { kind: 'page', browserUrl }                              the list, the submit form, a file
  * `indexAddress` is the instance's index (indexUrl()); opengym.ch's library is always read.
  */
-export function libraryLinkFromUrl(raw, indexAddress = null) {
+export function libraryLinkFromUrl(raw: unknown, indexAddress: string | null = null): LibraryLink | null {
   if (typeof raw !== 'string' || raw.length > 1024) return null
   let u
   try {
@@ -70,7 +73,7 @@ export function libraryLinkFromUrl(raw, indexAddress = null) {
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
   const host = u.hostname.toLowerCase()
-  const bases = [DEFAULT_BASE]
+  const bases = DEFAULT_BASE ? [DEFAULT_BASE] : []
   const own = indexAddress ? libraryBase(indexAddress) : null
   if (own && own !== DEFAULT_BASE) bases.push(own)
   for (const base of bases) {
@@ -80,10 +83,10 @@ export function libraryLinkFromUrl(raw, indexAddress = null) {
     const root = b.pathname
     if (path !== root.replace(/\/$/, '') && !path.startsWith(root)) continue
     const rest = path.startsWith(root) ? path.slice(root.length) : ''
-    const page = (p = '') => ({ kind: 'page', browserUrl: base + p })
-    const m = /^([^/]+)(?:\/(index\.html)?)?$/.exec(rest)
-    if (!rest || !m) return page(rest ? (rest.endsWith('/') ? rest + 'index.html' : rest) : 'index.html')
-    const slug = m[1].toLowerCase()
+    const page = (p = ''): LibraryLink => ({ kind: 'page', browserUrl: base + p })
+    const m = /^([^/]+)(?:\/(index\.html)?)?$/.exec(rest)?.[1]
+    if (!m) return page(rest ? (rest.endsWith('/') ? rest + 'index.html' : rest) : 'index.html')
+    const slug = m.toLowerCase()
     if (NOT_SLUGS.has(slug) || !SLUG_RE.test(slug)) return page(slug === 'submit' ? 'submit/index.html' : rest)
     return {
       kind: 'routine',
@@ -103,7 +106,10 @@ export function libraryLinkFromUrl(raw, indexAddress = null) {
  *   'missing'  the library answered, but has no such routine (404 and friends)
  *   'bad-file' something came back, and it is not a plan this app can use
  */
-export async function fetchLibraryRoutine(link, { fetchImpl, unit = 'kg', authorOf } = {}) {
+export async function fetchLibraryRoutine(
+  link: LibraryLink | null | undefined,
+  { fetchImpl = fetch, unit = 'kg', authorOf }: LibraryFetchOptions = {},
+) {
   if (!link || link.kind !== 'routine') throw libError('bad-file')
   let res
   try {
@@ -119,7 +125,7 @@ export async function fetchLibraryRoutine(link, { fetchImpl, unit = 'kg', author
     throw libError('offline')
   }
   if (typeof text !== 'string' || text.length > MAX_PLAN) throw libError('bad-file')
-  let raw
+  let raw: unknown
   try {
     raw = JSON.parse(text)
   } catch {
@@ -132,7 +138,7 @@ export async function fetchLibraryRoutine(link, { fetchImpl, unit = 'kg', author
     throw libError('bad-file')
   }
   if (!parsed.routines.length || !parsed.exerciseCount) throw libError('bad-file')
-  let from = cleanFrom(raw?.from)
+  let from = cleanFrom(raw && typeof raw === 'object' && 'from' in raw ? raw.from : undefined)
   // Plan files built before they carried the author: the library's index knows it.
   if (!from && typeof authorOf === 'function') {
     try {
@@ -145,9 +151,14 @@ export async function fetchLibraryRoutine(link, { fetchImpl, unit = 'kg', author
 }
 
 /** The author of a library routine from the index entries (lib/routine-library.js communityEntries). */
-export function authorFromEntries(entries, link, indexAddress = null) {
-  const e = (entries || []).find(
-    (x) => typeof x?.url === 'string' && libraryLinkFromUrl(x.url, indexAddress)?.slug === link.slug,
-  )
+export function authorFromEntries(
+  entries: readonly ({ url?: unknown; author?: string | null } | null)[] | null | undefined,
+  link: LibraryRoutineLink,
+  indexAddress: string | null = null,
+): string {
+  const e = entries?.find((x) => {
+    const parsed = libraryLinkFromUrl(x?.url, indexAddress)
+    return parsed?.kind === 'routine' && parsed.slug === link.slug
+  })
   return e?.author || ''
 }

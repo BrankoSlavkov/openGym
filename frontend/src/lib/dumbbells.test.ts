@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // What a dumbbell weight means (issue #474): as entered by default, counted once exactly as every
 // set before the setting was; per bell (both bells counted, one-arm work once) or both together
 // when an exercise says so; stamped on the session it was logged in; compared like with like.

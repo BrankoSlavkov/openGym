@@ -5,7 +5,7 @@ const DAY = 24 * HOUR
 const BASE = Date.UTC(2026, 0, 31, 12)
 const ID = '1254'
 
-const workout = (start, weight, count = 8) => ({
+const workout = (start: number, weight: number, count = 8) => ({
   d: new Date(start).toISOString(),
   start,
   entries: [{
@@ -33,9 +33,9 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
     return workout(BASE - ageHours * HOUR, weight, count)
   })
 
-  let previous = fatigueOf(history, BASE).chest
+  let previous = fatigueOf(history, BASE).chest ?? 0
   for (let hour = 1; hour <= 1080; hour += 1) {
-    const current = fatigueOf(history, BASE + hour * HOUR).chest
+    const current = fatigueOf(history, BASE + hour * HOUR).chest ?? 0
     const increase = current - previous
     largestIncrease = Math.max(largestIncrease, increase)
     if (increase > 1e-12) {
@@ -52,10 +52,13 @@ for (let historyIndex = 0; historyIndex < 100; historyIndex += 1) {
   // Anchors and acute:chronic gains are history-dependent, so removing a mid-history
   // workout may re-score later sessions (a removed PR lowers their anchors). Deleting
   // the latest session touches no earlier window and can only remove stimulus.
-  const latestIndex = history.reduce((best, w, i) => (w.start > history[best].start ? i : best), 0)
+  const latestIndex = history.reduce(
+    (best, w, i) => (w.start > (history[best]?.start ?? -Infinity) ? i : best),
+    0,
+  )
   const afterLatestDeletion = fatigueOf(history.filter((_, index) => index !== latestIndex), BASE)
   for (const [slug, before] of Object.entries(beforeDeletion)) {
-    if (afterLatestDeletion[slug] > before + Number.EPSILON) {
+    if ((afterLatestDeletion[slug] ?? 0) > before + Number.EPSILON) {
       throw new Error(
         `deleting the latest workout in history ${historyIndex} increased ${slug}: `
         + `${before} -> ${afterLatestDeletion[slug]}`,
@@ -87,7 +90,7 @@ const beforePinnedDeletion = fatigueOf(deletionHistory, BASE)
 // Pinned latest-deletion case: removing the newest session never increases fatigue.
 const afterPinnedDeletion = fatigueOf(deletionHistory.slice(0, -1), BASE)
 for (const [slug, before] of Object.entries(beforePinnedDeletion)) {
-  if (afterPinnedDeletion[slug] > before + Number.EPSILON) {
+  if ((afterPinnedDeletion[slug] ?? 0) > before + Number.EPSILON) {
     throw new Error(`deleting the latest workout increased ${slug}: ${before} -> ${afterPinnedDeletion[slug]}`)
   }
 }

@@ -1,13 +1,20 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Body weight in the volume of bodyweight lifts (#794), Settings → Units → "Count body weight
 // in bodyweight lifts", off by default. A pull-up session otherwise reads 0 kg however many
 // were done. Only volume follows the switch (lib/history.js sessionVolume): records, e1RM and
 // progression keep reading the logged load, so a weigh-in never turns into a fake record and
 // an old pull-up stays comparable with today's.
 import { exerciseOf, isAssisted } from './exercises.ts'
+import type { IdOrExercise } from './exercises.ts'
 import { weighInAt } from './bodyweight.ts'
+import type { AppState, BodyweightDay, Workout } from './domain-types.ts'
 
-export const countsBodyweight = (S) => S?.volumeBodyweight === true
+/** The share of body weight a rep moves, and whether the logged load is help (bodyLoadOf). */
+export interface BodyLoad {
+  share: number
+  assisted: boolean
+}
+
+export const countsBodyweight = (S: Pick<AppState, 'volumeBodyweight'> | null | undefined): boolean => S?.volumeBodyweight === true
 
 // How much of your body weight a rep moves, by movement pattern. The catalogue has no field for
 // it, so this is a short table matched on the name, and anything it does not know counts
@@ -22,7 +29,7 @@ export const countsBodyweight = (S) => S?.volumeBodyweight === true
 // where nobody knows how much the band took.
 const SKIP =
   /stretch|form check|scapular|\bhold\b|\bassist(ed)?\b|\bbench\b|\bfloor\b|\bwall\b|reverse (push|dip)|handstand|\bpike\b/i
-const PATTERNS = [
+const PATTERNS: readonly [RegExp, number][] = [
   [/\b(pull[- ]?ups?|chin[- ]?ups?|muscle[- ]?ups?)\b/i, 1],
   [/\bdips?\b/i, 1],
   [/push[- ]?ups?.*\bknees?\b|\bknees?\b.*push[- ]?ups?/i, 0.49],
@@ -39,12 +46,12 @@ const BODY_EQ = new Set(['body weight', 'weighted', 'suspension trainer', 'rope'
  * with it: `assisted` (an assistance machine, #232) takes the logged weight off, every other
  * exercise adds it (a dip belt). `null` for exercises that get nothing added.
  */
-export function bodyLoadOf(idOrEx) {
+export function bodyLoadOf(idOrEx: IdOrExercise): BodyLoad | null {
   const ex = exerciseOf(idOrEx)
   if (!ex || ex.bp === 'cardio') return null
   const name = String(ex.n || '')
   const assisted = isAssisted(ex)
-  if (!assisted && (!BODY_EQ.has(ex.eq) || SKIP.test(name))) return null
+  if (!assisted && (ex.eq == null || !BODY_EQ.has(ex.eq) || SKIP.test(name))) return null
   // An assistance machine's name says "assisted"; only its pattern is read.
   const plain = assisted ? name.replace(/\bassist(ed)?\b/gi, '') : name
   if (assisted && SKIP.test(plain)) return null
@@ -54,8 +61,9 @@ export function bodyLoadOf(idOrEx) {
 
 // The weigh-ins sorted on their time axis, cached per list so a lifetime total over years of
 // sessions does one sort, not one per session.
-const sortedCache = new WeakMap()
-function sortedWeighIns(list) {
+type WeighPoint = { t: number; w: number }
+const sortedCache = new WeakMap<readonly BodyweightDay[], { n: number; pts: WeighPoint[] }>()
+function sortedWeighIns(list: readonly BodyweightDay[]): WeighPoint[] {
   const hit = sortedCache.get(list)
   if (hit && hit.n === list.length) return hit.pts
   const pts = list
@@ -70,22 +78,28 @@ function sortedWeighIns(list) {
  * The body weight a session was done at: the one checked in for it (`w.bw`), else the weigh-in
  * nearest its start, before or after (a weigh-in synced late still lands on it). 0 with none.
  */
-export function bodyweightFor(w, S) {
+export function bodyweightFor(
+  w: Pick<Workout, 'bw' | 'start' | 'd'> | null | undefined,
+  S: Pick<AppState, 'bodyweight'> | null | undefined,
+): number {
   const own = Number(w?.bw)
   if (own > 0) return own
   const pts = Array.isArray(S?.bodyweight) ? sortedWeighIns(S.bodyweight) : []
-  if (!pts.length) return 0
+  const lastPt = pts[pts.length - 1]
+  if (!lastPt) return 0
   // When it started; a session with no start time sits at noon of its day, as workoutAt has it
   // (lib/history.js, which imports this file).
-  const at = Number.isFinite(w?.start) ? w.start : new Date(w?.d + 'T12:00:00').getTime()
-  if (!Number.isFinite(at)) return pts[pts.length - 1].w
+  const start = w?.start
+  const at = start != null && Number.isFinite(start) ? start : new Date(w?.d + 'T12:00:00').getTime()
+  if (!Number.isFinite(at)) return lastPt.w
   let lo = 0,
     hi = pts.length - 1
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (pts[mid].t < at) lo = mid + 1
+    if ((pts[mid]?.t ?? Infinity) < at) lo = mid + 1
     else hi = mid
   }
   const prev = pts[lo - 1]
-  return prev && at - prev.t <= pts[lo].t - at ? prev.w : pts[lo].w
+  const next = pts[lo] ?? lastPt
+  return prev && at - prev.t <= next.t - at ? prev.w : next.w
 }

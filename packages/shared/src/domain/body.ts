@@ -2,7 +2,7 @@
 // check-in, progress photos, recovery sessions, activities and the check-in reminder.
 // Writers: lib/weigh-ins.ts, lib/measurements.ts, lib/day-notes.ts, lib/daily-form.ts,
 // lib/day-photos.ts, lib/recovery-sessions.ts, lib/activities.ts, lib/checkin-reminder.ts.
-import type { EpochMs, HHMM, ISODate, MediaRef, StampedMap } from './common.ts'
+import type { CopyOrigin, EpochMs, HHMM, ISODate, MediaRef, StampedMap } from './common.ts'
 import type { DailyFormLighter } from './workout.ts'
 
 /** One weigh-in of a day (lib/weigh-ins.ts). */
@@ -82,6 +82,7 @@ export type MeasurementEntry = { d: ISODate; t: EpochMs; note?: string; other?: 
 
 /** A custom measurement field (S.customMeasurements). */
 export interface CustomMeasurement {
+  origin?: CopyOrigin
   id: string
   name: string
   enabled?: boolean

@@ -1,19 +1,19 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // What happens to a backup once it is read (Settings → Data & backup → Import backup, and Restore
 // from WebDAV, #582): the server is asked first whether the profile has workouts the backup does
 // not, and the person chooses to replace or to merge; with nothing at stake, one confirm. Kept in
 // one place so both ways in ask the very same questions.
-import { useStore } from '../store/useStore.ts'
+import { useStore, type ImportConflict } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
+import type { ReadBackup } from '../lib/backup-media.ts'
 
 /** `read`: what lib/backup-media.js readBackupFile answered. `onDone` after the import. */
-export async function confirmBackupImport(read, { onDone } = {}) {
-  const toast = (m) => useUI.getState().toast(m)
+export async function confirmBackupImport(read: ReadBackup, { onDone }: { onDone?: () => void } = {}) {
+  const toast = (m: string) => useUI.getState().toast(m)
   const { importConflict, importBackup } = useStore.getState()
-  const apply = async (mergeWith) => {
+  const apply = async (mergeWith: ImportConflict | null) => {
     if (read.files.length) {
       const { storeBackupMedia } = await import('../lib/backup-media.ts')
       await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })

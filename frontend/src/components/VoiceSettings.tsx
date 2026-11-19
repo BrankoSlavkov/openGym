@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Settings → Timer alerts → Voice (v1.4.5): how the spoken cues sound.
 //
 //   the voice     one of this device's own voices for the app's language (lib/speech.js
@@ -15,6 +14,7 @@ import { componentStyles } from './VoiceSettings.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './VoiceSettings.styles.ts'
 import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import {
@@ -33,6 +33,8 @@ import {
   SPEECH_MIN,
   SPEECH_MAX,
 } from '../lib/speech.ts'
+import type { SpeechOptions } from '../lib/speech.ts'
+import type { AppState, CueMoment, CueStyle } from '../lib/domain-types.ts'
 import { sampleCue } from '../lib/spoken-cues.ts'
 import {
   MOMENTS,
@@ -57,23 +59,28 @@ import { soundErrorText } from './OwnSounds.tsx'
 import { Section, Row, Slider, Button, TextField } from './ui.tsx'
 import Icon from './Icon.tsx'
 
-const toast = (m) => useUI.getState().toast(m)
+type Voices = Awaited<ReturnType<typeof listVoices>>
+type MomentProps = { moment: CueMoment }
+type Tint = CSSProperties & { '--tint': string }
+const tealTint: Tint = { '--tint': 'var(--teal)' }
+const pinkTint: Tint = { '--tint': 'var(--pink)' }
+const toast = (m: string) => useUI.getState().toast(m)
 const S_ = () => useStore.getState().S
-const sayIt = (text, extra = {}) => {
+const sayIt = (text: string, extra: SpeechOptions = {}) => {
   hush()
   void speak(text, { ...voiceOpts(S_()), queue: false, ...extra })
 }
-const fmtX = (n) => `${Math.round(n * 100) / 100}×`
+const fmtX = (n: number) => `${Math.round(n * 100) / 100}×`
 
 /** Why the microphone could not be used, as a sentence. */
-export function micErrorText(e) {
-  if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))
-    return 'The microphone is off for openGym. Allow it in your phone’s settings and try again.'
+export function micErrorText(e: unknown) {
+  if (e && typeof e === 'object' && 'name' in e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))
+    return 'The microphone is off for openGym. Allow microphone access in your browser settings and try again.'
   return 'No microphone here. Pick a file instead.'
 }
 
 /** The MediaRecorder type this browser can write, or '' for its default. */
-export function recordType(MR = globalThis.MediaRecorder) {
+export function recordType(MR: Pick<typeof MediaRecorder, 'isTypeSupported'> | undefined = globalThis.MediaRecorder) {
   if (!MR || typeof MR.isTypeSupported !== 'function') return ''
   return (
     ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((x) => {
@@ -91,7 +98,7 @@ const canRecord = () =>
   typeof navigator.mediaDevices?.getUserMedia === 'function'
 
 function useVoices() {
-  const [voices, setVoices] = useState(null)
+  const [voices, setVoices] = useState<Voices | null>(null)
   useEffect(() => {
     let gone = false
     listVoices().then(
@@ -109,9 +116,9 @@ function useVoices() {
   return voices
 }
 
-function VoiceSheet({ close, voices }) {
+function VoiceSheet({ close, voices }: { close: () => void; voices: Voices }) {
   const [cur, setCur] = useState(pickedVoice())
-  const pick = (id) => {
+  const pick = (id: string) => {
     setPickedVoice(id)
     setCur(id)
     sayIt(sampleLine(S_()) || sampleCue(S_().unit), { voice: id })
@@ -160,11 +167,25 @@ function VoiceSheet({ close, voices }) {
 }
 
 /** A row with a slider under its title: speed or pitch, 0.5× to 2×. */
-function SliderRow({ icon, title, value, set, low, high }) {
+function SliderRow({
+  icon,
+  title,
+  value,
+  set,
+  low,
+  high,
+}: {
+  icon: string
+  title: string
+  value: number
+  set: (state: AppState, value: number) => void
+  low: string
+  high: string
+}) {
   const update = useStore((s) => s.update)
   return (
     <div className="lrow voice-sld">
-      <span className="lrow-i" style={{ '--tint': 'var(--teal)' }}>
+      <span className="lrow-i" style={tealTint}>
         <Icon name={icon} />
       </span>
       <span className="lrow-m">
@@ -196,7 +217,7 @@ function SliderRow({ icon, title, value, set, low, high }) {
 }
 
 /** A moment's lines: read and heard in a pack, written and heard when the style is your own. */
-function MomentLines({ moment }) {
+function MomentLines({ moment }: MomentProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const style = cueStyleOf(S)
@@ -244,7 +265,7 @@ function MomentLines({ moment }) {
     )
   }
 
-  const commit = (next) => {
+  const commit = (next: string[]) => {
     setDraft(next)
     update((s) => {
       setOwnLines(s, moment, next)
@@ -288,14 +309,14 @@ function MomentLines({ moment }) {
 }
 
 /** A moment's clips of your own: play, remove, record one, or pick a file. */
-function MomentClips({ moment }) {
+function MomentClips({ moment }: MomentProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const clips = voiceClipsOf(S, moment)
   const [busy, setBusy] = useState(false)
-  const [rec, setRec] = useState(null) // { secs } while recording
-  const file = useRef(null)
-  const recorder = useRef(null)
+  const [rec, setRec] = useState<{ secs: number } | null>(null) // { secs } while recording
+  const file = useRef<HTMLInputElement>(null)
+  const recorder = useRef<MediaRecorder>(null)
   useEffect(
     () => () => {
       try {
@@ -307,19 +328,20 @@ function MomentClips({ moment }) {
     [],
   )
 
-  const keep = async (blob, name) => {
+  const keep = async (blob: Blob, name: string) => {
     setBusy(true)
     try {
       const { ingestSoundFile } = await import('../lib/sound-ingest.ts')
-      const out = await ingestSoundFile(blob, { maxSec: CLIP_SEC })
-      await mediaStore.put(out.media.hash, out.blob, { mime: 'audio/wav', pending: true })
-      let id = null
+      const { media, blob: wav } = await ingestSoundFile(blob, { maxSec: CLIP_SEC })
+      if (!media) throw new Error('An audio file could not be created')
+      await mediaStore.put(media.hash, wav, { mime: 'audio/wav', pending: true })
+      let id: string | null = null
       update((s) => {
-        id = addVoiceClip(s, moment, { name, m: out.media })
+        id = addVoiceClip(s, moment, { name, m: media })
       })
       if (id) {
         unlock(true)
-        chime(true, 'u:' + out.media.hash)
+        chime(true, 'u:' + media.hash)
         toast('Clip added. It plays instead of the line.')
       }
     } catch (e) {
@@ -328,7 +350,7 @@ function MomentClips({ moment }) {
       setBusy(false)
     }
   }
-  const onFile = (ev) => {
+  const onFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files && ev.target.files[0]
     ev.target.value = ''
     if (f)
@@ -358,7 +380,7 @@ function MomentClips({ moment }) {
       toast(micErrorText(e))
       return
     }
-    const parts = []
+    const parts: Blob[] = []
     const started = Date.now()
     const tick = setInterval(() => {
       const secs = Math.floor((Date.now() - started) / 1000)
@@ -410,7 +432,7 @@ function MomentClips({ moment }) {
               chime(true, 'u:' + c.m.hash)
             }}
           >
-            <span className="lrow-i" style={{ '--tint': 'var(--pink)' }}>
+            <span className="lrow-i" style={pinkTint}>
               <Icon name="play" />
             </span>
             <span className="lrow-m">
@@ -479,7 +501,7 @@ function MomentClips({ moment }) {
   )
 }
 
-function MomentSheet({ moment, close }) {
+function MomentSheet({ moment, close }: MomentProps & { close: () => void }) {
   return (
     <>
       <h3>{MOMENT_COPY[moment]}</h3>
@@ -492,10 +514,11 @@ function MomentSheet({ moment, close }) {
     </>
   )
 }
-const momentSheet = (moment) => useUI.getState().openSheet((close) => <MomentSheet moment={moment} close={close} />)
+const momentSheet = (moment: CueMoment) =>
+  useUI.getState().openSheet((close) => <MomentSheet moment={moment} close={close} />)
 
 /** What a moment's row says: that a clip of your own plays, else the first line, else that it is quiet. */
-export function momentSummary(S, moment) {
+export function momentSummary(S: AppState, moment: CueMoment) {
   if (voiceClipsOf(S, moment).length) return 'Your clip'
   return linesFor(S, moment)[0] || 'Quiet'
 }
@@ -507,7 +530,7 @@ export default function VoiceSettings() {
   const style = cueStyleOf(S)
   const cur = pickedVoice()
   const curVoice = voices?.find((v) => v.id === cur)
-  const pickStyle = (id) => {
+  const pickStyle = (id: CueStyle) => {
     update((s) => {
       s.cueStyle = id
     })

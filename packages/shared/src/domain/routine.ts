@@ -2,7 +2,7 @@
 // the in-app rotation, programmes and session targets.
 // Writers: views/RoutineEdit.tsx and sheets.tsx (the exercise config sheet), lib/routines.ts,
 // lib/plan-share.ts cleanEx (the fields a plan file carries), lib/coach.ts (Coach proposals).
-import type { EntryStamps, EpochMs, ExerciseId, ISODate, RoutineId, WeightUnit } from './common.ts'
+import type { CopyOrigin, EntryStamps, EpochMs, ExerciseId, ISODate, RoutineId, WeightUnit } from './common.ts'
 import type { ByMark, ExerciseMode } from './workout.ts'
 
 /** A progression rule (progression.ts POLICIES). */
@@ -127,6 +127,9 @@ export interface RoutineSlot {
   /** The break between the two sides of a per-side set. */
   sideRestSec?: number
   sideRestOff?: boolean
+  /** The rest before the next exercise after this one (s); nextRestOff is "no timer" (lib/supersetFlow.ts). */
+  nextRestSec?: number
+  nextRestOff?: boolean
   /** Pyramid: one target per set (a number or 'max'), its rests and its weights. */
   pyramid?: (number | 'max')[]
   pyramidRest?: number[]
@@ -138,10 +141,14 @@ export interface RoutineSlot {
   intensifier?: Intensifier
   /** The lifting tempo, e.g. '3-1-1-0' (lib/tempo.ts). */
   tempo?: string
+  /** A timed slot's holds start by themselves (true) or never (false); absent follows S.autoHolds (lib/auto-holds.ts). */
+  autoHold?: boolean
   /** Band ids each set starts with (lib/bands.ts). */
   bands?: string[]
   /** Planned substitutes, catalogue ids (lib/routine-backups.ts). */
   subs?: RoutineBackup[]
+  /** A backup's own plan, keyed by the backup's id (lib/routine-backups.ts); no id, subs or superset fields. */
+  subCfg?: Record<ExerciseId, Omit<RoutineSlot, 'id' | 'subs' | 'subCfg' | 'sg' | 'sgName' | 'sgRest' | 'sgCircuit'>>
   /** Superset group id, and the group's name, rest between rounds and clock (on every member). */
   sg?: string
   sgName?: string
@@ -154,6 +161,7 @@ export interface RoutineSlot {
 
 /** A workout template in S.routines. */
 export interface Routine extends EntryStamps {
+  origin?: CopyOrigin
   id: RoutineId
   name: string
   /** The routine's icon (lib/glyphs.ts). */
@@ -252,7 +260,8 @@ export interface ProgrammeSaved {
   week?: Record<string, RoutineId | RoutineId[]>
   scheduleMode?: ScheduleMode | null
   rotation?: Rotation | null
-  pass?: Queue | null
+  /** Whether a pass was running. Older documents can carry the queue itself. */
+  pass?: boolean | Queue | null
 }
 
 /** The programme that is running (S.programme). */

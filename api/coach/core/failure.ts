@@ -123,7 +123,7 @@ const RATE_LIMITED = 'The Coach is being rate limited by its AI provider. Try ag
  * @param {string} errorClass
  * @param {string} [detail]  the provider's own (already redacted) words, when there are any
  */
-export function userMessageFor(errorClass: string, detail?: string) {
+export function userMessageFor(errorClass: string | undefined, detail?: string) {
   if (errorClass === 'quota' && !QUOTA_EXHAUSTED.test(String(detail || ''))) return RATE_LIMITED;
   return USER_MESSAGE[errorClass as keyof typeof USER_MESSAGE] || null;
 }

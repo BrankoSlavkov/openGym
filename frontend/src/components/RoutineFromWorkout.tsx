@@ -1,6 +1,4 @@
 import type { AppState, Workout } from '../lib/domain-types.ts'
-
-type SourceWorkout = Workout & { id?: string; name?: string }
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, exCount } from '../lib/format.ts'
@@ -14,8 +12,8 @@ import Icon from './Icon.tsx'
 function RoutineFromWorkout({ close, onSaved }: { close: () => void; onSaved?: (id: string) => void }) {
   const workouts = useStore((s) => s.S.workouts)
   const update = useStore((s) => s.update)
-  const list: { w: SourceWorkout; exercises: number }[] = routineSources(workouts)
-  const pick = (w: SourceWorkout) => {
+  const list = routineSources(workouts)
+  const pick = (w: Workout) => {
     let id: string | null = null
     try {
       update((s: AppState) => {
@@ -33,7 +31,7 @@ function RoutineFromWorkout({ close, onSaved }: { close: () => void; onSaved?: (
     <>
       <h3>Routine from a past workout</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        Pick one you did, imported ones too. Its exercises and sets become a routine you can tweak.
+        Pick a workout from your history. Its exercises and sets become a routine you can tweak.
       </div>
       {list.length ? (
         <div className="list rfw-list">
@@ -51,7 +49,7 @@ function RoutineFromWorkout({ close, onSaved }: { close: () => void; onSaved?: (
           ))}
         </div>
       ) : (
-        <div className="empty">Nothing logged yet. Train once, or import your history, and it shows up here.</div>
+        <div className="empty">Nothing logged yet. Log a workout and it will show up here.</div>
       )}
     </>
   )

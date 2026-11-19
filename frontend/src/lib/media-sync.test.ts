@@ -1,16 +1,18 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { Mock } from 'vitest'
 import { createMediaSync } from './media-sync.ts'
+import type { MediaSyncAppState, MediaSyncDeps, MediaSyncStore } from './media-sync.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
+import type { MediaStore } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed, getMediaStatus } from './media-owed.ts'
 import { jpeg, png } from './media-samples.test-util.ts'
 import { installedApp, prefetchAllowed } from './media-prefetch.ts'
 
 const MB = 1024 * 1024
-const hex = (c) => c.repeat(64)
-const refOf = (hash, poster, over = {}) => ({
+const hex = (c: string) => c.repeat(64)
+const refOf = (hash: string, poster?: string | null, over: Record<string, unknown> = {}) => ({
   kind: 'image',
   hash,
   mime: 'image/webp',
@@ -22,7 +24,9 @@ const refOf = (hash, poster, over = {}) => ({
   ...over,
 })
 
-function appStore(init) {
+type TestStore = MediaSyncStore & { setState: (patch: Record<string, unknown>) => void }
+function appStore(init: Record<string, unknown> = {}): TestStore {
+  // A partial app state: only what the sync reads.
   let st = {
     ready: true,
     user: { id: 'u1' },
@@ -31,8 +35,8 @@ function appStore(init) {
     S: { customEx: [] },
     stashedMediaHashes: async () => new Set(),
     ...init,
-  }
-  const subs = new Set()
+  } as MediaSyncAppState
+  const subs = new Set<(s: MediaSyncAppState) => void>()
   return {
     getState: () => st,
     setState: (patch) => {
@@ -46,8 +50,15 @@ function appStore(init) {
   }
 }
 
-let clock, media, toast, api, apiUpload, apiBlob, allowed, storage
-const make = (store, over = {}) =>
+let clock: number,
+  media: MediaStore,
+  toast: Mock,
+  api: Mock,
+  apiUpload: Mock,
+  apiBlob: Mock,
+  allowed: boolean,
+  storage: { getItem: (k: string) => string | null; setItem: (k: string, v: string) => unknown }
+const make = (store: MediaSyncStore | null, over: Partial<MediaSyncDeps> = {}) =>
   createMediaSync({
     store,
     media,
@@ -61,7 +72,7 @@ const make = (store, over = {}) =>
     storage,
     ...over,
   })
-const put = (hash, size = 10, mime = 'image/webp') =>
+const put = (hash: string, size = 10, mime = 'image/webp') =>
   media.put(hash, new Blob([new Uint8Array(size)]), { mime, pending: true })
 
 beforeEach(() => {
@@ -70,14 +81,14 @@ beforeEach(() => {
   media = createMediaStore(memoryBackend(), { now: () => clock })
   toast = vi.fn()
   allowed = true
-  api = vi.fn(async (path, { body }) => ({
+  api = vi.fn(async (_path: string, { body }: { body: string }) => ({
     missing: JSON.parse(body).hashes,
     usage: { bytes: 0, count: 0, quotaBytes: 200 * MB },
   }))
   apiUpload = vi.fn(async () => ({ ok: true, existed: false }))
   apiBlob = vi.fn()
-  const mem = new Map()
-  storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, v) }
+  const mem = new Map<string, string>()
+  storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }
 })
 
 describe('syncMedia', () => {
@@ -253,7 +264,7 @@ describe('syncMedia', () => {
     await put(hex('c'), 3 * MB, 'video/mp4')
     store.setState({ S: V })
     await sync.syncMedia({ force: true })
-    expect(apiUpload.mock.calls.at(-1)[0]).toBe('/api/media/' + hex('c'))
+    expect(apiUpload.mock.calls.at(-1)?.[0]).toBe('/api/media/' + hex('c'))
   })
 
   it('a big file waits for a connection that is not metered, unless the run is forced', async () => {
@@ -273,7 +284,7 @@ describe('syncMedia', () => {
   it('runs one at a time and folds what is asked meanwhile into one more run', async () => {
     const S = { customEx: [{ id: 'a', media: refOf(hex('a')) }] }
     await put(hex('a'))
-    let release
+    let release: (v: unknown) => void = () => {}
     apiUpload.mockImplementationOnce(
       () =>
         new Promise((r) => {
@@ -293,7 +304,7 @@ describe('syncMedia', () => {
 })
 
 describe('fetchToStore', () => {
-  const blobOf = (b) => new Blob([b])
+  const blobOf = (b: BlobPart) => new Blob([b])
   it('keeps a download whose hash and type match, as synced', async () => {
     const file = jpeg()
     const h = await sha256Hex(file)
@@ -478,13 +489,13 @@ describe('localMediaGc', () => {
 // makes the plan's files local, on any connection that is not metered.
 describe('in a browser tab, not the installed app', () => {
   const tab = () =>
-    vi.stubGlobal('matchMedia', (q) => ({
+    vi.stubGlobal('matchMedia', (q: string) => ({
       media: q,
       matches: false,
       addEventListener(this: void) {},
       removeEventListener(this: void) {},
     }))
-  const plain = (store) =>
+  const plain = (store: MediaSyncStore) =>
     createMediaSync({ store, media, api, apiUpload, apiBlob, toast, now: () => clock, locks: null, storage })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -531,7 +542,7 @@ describe('in a browser tab, not the installed app', () => {
 // server is asked about them and sent what it lacks, the local clean-up keeps them, and the most
 // recent workouts' posters are made local ahead so the history shows them offline.
 describe("a workout's photos and videos", () => {
-  const workoutWith = (...refs) => ({ id: 'w1', d: '2026-09-20', start: 1, end: 2, entries: [], media: refs })
+  const workoutWith = (...refs: unknown[]) => ({ id: 'w1', d: '2026-09-20', start: 1, end: 2, entries: [], media: refs })
 
   it('are uploaded when the server lacks them, posters first', async () => {
     await put(hex('a'))

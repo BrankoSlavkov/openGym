@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Deload weeks without a programme (1.4.5, gm-progress). A programme has its own deload weeks
 // (lib/programmes.js); this is for everyone who just trains their routines: every N weeks one
 // lighter week, or one suggested when the numbers (and, if you log it, how you feel) say so.
@@ -32,6 +31,11 @@ import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { estimate1RM } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
+import type { AppState, DeloadCycle, WorkoutEntry } from './domain-types.ts'
+
+type DeloadState = Pick<AppState, 'weekStart' | 'deloadCycle'>
+type DailyFormSource = (state: AppState | null | undefined, from: string, to: string) => { d: string; score: number }[]
+const cycleLists = ['shift', 'extra', 'skip'] as const
 
 export const EVERY_CHOICES = [0, 4, 5, 6, 8]
 const EVERY_MIN = 3
@@ -41,13 +45,13 @@ const MIN_GAP = 3 // weeks between a deload and the next suggestion
 const LIST_MAX = 24
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
-const isISO = (v) => typeof v === 'string' && ISO.test(v)
+const isISO = (v: unknown): v is string => typeof v === 'string' && ISO.test(v)
 const DAY = 86400000
-const ms = (iso) => Date.parse(iso + 'T12:00:00Z')
-const isoAt = (t) => new Date(t).toISOString().slice(0, 10)
-export const plusWeeks = (wk, n) => isoAt(ms(wk) + n * 7 * DAY)
-const weeksBetween = (a, b) => Math.round((ms(b) - ms(a)) / (7 * DAY))
-const list = (v) =>
+const ms = (iso: string) => Date.parse(iso + 'T12:00:00Z')
+const isoAt = (t: number) => new Date(t).toISOString().slice(0, 10)
+export const plusWeeks = (wk: string, n: number) => isoAt(ms(wk) + n * 7 * DAY)
+const weeksBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / (7 * DAY))
+const list = (v: unknown): string[] =>
   Array.isArray(v)
     ? [...new Set(v.filter(isISO))]
         .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
@@ -60,12 +64,12 @@ const list = (v) =>
 //   source(S, fromIso, toIso) → [{ d: 'YYYY-MM-DD', score: 0..1 }]   (1 = feeling great)
 // Days without a check-in are simply left out. Register once at start-up with setDailyFormSource;
 // the default has none, and the trigger then reads performance alone.
-let formSource = null
-export function setDailyFormSource(fn) {
+let formSource: DailyFormSource | null = null
+export function setDailyFormSource(fn: DailyFormSource | null) {
   formSource = typeof fn === 'function' ? fn : null
 }
 /** The check-ins between two days (inclusive), cleaned; [] without a source or on any error. */
-export function dailyFormScores(S, from, to) {
+export function dailyFormScores(S: AppState | null | undefined, from: string, to: string) {
   if (!formSource) return []
   try {
     const out = formSource(S, from, to)
@@ -80,12 +84,12 @@ export function dailyFormScores(S, from, to) {
 /* ---------- the setting ---------- */
 
 /** S.deloadCycle cleaned, with every default filled in. */
-export function deloadCycleOf(S) {
+export function deloadCycleOf(S: DeloadState | null | undefined) {
   const c = S?.deloadCycle && typeof S.deloadCycle === 'object' ? S.deloadCycle : {}
-  const every = Number.isInteger(c.every) && c.every >= EVERY_MIN && c.every <= EVERY_MAX ? c.every : 0
+  const every = c.every != null && Number.isInteger(c.every) && c.every >= EVERY_MIN && c.every <= EVERY_MAX ? c.every : 0
   return {
     every,
-    from: every && isISO(c.from) ? c.from : null,
+    from: every !== 0 && isISO(c.from) ? c.from : null,
     auto: c.auto !== false,
     shift: list(c.shift),
     extra: list(c.extra),
@@ -94,23 +98,23 @@ export function deloadCycleOf(S) {
   }
 }
 
-const write = (s, c) => {
-  const out = {}
+const write = (s: DeloadState, c: ReturnType<typeof deloadCycleOf>) => {
+  const out: DeloadCycle = {}
   if (c.every) {
     out.every = c.every
-    out.from = c.from
+    out.from = c.from ?? undefined
   }
   if (c.auto === false) out.auto = false
-  for (const k of ['shift', 'extra', 'skip']) if (c[k]?.length) out[k] = list(c[k])
+  for (const k of cycleLists) if (c[k]?.length) out[k] = list(c[k])
   if (c.dismissed) out.dismissed = c.dismissed
   if (Object.keys(out).length) s.deloadCycle = out
   else delete s.deloadCycle
 }
 
-const wkOf = (S, iso) => weekKey(iso, weekStartOf(S))
+const wkOf = (S: DeloadState | null | undefined, iso: string) => weekKey(iso, weekStartOf(S))
 
 /** Every N weeks from this week on (0 turns the schedule off). The first deload is N−1 weeks out. */
-export function setDeloadEvery(s, every, today = todayISO()) {
+export function setDeloadEvery(s: DeloadState, every: unknown, today = todayISO()) {
   const c = deloadCycleOf(s)
   const n = Math.round(Number(every)) || 0
   c.every = n >= EVERY_MIN && n <= EVERY_MAX ? n : 0
@@ -119,7 +123,7 @@ export function setDeloadEvery(s, every, today = todayISO()) {
   write(s, c)
 }
 
-export function setDeloadAuto(s, on) {
+export function setDeloadAuto(s: DeloadState, on: unknown) {
   const c = deloadCycleOf(s)
   c.auto = !!on
   write(s, c)
@@ -127,13 +131,13 @@ export function setDeloadAuto(s, on) {
 
 /* ---------- which weeks ---------- */
 
-const scheduled = (c, wk) => {
+const scheduled = (c: ReturnType<typeof deloadCycleOf>, wk: string) => {
   if (!c.every || !c.from || wk < c.from) return false
   return (weeksBetween(c.from, wk) + 1) % c.every === 0
 }
 
 /** Whether the week `wk` (a week key) is a deload week, and why: 'cycle' | 'extra' | null. */
-export function deloadWhy(S, wk) {
+export function deloadWhy(S: DeloadState | null | undefined, wk: string) {
   const c = deloadCycleOf(S)
   if (c.skip.includes(wk)) return null
   if (c.extra.includes(wk)) return 'extra'
@@ -144,13 +148,13 @@ export function deloadWhy(S, wk) {
 }
 
 /** Whether `iso` falls in a deload week. A running programme's own weeks win. */
-export function isDeloadDay(S, iso = todayISO(), programmeOn = false) {
+export function isDeloadDay(S: DeloadState | null | undefined, iso = todayISO(), programmeOn = false) {
   if (programmeOn || !isISO(iso)) return false
   return !!deloadWhy(S, wkOf(S, iso))
 }
 
 /** The next deload week from this one on (this one included), within a year, or null. */
-export function nextDeloadWeek(S, today = todayISO()) {
+export function nextDeloadWeek(S: DeloadState | null | undefined, today = todayISO()) {
   const cur = wkOf(S, today)
   for (let i = 0; i <= 53; i++) {
     const wk = plusWeeks(cur, i)
@@ -160,7 +164,7 @@ export function nextDeloadWeek(S, today = todayISO()) {
 }
 
 /** The last deload week before this one, within half a year, or null. */
-function lastDeloadWeek(S, today = todayISO()) {
+function lastDeloadWeek(S: DeloadState | null | undefined, today = todayISO()) {
   const cur = wkOf(S, today)
   for (let i = 1; i <= 26; i++) {
     const wk = plusWeeks(cur, -i)
@@ -170,7 +174,7 @@ function lastDeloadWeek(S, today = todayISO()) {
 }
 
 /** Push the deload week `wk` back by one (a scheduled one moves, a hand-made one too). */
-export function pushBack(s, wk) {
+export function pushBack(s: DeloadState, wk: string) {
   const c = deloadCycleOf(s)
   const why = deloadWhy(s, wk)
   if (!why) return false
@@ -188,7 +192,7 @@ export function pushBack(s, wk) {
 }
 
 /** Take the week `wk` out: it trains as usual, the schedule after it stays. */
-export function skipDeload(s, wk) {
+export function skipDeload(s: DeloadState, wk: string) {
   const c = deloadCycleOf(s)
   c.skip.push(wk)
   c.extra = c.extra.filter((x) => x !== wk)
@@ -196,7 +200,7 @@ export function skipDeload(s, wk) {
 }
 
 /** Make `wk` a deload week (a yes to the suggestion, or by hand). */
-export function addDeload(s, wk) {
+export function addDeload(s: DeloadState, wk: string) {
   const c = deloadCycleOf(s)
   c.extra.push(wk)
   c.skip = c.skip.filter((x) => x !== wk)
@@ -205,25 +209,25 @@ export function addDeload(s, wk) {
 }
 
 /** Wave this week's suggestion off. */
-export function dismissSuggestion(s, today = todayISO()) {
+export function dismissSuggestion(s: DeloadState, today = todayISO()) {
   const c = deloadCycleOf(s)
   c.dismissed = wkOf(s, today)
   write(s, c)
 }
 
 /** How many work sets a deload week keeps of `sets`. */
-export const deloadSets = (sets) => Math.max(1, Math.round(Math.max(1, Number(sets) || 1) * DELOAD_SET_SHARE))
+export const deloadSets = (sets: unknown) => Math.max(1, Math.round(Math.max(1, Number(sets) || 1) * DELOAD_SET_SHARE))
 
 /* ---------- the automatic trigger ---------- */
 
-const e1rmOf = (entry) => {
+const e1rmOf = (entry: WorkoutEntry | null | undefined) => {
   if (isAssisted(entry?.id) || entry?.target?.assisted === true) return 0
   let best = 0
   for (const s of entry?.sets || []) {
     if (!s || isWarmupRow(s)) continue
     const rows = isSideSet(s) ? [s.sides.L, s.sides.R] : [s]
     for (const r of rows) {
-      if (!r || r.done !== true || !(r.w > 0) || !(r.r > 0)) continue
+      if (!r || r.done !== true || r.w == null || !(r.w > 0) || r.r == null || !(r.r > 0)) continue
       const est = estimate1RM(r.w, r.r) || 0
       if (est > best) best = est
     }
@@ -237,12 +241,12 @@ const e1rmOf = (entry) => {
  * both windows (nothing to say yet).
  */
 const MIN_COMPARE = 2
-export function performanceTrend(S, today = todayISO()) {
+export function performanceTrend(S: Pick<AppState, 'workouts'> | null | undefined, today = todayISO()) {
   const t0 = ms(today)
-  const recent = new Map(),
-    before = new Map()
+  const recent = new Map<string, number>(),
+    before = new Map<string, number>()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    if (!w || !isISO(w.d) || w.noProg === true) continue
+    if (!w || !isISO(w.d) || ('noProg' in w && w.noProg === true)) continue
     const age = (t0 - ms(w.d)) / DAY
     if (age < 0 || age >= 28) continue
     const into = age < 14 ? recent : before
@@ -271,7 +275,7 @@ export function performanceTrend(S, today = todayISO()) {
 /** How the last two weeks felt, from the daily-form hook: { low, mean, n } or null without data. */
 const FORM_MIN = 4
 const FORM_LOW = 0.4
-export function formTrend(S, today = todayISO()) {
+export function formTrend(S: AppState | null | undefined, today = todayISO()) {
   const from = isoAt(ms(today) - 13 * DAY)
   const scores = dailyFormScores(S, from, today)
   if (scores.length < FORM_MIN) return null
@@ -284,7 +288,7 @@ export function formTrend(S, today = todayISO()) {
  * 'performance' | 'form', perf, form }. Only with `auto` on, never with a programme running,
  * never when one is already coming within two weeks or was within MIN_GAP, never twice a week.
  */
-export function deloadSuggestion(S, today = todayISO(), { programmeOn = false } = {}) {
+export function deloadSuggestion(S: AppState | null | undefined, today = todayISO(), { programmeOn = false } = {}) {
   const c = deloadCycleOf(S)
   if (!c.auto || programmeOn) return null
   const cur = wkOf(S, today)
@@ -295,7 +299,7 @@ export function deloadSuggestion(S, today = todayISO(), { programmeOn = false } 
   if (last && weeksBetween(last, cur) < MIN_GAP) return null
   const perf = performanceTrend(S, today)
   const form = formTrend(S, today)
-  let reason = null
+  let reason: 'both' | 'form' | 'performance' | null = null
   if (form) {
     if (form.low && perf.trend && perf.trend !== 'rising') reason = perf.trend === 'falling' ? 'both' : 'form'
   } else if (perf.trend === 'falling') reason = 'performance'

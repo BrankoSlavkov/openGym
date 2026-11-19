@@ -1,11 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, test } from 'vitest'
+import type { AppState, Workout } from './domain-types.ts'
 import { weeklyMuscleSets, targetOf, statusOf, mostRoom, withTarget, DEFAULT_TARGETS } from './muscle-targets.ts'
 
 const BENCH = '0025',
   SQUAT = '0043'
 const TODAY = '2026-10-28' // a Wednesday
-const wk = (d, id, n, extra = {}) => ({
+const wk = (d: string, id: string, n: number, extra = {}): Workout => ({
   id: d + id,
   d,
   start: 1,
@@ -14,7 +14,7 @@ const wk = (d, id, n, extra = {}) => ({
 
 describe('weekly sets per muscle', () => {
   test('counts this week’s working sets, primary 1, supporting 0.4, warm-ups and last week left out', () => {
-    const S = {
+    const S: AppState = {
       weekStart: 1,
       workouts: [
         wk('2026-10-26', BENCH, 4),
@@ -64,7 +64,7 @@ describe('weekly sets per muscle', () => {
       { slug: 'b', sets: 5, lo: 10, status: 'below' },
       { slug: 'c', sets: 30, lo: 10, status: 'above' },
     ]
-    expect(mostRoom(rows).slug).toBe('a')
+    expect(mostRoom(rows)?.slug).toBe('a')
     expect(mostRoom([{ slug: 'c', status: 'in' }])).toBe(null)
   })
 })

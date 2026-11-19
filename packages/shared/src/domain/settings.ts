@@ -1,7 +1,7 @@
 // The profile's settings that are more than a scalar: reminders, streak rules, the deload cycle,
 // monthly challenges, cardio goals, sounds, the avatar and the other small records. Each syncs as
 // one setting (stamped in `edited`, sync-merge.ts stampEdits) unless said otherwise.
-import type { EpochMs, HHMM, ISODate, MediaRef, WeekKey, WeightUnit } from './common.ts'
+import type { CopyOrigin, EpochMs, HHMM, ISODate, MediaRef, WeekKey, WeightUnit } from './common.ts'
 
 /** The missed-workout nudge's voice (lib/nudge.ts NUDGE_TONES). */
 export type NudgeTone = 'friendly' | 'guilt' | 'drill'
@@ -92,10 +92,13 @@ export interface CardioGoal {
 
 /** One of the user's own sounds (S.sounds; lib/user-sounds.ts). */
 export interface UserSound {
+  origin?: CopyOrigin
   id: string
   name: string
   /** A MediaRef of kind 'audio'. */
   m: MediaRef
+  /** A voice clip: the spoken-cue moment it is played at (lib/voice-clips.ts); not a sound for a slot. */
+  voice?: CueMoment
 }
 /** A built-in sound id, or 'u:<id>' for one's own (lib/user-sounds.ts). */
 export type SoundId = string
@@ -146,8 +149,11 @@ export type CardioBy = 'speed' | 'distance'
 
 /** A day of the plan per weekday: one routine id or several (S.week; '0' is Sunday). */
 export type WeekPlan = Record<string, string | string[]>
-/** Per date, a routine id or 'rest', winning over the weekday plan (S.dayPlan). */
-export type DayPlan = Record<ISODate, string>
+/**
+ * Per date, a routine id or 'rest', winning over the weekday plan (S.dayPlan). A list of ids is
+ * several sessions planned on one date by an API client (history.ts effectiveRoutineIds).
+ */
+export type DayPlan = Record<ISODate, string | string[]>
 
 /** S.wstep: the weight step per unit for exercises without their own (lib/weight-step.ts); 0 is the default. */
 export type WeightSteps = Partial<Record<WeightUnit, number>>

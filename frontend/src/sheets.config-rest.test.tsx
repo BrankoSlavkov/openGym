@@ -134,7 +134,7 @@ describe('exercise settings: rest for this exercise', () => {
     void pick(render(useUI.getState().sheets.at(-1)), 'Pick a time')
     expect(render(useUI.getState().sheets.at(-1)).querySelector('.dw-read').textContent).toBe('40s')
     useStore.setState((s) => {
-      const { ...rest } = s.S
+      const { warmupRestSec, ...rest } = s.S
       return { S: rest }
     })
   })
@@ -185,7 +185,7 @@ describe('exercise settings: rest for warm-ups and between sides', () => {
     host = render(useUI.getState().sheets.at(-1))
     expect(row(host, 'Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Default (No timer)')
     useStore.setState((s) => {
-      const { ...rest } = s.S
+      const { warmupRestSec, ...rest } = s.S
       return { S: rest }
     })
   })

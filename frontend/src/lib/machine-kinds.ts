@@ -1,10 +1,9 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Which machines a gym has (#923, the idea and the research by hamidrezahanafi).
 //
 // "Leverage machine" is one equipment value for 279 exercises: leg press, leg extension, pec deck,
 // lat pulldown and the rest. A profile that ticks it gets all of them, one that does not gets none,
 // and real gyms are somewhere in between. So every catalogue row on a machine carries the machine
-// it needs (`mk`, catalogue "machineKind", one per exercise, checked by scripts/catalogue/validate.mjs
+// it needs (`mk`, catalogue "machineKind", one per exercise, checked by scripts/catalogue/validate.ts
 // and by machine-kinds.test.ts), and a profile may list the kinds it has:
 //
 //   equipProfiles: [{ id, name, equipment, machines: ['leg-press', 'lat-pulldown'], … }]
@@ -20,12 +19,29 @@
 // is "smith". "none" is an "assisted" row that needs no machine at all (a partner, a band, a towel);
 // it stays available under a refined profile, the way body weight does.
 import { EXDB } from './exercises-data.ts'
+import type { EquipProfile } from './domain-types.ts'
 
-export const MACHINE_EQ = ['leverage machine', 'sled machine', 'smith machine', 'assisted']
+/** One machine kind a gym can have. */
+export interface MachineKind {
+  id: string
+  group: string
+  icon: string
+  label: () => string
+  aliases: string[]
+}
+/** The profile fields the machine helpers read. */
+export type MachineProfile = Partial<Pick<EquipProfile, 'id' | 'machines' | 'equipment'>>
+/** What machineKindOf reads of an exercise. */
+export interface MachineEx {
+  eq?: string
+  mk?: string
+}
+
+export const MACHINE_EQ: readonly string[] = ['leverage machine', 'sled machine', 'smith machine', 'assisted']
 export const NO_MACHINE = 'none'
 
 // The groups the picker shows, in order.
-export const MACHINE_GROUPS = [
+export const MACHINE_GROUPS: readonly { id: string; label: () => string }[] = [
   { id: 'legs', label: () => 'Legs' },
   { id: 'push', label: () => 'Push' },
   { id: 'pull', label: () => 'Pull' },
@@ -36,7 +52,7 @@ export const MACHINE_GROUPS = [
 // One card per kind: its group, an equipment icon (no exercise pictures, on purpose) and the words
 // people type for it. Aliases are matched as typed, in English and lowercase; the translated label
 // is searched too.
-export const MACHINE_KINDS = [
+export const MACHINE_KINDS: readonly MachineKind[] = [
   {
     id: 'leg-press',
     group: 'legs',
@@ -209,26 +225,27 @@ export const MACHINE_KINDS = [
     aliases: ['neck', 'shrug', 'pullover', 'gripper', 'other'],
   },
 ]
-export const KIND_IDS = MACHINE_KINDS.map((k) => k.id)
-export const KIND_BY_ID = Object.fromEntries(MACHINE_KINDS.map((k) => [k.id, k]))
+export const KIND_IDS: readonly string[] = MACHINE_KINDS.map((k) => k.id)
+export const KIND_BY_ID: Readonly<Record<string, MachineKind>> = Object.fromEntries(MACHINE_KINDS.map((k) => [k.id, k]))
 const KNOWN = new Set(KIND_IDS)
 
 /** The machine a catalogue exercise needs: a kind id, NO_MACHINE, or null (not a machine, or a custom one). */
-export function machineKindOf(ex) {
-  if (!ex || !MACHINE_EQ.includes(ex.eq)) return null
-  return ex.mk === NO_MACHINE || KNOWN.has(ex.mk) ? ex.mk : null
+export function machineKindOf(ex: MachineEx | null | undefined): string | null {
+  if (!ex || ex.eq == null || !MACHINE_EQ.includes(ex.eq)) return null
+  return ex.mk != null && (ex.mk === NO_MACHINE || KNOWN.has(ex.mk)) ? ex.mk : null
 }
 
 /** A profile's machine kinds, cleaned (a backup or another device may hold anything): known ids, each once. */
-export function profileMachines(p) {
+export function profileMachines(p: MachineProfile | null | undefined): string[] {
   const list = Array.isArray(p?.machines) ? p.machines : []
   return KIND_IDS.filter((id) => list.includes(id))
 }
 
 // How many catalogue exercises each kind has, and which equipment values it spans.
-export const KIND_COUNT = {}
-const KIND_EQ = {}
-for (const e of EXDB) {
+export const KIND_COUNT: Record<string, number> = {}
+const KIND_EQ: Record<string, Set<string>> = {}
+const catalogue: readonly (MachineEx & { eq: string })[] = EXDB
+for (const e of catalogue) {
   const k = machineKindOf(e)
   if (!k || k === NO_MACHINE) continue
   KIND_COUNT[k] = (KIND_COUNT[k] || 0) + 1
@@ -236,13 +253,13 @@ for (const e of EXDB) {
 }
 
 /** The kinds an equipment list already reaches, before any refinement: a kind with a row on ticked kit. */
-export function kindsForEquipment(equipment) {
+export function kindsForEquipment(equipment: readonly string[] | null | undefined): string[] {
   const have = new Set(equipment || [])
   return KIND_IDS.filter((k) => [...(KIND_EQ[k] || [])].some((eq) => have.has(eq)))
 }
 
 /** The machines a profile counts as having: its own list, or what its equipment reaches. */
-export function machinesOf(p) {
+export function machinesOf(p: MachineProfile | null | undefined): string[] {
   const own = profileMachines(p)
   return own.length ? own : kindsForEquipment(p?.equipment)
 }
@@ -253,7 +270,10 @@ export function machinesOf(p) {
  * equipment values still filters about right. No kinds at all means no machines: the list is
  * emptied (an empty list is "no refinement") and the machine values are unticked instead.
  */
-export function machineFields(equipment, kinds) {
+export function machineFields(
+  equipment: readonly string[] | null | undefined,
+  kinds: readonly string[] | null | undefined,
+): { equipment: string[]; machines: string[] } {
   const chosen = KIND_IDS.filter((id) => (kinds || []).includes(id))
   const rest = (equipment || []).filter((e) => !MACHINE_EQ.includes(e))
   const eqs = MACHINE_EQ.filter((eq) => chosen.some((k) => KIND_EQ[k]?.has(eq)))
@@ -261,7 +281,7 @@ export function machineFields(equipment, kinds) {
 }
 
 /** A short line for the profile: "All machines", "No machines", "14 machines". */
-export function machinesSummary(p) {
+export function machinesSummary(p: MachineProfile | null | undefined): string {
   const n = machinesOf(p).length
   if (n === KIND_IDS.length) return 'All machines'
   if (!n) return 'No machines'
@@ -269,7 +289,7 @@ export function machinesSummary(p) {
 }
 
 /** Kinds matching a search: the translated name, the English one, or an alias. */
-export function searchKinds(q) {
+export function searchKinds(q: unknown): readonly MachineKind[] {
   const s = String(q || '')
     .trim()
     .toLowerCase()
@@ -288,7 +308,10 @@ export function searchKinds(q) {
  * had. Taking out the last one leaves no machines (see machineFields). Null when the kind was not
  * there to take out.
  */
-export function withoutKind(p, kind) {
+export function withoutKind(
+  p: MachineProfile | null | undefined,
+  kind: string,
+): { equipment: string[]; machines: string[] } | null {
   const have = machinesOf(p)
   if (!have.includes(kind)) return null
   return machineFields(
@@ -298,7 +321,7 @@ export function withoutKind(p, kind) {
 }
 
 /** The kind a "Not at my gym" button would take out of profile `p` for exercise `ex`, or null. */
-export function removableKind(p, ex) {
+export function removableKind(p: MachineProfile | null | undefined, ex: MachineEx | null | undefined): string | null {
   if (!p || !p.id) return null
   const k = machineKindOf(ex)
   return k && k !== NO_MACHINE && machinesOf(p).includes(k) ? k : null

@@ -306,7 +306,8 @@ export function libraryRoutes(deps: LibraryDeps) {
       const note = cleanText(body.note, TEXT.note, { lines: true });
       let hidden = false;
       store.update(it.id, x => {
-        x.reports = [...(x.reports || []), { by: user.id, reason, note, at: Date.now() }];
+        const at = Math.max(Date.now(), (x.mod?.at ?? 0) + 1);
+        x.reports = [...(x.reports || []), { by: user.id, reason, note, at }];
         hidden = autoHide(x, cfg);
       });
       audit(req, 'shared.report', { user, msg: `${it.id} ${reason}` });

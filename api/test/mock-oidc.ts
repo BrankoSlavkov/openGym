@@ -5,9 +5,9 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 
-const b64u = b => Buffer.from(b).toString('base64url');
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
 
-export function signJwt(claims, { key, kid = 'k1', alg = 'RS256' }: { key?: any; kid?: string; alg?: string; [key: string]: any } = {}) {
+export function signJwt(claims: unknown, { key, kid = 'k1', alg = 'RS256' }: { key?: any; kid?: string; alg?: string; [key: string]: any } = {}) {
   const head = b64u(JSON.stringify({ alg, kid, typ: 'JWT' }));
   const body = b64u(JSON.stringify(claims));
   const data = head + '.' + body;
@@ -31,8 +31,8 @@ export async function startMockOidc({ clientId = 'opengym', clientSecret = 's3cr
     jwk: { ...publicKey.export({ format: 'jwk' }), kid: 'k1', use: 'sig', alg: 'RS256' }
   };
   const server = http.createServer((req, res) => {
-    const u = new URL(req.url, 'http://x');
-    const send = (code, obj, headers = {}) => { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(obj)); };
+    const u = new URL(req.url ?? '/', 'http://x');
+    const send = (code: number, obj: unknown, headers = {}) => { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(obj)); };
     if (u.pathname === '/.well-known/openid-configuration') {
       return send(200, {
         issuer: m.issuer, authorization_endpoint: m.issuer + '/authorize', token_endpoint: m.issuer + '/token',

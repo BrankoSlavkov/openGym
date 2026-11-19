@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A finished workout as a Garmin .fit activity (#447), for Garmin Connect's "Import Data".
 //
 // FIT is a small binary container: a 14-byte header, then records, then a CRC. Each record is
@@ -19,13 +18,15 @@
 import { exOr } from './exercises.ts'
 import { modeOf, workoutAt } from './history.ts'
 import { isSideSet, dropsOf } from './workout-model.ts'
+import type { ExerciseLike } from './exercises.ts'
+import type { ExerciseMode, SetRow, WeightUnit, Workout } from './domain-types.ts'
 
 /* ------------------------------------------------------------- the container -- */
 
 // Seconds between the Unix epoch and the FIT epoch.
 export const FIT_EPOCH_OFFSET = 631065600
 /** A JavaScript time (ms since 1970) as a FIT date_time (s since 1989-12-31). */
-export const fitTime = (ms) => Math.max(0, Math.round(ms / 1000) - FIT_EPOCH_OFFSET)
+export const fitTime = (ms: number) => Math.max(0, Math.round(ms / 1000) - FIT_EPOCH_OFFSET)
 
 // The FIT CRC-16 (CRC-16/ARC: polynomial 0x8005 reflected, start 0), a nibble at a time, the
 // way the FIT SDK computes it.
@@ -33,15 +34,11 @@ const CRC_TABLE = [
   0x0000, 0xcc01, 0xd801, 0x1400, 0xf001, 0x3c00, 0x2800, 0xe401, 0xa001, 0x6c00, 0x7800, 0xb401, 0x5000, 0x9c01,
   0x8801, 0x4400,
 ]
-export function fitCrc(bytes, crc = 0) {
-  for (let i = 0; i < bytes.length; i++) {
-    const b = bytes[i]
-    let tmp = CRC_TABLE[crc & 0xf]
-    crc = (crc >> 4) & 0x0fff
-    crc = crc ^ tmp ^ CRC_TABLE[b & 0xf]
-    tmp = CRC_TABLE[crc & 0xf]
-    crc = (crc >> 4) & 0x0fff
-    crc = crc ^ tmp ^ CRC_TABLE[(b >> 4) & 0xf]
+export function fitCrc(bytes: Iterable<number>, crc = 0) {
+  const nibble = (n: number) => CRC_TABLE[n & 0xf] ?? 0
+  for (const b of bytes) {
+    crc = ((crc >> 4) & 0x0fff) ^ nibble(crc) ^ nibble(b)
+    crc = ((crc >> 4) & 0x0fff) ^ nibble(crc) ^ nibble(b >> 4)
   }
   return crc
 }
@@ -55,6 +52,15 @@ const BASE = {
   uint32: [0x86, 4, 0xffffffff],
   uint32z: [0x8c, 4, 0],
   string: [0x07, 0, 0],
+} as const
+
+type FitField =
+  | [number, 'string', string | null | undefined, number?]
+  | [number, Exclude<keyof typeof BASE, 'string'>, number | null | undefined]
+
+interface FitMessage {
+  global: number
+  fields: (FitField | null | undefined | false)[]
 }
 
 const PROTOCOL_VERSION = 0x10 // 1.0: no developer fields, nothing a 1.0 reader cannot read
@@ -65,32 +71,35 @@ const PROFILE_VERSION = 2132 // 21.32
  * `[number, type, value, size?]` (size only for a string). A local message type is defined the
  * first time a layout is used, and defined again only when the slot is reused for another.
  */
-export function encodeFit(messages) {
-  const out = []
-  const u8 = (v) => out.push(v & 0xff)
-  const u16 = (v) => {
+export function encodeFit(messages: readonly FitMessage[]) {
+  const out: number[] = []
+  const u8 = (v: number) => out.push(v & 0xff)
+  const u16 = (v: number) => {
     u8(v)
     u8(v >>> 8)
   }
-  const u32 = (v) => {
+  const u32 = (v: number) => {
     u16(v & 0xffff)
     u16(v >>> 16)
   }
   const enc = typeof TextEncoder === 'function' ? new TextEncoder() : null
-  const slots = new Map() // layout signature -> local message type
-  const owner = [] // local message type -> the signature it holds now
+  const slots = new Map<string, number>() // layout signature -> local message type
+  const owner: string[] = [] // local message type -> the signature it holds now
   let next = 0
   for (const m of messages) {
-    const fields = m.fields.filter(Boolean).map(([num, type, value, size]) => {
-      const [base, width, invalid] = BASE[type]
-      return { num, type, value, base, invalid, size: type === 'string' ? Math.max(1, size || 1) : width }
-    })
+    const fields = m.fields
+      .filter((field): field is FitField => !!field)
+      .map(([num, type, value, size]) => {
+        const [base, width, invalid] = BASE[type]
+        return { num, type, value, base, invalid, size: type === 'string' ? Math.max(1, size || 1) : width }
+      })
     const sig = m.global + ':' + fields.map((f) => `${f.num}/${f.base}/${f.size}`).join(',')
     let local = slots.get(sig)
     if (local == null || owner[local] !== sig) {
       local = next
       next = (next + 1) % 16
-      if (owner[local]) slots.delete(owner[local])
+      const previous = owner[local]
+      if (previous) slots.delete(previous)
       owner[local] = sig
       slots.set(sig, local)
       // Definition record: header (bit 6 set), reserved, architecture 0 (little-endian), the
@@ -116,8 +125,8 @@ export function encodeFit(messages) {
           : Array.from(String(v ?? ''), (c) => c.charCodeAt(0) & 0x7f)
         while (bytes.length > f.size - 1) {
           bytes = bytes.slice(0, f.size - 1)
-          while (bytes.length && (bytes[bytes.length - 1] & 0xc0) === 0x80) bytes.pop()
-          if (bytes.length && bytes[bytes.length - 1] >= 0xc0) bytes.pop()
+          while (bytes.length && ((bytes.at(-1) ?? 0) & 0xc0) === 0x80) bytes.pop()
+          if (bytes.length && (bytes.at(-1) ?? 0) >= 0xc0) bytes.pop()
         }
         for (let i = 0; i < f.size; i++) u8(bytes[i] ?? 0)
       } else {
@@ -214,7 +223,7 @@ export const CATEGORY = {
   run: 32,
 }
 const C = CATEGORY
-const BY_NAME = [
+const BY_NAME: [RegExp, number][] = [
   [/leg curl|hamstring curl|nordic/, C.legCurl],
   [/leg raise|knee raise|toes to bar|knees to elbow/, C.legRaise],
   [/calf|heel raise/, C.calfRaise],
@@ -244,7 +253,7 @@ const BY_NAME = [
   [/chop/, C.chop],
 ]
 // Then by the muscle it trains, which also covers your own exercises named in any language.
-const BY_TARGET = {
+const BY_TARGET: Record<string, number> = {
   biceps: C.curl,
   forearms: C.curl,
   triceps: C.tricepsExtension,
@@ -269,16 +278,16 @@ const BY_TARGET = {
 const RUNNING = /treadmill|\brun|jog|sprint/
 
 /** The FIT exercise_category of an exercise ({ n, tg, bp }), or 65534 (unknown). */
-export function fitCategory(ex, mode) {
+export function fitCategory(ex: ExerciseLike | null | undefined, mode?: ExerciseMode) {
   const name = String(ex?.n || '').toLowerCase()
   if (mode === 'cardio' || ex?.bp === 'cardio')
     return RUNNING.test(name) && !/bike|bicycl|cycl|rowing/.test(name) ? C.run : C.cardio
   for (const [re, cat] of BY_NAME) if (re.test(name)) return cat
-  return BY_TARGET[ex?.tg] ?? UNKNOWN_CATEGORY
+  return BY_TARGET[ex?.tg ?? ''] ?? UNKNOWN_CATEGORY
 }
 
 /** [sport, sub_sport] of one cardio exercise, read off its name and equipment. */
-export function cardioSport(ex) {
+export function cardioSport(ex: ExerciseLike | null | undefined): [number, number] {
   const name = String(ex?.n || '').toLowerCase()
   const eq = String(ex?.eq || '').toLowerCase()
   if (/bike|bicycl|cycl|spin/.test(name))
@@ -309,14 +318,27 @@ const SET_MAX_MS = 120000
 
 // One FIT "set" per thing that was done: a straight set, each side of a per-side set, and each
 // drop of a drop set (right after its set, with no rest in between).
-function itemsOf(w, exOf) {
-  const items = []
+type ExerciseLookup = (id: string) => ExerciseLike | null | undefined
+interface FitItem {
+  ex: ReturnType<ExerciseLookup>
+  mode: ExerciseMode
+  category: number
+  len: number
+  chained: boolean
+  at: number | null
+  reps: number | null
+  w: number | null
+  km: number
+}
+
+function itemsOf(w: Workout | null | undefined, exOf: ExerciseLookup) {
+  const items: FitItem[] = []
   ;(w?.entries || []).forEach((entry) => {
     if (!entry?.id) return
     const ex = exOf(entry.id)
     const mode = modeOf({ ...(entry.target || {}), id: entry.id })
     const category = fitCategory(ex, mode)
-    const push = (row, at, chained) => {
+    const push = (row: SetRow, at: number | null | undefined, chained: boolean) => {
       const reps = Math.round(Number(row.r) || 0)
       const sec = Number(row.sec) || 0
       const min = Number(row.min) || 0
@@ -333,7 +355,7 @@ function itemsOf(w, exOf) {
         category,
         len,
         chained,
-        at: Number.isFinite(at) ? at : null,
+        at: typeof at === 'number' && Number.isFinite(at) ? at : null,
         reps: mode === 'reps' && reps > 0 ? reps : null,
         w: mode === 'cardio' ? null : Number(row.w) || 0,
         // a set logged by its distance (#887) keeps it as typed
@@ -342,7 +364,11 @@ function itemsOf(w, exOf) {
     }
     for (const s of entry.sets || []) {
       if (!s) continue
-      const rows = isSideSet(s) ? [s.sides.L, s.sides.R].filter((x) => x?.done === true) : s.done === true ? [s] : []
+      const rows: SetRow[] = isSideSet(s)
+        ? [s.sides.L, s.sides.R].filter((x) => x?.done === true)
+        : s.done === true
+          ? [s]
+          : []
       for (const row of rows) {
         push(row, Number.isFinite(row.at) ? row.at : s.at, false)
         for (const d of dropsOf(row)) if (Number(d?.r) > 0) push({ ...d, w: Number(d.w) || 0 }, null, true)
@@ -358,12 +384,12 @@ function itemsOf(w, exOf) {
 // nothing about when they happened, and those sets are spread like the ones below. Without ticks
 // the sets share the session evenly: back to back when their lengths fill it, otherwise with the
 // same rest after each one (a drop follows its set at once).
-function placeItems(items, start, end) {
+function placeItems(items: readonly FitItem[], start: number, end: number) {
   if (!items.length) return []
   if (items.every((x) => x.at != null || x.chained)) {
     let cursor = start
     const placed = items.map((x) => {
-      const tick = x.chained ? cursor + x.len : Math.max(x.at, cursor)
+      const tick = x.chained ? cursor + x.len : Math.max(x.at ?? cursor, cursor)
       const s = x.chained ? cursor : Math.max(cursor, tick - x.len)
       const e = Math.max(tick, s + x.len)
       cursor = e
@@ -388,7 +414,7 @@ function placeItems(items, start, end) {
 
 // A small stable number for the file's serial: the same workout exported twice is the same
 // device and file to Garmin Connect, which then recognises it as already imported.
-function serialOf(w) {
+function serialOf(w: Workout | null | undefined) {
   const s = String(w?.id ?? workoutAt(w))
   let h = 2166136261
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0
@@ -399,10 +425,16 @@ function serialOf(w) {
  * The FIT messages for a finished workout `w`. `unit` is the profile's weight unit (weights are
  * stored in it, FIT wants kilograms), `version` the app's ("1.4.0"), `exOf(id)` the exercise.
  */
-export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr } = {}) {
+interface FitOptions {
+  unit?: WeightUnit
+  version?: string
+  exOf?: ExerciseLookup
+}
+
+export function workoutFitMessages(w: Workout, { unit = 'kg', version = '', exOf = exOr }: FitOptions = {}) {
   const startMs = workoutAt(w)
   if (!Number.isFinite(startMs)) throw new Error('This workout has no date')
-  let endMs = Number.isFinite(w?.end) && w.end > startMs ? w.end : startMs
+  let endMs = typeof w?.end === 'number' && Number.isFinite(w.end) && w.end > startMs ? w.end : startMs
   const items = itemsOf(w, exOf)
   const cardioOnly = items.length > 0 && items.every((x) => x.mode === 'cardio')
   // A workout with no end of its own lasts as long as its sets do.
@@ -412,21 +444,25 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
   const T0 = fitTime(startMs),
     T1 = fitTime(endMs)
   const elapsedMs = Math.max(0, endMs - startMs)
-  const kg = (v) => (unit === 'lb' ? v * LB_TO_KG : v)
+  const kg = (v: number) => (unit === 'lb' ? v * LB_TO_KG : v)
   // software_version has two decimals: v1.4.x (a build suffix and all) reads 1.04.
   const ver = /^(\d+)\.(\d+)/.exec(String(version))
   const swVersion = ver ? Number(ver[1]) * 100 + Number(ver[2]) : undefined
   const serial = serialOf(w)
 
-  let sport = [SPORT.training, SUB_SPORT.strengthTraining]
+  let sport: [number, number] = [SPORT.training, SUB_SPORT.strengthTraining]
   if (cardioOnly) {
-    const kinds = [...new Set(items.map((x) => cardioSport(x.ex).join('/')))]
-    sport = kinds.length === 1 ? kinds[0].split('/').map(Number) : [SPORT.training, SUB_SPORT.cardioTraining]
+    const kinds = items.map((x) => cardioSport(x.ex))
+    const [first] = kinds
+    sport =
+      first && kinds.every(([kind, sub]) => kind === first[0] && sub === first[1])
+        ? first
+        : [SPORT.training, SUB_SPORT.cardioTraining]
   }
   const km = items.reduce((n, x) => n + x.km, 0)
   const meters = km > 0 ? km * 1000 : undefined
 
-  const msgs = []
+  const msgs: FitMessage[] = []
   msgs.push({
     global: MSG.fileId,
     fields: [
@@ -459,7 +495,7 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
     ],
   })
 
-  const laps = []
+  const laps: { start: number; end: number; ms: number; meters?: number; speed?: number }[] = []
   if (cardioOnly) {
     // A lap per cardio set: its time, its distance and its speed, the way a watch splits a run.
     placed.forEach((x) => {
@@ -474,7 +510,7 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
     })
   } else {
     let index = 0
-    const setMsg = (s, e, type, x) =>
+    const setMsg = (s: number, e: number, type: 0 | 1, x: FitItem | null) =>
       msgs.push({
         global: MSG.set,
         fields: [
@@ -489,7 +525,7 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
           [10, 'uint16', index++], // message_index
         ],
       })
-    let prevEnd = null
+    let prevEnd: number | null = null
     for (const x of placed) {
       if (prevEnd != null && x.start - prevEnd >= 1000) setMsg(prevEnd, x.start, 0, null)
       setMsg(x.start, x.end, 1, x)
@@ -518,7 +554,7 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
         [7, 'uint32', l.ms],
         [8, 'uint32', l.ms],
         [9, 'uint32', l.meters != null && l.meters > 0 ? l.meters * 100 : undefined], // total_distance, cm
-        [13, 'uint16', l.speed > 0 ? l.speed * 1000 : undefined], // avg_speed, mm/s
+        [13, 'uint16', l.speed != null && l.speed > 0 ? l.speed * 1000 : undefined], // avg_speed, mm/s
         [25, 'enum', sport[0]],
         [39, 'enum', sport[1]],
       ],
@@ -560,12 +596,12 @@ export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr }
 }
 
 /** The finished workout `w` as the bytes of a .fit file. Options as workoutFitMessages. */
-export const workoutFit = (w, options) => encodeFit(workoutFitMessages(w, options))
+export const workoutFit = (w: Workout, options?: FitOptions) => encodeFit(workoutFitMessages(w, options))
 
 /** "opengym-2026-10-09-1830.fit": the day and the start time, so two sessions a day stay apart. */
-export function fitFileName(w) {
+export function fitFileName(w: Workout) {
   const d = new Date(workoutAt(w))
   if (!Number.isFinite(d.getTime())) return 'opengym-workout.fit'
-  const p = (n) => String(n).padStart(2, '0')
+  const p = (n: number) => String(n).padStart(2, '0')
   return `opengym-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.fit`
 }

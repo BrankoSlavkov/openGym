@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Share with a friend" (v1.4.4): a routine, or a finished workout as one, goes out as a link
 // (lib/routine-link.ts) through the browser's share sheet, and a link that comes back in opens a
 // preview with "Add to my routines". The routine rides in the link's fragment, so no server ever
@@ -22,20 +21,21 @@ import {
   importRoutineLink,
   FROM_MAX,
 } from '../lib/routine-link.ts'
-import { libraryLinkFromUrl } from '../lib/library-link.ts'
+import { libraryLinkFromUrl, type LibraryLink } from '../lib/library-link.ts'
+import type { AppState, Routine } from '../lib/domain-types.ts'
 import { openLibraryLink } from './LibraryLink.tsx'
 import { Button, Switch } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 const ui = () => useUI.getState()
-const toast = (m) => ui().toast(m)
+const toast = (m: string) => ui().toast(m)
 
 /* ------------------------------- sending ------------------------------- */
 
-const isDismissed = (e) => e?.name === 'AbortError' || /cancel/i.test(String(e?.message || e?.errorMessage || ''))
+const isDismissed = (e: unknown) => e instanceof Error && (e.name === 'AbortError' || /cancel/i.test(e.message))
 
 // The browser's share sheet where it has one, else the clipboard.
-async function shareLink(url, text, title) {
+async function shareLink(url: string, text: string, title: string) {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
       await navigator.share({ title, text, url })
@@ -48,7 +48,7 @@ async function shareLink(url, text, title) {
 }
 
 // Too long for a link: the routine alone as a plan file, the way the Plan menu exports one.
-async function shareAsPlanFile(st, routine) {
+async function shareAsPlanFile(st: AppState, routine: Routine) {
   const bundle = buildPlanBundle({ ...st, routines: [routine], week: {}, programmes: {} }, routine.name || '')
   const json = JSON.stringify(bundle, null, 2)
   const name = 'opengym-routine-' + todayISO() + '.json'
@@ -61,7 +61,7 @@ async function shareAsPlanFile(st, routine) {
   URL.revokeObjectURL(a.href)
 }
 
-function ShareRoutine({ routine, close }) {
+function ShareRoutine({ routine, close }: { routine: Routine; close: () => void }) {
   const st = useStore((s) => s.S)
   const user = useStore((s) => s.user)
   const [weights, setWeights] = useState(false)
@@ -74,7 +74,7 @@ function ShareRoutine({ routine, close }) {
     try {
       const link = await routineLink(st, routine, { weights, from: named ? from : '' })
       close()
-      if (link.tooLong) {
+      if ('tooLong' in link) {
         toast('That one’s too big for a link, so it goes as a plan file.')
         await shareAsPlanFile(st, routine)
         return
@@ -141,22 +141,25 @@ function ShareRoutine({ routine, close }) {
 }
 
 /** The share sheet for a routine ({ name, ex: [...] }, saved or built from a workout). */
-export const shareRoutineSheet = (routine) =>
+export const shareRoutineSheet = (routine: Routine) =>
   ui().openSheet((close) => <ShareRoutine routine={routine} close={close} />)
 
 /* ------------------------------- receiving ------------------------------- */
 
-function RoutinePreview({ parsed, close }) {
+function RoutinePreview({ parsed, close }: { parsed: ReturnType<typeof readRoutineBundle>; close: () => void }) {
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const r = parsed.routines[0]
   const custom = new Map((parsed.customEx || []).map((c) => [c.id, c]))
   // A friend's own exercise reads exactly as they typed it ("am Turm"); catalogue names arrive
   // cased from exerciseNameText, so the row needs no capitalize of its own (1.4.5 UX round, P10).
-  const nameOf = (id) => (custom.has(id) ? custom.get(id).n || id : exerciseNameText(EXIDX[id] || { id, n: id }))
+  const nameOf = (id: string) => {
+    const own = custom.get(id)
+    return own ? own.n || id : exerciseNameText(EXIDX[id] || { id, n: id })
+  }
   const speedUnit = speedUnitOf(st)
   const add = () => {
-    let id
+    let id: string | undefined
     update((s) => {
       id = importRoutineLink(s, parsed)
     })
@@ -213,12 +216,12 @@ const LINK_ERRORS = {
   empty: () => 'Nothing in this routine works here, sorry.',
 }
 
-let lastOpened = { payload: null, at: 0 }
+let lastOpened: { payload: string | null; at: number } = { payload: null, at: 0 }
 
 /** Opens the preview for a link's payload (or says why not). Resolves true when it opened. */
-export async function openRoutinePayload(payload, now = Date.now()) {
+export async function openRoutinePayload(payload: string | null | undefined, now = Date.now()) {
   if (!payload) return false
-  // The cold-start link can arrive twice (getLaunchUrl and the retained appUrlOpen event).
+  // Ignore closely repeated openings of the same link.
   if (lastOpened.payload === payload && now - lastOpened.at < 5000) return false
   lastOpened = { payload, at: now }
   try {
@@ -227,7 +230,10 @@ export async function openRoutinePayload(payload, now = Date.now()) {
     ui().openSheet((close) => <RoutinePreview parsed={parsed} close={close} />)
     return true
   } catch (e) {
-    toast((LINK_ERRORS[e?.code] || (() => 'This routine link is broken or cut off.'))())
+    const code = e && typeof e === 'object' && 'code' in e ? e.code : null
+    toast(code === 'too-new' || code === 'no-inflate' || code === 'empty'
+      ? LINK_ERRORS[code]()
+      : 'This routine link is broken or cut off.')
     return false
   }
 }
@@ -246,13 +252,14 @@ const BOOT = (() => {
 })()
 
 /** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
-export function incomingLink(url, indexAddress = null) {
+type Incoming = { payload: string } | { link: LibraryLink }
+export function incomingLink(url: unknown, indexAddress: string | null = null): Incoming | null {
   const payload = routinePayloadFromUrl(url)
   if (payload) return { payload }
   const link = libraryLinkFromUrl(url, indexAddress)
   return link ? { link } : null
 }
-const openIncoming = (item) => (item.payload ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
+const openIncoming = (item: Incoming) => ('payload' in item ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
 
 /**
  * Listens for routine links for the whole app: the one the web app opened with, a later
@@ -260,20 +267,20 @@ const openIncoming = (item) => (item.payload ? openRoutinePayload(item.payload) 
  * plus a whole library routine, https://opengym.ch/routines/<slug>/ (lib/library-link.js).
  * One that arrives before the app is set up waits until it is.
  */
-export function useRoutineLinks(ready) {
+export function useRoutineLinks(ready: boolean) {
   const readyRef = useRef(ready)
-  const pending = useRef(BOOT)
+  const pending = useRef<Incoming | null>(BOOT)
   readyRef.current = ready
   useEffect(() => {
-    const take = (item) => {
+    const take = (item: Incoming) => {
       if (readyRef.current) void openIncoming(item)
       else pending.current = item
     }
-    const got = (url) => {
+    const got = (url: string) => {
       const item = incomingLink(url)
       if (item) {
         take(item)
-        return !!item.payload
+        return 'payload' in item
       }
       return false
     }
@@ -287,18 +294,7 @@ export function useRoutineLinks(ready) {
       }
     }
     window.addEventListener('hashchange', onHash)
-    const handles = []
-
-    return () => {
-      window.removeEventListener('hashchange', onHash)
-      handles.splice(0).forEach((h) => {
-        try {
-          h?.remove?.()
-        } catch {
-          /* gone already */
-        }
-      })
-    }
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
     if (!ready || !pending.current) return

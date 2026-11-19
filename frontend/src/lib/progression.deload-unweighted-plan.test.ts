@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Discord, ayeeebroham (Android, 1.4.4): "5 sessions of 3 × 8 squats missed, the weight stays at
 // 185 lb". His plan: linear progression, a routine slot with no weight of its own (0, typed in at
 // the gym), a scheduled rotation of Lower A / Lower B, "Planned sessions start from" Your plan and

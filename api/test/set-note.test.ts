@@ -2,14 +2,16 @@
    follows: it rides along in the full workouts a review or a question reads, and nowhere else. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, sampleState } from './helpers.ts';
+import { must, tempData, sampleState } from './helpers.ts';
 
 tempData();
 const payloadLib = await import('../coach/core/payload.ts');
 
 test('a set note reaches the Coach with its workout, cut to 140 characters', () => {
   const S = sampleState();
-  S.workouts[0].entries[0].sets[1].note = '  grip slipped ' + 'x'.repeat(200);
+  const workout = must(S.workouts)[0];
+  const sets = must(must(workout.entries)[0].sets);
+  sets[1].note = '  grip slipped ' + 'x'.repeat(200);
   const p = payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'review' });
   const json = JSON.stringify(p);
   assert.ok(json.includes('"note":"grip slipped '), 'the note is in the payload');
@@ -20,7 +22,9 @@ test('a set note reaches the Coach with its workout, cut to 140 characters', () 
 test('a set without a note reads exactly as before', () => {
   const a = JSON.stringify(payloadLib.build(sampleState(), { handle: 'h'.repeat(16), kind: 'review' }));
   const S = sampleState();
-  S.workouts[0].entries[0].sets[1].note = '   ';
+  const workout = must(S.workouts)[0];
+  const sets = must(must(workout.entries)[0].sets);
+  sets[1].note = '   ';
   const b = JSON.stringify(payloadLib.build(S, { handle: 'h'.repeat(16), kind: 'review' }));
   assert.equal(a, b);
 });

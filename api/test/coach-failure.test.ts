@@ -1,3 +1,4 @@
+import type { FetchTransport } from '../coach/core/adapters/types.ts';
 /* What a failed provider call says, and to whom.
  *
  * The chat used to answer every provider failure with one line, because the job runner sorted
@@ -19,19 +20,19 @@ const payload = { plan: { routines: [], week: {} } };
 const env = { OPENAI_API_KEY: 'sk-oa-1' };
 
 /** A fetch that answers from a script, like the one in adapters-http.test.js. */
-function fakeFetch(answers) {
-  const calls = [];
-  const f = async (url, init) => {
-    calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
+type ScriptReply = { status: number; body: unknown } | Error;
+function fakeFetch(answers: ScriptReply[] | ((call: number) => ScriptReply)) {
+  const calls: { url: string; body: unknown }[] = [];
+  const f: FetchTransport = async (url, init) => {
+    calls.push({ url, body: init.body ? JSON.parse(String(init.body)) : null });
     const a = typeof answers === 'function' ? answers(calls.length) : answers[Math.min(calls.length, answers.length) - 1];
     if (a instanceof Error) throw a;
     return { ok: a.status >= 200 && a.status < 300, status: a.status, text: async () => JSON.stringify(a.body) };
   };
-  f.calls = calls;
-  return f;
+  return Object.assign(f, { calls });
 }
-const ok = body => ({ status: 200, body });
-const err = (status, message) => ({ status, body: { error: { message } } });
+const ok = (body: unknown) => ({ status: 200, body });
+const err = (status: number, message: string) => ({ status, body: { error: { message } } });
 const ANSWER = '{"coach_contract":1,"nochange":true,"reading":"fine"}';
 
 test('the status decides the class: refused key, quota, outage', () => {
@@ -103,18 +104,18 @@ test('a CLI runtime with no status keeps its words: auth, quota, and otherwise p
 });
 
 test('the pipeline carries the class out of a real adapter, with the provider’s words as detail', async () => {
-  const cases = [
+  const cases: [ReturnType<typeof err>, string][] = [
     [err(429, 'Rate limit reached for gpt-4 in organization org-abc on requests per min.'), 'quota'],
     [err(401, 'Incorrect API key provided: sk-proj-abcdefgh12345678.'), 'auth'],
     [err(400, "output_config.format.schema: 'additionalProperties' must be explicitly set to false"), 'schema'],
     [err(503, 'The engine is currently overloaded, please try again later.'), 'outage']
   ];
-  for (const [answer, expect] of cases as [any, string][]) {
+  for (const [answer, expect] of cases) {
     const f = fakeFetch([answer, answer, answer]);   // a transient status is retried before it fails
     const r = await attemptOnce({ adapter: openai, cfg: {}, kind: 'review', payload, invokeOpts: { env, fetch: f, retryDelayMs: 0 } }, null);
     assert.equal(r.ok, false);
     assert.equal(r.errorClass, expect, `${answer.status} → ${expect}: ${r.detail}`);
-    assert.ok(r.detail.startsWith(String(answer.status)), `the detail keeps the status: ${r.detail}`);
+    assert.ok(r.detail?.startsWith(String(answer.status)), `the detail keeps the status: ${r.detail}`);
     // The line the person reads is the class's, not the provider's.
     const line = userMessageFor(r.errorClass, r.detail);
     assert.ok(line, `${expect} has a line`);
@@ -144,7 +145,7 @@ test('a working call is untouched by any of this', async () => {
 });
 
 test('every provider class has one short line, and no two classes say the same thing', () => {
-  const classes = Object.keys(USER_MESSAGE);
+  const classes = Object.keys(USER_MESSAGE) as (keyof typeof USER_MESSAGE)[];
   assert.deepEqual(classes.sort(), ['auth', 'cutoff', 'missing', 'outage', 'provider', 'quota', 'schema', 'timeout', 'unreachable']);
   const seen = new Map();
   for (const cls of classes) {

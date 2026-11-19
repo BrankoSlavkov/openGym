@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Paper versions of training that happened: one finished workout (its detail sheet's "Save as
 // PDF"), and the performance report over a stretch of days (Stats, History and Settings > Data).
 // The numbers come from lib/report.js; the page shell, the page-break rules and the printing from
@@ -22,14 +21,34 @@ import { esc, printShell, printDocument, probeMarks, paperDate } from './print-d
 import { reportData, workSetsOf } from './report.ts'
 import { viewEntry, exUnitTag } from './ex-unit.ts'
 import { SPORT_LABEL } from './activities.ts'
+import type { AppState, SpeedUnit, WeightUnit, Workout, WorkoutEntry } from './domain-types.ts'
+import type { ReportBucket, ReportCalendarDay, ReportData, ReportOptions } from './report.ts'
+
+type Marks = ReturnType<typeof probeMarks>
+type WorkoutPrintOptions = { owner?: string; probe?: boolean }
+type ReportPrintOptions = ReportOptions & WorkoutPrintOptions
+type ReportRange = ReportData['range']
+type ChartPoint = { t: number; y: number }
+interface ChartOptions {
+  w?: number
+  h?: number
+  unit?: string
+}
+interface LineChartOptions {
+  w?: number
+  h?: number
+  from?: number
+  to?: number
+  fmt?: (value: number) => string
+  labels?: [number, string][]
+}
 
 /* ----------------------------------- pieces ----------------------------------- */
 
-const nameParts = (e) => printedName(EXIDX[e.id], e.n || e.muscleSnapshot?.n || e.id)
-
-function nameHTML(e, { pr = false, short = false } = {}) {
-  const ex = EXIDX[e.id]
-  const { name, en, cls } = nameParts(e)
+function nameHTML(e: WorkoutEntry, { pr = false, short = false } = {}) {
+  const ex = e.id ? EXIDX[e.id] : undefined
+  const legacyName = 'n' in e && typeof e.n === 'string' ? e.n : ''
+  const { name, en, cls } = printedName(ex, legacyName || e.muscleSnapshot?.n || e.id || '')
   const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(ex.bp)}</span>` : ''
   // `short`: a row in a long list, where the English line and the spelled-out badge cost a line each.
   const badge = pr ? ` <span class="pr">${short ? 'PR' : esc('New best')}</span>` : ''
@@ -40,10 +59,12 @@ function nameHTML(e, { pr = false, short = false } = {}) {
 }
 
 // Short day + date for lists: "Thu 15 Oct".
-const listDate = (iso) => (iso ? fmtDate(iso, true) : '')
-const clock = (ms) =>
-  Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }) : ''
-const signed = (n, digits = 1) => {
+const listDate = (iso: string | null | undefined) => (iso ? fmtDate(iso, true) : '')
+const clock = (ms: number | null | undefined) =>
+  typeof ms === 'number' && Number.isFinite(ms) && ms > 0
+    ? new Date(ms).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' })
+    : ''
+const signed = (n: number | null | undefined, digits = 1) => {
   if (n == null || !Number.isFinite(n)) return ''
   const r = Math.round(n * 10 ** digits) / 10 ** digits
   return (r > 0 ? '+' : r < 0 ? '−' : '±') + fmtNum(Math.abs(r))
@@ -52,7 +73,7 @@ const signed = (n, digits = 1) => {
 // itself and, when there was something before, the percentage ("▲ +3 · 33%"). The arrow and the
 // sign carry the meaning, the colour only helps (so it reads the same in grey and to colour-blind
 // eyes). Nothing when both stretches are empty.
-function delta(now, before, fmt = (v) => fmtNum(Math.round(v))) {
+function delta(now: number | null, before: number | null, fmt = (v: number) => fmtNum(Math.round(v))) {
   if (now == null || before == null || !(now > 0 || before > 0)) return ''
   const d = now - before
   if (!d) return `<div class="delta flat">± 0</div>`
@@ -61,7 +82,7 @@ function delta(now, before, fmt = (v) => fmtNum(Math.round(v))) {
 }
 
 // A stat card: label, value, an optional line under it.
-const card = (label, value, sub = '') =>
+const card = (label: string, value: string, sub = '') =>
   `<div class="card"><div class="c-l">${esc(label)}</div><div class="c-v">${value}</div>${sub}</div>`
 
 /* ----------------------------------- charts ----------------------------------- */
@@ -69,16 +90,19 @@ const card = (label, value, sub = '') =>
 // accent only on the mark that matters (the latest bar, the best point), labels in text ink.
 
 const NICE = [1, 2, 2.5, 5, 10]
-function niceMax(v) {
+function niceMax(v: number) {
   if (!(v > 0)) return 1
   const p = 10 ** Math.floor(Math.log10(v))
   for (const n of NICE) if (n * p >= v) return n * p
   return 10 * p
 }
-const compact = (v) => (v >= 10000 ? fmtNum(Math.round(v / 100) / 10) + 'k' : fmtNum(Math.round(v)))
+const compact = (v: number) => (v >= 10000 ? fmtNum(Math.round(v / 100) / 10) + 'k' : fmtNum(Math.round(v)))
 
 /** Vertical bars, one per bucket. `bars` = [{ label, value, title }]. */
-export function barChartSVG(bars, { w = 680, h = 170, unit = '' } = {}) {
+export function barChartSVG(
+  bars: readonly { label: string; value: number; title?: string }[],
+  { w = 680, h = 170, unit = '' }: ChartOptions = {},
+) {
   const padL = 44,
     padR = 8,
     padT = 12,
@@ -89,7 +113,7 @@ export function barChartSVG(bars, { w = 680, h = 170, unit = '' } = {}) {
   const n = Math.max(1, bars.length)
   const slot = iw / n
   const bw = Math.max(2, Math.min(36, slot * 0.62))
-  const y = (v) => padT + ih - (v / max) * ih
+  const y = (v: number) => padT + ih - (v / max) * ih
   const grid = [0, 0.5, 1]
     .map((f) => {
       const v = max * f,
@@ -121,14 +145,19 @@ export function barChartSVG(bars, { w = 680, h = 170, unit = '' } = {}) {
 }
 
 /** A line over time. `pts` = [{ t, y }] ascending; `from`/`to` fix the time axis (ms). */
-export function lineChartSVG(pts, { w = 680, h = 150, from, to, fmt = fmtNum, labels = [] } = {}) {
+export function lineChartSVG(
+  pts: readonly ChartPoint[],
+  { w = 680, h = 150, from, to, fmt = fmtNum, labels = [] }: LineChartOptions = {},
+) {
   const padL = 44,
     padR = 12,
     padT = 14,
     padB = 22
   const iw = w - padL - padR,
     ih = h - padT - padB
-  if (!pts.length) return ''
+  const first = pts[0]
+  const last = pts.at(-1)
+  if (!first || !last) return ''
   const ys = pts.map((p) => p.y)
   let lo = Math.min(...ys),
     hi = Math.max(...ys)
@@ -143,10 +172,10 @@ export function lineChartSVG(pts, { w = 680, h = 150, from, to, fmt = fmtNum, la
   if (hi - lo < step * 2) hi = lo + step * 2
   const ticks = []
   for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v)
-  const t0 = from ?? pts[0].t,
-    t1 = Math.max(to ?? pts[pts.length - 1].t, t0 + 1)
-  const x = (tt) => padL + ((tt - t0) / (t1 - t0)) * iw
-  const y = (v) => padT + ih - ((v - lo) / (hi - lo)) * ih
+  const t0 = from ?? first.t,
+    t1 = Math.max(to ?? last.t, t0 + 1)
+  const x = (tt: number) => padL + ((tt - t0) / (t1 - t0)) * iw
+  const y = (v: number) => padT + ih - ((v - lo) / (hi - lo)) * ih
   const grid = ticks
     .map((v) => {
       const yy = y(v)
@@ -155,8 +184,11 @@ export function lineChartSVG(pts, { w = 680, h = 150, from, to, fmt = fmtNum, la
     .join('')
   const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ')
   let best = 0
+  let bestY = first.y
   pts.forEach((p, i) => {
-    if (p.y > pts[best].y) best = i
+    if (p.y <= bestY) return
+    bestY = p.y
+    best = i
   })
   const dots = pts
     .map(
@@ -165,16 +197,17 @@ export function lineChartSVG(pts, { w = 680, h = 150, from, to, fmt = fmtNum, la
     )
     .join('')
   // Direct labels on the last point and the best one, not on every point.
-  const lab = (i, above) => {
+  const lab = (i: number) => {
     const p = pts[i]
+    if (!p) return ''
+    const previous = pts[i - 1]
+    const above = i === best || !previous || !(previous.y > p.y)
     const xx = Math.min(w - padR, Math.max(padL, x(p.t)))
     const anchor = xx > w - padR - 30 ? 'end' : xx < padL + 30 ? 'start' : 'middle'
     return `<text x="${xx}" y="${y(p.y) + (above ? -7 : 13)}" class="val" text-anchor="${anchor}">${esc(fmt(p.y))}</text>`
   }
   // Above the point, unless the line comes down into it (then below, clear of the line).
-  const vlabels = [...new Set([best, pts.length - 1])]
-    .map((i) => lab(i, i === best || !(i > 0 && pts[i - 1].y > pts[i].y)))
-    .join('')
+  const vlabels = [...new Set([best, pts.length - 1])].map(lab).join('')
   const xl = labels
     .map(
       ([tt, text], i) =>
@@ -185,8 +218,9 @@ export function lineChartSVG(pts, { w = 680, h = 150, from, to, fmt = fmtNum, la
 }
 
 /** The consistency calendar: one column per week, one row per weekday, shaded by volume. */
-function calendarSVG(days, ws, { cell = 13, gap = 3 } = {}) {
-  if (!days.length) return ''
+function calendarSVG(days: readonly ReportCalendarDay[], ws: number, { cell = 13, gap = 3 } = {}) {
+  const start = days[0]
+  if (!start) return ''
   // Two weeks or less: one strip of days, each named under its square.
   if (days.length <= 14) {
     const c = 22,
@@ -204,7 +238,7 @@ function calendarSVG(days, ws, { cell = 13, gap = 3 } = {}) {
       .join('')
     return `<svg class="cal" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">${cells}</svg>`
   }
-  const first = new Date(days[0].d + 'T12:00:00')
+  const first = new Date(start.d + 'T12:00:00')
   const lead = weekDayOffset(first.getDay(), ws)
   const cols = Math.ceil((lead + days.length) / 7)
   const left = 26,
@@ -337,18 +371,18 @@ const REPORT_CSS = `
 
 /* ------------------------------- one workout ------------------------------- */
 
-function workoutUnits(w) {
+function workoutUnits(w: Workout) {
   const entries = w.entries || []
   return sessionSections(entries)
     .flatMap((s) => s.units)
-    .map((u) => u.map((i) => entries[i]).filter(Boolean))
+    .map((u) => u.map((i) => entries[i]).filter((entry) => entry !== undefined))
     .filter((u) => u.length)
 }
 
 // The sets of one exercise as small boxes: warm-ups dashed, sets not done faint. Wraps onto as
 // many lines as it needs and never runs past the page edge.
 // An exercise in a unit of its own (#657) comes in converted, its unit (`tag`) on every set.
-function setsHTML(e, speedUnit, tag = '') {
+function setsHTML(e: WorkoutEntry, speedUnit: SpeedUnit, tag = '') {
   let n = 0
   const rows = (e.sets || []).map((s) => {
     const warm = isWarmupRow(s)
@@ -360,7 +394,7 @@ function setsHTML(e, speedUnit, tag = '') {
   return rows.length ? `<div class="sets">${rows.join('')}</div>` : ''
 }
 
-function entryVolume(e, S) {
+function entryVolume(e: WorkoutEntry, S: AppState) {
   return workoutVolume({ entries: [e] }, { warmups: countsWarmups(S) })
 }
 
@@ -368,7 +402,7 @@ function entryVolume(e, S) {
  * One finished workout on paper: what it was, when, how long and how heavy, then every exercise
  * with every set. Each exercise, and each superset, stays whole on a page.
  */
-export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
+export function workoutPrintHTML(S: AppState, w: Workout, { owner = '', probe = false }: WorkoutPrintOptions = {}) {
   const m = probeMarks(probe)
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
@@ -388,12 +422,12 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
     .filter(Boolean)
     .slice(0, 6)
   let num = 0
-  const exHTML = (e) => {
+  const exHTML = (e: WorkoutEntry) => {
     const v = entryVolume(e, S)
     const done = (e.sets || []).filter((s) => !isWarmupRow(s) && hasCompletedWork(s)).length
     const sum = [`${done} sets`, v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
     return (
-      `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>` +
+      `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: !!e.id && prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>` +
       setsHTML(viewEntry(S, e), speedUnit, exUnitTag(S, e.id)) +
       (e.note ? `<div class="wx-note">${esc(e.note)}</div>` : '') +
       '</div>'
@@ -405,7 +439,9 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
       const inner =
         u.length > 1
           ? `<div class="ss"><div class="ss-tag">${esc('Superset')}</div>${u.map(exHTML).join('')}</div>`
-          : exHTML(u[0])
+          : u[0]
+            ? exHTML(u[0])
+            : ''
       const head = i === 0 ? `${m.h('x0')}<h3 class="sec-h">${esc('Exercises')}</h3>` : ''
       return `<div class="keep">${m.s('x' + i)}${head}${inner}${m.e('x' + i)}</div>`
     })
@@ -431,25 +467,25 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
 
 /* ---------------------------- the performance report ---------------------------- */
 
-function rangeTitle(r) {
+function rangeTitle(r: ReportRange) {
   if (r.kind === '7d') return 'Last 7 days'
   if (r.kind === '4w') return 'Last 4 weeks'
   if (r.kind === '3m') return 'Last 3 months'
   return `${r.days} days`
 }
 
-const bucketLabel = (b, unit) => {
+const bucketLabel = (b: ReportBucket, unit: ReportData['buckets']['unit']) => {
   const d = new Date(b.from + 'T12:00:00')
   if (unit === 'day') return d.toLocaleDateString('en-GB', { weekday: 'short' }).replace(/\.$/, '')
   if (unit === 'month') return d.toLocaleDateString('en-GB', { month: 'short' })
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' })
 }
 
-function summaryHTML(R, unit) {
+function summaryHTML(R: ReportData, unit: WeightUnit) {
   const T = R.totals,
     P = R.prev
   const bw =
-    T.bwChange != null
+    T.bwChange != null && T.bwStart != null && T.bwEnd != null
       ? card(
           'Body weight',
           `${esc(signed(T.bwChange))}<small>${esc(unit)}</small>`,
@@ -483,7 +519,7 @@ function summaryHTML(R, unit) {
   return `<div class="cards">${cards.join('')}</div>${note}`
 }
 
-function volumeHTML(R, unit) {
+function volumeHTML(R: ReportData, unit: WeightUnit) {
   const { unit: per, buckets } = R.buckets
   const bars = buckets.map((b) => ({
     label: bucketLabel(b, per),
@@ -499,7 +535,7 @@ function volumeHTML(R, unit) {
   }
 }
 
-function calendarHTML(R) {
+function calendarHTML(R: ReportData) {
   const s = R.streak
   const facts = [
     ['Active days', `${fmtNum(s.activeDays)} / ${fmtNum(R.range.days)}`],
@@ -515,10 +551,10 @@ function calendarHTML(R) {
 }
 
 // Runs, rides and matches in the range (lib/activities.js): how many, how long, how far, by sport.
-function activitiesHTML(R, unit) {
+function activitiesHTML(R: ReportData, unit: WeightUnit) {
   const A = R.activities
   const mi = unit === 'lb'
-  const dist = (km) =>
+  const dist = (km: number) =>
     mi ? `${fmtNum(Math.round((km / 1.609344) * 10) / 10)} mi` : `${fmtNum(Math.round(km * 10) / 10)} km`
   const cards = [
     card('Sessions', esc(fmtNum(A.n))),
@@ -532,11 +568,11 @@ function activitiesHTML(R, unit) {
   return `<div class="cards">${cards.join('')}</div><div class="note-line">${esc(by.join('   '))}</div>`
 }
 
-function musclesHTML(R, m) {
+function musclesHTML(R: ReportData, m: Marks) {
   const list = R.muscles.worked
   if (!list.length)
     return `<div class="keep panel"><h3 class="sec-h">${esc('Sets per muscle')}</h3><p class="none">${esc('No muscle work in this period.')}</p></div>`
-  const max = list[0].sets || 1
+  const max = list[0]?.sets || 1
   const rows = list
     .map(
       (x, i) =>
@@ -549,7 +585,7 @@ function musclesHTML(R, m) {
   return `<table class="mus">${headRow('Sets per muscle', 3, 'mus0', m)}<tbody>${rows}</tbody></table>${missed}<div class="note-line">${esc('Rounded to whole sets. A set counts fully for its main muscle and partly for the ones that help, so the muscles add up to more than your work sets.')}</div>`
 }
 
-function liftsHTML(R, unit, range, m) {
+function liftsHTML(R: ReportData, unit: WeightUnit, range: ReportRange, m: Marks) {
   const t0 = new Date(range.from + 'T00:00:00').getTime(),
     t1 = new Date(range.to + 'T23:59:59').getTime()
   return R.lifts.map((l, i) => {
@@ -577,20 +613,21 @@ function liftsHTML(R, unit, range, m) {
 // A list's heading as the first row of its table header: a table's header row is printed again
 // at the top of every page the table continues on, so the heading can never be left alone at
 // the bottom of a page, and a continued list says what it is.
-function headRow(title, cols, id, m, more = '') {
+function headRow(title: string, cols: number, id: string, m: Marks, more = '') {
   return `<thead><tr><th colspan="${cols}" class="t-h">${m.h(id)}${esc(title)}</th></tr>${more}</thead>`
 }
 
-function prsHTML(R, unit, m) {
+function prsHTML(R: ReportData, unit: WeightUnit, m: Marks) {
   const rows = R.prs
     .map((p, i) => {
-      const e = p.entry || { id: p.id }
+      const entry = p.entry
+      const e = entry || { id: p.id }
       const set = p.best
         ? `${fmtNum(p.best.w)} ${unit} × ${p.best.r}`
-        : p.entry
-          ? (p.entry.sets || [])
+        : entry
+          ? (entry.sets || [])
               .filter((s) => !isWarmupRow(s) && hasCompletedWork(s))
-              .map((s) => setLabel(p.id, s, p.entry.target))
+              .map((s) => setLabel(p.id, s, entry.target))
               .slice(-1)[0] || ''
           : ''
       return `<tr><td style="white-space:nowrap">${m.s('pr' + i)}${esc(listDate(p.d))}${m.e('pr' + i)}</td><td>${nameHTML(e)}</td><td class="num">${esc(set)}</td><td class="num">${p.best ? esc(fmtNum(p.best.est) + ' ' + unit) : '–'}</td></tr>`
@@ -599,7 +636,15 @@ function prsHTML(R, unit, m) {
   return `<table>${headRow('New bests', 4, 'pr0', m, `<tr><th>${esc('Date')}</th><th>${esc('Exercise')}</th><th class="num">${esc('Best set')}</th><th class="num">${esc('Est. 1RM')}</th></tr>`)}<tbody>${rows}</tbody></table>`
 }
 
-function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
+function workoutListItem(
+  S: AppState,
+  w: Workout,
+  unit: WeightUnit,
+  speedUnit: SpeedUnit,
+  m: Marks,
+  id: string,
+  lead = '',
+) {
   const prs = new Set(w.prs || [])
   const ms = workoutDuration(w)
   const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), `${workSetsOf(w)} sets`]
@@ -612,7 +657,7 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
         .filter((s) => !isWarmupRow(s) && hasCompletedWork(s))
         .map((s) => setLabel(e.id, s, e.target, speedUnit))
       if (!sets.length) return ''
-      return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
+      return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: !!e.id && prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
     })
     .join('')
   const note = w.note ? `<tr><td colspan="2" class="wk-note">${esc(w.note)}</td></tr>` : ''
@@ -633,14 +678,17 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
  * calendar, muscles, estimated 1RM of the top lifts, body weight), and the lists (new bests,
  * every workout with its sets).
  */
-export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe = false, today } = {}) {
+export function reportPrintHTML(
+  S: AppState,
+  { range = '4w', from, to, owner = '', probe = false, today }: ReportPrintOptions = {},
+) {
   const m = probeMarks(probe)
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
   const R = reportData(S, { range, from, to, today })
   const r = R.range
   // A section: its heading travels with its first block, which stays whole on a page.
-  const section = (id, title, html) =>
+  const section = (id: string, title: string, html: string) =>
     `<div class="keep panel">${m.s(id)}${m.h(id)}<h3 class="sec-h">${esc(title)}</h3>${html}${m.e(id)}</div>`
   const parts = []
   parts.push(`<div class="keep">${m.s('summary')}${summaryHTML(R, unit)}${m.e('summary')}</div>`)
@@ -677,8 +725,7 @@ export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe =
             [t0, fmtDate(r.from)],
             [t1, fmtDate(r.to)],
           ],
-        }) +
-          `<div class="note-line">${esc(unit)} · ${esc(R.bodyweight.length === 1 ? `${R.bodyweight.length} weigh-in` : `${R.bodyweight.length} weigh-ins`)}</div>`,
+        }) + `<div class="note-line">${esc(unit)} · ${esc(`${R.bodyweight.length} weigh-ins`)}</div>`,
       ),
     )
   }
@@ -706,12 +753,12 @@ export function reportPrintHTML(S, { range = '4w', from, to, owner = '', probe =
   })
 }
 
-/** Print the report (see printDocument): the dialog on the web, the print sheet in the app. */
-export function printReport(S, opts) {
+/** Open the report in the browser’s print dialog. */
+export function printReport(S: AppState, opts?: ReportPrintOptions) {
   return printDocument(reportPrintHTML(S, opts), 'Performance report')
 }
 
 /** Print one finished workout. */
-export function printWorkout(S, w, opts) {
+export function printWorkout(S: AppState, w: Workout, opts?: WorkoutPrintOptions) {
   return printDocument(workoutPrintHTML(S, w, opts), w.name || 'Workout')
 }

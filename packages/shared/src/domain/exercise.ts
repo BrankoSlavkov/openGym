@@ -1,6 +1,6 @@
 // Exercises: the catalogue's rows, the user's own (S.customEx) and the per-exercise settings maps.
 // Readers: lib/exercises.ts (EXIDX, allExercises), lib/muscles.ts, lib/exercise-merge.ts.
-import type { EntryStamps, ExerciseId, MediaRef, Stamped, WeightUnit } from './common.ts'
+import type { CopyOrigin, EntryStamps, ExerciseId, MediaRef, Stamped, WeightUnit } from './common.ts'
 import type { DbLoadMode } from './routine.ts'
 
 /** The catalogue's kinds of exercise (lib/exercises.ts CATEGORIES); custom exercises carry none. */
@@ -20,7 +20,7 @@ export type ExerciseCategory =
 
 /**
  * The fields every exercise may have, built-in or custom. Short names are the catalogue's
- * (scripts/catalogue/build.mjs): n name, bp body part, eq equipment, tg target muscle, mg main
+ * (scripts/catalogue/build.ts): n name, bp body part, eq equipment, tg target muscle, mg main
  * group, sm secondary muscles.
  */
 export interface ExerciseBase {
@@ -60,7 +60,10 @@ export interface CatalogueExercise extends ExerciseBase {
  * One exercise the user made (S.customEx; sheets.tsx CustomExForm). `mv` here is the muscle model
  * version (lib/muscles.ts MUSCLE_MODEL), not the catalogue's male variant.
  */
-export interface CustomExercise extends ExerciseBase, EntryStamps {
+export interface CustomExercise extends Omit<ExerciseBase, 'eq'>, EntryStamps {
+  origin?: CopyOrigin
+  /** Shared plans from older versions may omit equipment. */
+  eq?: string
   custom: true
   desc?: string
   /** Every muscle it trains, primaries first. */

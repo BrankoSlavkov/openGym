@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* The first sync after an update from v1.3.9, when that app still owed the server a change.
  *
  * v1.3.9 stamped its workouts, routines, custom exercises and weigh-ins, but not its settings,
@@ -20,6 +19,10 @@
  * guess would be gone.
  */
 import { stampEdits } from './sync-merge.ts'
+import type { AppState } from './domain-types.ts'
+
+type Settings = Record<string, unknown>
+type Candidate = [value: unknown, json: string | undefined]
 
 // v1.3.9's fingerprint left these out of `s` (lib/sync-changes.js at v1.3.9).
 const NOT_CONTENT_139 = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])
@@ -29,7 +32,7 @@ const KEEP_LOCAL = new Set(['deleted', 'edited', '_wid', '_wids'])
 const MAX_KEYS = 12
 
 const FNV0 = 0x811c9dc5
-const fnv = (h, s) => {
+const fnv = (h: number, s: string) => {
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i)
     h = Math.imul(h, 0x01000193) >>> 0
@@ -38,10 +41,10 @@ const fnv = (h, s) => {
 }
 
 /** v1.3.9's `s` hash of a copy: the rest of it, keys sorted, FNV-1a over the JSON. */
-export function restHash139(S) {
-  const rest = {}
+export function restHash139(S: Settings | null | undefined) {
+  const rest: Settings = {}
   for (const f of Object.keys(S || {}).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)))
-    if (!NOT_CONTENT_139.has(f)) rest[f] = S[f]
+    if (!NOT_CONTENT_139.has(f)) rest[f] = S?.[f]
   return fnv(FNV0, JSON.stringify(rest) ?? '').toString(36)
 }
 
@@ -50,13 +53,13 @@ export function restHash139(S) {
  * value of the side that did not change it. null when no way round, or more than one, matches
  * `fpS`, or too many settings differ to try.
  */
-export function legacyBase(local, server, fpS) {
+export function legacyBase(local: Settings | null | undefined, server: Settings | null | undefined, fpS: unknown): Settings | null {
   if (typeof fpS !== 'string' || !local || !server) return null
   const keys = [...new Set([...Object.keys(local), ...Object.keys(server)])]
     .filter((k) => !NOT_CONTENT_139.has(k))
     .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
   // Per key: the candidates for its value in the start copy, as [value, JSON] (JSON undefined: absent).
-  const opts = keys.map((k) => {
+  const opts = keys.map((k): Candidate[] => {
     const l = local[k],
       lj = JSON.stringify(l)
     if (KEEP_LOCAL.has(k)) return [[l, lj]]
@@ -70,25 +73,26 @@ export function legacyBase(local, server, fpS) {
         ]
   })
   if (opts.filter((o) => o.length > 1).length > MAX_KEYS) return null
-  const found = []
-  const pick = []
-  const walk = (i, h, first) => {
+  const found: unknown[][] = []
+  const pick: unknown[] = []
+  const walk = (i: number, h: number, first: boolean): void => {
     if (found.length > 1) return
     if (i === keys.length) {
       if (fnv(h, '}').toString(36) === fpS) found.push([...pick])
       return
     }
-    for (const [v, j] of opts[i]) {
+    for (const [v, j] of opts[i] || []) {
       pick[i] = v
       if (j === undefined) walk(i + 1, h, first)
       else walk(i + 1, fnv(h, (first ? '' : ',') + JSON.stringify(keys[i]) + ':' + j), false)
     }
   }
   walk(0, fnv(FNV0, '{'), true)
-  if (found.length !== 1) return null
-  const base = {}
+  const match = found[0]
+  if (found.length !== 1 || !match) return null
+  const base: Settings = {}
   keys.forEach((k, i) => {
-    if (found[0][i] !== undefined) base[k] = found[0][i]
+    if (match[i] !== undefined) base[k] = match[i]
   })
   return base
 }
@@ -99,9 +103,9 @@ export function legacyBase(local, server, fpS) {
  * could not be told and the device changed something besides its lists: the caller keeps the
  * copy aside. Returns a new object for `state`.
  */
-export function liftLegacy(local, server, fp, now = Date.now()) {
-  const state = JSON.parse(JSON.stringify(local))
-  const fpS = fp && typeof fp === 'object' ? fp.s : null
+export function liftLegacy(local: AppState, server: AppState | null | undefined, fp: unknown, now = Date.now()) {
+  const state: AppState = JSON.parse(JSON.stringify(local))
+  const fpS = fp && typeof fp === 'object' && 's' in fp ? fp.s : null
   // Nothing besides the lists changed here: there is nothing to stamp, and nothing to lose.
   if (typeof fpS === 'string' && restHash139(local) === fpS) return { state, resolved: true }
   const base = legacyBase(local, server || {}, fpS)

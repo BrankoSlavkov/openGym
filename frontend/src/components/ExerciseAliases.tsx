@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useId, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { exerciseAliases, normalizeAliases, shownNameOf } from '../lib/exercise-aliases.ts'
@@ -6,10 +5,15 @@ import { isCustomEx } from '../lib/exercises.ts'
 import { exerciseOwnName, exerciseOwnNameClass } from '../lib/exercise-name.ts'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
+import type { Exercise } from '../lib/domain-types.ts'
 
 // Other names an exercise is found by (#624). A power feature, so it stays one quiet line until
 // someone asks for it: "Add another name", or the names already given, and only a tap opens the field.
-export function ExerciseAliasesField({ value, onChange, autoFocus }) {
+export function ExerciseAliasesField({ value, onChange, autoFocus }: {
+  value: string
+  onChange: (value: string) => void
+  autoFocus?: boolean
+}) {
   const id = useId()
   return (
     <div style={{ marginTop: 12 }}>
@@ -33,7 +37,7 @@ export function ExerciseAliasesField({ value, onChange, autoFocus }) {
 }
 
 /** The closed state of the field: what it is called besides its name, or the offer to add one. */
-export function ExerciseAliasesLink({ names, onOpen }) {
+export function ExerciseAliasesLink({ names, onOpen }: { names: readonly string[]; onOpen: () => void }) {
   return (
     <button type="button" className="small dim exfix-link exalias-link" onClick={onOpen}>
       <Icon name={names.length ? 'pencil' : 'plus'} />{' '}
@@ -42,7 +46,7 @@ export function ExerciseAliasesLink({ names, onOpen }) {
   )
 }
 
-export default function ExerciseAliasesEditor({ ex }) {
+export default function ExerciseAliasesEditor({ ex }: { ex: Exercise }) {
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const current = isCustomEx(ex) ? st.customEx?.find((c) => c.id === ex.id) || ex : ex
@@ -96,7 +100,12 @@ export default function ExerciseAliasesEditor({ ex }) {
 // Which name the exercise goes by everywhere (#903): its own, or one of its other names, the way
 // your gym says it ("Pec deck" for "lever seated fly"). Logged workouts, exports and the API keep
 // the id and the catalogue title; only what you read changes. `null` is its own name again.
-function ShownAs({ ex, names, picked, onPick }) {
+function ShownAs({ ex, names, picked, onPick }: {
+  ex: Exercise
+  names: readonly string[]
+  picked: string | null
+  onPick: (name: string | null) => void
+}) {
   const opts = [
     { name: null, label: exerciseOwnName(ex), cls: exerciseOwnNameClass(ex) },
     ...names.map((n) => ({ name: n, label: n, cls: '' })),

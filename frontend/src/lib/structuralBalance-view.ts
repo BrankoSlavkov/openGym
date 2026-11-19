@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 
 // Status -> UI label/severity (0 = best). Kept as a tiny boundary selector so the view and its
@@ -6,7 +5,13 @@ import { BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 // recovery-view.ts.
 // `needsAnchor` (computeBalance): a lift that is logged but has no anchor lift to be held
 // against is not scored, which is not the same as having no data.
-export function balanceStatusView(status, needsAnchor = false) {
+/** A balance status as the UI shows it; severity 0 is best. */
+export interface BalanceStatusView {
+  label: string
+  severity: number
+}
+
+export function balanceStatusView(status: string | null | undefined, needsAnchor = false): BalanceStatusView {
   if (needsAnchor && status === BALANCE_STATUSES.NO_DATA) return { label: 'Not scored', severity: 3 }
   switch (status) {
     case BALANCE_STATUSES.BALANCED:

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Activities (v1.4.5, gm-hooks): a run, a ride, a football match, a climbing night. Sport that is
 // not a gym workout: no sets, no volume, no PRs, and they stay out of everything that reads
 // S.workouts, the way recovery sessions do (lib/recovery-sessions.ts). They are typed in by hand
@@ -16,8 +15,13 @@
 //
 // A removal is a stamped empty entry (`{ _ts }`), never a deleted key, so it syncs.
 import { NOTE_MAX } from './history.ts'
+import type { Activities, Activity, AppState, Sport } from './domain-types.ts'
 
-export const SPORTS = [
+type ActivityState = Pick<AppState, 'activities'> | null | undefined
+type StampedActivity = Activity & { id: string; _ts: number }
+type SportTotal = { sport: Sport; n: number; min: number; km: number }
+
+export const SPORTS: readonly Sport[] = [
   'walk',
   'run',
   'ride',
@@ -78,7 +82,7 @@ const TITLE_MAX = 80
 // purpose and on the gentle side: 90 minutes of football leaves the legs "recovering", a 45-minute
 // easy run tired calves, a yoga class next to nothing. lib/recovery.js caps one session at 12 sets
 // per muscle, like a workout.
-const SPORT_LOAD = {
+const SPORT_LOAD: Record<Sport, { sets: number; muscles: Record<string, number> }> = {
   walk: { sets: 0.5, muscles: { quadriceps: 0.6, gluteal: 0.6, calves: 0.5, hamstring: 0.3 } },
   run: { sets: 3, muscles: { calves: 0.8, quadriceps: 0.6, hamstring: 0.5, gluteal: 0.5, 'hip-flexors': 0.3 } },
   ride: { sets: 2.5, muscles: { quadriceps: 0.9, gluteal: 0.5, hamstring: 0.3, calves: 0.3 } },
@@ -108,14 +112,14 @@ const SPORT_LOAD = {
   other: { sets: 1, muscles: { quadriceps: 0.3, calves: 0.3 } },
 }
 
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
-const roundKm = (v) => Math.round(v * 100) / 100
+const roundKm = (v: number) => Math.round(v * 100) / 100
 
 /** One stored entry read back: { d, sport, min, km?, at?, title?, note? } or null for a cleared or broken one. */
-export function readActivity(entry) {
-  if (!isMap(entry) || !ISO.test(String(entry.d || ''))) return null
-  const sport = SPORTS.includes(entry.sport) ? entry.sport : 'other'
+export function readActivity(entry: unknown): Activity | null {
+  if (!isMap(entry) || typeof entry.d !== 'string' || !ISO.test(entry.d)) return null
+  const sport = SPORTS.find((sport) => sport === entry.sport) ?? 'other'
   const min = Math.round(Number(entry.min))
   if (!Number.isFinite(min) || min < 1) return null
   const km = Number(entry.km)
@@ -134,9 +138,9 @@ export function readActivity(entry) {
 }
 
 /** Every activity, newest day first, as { id, d, sport, min, … }. */
-export function activitiesOf(S) {
-  const map = isMap(S?.activities) ? S.activities : {}
-  const out = []
+export function activitiesOf(S: ActivityState): StampedActivity[] {
+  const map = S?.activities && isMap(S.activities) ? S.activities : {}
+  const out: StampedActivity[] = []
   for (const [id, e] of Object.entries(map)) {
     const a = readActivity(e)
     if (a) out.push({ id, ...a, _ts: Number(e._ts) || 0 })
@@ -145,10 +149,10 @@ export function activitiesOf(S) {
 }
 
 /** The activities on `iso`. */
-export const activitiesOn = (S, iso) => activitiesOf(S).filter((a) => a.d === iso)
+export const activitiesOn = (S: ActivityState, iso: string) => activitiesOf(S).filter((a) => a.d === iso)
 
 /** The days that hold one, as a Set of ISO dates. */
-export const activityDays = (S) => new Set(activitiesOf(S).map((a) => a.d))
+export const activityDays = (S: ActivityState) => new Set(activitiesOf(S).map((a) => a.d))
 
 /** Whether the week streak counts these days too (off unless asked for). */
 
@@ -156,30 +160,32 @@ export const activityDays = (S) => new Set(activitiesOf(S).map((a) => a.d))
  * S.activities with `id` set to `activity`, stamped `now`. Null (or an unusable one) clears it with
  * a stamped empty entry, so the removal syncs.
  */
-export function withActivity(map, id, activity, now = Date.now()) {
+export function withActivity(map: Activities | null | undefined, id: string, activity: unknown, now = Date.now()): Activities {
   const clean = activity ? readActivity(activity) : null
   return { ...(isMap(map) ? map : {}), [id]: clean ? { ...clean, _ts: now } : { _ts: now } }
 }
 
 /** What a row calls it: its own title when it came with one, else the sport. */
-export const activityName = (a) => (a?.title ? a.title : SPORT_LABEL[a?.sport] || SPORT_LABEL.other)
+export const activityName = (a: Partial<Activity> | null | undefined) =>
+  a?.title || (a?.sport ? SPORT_LABEL[a.sport] : '') || SPORT_LABEL.other
 
 /** "Run · 42 min · 8.1 km" (km in the profile's unit is the caller's business: `dist` formats it). */
-export function activityLine(a, dist = (km) => `${km} km`) {
+export function activityLine(a: Activity | null | undefined, dist = (km: number) => `${km} km`) {
   if (!a) return ''
   return [activityName(a), `${a.min} min`, a.km ? dist(a.km) : null].filter(Boolean).join(' · ')
 }
 
 /** Minutes, sessions and km per sport in the days [from, to], for a month or a report line. */
-export function activityTotals(S, from, to) {
-  const by = {}
+export function activityTotals(S: ActivityState, from: string, to: string) {
+  const by = new Map<Sport, SportTotal>()
   let min = 0,
     n = 0,
     km = 0
   const days = new Set()
   for (const a of activitiesOf(S)) {
     if (a.d < from || a.d > to) continue
-    const s = (by[a.sport] = by[a.sport] || { sport: a.sport, n: 0, min: 0, km: 0 })
+    const s = by.get(a.sport) ?? { sport: a.sport, n: 0, min: 0, km: 0 }
+    by.set(a.sport, s)
     s.n++
     s.min += a.min
     s.km += a.km || 0
@@ -188,7 +194,7 @@ export function activityTotals(S, from, to) {
     km += a.km || 0
     days.add(a.d)
   }
-  const sports = Object.values(by)
+  const sports = [...by.values()]
     .map((s) => ({ ...s, km: roundKm(s.km) }))
     .sort((a, b) => b.min - a.min || (a.sport < b.sport ? -1 : 1))
   return { n, min, km: roundKm(km), days: days.size, sports }
@@ -196,22 +202,22 @@ export function activityTotals(S, from, to) {
 
 /* ---------------------------------------------------------------- recovery ---- */
 
-const localNoon = (iso) => new Date(iso + 'T12:00:00').getTime()
+const localNoon = (iso: string) => new Date(iso + 'T12:00:00').getTime()
 
 /**
  * What lib/recovery.js fatigueOf takes as `activities`: one item per activity of the last
  * `windowMs`, { timestamp, sets: { slug: hard-set equivalents } }. The session's end, if it has
  * a start, else the day's noon. Off with S.activityRecovery === false.
  */
-export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
+export function activityStimuli(S: (NonNullable<ActivityState> & Pick<AppState, 'activityRecovery'>) | null | undefined, now = Date.now(), windowMs = 30 * 86400e3) {
   if (S?.activityRecovery === false) return []
   const out = []
   for (const a of activitiesOf(S)) {
-    const ts = a.at > 0 ? a.at + a.min * 60e3 : localNoon(a.d)
+    const ts = a.at != null && a.at > 0 ? a.at + a.min * 60e3 : localNoon(a.d)
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other
     const scale = (load.sets * a.min) / 30
-    const sets = {}
+    const sets: Record<string, number> = {}
     for (const [slug, w] of Object.entries(load.muscles)) sets[slug] = scale * w
     out.push({ timestamp: ts, sets })
   }

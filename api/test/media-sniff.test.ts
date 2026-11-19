@@ -11,8 +11,8 @@ import path from 'node:path';
 import { sniffMedia, mp4Info, MEDIA_TYPES } from '../media.ts';
 import * as M from './media-samples.ts';
 
-const head = b => b.subarray(0, 64);
-const kindOf = b => sniffMedia(head(b));
+const head = (b: Buffer) => b.subarray(0, 64);
+const kindOf = (b: Buffer<ArrayBufferLike> | Buffer<ArrayBuffer>) => sniffMedia(head(b));
 
 test('each of the eight stored types is recognised from its magic bytes', () => {
   const cases = [
@@ -64,7 +64,7 @@ test('SVG, HTML, PDF, ZIP, M4A audio and Matroska are refused', () => {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'media-sniff-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 let n = 0;
-function info(bytes) {
+function info(bytes: Buffer<ArrayBuffer>) {
   const f = path.join(dir, `f${n++}.mp4`);
   fs.writeFileSync(f, bytes);
   const fd = fs.openSync(f, 'r');
@@ -78,14 +78,14 @@ test('mp4Info reads the length from mvhd, version 0 and version 1', () => {
 });
 
 test('mp4Info finds a moov that sits after the media data, even behind a 64-bit mdat', () => {
-  assert.equal(info(M.mp4({ moovAtEnd: true, seconds: 30, mdatBytes: 200000 })).durationSec, 30);
-  assert.equal(info(M.mp4({ moovAtEnd: true, seconds: 7, bigMdat: true })).durationSec, 7);
+  assert.equal(info(M.mp4({ moovAtEnd: true, seconds: 30, mdatBytes: 200000 }))?.durationSec, 30);
+  assert.equal(info(M.mp4({ moovAtEnd: true, seconds: 7, bigMdat: true }))?.durationSec, 7);
 });
 
 test('a fragmented file with no length in mvhd is read from mehd, and one with neither is unknown', () => {
   const frag = M.mp4({ seconds: 0, extraMoov: [M.box('mvex', M.mehd(95000))] });
-  assert.equal(info(frag).durationSec, 95);
-  assert.equal(info(M.mp4({ seconds: 0 })).durationSec, null);
+  assert.equal(info(frag)?.durationSec, 95);
+  assert.equal(info(M.mp4({ seconds: 0 }))?.durationSec, null);
 });
 
 test('mp4Info refuses what is not a well-formed file', () => {

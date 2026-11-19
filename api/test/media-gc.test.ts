@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* Which stored photos and videos go, and — the half that matters more — which never do.
    A file goes when the profile's own readable state has not referenced it for the grace period
    (14 days; one hour when the quota is full; none for an explicit sweep). Nothing is ever
@@ -15,13 +16,13 @@ import * as M from './media-samples.ts';
 const DAY = 86400000, HOUR = 3600000;
 const quiet = { warn() {}, error() {}, log() {} };
 
-function setup(t, { limits = {}, states = {} }: { limits?: any; states?: any; [key: string]: any } = {}) {
+function setup(t: TestContext, { limits = {}, states = {} }: { limits?: any; states?: any; [key: string]: any } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-gc-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');
   const clock = { t: 1_800_000_000_000 };
   const S = new Map(Object.entries(states));
-  const warnings = [];
+  const warnings: string[] = [];
   const store = createMediaStore({
     dir, limits: { ...mediaLimits({}), ...limits }, now: () => clock.t,
     readState: uid => {
@@ -29,21 +30,21 @@ function setup(t, { limits = {}, states = {} }: { limits?: any; states?: any; [k
       if (v instanceof Error) throw v;
       return v ?? null;
     },
-    log: { ...quiet, warn: m => warnings.push(m) }
+    log: { ...quiet, warn: m => warnings.push(String(m)) }
   });
   // Puts a file in place the way an upload leaves it, before the store has looked.
-  const place = (uid, bytes, ext = 'jpg') => {
+  const place = (uid: string, bytes: Buffer<ArrayBuffer>, ext = 'jpg') => {
     const d = path.join(dir, uid);
     fs.mkdirSync(d, { recursive: true, mode: 0o700 });
     const h = M.sha(bytes);
     fs.writeFileSync(path.join(d, `${h}.${ext}`), bytes, { mode: 0o600 });
     return h;
   };
-  const files = uid => { try { return fs.readdirSync(path.join(dir, uid)).filter(n => !n.startsWith('.')).sort(); } catch { return []; } };
-  const marks = uid => JSON.parse(fs.readFileSync(path.join(dir, uid, '.gc.json'), 'utf8'));
+  const files = (uid: string) => { try { return fs.readdirSync(path.join(dir, uid)).filter(n => !n.startsWith('.')).sort(); } catch { return []; } };
+  const marks = (uid: string) => JSON.parse(fs.readFileSync(path.join(dir, uid, '.gc.json'), 'utf8'));
   return { dir, clock, S, store, place, files, marks, warnings };
 }
-const ref = (...hashes) => ({ customEx: hashes.map((h, i) => ({ id: 'cx' + i, n: 'x', bp: 'back', custom: true, media: { kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 } })) });
+const ref = (...hashes: string[]) => ({ customEx: hashes.map((h, i) => ({ id: 'cx' + i, n: 'x', bp: 'back', custom: true, media: { kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: 1 } })) });
 
 test('noteState marks a file the state stopped referencing and clears the mark when it is back', t => {
   const h = setup(t);
@@ -251,7 +252,7 @@ test('a new upload nobody references yet is marked, so the grace also covers a p
 // The photos and videos of a logged workout (workouts[].media) keep their files exactly like an
 // exercise's picture: a file only a workout refers to is never swept, and taking it off the
 // workout starts its grace like any other.
-const wref = (...hashes) => ({ workouts: [{ id: 'w1', d: '2026-09-20', start: 1, end: 2, entries: [], media: hashes.map((h, i) => ({ kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: i + 1 })) }] });
+const wref = (...hashes: string[]) => ({ workouts: [{ id: 'w1', d: '2026-09-20', start: 1, end: 2, entries: [], media: hashes.map((h, i) => ({ kind: 'image', hash: h, mime: 'image/jpeg', size: 1, width: 1, height: 1, at: i + 1 })) }] });
 
 test('a file referenced only by a workout is never swept, whatever the grace', t => {
   const h = setup(t);

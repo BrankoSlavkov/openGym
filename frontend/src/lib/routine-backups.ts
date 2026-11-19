@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Planned substitutes for an exercise in a routine (Discord "Substitutions for a routine"): the
 // machine is taken, the bar is busy, and the plan already says what to do instead. An optional
 // list of exercise ids on the routine's entry, `subs`, picked in the routine editor; a running
@@ -6,6 +5,11 @@
 // one tap (#649). Nothing else reads it, and a routine entry without it is exactly what it was.
 
 import { replaceSlotExercise } from './routines.ts'
+import type { AppState, RoutineSlot } from './domain-types.ts'
+
+type BackupConfigs = NonNullable<RoutineSlot['subCfg']>
+type BackupConfig = BackupConfigs[string]
+type KnownExercise = (id: string) => boolean
 
 export const MAX_BACKUPS = 5
 
@@ -13,9 +17,9 @@ export const MAX_BACKUPS = 5
  * The list as it may be stored: unique string ids, never the exercise itself, only ones `known`
  * says exist, at most MAX_BACKUPS. An empty result is no list at all (the field is left out).
  */
-export function cleanBackups(list, selfId, known = () => true) {
+export function cleanBackups(list: unknown, selfId?: string | null, known: KnownExercise = () => true) {
   if (!Array.isArray(list)) return []
-  const out = []
+  const out: string[] = []
   for (const id of list) {
     if (typeof id !== 'string' || !id || id === selfId || out.includes(id) || !known(id)) continue
     out.push(id)
@@ -30,20 +34,27 @@ export function cleanBackups(list, selfId, known = () => true) {
 // takes the slot's plan, as it always did (backupSlotConfig).
 // What a backup's plan may not hold: who it is, its own backups, and the superset it sits in
 // (that belongs to the slot).
-const NOT_IN_BACKUP_CFG = ['id', 'subs', 'subCfg', 'sg', 'sgName', 'sgRest', 'sgCircuit']
 
 /** One backup's plan as it may be stored, or null when there is nothing usable. */
-function cleanBackupConfig(cfg) {
+function cleanBackupConfig(cfg: Partial<RoutineSlot> | null | undefined): BackupConfig | null {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null
-  const out = { ...cfg }
-  for (const k of NOT_IN_BACKUP_CFG) delete out[k]
-  return Object.keys(out).length && Number(out.sets) > 0 ? out : null
+  const {
+    id: _id,
+    subs: _subs,
+    subCfg: _subCfg,
+    sg: _sg,
+    sgName: _sgName,
+    sgRest: _sgRest,
+    sgCircuit: _sgCircuit,
+    ...out
+  } = cfg
+  return Number(out.sets) > 0 ? out : null
 }
 
 /** The plans of the backups still in `subs`, cleaned; an empty map is no map. */
-export function cleanBackupConfigs(map, subs) {
+export function cleanBackupConfigs(map: BackupConfigs | null | undefined, subs: readonly string[]): BackupConfigs {
   if (!map || typeof map !== 'object' || Array.isArray(map) || !Array.isArray(subs)) return {}
-  const out = {}
+  const out: BackupConfigs = {}
   for (const id of subs) {
     if (!Object.prototype.hasOwnProperty.call(map, id)) continue
     const c = cleanBackupConfig(map[id])
@@ -53,7 +64,12 @@ export function cleanBackupConfigs(map, subs) {
 }
 
 /** `{ subs }` (and `{ subCfg }` when a backup has its own plan) to spread into a saved entry, or nothing when there are none. */
-export const withBackups = (list, selfId, known, configs) => {
+export const withBackups = (
+  list: unknown,
+  selfId?: string | null,
+  known?: KnownExercise,
+  configs?: BackupConfigs | null,
+) => {
   const subs = cleanBackups(list, selfId, known)
   if (!subs.length) return {}
   const subCfg = cleanBackupConfigs(configs, subs)
@@ -61,12 +77,7 @@ export const withBackups = (list, selfId, known, configs) => {
 }
 
 /** The plan a backup has of its own in this slot, or null when it follows the slot's. */
-const ownBackupConfig = (slot, id) => cleanBackupConfigs(slot?.subCfg, [id])[id] || null
-
-/** The slot's own plan, as it is kept for the exercise it hands over to a backup. */
-function slotPlanOf(slot) {
-  return cleanBackupConfig(slot)
-}
+const ownBackupConfig = (slot: Partial<RoutineSlot>, id: string) => cleanBackupConfigs(slot.subCfg, [id])[id] || null
 
 /**
  * The plan for `backupId` taking over a running slot in one tap (#649): the slot's own sets, reps,
@@ -75,12 +86,18 @@ function slotPlanOf(slot) {
  * replaces goes to the front of the backups, so the machine coming free is one tap back too.
  * Only today's session sees this: the routine keeps its exercise and its list.
  */
-export function backupSlotConfig(slot, backupId, S, rid, known) {
+export function backupSlotConfig(
+  slot: Partial<RoutineSlot> | null | undefined,
+  backupId: string,
+  S?: AppState | null,
+  rid?: string | null,
+  known?: KnownExercise,
+): RoutineSlot {
   const old = slot || {}
   const own = ownBackupConfig(old, backupId)
   // A backup with its own plan (#978) opens at that plan, in the slot's superset; one without
   // takes the slot's, carried as Replace carries it.
-  const out = own
+  const out: RoutineSlot = own
     ? {
         ...own,
         id: backupId,
@@ -101,7 +118,7 @@ export function backupSlotConfig(slot, backupId, S, rid, known) {
   const configs = { ...(old.subCfg || {}) }
   delete configs[backupId]
   if (old.id) {
-    const mine = slotPlanOf(old)
+    const mine = cleanBackupConfig(old)
     if (mine) configs[old.id] = mine
   }
   return { ...out, ...withBackups([old.id, ...(old.subs || [])], backupId, known, configs) }

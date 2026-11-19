@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Which day a picked photo is from, and how sure that is (#940). In order:
 //
 //   'photo'  the EXIF date the camera wrote (lib/exif-date.js)
@@ -13,7 +12,13 @@ import { exifDateOfFile, isoDay } from './exif-date.ts'
 import { isoOf } from './format.ts'
 
 const MIN = '2000-01-01'
-const believable = (d, today) => !!d && d >= MIN && d <= today
+const believable = (d: string | null | undefined, today: string): d is string => !!d && d >= MIN && d <= today
+
+export type PhotoDateSource = 'photo' | 'name' | 'file'
+export interface PhotoDate {
+  d: string | null
+  source: PhotoDateSource | null
+}
 
 // Year, month, day as one run (20260914) or with - _ . between them, not glued to more digits on
 // the left. On the right a time may follow straight on (20260914073102), so only the day's own
@@ -21,19 +26,22 @@ const believable = (d, today) => !!d && d >= MIN && d <= today
 const NAME = /(?:^|\D)(20\d{2})([-_.]?)(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?!\d{1,5}(?:\D|$))/
 
 /** 'YYYY-MM-DD' from a file name, or null. */
-export function dateFromName(name) {
+export function dateFromName(name: unknown): string | null {
   const m = NAME.exec(String(name || ''))
   return m ? isoDay(m[1], m[3], m[4]) : null
 }
 
 /** The day a file was last modified (local time), or null. */
-export function dateFromModified(ms) {
+export function dateFromModified(ms: unknown): string | null {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null
   return isoOf(new Date(ms))
 }
 
 /** { d, source } from what is already known about a photo; d null when nothing is believable. */
-export function photoDateFrom({ exif, name, modified }, today) {
+export function photoDateFrom(
+  { exif, name, modified }: { exif?: string | null; name?: unknown; modified?: unknown },
+  today: string,
+): PhotoDate {
   if (believable(exif, today)) return { d: exif, source: 'photo' }
   const n = dateFromName(name)
   if (believable(n, today)) return { d: n, source: 'name' }
@@ -43,7 +51,7 @@ export function photoDateFrom({ exif, name, modified }, today) {
 }
 
 /** The same from a File. Never throws. */
-export async function photoDateOfFile(file, today) {
+export async function photoDateOfFile(file: File | null | undefined, today: string): Promise<PhotoDate> {
   const exif = await exifDateOfFile(file)
   return photoDateFrom({ exif, name: file?.name, modified: file?.lastModified }, today)
 }

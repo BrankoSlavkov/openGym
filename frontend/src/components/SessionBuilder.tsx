@@ -1,7 +1,7 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './SessionBuilder.styles.ts'
 import { useMemo, useState } from 'react'
+import type { RoutineSlot } from '../lib/domain-types.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exerciseNameFor, exerciseNameClass } from '../lib/exercise-name.ts'
@@ -21,19 +21,19 @@ import { Button, Segmented } from './ui.tsx'
    exercise is there, one exercise swapped or the whole thing shuffled, then Start or Save as
    routine. It reads the active gym, the bench, your own kit and what is still recovering. */
 
-const termName = (term) => {
+const termName = (term: string) => {
   const g = groupOfTerm(term)
   return g ? g.name : MUSCLE_NAME[term] || term
 }
-const whyLine = (why) => why.join(' · ')
-const amount = (c) => (c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
+const whyLine = (why: readonly string[]) => why.join(' · ')
+const amount = (c: RoutineSlot) => (c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
 
-function SessionBuilder({ terms, close }) {
+function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const [minutes, setMinutes] = useState(40)
   const [seed, setSeed] = useState(1)
-  const [swaps, setSwaps] = useState([]) // [index, seed] in order, replayed over the base
+  const [swaps, setSwaps] = useState<[index: number, seed: number][]>([]) // [index, seed] in order, replayed over the base
   const session = useMemo(() => {
     let out = buildSession(S, { terms, minutes, seed })
     for (const [i, sd] of swaps) out = swapPick(S, out, i, { seed: sd })
@@ -57,7 +57,7 @@ function SessionBuilder({ terms, close }) {
     setSwaps([])
     setSeed((x) => x + 1)
   }
-  const swapOne = (i) => setSwaps((list) => [...list, [i, seed * 31 + list.length + 7]])
+  const swapOne = (i: number) => setSwaps((list) => [...list, [i, seed * 31 + list.length + 7]])
   const start = () =>
     startBuiltSession(
       session.picks.map((p) => p.cfg),
@@ -96,10 +96,10 @@ function SessionBuilder({ terms, close }) {
           <span>
             {session.tired.length === 1
               ? `${new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
-                  session.tired.map((m) => MUSCLE_NAME[m]),
+                  session.tired.map((m) => (MUSCLE_NAME[m] ?? m)),
                 )} is still recovering, so it sits this one out.`
               : `${new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(
-                  session.tired.map((m) => MUSCLE_NAME[m]),
+                  session.tired.map((m) => (MUSCLE_NAME[m] ?? m)),
                 )} are still recovering, so they sit this one out.`}
           </span>
         </div>
@@ -167,5 +167,5 @@ function SessionBuilder({ terms, close }) {
   )
 }
 
-export const sessionBuilderSheet = (terms) =>
+export const sessionBuilderSheet = (terms: readonly string[]) =>
   useUI.getState().openSheet((close) => <SessionBuilder terms={terms} close={close} />)

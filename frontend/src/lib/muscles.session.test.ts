@@ -1,13 +1,14 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { EXIDX } from './exercises.ts'
+import type { SetRow } from './domain-types.ts'
 import { MUSCLES, musclesOf, sessionLoad, sessionLevels, loadOfWorkouts } from './muscles.ts'
 
 // #670: the live workout's map. `done` is what the ticked sets hit, `planned` the whole session.
 const SQUAT = '0043'
 const BENCH = '0289'
-const top = (id) => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
-const set = (done, extra = {}) => ({ w: 20, r: 8, done, ...extra })
+const top = (id: string): string =>
+  Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+const set = (done: boolean, extra: Partial<SetRow> = {}): SetRow => ({ w: 20, r: 8, done, ...extra })
 
 describe('sessionLoad', () => {
   it('counts ticked working sets as done and every working set as planned, never warm-ups', () => {
@@ -52,7 +53,7 @@ describe('sessionLevels', () => {
     expect(fresh[chest]).toBe(1)
     expect(fresh[quads]).toBe(1)
     const unplanned = MUSCLES.find((m) => !musclesOf(EXIDX[BENCH])[m] && !musclesOf(EXIDX[SQUAT])[m])
-    expect(fresh[unplanned]).toBe(0)
+    expect(fresh[unplanned ?? '']).toBe(0)
 
     // one set of four: worked, but not yet the full accent
     const oneSet = sessionLevels(

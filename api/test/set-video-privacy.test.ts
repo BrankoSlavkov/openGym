@@ -4,20 +4,23 @@
    keeping those files is pinned by the shared fixture (media-refs.json). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, sampleState } from './helpers.ts';
+import type { MediaRef } from '../../packages/shared/src/domain.ts';
+import { must, tempData, sampleState } from './helpers.ts';
 
 tempData();
 const payloadLib = await import('../coach/core/payload.ts');
 
 const HASH = 'ab'.repeat(32);
 const POSTER = 'cd'.repeat(32);
-const video = (hash: string, extra: Record<string, unknown> = {}) => ({ kind: 'video', hash, mime: 'video/mp4', size: 4_000_000, width: 720, height: 1280, dur: 9.5, codec: 'avc1', poster: { hash: POSTER, mime: 'image/webp', size: 9000, width: 270, height: 480 }, at: 1, ...extra });
+const video = (hash: string, extra: Partial<MediaRef> = {}): MediaRef => ({ kind: 'video', hash, mime: 'video/mp4', size: 4_000_000, width: 720, height: 1280, dur: 9.5, codec: 'avc1', poster: { hash: POSTER, mime: 'image/webp', size: 9000, width: 270, height: 480 }, at: 1, ...extra });
 
 function filmed() {
   const S = sampleState();
-  S.workouts[0].entries[0].sets[0].media = [video(HASH)];
-  S.workouts[0].entries[0].sets[2].media = [video('ef'.repeat(32), { local: true })];
-  S.workouts[0].media = [video('12'.repeat(32))];
+  const workout = must(S.workouts)[0];
+  const sets = must(must(workout.entries)[0].sets);
+  sets[0].media = [video(HASH)];
+  sets[2].media = [video('ef'.repeat(32), { local: true })];
+  workout.media = [video('12'.repeat(32))];
   return S;
 }
 

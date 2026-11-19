@@ -1,3 +1,5 @@
+import { at } from '../narrow.ts';
+import type { InvokeOptions } from '../coach/core/adapters/types.ts';
 /* #313: a review that proposes an exercise the routine already has. The rule used to live only
  * in the validator, so a temperature-0 model repeated the answer in its one repair round and
  * the job failed every time. The prompt now states it, and the repair round names it. */
@@ -23,11 +25,11 @@ const fixed = JSON.stringify({
   changes: [{ id: 'c1', type: 'swap-exercise', target: { routineId: 'push', exId: '0001' }, after: { id: '0009', sets: 4, reps: 8 }, why: 'stalled four times' }]
 });
 
-function stub(answers) {
-  const calls = [];
+function stub(answers: string[]) {
+  const calls: InvokeOptions[] = [];
   return {
     calls,
-    adapter: { spawns: false, async invoke(req) { calls.push(req); return { code: 0, text: answers[calls.length - 1] }; } }
+    adapter: { spawns: false, async invoke(req: InvokeOptions) { calls.push(req); return { code: 0, text: answers[calls.length - 1] }; } }
   };
 }
 
@@ -41,9 +43,9 @@ test('#313: the repair round names the rule and the offending id, and a correcte
   const s = stub([dupSwap, fixed]);
   const r = await runPipeline({ adapter: s.adapter, cfg: {}, kind: 'review', payload });
   assert.equal(r.ok, true);
-  assert.equal(r.result.changes[0].after.id, '0009');
+  assert.equal(at(r.result?.changes, '0', 'after', 'id'), '0009');
   assert.equal(s.calls.length, 2);
-  const repair = s.calls[1].prompt;
+  const repair = s.calls[1].prompt ?? '';
   assert.match(repair, /brings in after\.id "0007", which is already in routine "Push Day" \(routineId "push"\)/);
   assert.match(repair, /Pick a different library id, or leave this change out/);
   assert.match(repair, /whose `after\.id` is already in the target routine/);

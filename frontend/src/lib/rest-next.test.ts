@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Q6: the notification at the end of a rest names the set waiting, not just "Next set!".
 import { describe, expect, it } from 'vitest'
 import { restNextLine, restOverTitle } from './rest-next.ts'

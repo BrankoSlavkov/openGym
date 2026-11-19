@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Per-exercise rows for the Strength view: best estimated 1RM from the user's own logged
 // sets, the exercise's OWN retained-strength decay (same 14-day plateau / 28-day half-life
 // / 0.5 floor model as the muscle map, applied to the exercise's last done work set), and
@@ -10,15 +9,28 @@
 import { best1RM } from './onerm.ts'
 import { entriesForExercise, workoutAt } from './history.ts'
 import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.ts'
-import { musclesOf, muscleWeightsOf } from './muscles.ts'
+import { musclesOf, muscleWeightsOf, type MuscleLoad } from './muscles.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { exerciseNameFor } from './exercise-name.ts'
+import type { AppState, MuscleSnapshot, Workout, WorkoutEntry } from './domain-types.ts'
 
-const round1 = (value) => Math.round(value * 10) / 10
+type Entry = WorkoutEntry & Pick<MuscleSnapshot, 'muscleWeights' | 'mv'>
+type Occurrence = { entry: Entry; day: string | null; timestamp: number; order: number }
+interface StrengthRow {
+  id: string
+  name: string
+  est: number
+  estDate: string | undefined
+  primary: string | null
+  decay: number
+  current: number
+}
+
+const round1 = (value: number) => Math.round(value * 10) / 10
 
 // Same retained-strength curve the muscle map uses, applied to one exercise's age.
-function strengthFromAge(ageMs) {
+function strengthFromAge(ageMs: number) {
   if (!Number.isFinite(ageMs) || ageMs < 0) return STRENGTH_FLOOR
   if (ageMs <= STRENGTH_FULL_MS) return 1
   return Math.max(STRENGTH_FLOOR, halfLifeDecay(ageMs - STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS))
@@ -26,7 +38,7 @@ function strengthFromAge(ageMs) {
 
 // Timestamp of the exercise's latest completed WORK set (warm-ups excluded - they are prep,
 // not stimulus, and the strength model is built on effective work).
-function lastWorkSetAt(S, id) {
+function lastWorkSetAt(S: AppState, id: string) {
   let latest = -Infinity
   for (const workout of S?.workouts || []) {
     const ts = workoutAt(workout)
@@ -37,11 +49,11 @@ function lastWorkSetAt(S, id) {
   return Number.isFinite(latest) ? latest : null
 }
 
-function snapshotWeights(entry) {
-  const catalogue = entry && typeof entry === 'object' ? EXIDX[entry.id] : null
+function snapshotWeights(entry: Entry | null | undefined): MuscleLoad {
+  const catalogue = entry?.id ? EXIDX[entry.id] : null
   if (catalogue) return musclesOf(catalogue)
-  const direct = entry && typeof entry === 'object' ? entry.muscleWeights || entry.muscleSnapshot?.muscleWeights : null
-  if (direct && typeof direct === 'object' && !Array.isArray(direct) && Object.keys(direct).length) {
+  const direct = entry?.muscleWeights || entry?.muscleSnapshot?.muscleWeights
+  if (entry && direct && typeof direct === 'object' && !Array.isArray(direct) && Object.keys(direct).length) {
     // Read through the muscle model, so a snapshot from before the 1.4.5 split (#638) names the
     // shoulder heads and the lats like everything else.
     const model =
@@ -60,30 +72,30 @@ function snapshotWeights(entry) {
 
 // Highest-weight muscle of an exercise - used for the primary/secondary badge and the
 // per-muscle link, not for the decay (the exercise's own decay is what the row shows).
-export function primaryMuscleOf(entry) {
+export function primaryMuscleOf(entry: Entry | null | undefined) {
   const weights = snapshotWeights(entry)
-  let best = null
+  let best: { slug: string; weight: number } | null = null
   for (const [slug, weight] of Object.entries(weights)) {
     if (!best || weight > best.weight) best = { slug, weight }
   }
   return best
 }
 
-function resolvedExerciseName(entry) {
-  // Imported history often has no name snapshot (entries are { id, sets, topW }) - the
+function resolvedExerciseName(entry: Entry | null | undefined) {
+  // Older logged entries often have no name snapshot (entries are { id, sets, topW }) - the
   // catalogue (or the registered custom) is the canonical name source.
-  const ex = entry && typeof entry === 'object' ? EXIDX[entry.id] : null
+  const ex = entry?.id ? EXIDX[entry.id] : null
   if (ex?.n) return exerciseNameFor(ex)
   if (entry?.muscleSnapshot?.n) return entry.muscleSnapshot.n
   return entry && typeof entry === 'object' && entry.n ? entry.n : null
 }
 
-function workoutDay(workout) {
+function workoutDay(workout: Workout) {
   const day = workout?.d
   return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
 }
 
-function entriesWithId(S, id) {
+function entriesWithId(S: AppState, id: string): Occurrence[] {
   let order = 0
   return (S?.workouts || []).flatMap((workout) =>
     entriesForExercise(workout, id).map((entry) => ({
@@ -97,14 +109,14 @@ function entriesWithId(S, id) {
   )
 }
 
-const hasSavedMetadata = (entry) =>
+const hasSavedMetadata = (entry: Entry) =>
   Boolean(
     entry?.n ||
     (entry?.muscleWeights && Object.keys(entry.muscleWeights).length) ||
     (entry?.muscleSnapshot && Object.keys(entry.muscleSnapshot).length),
   )
 
-function isNewerOccurrence(a, b) {
+function isNewerOccurrence(a: Occurrence, b: Occurrence | null) {
   if (!b) return true
   if (a.day && b.day && a.day !== b.day) return a.day > b.day
   if (a.day !== b.day) return !!a.day
@@ -114,9 +126,9 @@ function isNewerOccurrence(a, b) {
 
 // Use the latest dated occurrence that carries a snapshot for display metadata, while keeping
 // the latest dated occurrence as a fallback for old history. The catalogue still wins for built-ins.
-function representativeEntry(occurrences) {
-  let fallback = null
-  let withMetadata = null
+function representativeEntry(occurrences: readonly Occurrence[]) {
+  let fallback: Occurrence | null = null
+  let withMetadata: Occurrence | null = null
   for (const occurrence of occurrences) {
     if (isNewerOccurrence(occurrence, fallback)) fallback = occurrence
     if (hasSavedMetadata(occurrence.entry) && isNewerOccurrence(occurrence, withMetadata)) withMetadata = occurrence
@@ -131,11 +143,13 @@ function representativeEntry(occurrences) {
  * Sorted by expected current 1RM, strongest first. Exercises without a usable estimate are
  * omitted - a made-up number is worse than no number.
  */
-export function strengthExerciseRows(S, now) {
+export function strengthExerciseRows(S: AppState | null | undefined, now: number): StrengthRow[] {
+  if (!S) return []
   const workouts = S?.workouts || []
   const ids = [...new Set(workouts.flatMap((w) => (w.entries || []).map((e) => e.id)))]
-  const rows = []
+  const rows: StrengthRow[] = []
   for (const id of ids) {
+    if (!id) continue
     const best = best1RM(S, id)
     if (!best) continue
     const entry = representativeEntry(entriesWithId(S, id))
@@ -146,7 +160,7 @@ export function strengthExerciseRows(S, now) {
       name: resolvedExerciseName(entry) || id,
       est: best.est,
       estDate: best.d,
-      primary: primaryMuscleOf(entry) ? primaryMuscleOf(entry).slug : null,
+      primary: primaryMuscleOf(entry)?.slug ?? null,
       decay,
       current: round1(best.est * decay),
     })
@@ -159,8 +173,9 @@ export function strengthExerciseRows(S, now) {
  * metadata takes precedence over saved snapshots when available. Each row keeps the exercise's
  * OWN decay and expected current 1RM - the tapped muscle filters the list, not the row's metrics.
  */
-export function strengthExerciseRowsForMuscle(S, now, slug) {
-  const seen = new Map()
+export function strengthExerciseRowsForMuscle(S: AppState | null | undefined, now: number, slug: string) {
+  if (!S) return []
+  const seen = new Map<string, StrengthRow & { weight: number }>()
   for (const metric of strengthExerciseRows(S, now)) {
     const entries = entriesWithId(S, metric.id)
     const entry = representativeEntry(entries)

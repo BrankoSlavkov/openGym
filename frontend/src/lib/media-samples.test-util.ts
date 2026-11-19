@@ -1,11 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Tiny synthetic media files for the media tests: just enough structure for the magic bytes, the
    header reads, the GIF block walk and the MP4 box walk, built in code so the repo carries no
    binary fixtures and every test says exactly which bytes it feeds in. The api side has its own
    (api/test/media-samples.mjs); these add what only the client reads — dimensions, GIF frames,
    tracks and sample tables. Not a *.test.js file, so vitest does not run it on its own. */
 
-export const bytes = (...parts) => {
+export type Part = string | Uint8Array | ArrayLike<number>
+export const bytes = (...parts: Part[]): Uint8Array<ArrayBuffer> => {
   const arrs = parts.map((p) => (typeof p === 'string' ? latin1(p) : p instanceof Uint8Array ? p : Uint8Array.from(p)))
   const out = new Uint8Array(arrs.reduce((n, a) => n + a.length, 0))
   let o = 0
@@ -15,12 +15,12 @@ export const bytes = (...parts) => {
   }
   return out
 }
-export const latin1 = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff)
-const u16be = (n) => [(n >>> 8) & 0xff, n & 0xff]
-const u16le = (n) => [n & 0xff, (n >>> 8) & 0xff]
-const u32be = (n) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]
-const u24le = (n) => [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff]
-export const fill = (n, v = 0x55) => new Uint8Array(n).fill(v)
+export const latin1 = (s: string): Uint8Array<ArrayBuffer> => Uint8Array.from(s, (c: string) => c.charCodeAt(0) & 0xff)
+const u16be = (n: number): number[] => [(n >>> 8) & 0xff, n & 0xff]
+const u16le = (n: number): number[] => [n & 0xff, (n >>> 8) & 0xff]
+const u32be = (n: number): number[] => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]
+const u24le = (n: number): number[] => [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff]
+export const fill = (n: number, v = 0x55): Uint8Array<ArrayBuffer> => new Uint8Array(n).fill(v)
 
 /* ---- stills ---- */
 // A JPEG with an APP1 (EXIF-ish) segment before its SOF0 frame header.
@@ -81,8 +81,8 @@ export const webpVp8x = (w = 4000, h = 3000) =>
   bytes('RIFF', [0, 0, 0, 0], 'WEBP', 'VP8X', [10, 0, 0, 0], [0x10, 0, 0, 0], u24le(w - 1), u24le(h - 1), fill(10))
 
 /* ---- GIF ---- */
-const subBlocks = (data) => {
-  const out = []
+const subBlocks = (data: Uint8Array): Uint8Array<ArrayBuffer> => {
+  const out: Part[] = []
   for (let i = 0; i < data.length; i += 255) {
     const part = data.subarray(i, i + 255)
     out.push([part.length], part)
@@ -90,29 +90,35 @@ const subBlocks = (data) => {
   out.push([0])
   return bytes(...out)
 }
-export const gce = (delayCs) => bytes([0x21, 0xf9, 4, 0x04], u16le(delayCs), [0, 0])
-export const frame = (w, h) => bytes([0x2c], u16le(0), u16le(0), u16le(w), u16le(h), [0], [2], subBlocks(fill(6, 0x11)))
-export const appExt = (id, data = fill(3, 1)) => bytes([0x21, 0xff, 11], id, subBlocks(data))
-export const comment = (text) => bytes([0x21, 0xfe], subBlocks(latin1(text)))
+export const gce = (delayCs: number): Uint8Array<ArrayBuffer> => bytes([0x21, 0xf9, 4, 0x04], u16le(delayCs), [0, 0])
+export const frame = (w: number, h: number): Uint8Array<ArrayBuffer> => bytes([0x2c], u16le(0), u16le(0), u16le(w), u16le(h), [0], [2], subBlocks(fill(6, 0x11)))
+export const appExt = (id: string, data: Uint8Array = fill(3, 1)): Uint8Array<ArrayBuffer> => bytes([0x21, 0xff, 11], id, subBlocks(data))
+export const comment = (text: string): Uint8Array<ArrayBuffer> => bytes([0x21, 0xfe], subBlocks(latin1(text)))
 export const plainText = () => bytes([0x21, 0x01], subBlocks(fill(12, 0x20)))
 /** A GIF: `delays` (in 1/100 s) makes one frame each; extra blocks go in the order given. */
-export function gif({ w = 40, h = 30, delays = [10, 10], blocks = null, trailer = true } = {}) {
+export function gif({
+  w = 40,
+  h = 30,
+  delays = [10, 10],
+  blocks = null,
+  trailer = true,
+}: { w?: number; h?: number; delays?: number[]; blocks?: Part[] | null; trailer?: boolean } = {}): Uint8Array<ArrayBuffer> {
   const head = bytes('GIF89a', u16le(w), u16le(h), [0x80, 0, 0], fill(6, 0)) // a 2-colour global table
   const body = blocks || [appExt('NETSCAPE2.0', bytes([1], u16le(0))), ...delays.flatMap((d) => [gce(d), frame(w, h)])]
   return bytes(head, ...body, trailer ? [0x3b] : [])
 }
 
 /* ---- ISO-BMFF ---- */
-export function box(type, ...parts) {
+export function box(type: string, ...parts: Part[]): Uint8Array<ArrayBuffer> {
   const body = bytes(...parts)
   return bytes(u32be(8 + body.length), type, body)
 }
-const fullBox = (type, ...parts) => box(type, [0, 0, 0, 0], ...parts)
+const fullBox = (type: string, ...parts: Part[]): Uint8Array<ArrayBuffer> => box(type, [0, 0, 0, 0], ...parts)
 export const ftyp = (brand = 'isom') => box('ftyp', brand, [0, 0, 0, 0], 'isommp41')
 const mvhd = (seconds = 5, timescale = 1000) =>
   box('mvhd', [0, 0, 0, 0], u32be(0), u32be(0), u32be(timescale), u32be(Math.round(seconds * timescale)), fill(80, 0))
 // A tkhd, version 0, with the display size in 16.16 and an identity (or a 90°) matrix.
-function tkhd(w, h, { rotate = false } = {}) {
+function tkhd(w: number, h: number, { rotate = false }: { rotate?: boolean } = {}): Uint8Array<ArrayBuffer> {
   const matrix = rotate
     ? [
         ...u32be(0),
@@ -138,13 +144,22 @@ function tkhd(w, h, { rotate = false } = {}) {
       ]
   return box('tkhd', [0, 0, 0, 3], fill(20, 0), fill(8, 0), fill(8, 0), matrix, u32be(w * 65536), u32be(h * 65536))
 }
-const hdlr = (type) => fullBox('hdlr', u32be(0), type, fill(12, 0), [0])
-const stsd = (fourcc) =>
+const hdlr = (type: string): Uint8Array<ArrayBuffer> => fullBox('hdlr', u32be(0), type, fill(12, 0), [0])
+const stsd = (fourcc: string): Uint8Array<ArrayBuffer> =>
   fullBox('stsd', u32be(1), box(fourcc, fill(6, 0), u16be(1), fill(16, 0), u16be(0), u16be(0), fill(50, 0)))
 /**
  * A trak whose samples sit at `offsets` (one chunk each) with `sizes`. The offsets are absolute
  * file positions, so mp4() computes them after laying out ftyp and moov.
  */
+/** One track of a sample MP4: its handler, sample entry, display size and one sample. */
+export interface SampleTrack {
+  handler?: string
+  fourcc?: string
+  w?: number
+  h?: number
+  payload: Uint8Array
+  extra?: Part[]
+}
 function trak({
   handler = 'vide',
   fourcc = 'avc1',
@@ -154,7 +169,7 @@ function trak({
   offsets = [],
   sizes = [],
   extra = [],
-}) {
+}: Omit<SampleTrack, 'payload'> & { rotate?: boolean; offsets?: number[]; sizes?: number[] }): Uint8Array<ArrayBuffer> {
   return box(
     'trak',
     tkhd(w, h, { rotate }),
@@ -188,13 +203,20 @@ export function mp4({
   moovExtra = [],
   top = [],
   rotate = false,
-} = {}) {
-  const build = (offsets) =>
+}: {
+  brand?: string
+  seconds?: number
+  tracks?: SampleTrack[]
+  moovExtra?: Part[]
+  top?: Part[]
+  rotate?: boolean
+} = {}): { file: Uint8Array<ArrayBuffer>; sampleAt: number[] } {
+  const build = (offsets: number[]) =>
     box(
       'moov',
       mvhd(seconds),
       ...tracks.map((t, i) =>
-        trak({ ...t, rotate: t.handler === 'vide' && rotate, offsets: [offsets[i]], sizes: [t.payload.length] }),
+        trak({ ...t, rotate: t.handler === 'vide' && rotate, offsets: [offsets[i] ?? 0], sizes: [t.payload.length] }),
       ),
       ...moovExtra,
     )
@@ -213,18 +235,24 @@ export function mp4({
 }
 
 /* ---- WebM ---- */
-const ebmlEl = (id, body) => {
+const ebmlEl = (id: number[], body: Uint8Array | number[]): Uint8Array<ArrayBuffer> => {
   const b = body instanceof Uint8Array ? body : Uint8Array.from(body)
   const size = b.length < 0x7f ? [0x80 | b.length] : [0x40 | (b.length >>> 8), b.length & 0xff]
   return bytes(id, size, b)
 }
-export function webm({ docType = 'webm', w = 640, h = 360, codec = 'V_VP9', durationMs = 4000 } = {}) {
+export function webm({
+  docType = 'webm',
+  w = 640,
+  h = 360,
+  codec = 'V_VP9',
+  durationMs = 4000,
+}: { docType?: string; w?: number; h?: number; codec?: string; durationMs?: number | null } = {}): Uint8Array<ArrayBuffer> {
   const header = ebmlEl(
     [0x1a, 0x45, 0xdf, 0xa3],
     bytes(ebmlEl([0x42, 0x86], [1]), ebmlEl([0x42, 0x82], latin1(docType))),
   )
   const dur = new Uint8Array(8)
-  new DataView(dur.buffer).setFloat64(0, durationMs)
+  new DataView(dur.buffer).setFloat64(0, durationMs ?? 0)
   const info = ebmlEl(
     [0x15, 0x49, 0xa9, 0x66],
     bytes(ebmlEl([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40]), durationMs == null ? [] : ebmlEl([0x44, 0x89], dur)),

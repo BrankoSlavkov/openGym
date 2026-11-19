@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment node
 
 /* The page's half of offline exercise media (#281): which URLs the plan needs, that only the
@@ -14,15 +13,28 @@ import {
   MEDIA_CACHE,
   PREFETCH_DELAY_MS,
 } from './media-prefetch.ts'
+import type { PlanSource, PlanStore, PrefetchNavigator } from './media-prefetch.ts'
 import { EXIDX, imgSrc, gifSrc } from './exercises.ts'
+import type { CatalogueExercise, Exercise } from './domain-types.ts'
 
 const BASE = 'https://gym.test/app/'
-const abs = (src) => new URL(src, BASE).href
-const bench = EXIDX['0025'] || Object.values(EXIDX).find((e) => e.gif)
-const other = Object.values(EXIDX).find((e) => e.gif && e.id !== bench.id)
+const IDX = EXIDX as Record<string, CatalogueExercise>
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error('no such exercise in the catalogue')
+  return v
+}
+const abs = (src: string) => new URL(src, BASE).href
+const bench = must(IDX['0025'] || Object.values(IDX).find((e) => e.gif))
+const other = must(Object.values(IDX).find((e) => e.gif && e.id !== bench.id))
+// Plans here are partial documents: only what the prefetch reads.
+const plan = (S: unknown) => S as PlanSource
 
+// Partial Response and Cache fakes: only what the prefetch reads.
 const answer = (status = 200) => ({ ok: status < 400, status, arrayBuffer: async () => new ArrayBuffer(1) })
-const cacheWith = (urls) => ({ match: async (u) => (urls.includes(u) ? {} : undefined) })
+const asFetch = (f: unknown) => f as (url: string) => Promise<Response>
+const cacheWith = (urls: string[]) => ({
+  match: async (u: RequestInfo | URL) => (urls.includes(String(u)) ? ({} as Response) : undefined),
+})
 
 afterEach(() => {
   vi.useRealTimers()
@@ -34,7 +46,7 @@ describe('planMediaUrls', () => {
       routines: [{ ex: [{ id: bench.id }, { id: bench.id }] }, { ex: [{ id: 'custom-1' }, {}] }, null],
       active: { entries: [{ id: other.id }, { id: bench.id }] },
     }
-    const urls = planMediaUrls(S, BASE, { ...EXIDX, 'custom-1': { id: 'custom-1', n: 'Mine' } })
+    const urls = planMediaUrls(plan(S), BASE, { ...IDX, 'custom-1': { id: 'custom-1', n: 'Mine' } as Exercise })
     expect(urls.sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))).toEqual(
       [abs(gifSrc(bench)), abs(imgSrc(bench)), abs(gifSrc(other)), abs(imgSrc(other))].sort((a, b) =>
         String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0,
@@ -45,7 +57,7 @@ describe('planMediaUrls', () => {
   it('an empty or missing plan needs nothing', () => {
     expect(planMediaUrls({}, BASE)).toEqual([])
     expect(planMediaUrls(null, BASE)).toEqual([])
-    expect(planMediaUrls({ routines: [{ ex: [{ id: bench.id }] }] }, undefined)).toEqual([])
+    expect(planMediaUrls(plan({ routines: [{ ex: [{ id: bench.id }] }] }), undefined)).toEqual([])
   })
 
   it('leaves out media a build points at another origin, which never passes through the worker', async () => {
@@ -55,7 +67,7 @@ describe('planMediaUrls', () => {
     vi.stubEnv('VITE_GIF_BASE', 'https://cdn.test/videos/')
     try {
       const fresh = await import('./media-prefetch.ts')
-      expect(fresh.planMediaUrls({ routines: [{ ex: [{ id: bench.id }] }] }, BASE)).toEqual([])
+      expect(fresh.planMediaUrls(plan({ routines: [{ ex: [{ id: bench.id }] }] }), BASE)).toEqual([])
     } finally {
       vi.unstubAllEnvs()
       vi.resetModules()
@@ -78,28 +90,40 @@ describe('prefetchAllowed', () => {
 })
 
 // A window as far as installedApp looks at one: its display mode, and iOS's navigator.standalone.
-function fakeWindow({ standalone = false, iosStandalone, throws = false } = {}) {
-  const listeners = new Set()
+type ModeListener = (e: { matches: boolean }) => void
+interface FakeWindow {
+  navigator: PrefetchNavigator
+  matchMedia(q: string): MediaQueryList
+  become: (v: boolean) => void
+  listeners: Set<ModeListener>
+}
+function fakeWindow({
+  standalone = false,
+  iosStandalone,
+  throws = false,
+}: { standalone?: boolean; iosStandalone?: boolean; throws?: boolean } = {}): FakeWindow {
+  const listeners = new Set<ModeListener>()
   const mql = {
     media: '(display-mode: standalone)',
     matches: standalone,
-    addEventListener: (ev, fn) => listeners.add(fn),
-    removeEventListener: (ev, fn) => listeners.delete(fn),
+    addEventListener: (_ev: string, fn: ModeListener) => listeners.add(fn),
+    removeEventListener: (_ev: string, fn: ModeListener) => listeners.delete(fn),
   }
-  const win = {
+  const win: FakeWindow = {
     navigator: iosStandalone === undefined ? {} : { standalone: iosStandalone },
     // Called as a method, the way a browser insists on (a detached matchMedia throws there).
+    // A partial MediaQueryList: what installedApp and the prefetch read.
     matchMedia(q) {
       if (this !== win) throw new TypeError('Illegal invocation')
       if (throws) throw new Error('no display modes here')
-      return q === mql.media ? mql : { media: q, matches: false }
+      return (q === mql.media ? mql : { media: q, matches: false }) as unknown as MediaQueryList
     },
+    become: (v) => {
+      mql.matches = v
+      listeners.forEach((fn) => fn({ matches: v }))
+    },
+    listeners,
   }
-  win.become = (v) => {
-    mql.matches = v
-    listeners.forEach((fn) => fn({ matches: v }))
-  }
-  win.listeners = listeners
   return win
 }
 
@@ -121,8 +145,12 @@ describe('installedApp', () => {
 describe('prefetchMedia', () => {
   it('fetches only what the cache is missing, and reads each answer to the end', async () => {
     const read = vi.fn(async () => new ArrayBuffer(1))
-    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: read }))
-    const r = await prefetchMedia(['a', 'b', 'c'], { cache: cacheWith(['b']), fetchImpl, allowed: () => true })
+    const fetchImpl = vi.fn(async (_u: string) => ({ ok: true, status: 200, arrayBuffer: read }))
+    const r = await prefetchMedia(['a', 'b', 'c'], {
+      cache: cacheWith(['b']),
+      fetchImpl: asFetch(fetchImpl),
+      allowed: () => true,
+    })
     expect(
       fetchImpl.mock.calls
         .map((c) => c[0])
@@ -135,50 +163,55 @@ describe('prefetchMedia', () => {
   it('gives up after three refusals in a row, and stops when the connection stops qualifying', async () => {
     const refused = vi.fn(async () => answer(401))
     const urls = [...Array(20)].map((_, i) => 'u' + i)
-    const r = await prefetchMedia(urls, { fetchImpl: refused, allowed: () => true })
+    const r = await prefetchMedia(urls, { fetchImpl: asFetch(refused), allowed: () => true })
     expect(refused.mock.calls.length).toBeLessThanOrEqual(4) // two lanes, one may be mid-flight
     expect(r.fetched).toBe(0)
 
     let budget = 3
     const ok = vi.fn(async () => answer())
-    await prefetchMedia(urls, { fetchImpl: ok, allowed: () => budget-- > 0 })
+    await prefetchMedia(urls, { fetchImpl: asFetch(ok), allowed: () => budget-- > 0 })
     expect(ok).toHaveBeenCalledTimes(3)
 
     const down = vi.fn(async () => {
       throw new TypeError('Failed to fetch')
     })
-    await prefetchMedia(urls, { fetchImpl: down, allowed: () => true })
+    await prefetchMedia(urls, { fetchImpl: asFetch(down), allowed: () => true })
     expect(down.mock.calls.length).toBeLessThanOrEqual(4)
   })
 })
 
 describe('startMediaPrefetch', () => {
+  type Listener = (st: { S: PlanSource }) => void
+  type TestStore = PlanStore & { state: { S: PlanSource }; set: (S: unknown) => void }
   function setup({
     controller = {},
     S = { routines: [{ ex: [{ id: bench.id }] }] },
     win = fakeWindow({ standalone: true }),
-  } = {}) {
-    const listeners = new Set()
-    const store = {
-      state: { S },
+  }: { controller?: object | null; S?: unknown; win?: FakeWindow } = {}) {
+    const listeners = new Set<Listener>()
+    const store: TestStore = {
+      state: { S: plan(S) },
       getState: () => store.state,
       subscribe: (fn) => {
         listeners.add(fn)
         return () => listeners.delete(fn)
       },
+      set: (S) => {
+        store.state = { S: plan(S) }
+        listeners.forEach((fn) => fn(store.state))
+      },
     }
-    store.set = (S) => {
-      store.state = { S }
-      listeners.forEach((fn) => fn(store.state))
-    }
-    const cached = []
-    const cachesApi = { open: vi.fn(async () => cacheWith(cached)) }
+    const cached: string[] = []
+    const cachesApi = { open: vi.fn(async (_name: string) => cacheWith(cached) as unknown as Cache) }
     // The window's own navigator, as in a browser: iOS's `standalone` lives there.
-    const nav = Object.assign(win.navigator, {
-      onLine: true,
-      serviceWorker: { controller, addEventListener(this: void) {}, removeEventListener(this: void) {} },
-    })
-    const fetchImpl = vi.fn(async (u) => {
+    // A partial ServiceWorkerContainer: a controller, and listeners that are never called.
+    const serviceWorker = {
+      controller: controller as ServiceWorker | null,
+      addEventListener(this: void) {},
+      removeEventListener(this: void) {},
+    }
+    const nav: PrefetchNavigator = Object.assign(win.navigator, { onLine: true, serviceWorker })
+    const fetchImpl = vi.fn(async (u: string) => {
       cached.push(u)
       return answer()
     })

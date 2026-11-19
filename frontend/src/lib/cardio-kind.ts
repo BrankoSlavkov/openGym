@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // What kind of cardio an exercise is, read off its name and equipment: a run, a ride, a walk...
 // A leaf module (no imports): the weekly cardio goals (lib/cardio-goals.js) sort sessions by it,
 // and a new cardio exercise starts at a pace that fits its kind (cardioStartSpeed below).
@@ -6,7 +5,10 @@
 // A name to a kind, first match wins (lowercase, the catalogue's English plus the big European
 // languages, since people name their own exercises in theirs). Machines before what you do on them:
 // "elliptical machine walk" is the elliptical, "walking on stepmill" the stairs.
-const NAME_KIND = [
+/** A kind of cardio an exercise name can say. */
+export type CardioKind = 'swim' | 'elliptical' | 'stairs' | 'rope' | 'ski' | 'row' | 'ride' | 'hike' | 'walk' | 'run'
+
+const NAME_KIND: readonly [RegExp, CardioKind][] = [
   [/swim|schwimm|natation|nata[cç]|nuoto|p[lł]ywan/, 'swim'],
   [/elliptic|cross.?trainer|wave machine|ellittic|el[ií]ptic/, 'elliptical'],
   [/stair|step.?mill|stepper|treppe|escalier|escada|escalera/, 'stairs'],
@@ -21,9 +23,9 @@ const NAME_KIND = [
 // Drills done on the spot: cardio, but no run or walk.
 const DRILL =
   /high knee|butt kick|in place|on spot|on the spot|place jog|quick feet|against wall|wheel run|push to run|run and |shuffle|ski step|wind sprint/
-const DRILL_KINDS = new Set(['run', 'walk', 'ski'])
+const DRILL_KINDS: ReadonlySet<CardioKind> = new Set<CardioKind>(['run', 'walk', 'ski'])
 // When the name says nothing: the machine.
-const EQ_KIND = {
+const EQ_KIND: Readonly<Record<string, CardioKind>> = {
   'stationary bike': 'ride',
   'elliptical machine': 'elliptical',
   'stepmill machine': 'stairs',
@@ -32,7 +34,7 @@ const EQ_KIND = {
 }
 
 /** The kind an exercise name (and its equipment) says, or null for cardio of no kind ("burpee"). */
-export function kindOfName(name, eq) {
+export function kindOfName(name: unknown, eq?: unknown): CardioKind | null {
   const s = String(name || '').toLowerCase()
   for (const [re, kind] of NAME_KIND) {
     if (!re.test(s)) continue
@@ -49,7 +51,7 @@ export function kindOfName(name, eq) {
 // Only the kinds where 8 km/h is plainly wrong have a pace of their own; a run stays at 8, and a
 // rower, a cross trainer or a stepper keep it too (their displays do not agree on what speed is).
 
-const KIND_SPEED = {
+const KIND_SPEED: Partial<Record<CardioKind, { kmh: number; mph: number }>> = {
   walk: { kmh: 5, mph: 3 },
   hike: { kmh: 5, mph: 3 },
   ride: { kmh: 20, mph: 12 },
@@ -63,8 +65,9 @@ const NO_PACE = /aqua/i
  * `unit`: the profile's speed unit ('kmh' or 'mph'), so an mph profile reads a round "3 mph"
  * and not "3.11".
  */
-export function cardioStartSpeed(name, eq, unit = 'kmh') {
-  const own = NO_PACE.test(String(name || '')) ? null : KIND_SPEED[kindOfName(name, eq)]
+export function cardioStartSpeed(name: unknown, eq?: unknown, unit: string = 'kmh'): number {
+  const kind = kindOfName(name, eq)
+  const own = NO_PACE.test(String(name || '')) || !kind ? null : KIND_SPEED[kind]
   if (!own) return 8
   return unit === 'mph' ? Math.round(own.mph * 1.609344 * 100) / 100 : own.kmh
 }

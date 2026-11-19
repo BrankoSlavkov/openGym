@@ -1,5 +1,5 @@
 /* Prompt assembly. The editable source is api/coach/prompts/*.md; `prompts.js` next to this
- * file is generated from it (scripts/build-coach-assets.mjs) so the text is importable by the
+ * file is generated from it (scripts/build-coach-assets.ts) so the text is importable by the
  * server under bare node without reading a file. */
 import { PROMPTS } from './prompts.ts';
 

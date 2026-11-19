@@ -9,7 +9,7 @@ tempData();
 const payload = await import('../coach/core/payload.ts');
 const { focusOf } = await import('../coach/core/library.ts');
 
-const waist = lib => lib.filter(e => e.bp === 'waist');
+const waist = (lib: ReturnType<typeof payload.librarySlice> = []) => lib.filter(e => e.bp === 'waist');
 const H = 'h'.repeat(16);
 
 test('the body parts and muscles a note names, in a few languages, whole words only', () => {
@@ -28,9 +28,9 @@ test('a review note asking for core work gets a real choice of core exercises', 
   const core = payload.build(S, { handle: H, kind: 'review', note: 'Add more core work please' }).library;
   assert.ok(waist(core).length >= 10, `only ${waist(core).length} core exercises`);
   assert.ok(waist(core).length > waist(plain).length * 2, `${waist(core).length} vs ${waist(plain).length}`);
-  assert.ok(core.length <= 60 + payload.REVIEW_FRESH, 'the size budget holds');
+  assert.ok((core?.length ?? Infinity) <= 60 + payload.REVIEW_FRESH, 'the size budget holds');
   // Deterministic: the same note gives the same slice.
-  assert.deepEqual(core.map(e => e.id), payload.build(S, { handle: H, kind: 'review', note: 'Add more core work please' }).library.map(e => e.id));
+  assert.deepEqual(core?.map(e => e.id), payload.build(S, { handle: H, kind: 'review', note: 'Add more core work please' }).library?.map(e => e.id));
 });
 
 test('the profile goal counts as a focus too', () => {
@@ -54,8 +54,8 @@ test('a plan that pins the whole budget still leaves room for alternatives', () 
   S.routines = [{ id: 'big', name: 'Everything', ex: lifts }];
   const lib = payload.build(S, { handle: H, kind: 'review', note: 'more core' }).library;
   const pinned = new Set(lifts.map(e => e.id));
-  const fresh = lib.filter(e => !pinned.has(e.id));
-  assert.ok(lifts.every(e => lib.some(x => x.id === e.id)), 'the plan is all there');
+  const fresh = lib?.filter(e => !pinned.has(e.id)) ?? [];
+  assert.ok(lifts.every(e => lib?.some(x => x.id === e.id)), 'the plan is all there');
   assert.ok(fresh.length >= payload.REVIEW_FRESH, `${fresh.length} alternatives`);
   assert.ok(waist(fresh).length >= 6, `${waist(fresh).length} core alternatives`);
 });

@@ -26,7 +26,7 @@ describe('Stats mixed-entry metric contract', () => {
     expect(
       (
         source.match(
-          /muscleExercises\.length \? <div className=\{'sbar-list '[^}]*\}>\{muscleExercises\.map\(row =>/g,
+          /muscleExercises\.length\s*\?\s*\(?\s*<div className=\{'sbar-list '[^}]*\}>\s*\{muscleExercises\.map\(\(row\) =>/g,
         ) || []
       ).length,
     ).toBe(1)
@@ -46,7 +46,7 @@ describe('Stats mixed-entry metric contract', () => {
   })
 
   it('stacks the Stats exercise selector value without changing shared SelectRow defaults', () => {
-    expect(source).toContain('onChange={setExId} stackedValue')
+    expect(source).toMatch(/onChange=\{setExId\}\s+stackedValue/)
     expect(uiSource).toMatch(/sheetTitle,\s*stackedValue = false/)
     expect(uiSource).toContain("className={stackedValue ? 'lrow-stack-value' : ''}")
     expect(cssSource).toContain('.lrow.lrow-stack-value .lrow-m{grid-column:1;grid-row:1}')

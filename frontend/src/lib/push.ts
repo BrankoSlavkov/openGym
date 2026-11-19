@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Web Push subscribe/unsubscribe — requires a signed-in profile (subscriptions are stored
 // server-side per user, same as everything else under /api).
 import { api } from './api.ts'
@@ -9,12 +8,12 @@ const secureOrigin = () => typeof location === 'undefined' || location.protocol 
 export const pushSupported = () =>
   'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && secureOrigin()
 
-const urlBase64ToUint8Array = (b64) => {
+const urlBase64ToUint8Array = (b64: string) => {
   const padded = (b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
   const raw = atob(padded)
   return Uint8Array.from(Array.from(raw).map((c) => c.charCodeAt(0)))
 }
-const bytesToUrlBase64 = (buf) =>
+const bytesToUrlBase64 = (buf: ArrayBuffer) =>
   btoa(String.fromCharCode(...new Uint8Array(buf)))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
@@ -67,10 +66,10 @@ async function shareDeviceId() {
 const readyWorker = (ms = 8000) =>
   Promise.race([
     navigator.serviceWorker.ready,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms)),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms)),
   ])
 
-const post = (sub) =>
+const post = (sub: PushSubscription) =>
   api('/api/push/subscribe', {
     method: 'POST',
     body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() }),
@@ -85,11 +84,11 @@ const post = (sub) =>
    with `refused` set, so Settings shows the switch off with the server's own words. One that
    never reached it (offline, or the browser would not subscribe) is thrown as it is, and
    Settings reads the browser's side, which by then holds nothing: off as well. */
-async function register(reg, key, sub) {
+async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSubscription) {
   try {
     return await post(sub)
   } catch (e) {
-    if (e.status !== 409) throw e
+    if (!e || typeof e !== 'object' || !('status' in e) || e.status !== 409) throw e
   }
   try {
     await sub.unsubscribe().catch(() => {})
@@ -104,7 +103,7 @@ async function register(reg, key, sub) {
       throw e
     }
   } catch (e) {
-    throw e.status ? Object.assign(e, { refused: true }) : e
+    throw e && typeof e === 'object' && 'status' in e && e.status ? Object.assign(e, { refused: true }) : e
   }
 }
 
@@ -113,7 +112,7 @@ export async function enablePush() {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Notifications permission was not granted')
   const reg = await readyWorker()
-  const { key } = await api('/api/push/public-key')
+  const { key } = await api<{ key: string }>('/api/push/public-key')
   const subscription = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(key),
@@ -153,7 +152,7 @@ export async function syncPushSubscription() {
   let sub = await reg.pushManager.getSubscription()
   if (!sub) return false
   await shareDeviceId()
-  const { key } = await api('/api/push/public-key')
+  const { key } = await api<{ key: string }>('/api/push/public-key')
   const mine = sub.options?.applicationServerKey
   if (mine && key && bytesToUrlBase64(mine) !== key.replace(/=+$/, '')) {
     await sub.unsubscribe().catch(() => {})
@@ -168,7 +167,7 @@ export async function syncPushSubscription() {
   // a rotated subscription with no id to hand, and the check used to stop at "subscribed". An api
   // from before this answer sends no deviceId at all (not null): it cannot say, and a re-send it
   // never reports back would be a db.json write on every boot.
-  const { subscribed, deviceId: storedAs } = await api('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
+  const { subscribed, deviceId: storedAs } = await api<{ subscribed: boolean; deviceId?: string | null }>('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
   const id = deviceId()
   if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub)
   return true

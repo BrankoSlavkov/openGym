@@ -15,7 +15,7 @@ const S = {
   dayPlan: { '2026-11-06': 'rest', '2026-11-07': 'a' },
   workouts: [{ id: 'w1', d: '2026-11-02', name: 'Monday thing', start: Date.parse('2026-11-02T17:00:00Z'), end: Date.parse('2026-11-02T18:05:00Z'), entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: false }] }] }],
 };
-const events = ics => ics.split('BEGIN:VEVENT').slice(1).map(e => Object.fromEntries(e.split('\r\n').filter(l => l.includes(':')).map(l => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1)])));
+const events = (ics: string) => ics.split('BEGIN:VEVENT').slice(1).map((e: string) => Object.fromEntries(e.split('\r\n').filter((l: string) => l.includes(':')).map(l => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1)])));
 
 test('a day holds a combined weekday, an override, or nothing on a rest override', () => {
   assert.deepEqual(dayRoutines(S, '2026-11-04', '2026-11-04'), ['a', 'b']);
@@ -46,6 +46,7 @@ test('the feed: all-day plan events with stable ids, escaped, folded', () => {
 test('with done: the finished workouts as timed events, and their day without its plan', () => {
   const ev = events(buildIcs({ ...S, week: { ...S.week, 1: ['c'] } }, { uid: 'u1', now: NOW, tz: 'UTC', done: true }));
   const w = ev.find(e => e.UID === 'done-w1-u1@opengym');
+  assert.ok(w);
   assert.equal(w.DTSTART, '20261102T170000Z');
   assert.equal(w.DTEND, '20261102T180500Z');
   assert.equal(w.SUMMARY, '✓ Monday thing');

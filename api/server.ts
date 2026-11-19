@@ -10,6 +10,7 @@ import {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse
 } from '@simplewebauthn/server';
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server';
 import * as webpush from 'web-push';
 import * as coachConfig from './coach/config.ts';
 import * as coachJobs from './coach/jobs.ts';
@@ -44,6 +45,7 @@ import { createOrgStore } from './trainers/org-store.ts';
 import { trainerRoutes } from './trainers/routes.ts';
 import { dashboardRoutes } from './trainers/dashboard-routes.ts';
 import { createNotify } from './trainers/notify.ts';
+import type { Profile } from './trainers/ops.ts';
 import { OrgError } from './trainers/org-store.ts';
 import { createPermissions } from './permissions.ts';
 import { createShareLog } from './share-log.ts';
@@ -59,9 +61,14 @@ import { createProvider } from './oidc/provider.ts';
 import { oidcRoutes } from './oidc/routes.ts';
 import { liveStore, liveSessionRoutes } from './live-session.ts';
 import { createApi } from './http-app.ts';
+import type { Routes } from './http-app.ts';
 import { docsRoutes } from './openapi/serve.ts';
 import { checkBody, CHECK_RESPONSES, responseProblems, report } from './openapi/validate.ts';
 import { ROUTE_BY_KEY } from './openapi/document.ts';
+import type { Req, Res, Headers, User, RouteMap, AuditFields } from './http-types.ts';
+import type { TokenRow } from './tokens.ts';
+import type { Db, PushSub, StoredState, Challenge, Presence, AuditRow } from './server-types.ts';
+import { asRecord, at, errCode, errMessage, isRecord } from './narrow.ts';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
@@ -83,7 +90,7 @@ const INVITE_ONLY = /^(1|true|yes|on)$/i.test(process.env.INVITE_ONLY || '');
 const FIRST_USER_ADMIN = /^(1|true|yes|on)$/i.test(process.env.FIRST_USER_ADMIN || '');
 // Checked synchronously right before db.users.push, with no await in between, so two
 // registrations racing each other cannot both see an empty instance.
-function claimFirstAdmin(req, user) {
+function claimFirstAdmin(req: Req, user: User) {
   if (!FIRST_USER_ADMIN || db.users.length !== 0) return;
   user.admin = true;
   user.owner = true;
@@ -114,7 +121,7 @@ const LIBRARY = libraryConfig(process.env);
 // OIDC_CLIENT_ID are set. OIDC_ONLY makes the provider the one way in (admins keep their passkeys).
 const OIDC = oidcConfig(process.env, { origin: ORIGIN });
 for (const p of OIDC.problems) console.warn('OIDC is off:', p);
-let oidcApi = null;   // the routes and helpers, made once everything they need exists (below)
+let oidcApi: ReturnType<typeof oidcRoutes> | null = null;   // the routes and helpers, made once everything they need exists (below)
 // Whether the address a request came from may be read from the headers a proxy sets. Only the
 // sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
 // is reachable there only through the web container, which overwrites those headers.
@@ -140,7 +147,7 @@ fs.mkdirSync(DATA, { recursive: true });
  * Best-effort throughout: a bind-mounted host filesystem may refuse chmod, and that is not a
  * reason to refuse to boot. The privilege drop in adapters/spawn.js is the control that does
  * fail closed. */
-const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* not present yet, or host says no */ } };
+const lock = (f: string) => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* not present yet, or host says no */ } };
 ['secret', 'db.json', 'coach.json'].forEach(lock);
 
 /* ---------- secret + db ---------- */
@@ -155,15 +162,16 @@ const dbFile = path.join(DATA, 'db.json');
 // FIRST_USER_ADMIN the first visitor made admin. Now the damaged file is kept aside and the copy
 // saveDb keeps of each version it writes (db.json.bak) is used; with neither readable the server
 // refuses to start, saying why, rather than start as a new instance.
-function loadDb() {
+// The parsed file is trusted as db.json's shape (the lists are filled in below when missing).
+function loadDb(): Partial<Db> {
   let raw;
   try { raw = fs.readFileSync(dbFile, 'utf8'); }
-  catch (e) { if (e.code === 'ENOENT') return { users: [], creds: [], subs: [], invites: [] }; throw e; }
-  const parse = text => { const v = JSON.parse(text); if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('not an object'); return v; };
+  catch (e) { if (errCode(e) === 'ENOENT') return { users: [], creds: [], subs: [], invites: [] }; throw e; }
+  const parse = (text: string): Partial<Db> => { const v: unknown = JSON.parse(text); if (!isRecord(v)) throw new Error('not an object'); return v as Partial<Db>; };
   try { return parse(raw); } catch (err) {
     const aside = `${dbFile}.unreadable-${Date.now()}`;
     try { fs.copyFileSync(dbFile, aside); } catch { /* the original stays where it is anyway */ }
-    console.error(`db.json cannot be read (${err.message}); kept a copy as ${path.basename(aside)}`);
+    console.error(`db.json cannot be read (${errMessage(err)}); kept a copy as ${path.basename(aside)}`);
     try {
       const bak = parse(fs.readFileSync(dbFile + '.bak', 'utf8'));
       console.error('db.json: using db.json.bak, the copy of the last save');
@@ -174,13 +182,16 @@ function loadDb() {
     }
   }
 }
-let db = loadDb();
-db.users = db.users || [];
-db.creds = db.creds || [];
-db.subs = db.subs || [];
-db.invites = db.invites || [];
-db.deviceLinks = db.deviceLinks || [];   // unused one-time device links, hashed (device-link.js)
-const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
+const loaded = loadDb();
+const db: Db = {
+  ...loaded,
+  users: loaded.users || [],
+  creds: loaded.creds || [],
+  subs: loaded.subs || [],
+  invites: loaded.invites || [],
+  deviceLinks: loaded.deviceLinks || [],   // unused one-time device links, hashed (device-link.js)
+};
+const isAdmin = (user: User | null | undefined) => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
 // One owner per instance, any number of admins. Admins run the place day to day (users, invites,
 // the Coach); the owner is the one admin the others cannot act on: only the owner appoints or
 // removes admins, deletes an admin's account, hands the role on, or clears the activity log.
@@ -196,7 +207,7 @@ function ownerId() {
   if (fromEnv) return fromEnv;
   return db.users.find(isAdmin)?.id || null;
 }
-const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
+const isOwner = (user: User | null | undefined) => !!user && isAdmin(user) && user.id === ownerId();
 // Studios, roles and grants (org.json), each member's sharing log (share/<uid>.json), and the one
 // check every trainer, gym and library route asks (permissions.js).
 const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
@@ -217,15 +228,15 @@ function saveDb() {
   const text = JSON.stringify(db, null, 2);
   atomicWrite(dbFile, text, 0o600);
   try { atomicWrite(dbFile + '.bak', text, 0o600); }
-  catch (e) { console.error('db.json.bak could not be written', e.message); }
+  catch (e) { console.error('db.json.bak could not be written', errMessage(e)); }
 }
 // Flushed before and after the rename (durable.js): a host reset must not bring back the file
 // the client was told had been replaced.
-function atomicWrite(file, content, mode?) { durableWrite(file, content, mode); }
+function atomicWrite(file: string, content: string, mode?: number) { durableWrite(file, content, mode); }
 // How many earlier write ids a document keeps (`_wids`, see PUT /api/data): a device that last
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
-const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+const stateFile = (uid: string) => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
 // The workout running now, shared between a profile's devices (live-session.ts, fork feature).
 const LIVE = liveStore(DATA);
 // When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
@@ -233,28 +244,29 @@ const LIVE = liveStore(DATA);
 // and just looks — showed "last sync never" in the admin dashboard (QA 1.3.9). Kept on the user
 // record and written at most every ten minutes per profile, since every foreground return pulls.
 const PULL_NOTE_MS = 10 * 60 * 1000;
-function notePull(user, now = Date.now()) {
+function notePull(user: User, now = Date.now()) {
   if (user.lastPull && now - user.lastPull < PULL_NOTE_MS) return;
   user.lastPull = now;
-  try { saveDb(); } catch (e) { console.error('db save failed', e.message); }
+  try { saveDb(); } catch (e) { console.error('db save failed', errMessage(e)); }
 }
 // The later of the last push and the last pull.
-const lastSyncOf = (u, S) => Math.max(S?._ts || 0, u?.lastPull || 0) || null;
-function readState(uid) {
+const lastSyncOf = (u: User, S: StoredState | null) => Math.max(S?._ts || 0, u?.lastPull || 0) || null;
+// A state file is the profile's own document: trusted as its shape once parsed (a trust boundary).
+function readState(uid: string): StoredState | null {
   try { return JSON.parse(fs.readFileSync(stateFile(uid), 'utf8')); } catch { return null; }
 }
 // GET and PUT /api/data tell a profile with no state yet from one whose file cannot be read: the
 // second answers 503 instead of an empty profile, which a device would adopt, or a write would
 // replace, losing what a restore could still bring back.
 const UNREADABLE = Symbol('unreadable');
-function readStateStrict(uid) {
+function readStateStrict(uid: string): StoredState | null | typeof UNREADABLE {
   let raw;
   try { raw = fs.readFileSync(stateFile(uid), 'utf8'); }
-  catch (e) { return e.code === 'ENOENT' ? null : UNREADABLE; }
+  catch (e) { return errCode(e) === 'ENOENT' ? null : UNREADABLE; }
   try { return JSON.parse(raw); } catch { return UNREADABLE; }
 }
 // A stored document as a client gets it: without the server's own notes `_unstamped` and `_prior`.
-function forClient(S) {
+function forClient(S: StoredState | null) {
   if (!S || typeof S !== 'object' || !('_unstamped' in S || '_prior' in S)) return S;
   const { _unstamped, _prior, ...rest } = S;
   return rest;
@@ -267,12 +279,12 @@ function forClient(S) {
 // "Loading…", the Disable button lives inside it, and the account an operator opened the
 // dashboard to stop is exactly the one they then cannot. Answering with the entries that are
 // there is the honest reading of such a file — what was dropped carried nothing to show.
-const record = x => !!x && typeof x === 'object' && !Array.isArray(x);
-const records = v => (Array.isArray(v) ? v.filter(record) : []);
+const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const records = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(record) : []);
 
 /* ---------- push notifications (Web Push / VAPID) ---------- */
 const vapidFile = path.join(DATA, 'vapid.json');
-let vapid;
+let vapid: { publicKey: string; privateKey: string };
 try { vapid = JSON.parse(fs.readFileSync(vapidFile, 'utf8')); }
 catch { vapid = webpush.generateVAPIDKeys(); fs.writeFileSync(vapidFile, JSON.stringify(vapid), { mode: 0o600 }); }
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || (SECURE ? ORIGIN : 'mailto:admin@localhost');
@@ -307,7 +319,7 @@ const PUSH_AGENT = new https.Agent({ lookup: guardedLookup, keepAlive: false });
 // MAX_PUSH_ENDPOINT comes from net-guard.js, next to the endpoint check itself.
 const MAX_PUSH_KEY = 256;
 const PUSH_KEY_RE = /^[A-Za-z0-9_\-+/]+={0,2}$/;
-function pushKeyError(v) {
+function pushKeyError(v: unknown) {
   if (typeof v !== 'string' || !v || v.length > MAX_PUSH_KEY || !PUSH_KEY_RE.test(v)) return 'invalid subscription keys';
   return null;
 }
@@ -316,7 +328,7 @@ function pushKeyError(v) {
 // before the next save has to write it again.
 if (Array.isArray(db.subs)) {
   const n = db.subs.length;
-  const tooBig = v => typeof v === 'string' && v.length > MAX_PUSH_KEY;
+  const tooBig = (v: unknown) => typeof v === 'string' && v.length > MAX_PUSH_KEY;
   // Only size decides here: a row is never dropped for its format, just for being too big to keep.
   db.subs = db.subs.filter(s => !(String(s?.endpoint ?? '').length > MAX_PUSH_ENDPOINT
     || tooBig(s?.keys?.p256dh) || tooBig(s?.keys?.auth)));
@@ -328,7 +340,7 @@ if (Array.isArray(db.subs)) {
 // older client) still gets everything, as before. A resting device with no subscription of its
 // own gets nothing: the phone in the bag must not ring for a rest timed on the desktop. The
 // client re-sends its subscription with its id on every boot, so an id that changed heals there.
-async function sendPush(userId, payload, deviceId?) {
+async function sendPush(userId: string, payload: unknown, deviceId?: string) {
   let subs = db.subs.filter(s => s.userId === userId);
   if (deviceId) subs = subs.filter(s => !s.deviceId || s.deviceId === deviceId);
   if (!subs.length) return;
@@ -355,12 +367,13 @@ async function sendPush(userId, payload, deviceId?) {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, body,
           { urgency: 'high', timeout: PUSH_TIMEOUT_MS, agent: PUSH_AGENT });
       } catch (e) {
-        console.error('push send failed', userId, e.statusCode, e.body || e.message);
+        const { statusCode, body: why } = asRecord(e);
+        console.error('push send failed', userId, statusCode, why || errMessage(e));
         // 404/410: the push service says the subscription is gone. 403: it refuses our VAPID
         // signature — a subscription made against a key this instance no longer has (data/vapid.json
         // regenerated). Neither will ever deliver again; keeping them only hides the fact from the
         // Settings toggle, which reads the browser's side. The client re-subscribes on its next boot.
-        if (e.statusCode === 404 || e.statusCode === 410 || e.statusCode === 403) {
+        if (statusCode === 404 || statusCode === 410 || statusCode === 403) {
           db.subs = db.subs.filter(s => s.endpoint !== sub.endpoint); dirty = true;
         }
       }
@@ -373,7 +386,7 @@ async function sendPush(userId, payload, deviceId?) {
   // unhandled rejection and take the process down. The row is already gone from db.subs in
   // memory, so only the copy on disk lags: the next saveDb() that succeeds, from any route,
   // writes it out, and a restart re-reads the old file and prunes it again on the next send.
-  if (dirty) { try { saveDb(); } catch (e) { console.error('push: could not save db.json', e.message); } }
+  if (dirty) { try { saveDb(); } catch (e) { console.error('push: could not save db.json', errMessage(e)); } }
 }
 
 // Rest-timer alerts: client schedules on start/extend, cancels on skip or on-screen completion —
@@ -382,13 +395,13 @@ async function sendPush(userId, payload, deviceId?) {
 // each carry their own, so the tab's on-screen completion (which cancels) cannot silence the
 // phone's alert. A client that sends no device id gets the old account-wide behaviour.
 // In memory only — an API restart drops whatever is pending.
-const restTimers = new Map(); // `${userId}:${deviceId}` -> Timeout
-const restKey = (userId, deviceId) => `${userId}:${deviceId || ''}`;
+const restTimers = new Map<string, ReturnType<typeof setTimeout>>(); // `${userId}:${deviceId}` -> Timeout
+const restKey = (userId: string, deviceId: string | undefined) => `${userId}:${deviceId || ''}`;
 // A browser holds one device id, so a person has a timer or two pending, never more than the
 // devices they train with. Each request with a new id used to leave another hour-long timer (and
 // its push to every id-less subscription) behind, without limit; past this many, the oldest goes.
 const MAX_REST_TIMERS_PER_USER = 5;
-function scheduleRestTimer(userId, deviceId, sec, next = null) {
+function scheduleRestTimer(userId: string, deviceId: string | undefined, sec: number, next: string | null = null) {
   const k = restKey(userId, deviceId);
   const t = restTimers.get(k);
   if (t) clearTimeout(t);
@@ -402,7 +415,7 @@ function scheduleRestTimer(userId, deviceId, sec, next = null) {
     sendPush(userId, restTimerPush(next), deviceId);
   }, sec * 1000));
 }
-function cancelRestTimer(userId, deviceId) {
+function cancelRestTimer(userId: string, deviceId: string | undefined) {
   // no device id: an older client — clear everything the account has pending, as it always did
   for (const [k, t] of restTimers) {
     if (deviceId ? k === restKey(userId, deviceId) : k.startsWith(userId + ':')) { clearTimeout(t); restTimers.delete(k); }
@@ -410,19 +423,19 @@ function cancelRestTimer(userId, deviceId) {
 }
 // A device id is what the browser made up for itself (lib/push.js): one short token per browser
 // profile, nothing identifying. Anything else is treated as absent.
-const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined);
+const deviceIdOf = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined);
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
 // effectiveRoutineId (queue-aware) lives in ./queue.js — see there for the DONE RULE.
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
-function userNow(tz) {
+function userNow(tz: unknown) {
   try {
     const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz, hour12: false,
+      timeZone: typeof tz === 'string' ? tz : undefined, hour12: false,
       year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
     }).formatToParts(new Date());
-    const g = t => parts.find(p => p.type === t)?.value;
+    const g = (t: string) => parts.find(p => p.type === t)?.value;
     const date = `${g('year')}-${g('month')}-${g('day')}`;
     // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
     // has to be Sunday where the user is, which is what the reminder already assumes for time.
@@ -437,13 +450,13 @@ function userNow(tz) {
 const REMINDER_WINDOW_MIN = 15;
 // How often the tick looks. 10 s keeps a reminder within ~9 s of its minute; the tests shorten it.
 const REMINDER_TICK_MS = Math.max(50, +(process.env.REMINDER_TICK_MS || 10000));
-const hhmmToMin = v => {
-  const m = /^(\d{2}):(\d{2})$/.exec(v || '');
+const hhmmToMin = (v: unknown) => {
+  const m = /^(\d{2}):(\d{2})$/.exec(typeof v === 'string' ? v : '');
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 };
 // Minutes since the reminder's time on the user's clock; negative before it, NaN when either
 // side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
-const minutesLate = (time, now) => hhmmToMin(now.hhmm) - hhmmToMin(time);
+const minutesLate = (time: unknown, now: { hhmm: string }) => hhmmToMin(now.hhmm) - hhmmToMin(time);
 // The tick reads every subscribed user's state file every 10 s. Most of those files do not
 // change between ticks; a stat is far cheaper than a read and a parse of a state that can be
 // megabytes, and it keeps the tick short — a slow tick was one more way to miss the minute.
@@ -458,8 +471,8 @@ const STATE_CACHE_MAX = 64;
 // (10 s), so nobody who is actually using the instance is ever evicted by age; the tests shorten
 // it, as they do REMINDER_TICK_MS.
 const STATE_CACHE_TTL_MS = Math.max(50, +(process.env.STATE_CACHE_TTL_MS || 600000) || 600000);
-const stateCache = new Map(); // uid -> { mtimeMs, size, hitAt, S }
-function readStateCached(uid) {
+const stateCache = new Map<string, { mtimeMs: number; size: number; hitAt: number; S: StoredState | null }>(); // uid -> { mtimeMs, size, hitAt, S }
+function readStateCached(uid: string) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateCache.delete(uid); return null; }
   const now = Date.now();
@@ -473,7 +486,7 @@ function readStateCached(uid) {
   }
   const S = readState(uid);
   stateCache.set(uid, { mtimeMs: st.mtimeMs, size: st.size, hitAt: now, S });
-  while (stateCache.size > STATE_CACHE_MAX) stateCache.delete(stateCache.keys().next().value);
+  for (const k of stateCache.keys()) { if (stateCache.size <= STATE_CACHE_MAX) break; stateCache.delete(k); }
   return S;
 }
 
@@ -485,11 +498,11 @@ function readStateCached(uid) {
 // joins the records and the document goes in one revision further. The devices see the new revision
 // on their next check (every half minute) and merge it. `skipIf(result)` true leaves the file alone.
 // A profile with no document on the server yet is refused: there is nothing of theirs to merge into.
-function writeStateAs(uid, fn, { skipIf = null }: { skipIf?: any; [key: string]: any } = {}) {
+function writeStateAs<R>(uid: string, fn: (next: StoredState, t: number) => R, { skipIf = null }: { skipIf?: ((result: R) => unknown) | null } = {}): R {
   const cur = readStateStrict(uid);
   if (cur === UNREADABLE) throw new OrgError(503, 'state-unreadable', 'that profile cannot be read right now');
   if (!cur) throw new OrgError(409, 'not-synced', 'they have not synced this profile with the server yet');
-  const next = JSON.parse(JSON.stringify(cur));
+  const next: StoredState = JSON.parse(JSON.stringify(cur));
   const t = Math.max(Date.now(), highestStamp(cur) + 1);
   const result = fn(next, t);
   if (skipIf && skipIf(result)) return result;
@@ -509,7 +522,7 @@ function writeStateAs(uid, fn, { skipIf = null }: { skipIf?: any; [key: string]:
 // token's PUT /api/token/data (tokens.js). `cur` is the stored document, `state` the one to store
 // (mutated), `overRead` whether the writer sent the revision it read and it is the current one.
 // → { status, body } for the answer.
-function commitState(uid, cur, state, { overRead = false, stamped = false }: { overRead?: boolean; stamped?: boolean; [key: string]: any } = {}) {
+function commitState(uid: string, cur: StoredState | null, state: StoredState, { overRead = false, stamped = false }: { overRead?: boolean; stamped?: boolean } = {}) {
   const curRev = cur?._rev || 0;
   delete state.active;              // in-progress workouts stay device-local
   // "Reset everything" stamps the profile (`resetAt`, with `resetIds`: what it wiped). The stamp
@@ -519,15 +532,15 @@ function commitState(uid, cur, state, { overRead = false, stamped = false }: { o
   // merge (frontend/src/lib/sync-merge.ts).
   const storedReset = Number(cur?.resetAt) || 0;
   if (storedReset > (Number(state.resetAt) || 0)) {
-    state.resetAt = cur.resetAt;
-    if (cur.resetIds && typeof cur.resetIds === 'object') state.resetIds = cur.resetIds;
+    state.resetAt = cur?.resetAt;
+    if (cur?.resetIds && typeof cur.resetIds === 'object') state.resetIds = cur.resetIds;
     else delete state.resetIds;
   }
   // The records of removals and edits only grow, and what a writer that does not stamp its own
   // changes (an older app, an API script) changed is stamped here, so it is neither wiped nor
   // undone by the next device that merges (sync-stamps.js).
   // A document nested too deep to compare is the bad request the stringify below refuses too.
-  const report: Record<string, any> = {};
+  const report: { changed?: boolean } = {};
   try { stampPut(cur, state, { overRead, stamped, report }); }
   catch (e) { if (e instanceof RangeError) return { status: 400, body: { error: 'invalid state' } }; throw e; }
   state._rev = curRev + 1;          // server-owned; whatever the client sent is ignored
@@ -566,9 +579,9 @@ function commitState(uid, cur, state, { overRead = false, stamped = false }: { o
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
 // restart inside the evening still sends it. Once per local date (`user.lastNudge`), never while
 // a workout is on screen, and nudgeFor() decides the day and the back-off.
-function nudgeTick(user, S, now) {
-  if (!S.reminder.nudge || user.lastNudge === now.date) return;
-  if (!nudgeWindowOpen(S.reminder.time, now.hhmm)) return;
+function nudgeTick(user: User, S: StoredState, now: { date: string; hhmm: string }) {
+  if (!S.reminder?.nudge || user.lastNudge === now.date) return;
+  if (!nudgeWindowOpen(S.reminder?.time, now.hhmm)) return;
   if (livePresence(user.id)) return; // a session is under way — today's workout in the making
   const rid = nudgeFor(S, now.date);
   if (!rid) return;
@@ -585,15 +598,21 @@ function nudgeTick(user, S, now) {
 // handful of accounts with multi-megabyte states stalled the instance for everyone. A summary is
 // a few bytes, so there is one for every user, and a full read happens only while one of that
 // user's windows is open and something could still be sent.
-const stateSummaries = new Map(); // uid -> { mtimeMs, size, rem, consent, settled }
-function stateSummary(uid) {
+const stateSummaries = new Map<string, StateSummary>(); // uid -> { mtimeMs, size, rem, consent, settled }
+type StateSummary = {
+  mtimeMs: number; size: number;
+  rem: { on: boolean; tz?: unknown; time?: unknown; nudge?: boolean };
+  consent: boolean; settled: string; wrapped: ReturnType<typeof wrappedSummary>;
+  chk: { on: boolean; tz: unknown; time: unknown }; chkSettled: string;
+};
+function stateSummary(uid: string) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateSummaries.delete(uid); return null; }
   const had = stateSummaries.get(uid);
   if (had && had.mtimeMs === st.mtimeMs && had.size === st.size) return had;
   const S = readStateCached(uid);
   const r = S?.reminder;
-  const sum = {
+  const sum: StateSummary = {
     mtimeMs: st.mtimeMs, size: st.size,
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
     consent: !!S?.coach?.consent?.agreedAt,
@@ -609,7 +628,7 @@ function stateSummary(uid) {
 // day where a measurement, a weigh-in or a progress photo is due, at its own time on the user's
 // clock, with the same catch-up window and once-per-date rule as the workout reminder
 // (`user.lastCheckin`). Its own switch: it goes out with the workout reminder off too.
-function checkinTick(user, sum) {
+function checkinTick(user: User, sum: StateSummary) {
   const now = userNow(sum.chk.tz || 'UTC');
   if (!now || user.lastCheckin === now.date || sum.chkSettled === now.date) return;
   const late = minutesLate(sum.chk.time, now);
@@ -625,7 +644,7 @@ function checkinTick(user, sum) {
 // "Your year in openGym" (wrapped.ts): once per user and year, on Dec 1 from 18:00 server time.
 // The year it went out for is written to db.json before the send, so a crash after it, a restart
 // or the next tick cannot send it twice. Read from the summary only: no state is parsed for it.
-function wrappedTick(user, sum, year) {
+function wrappedTick(user: User, sum: StateSummary, year: number) {
   if (!wrappedPushOwed(user, sum.wrapped, year)) return;
   console.log('wrapped push firing', user.id, year);
   user.wrappedPush = year;
@@ -650,7 +669,7 @@ setInterval(() => {
       if (!now) continue;
       const late = minutesLate(sum.rem.time, now);
       const reminderOpen = late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date;
-      const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm);
+      const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(typeof sum.rem.time === 'string' ? sum.rem.time : null, now.hhmm);
       if (!reminderOpen && !nudgeOpen) continue;
       const S = readStateCached(user.id);
       if (!S?.reminder?.on) continue;
@@ -676,11 +695,11 @@ setInterval(() => {
 }, REMINDER_TICK_MS).unref();
 
 /* ---------- sessions (signed cookie) ---------- */
-function sign(payload) {
+function sign(payload: string) {
   const mac = crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
   return payload + '.' + mac;
 }
-function verifySig(token) {
+function verifySig(token: string) {
   const i = token.lastIndexOf('.');
   if (i < 0) return null;
   const payload = token.slice(0, i), mac = token.slice(i + 1);
@@ -695,11 +714,11 @@ function verifySig(token) {
 // verifying, which is the only revocation there was before short of deleting ./data/secret and
 // signing out the whole instance. Cookies minted before `sv` existed have no third field and are
 // read as version 0, matching a user who has never bumped — they stay valid until they expire.
-const sessionVersion = user => user.sv || 0;
+const sessionVersion = (user: User) => user.sv || 0;
 // A fourth field says what the token was made for (`c`, a browser's cookie; older tokens may say
 // `b`, from the phone app this fork removed). A fifth field, when present, is when the provider signed this session in (base 36 ms): a
 // sign-in there a few minutes ago counts as proof for a change to a way in (proveOwner).
-function makeSession(user, kind = 'c', at = null) {
+function makeSession(user: User, kind = 'c', at: number | null = null) {
   const exp = Date.now() + SESSION_DAYS * 86400000;
   return sign(user.id + ':' + exp + ':' + sessionVersion(user) + ':' + kind + (at ? ':' + Math.floor(at).toString(36) : ''));
 }
@@ -715,8 +734,8 @@ const LEGACY_COOKIE = 'gymsid';
 // Every value for a given name, in the order the browser sent them. Not an object: reducing
 // duplicates to one entry silently picks a winner, and picking the *last* one handed a shadowing
 // cookie the session outright.
-function cookieValues(req, name) {
-  const out = [];
+function cookieValues(req: Req, name: string) {
+  const out: string[] = [];
   for (const c of (req.headers.cookie || '').split(';')) {
     const i = c.indexOf('=');
     if (i < 0) continue;
@@ -724,7 +743,7 @@ function cookieValues(req, name) {
   }
   return out;
 }
-function cookieToken(req) {
+function cookieToken(req: Req) {
   for (const name of (COOKIE === LEGACY_COOKIE ? [COOKIE] : [COOKIE, LEGACY_COOKIE])) {
     const vals = cookieValues(req, name);
     if (!vals.length) continue;
@@ -737,11 +756,11 @@ function cookieToken(req) {
   return null;
 }
 // The session behind a request, from its cookie: { user, exp } — or null for no valid session.
-function sessionOf(req) {
+function sessionOf(req: Req) {
   return sessionUser(cookieToken(req));
 }
 // The session a cookie value stands for — { user, exp } — or null.
-function sessionUser(tok) {
+function sessionUser(tok: string | null) {
   if (!tok) return null;
   const payload = verifySig(tok);
   if (!payload) return null;
@@ -756,11 +775,11 @@ function sessionUser(tok) {
   if (!Number.isInteger(claimed) || claimed !== sessionVersion(user)) return null;
   return { user, exp: +exp, kind: kind || null, at: at ? parseInt(at, 36) || null : null };
 }
-function readSession(req) {
+function readSession(req: Req) {
   return sessionOf(req)?.user || null;
 }
 // Guard for /api/admin/* — resolves the caller and 401/403s if they aren't an admin.
-function requireAdmin(req, res) {
+function requireAdmin(req: Req, res: Res) {
   const user = readSession(req);
   if (!user) { json(res, 401, { error: 'not signed in' }); return null; }
   // Only the 403 is recorded: a 401 is any unauthenticated bot poking /api/admin/*, and
@@ -768,7 +787,7 @@ function requireAdmin(req, res) {
   if (!isAdmin(user)) { audit(req, 'admin.denied', { ok: false, user }); json(res, 403, { error: 'forbidden' }); return null; }
   return user;
 }
-function requireOwner(req, res) {
+function requireOwner(req: Req, res: Res) {
   const user = requireAdmin(req, res); if (!user) return null;
   if (!isOwner(user)) { audit(req, 'admin.denied', { ok: false, user }); json(res, 403, { error: 'only the owner can do this' }); return null; }
   return user;
@@ -777,8 +796,8 @@ function requireOwner(req, res) {
 // level navigations included. Lax (the default) is what older installs had; the app itself works
 // with either, since it only ever calls its own API from its own pages.
 const SAME_SITE = /^strict$/i.test(process.env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax';
-const expireCookie = name => `${name}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`;
-function sessionCookie(user, at = null) {
+const expireCookie = (name: string) => `${name}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`;
+function sessionCookie(user: User, at: number | null = null) {
   const fresh = `${COOKIE}=${makeSession(user, 'c', at)}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly;${SECURE} SameSite=${SAME_SITE}`;
   // Signing in also retires any pre-upgrade cookie, so nobody is left carrying an unprefixed one
   // (or a shadowing copy of it) alongside the new session.
@@ -814,12 +833,12 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'PUT /api/token/data']);
 // A verify error as the answer's body: a passkey made at an address that is not ORIGIN/RP_ID gets
 // the same `code` as the origin check's 403, so the app explains both alike.
-const verifyAnswer = e => ({
+const verifyAnswer = (e: unknown) => ({
   error: verifyError(e, { rpId: RP_ID, origin: ORIGIN }),
   ...(isMisconfigured(e) ? { code: 'origin-mismatch', expected: ORIGIN } : {})
 });
-const originsMatch = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
-function csrfOk(req, key) {
+const originsMatch = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+function csrfOk(req: Req, key: string) {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true;
   if (CSRF_EXEMPT.has(key)) return true;
   // Sec-Fetch-Site is set by the browser itself and no page can forge it, and it states exactly
@@ -846,18 +865,19 @@ function csrfOk(req, key) {
 // POST /api/device-link/options hands to anyone holding a code finished a *sign-up* instead: a
 // passkey on the owner's profile and a session for it, without using the code up, as often as
 // wanted, and past "sign out everywhere".
-const challenges = new Map(); // cid -> {kind, challenge, name?, uid?, exp}
+const challenges = new Map<string, Challenge & { exp: number }>(); // cid -> {kind, challenge, name?, uid?, exp}
 // POST /api/login/options is anonymous and unthrottled, and every call leaves a challenge here
 // for five minutes, so the Map has a ceiling: past it the oldest goes. A ceremony takes seconds,
 // so only a flood far beyond any real sign-in traffic reaches back far enough to cost one.
 const MAX_CHALLENGES = 20000;
-function putChallenge(data) {
-  while (challenges.size >= MAX_CHALLENGES) challenges.delete(challenges.keys().next().value);
+function putChallenge(data: Challenge) {
+  for (const k of challenges.keys()) { if (challenges.size < MAX_CHALLENGES) break; challenges.delete(k); }
   const cid = crypto.randomBytes(16).toString('base64url');
   challenges.set(cid, { ...data, exp: Date.now() + 5 * 60000 });
   return cid;
 }
-function takeChallenge(cid) {
+function takeChallenge(cid: unknown) {
+  if (typeof cid !== 'string') return null;
   const c = challenges.get(cid);
   challenges.delete(cid);
   if (!c || c.exp < Date.now()) return null;
@@ -866,11 +886,12 @@ function takeChallenge(cid) {
 setInterval(() => { for (const [k, v] of challenges) if (v.exp < Date.now()) challenges.delete(k); }, 60000).unref();
 
 /* ---------- helpers ---------- */
-function json(res, code, obj, extraHeaders?) {
+function json(res: Res, code: number, obj: unknown, extraHeaders?: Headers) {
   const body = JSON.stringify(obj);
   // Fork: OPENAPI_RESPONSES=check (openapi/validate.ts) logs an answer its route's schema does not describe.
-  if (CHECK_RESPONSES && res.routeKey && ROUTE_BY_KEY.has(res.routeKey)) {
-    for (const p of responseProblems(ROUTE_BY_KEY.get(res.routeKey), code, obj)) report(`${res.routeKey} ${code} ${p}`);
+  const route = CHECK_RESPONSES && res.routeKey ? ROUTE_BY_KEY.get(res.routeKey) : undefined;
+  if (route) {
+    for (const p of responseProblems(route, code, obj)) report(`${res.routeKey} ${code} ${p}`);
   }
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
   res.end(body);
@@ -880,13 +901,13 @@ function json(res, code, obj, extraHeaders?) {
 // stack trace per malformed body would let anyone fill the container log with noise that looks
 // like a crash. Anything else that escapes a handler is still a real 500 and still logged.
 class HttpError extends Error {
-  declare status: any;
-  constructor(status, message) { super(message); this.status = status; }
+  declare status: number;
+  constructor(status: number, message: string) { super(message); this.status = status; }
 }
-function readBody(req) {
-  return new Promise<Record<string, any>>((resolve, reject) => {
-    let size = 0, over = false; const chunks = [];
-    req.on('data', d => {
+function readBody(req: Req) {
+  return new Promise<Record<string, unknown>>((resolve, reject) => {
+    let size = 0, over = false; const chunks: Buffer[] = [];
+    req.on('data', (d: Buffer) => {
       size += d.length;
       if (over) {
         // The 413 is already on its way. The rest of the upload is read and thrown away rather
@@ -916,13 +937,13 @@ function readBody(req) {
       if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
         return reject(new HttpError(415, 'content-type must be application/json'));
       }
-      let body;
+      let body: unknown;
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { return reject(new HttpError(400, 'invalid json')); }
       // Every handler reads fields off the result, so a JSON `null`, string, number or array is
       // as much a client mistake as unparseable text — refused once here rather than dereferenced
       // (and turned into a TypeError) in each route.
-      if (!body || typeof body !== 'object' || Array.isArray(body)) return reject(new HttpError(400, 'invalid json'));
+      if (!isRecord(body)) return reject(new HttpError(400, 'invalid json'));
       // Fork: the route's OpenAPI body schema (openapi/validate.ts), checked here, where the
       // handler has already decided the caller may be answered at all.
       if (req.bodySchema) { try { checkBody(req.bodySchema, body); } catch (e) { return reject(e); } }
@@ -931,18 +952,23 @@ function readBody(req) {
     // A browser hanging up mid-body — which is what pagehide does to an in-flight sync — is not
     // the caller getting a request wrong, it is nobody being left to answer. Marked so the
     // catch-all at the bottom says one line instead of a stack trace and a 500 into a dead socket.
-    req.on('error', e => reject(Object.assign(e, { clientGone: true })));
+    req.on('error', (e: Error) => reject(Object.assign(e, { clientGone: true })));
   });
 }
 // A caller-supplied field that is meant to be text. String() alone is not safe on a parsed body:
 // `{"code":{"toString":1}}` is valid JSON and String() throws on it.
-const text = v => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
-const b64uToBuf = s => Buffer.from(s, 'base64url');
+const text = (v: unknown) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+const b64uToBuf = (s: string) => Buffer.from(s, 'base64url');
+// A passkey's answer as a body carries it. simplewebauthn checks its shape itself and throws on a
+// bad one (every caller answers that as a verify error), so only the id read here is checked first.
+const passkeyResponse = (v: unknown) => (isRecord(v) && typeof v.id === 'string' ? (v as unknown as AuthenticationResponseJSON) : null);
+// The same for a new passkey: handed to verifyRegistrationResponse unchecked, as it always was.
+const registrationResponse = (v: unknown) => v as RegistrationResponseJSON;
 
 /* ---------- live presence (in-memory) ---------- */
 // Clients heartbeat /api/activity while a workout is on screen; the admin dashboard reads who's
 // live. Purely ephemeral — never persisted. Expires shortly after the last ping.
-const presence = new Map();               // uid -> { name, exIdx, exTotal, setsDone, setsTotal, startedAt, updatedAt, hiddenAt? }
+const presence = new Map<string, Presence>(); // uid -> { name, exIdx, exTotal, setsDone, setsTotal, startedAt, updatedAt, hiddenAt? }
 const PRESENCE_TTL = 70000;               // ~3.5× the 20s client heartbeat
 // A "left" signal with reason `hidden` (the workout page went to the background) marks the row
 // away at that moment instead of dropping it. A phone locked between sets keeps the page running
@@ -954,9 +980,9 @@ const PRESENCE_TTL = 70000;               // ~3.5× the 20s client heartbeat
 const PRESENCE_HIDDEN_GRACE = 45000;
 // Whether a row counts as "training now". The one place that decides it: the admin list and the
 // sweep below both ask here.
-const presenceListed = (p, now) =>
+const presenceListed = (p: Presence, now: number) =>
   now - p.updatedAt < PRESENCE_TTL && (p.hiddenAt === undefined || now - p.hiddenAt < PRESENCE_HIDDEN_GRACE);
-function livePresence(uid) {
+function livePresence(uid: string) {
   const p = presence.get(uid);
   if (!p) return null;
   if (!presenceListed(p, Date.now())) { presence.delete(uid); return null; }
@@ -993,7 +1019,9 @@ let auditCount = 0;
 // All three are only as trustworthy as the proxy in front: it has to overwrite them rather than
 // pass a client-supplied one through. In 'net' mode only the network survives — enough to tell
 // one source from another, not enough to point at a person.
-function clientIp(req) {
+// What the audit reads off a request; the server's own command passes an empty one (CLI_REQ).
+type AuditReq = { headers: Req['headers']; socket?: { remoteAddress?: string } };
+function clientIp(req: AuditReq) {
   if (AUDIT_IP === 'off') return null;
   const raw = String(req.headers['cf-connecting-ip'] || '').trim()
     || String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
@@ -1012,7 +1040,7 @@ function clientIp(req) {
 function auditLines() {
   let text;
   try { text = fs.readFileSync(auditFile, 'utf8'); } catch { return []; }
-  const rows = [];
+  const rows: AuditRow[] = [];
   for (const line of text.split('\n')) {
     if (!line) continue;
     try { const r = JSON.parse(line); if (r && r.id && r.ev) rows.push(r); } catch { /* torn line */ }
@@ -1020,7 +1048,7 @@ function auditLines() {
   return rows;
 }
 // Retention is a cap, not an archive: age first, then the newest AUDIT_MAX of what's left.
-function auditKeep(rows) {
+function auditKeep(rows: AuditRow[]) {
   let out = rows;
   if (AUDIT_DAYS) { const cut = Date.now() - AUDIT_DAYS * 86400000; out = out.filter(r => r.ts >= cut); }
   if (AUDIT_MAX && out.length > AUDIT_MAX) out = out.slice(out.length - AUDIT_MAX);
@@ -1033,13 +1061,13 @@ function compactAudit() {
   auditCount = keep.length;
   if (keep.length === rows.length) return;
   try { atomicWrite(auditFile, keep.map(r => JSON.stringify(r)).join('\n') + (keep.length ? '\n' : '')); }
-  catch (e) { console.error('audit compact failed', e.message); }
+  catch (e) { console.error('audit compact failed', errMessage(e)); }
 }
 
 // Never throws: a log that can't be written must not break signing in.
-function audit(req, ev, f: Record<string, any> = {}) {
+function audit(req: AuditReq, ev: string, f: AuditFields = {}) {
   if (!AUDIT_ON) return;
-  const rec: Record<string, any> = { id: ++auditSeq, ts: Date.now(), ev, ok: f.ok !== false };
+  const rec: AuditRow = { id: ++auditSeq, ts: Date.now(), ev, ok: f.ok !== false };
   if (f.user) { rec.uid = f.user.id; rec.name = String(f.user.name || '').slice(0, 40); }
   else {
     if (f.uid) rec.uid = f.uid;
@@ -1052,7 +1080,7 @@ function audit(req, ev, f: Record<string, any> = {}) {
   const ip = clientIp(req);
   if (ip) rec.ip = ip;
   try { fs.appendFileSync(auditFile, JSON.stringify(rec) + '\n'); }
-  catch (e) { return console.error('audit write failed', e.message); }
+  catch (e) { return console.error('audit write failed', errMessage(e)); }
   // Amortized: a 5000-event cap rewrites the file once per ~1250 events.
   if (AUDIT_MAX && ++auditCount > AUDIT_MAX * 1.25) compactAudit();
 }
@@ -1102,13 +1130,13 @@ const ADDR_FAILS = createBackoff({ free: 20, baseMs: 30000, maxMs: 15 * 60000, f
 const ACCOUNT_FAILS = createBackoff({
   free: 5, baseMs: 60000, maxMs: 3600000, forgetMs: 24 * 3600000,
   // At most one per profile with a password, so this cannot grow without bound.
-  keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5)))
+  keep: (k: string) => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5)))
 });
 setInterval(() => { AUTH_BURST.sweep(); ADDR_FAILS.sweep(); ACCOUNT_FAILS.sweep(); }, 60000).unref();
 
 // Route -> the kind of failure it can count. Every route listed here also spends the burst
 // budget; `null` spends only that.
-const THROTTLED = {
+const THROTTLED: Record<string, string | null> = {
   'POST /api/login/password': 'password', 'POST /api/login/password-reset': 'password',
   'POST /api/register/password': 'signup',
   'POST /api/account/password': 'password', 'DELETE /api/account/password': null,
@@ -1130,7 +1158,7 @@ const THROTTLED = {
 // the one the trusted proxy added, anything before it is whatever the client claimed. An IPv6
 // client is counted by its /64, which is what one household or one VPS is handed — counting the
 // full address would give an attacker 2^64 fresh starts.
-function limitAddress(req) {
+function limitAddress(req: Req) {
   const sock = String(req.socket?.remoteAddress || '');
   let raw = sock;
   if (TRUST_PROXY) {
@@ -1146,20 +1174,20 @@ function limitAddress(req) {
   }
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(raw) ? raw : 'unknown';
 }
-function tooMany(res, secs) {
+function tooMany(res: Res, secs: number) {
   json(res, 429, { error: 'too many attempts, try again later', code: 'locked', retryAfter: secs }, { 'Retry-After': String(secs) });
 }
 // Whether the caller's address is paused for `kind`, answering 429 when it is. A route asks this
 // again right before the check it guards, with no await in between: the dispatcher asked before
 // the body was read, and requests sent at once all pass that one together.
-function addressPaused(req, res, kind) {
+function addressPaused(req: Req, res: Res, kind: string) {
   const wait = ADDR_FAILS.retryAfter(kind + '|' + limitAddress(req));
   if (wait) tooMany(res, wait);
   return wait > 0;
 }
 // One wrong answer against the caller's address. The pause it starts, if any, is recorded once
 // — not every refused request after it, which anyone could use to fill the log.
-function strikeAddress(req, kind) {
+function strikeAddress(req: Req, kind: string) {
   const lock = ADDR_FAILS.fail(kind + '|' + limitAddress(req));
   if (lock) audit(req, 'auth.throttled', { ok: false, msg: kind });
 }
@@ -1173,7 +1201,7 @@ function strikeAddress(req, kind) {
 const FAIL_AUDIT = createWindow({ max: 10, windowMs: 60000 });
 const FAIL_AUDIT_ALL = createWindow({ max: 120, windowMs: 60000 });
 setInterval(() => { FAIL_AUDIT.sweep(); FAIL_AUDIT_ALL.sweep(); }, 60000).unref();
-function auditFail(req, ev, f) {
+function auditFail(req: Req, ev: string, f?: AuditFields) {
   if (FAIL_AUDIT.take(ev + '|' + limitAddress(req)) || FAIL_AUDIT_ALL.take(ev)) return;
   audit(req, ev, f);
 }
@@ -1190,38 +1218,39 @@ const MCP_ON = /^(1|true|yes|on)$/i.test(process.env.MCP || '');
 const TOKEN_READS = createWindow({ max: Math.max(1, +(process.env.TOKEN_READS_PER_MIN || 120) || 120), windowMs: 60000 });
 const TOKEN_WRITES = createWindow({ max: Math.max(1, +(process.env.TOKEN_WRITES_PER_HOUR || 60) || 60), windowMs: 3600000 });
 setInterval(() => { TOKEN_READS.sweep(); TOKEN_WRITES.sweep(); }, 60000).unref();
-const tokenActor = row => ({ kind: 'token', id: row.id, name: row.name });
-function logToken(uid, ev, row) {
+const tokenActor = (row: TokenRow) => ({ kind: 'token', id: row.id, name: row.name });
+function logToken(uid: string, ev: string, row: TokenRow) {
   try { shareLog.append(uid, { ev, actor: { kind: 'self', id: uid, name: '' }, peer: tokenActor(row), msg: Object.entries(row.scopes || {}).filter(([, v]) => v !== 'off').map(([k, v]) => k + ':' + v).join(' ') }); }
-  catch (e) { console.error('share log', e.message); }
+  catch (e) { console.error('share log', errMessage(e)); }
 }
 // A look is noted once a day per token and category: the log folds them per day anyway, and a
 // client reads before every tool call.
-const tokenLooks = new Set();
-function noteTokenRead(t) {
+const tokenLooks = new Set<string>();
+function noteTokenRead(t: { row: TokenRow; user: User }) {
   const day = new Date().toISOString().slice(0, 10);
   for (const cat of readCategories(t.row.scopes)) {
     const k = `${t.row.id}|${cat}|${day}`;
     if (tokenLooks.has(k)) continue;
     if (tokenLooks.size > 20000) tokenLooks.clear();
     tokenLooks.add(k);
-    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); } catch (e) { console.error('share log', e.message); }
+    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); } catch (e) { console.error('share log', errMessage(e)); }
   }
 }
 // The token a request carries, and its profile, or null after answering 401 (or 429). Only the
 // token routes ask this: a token is never a session.
-function tokenAuth(req, res) {
+function tokenAuth(req: Req, res: Res) {
   const auth = req.headers.authorization || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const found = tok.startsWith(TOKEN_PREFIX) ? findToken(db, tok, uid => db.users.find(u => u.id === uid) || null) : null;
   // A calendar feed's token reads its feed and nothing else (calendar-feed.ts).
   const row = found && !found.kind ? found : null;
-  if (!row) {
+  // findToken only hands back a token whose profile is there.
+  const user = row ? db.users.find(u => u.id === row.userId) : undefined;
+  if (!row || !user) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' });
     json(res, 401, { error: 'token not accepted', code: 'token-invalid' }, { 'WWW-Authenticate': 'Bearer error="invalid_token"' });
     return null;
   }
-  const user = db.users.find(u => u.id === row.userId);
   // Every request spends the per-minute budget, a write too (its own hourly one comes on top,
   // once it would change something).
   const wait = TOKEN_READS.take(row.id);
@@ -1234,9 +1263,9 @@ function tokenAuth(req, res) {
 // One feed address per profile: a `calendar` token in its path, sealed in its row so Settings can
 // show the address again. A new address ends the old one; "Turn off" ends it.
 const CAL_KEY = (() => { try { return deriveKey(SECRET); } catch { return null; } })();
-const calRow = uid => (db.apiTokens || []).find(r => r && r.userId === uid && r.kind === 'calendar' && !(r.exp && r.exp <= Date.now())) || null;
-const calUrl = token => ORIGIN.replace(/\/$/, '') + '/api/calendar/' + token + '.ics';
-function calView(user) {
+const calRow = (uid: string) => (db.apiTokens || []).find(r => r && r.userId === uid && r.kind === 'calendar' && !(r.exp && r.exp <= Date.now())) || null;
+const calUrl = (token: string) => ORIGIN.replace(/\/$/, '') + '/api/calendar/' + token + '.ics';
+function calView(user: User) {
   const r = calRow(user.id);
   if (!r || r.sv !== (user.sv || 0)) return { on: false };
   const token = CAL_KEY ? openSealed(CAL_KEY, r.seal, 'calendar:' + r.id) : null;
@@ -1259,16 +1288,16 @@ function calView(user) {
 // password, and a name another profile took in the meantime would make the code impossible to
 // redeem — there is no rename — and leave that profile locked out. Sign-in itself only ever
 // looks at profiles that have a password (passwordHolder).
-const hasPassword = u => !!(u && u.pw && typeof u.pw.h === 'string');
+const hasPassword = (u: User | null | undefined) => !!(u && u.pw && typeof u.pw.h === 'string');
 // A password that counts for anything: one the instance still lets people sign in with. With
 // PASSWORD_LOGIN off, a password kept from when it was on neither signs in nor proves anything
 // (proveOwner), and does not keep a profile's last passkey in place.
-const passwordWayIn = u => PASSWORD_LOGIN && hasPassword(u);
-const passwordHolder = k => db.users.find(u => hasPassword(u) && nameKey(u.name) === k) || null;
-const holdsName = u => hasPassword(u) || !!(u.pwReset && u.pwReset.exp > Date.now());
+const passwordWayIn = (u: User) => PASSWORD_LOGIN && hasPassword(u);
+const passwordHolder = (k: string) => db.users.find(u => hasPassword(u) && nameKey(u.name) === k) || null;
+const holdsName = (u: User) => hasPassword(u) || !!(u.pwReset && u.pwReset.exp > Date.now());
 // An e-mail is a second name to sign in with (see "e-mail as a sign-in name" below), so a name
 // is also taken by another profile's e-mail — only ever relevant for a name with an "@" in it.
-const nameTaken = (name, exceptId?) => {
+const nameTaken = (name: string, exceptId?: string) => {
   const k = nameKey(name);
   return db.users.some(u => u.id !== exceptId && ((holdsName(u) && nameKey(u.name) === k) || u.email === k));
 };
@@ -1302,8 +1331,8 @@ const nameTaken = (name, exceptId?) => {
    written to the audit log or the console (maskEmail), is not part of /api/me, the Coach, the
    MCP bridge or anything shared, and only its owner (GET /api/account/password) and an admin
    (the user list) ever see it. */
-const emailHolder = e => db.users.find(u => hasPassword(u) && u.email === e) || null;
-const emailTaken = (e, exceptId?) => db.users.some(u => u.id !== exceptId && (u.email === e || (holdsName(u) && nameKey(u.name) === e)));
+const emailHolder = (e: string) => db.users.find(u => hasPassword(u) && u.email === e) || null;
+const emailTaken = (e: string, exceptId?: string) => db.users.some(u => u.id !== exceptId && (u.email === e || (holdsName(u) && nameKey(u.name) === e)));
 const EMAIL_ERRORS = {
   invalid: { error: 'that is not an e-mail address', code: 'email-invalid' },
   taken: { error: 'another profile already uses this e-mail address', code: 'email-taken' }
@@ -1312,7 +1341,7 @@ const EMAIL_ERRORS = {
 // what older clients still send — an address typed there works too) or `email` (only an address).
 // `key` is what wrong passwords are counted against: the account when there is one, otherwise the
 // identifier as folded, so an unknown one is paused exactly like a known one.
-function loginTarget(body) {
+function loginTarget(body: Record<string, unknown>) {
   const onlyEmail = body.identifier === undefined && body.name === undefined;
   const k = nameKey(text(body.identifier ?? body.name ?? body.email).slice(0, 300));
   if (!k) return null;
@@ -1320,26 +1349,26 @@ function loginTarget(body) {
   const user = resolve();
   return { k, user, resolve, email: k.includes('@'), key: user ? acctKey(user) : 'id:' + k };
 }
-const acctKey = u => 'acct:' + u.id;
-const passkeyCount = u => db.creds.filter(c => c.userId === u.id).length;
-const publicUser = u => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {}), ...(oidcWayIn(u) ? { oidc: true } : {}) });
+const acctKey = (u: User) => 'acct:' + u.id;
+const passkeyCount = (u: User) => db.creds.filter(c => c.userId === u.id).length;
+const publicUser = (u: User) => ({ id: u.id, name: u.name, admin: isAdmin(u), ...(isOwner(u) ? { owner: true } : {}), ...(oidcWayIn(u) ? { oidc: true } : {}) });
 // A linked provider identity is a way in while the provider is configured (and the same issuer).
-const oidcWayIn = u => !!(OIDC.enabled && u?.oidc && String(u.oidc.iss || '').replace(/\/+$/, '') === OIDC.issuer);
+const oidcWayIn = (u: User | null | undefined) => !!(OIDC.enabled && isRecord(u?.oidc) && String(u.oidc.iss || '').replace(/\/+$/, '') === OIDC.issuer);
 // The ways in besides passkeys, for "never remove the last one".
-const otherWaysIn = u => (passwordWayIn(u) ? 1 : 0) + (oidcWayIn(u) ? 1 : 0);
-const POLICY_ERRORS = {
+const otherWaysIn = (u: User) => (passwordWayIn(u) ? 1 : 0) + (oidcWayIn(u) ? 1 : 0);
+const POLICY_ERRORS: Record<string, string> = {
   'too-short': `the password needs at least ${MIN_LENGTH} characters`,
   'too-long': `the password can have at most ${MAX_LENGTH} characters`,
   'too-common': 'this password is too easy to guess'
 };
-const policyError = (res, problem) => json(res, 400, { error: POLICY_ERRORS[problem], code: problem });
+const policyError = (res: Res, problem: string) => json(res, 400, { error: POLICY_ERRORS[problem], code: problem });
 const WRONG = { error: 'wrong name or password', code: 'bad-credentials' };
 
 // A new password ends every other session of the account, the way "sign out everywhere" does,
 // device links included; the caller's own is re-issued by the route.
 // Always a new record, never an edit of the old one: a check still running against the old one
 // tells the two apart by that (see POST /api/login/password).
-function setPassword(user, h) {
+function setPassword(user: User, h: string) {
   user.pw = { h, set: new Date().toISOString() };
   delete user.pwReset;
   user.sv = sessionVersion(user) + 1;
@@ -1351,13 +1380,14 @@ function setPassword(user, h) {
 // it may be a cookie someone walked off with, and a password would turn it into a way in that
 // outlives "sign out everywhere". Same ceremony as /api/login/verify, and the credential has
 // to belong to this account.
-async function passkeyStepUp(user, body) {
+async function passkeyStepUp(user: User, body: Record<string, unknown>) {
   const c = takeChallenge(body.cid);
-  const cred = c?.kind === 'login' && db.creds.find(x => x.id === body.credential?.id && x.userId === user.id);
+  const response = passkeyResponse(body.credential);
+  const cred = c?.kind === 'login' && response && db.creds.find(x => x.id === response.id && x.userId === user.id);
   if (!cred) return false;
   try {
     const v = await verifyAuthenticationResponse({
-      response: body.credential, expectedChallenge: c.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
+      response, expectedChallenge: c.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
       requireUserVerification: false,
       credential: { id: cred.id, publicKey: b64uToBuf(cred.publicKey), counter: cred.counter, transports: cred.transports }
     });
@@ -1374,7 +1404,7 @@ async function passkeyStepUp(user, body) {
 // The caller settles it once: failed() for a wrong password, ok() for a right one, void() when the
 // answer says nothing against the password — the queue was full, the account is disabled, or the
 // password changed while it was being checked.
-function passwordAttempt(req, res, k) {
+function passwordAttempt(req: Req, res: Res, k: string) {
   const addr = 'password|' + limitAddress(req);
   const wait = ACCOUNT_FAILS.retryAfter(k) || ADDR_FAILS.retryAfter(addr);
   if (wait) { tooMany(res, wait); return null; }
@@ -1383,7 +1413,7 @@ function passwordAttempt(req, res, k) {
   const settle = () => { byName.undo(); byAddr.undo(); };
   return {
     // Every slot and the queue behind them taken (BusyError) is not a wrong password.
-    async verify(pw, stored) {
+    async verify(pw: unknown, stored: string | undefined) {
       // Longer than any password that can be set: wrong, without hashing a megabyte to find out.
       try { return passwordLength(pw) <= MAX_LENGTH && await verifyPassword(pw, stored); }
       catch (e) { settle(); throw e; }
@@ -1391,7 +1421,7 @@ function passwordAttempt(req, res, k) {
     // The audit line names the account only when there is one — what someone typed into the
     // name field is sometimes their password. `ev`/`act` are for a password that was not a
     // sign-in at all: the current one, proving a change (proveOwner) is logged as that change.
-    failed(user, msg, unknown = 'unknown-name', { ev = 'auth.password.fail', act }: { ev?: string; act?: any; [key: string]: any } = {}) {
+    failed(user: User | null | undefined, msg: string, unknown = 'unknown-name', { ev = 'auth.password.fail', act }: { ev?: string; act?: string } = {}) {
       audit(req, ev, user ? { ok: false, user, msg, act } : { ok: false, msg: unknown, act });
       if (byName.lock) audit(req, 'auth.password.locked', user ? { ok: false, user } : { ok: false, msg: unknown });
       if (byAddr.lock) audit(req, 'auth.throttled', { ok: false, msg: 'password' });
@@ -1421,7 +1451,7 @@ function passwordAttempt(req, res, k) {
 // `act` names the change being confirmed ('email', 'password-set', 'passkey-remove', …): a failed
 // proof is logged as `auth.proof.fail` for that change, not as a failed sign-in — the owner was
 // signed in all along, and "Password sign-in failed" sent an admin looking for the wrong thing.
-async function proveOwner(req, res, user, body, act) {
+async function proveOwner(req: Req, res: Res, user: User, body: Record<string, unknown>, act: string) {
   if (body.provider === true && oidcApi) {
     if (oidcApi.providerProof(req, user)) return 'provider';
     json(res, 403, { error: 'sign in with your provider again first', code: 'reauth-required' });
@@ -1446,7 +1476,7 @@ async function proveOwner(req, res, user, body, act) {
   const check = passwordAttempt(req, res, acctKey(user));
   if (!check) return null;
   const rec = user.pw;
-  if (!(await check.verify(current, rec.h))) {
+  if (!(await check.verify(current, rec?.h))) {
     check.failed(user, 'bad-current', undefined, { ev: 'auth.proof.fail', act });
     return wrongCurrent();
   }
@@ -1460,7 +1490,7 @@ if (PASSWORD_LOGIN) warmUp();
 
 // Taking the address away: the profile then signs in by its name only. Asks the same proof as
 // setting one; a profile without an address gets 200 with none asked.
-async function removeEmail(req, res, user, body) {
+async function removeEmail(req: Req, res: Res, user: User, body: Record<string, unknown>) {
   if (!user.email) return json(res, 200, { ok: true, email: null });
   const proof = await proveOwner(req, res, user, body, 'email-remove');
   if (!proof) return;
@@ -1474,7 +1504,7 @@ async function removeEmail(req, res, user, body) {
 // Everything of an account, gone for good: the user record, their passkeys, push subscriptions,
 // device links and live presence, and outside db.json their training history, any Coach
 // credential and their photos and videos. The admin's delete and the account's own both end here.
-function removeAccount(u) {
+function removeAccount(u: User) {
   db.users = db.users.filter(x => x.id !== u.id);
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
   db.subs = (db.subs || []).filter(x => x.userId !== u.id);
@@ -1486,21 +1516,21 @@ function removeAccount(u) {
   LIVE.removeUser(u.id);
   try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
   // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.
-  try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, e.message); }
+  try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, errMessage(e)); }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
-  try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
+  try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, errMessage(e)); }
   // Their grants, consents, roles and sharing log; as a trainer their name leaves members' logs.
   try {
     const members = org.removeUser(u.id);
     shareLog.remove(u.id);
     shareLog.anonymize(members, u.id);
-  } catch (e) { console.error('org: could not remove', u.id, e.message); }
+  } catch (e) { console.error('org: could not remove', u.id, errMessage(e)); }
   // What they shared with the server stops being shared; copies others took stay theirs.
-  try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
+  try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, errMessage(e)); }
   saveDb();
 }
 
-const passwordRoutes = {
+const passwordRoutes: RouteMap = {
   'POST /api/login/password': async (req, res) => {
     const body = await readBody(req);
     const target = loginTarget(body);
@@ -1519,8 +1549,9 @@ const passwordRoutes = {
     // in place). A session signed now would carry the account's *new* session version and outlive
     // the "signed out everywhere" that came with it, so the old password gets nothing; it is not
     // counted as a wrong one either.
-    const still = () => hasPassword(user) && user.pw === rec && target.resolve() === user;
-    if (!still()) {
+    const still = () => hasPassword(user) && user?.pw === rec && target.resolve() === user;
+    // still() is false without a user and a password record; said again for the types below.
+    if (!user || !rec || !still()) {
       check.void();
       return json(res, 401, WRONG);
     }
@@ -1598,7 +1629,7 @@ const passwordRoutes = {
     // No await from here to the push: nothing can take the address between this check and it.
     if (email && emailTaken(email)) return emailRefused();
     const created = new Date().toISOString();
-    const user: Record<string, any> = { id: crypto.randomBytes(12).toString('base64url'), name, created, pw: { h, set: created }, ...(email ? { email } : {}) };
+    const user: User = { id: crypto.randomBytes(12).toString('base64url'), name, created, pw: { h, set: created }, ...(email ? { email } : {}) };
     if (inv) { user.invitedBy = inv.code; inv.usedBy = user.id; inv.usedAt = created; }
     claimFirstAdmin(req, user);
     db.users.push(user);
@@ -1806,14 +1837,14 @@ const passwordRoutes = {
 // already opened. "Sign out everywhere" does that, and Settings says so where a passkey is removed.
 // The last admin may not delete their own profile while anyone else is on the instance: nobody
 // could run it from the app afterwards. Alone on it, they may go.
-const lastAdminLeaving = u => isAdmin(u) && db.users.length > 1 && db.users.filter(isAdmin).length <= 1;
+const lastAdminLeaving = (u: User) => isAdmin(u) && db.users.length > 1 && db.users.filter(isAdmin).length <= 1;
 // Makes a recovery code for `target` (#584): a device link that lives a day and says who made it
 // (`by`: the admin, or null for the server's own command). Making it signs the profile out
 // everywhere, as a password reset does: it is asked for when the devices are lost, and a lost phone
 // should not stay signed in for the day the code is good. Device links go too.
 // Passkeys and the password are left alone; the person removes the lost device's passkey in
 // Settings once they are back. Saved and audited here, whoever asked.
-function issueRecovery(req, target, by) {
+function issueRecovery(req: AuditReq, target: User, by: User | null) {
   target.sv = sessionVersion(target) + 1;
   dropDeviceLinks(db, target.id);
   presence.delete(target.id);
@@ -1823,7 +1854,7 @@ function issueRecovery(req, target, by) {
   return made;
 }
 
-const passkeyState = u => {
+const passkeyState = (u: User) => {
   const passkeys = listPasskeys(db, u.id);
   // `password`: whether the password can confirm an addition or a removal (proveOwner) — only
   // while password sign-in is on. `lastWayIn`: whether removing any one passkey would be refused.
@@ -1831,13 +1862,13 @@ const passkeyState = u => {
 };
 const LIMIT = { error: `a profile can have at most ${MAX_PASSKEYS} passkeys`, code: 'passkey-limit' };
 const LINK_INVALID = { error: 'that code is wrong, used or expired', code: 'link-invalid' };
-const notSignedIn = res => json(res, 401, { error: 'not signed in' });
+const notSignedIn = (res: Res) => json(res, 401, { error: 'not signed in' });
 
 // Creation options for another passkey of `user`. The user handle is the profile's id, exactly as
 // at sign-up, so an authenticator files the new passkey under the same account; the passkeys the
 // profile has already are excluded, so an authenticator that holds one of them says so instead of
 // making a second.
-const moreOptions = user => generateRegistrationOptions({
+const moreOptions = (user: User) => generateRegistrationOptions({
   rpName: RP_NAME, rpID: RP_ID,
   userID: Buffer.from(user.id), userName: user.name, userDisplayName: user.name,
   attestationType: 'none',
@@ -1847,11 +1878,11 @@ const moreOptions = user => generateRegistrationOptions({
 
 // The second half of either ceremony: the new passkey as a db.creds row, or null once the
 // refusal has been answered and audited as `ev`.
-async function newPasskey(req, res, c, body, ev, user) {
+async function newPasskey(req: Req, res: Res, c: Challenge, body: Record<string, unknown>, ev: string, user: User | { id: string }) {
   let verification;
   try {
     verification = await verifyRegistrationResponse({
-      response: body.credential, expectedChallenge: c.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
+      response: registrationResponse(body.credential), expectedChallenge: c.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
       requireUserVerification: false
     });
   } catch (e) {
@@ -1870,12 +1901,12 @@ async function newPasskey(req, res, c, body, ev, user) {
     id: credential.id,
     publicKey: Buffer.from(credential.publicKey).toString('base64url'),
     counter: credential.counter || 0,
-    transports: body.credential?.response?.transports,
+    transports: at(body.credential, 'response', 'transports'),
     name: body.name
   };
 }
 
-const passkeyRoutes = {
+const passkeyRoutes: RouteMap = {
   'GET /api/account/passkeys': async (req, res) => {
     const user = readSession(req);
     if (!user) return notSignedIn(res);
@@ -1944,17 +1975,17 @@ const passkeyRoutes = {
   'DELETE /api/account/passkeys': async (req, res) => {
     const user = readSession(req);
     if (!user) return notSignedIn(res);
-    const id = new URL(req.url, 'http://x').searchParams.get('id') || '';
+    const id = new URL(req.url ?? '', 'http://x').searchParams.get('id') || '';
     const body = await readBody(req);
-    const refuse = r => json(res, r.code === 'last-way-in' ? 409 : 404, { error: r.error, code: r.code });
+    const refuse = (r: { code?: string; error?: string }) => json(res, r.code === 'last-way-in' ? 409 : 404, { error: r.error, code: r.code });
     const refused = passkeyRemovalRefused(db, user.id, id, otherWaysIn(user));
     if (refused) return refuse(refused);
     const proof = await proveOwner(req, res, user, body, 'passkey-remove');
     if (!proof) return;
     if (readSession(req) !== user) return notSignedIn(res);
     if (proof === 'passkey') saveDb();   // the confirming passkey's counter and last use
-    const r: any = removePasskeyRecord(db, user.id, id, otherWaysIn(user));
-    if (r.error) return refuse(r);
+    const r = removePasskeyRecord(db, user.id, id, otherWaysIn(user));
+    if (r.error || !r.row) return refuse(r);
     dropDeviceLinks(db, user.id);
     saveDb();
     audit(req, 'auth.passkey.remove', { user, msg: r.row.name || null });
@@ -2039,13 +2070,13 @@ const passkeyRoutes = {
     }
     const recovery = link.kind === 'recovery';
     // Recovery on a full profile: the passkey used longest ago goes, to make room for this one.
-    let dropped = null;
+    let dropped: ReturnType<typeof listPasskeys>[number] | null = null;
     if (recovery && passkeyCount(user) >= MAX_PASSKEYS) {
       const oldest = listPasskeys(db, user.id).slice().sort((a, b) => String(a.lastUsed || a.created || '').localeCompare(String(b.lastUsed || b.created || '')))[0];
-      if (oldest && !(removePasskeyRecord(db, user.id, oldest.id, 1) as any).error) dropped = oldest;
+      if (oldest && !removePasskeyRecord(db, user.id, oldest.id, 1).error) dropped = oldest;
     }
     const added = addPasskeyRecord(db, user.id, cred);
-    if (added.error) {
+    if (added.error || !added.row) {
       audit(req, 'auth.link.fail', { ok: false, user, msg: added.code });
       return json(res, 409, { error: added.error, code: added.code });
     }
@@ -2066,7 +2097,7 @@ const MEDIA_LIMITS = mediaLimits(process.env);
 const MEDIA_ON = MEDIA_LIMITS.enabled;
 const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState });
 // Leftovers of uploads the previous process was receiving when it stopped.
-try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', e.message); }
+try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', errMessage(e)); }
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
 // a whole household. The hourly budget is generous (an import of a backup re-uploads everything
 // at once); the two-in-flight cap in media.js is what keeps one phone from holding many sockets.
@@ -2075,7 +2106,7 @@ const MEDIA_BURST = createWindow({ max: MEDIA_LIMITS.uploadsPerHour, windowMs: 3
 const MEDIA_SWEEPS = createWindow({ max: 10, windowMs: 3600000 });
 // Uid -> until when its throttle has already been recorded, so a client hammering a closed
 // window writes one audit line per window, not one per request.
-const mediaThrottleNoted = new Map();
+const mediaThrottleNoted = new Map<string, number>();
 setInterval(() => {
   MEDIA_BURST.sweep(); MEDIA_SWEEPS.sweep();
   for (const [k, until] of mediaThrottleNoted) if (until < Date.now()) mediaThrottleNoted.delete(k);
@@ -2085,13 +2116,14 @@ setInterval(() => {
 const PUSH_TESTS = createWindow({ max: 10, windowMs: 600000 });
 const REST_TIMER_SETS = createWindow({ max: 60, windowMs: 60000 });
 setInterval(() => { PUSH_TESTS.sweep(); REST_TIMER_SETS.sweep(); }, 600000).unref();
-function pushThrottled(res, win, user) {
+type Window = ReturnType<typeof createWindow>;
+function pushThrottled(res: Res, win: Window, user: User) {
   const wait = win.take(user.id);
   if (!wait) return false;
   json(res, 429, { error: 'too many requests, try again later', code: 'locked', retryAfter: wait }, { 'Retry-After': String(wait) });
   return true;
 }
-function mediaThrottle(req, user, win) {
+function mediaThrottle(req: Req, user: User, win: Window) {
   const wait = win.take(user.id);
   if (!wait) return;
   if ((mediaThrottleNoted.get(user.id) || 0) < Date.now()) {
@@ -2121,7 +2153,7 @@ if (MEDIA_ON) {
 // neuters it even if opened as a page, CORP keeps other sites from embedding it, and no-store
 // keeps a copy out of the HTTP cache — the app's own media store is the only client cache, and
 // an HTTP-cache copy would outlive the sign-out purge. No Range and no ETag: nothing asks.
-async function sendMediaFile(res, f, hash) {
+async function sendMediaFile(res: Res, f: { path: string; mime: string; ext: string }, hash: string) {
   let fd;
   try { fd = fs.openSync(f.path, 'r'); }
   catch { throw new MediaError(404, 'media-missing'); }   // swept between the lookup and here
@@ -2136,7 +2168,7 @@ async function sendMediaFile(res, f, hash) {
     'Content-Disposition': `inline; filename="${hash}.${f.ext}"`,
     'X-Robots-Tag': 'noindex'
   });
-  try { await pipeline(fs.createReadStream(null, { fd }), res); }
+  try { await pipeline(fs.createReadStream('', { fd }), res); }   // the path is ignored with an fd
   catch { res.destroy(); }   // the client went away mid-download; nothing left to answer
 }
 
@@ -2144,13 +2176,15 @@ async function sendMediaFile(res, f, hash) {
 // under A that is still sending after this browser signed in as B (another tab) must not land in
 // B's folder. Without the header (an older app) the session alone decides, as before.
 const ACCOUNT_HEADER = 'x-opengym-account';
-const wrongAccount = (req, user) => {
+const wrongAccount = (req: Req, user: User) => {
   const want = req.headers[ACCOUNT_HEADER];
   return typeof want === 'string' && want !== '' && want !== String(user.id);
 };
+// The {hash} the router read off the path (http-app.ts); every route below is matched with one.
+const hashOf = (req: Req) => req.mediaHash ?? '';
 const ACCOUNT_MISMATCH = { error: 'signed in as another account now', code: 'account-mismatch' };
 
-const mediaRoutes = {
+const mediaRoutes: RouteMap = {
   // The raw bytes of one file, named by the sha256 the client computed. media.js checks the
   // hash, the magic bytes, the caps, the quota and the free disk; this route only adds the
   // session and the hourly budget.
@@ -2160,7 +2194,7 @@ const mediaRoutes = {
     if (wrongAccount(req, user)) { MEDIA.discard(req); return json(res, 409, ACCOUNT_MISMATCH); }
     try { mediaThrottle(req, user, MEDIA_BURST); } catch (e) { MEDIA.discard(req); throw e; }
     req.allowSlowBody?.();   // a signed-in upload within its budget may take the half hour
-    const r = await MEDIA.receive(user.id, req.mediaHash, req);
+    const r = await MEDIA.receive(user.id, hashOf(req), req);
     json(res, r.status, r.body);
   },
   'GET /api/media/{hash}': async (req, res) => {
@@ -2168,9 +2202,9 @@ const mediaRoutes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     // Only ever the caller's own folder: another profile's file is exactly as missing as one
     // that was never uploaded.
-    const f = MEDIA.file(user.id, req.mediaHash);
+    const f = MEDIA.file(user.id, hashOf(req));
     if (!f) throw new MediaError(404, 'media-missing');
-    await sendMediaFile(res, f, req.mediaHash);
+    await sendMediaFile(res, f, hashOf(req));
   },
   // Which of these the server does not have, so a device uploads only those. Answered from the
   // in-memory list of the caller's own folder.
@@ -2208,7 +2242,7 @@ const library = libraryRoutes({
   perms, budgets, log: shareLog, media: MEDIA, store: libStore, cfg: LIBRARY, sendFile: sendMediaFile
 });
 if (LIBRARY.on) {
-  const sweepShared = () => { try { const r = libStore.sweep({ graceDays: LIBRARY.graceDays }); if (r.removed) console.log(`library: swept ${r.removed} unshared file(s)`); } catch (e) { console.error('library: sweep failed', e.message); } };
+  const sweepShared = () => { try { const r = libStore.sweep({ graceDays: LIBRARY.graceDays }); if (r.removed) console.log(`library: swept ${r.removed} unshared file(s)`); } catch (e) { console.error('library: sweep failed', errMessage(e)); } };
   setInterval(sweepShared, 3600000).unref();
 }
 
@@ -2235,7 +2269,7 @@ function dataWritable() {
     fs.writeFileSync(probe, '');
     ok = true;
   } catch (e) {
-    console.error('health: cannot write to', DATA + ':', e.message);
+    console.error('health: cannot write to', DATA + ':', errMessage(e));
     ok = false;
   } finally {
     try { fs.unlinkSync(probe); } catch { /* never got created */ }
@@ -2246,8 +2280,11 @@ function dataWritable() {
 
 // The trainer feature's routes (docs/TRAINERS.md): roles and consent (trainers/routes.js) and the
 // dashboard on top of it (trainers/dashboard-routes.js), sharing one guard and one sharing log.
+// trainers/ops.ts reads a profile document as plain JSON records (Profile); here it is typed as the
+// app's own document. The same parsed JSON either way, read through two typings.
+const asProfile = (S: StoredState) => S as unknown as Profile;
 const trainerNotify = createNotify({ log: shareLog, sendPush: (uid, p) => sendPush(uid, p) });
-const trainerRolesOf = uid => {
+const trainerRolesOf = (uid: string) => {
   const r = org.rolesOf(uid);
   return { trainer: r.freeTrainer || r.staff.some(x => x.role === 'trainer' && org.activeGym(x.gymId)), lead: r.staff.some(x => x.role === 'lead' && org.activeGym(x.gymId)) };
 };
@@ -2275,14 +2312,14 @@ if (OIDC.enabled) {
 }
 // OIDC_ONLY: the provider is the way in. Passkeys and passwords still sign in an admin, so an
 // outage at the provider never locks the operator out of their own server.
-const oidcOnlyRefused = (res, user) => {
+const oidcOnlyRefused = (res: Res, user: User | null | undefined) => {
   if (!OIDC.enabled || !OIDC.only || (user && isAdmin(user))) return false;
   json(res, 403, { error: `sign in with ${OIDC.label} instead`, code: 'oidc-only' });
   return true;
 };
 const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/register/verify', 'POST /api/register/password']);
 // Offers to stay with a trainer privately run out after 30 days even if nobody opens the app.
-if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
+if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', errMessage(e)); } }, 3600000); offerSweep.unref?.(); }
 
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
 const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
@@ -2292,21 +2329,21 @@ const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp';
 const oauthPending = new Map();
 const oauthCodes = new Map();
 // A form body, the way RFC 6749 sends the token request (JSON taken too), at most 16 KB.
-function readForm(req) {
+function readForm(req: Req) {
   return new Promise<URLSearchParams>((resolve, reject) => {
-    let size = 0; const chunks = [];
-    req.on('data', d => { size += d.length; if (size > 16384) { reject(new HttpError(413, 'body too large')); req.destroy(); return; } chunks.push(d); });
+    let size = 0; const chunks: Buffer[] = [];
+    req.on('data', (d: Buffer) => { size += d.length; if (size > 16384) { reject(new HttpError(413, 'body too large')); req.destroy(); return; } chunks.push(d); });
     req.on('end', () => {
       const raw = Buffer.concat(chunks).toString('utf8');
-      if (/json/i.test(req.headers['content-type'] || '')) { try { const o = JSON.parse(raw || '{}'); return resolve(new URLSearchParams(Object.entries(o).map(([k, v]): [string, string] => [k, String(v)]))); } catch { return resolve(new URLSearchParams()); } }
+      if (/json/i.test(req.headers['content-type'] || '')) { try { const o: unknown = JSON.parse(raw || '{}'); return resolve(new URLSearchParams(Object.entries(asRecord(o)).map(([k, v]): [string, string] => [k, String(v)]))); } catch { return resolve(new URLSearchParams()); } }
       resolve(new URLSearchParams(raw));
     });
     req.on('error', reject);
   });
 }
-const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
-const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
-const userById = uid => db.users.find(u => u.id === uid) || null;
+const redirectTo = (res: Res, location: string) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
+const oauthJson = (res: Res, status: number, body: unknown) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
+const userById = (uid: unknown) => db.users.find(u => u.id === uid) || null;
 // A client metadata document (CIMD) comes from the public internet only (net-guard.ts
 // outboundLookup), so a client_id pointing into the server's own network is never fetched.
 const CIMD_LOOKUP = outboundLookup();
@@ -2315,7 +2352,7 @@ const CIMD_LOOKUP = outboundLookup();
 // have the server fetch one client metadata document after another.
 const OAUTH_ANON = createWindow({ max: Math.max(1, +(process.env.OAUTH_ANON_PER_MIN || 30) || 30), windowMs: 60000 });
 setInterval(() => OAUTH_ANON.sweep(), 60000).unref();
-const oauthBudget = (req, res) => {
+const oauthBudget = (req: Req, res: Res) => {
   const wait = OAUTH_ANON.take(limitAddress(req));
   if (wait) tooMany(res, wait);
   return !wait;
@@ -2323,7 +2360,7 @@ const oauthBudget = (req, res) => {
 /* Discovery under BASE_PATH (RFC 8414 / 9728 path insertion): /.well-known/<doc>/gym and
    /.well-known/oauth-protected-resource/gym/mcp are the same documents as at the root. The web
    container strips the prefix from /gym/.well-known/... itself. */
-function wellKnownPath(p) {
+function wellKnownPath(p: string) {
   if (!APP_BASE || !p.startsWith('/.well-known/')) return p;
   for (const doc of ['oauth-authorization-server', 'openid-configuration', 'oauth-protected-resource']) {
     const at = '/.well-known/' + doc + APP_BASE;
@@ -2332,9 +2369,9 @@ function wellKnownPath(p) {
   }
   return p;
 }
-function oauthRoutes() {
-  const meta = (req, res) => json(res, 200, oauth.authServerMetadata(OAUTH_ORIGIN));
-  const resource = (req, res) => json(res, 200, oauth.protectedResourceMetadata(OAUTH_ORIGIN));
+function oauthRoutes(): RouteMap {
+  const meta = (req: Req, res: Res) => json(res, 200, oauth.authServerMetadata(OAUTH_ORIGIN));
+  const resource = (req: Req, res: Res) => json(res, 200, oauth.protectedResourceMetadata(OAUTH_ORIGIN));
   return {
     'GET /.well-known/oauth-authorization-server': meta,
     // The OpenID name for the same document: the MCP spec's clients try it after RFC 8414, and
@@ -2352,15 +2389,15 @@ function oauthRoutes() {
     // The assistant sends the browser here; it goes on to the app's consent page (views/Connect.jsx).
     'GET /api/oauth/authorize': async (req, res) => {
       if (!oauthBudget(req, res)) return;
-      const q = new URL(req.url, 'http://x').searchParams;
-      const opts: Record<string, any> = { issuer: OAUTH_ORIGIN, resource: MCP_RESOURCE };
+      const q = new URL(req.url ?? '', 'http://x').searchParams;
+      const opts: Parameters<typeof oauth.startAuthorize>[4] = { issuer: OAUTH_ORIGIN, resource: MCP_RESOURCE };
       if (oauth.isCimdId(q.get('client_id'))) {
         const c = await oauth.resolveCimd(q.get('client_id'), { lookup: CIMD_LOOKUP });
         if (!c.ok) { res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('openGym could not start this sign-in: ' + c.error); }
         opts.client = c.client;
       }
-      const r: any = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts);
-      if (r.ok) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`);
+      const r = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts);
+      if (r.ok && r.request) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`);
       if (r.redirect) return redirectTo(res, r.redirect);
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end('openGym could not start this sign-in: ' + r.error);
@@ -2368,7 +2405,7 @@ function oauthRoutes() {
     'GET /api/oauth/request': async (req, res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
-      const d = oauth.describeRequest(oauthPending, new URL(req.url, 'http://x').searchParams.get('id') || '');
+      const d = oauth.describeRequest(oauthPending, new URL(req.url ?? '', 'http://x').searchParams.get('id') || '');
       if (!d) return json(res, 404, { error: 'this sign-in has expired; start it again from the assistant', code: 'expired' });
       json(res, 200, d);
     },
@@ -2376,18 +2413,19 @@ function oauthRoutes() {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       const body = await readBody(req);
-      let made = null;
+      // Made inside approve(), which calls back synchronously once the request is good.
+      const out: { made?: ReturnType<typeof createToken> } = {};
       try {
         const r = oauth.approve(oauthPending, oauthCodes, text(body.id), { scopes: body.scopes, days: body.days }, (name, scopes, days) => {
           // At the token limit an earlier connection of an assistant makes room, the one used least
           // recently: reconnecting Claude ten times must not end at a screen that cannot say yes.
-          made = createToken(db, user, { name, scopes, days, evict: row => !!row.connector });
+          const made = out.made = createToken(db, user, { name, scopes, days, evict: row => !!row.connector });
           return { value: made.token, scopes: made.row.scopes, expiresIn: made.row.exp ? Math.round((made.row.exp - Date.now()) / 1000) : null, row: made.row };
         });
         if (!r.ok) return json(res, r.status, { error: r.error, code: 'expired' });
         saveDb();
-        audit(req, 'auth.token.create', { user, msg: made.row.name });
-        logToken(user.id, 'token.create', made.row);
+        audit(req, 'auth.token.create', { user, msg: out.made?.row.name });
+        if (out.made) logToken(user.id, 'token.create', out.made.row);
         json(res, 200, { redirect: r.redirect });
       } catch (e) { if (e instanceof ScopeError) return json(res, e.status, { error: e.message, code: e.code }); throw e; }
     },
@@ -2424,7 +2462,10 @@ function oauthRoutes() {
   };
 }
 
-const routes = {
+// Fork: the table mixes upstream's (req, res) handlers (legacy) with Hono-native ones (docsRoutes).
+const legacy = (r: RouteMap) => r;
+const routes: Routes = {
+  ...legacy({
   // 503 rather than a flag in a 200: the container healthcheck is `wget --spider`, which reads
   // the status and nothing else, and an instance that cannot write its data directory is exactly
   // what "unhealthy" is for. The 200 keeps the shape it had, plus the flag it is now asserting.
@@ -2477,7 +2518,7 @@ const routes = {
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req)?.id ?? '') } } : {})
     });
   },
 
@@ -2519,7 +2560,7 @@ const routes = {
     let verification;
     try {
       verification = await verifyRegistrationResponse({
-        response: body.credential,
+        response: registrationResponse(body.credential),
         expectedChallenge: c.challenge,
         expectedOrigin: ORIGIN,
         expectedRPID: RP_ID,
@@ -2548,17 +2589,18 @@ const routes = {
         return json(res, 403, { error: 'invite code is no longer valid, ask for a new one', code: 'invite' });
       }
     }
-    const user: Record<string, any> = { id: c.uid, name: c.name, created: new Date().toISOString() };
-    if (invite) { user.invitedBy = invite.code; invite.usedBy = user.id; invite.usedAt = user.created; }
+    const created = new Date().toISOString();
+    const user: User = { id: c.uid, name: c.name ?? '', created };
+    if (invite) { user.invitedBy = invite.code; invite.usedBy = user.id; invite.usedAt = created; }
     claimFirstAdmin(req, user);
     db.users.push(user);
     db.creds.push({
       id: credential.id, userId: user.id,
       publicKey: Buffer.from(credential.publicKey).toString('base64url'),
       counter: credential.counter || 0,
-      transports: transportsOf(body.credential?.response?.transports),
+      transports: transportsOf(at(body.credential, 'response', 'transports')),
       // What Settings → Passkeys shows (#95); a passkey from before then has neither.
-      created: user.created, lastUsed: user.created
+      created, lastUsed: created
     });
     saveDb();
     audit(req, 'auth.register.ok', { user, msg: invite ? invite.code : null });
@@ -2580,7 +2622,8 @@ const routes = {
       auditFail(req, 'auth.login.fail', { ok: false, msg: 'challenge-expired' });
       return json(res, 400, { error: 'challenge expired, try again', code: 'challenge-expired' });
     }
-    const cred = db.creds.find(x => x.id === body.credential?.id);
+    const response = passkeyResponse(body.credential);
+    const cred = response && db.creds.find(x => x.id === response.id);
     if (!cred) {
       // No credential id goes in the log: it is a stable handle for one passkey, and recording it
       // would let an admin correlate an unknown device across attempts. Nothing here identifies
@@ -2591,7 +2634,7 @@ const routes = {
     let verification;
     try {
       verification = await verifyAuthenticationResponse({
-        response: body.credential,
+        response,
         expectedChallenge: c.challenge,
         expectedOrigin: ORIGIN,
         expectedRPID: RP_ID,
@@ -2782,6 +2825,7 @@ const routes = {
       if (wait) return tooMany(res, wait);
       if (touchToken(row)) saveDb();
       const user = db.users.find(u => u.id === row.userId);
+      if (!user) return json(res, 404, { error: 'not found' });   // findToken checked the owner: never here
       const state = readStateStrict(user.id);
       if (state === UNREADABLE) return json(res, 503, { error: 'state unreadable' });
       const ics = buildIcs(state ? scopedState(state, row.scopes) : {}, { uid: user.id, done: row.scopes?.workouts === 'view', tz: state?.reminder?.tz, name: user.name || '' });
@@ -2831,7 +2875,7 @@ const routes = {
       }
       if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: curRev, ...(cur._wid ? { wid: cur._wid } : {}) });
       const next = merged.next;
-      const list = v => v == null || Array.isArray(v);
+      const list = (v: unknown) => v == null || Array.isArray(v);
       if (!list(next.workouts) || !list(next.routines)) return json(res, 400, { error: 'invalid state' });
       for (const k of ['workouts', 'routines']) if (Array.isArray(next[k])) next[k] = records(next[k]);
       const wait = TOKEN_WRITES.take(t.row.id);
@@ -2840,7 +2884,7 @@ const routes = {
       if (done.status === 200) {
         audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` });
         for (const cat of merged.touched) {
-          try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', e.message); }
+          try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', errMessage(e)); }
         }
       }
       json(res, done.status, done.body);
@@ -2853,8 +2897,10 @@ const routes = {
   // Always there: more passkeys and device links need nothing an instance has to switch on.
   ...passkeyRoutes,
   ...liveSessionRoutes(LIVE, { readSession, json, readBody }),
+  }),
   // Fork: the OpenAPI document and Swagger UI (openapi/serve.ts).
   ...docsRoutes,
+  ...legacy({
   ...(oidcApi ? oidcApi.routes : {}),
 
   // `rev` is the server's own count of writes to this profile (also stored inside the document as
@@ -2888,7 +2934,8 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
-    if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'state required' });
+    const sent = body.state;
+    if (!sent || typeof sent !== 'object') return json(res, 400, { error: 'state required' });
     // An object with nothing of the profile in it empties the document with the counter left
     // intact: what lands on disk is `{"_rev":n+1}`, every routine, workout and weigh-in gone, and
     // the next poll reports a revision the client accepts as its own. `_rev` and `_ts` do not
@@ -2897,7 +2944,7 @@ const routes = {
     // shipped sends either: the web and mobile clients push a state built on DEF
     // (frontend/src/store/useStore.ts), which always carries its keys. An array is a document
     // loss of its own and is left to the `invalid state` check below, which already refuses it.
-    if (!Array.isArray(body.state) && !Object.keys(body.state).some(k => k !== '_rev' && k !== '_ts')) {
+    if (!Array.isArray(sent) && !Object.keys(sent).some(k => k !== '_rev' && k !== '_ts')) {
       return json(res, 400, { error: 'state required' });
     }
     // The reminder tick and the admin routes iterate these two on the server's side, so a truthy
@@ -2905,13 +2952,13 @@ const routes = {
     // fine — every client fills its own defaults. An array is `typeof 'object'` but no document:
     // `_rev` set on it is dropped by JSON.stringify, so the file would read back as rev 0 while
     // the response claimed the next revision.
-    const list = v => v == null || Array.isArray(v);
-    if (Array.isArray(body.state) || !list(body.state.workouts) || !list(body.state.routines)) return json(res, 400, { error: 'invalid state' });
+    const list = (v: unknown) => v == null || Array.isArray(v);
+    if (!isRecord(sent) || !list(sent.workouts) || !list(sent.routines)) return json(res, 400, { error: 'invalid state' });
     // The same readers walk every entry (`w.d`, `w.name`). They skip what is not an entry now
     // (`records` above), but nothing should be storing one. Dropped, not refused:
     // such an entry carries nothing worth keeping, whereas a 400 would strand a client whose own
     // copy is already malformed — it keeps re-sending the same document and never syncs again.
-    for (const k of ['workouts', 'routines']) if (Array.isArray(body.state[k])) body.state[k] = records(body.state[k]);
+    for (const k of ['workouts', 'routines']) if (Array.isArray(sent[k])) sent[k] = records(sent[k]);
     // Conditional write: a `baseRev` that is not the current revision means this client last
     // read an older document — another device has written since — and the copy it is about to
     // push would silently drop that write. The current document travels back with the 409, so
@@ -2931,7 +2978,7 @@ const routes = {
         (body.baseRev != null && typeof body.baseWid === 'string' && cur?._wid && body.baseWid !== cur._wid)) {
       return json(res, 409, { error: 'conflict', rev: curRev, state: forClient(cur) });
     }
-    const done = commitState(user.id, cur, body.state, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });
+    const done = commitState(user.id, cur, sent, { overRead: body.baseRev != null && body.baseRev === curRev, stamped: body.stamped === true });
     json(res, done.status, done.body);
   },
 
@@ -2941,13 +2988,14 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
-    const sub = body.subscription;
-    if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return json(res, 400, { error: 'invalid subscription' });
-    const bad = pushEndpointError(sub.endpoint) || pushKeyError(sub.keys.p256dh) || pushKeyError(sub.keys.auth);
+    const sub = asRecord(body.subscription), subKeys = asRecord(sub.keys);
+    if (!sub.endpoint || !subKeys.p256dh || !subKeys.auth) return json(res, 400, { error: 'invalid subscription' });
+    const bad = pushEndpointError(sub.endpoint) || pushKeyError(subKeys.p256dh) || pushKeyError(subKeys.auth);
     if (bad) return json(res, 400, { error: bad });
+    const endpoint = String(sub.endpoint);   // a string: pushEndpointError refuses anything else
     // Only the two keys the push protocol needs are kept: `sub` is caller-supplied and would
     // otherwise put arbitrary fields into db.json, which every admin route reads back out.
-    const keys = { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) };
+    const keys = { p256dh: String(subKeys.p256dh), auth: String(subKeys.auth) };
     const deviceId = deviceIdOf(body.deviceId);
     // An upsert: the client re-sends its subscription on every boot (lib/push.js) so a row this
     // instance lost — pruned after a dead send, a rebuilt db.json — comes back without anyone
@@ -2961,16 +3009,16 @@ const routes = {
     // into a second account re-registers the same subscription on boot, and the row should
     // follow the person now using it. Refusing that, or keeping both rows, would leave the first
     // account's reminders arriving on a device somebody else is using.
-    const keyDigest = k => crypto.createHash('sha256').update(`${k?.p256dh}\n${k?.auth}`).digest();
-    const sameKeys = k => crypto.timingSafeEqual(keyDigest(k), keyDigest(keys));
-    if (db.subs.some(s => s.endpoint === sub.endpoint && s.userId !== user.id && !sameKeys(s.keys))) {
+    const keyDigest = (k: { p256dh?: unknown; auth?: unknown } | undefined) => crypto.createHash('sha256').update(`${k?.p256dh}\n${k?.auth}`).digest();
+    const sameKeys = (k: PushSub['keys'] | undefined) => crypto.timingSafeEqual(keyDigest(k), keyDigest(keys));
+    if (db.subs.some(s => s.endpoint === endpoint && s.userId !== user.id && !sameKeys(s.keys))) {
       return json(res, 409, { error: 'this subscription belongs to another account' });
     }
-    const prev = db.subs.find(s => s.endpoint === sub.endpoint);
+    const prev = db.subs.find(s => s.endpoint === endpoint);
     // No usable id in the request (none, or not a short token) leaves the id the row already
     // has: the request is a re-send, not a request to forget which device the row is.
     const storedDevice = deviceId || prev?.deviceId;
-    db.subs = db.subs.filter(s => s.endpoint !== sub.endpoint);
+    db.subs = db.subs.filter(s => s.endpoint !== endpoint);
     // A browser holds one subscription per device, so this cap is far above real use. Without
     // it a single account could pile up endpoints without limit — every one of them a target
     // sendPush() would then contact, and a whole rewrite of db.json per addition.
@@ -2979,7 +3027,7 @@ const routes = {
       const drop = new Set(mine.slice(0, mine.length - MAX_SUBS_PER_USER + 1).map(s => s.endpoint));
       db.subs = db.subs.filter(s => !drop.has(s.endpoint));
     }
-    db.subs.push({ userId: user.id, endpoint: sub.endpoint, keys, ...(storedDevice ? { deviceId: storedDevice } : {}), created: prev?.created || new Date().toISOString() });
+    db.subs.push({ userId: user.id, endpoint, keys, ...(storedDevice ? { deviceId: storedDevice } : {}), created: prev?.created || new Date().toISOString() });
     saveDb();
     json(res, 200, { ok: true });
   },
@@ -2994,7 +3042,7 @@ const routes = {
   'GET /api/push/status': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    const endpoint = new URL(req.url, 'http://x').searchParams.get('endpoint') || '';
+    const endpoint = new URL(req.url ?? '', 'http://x').searchParams.get('endpoint') || '';
     const row = db.subs.find(s => s.userId === user.id && s.endpoint === endpoint);
     json(res, 200, row ? { subscribed: true, deviceId: row.deviceId || null } : { subscribed: false });
   },
@@ -3051,9 +3099,9 @@ const routes = {
       // a fresh row, which also clears any hidden mark
       presence.set(user.id, {
         name: text(body.name).slice(0, 60),
-        exIdx: +body.exIdx || 0, exTotal: +body.exTotal || 0,
-        setsDone: +body.setsDone || 0, setsTotal: +body.setsTotal || 0,
-        startedAt: +body.startedAt || Date.now(),
+        exIdx: Number(body.exIdx) || 0, exTotal: Number(body.exTotal) || 0,
+        setsDone: Number(body.setsDone) || 0, setsTotal: Number(body.setsTotal) || 0,
+        startedAt: Number(body.startedAt) || Date.now(),
         updatedAt: Date.now()
       });
     } else if (body.reason === 'hidden') {
@@ -3100,7 +3148,7 @@ const routes = {
   // look is written to the activity log and to the member's own sharing log.
   'GET /api/admin/user': async (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
-    const id = new URL(req.url, 'http://x').searchParams.get('id');
+    const id = new URL(req.url ?? '', 'http://x').searchParams.get('id');
     const u = db.users.find(x => x.id === id);
     if (!u) return json(res, 404, { error: 'no such user' });
     const S = readState(u.id) || {};
@@ -3111,7 +3159,7 @@ const routes = {
         id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), owner: isOwner(u), invitedBy: u.invitedBy || null,
         // Only on an instance with password sign-in: whether they have one, and until when an
         // unused reset code is good.
-        ...(PASSWORD_LOGIN ? { password: hasPassword(u), email: u.email || null, resetUntil: u.pwReset?.exp > Date.now() ? u.pwReset.exp : null } : {}),
+        ...(PASSWORD_LOGIN ? { password: hasPassword(u), email: u.email || null, resetUntil: u.pwReset && u.pwReset.exp > Date.now() ? u.pwReset.exp : null } : {}),
         // Until when an unused recovery code is good (#584), on every instance.
         recoveryUntil: recoveryLinkOf(db, u.id)?.exp || null
       },
@@ -3133,7 +3181,7 @@ const routes = {
     audit(req, 'admin.data-view', { user: admin, target: u });
     if (u.id !== admin.id) {
       try { shareLog.append(u.id, { ev: 'data.admin-view', actor: { kind: 'admin', id: admin.id, name: admin.name } }); }
-      catch (e) { console.error('share log', e.message); }
+      catch (e) { console.error('share log', errMessage(e)); }
     }
     json(res, 200, {
       ...base,
@@ -3142,7 +3190,7 @@ const routes = {
       bodyweight: records(S.bodyweight),
       // records() already copied, so this reverse is ours: newest first for display. A workout's
       // photos and videos are the owner's own: the admin view gets no refs to them.
-      workouts: records(S.workouts).reverse().map(({ media, ...w }: { media?: any; [key: string]: any }) => w)
+      workouts: records(S.workouts).reverse().map(({ media: _media, ...w }) => w)
     });
   },
 
@@ -3247,7 +3295,7 @@ const routes = {
   'POST /api/admin/invites/new': async (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
     const body = await readBody(req);
-    let code;
+    let code: string;
     // 16 hex chars = 64 bits, up from 8 chars / 32 bits. Passkey signup has no rate limiting by
     // design (that's the reverse proxy's job) and /api/register/options tells a caller whether a
     // code is good, so the code itself has to be the thing that isn't worth guessing. Codes already
@@ -3279,9 +3327,9 @@ const routes = {
   // on the hourly compaction, so nothing past its retention is ever served.
   'GET /api/admin/audit': async (req, res) => {
     if (!requireAdmin(req, res)) return;
-    const q = new URL(req.url, 'http://x').searchParams;
-    const limit = Math.max(1, Math.min(200, +q.get('limit') || 100));
-    const before = +q.get('before') || Infinity;
+    const q = new URL(req.url ?? '', 'http://x').searchParams;
+    const limit = Math.max(1, Math.min(200, Number(q.get('limit')) || 100));
+    const before = Number(q.get('before')) || Infinity;
     const cat = q.get('cat') || '';
     let rows = auditKeep(auditLines()).reverse();
     if (cat === 'fail') rows = rows.filter(r => !r.ok);
@@ -3322,7 +3370,7 @@ const routes = {
   ...dashboardRoutes({
     json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
     org, perms, log: shareLog, budgets, notify: trainerNotify, helpers: trainerApi.helpers,
-    state: { read: uid => readStateCached(uid), write: writeStateAs },
+    state: { read: uid => readStateCached(uid), write: (uid, fn, opts) => writeStateAs(uid, (S, t) => fn(asProfile(S), t), opts) },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
   }),
 
@@ -3334,6 +3382,7 @@ const routes = {
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
   // answers, and the client already treats that as "this server does not store them".
   ...(MEDIA_ON ? mediaRoutes : {})
+  })
 };
 
 /* ---------- Coach: boot recovery, notifications, scheduled reviews ---------- */
@@ -3362,7 +3411,7 @@ startWarmup();
 // hourly budget have let the upload in; from there media.js's own idle timer takes over. The
 // tests shorten it, as they do REMINDER_TICK_MS.
 const BODY_TIMEOUT_MS = Math.max(50, +(process.env.BODY_TIMEOUT_MS || 300000) || 300000);
-function bodyDeadline(req) {
+function bodyDeadline(req: Req) {
   if (req.complete) return;
   // The socket itself, not req: a route that answered without reading the body has finished its
   // response, and node has already closed req (a no-op to destroy again) while the body trickles
@@ -3382,22 +3431,22 @@ function bodyDeadline(req) {
 // calls its api from its own origin, and nothing else is meant to call it from a browser.
 
 // The path the router matches, or null for a target that is refused outright.
-function routePathOf(req) {
+function routePathOf(req: Req) {
   // A target that does not parse (`//`, `//api%2Fhealth`) is a bad request, not a server error.
   let url;
-  try { url = new URL(req.url, 'http://x'); }
+  try { url = new URL(req.url ?? '', 'http://x'); }
   catch { return null; }
   // The path routed on has to be the path that was sent. The URL parser turns a backslash into a
   // slash and resolves dot segments; nginx does neither, so `/api/media/..\data` matched nginx's
   // media block (its body size and buffering) and reached `/api/data` here. Any rule the proxy
   // keys on the path could be stepped around the same way. No client sends such a path.
-  const sent = req.url.split('?')[0];
+  const sent = (req.url ?? '').split('?')[0];
   if (sent.startsWith('/') && sent !== url.pathname) return null;
   return MCP_ON ? wellKnownPath(url.pathname) : url.pathname;
 }
 
 // Runs before every handler, with the route's table key ({hash}, {id}... for the templated ones).
-function guard(key, req, res) {
+function guard(key: string, req: Req, res: Res) {
   if (OIDC_ONLY_SIGNUPS.has(key) && oidcOnlyRefused(res, null)) return false;
   if (!csrfOk(req, key)) {
     // Logged, not audited: this is reachable without a session, and an audit entry per attempt
@@ -3421,8 +3470,8 @@ function guard(key, req, res) {
 }
 
 // What a handler threw, answered.
-function fail(key, e, res) {
-  if (e?.clientGone) { console.warn(key, 'client went away mid-body:', e.message); return; }
+function fail(key: string, e: unknown, res: Res) {
+  if (at(e, 'clientGone')) { console.warn(key, 'client went away mid-body:', errMessage(e)); return; }
   if (e instanceof HttpError) {
     if (!res.headersSent) json(res, e.status, { error: e.message });
     return;
@@ -3441,7 +3490,7 @@ function fail(key, e, res) {
   if (!res.headersSent) json(res, 500, { error: 'server error' });
 }
 
-const jsonResponse = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const jsonResponse = (code: number, obj: unknown) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const api = createApi({
   routes, guard, fail,
   notFound: res => json(res, 404, { error: 'not found' }),
@@ -3471,14 +3520,14 @@ server.listen(PORT, () => console.log(`gym-api on :${(server.address() as import
 // The server's own command for a locked-out owner or admin (#584, recover.js): asked over a local
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
 // One command: a recovery code for a profile named, or picked by id when several share the name.
-const CLI_REQ = { headers: {}, socket: {} };
+const CLI_REQ: AuditReq = { headers: {}, socket: {} };
 startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'recover') return { error: 'unknown command' };
     const id = typeof msg.id === 'string' ? msg.id : null;
     const k = nameKey(typeof msg.name === 'string' ? msg.name : '');
     const found = id ? db.users.filter(u => u.id === id) : k ? db.users.filter(u => nameKey(u.name) === k || u.email === k) : [];
-    const row = u => ({ id: u.id, name: u.name, created: u.created || null, admin: isAdmin(u), owner: isOwner(u) });
+    const row = (u: User) => ({ id: u.id, name: u.name, created: u.created || null, admin: isAdmin(u), owner: isOwner(u) });
     if (!found.length) return { error: id ? 'no profile with that id' : 'no profile with that name' };
     if (found.length > 1) return { error: 'several profiles have that name: pick one with --id', matches: found.map(row) };
     const u = found[0];

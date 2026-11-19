@@ -16,17 +16,18 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 
-function mintSession(uid) {
+function mintSession(uid: string) {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pushprune-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -44,7 +45,7 @@ async function startServer(t) {
       AUDIT_LOG: '0', REMINDER_TICK_MS: '100000'
     }
   });
-  const h: Record<string, any> = { api: '', dataDir, log: '', exited: null };
+  const h = { port: 0, api: '', dataDir, log: '', exited: null as { code: number | null; signal: NodeJS.Signals | null } | null };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   child.on('exit', (code, signal) => { h.exited = { code, signal }; });
@@ -59,12 +60,13 @@ async function startServer(t) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
-const unwritable = h => fs.chmodSync(h.dataDir, 0o500);
+type H = Awaited<ReturnType<typeof startServer>>;
+const unwritable = (h: H) => fs.chmodSync(h.dataDir, 0o500);
 // Root writes through a 0500 directory, so the failure these tests need cannot be made as root
 // (the GitLab CI container runs as root); they are skipped there rather than failing for it.
 const asRoot = typeof process.getuid === 'function' && process.getuid() === 0;
 const skip = asRoot ? 'running as root: a 0500 directory is still writable' : false;
-const writable = h => fs.chmodSync(h.dataDir, 0o700);
+const writable = (h: H) => fs.chmodSync(h.dataDir, 0o700);
 
 test('an unwritable ./data cannot take the process down through the rest timer nobody awaits', { skip }, async t => {
   const h = await startServer(t);

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 /* Photos and videos this device holds that its server has not confirmed — owed, exactly like a
  * change that has not been pushed yet.
  *
@@ -16,11 +15,31 @@
 import { HASH_RE, stateMediaRefs } from './media-refs.ts'
 import { getMediaStore } from './media-store.ts'
 
-let pending = new Set()
+/** The server's media usage as POST /api/media/missing reports it. */
+export interface MediaUsage {
+  bytes?: number
+  [k: string]: unknown
+}
+/** What the last media run learned (publishMediaStatus). */
+export interface MediaStatus {
+  usage: MediaUsage | null
+  pending: number
+  deferred: number
+  rejected: number
+  unavailable: number
+  at: number
+}
+export type MediaStatusPatch = Partial<Omit<MediaStatus, 'at'>>
+/** lib/media-sync.ts once started. */
+export interface MediaRunner {
+  settle: () => Promise<void>
+}
+
+let pending = new Set<string>()
 let watching = false
-let runner = null
-let status = { usage: null, pending: 0, deferred: 0, rejected: 0, unavailable: 0, at: 0 }
-const listeners = new Set()
+let runner: MediaRunner | null = null
+let status: MediaStatus = { usage: null, pending: 0, deferred: 0, rejected: 0, unavailable: 0, at: 0 }
+const listeners = new Set<(s: MediaStatus) => void>()
 
 // The pending set follows the local store: every put, upload and removal moves it.
 function watch() {
@@ -39,7 +58,7 @@ function watch() {
 
 /** Starts following the local store — the store calls it at start-up, so the first sign-out
  *  check already knows what is waiting. */
-export function loadPending() {
+export function loadPending(): void {
   watch()
 }
 
@@ -49,19 +68,25 @@ export function loadPending() {
  * per file, because that is what the sentence counts ("2 photos or videos have not reached your
  * server yet"); a main file and its poster are one photo to the person holding it.
  */
-const hasMedia = (S) => stateMediaRefs(S).length > 0
+const hasMedia = (S: unknown): boolean => stateMediaRefs(S).length > 0
 
-export function pendingRefCount(S) {
+const posterHashOf = (m: Record<string, unknown>): string | null => {
+  const p = m.poster
+  return p && typeof p === 'object' && 'hash' in p && typeof p.hash === 'string' && HASH_RE.test(p.hash) ? p.hash : null
+}
+
+export function pendingRefCount(S: unknown): number {
   const refs = stateMediaRefs(S)
   // A copy without media has nothing to count, and does not need the store opened to say so.
   if (!refs.length) return 0
   watch()
   if (!pending.size) return 0
-  const seen = new Set()
+  const seen = new Set<string>()
   for (const m of refs) {
     const main = typeof m.hash === 'string' && HASH_RE.test(m.hash) ? m.hash : null
-    const poster = m.poster && typeof m.poster.hash === 'string' && HASH_RE.test(m.poster.hash) ? m.poster.hash : null
-    if ((main && pending.has(main)) || (poster && pending.has(poster))) seen.add(main || poster)
+    const poster = posterHashOf(m)
+    if (main && pending.has(main)) seen.add(main)
+    else if (poster && pending.has(poster)) seen.add(main || poster)
   }
   return seen.size
 }
@@ -72,11 +97,11 @@ export function pendingRefCount(S) {
  * call them waiting. They still count as owed for a sign-out, which keeps them aside (the stash)
  * rather than wiping the only copy.
  */
-export function localOnlyRefCount(S) {
+export function localOnlyRefCount(S: unknown): number {
   const refs = stateMediaRefs(S).filter((m) => m && m.local === true)
   if (!refs.length) return 0
   watch()
-  const seen = new Set()
+  const seen = new Set<string>()
   for (const m of refs) {
     const main = typeof m.hash === 'string' && HASH_RE.test(m.hash) ? m.hash : null
     if (main && pending.has(main)) seen.add(main)
@@ -85,14 +110,14 @@ export function localOnlyRefCount(S) {
 }
 
 /** lib/media-sync.js, once started: { settle() } — one more forced run, bounded in time. */
-export function registerMediaRunner(r) {
+export function registerMediaRunner(r: MediaRunner | null): void {
   runner = r
 }
 
 /** Waits for the upload in flight, then makes one more forced attempt (up to 60 s), and leaves
  *  the pending set read from an opened store. Resolves, never rejects: what did not go stays
  *  owed. Without a running sync (the tests, a build that never started it) only the reading. */
-export async function settleMedia(S) {
+export async function settleMedia(S: unknown): Promise<void> {
   // A copy without media owes none, and leaves the store unopened.
   if (!hasMedia(S)) return
   watch()
@@ -115,7 +140,7 @@ export async function settleMedia(S) {
 
 /* What the last run learned, for Settings ("12 of 200 MB used on your server · 1 waiting to
    upload") and the sign-out sheet. */
-export function publishMediaStatus(patch) {
+export function publishMediaStatus(patch: MediaStatusPatch): void {
   status = { ...status, ...patch, at: Date.now() }
   for (const fn of listeners) {
     try {
@@ -125,14 +150,14 @@ export function publishMediaStatus(patch) {
     }
   }
 }
-export const getMediaStatus = () => status
-export function subscribeMediaStatus(fn) {
+export const getMediaStatus = (): MediaStatus => status
+export function subscribeMediaStatus(fn: (s: MediaStatus) => void): () => boolean {
   listeners.add(fn)
   return () => listeners.delete(fn)
 }
 
 /** Tests only. */
-export function _resetMediaOwed() {
+export function _resetMediaOwed(): void {
   pending = new Set()
   watching = false
   runner = null

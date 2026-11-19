@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Programmes (#159): the model, the run (start, weeks, pause, end, repeat) and the targets a
 // session opens with (session-start.ts).
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'

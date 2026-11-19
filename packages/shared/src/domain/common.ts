@@ -21,13 +21,25 @@ export type LengthUnit = 'cm' | 'in'
 /** How cardio speed is shown (S.speedUnit); speeds are always stored in km/h. */
 export type SpeedUnit = 'kmh' | 'mph'
 
+/** Provenance recorded when a profile takes a copy from the community library or a trainer. */
+export interface CopyOrigin {
+  kind: 'library' | 'trainer'
+  id: string
+  by?: string
+  at?: EpochMs
+  sourceId?: string
+  version?: number
+  server?: string
+}
+
 /** Per field of an entry, when it was last changed (sync-merge.ts stampEntry / mergeEntry). */
 export type FieldStamps = Record<string, EpochMs>
 /**
  * Per field, what an Undo put back: `[base, del, at]` (sync-merge.ts undoOf). In an entry's `_u`
- * per field, in the document's `undone` per setting or plan day.
+ * per field, in the document's `undone` per setting or plan day. Pending (`[base, del]`, no `at`)
+ * from the Undo itself until the next change's stamp completes it (settleMarks).
  */
-export type UndoMark = [base: number, del: number, at: number]
+export type UndoMark = [base: number, del: number, at?: number]
 export type UndoMarks = Record<string, UndoMark>
 
 /**

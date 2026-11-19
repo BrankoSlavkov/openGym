@@ -15,28 +15,30 @@ import { hashLinkCode } from '../device-link.ts';
 import { MAX_PASSKEYS } from '../passkeys-store.ts';
 import { boundPort } from './helpers.ts';
 import { softPasskey, ORIGIN } from './soft-passkey.ts';
+import type { Db, AuditRow } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mintSession = (uid, sv = 0) => {
+const mintSession = (uid: string, sv = 0) => {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return 'gymsid=' + payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 const CODE = /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/;
 
-async function startServer(t, { env = {}, users = [], creds = [] }: { env?: any; users?: any; creds?: any; [key: string]: any } = {}) {
+async function startServer(t: TestContext, { env = {}, users = [], creds = [] }: { env?: Record<string, string>; users?: object[]; creds?: object[] } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rec-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [] }));
   // Password sign-in OFF: recovery has to work without it.
   const childEnv = { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', PASSWORD_LOGIN: '', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env };
   const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: childEnv });
-  const h: Record<string, any> = { api: '', log: '', dataDir, env: childEnv, child };
+  const h = { api: '', log: '', dataDir, env: childEnv, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.req = async (method, p, { body, cookie, ip = '198.51.100.1' }: { body?: any; cookie?: any; ip?: string; [key: string]: any } = {}) => {
+  const req = async (method: string, p: string, { body, cookie, ip = '198.51.100.1' }: { body?: unknown; cookie?: string | null; ip?: string } = {}) => {
     const r = await fetch(`${h.api}${p}`, {
       method,
       headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}) },
@@ -45,19 +47,20 @@ async function startServer(t, { env = {}, users = [], creds = [] }: { env?: any;
     const setCookie = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
     return { status: r.status, body: await r.json(), cookie: setCookie ? setCookie.split(';')[0] : null };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  const audit = (): AuditRow[] => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
   // The server's own command, run the way `docker compose exec api node recover.js` runs it.
-  h.cli = (...args) => new Promise(resolve => execFile(process.execPath, ['recover.ts', ...args], { cwd: API, env: childEnv }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout, err: stderr })));
-  return h;
+  const cli = (...args: string[]) => new Promise<{ code: number | string | undefined; out: string; err: string }>(resolve => execFile(process.execPath, ['recover.ts', ...args], { cwd: API, env: childEnv }, (err, stdout, stderr) => resolve({ code: err ? err.code : 0, out: stdout, err: stderr })));
+  return Object.assign(h, { req, db, audit, cli });
 }
-const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
+type H = Awaited<ReturnType<typeof startServer>>;
+const user = (id: string, name: string, extra: object = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
 const OWNER = user('o1', 'Olga', { admin: true, owner: true });
 const ADMIN = user('a1', 'Arne', { admin: true });
 const ANA = user('u1', 'Ana');
 const BEA = user('u2', 'Bea');
 
-async function redeem(h, code, fresh, ip = '198.51.100.9', name = 'New phone') {
+async function redeem(h: H, code: unknown, fresh: Pick<ReturnType<typeof softPasskey>, 'attestation'>, ip = '198.51.100.9', name = 'New phone') {
   const opt = await h.req('POST', '/api/device-link/options', { body: { code }, ip });
   if (opt.status !== 200) return { opt };
   const done = await h.req('POST', '/api/device-link/verify', { body: { code, cid: opt.body.cid, credential: fresh.attestation(opt.body.options.challenge), name }, ip });
@@ -86,9 +89,9 @@ test('an admin makes a recovery code on an instance without password sign-in; it
   const { opt, done } = await redeem(h, made.body.code.toLowerCase().replace(/-/g, ' '), fresh);
   assert.equal(opt.body.recovery, true);
   assert.equal(opt.body.name, 'Ana');
-  assert.equal(done.status, 200);
-  assert.equal(done.body.user.id, 'u1');
-  assert.ok(done.cookie, 'signed in');
+  assert.equal(done?.status, 200);
+  assert.equal(done?.body.user.id, 'u1');
+  assert.ok(done?.cookie, 'signed in');
   assert.deepEqual(h.db().creds.filter(c => c.userId === 'u1').map(c => c.id).sort(), [lost.id, fresh.id].sort());
   assert.ok(h.audit().some(e => e.ev === 'auth.recovery.ok' && e.uid === 'u1'));
   assert.equal(h.db().deviceLinks.length, 0, 'burned');
@@ -98,7 +101,7 @@ test('an admin makes a recovery code on an instance without password sign-in; it
 
 test('who may make one for whom', async t => {
   const h = await startServer(t, { users: [OWNER, ADMIN, user('a2', 'Ada', { admin: true }), ANA, user('u3', 'Cy', { disabled: true })] });
-  const ask = (by, id) => h.req('POST', '/api/admin/user/recovery', { body: { id }, cookie: mintSession(by) });
+  const ask = (by: string, id: string) => h.req('POST', '/api/admin/user/recovery', { body: { id }, cookie: mintSession(by) });
   assert.equal((await ask('u1', 'u3')).status, 403, 'not an admin');
   assert.equal((await ask('a1', 'a2')).status, 403, 'an admin for another admin');
   assert.ok(h.audit().some(e => e.ev === 'admin.denied' && e.uid === 'a1' && e.tgt === 'a2'));
@@ -131,7 +134,7 @@ test('a profile full of passkeys still gets back in: the one used longest ago ma
   const fresh = softPasskey();
   const { opt, done } = await redeem(h, body.code, fresh);
   assert.equal(opt.status, 200);
-  assert.equal(done.status, 200);
+  assert.equal(done?.status, 200);
   const ids = h.db().creds.filter(c => c.userId === 'u1').map(c => c.id);
   assert.equal(ids.length, MAX_PASSKEYS);
   assert.ok(ids.includes(fresh.id));
@@ -149,7 +152,7 @@ test('recover.js asks the running server for the owner’s code, by name or by i
   assert.match(r.out, /owner/);
   assert.deepEqual(h.db().deviceLinks.map(l => [l.userId, l.kind, l.by]), [['o1', 'recovery', 'server']]);
   assert.ok(h.audit().some(e => e.ev === 'server.recovery.create' && e.tgt === 'o1'));
-  assert.equal((await redeem(h, code, fresh)).done.body.user.id, 'o1');
+  assert.equal((await redeem(h, code, fresh)).done?.body.user.id, 'o1');
 
   const two = await h.cli('ana');
   assert.equal(two.code, 1);

@@ -1,38 +1,39 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // A tap on a page's own back button brings the page it goes to back where it was scrolled to, as
 // the edge swipe back (which presses that same button) and the system back already did. Its push
 // used to open the page at the top, so Stats scrolled down, then Structural balance and back,
 // started over.
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
-import { DEF, useStore } from './store/useStore.ts'
+import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
-  ...(await importOriginal()),
+  ...(await importOriginal<typeof import('./lib/sound.ts')>()),
   setPlayOnSilent: vi.fn(),
   setVibrate: vi.fn(),
   setAlarmBuzzer: vi.fn(),
-  setNativeBuzzer: vi.fn(),
 }))
 vi.mock('./lib/api.ts', async (importOriginal) => {
-  const actual = await importOriginal()
+  const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let host, root, originalS, scrolls
-const go = async (hash) => {
+let host: HTMLDivElement
+let root: Root
+let originalS: ProfileState
+let scrolls: [number | ScrollToOptions | undefined, number?][]
+const go = async (hash: string) => {
   await act(async () => {
     window.location.hash = hash
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     window.dispatchEvent(new PopStateEvent('popstate'))
   })
 }
-const scrolledTo = async (y) => {
+const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   await act(async () => {
     window.dispatchEvent(new Event('scroll'))
@@ -40,22 +41,25 @@ const scrolledTo = async (y) => {
 }
 const frame = () =>
   act(async () => {
-    await new Promise((r) => requestAnimationFrame(() => r()))
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   })
-const tap = async (el) => {
+const tap = async (el: Element | null | undefined) => {
+  if (!(el instanceof HTMLElement)) throw new Error('Expected a clickable element')
   await act(async () => {
     el.click()
   })
   await frame()
 }
 // A screen loaded on demand (App.tsx lazyView) renders a few turns after its route does.
-const appear = async (find) => {
+const appear = async (find: string | (() => Element | null | undefined)) => {
   const get = typeof find === 'string' ? () => document.querySelector(find) : find
   for (let i = 0; i < 500 && !get(); i++)
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
-  return get()
+  const el = get()
+  if (!el) throw new Error('Expected the route content to appear')
+  return el
 }
 
 beforeEach(async () => {
@@ -67,7 +71,7 @@ beforeEach(async () => {
   document.body.appendChild(host)
   root = createRoot(host)
   scrolls = []
-  window.scrollTo = vi.fn((x, y) => {
+  window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
     scrolls.push([x, y])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
@@ -103,9 +107,9 @@ describe("a page's own back button", () => {
   })
 
   it('a page opened at the top is remembered at the top, though no scroll event says so', async () => {
-    const row = (text) =>
+    const row = (text: string) =>
       [...document.querySelectorAll('#app button, #app [role="button"]')].find((b) =>
-        b.textContent.trim().startsWith(text),
+        b.textContent?.trim().startsWith(text),
       )
     await go('#/settings/workout')
     await scrolledTo(400) // an earlier visit, left halfway down

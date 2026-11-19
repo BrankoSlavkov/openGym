@@ -7,12 +7,12 @@ want. Run them from the repository root with Node 22 unless noted.
 
 | Script | What it does |
 |---|---|
-| `build-coach-assets.mjs` | `api/coach/core/library-data.ts` and `prompts.ts`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
-| `build-coach-library.mjs` | Old name of the one above, only forwards to it |
+| `build-coach-assets.ts` | `api/coach/core/library-data.ts` and `prompts.ts`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
+| `build-coach-library.ts` | Old name of the one above, only forwards to it |
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
-| `catalogue/check-media.mjs` | Fails on any media file over 180 px (the licence) or in a format the app can't show |
-| `catalogue/stage-media.mjs` | Copies the 180 px stills and animations next to a built app (the demo) |
+| `catalogue/check-media.ts` | Fails on any media file over 180 px (the licence) or in a format the app can't show |
+| `catalogue/stage-media.ts` | Copies the 180 px stills and animations next to a built app (the demo) |
 
 ## Used when you change something
 

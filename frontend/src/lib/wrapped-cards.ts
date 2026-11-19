@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Your year in openGym": the year's numbers (lib/wrapped.js yearStats) as story cards, and each
 // card as a picture to share. The same model feeds the full-screen stories (components/Wrapped.jsx)
 // and the canvas, so what is shared is what was shown:
@@ -25,7 +24,70 @@ import {
   CARD_FONT,
 } from './workout-card.ts'
 
-const nf = (n, max = 0, min = 0) => {
+import type { AppState, WeightUnit } from './domain-types.ts'
+import type { MuscleLevels } from './muscles.ts'
+import type { YearStats } from './wrapped.ts'
+import type { CardFormat, CardPalette } from './card-draw.ts'
+import type { CardMap, CardMeasure, CardText, TextColor } from './workout-card.ts'
+
+interface StoryTile {
+  label: string
+  value: string
+  wide?: boolean
+  icon?: string
+}
+
+export interface StoryCard {
+  id: string
+  kicker: string
+  big: string
+  bigKind: 'number' | 'text' | 'none'
+  unit?: string
+  title: string
+  lines: string[]
+  num?: number
+  map?: MuscleLevels | null
+  bars?: number[]
+  barLabels?: string[]
+  barPeak?: number
+  tiles?: StoryTile[]
+  hideable?: boolean
+  personality?: ReturnType<typeof personalityOf>
+}
+
+type Positioned = { x: number; y: number }
+type Rectangle = Positioned & { w: number; h: number }
+type StoryItem =
+  | CardText
+  | (Positioned & { kind: 'deco'; r: number })
+  | (Rectangle & { kind: 'pill'; text: string })
+  | (Rectangle & { kind: 'tile' })
+  | (Rectangle & { kind: 'barv'; peak: boolean })
+  | (Rectangle & { kind: 'map'; view: 'front' | 'back' })
+  | (Positioned & { kind: 'trophy'; size: number })
+  | (Positioned & { kind: 'sep'; w: number })
+  | (Positioned & { kind: 'brand'; w: number; size: number })
+
+interface StoryLayoutOptions {
+  measure: CardMeasure
+  format?: CardFormat
+  rtl?: boolean
+  map?: { aspect: number } | null
+  year?: number | string | null
+}
+
+type StoryWord = {
+  text: string
+  size: number
+  weight: number
+  color: TextColor
+  gapAfter: number
+  unit?: string
+  unitSize?: number
+  big?: boolean
+}
+
+const nf = (n: number, max = 0, min = 0) => {
   try {
     return new Intl.NumberFormat('en-GB', { maximumFractionDigits: max, minimumFractionDigits: min }).format(n)
   } catch {
@@ -33,8 +95,8 @@ const nf = (n, max = 0, min = 0) => {
   }
 }
 /** A count, one decimal under 10 (2.5 whales), whole above. */
-export const fmtCount = (n) => nf(n, n < 10 && n % 1 ? 1 : 0)
-const compact = (n) => {
+export const fmtCount = (n: number) => nf(n, n < 10 && n % 1 ? 1 : 0)
+const compact = (n: number) => {
   try {
     return new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
   } catch {
@@ -46,7 +108,7 @@ const compact = (n) => {
  * The year's total in the profile's unit, as a big number and its unit: tonnes from a tonne up
  * (kg profiles), a compact number of pounds past ten thousand (lb profiles).
  */
-export function volumeParts(volume, unit) {
+export function volumeParts(volume: number, unit: WeightUnit) {
   if (unit === 'lb') return volume >= 10000 ? { value: compact(volume), unit: 'lb' } : { value: nf(volume), unit: 'lb' }
   if (volume >= 1000) {
     const tn_ = volume / 1000
@@ -54,14 +116,15 @@ export function volumeParts(volume, unit) {
   }
   return { value: nf(volume), unit: 'kg' }
 }
-export const hoursOf = (ms) => {
+export const hoursOf = (ms: number) => {
   const h = ms / 3600000
   return h < 10 ? Math.round(h * 10) / 10 : Math.round(h)
 }
 
 // The things a year of lifting compares to (lib/wrapped.js THINGS), one sentence each, with the
 // count in it. Kept as literals so the string check finds them.
-const THING_LINE = {
+type Comparison = NonNullable<ReturnType<typeof comparisonFor>>
+const THING_LINE: Record<Comparison['key'], (count: number) => string> = {
   eiffel: (n) =>
     n === 1
       ? `That is ${fmtCount(n)} Eiffel Tower. Gustave would be proud.`
@@ -97,7 +160,8 @@ const THING_LINE = {
       ? `That is ${fmtCount(n)} house cat. It did not approve.`
       : `That is ${fmtCount(n)} house cats. None of them approved.`,
 }
-export const comparisonLine = (cmp) => (cmp && THING_LINE[cmp.key] ? THING_LINE[cmp.key](cmp.count) : null)
+export const comparisonLine = (cmp: Comparison | null | undefined) =>
+  cmp && THING_LINE[cmp.key] ? THING_LINE[cmp.key](cmp.count) : null
 
 const DAYPART_LINE = {
   morning: () => 'Mostly in the morning. The early bird gets the barbell.',
@@ -108,7 +172,7 @@ const DAYPART_LINE = {
 }
 
 // The personalities (lib/wrapped.js personalityOf): a name and one line about it.
-const PERSONALITY = {
+const PERSONALITY: Record<ReturnType<typeof personalityOf>, () => [string, string]> = {
   early: () => ['Early bird', 'Most of your sessions started before 9. The sun was still catching up.'],
   night: () => ['Night owl', 'Most of your sessions started after 8 pm. The quiet gym is your gym.'],
   legs: () => ['Leg-day loyalist', 'You never skipped leg day. Stairs fear you.'],
@@ -124,7 +188,10 @@ const PERSONALITY = {
 }
 
 /** An exercise's name as the app shows it: the catalogue's, a custom one's, the saved one, or its id. */
-export const exName = (id, fallback) => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : fallback || id)
+export const exName = (id: string, fallback?: string | null) => {
+  const ex = EXIDX[id]
+  return ex ? exerciseNameText(ex) : fallback || id
+}
 
 /**
  * The cards for one year, in order. `st` is yearStats(S, year), `S` the profile (for the units an
@@ -134,10 +201,10 @@ export const exName = (id, fallback) => (EXIDX[id] ? exerciseNameText(EXIDX[id])
  * imports without a clock, no records card without a record, no body card without two weigh-ins
  * (or with it switched off).
  */
-export function wrappedCards(st, S) {
+export function wrappedCards(st: YearStats | null, S: AppState): StoryCard[] {
   if (!st) return []
   const y = st.year
-  const cards = []
+  const cards: StoryCard[] = []
   const personality = personalityOf(st)
   const [pName, pLine] = PERSONALITY[personality]()
 
@@ -191,7 +258,7 @@ export function wrappedCards(st, S) {
       unit: v.unit,
       bigKind: 'number',
       title: 'Lifted in total',
-      lines: [comparisonLine(comparisonFor(st.volumeKg))].filter(Boolean),
+      lines: [comparisonLine(comparisonFor(st.volumeKg))].filter((line) => line !== null),
     })
   }
 
@@ -238,7 +305,7 @@ export function wrappedCards(st, S) {
       const unit = exUnitOf(S, b.id)
       const w = fmtNum(shownWeight(S, b.id, b.w)) + ' ' + unit
       lines.push(`Biggest: ${exName(b.id)}, ${w}`)
-      if (b.gain > 0)
+      if (b.gain != null && b.gain > 0)
         lines.push(
           `That is ${fmtNum(shownWeight(S, b.id, b.gain)) + ' ' + unit} more than your best before ${String(y)}.`,
         )
@@ -258,7 +325,7 @@ export function wrappedCards(st, S) {
     cards.push({
       id: 'rhythm',
       kicker: 'Your rhythm',
-      big: DAYN[st.favDay.day],
+      big: DAYN[st.favDay.day] ?? '',
       bigKind: 'text',
       title: 'Your favourite day to train',
       lines: st.daypart ? [DAYPART_LINE[st.daypart.part]()] : [],
@@ -269,7 +336,7 @@ export function wrappedCards(st, S) {
     cards.push({
       id: 'month',
       kicker: 'Peak season',
-      big: MONTHS_LONG[st.bestMonth.month],
+      big: MONTHS_LONG[st.bestMonth.month] ?? '',
       bigKind: 'text',
       title: 'Your best month',
       lines: [st.bestMonth.n === 1 ? `${nf(st.bestMonth.n)} workout` : `${nf(st.bestMonth.n)} workouts`],
@@ -349,19 +416,22 @@ const PAD = 96
  * is at hand for a card with a muscle map. The block of words sits a little above the middle; a
  * card with a map, the month bars or the summary tiles puts them under it.
  */
-export function layoutWrappedCard(card, { measure, format = 'story', rtl = false, map = null, year }) {
+export function layoutWrappedCard(
+  card: StoryCard,
+  { measure, format = 'story', rtl = false, map = null, year }: StoryLayoutOptions,
+) {
   const square = format === 'square'
   const { width, height } = square ? FORMATS.square : FORMATS.story
   const inner = width - PAD * 2
   const start = rtl ? width - PAD : PAD
-  const items = []
+  const items: StoryItem[] = []
   const s = square ? 0.72 : 1
   let y = PAD + (square ? 0 : 30)
 
   // The kicker and the year as a pill, like the stories show them.
   items.push({ kind: 'deco', x: width, y: 0, r: square ? 360 : 520 })
   const kSize = Math.round(40 * s + (square ? 6 : 0))
-  const [kick] = wrapText(card.kicker, inner - 200, (x) => measure(x, 700, kSize), 1)
+  const [kick = ''] = wrapText(card.kicker, inner - 200, (x) => measure(x, 700, kSize), 1)
   items.push({ kind: 'text', text: kick, x: start, y: y + kSize, size: kSize, weight: 700, color: 'accText' })
   if (year && card.id !== 'intro') {
     const label = String(year)
@@ -381,8 +451,9 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
   } else if (card.map && map) extraH = square ? 300 : 620
   else if (card.bars) extraH = square ? 200 : 340
 
-  const words = []
-  const add = (text, size, weight, color, gapAfter = 0) => words.push({ text, size, weight, color, gapAfter })
+  const words: StoryWord[] = []
+  const add = (text: string, size: number, weight: number, color: TextColor, gapAfter = 0) =>
+    words.push({ text, size, weight, color, gapAfter })
   if (card.bigKind === 'number' && card.big) {
     const unitSize = Math.round(square ? 64 : 96)
     const unitW = card.unit ? measure(' ' + card.unit, 700, unitSize) : 0
@@ -417,7 +488,7 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
       add(l, size, 400, 'label2', i === a.length - 1 ? 14 : 0),
     )
   }
-  const lineH = (w) => Math.round(w.size * (w.big ? 1.0 : 1.22)) + w.gapAfter
+  const lineH = (w: StoryWord) => Math.round(w.size * (w.big ? 1.0 : 1.22)) + w.gapAfter
   const wordsH = words.reduce((n, w) => n + lineH(w), 0)
   const room = footY - footRoom - y - extraH - (extraH ? (square ? 24 : 56) : 0)
   let wy = y + Math.max(0, (room - wordsH) * (extraH ? 0.5 : 0.42))
@@ -431,7 +502,7 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
       weight: w.weight,
       color: w.color,
     })
-    if (w.unit) {
+    if (w.unit && w.unitSize !== undefined) {
       const bw = measure(w.text, 800, w.size)
       items.push({
         kind: 'text',
@@ -462,14 +533,14 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
         const tx = rtl ? x + w - 28 : x + 28
         items.push({ kind: 'tile', x, y, w, h: tileH })
         const ls = Math.min(square ? 24 : 30, Math.round(tileH * 0.24))
-        const [label] = wrapText(tile.label, w - 56, (z) => measure(z, 500, ls), 1)
+        const [label = ''] = wrapText(tile.label, w - 56, (z) => measure(z, 500, ls), 1)
         items.push({ kind: 'text', text: label, x: tx, y: y + 22 + ls, size: ls, weight: 500, color: 'label2' })
         // The records tile's trophy is drawn in the accent (drawWrappedCard), not a system emoji.
         const vmax = Math.min(square ? 44 : 62, Math.round(tileH * 0.42))
         const ic = tile.icon ? Math.round(vmax * 0.82) : 0
         const icGap = ic ? 12 : 0
         const vs = fitSize(tile.value, w - 56 - ic - icGap, measure, 700, vmax, 22)
-        const [value] = wrapText(tile.value, w - 56 - ic - icGap, (z) => measure(z, 700, vs), 1)
+        const [value = ''] = wrapText(tile.value, w - 56 - ic - icGap, (z) => measure(z, 700, vs), 1)
         const vy = y + tileH - Math.round(tileH * 0.2)
         if (ic) items.push({ kind: 'trophy', x: rtl ? tx - ic : tx, y: vy - ic + Math.round(ic * 0.08), size: ic })
         items.push({
@@ -527,9 +598,9 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
 }
 
 // The summary's tiles `cols` to a row, the numbers first, a wide one on a row of its own.
-export function tileRows(tiles, cols = 2) {
-  const rows = []
-  let row = []
+export function tileRows(tiles: readonly StoryTile[], cols = 2) {
+  const rows: StoryTile[][] = []
+  let row: StoryTile[] = []
   for (const tile of tiles.filter((x) => !x.wide)) {
     row.push(tile)
     if (row.length === cols) {
@@ -543,7 +614,13 @@ export function tileRows(tiles, cols = 2) {
 }
 
 /** Paint a layout. `colors` is a cardPalette; `map` { body, levels } for a card with a muscle map. */
-export function drawWrappedCard(ctx, layout, colors, map = null, family = CARD_FONT) {
+export function drawWrappedCard(
+  ctx: CanvasRenderingContext2D,
+  layout: ReturnType<typeof layoutWrappedCard>,
+  colors: CardPalette,
+  map: CardMap | null = null,
+  family = CARD_FONT,
+) {
   const { width, height, rtl, items } = layout
   drawCardBase(ctx, width, height, colors)
   const shades = mapColors(colors)
@@ -593,7 +670,7 @@ export function drawWrappedCard(ctx, layout, colors, map = null, family = CARD_F
       ctx.fill()
     } else if (item.kind === 'map') {
       const view = map?.body?.[item.view]
-      if (view) drawView(ctx, view, item, map.levels, shades)
+      if (view && map) drawView(ctx, view, item, map.levels, shades)
     } else if (item.kind === 'sep') {
       ctx.fillStyle = colors.sep
       ctx.fillRect(item.x, item.y, item.w, 2)

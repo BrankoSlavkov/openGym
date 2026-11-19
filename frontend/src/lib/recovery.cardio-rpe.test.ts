@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Cardio effort (Discord thehypetrainhobo): a treadmill walk counted as a full hard set for its
 // muscles, because a cardio row had no way to carry a rating. The set menu now stores an RPE on
 // the row as `rpe`, and the fatigue model reads it through rirOf like any rated set. No new
@@ -6,11 +5,12 @@
 // stays exactly where it was.
 import { describe, expect, it } from 'vitest'
 import { fatigueOf } from './recovery.ts'
+import type { FatigueSet, FatigueWorkout } from './recovery.ts'
 
 const HOUR = 3600000
 const NOW = Date.UTC(2026, 9, 25, 12)
 const TREADMILL = '2259' // walking on treadmill
-const walk = (extra) => [
+const walk = (extra: Partial<FatigueSet>): FatigueWorkout[] => [
   {
     id: 'w1',
     d: '2026-10-25',
@@ -25,7 +25,7 @@ const walk = (extra) => [
   },
 ]
 // The muscle the walk loads most, read off the model itself.
-const slug = Object.entries(fatigueOf(walk({}), NOW)).sort((a, b) => b[1] - a[1])[0][0]
+const slug = Object.entries(fatigueOf(walk({}), NOW)).sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
 
 describe('a rated cardio row in the fatigue model', () => {
   it('an easy walk (RPE 6) loads less than an unrated one, a hard one the same', () => {
@@ -38,7 +38,9 @@ describe('a rated cardio row in the fatigue model', () => {
 
   it('unrated cardio keeps its weight (no walking discount)', () => {
     const run = walk({})
-    run[0].entries[0].sets[0].speed = 10
+    const row = run[0]?.entries?.[0]?.sets?.[0]
+    if (!row) throw new Error('fixture')
+    row.speed = 10
     expect(fatigueOf(walk({}), NOW)[slug]).toBeCloseTo(fatigueOf(run, NOW)[slug], 12)
   })
 })

@@ -170,6 +170,8 @@ export interface WorkoutEntry {
   sg?: string
   /** The machine brand, for an exercise kept per gym (lib/gym-split.ts). */
   brand?: string
+  /** The custom exercise's name, stored when history is merged into it. */
+  n?: string
   /** The exercise's muscles as they were when logged (a custom exercise may change later). */
   muscleSnapshot?: MuscleSnapshot
   /** What was typed about this exercise today, and whether to show it next time. */
@@ -203,9 +205,9 @@ export interface ActiveEntry extends WorkoutEntry {
 
 /** A circuit, AMRAP, EMOM or interval run as saved with the workout (lib/circuit.ts runResult). */
 export interface CircuitResult {
-  sg?: string
+  sg?: string | null
   mode?: CircuitConfig['mode']
-  ids?: ExerciseId[]
+  ids?: (ExerciseId | null | undefined)[]
   rounds?: number
   /** Reps of the round that was not finished (the AMRAP score's tail). */
   extra?: number
@@ -214,7 +216,7 @@ export interface CircuitResult {
   cfg?: Omit<CircuitConfig, 'roundRest'>
   ended?: 'done' | 'stopped' | (string & {})
   name?: string
-  stations?: { id: ExerciseId; done: number }[]
+  stations?: { id?: ExerciseId; done: number }[]
   /** When the run ended (ms), store/useCircuit.ts. */
   at?: EpochMs
   /** A run/walk level step noted for the routine, taken when the workout is saved (lib/circuit.ts programAdvance). */
@@ -307,7 +309,7 @@ export interface ActiveSession extends Omit<Workout, 'entries'> {
   /** The saved workout this session edits (lib/session-edit.ts). */
   editingWorkoutId?: string
   /** The edited workout's note, name and bw as they were, to tell what changed. */
-  editBase?: { note?: string; name?: string; bw?: number | null }
+  editBase?: { note?: string; name?: string | null; bw?: number | null }
   /** "Go lighter" from the daily check-in (lib/daily-form.ts). */
   lighter?: DailyFormLighter | null
   /** The tour's sample session (components/Tour.tsx). */

@@ -1,3 +1,4 @@
+import type { TestContext } from 'node:test';
 /* GET /api/config carries two kinds of fact. The flags the login screen and the pre-login boot
    need (invite_only for the invite field, allow_guest for "continue without account") are public
    — there is nobody to authenticate at the point they are read. The Coach block is not: it names
@@ -17,12 +18,12 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const UID = 'u_cfg_1';
 
-const mint = uid => {
+const mint = (uid: string) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 
-async function startServer(t, env = {}) {
+async function startServer(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-config-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -47,7 +48,7 @@ async function startServer(t, env = {}) {
 
 test('GET /api/config: the login flags are public, the Coach block needs a session', async t => {
   const h = await startServer(t);
-  const config = (headers?) => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
+  const config = (headers?: { Cookie: string; } | { Authorization: string; }) => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
 
   // Nobody signed in — what the login screen and boot() actually read, and nothing else.
   const anon = await config();
@@ -76,7 +77,7 @@ test('GET /api/config: the login flags are public, the Coach block needs a sessi
    /api/me keeps its 401: scripts read the status. */
 test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me keeps its 401', async t => {
   const h = await startServer(t);
-  const both = async headers => {
+  const both = async (headers?: RequestInit['headers']) => {
     const cfg: any = await fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
     const me = await fetch(`${h.api}/api/me`, headers ? { headers } : undefined);
     return { signedIn: cfg.signed_in, me: me.status, body: await me.json() };
@@ -85,7 +86,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
     const payload = `${UID}:${Date.now() - 1000}:0`;
     return `${payload}.${crypto.createHmac('sha256', SECRET).update(payload).digest('base64url')}`;
   })();
-  const cases = [
+  const cases: [string, RequestInit['headers'], boolean][] = [
     ['nobody', undefined, false],
     ['a cookie', { Cookie: `gymsid=${mint(UID)}` }, true],
     ['a session token as a Bearer', { Authorization: `Bearer ${mint(UID)}` }, false],
@@ -103,7 +104,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
 
 test('a session always gets the key, so the client can tell "no Coach" from "not signed in"', async t => {
   const h = await startServer(t, { COACH_DISABLED: '1' });
-  const config = (headers?) => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
+  const config = (headers?: { Cookie: string; }) => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
 
   // The client caches this answer for the page load. Without the key it cannot tell an instance
   // with no Coach from an answer made for nobody, and re-asks on every sign-in forever.

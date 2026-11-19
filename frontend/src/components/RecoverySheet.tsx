@@ -1,5 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useRef, useState } from 'react'
+import type { RecoveryKind } from '../lib/domain-types.ts'
+
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, todayISO, uid } from '../lib/format.ts'
@@ -19,25 +20,28 @@ import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
+type LogOptions = { id?: string | null; day?: string | null }
+
 // Recovery sessions (lib/recovery-sessions.js): the sauna, the ice bath, the massage. Two taps:
 // what it was and how long, the day and a note if you like. Opened from History, a day in the
 // calendar and the journal; an existing one opens here to edit or remove.
 
-function RecoveryLog({ id = null, day = null, close }) {
+function RecoveryLog({ id = null, day = null, close }: LogOptions & { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const toast = useUI((s) => s.toast)
   const had = id ? recoverySessionsOf(S).find((r) => r.id === id) : null
   const [kind, setKind] = useState(had?.kind || 'sauna')
-  const [min, setMin] = useState(had?.min || RECOVERY_PRESETS[had?.kind || 'sauna'][1])
+  const [min, setMin] = useState(had?.min || (RECOVERY_PRESETS[had?.kind || 'sauna'][1] ?? 15))
   const [d, setD] = useState(had?.d || day || todayISO())
   const [note, setNote] = useState(had?.note || '')
   const noteRef = useRef(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
-  const pickKind = (k) => {
+  const pickKind = (k: RecoveryKind) => {
     setKind(k)
     // A preset of the old kind becomes the middle one of the new; a typed duration stays.
-    if (RECOVERY_PRESETS[kind].includes(min)) setMin(RECOVERY_PRESETS[k][1])
+    const middle = RECOVERY_PRESETS[k][1]
+    if (middle != null && RECOVERY_PRESETS[kind].includes(min)) setMin(middle)
   }
   const save = () => {
     if (!(min >= 1) || d > todayISO()) return
@@ -53,6 +57,7 @@ function RecoveryLog({ id = null, day = null, close }) {
     toast(had ? 'Saved' : `${RECOVERY_LABEL[kind]} logged. Your muscles say thanks.`)
   }
   const remove = () => {
+    if (id == null) return
     update((s) => {
       s.recoverySessions = withRecovery(s.recoverySessions, id, null)
     })
@@ -142,11 +147,11 @@ function RecoveryLog({ id = null, day = null, close }) {
 }
 
 /** Log a new recovery session (on `day`, else today), or edit the one with `id`. */
-export const recoverySheet = ({ id = null, day = null } = {}) =>
+export const recoverySheet = ({ id = null, day = null }: LogOptions = {}) =>
   useUI.getState().openSheet((close) => <RecoveryLog id={id} day={day} close={close} />)
 
 /** One session as a list row, the way History lists a workout. */
-export function RecoveryRow({ r, showDate = true }) {
+export function RecoveryRow({ r, showDate = true }: { r: ReturnType<typeof recoverySessionsOf>[number]; showDate?: boolean }) {
   return (
     <div className="item rec-row" {...tappable(() => recoverySheet({ id: r.id }))}>
       <span

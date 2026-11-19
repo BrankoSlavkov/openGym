@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Backup to WebDAV (#582, idea by @Mahaveer1013): the JSON backup of Settings → Data & backup,
 // written to a folder on a WebDAV server of your own (Nextcloud, ownCloud, a NAS, Apache or nginx
 // with WebDAV, Koofr, …) once a day and whenever you tap Back up now, and read back from there
@@ -20,6 +19,36 @@
 //
 // Kept: the newest KEEP backups, one per day (a second backup on a day replaces that day's).
 
+import type { AppState } from './domain-types.ts'
+
+export interface DavConfig {
+  url: string
+  user: string
+  daily: boolean
+  lastOk: number
+  last?: { at: number; ok: boolean; name?: string; msg?: string }
+  owner?: string
+}
+interface BackupIndexEntry {
+  name: string
+  at: number
+  size: number
+  workouts?: number
+}
+type DavCode = 'auth' | 'missing' | 'forbidden' | 'full' | 'network' | 'no-password' |
+  'not-backup' | 'empty' | 'foreign' | 'http' | 'bad-url' | 'not-ready'
+export type DavFetch = (input: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'status' | 'text'>>
+interface DavClient {
+  base: string
+  get(name: string): Promise<string | null>
+  put(name: string, text: string, type?: string): Promise<void>
+  del(name: string): Promise<void>
+  index(): Promise<BackupIndexEntry[]>
+}
+
+const recordOf = (v: unknown): Record<string, unknown> => v && typeof v === 'object' ? { ...v } : {}
+const numberOf = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : 0
+
 export const CONFIG_KEY = 'gym_webdav_v1'
 export const SECRET_KEY = 'webdav.password'
 export const INDEX_NAME = 'opengym-backups.json'
@@ -39,7 +68,7 @@ const store = () => {
 }
 
 /** The folder address as it is used: https (or http on a home network), ending in a slash. */
-export function folderUrl(raw) {
+export function folderUrl(raw: unknown) {
   let s = String(raw || '').trim()
   if (!s) return null
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = 'https://' + s
@@ -58,7 +87,7 @@ export function folderUrl(raw) {
 }
 
 /** Why a typed address will not do, or null. */
-export function urlProblem(raw) {
+export function urlProblem(raw: unknown) {
   const s = String(raw || '').trim()
   if (!s) return 'Paste the address of the folder on your WebDAV server.'
   let u
@@ -72,24 +101,25 @@ export function urlProblem(raw) {
   return null
 }
 
-const clean = (c) => {
-  const url = folderUrl(c?.url)
+const clean = (raw: unknown): DavConfig | null => {
+  const c = recordOf(raw)
+  const url = folderUrl(c.url)
   if (!url) return null
-  const last =
-    c?.last && typeof c.last === 'object'
-      ? {
-          at: Number.isFinite(c.last.at) ? c.last.at : 0,
-          ok: c.last.ok === true,
-          ...(typeof c.last.name === 'string' && NAME_RE.test(c.last.name) ? { name: c.last.name } : {}),
-          ...(typeof c.last.msg === 'string' && c.last.msg ? { msg: c.last.msg.slice(0, 200) } : {}),
-        }
-      : null
+  const last = recordOf(c.last)
+  const cleanLast = c.last && typeof c.last === 'object'
+    ? {
+        at: numberOf(last.at),
+        ok: last.ok === true,
+        ...(typeof last.name === 'string' && NAME_RE.test(last.name) ? { name: last.name } : {}),
+        ...(typeof last.msg === 'string' && last.msg ? { msg: last.msg.slice(0, 200) } : {}),
+      }
+    : null
   return {
     url,
     user: String(c?.user || '').slice(0, 200),
     daily: c?.daily !== false,
-    lastOk: Number.isFinite(c?.lastOk) ? c.lastOk : 0,
-    ...(last ? { last } : {}),
+    lastOk: numberOf(c.lastOk),
+    ...(cleanLast ? { last: cleanLast } : {}),
     ...(typeof c?.owner === 'string' && c.owner ? { owner: c.owner.slice(0, 200) } : {}),
   }
 }
@@ -102,7 +132,7 @@ export function loadConfig() {
     return null
   }
 }
-export function saveConfig(c) {
+export function saveConfig(c: unknown) {
   const v = c ? clean(c) : null
   try {
     if (v) store()?.setItem(CONFIG_KEY, JSON.stringify(v))
@@ -119,10 +149,12 @@ export function saveConfig(c) {
   }
   return v
 }
-const listeners = new Set()
-export const onConfigChange = (fn) => {
+const listeners = new Set<(config: DavConfig | null) => void>()
+export const onConfigChange = (fn: (config: DavConfig | null) => void) => {
   listeners.add(fn)
-  return () => listeners.delete(fn)
+  return () => {
+    listeners.delete(fn)
+  }
 }
 
 /**
@@ -130,13 +162,13 @@ export const onConfigChange = (fn) => {
  * 'mine', 'foreign' (set up by somebody else on this device), or null when none are set up.
  * Settings from before they had an owner are taken as the active one's (see claimWebdav).
  */
-export function ownership(cfg, owner) {
+export function ownership(cfg: Pick<DavConfig, 'owner'> | null | undefined, owner: string) {
   if (!cfg) return null
   return !cfg.owner || cfg.owner === owner ? 'mine' : 'foreign'
 }
 
 /** "Basic …" for a name and password, UTF-8 safe. */
-export function basicAuth(user, pass) {
+export function basicAuth(user: string | null | undefined, pass: string | null | undefined) {
   const bytes = new TextEncoder().encode(`${user || ''}:${pass || ''}`)
   let bin = ''
   for (const b of bytes) bin += String.fromCharCode(b)
@@ -144,46 +176,51 @@ export function basicAuth(user, pass) {
 }
 
 /** The day's backup file name. */
-export const backupName = (day = new Date()) => {
+export const backupName = (day: Date | number | string = new Date()) => {
   const d = day instanceof Date ? day : new Date(day)
-  const p = (n) => String(n).padStart(2, '0')
+  const p = (n: number) => String(n).padStart(2, '0')
   return `opengym-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
 }
 
 /** An index as stored: our file names only, newest first, no repeats. */
-export function cleanIndex(doc) {
-  const list = Array.isArray(doc?.backups) ? doc.backups : []
-  const seen = new Set()
-  const out = []
-  for (const b of list) {
+export function cleanIndex(doc: unknown): BackupIndexEntry[] {
+  const { backups } = recordOf(doc)
+  const list: unknown[] = Array.isArray(backups) ? backups : []
+  const seen = new Set<string>()
+  const out: BackupIndexEntry[] = []
+  for (const entry of list) {
+    const b = recordOf(entry)
     if (!b || typeof b.name !== 'string' || !NAME_RE.test(b.name) || seen.has(b.name)) continue
     seen.add(b.name)
     out.push({
       name: b.name,
-      at: Number.isFinite(b.at) ? b.at : 0,
-      size: Number.isFinite(b.size) ? b.size : 0,
-      ...(Number.isFinite(b.workouts) ? { workouts: b.workouts } : {}),
+      at: numberOf(b.at),
+      size: numberOf(b.size),
+      ...(typeof b.workouts === 'number' && Number.isFinite(b.workouts) ? { workouts: b.workouts } : {}),
     })
   }
   return out.sort((a, b) => b.name.localeCompare(a.name) || b.at - a.at)
 }
 
 /** The index after a backup named `entry.name`: it first, the oldest past KEEP dropped (and returned). */
-export function nextIndex(list, entry, keep = KEEP) {
+export function nextIndex(list: readonly BackupIndexEntry[], entry: BackupIndexEntry, keep = KEEP) {
   const all = cleanIndex({ backups: [entry, ...list.filter((b) => b.name !== entry.name)] })
   return { list: all.slice(0, keep), drop: all.slice(keep).map((b) => b.name) }
 }
 
 /** A refusal in the words the sheet shows. */
 export class DavError extends Error {
-  constructor(code, status = 0) {
+  readonly code: DavCode
+  readonly status: number
+
+  constructor(code: DavCode, status = 0) {
     super(code)
     this.code = code
     this.status = status
   }
 }
-export function errorText(e) {
-  switch (e?.code) {
+export function errorText(e: unknown) {
+  switch (e && typeof e === 'object' && 'code' in e ? e.code : undefined) {
     case 'auth':
       return 'The server did not take that name and password. An app password usually works best.'
     case 'missing':
@@ -207,7 +244,7 @@ export function errorText(e) {
   }
 }
 
-const statusError = (status) =>
+const statusError = (status: number) =>
   new DavError(
     status === 401
       ? 'auth'
@@ -225,11 +262,13 @@ const statusError = (status) =>
  * A client for one folder. `fetchFn(url, { method, headers, body })` answers { ok, status, text() };
  * the app hands it the browser's fetch.
  */
-export function davClient({ url, user, password, fetchFn }) {
+export function davClient({
+  url, user, password, fetchFn,
+}: { url: string; user?: string | null; password?: string | null; fetchFn: DavFetch }): DavClient {
   const base = folderUrl(url)
   if (!base) throw new DavError('bad-url')
   const auth = basicAuth(user, password)
-  const call = async (method, name, body, type) => {
+  const call = async (method: string, name: string | null, body?: string, type?: string) => {
     let res
     try {
       res = await fetchFn(name == null ? base : base + encodeURIComponent(name), {
@@ -242,15 +281,15 @@ export function davClient({ url, user, password, fetchFn }) {
     }
     return res
   }
-  const api = {
+  const api: DavClient = {
     base,
-    async get(this: void, name) {
+    async get(this: void, name: string) {
       const res = await call('GET', name)
       if (res.status === 404) return null
       if (!res.ok) throw statusError(res.status)
       return res.text()
     },
-    async put(this: void, name, text, type = 'application/json') {
+    async put(this: void, name: string, text: string, type = 'application/json') {
       let res = await call('PUT', name, text, type)
       // The folder is missing: make it once, then try again.
       if (res.status === 404 || res.status === 409) {
@@ -265,7 +304,7 @@ export function davClient({ url, user, password, fetchFn }) {
       }
       if (!res.ok) throw statusError(res.status)
     },
-    async del(this: void, name) {
+    async del(this: void, name: string) {
       const res = await call('DELETE', name)
       if (!(res.ok || res.status === 404)) throw statusError(res.status)
     },
@@ -282,13 +321,13 @@ export function davClient({ url, user, password, fetchFn }) {
   return api
 }
 
-const countOf = (S) => (Array.isArray(S?.workouts) ? S.workouts.length : 0)
+const countOf = (S: AppState) => (Array.isArray(S?.workouts) ? S.workouts.length : 0)
 
 /**
  * One backup: the state as JSON to today's file, the index updated, the oldest past KEEP deleted.
  * A delete that fails is left for the next run; the backup itself counts. → { name, size, at }
  */
-export async function backupTo(client, S, { now = Date.now() } = {}) {
+export async function backupTo(client: DavClient, S: AppState, { now = Date.now() } = {}) {
   const text = JSON.stringify(S, null, 2)
   const name = backupName(new Date(now))
   await client.put(name, text)
@@ -305,7 +344,7 @@ export async function backupTo(client, S, { now = Date.now() } = {}) {
 }
 
 /** A backup's text from the folder, checked to be one of ours (an object with our keys). */
-export async function readBackup(client, name) {
+export async function readBackup(client: DavClient, name: string) {
   if (!NAME_RE.test(name)) throw new DavError('not-backup')
   const text = await client.get(name)
   if (text == null) throw new DavError('missing', 404)
@@ -320,6 +359,6 @@ export async function readBackup(client, name) {
 }
 
 /** Whether a daily backup is due on this device now. */
-export function isDue(cfg, now = Date.now()) {
+export function isDue(cfg: DavConfig | null | undefined, now = Date.now()) {
   return !!(cfg && cfg.daily && (!cfg.lastOk || now - cfg.lastOk >= DUE_MS))
 }

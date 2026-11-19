@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Heatmap.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Heatmap.styles.ts'
@@ -8,15 +7,26 @@ import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { Segmented } from './ui.tsx'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.ts'
+import type { AppState } from '../lib/domain-types.ts'
 
-const normalizeMetric = (value) => (value === 'vol' ? 'vol' : 'time')
+type Metric = 'vol' | 'time'
+const normalizeMetric = (value: unknown): Metric => (value === 'vol' ? 'vol' : 'time')
+type DayCounts = { n: number; vol: number; min: number }
 
 // GitHub-style activity heatmap, shaded by the selected time or volume metric per day.
 // With `counts` ({ 'YYYY-MM-DD': n }) it draws those instead, with no Time/Volume switch: the
 // progress-photo gallery's chart of the days that have photos (#949). `legend` is then the
 // [fewer, more] words at the ends of the scale and `countLabel(n)` a day's tooltip.
-export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChange, counts, legend, countLabel }) {
-  const wrapRef = useRef(null)
+export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChange, counts, legend, countLabel }: {
+  S: AppState
+  onDay?: (iso: string) => void
+  metric?: Metric
+  onMetricChange?: (metric: Metric) => void
+  counts?: Readonly<Record<string, number>>
+  legend?: readonly [string, string]
+  countLabel?: (count: number) => string
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null)
   const [localMetric, setLocalMetric] = useState(() => normalizeMetric(selectedMetric ?? S?.heatmapMetric))
   useEffect(() => {
     if (wrapRef.current) wrapRef.current.scrollLeft = wrapRef.current.scrollWidth
@@ -24,15 +34,15 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
 
   const metric = normalizeMetric(selectedMetric ?? localMetric)
   const metricValue = counts ? 'n' : metric === 'vol' ? 'vol' : 'min'
-  const changeMetric = (value) => {
+  const changeMetric = (value: Metric) => {
     const next = normalizeMetric(value)
     if (selectedMetric == null) setLocalMetric(next)
     onMetricChange?.(next)
   }
 
-  const agg = {}
+  const agg: Record<string, DayCounts> = {}
   if (counts) {
-    for (const [day, n] of Object.entries(counts)) if (n > 0) agg[day] = { n }
+    for (const [day, n] of Object.entries(counts)) if (n > 0) agg[day] = { n, vol: 0, min: 0 }
   } else
     (S.workouts || []).forEach((w) => {
       const day = workoutDay(w)
@@ -47,11 +57,11 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
     .map((a) => a[metricValue])
     .filter((v) => v > 0)
     .sort((a, b) => a - b)
-  const q = (p) => (values.length ? values[Math.min(values.length - 1, Math.floor(p * values.length))] : 0)
+  const q = (p: number) => values[Math.min(values.length - 1, Math.floor(p * values.length))] ?? 0
   const t1 = q(0.25),
     t2 = q(0.5),
     t3 = q(0.75)
-  const level = (a) =>
+  const level = (a?: DayCounts) =>
     !a ? 0 : !a[metricValue] ? 1 : a[metricValue] >= t3 ? 4 : a[metricValue] >= t2 ? 3 : a[metricValue] >= t1 ? 2 : 1
 
   const today = new Date()
@@ -62,7 +72,7 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
   const start = new Date(end)
   start.setDate(end.getDate() - 52 * 7)
 
-  const dayLabels = Array(7).fill(null)
+  const dayLabels: (string | null)[] = Array(7).fill(null)
   dayLabels[weekDayOffset(1, ws)] = 'Mon'
   dayLabels[weekDayOffset(3, ws)] = 'Wed'
   dayLabels[weekDayOffset(5, ws)] = 'Fri'

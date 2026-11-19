@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { effortOf } from '../lib/history.ts'
@@ -17,15 +16,14 @@ import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
 // for this session only. The one exception to "same as Settings" is Layout: the running session
 // may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one here clears
 // that, or the saved choice would not show until the next workout.
-export function WorkoutSettings({ close }) {
+export function WorkoutSettings({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   const wakeOK = wakeLockSupported()
-  const layout = ['list', 'compact'].includes(S.active?.workoutView || S.workoutView)
-    ? S.active?.workoutView || S.workoutView
-    : 'cards'
+  const preferredLayout = S.active?.workoutView || S.workoutView
+  const layout = preferredLayout === 'list' || preferredLayout === 'compact' ? preferredLayout : 'cards'
   const gif = S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'
   const allSettings = () => closeThenNav(close, '/settings/workout')
   return (

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Count body weight in bodyweight lifts" (#794): off, a pull-up session reads its belt and
 // nothing else, as before; on, volume adds the nearest weigh-in times the lift's share, and an
 // assistance machine takes its help off it. The saved `vol`, records and progression stay as

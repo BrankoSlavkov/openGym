@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // A finished workout as plain text, for "Copy as text" in its detail sheet (Discord 'Improvement
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
@@ -8,6 +7,15 @@ import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
 import { exerciseNameClass } from './exercise-name.ts'
 import { viewEntry, exUnitTag } from './ex-unit.ts'
+import type { AppState, SpeedUnit, Workout, WorkoutEntry } from './domain-types.ts'
+
+export interface WorkoutTextOptions {
+  unit: string
+  nameOf: (entry: WorkoutEntry) => string
+  speedUnit?: SpeedUnit | null
+  warmups?: boolean
+  state?: AppState | null
+}
 
 /**
  * `unit` is the profile's, `nameOf(entry)` the exercise's display name, `speedUnit` the one cardio
@@ -16,7 +24,10 @@ import { viewEntry, exUnitTag } from './ex-unit.ts'
  * session note. `state`, when given, is the profile: an exercise in a weight unit of its own
  * (#657) is then written in it, its unit after its sets.
  */
-export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state = null }) {
+export function workoutText(
+  w: Workout,
+  { unit, nameOf, speedUnit, warmups = false, state = null }: WorkoutTextOptions,
+): string {
   const facts = [
     ...durPart((w.end || 0) - (w.start || 0)),
     // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
@@ -27,16 +38,18 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
   // Work sets only: the text is what you trained, the work the volume above counts. Warm-ups are
   // left out of volume, records and progression everywhere else, and listed here with nothing to
   // tell them apart they would read as sets of their own.
-  const lines = (stored) => {
-    const entry = state ? viewEntry(state, stored) : stored
-    const sets = (entry.sets || []).filter((s) => hasCompletedWork(s) && !isWarmupRow(s))
+  const lines = (stored: WorkoutEntry | undefined): string[] | null => {
+    if (!stored) return null
+    const entry: WorkoutEntry = state ? viewEntry(state, stored) : stored
+    const sets = (entry.sets || []).filter((s): boolean => hasCompletedWork(s) && !isWarmupRow(s))
     if (!sets.length) return null
     // Title case the way the screen shows it (exerciseNameClass): an English name gets it, a
     // translated one keeps its own casing, which German's capitalised nouns depend on.
     const name = nameOf(entry)
+    const id = entry.id ?? ''
     return [
-      exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name,
-      sets.map((s) => setLabel(entry.id, s, entry.target, speedUnit)).join(', ') +
+      exerciseNameClass(EXIDX[id]) ? capWords(name) : name,
+      sets.map((s) => setLabel(entry.id, s, entry.target, speedUnit ?? undefined)).join(', ') +
         (state ? exUnitTag(state, entry.id) : ''),
       ...(entry.note ? [entry.note] : []),
     ]
@@ -44,8 +57,9 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
   // Grouped the way the detail sheet groups it (sessionSections): per routine first, so a
   // superset is only ever paired inside one routine's section, in the order the sheet lists them.
   const entries = w.entries || []
-  for (const group of sessionSections(entries).flatMap((section) => section.units)) {
-    const members = group.map((i) => lines(entries[i])).filter(Boolean)
+  const units: number[][] = sessionSections(entries).flatMap((section: { units: number[][] }) => section.units)
+  for (const group of units) {
+    const members = group.map((i) => lines(entries[i])).filter((m): m is string[] => !!m)
     if (!members.length) continue
     blocks.push([...(members.length > 1 ? ['Superset'] : []), ...members.flat()].join('\n'))
   }

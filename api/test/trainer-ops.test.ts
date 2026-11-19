@@ -1,3 +1,5 @@
+import { at } from '../narrow.ts';
+import { must } from './helpers.ts';
 // The trainer's whitelisted ops, their inverses (the member's Undo), the projections a trainer
 // reads: the pure parts of the dashboard, without a server.
 import { test } from 'node:test';
@@ -5,11 +7,17 @@ import assert from 'node:assert/strict';
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, type TrainerOp } from '../trainers/ops.ts';
 import { summarize, project, streakWeeks, missedDays, weekOf } from '../trainers/projections.ts';
 import { stampPut } from '../sync-stamps.ts';
+import { errCode } from '../narrow.ts';
 
 const by = { id: 'u_marco', name: 'Marco' };
+type LegacyWorkout = {
+  id?: string; d: string; name: string; start: number; end?: number; _ts?: number; prs?: string[];
+  entries: ({ id: string; sets: { w?: number; r?: number; done?: boolean; rpe?: number; media?: { hash: string }[]; sides?: Record<string, { w: number; r: number; done: boolean }> }[] } | null)[];
+  _edit?: { name?: string }; _by?: unknown; _f?: Record<string, number>;
+};
 const base = () => ({
   unit: 'kg', routines: [{ id: 'r1', name: 'Push A', ex: [{ id: 'bench' }], _ts: 10 }], week: { 1: ['r1'] },
-  bodyweight: [{ d: '2026-11-01', w: 70, t: 5 }], measurements: [], workouts: [], edited: { 'week.1': 3 }
+  bodyweight: [{ d: '2026-11-01', w: 70, t: 5 }], measurements: [], workouts: [] as LegacyWorkout[], edited: { 'week.1': 3 }
 });
 
 test('cleanOps lets only the whitelist through, cleaned', () => {
@@ -36,7 +44,7 @@ test('applyOps stamps like a second device, labels with _by, and the inverse put
     { op: 'week.set', day: 1, ids: [] },
     { op: 'bodyweight.put', d: '2026-11-01', w: 69.5 },
   ]), { by, t });
-  const legs: any = S.routines.find(r => r.name === 'Legs');
+  const legs: any = S.routines.find((r: { name: unknown }) => r.name === 'Legs');
   assert.equal(legs._by.name, 'Marco');
   assert.equal(legs._ts, t);
   assert.equal(S.week[1], undefined);
@@ -52,7 +60,7 @@ test('applyOps stamps like a second device, labels with _by, and the inverse put
   const fp = fingerprintOf(S, touched);
   assert.deepEqual(fingerprintOf(S, touched), fp);
   applyRestores(S, recs.flatMap(r => r.inverse), { t: 2000 });
-  assert.equal(S.routines.some(r => r.name === 'Legs'), false);
+  assert.equal(S.routines.some((r: { name: unknown }) => r.name === 'Legs'), false);
   assert.equal(S.deleted.routines[legs.id], 2000);
   assert.deepEqual(S.week[1], ['r1']);
   assert.equal(S.edited['week.1'], 2000);
@@ -112,28 +120,28 @@ test('workout.edit corrects sets in place, labelled, and the undo puts the worko
   const recs = applyOps(S, ops, { by, t: 100 });
   const w = S.workouts[0];
   assert.equal(w.name, 'Push heavy');
-  assert.equal(w.entries[0].sets[1].r, 5);
-  assert.deepEqual(w.entries[0].sets[0], before.entries[0].sets[0]);   // its RPE and video untouched
-  assert.equal(w.entries[2].sets[0].sides.R.r, 8);                       // the null entry is skipped, like the projection
-  assert.equal(w._edit.name, 'Marco');
+  assert.equal(must(w.entries[0]).sets[1].r, 5);
+  assert.deepEqual(must(w.entries[0]).sets[0], before.entries[0].sets[0]);   // its RPE and video untouched
+  assert.equal(at(w, 'entries', '2', 'sets', '0', 'sides', 'R', 'r'), 8);                       // the null entry is skipped, like the projection
+  assert.equal(w._edit?.name, 'Marco');
   assert.equal(w._by, undefined);                                         // still the member's own workout
   assert.equal(w._ts, 100);
-  assert.equal(w._f.entries, 100);
+  assert.equal(w._f?.entries, 100);
   assert.deepEqual(recs[0].summary, { kind: 'workout.edit', d: '2026-11-03', name: 'Push heavy', n: 2 });
-  assert.equal(project(S, { workouts: 'view' }, { today: '2026-11-05' }).workouts.list[0]._edit.name, 'Marco');
+  assert.equal(project(S, { workouts: 'view' }, { today: '2026-11-05' }).workouts?.list[0]._edit?.name, 'Marco');
   // A workout that changed shape since the trainer looked is refused, not guessed at.
-  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', sets: [{ e: 0, s: 0, ex: 'curl', w: 1 }] }]), { by, t: 110 }), (e: any) => e.code === 'changed-since');
-  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', sets: [{ e: 1, s: 0, ex: 'curl', w: 1 }] }]), { by, t: 110 }), (e: any) => e.code === 'changed-since');   // sides need a side
-  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'nope', name: 'x' }]), { by, t: 110 }), (e: any) => e.code === 'no-workout');
+  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', sets: [{ e: 0, s: 0, ex: 'curl', w: 1 }] }]), { by, t: 110 }), (e: unknown) => errCode(e) === 'changed-since');
+  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'w1', sets: [{ e: 1, s: 0, ex: 'curl', w: 1 }] }]), { by, t: 110 }), (e: unknown) => errCode(e) === 'changed-since');   // sides need a side
+  assert.throws(() => applyOps(S, cleanOps([{ op: 'workout.edit', id: 'nope', name: 'x' }]), { by, t: 110 }), (e: unknown) => errCode(e) === 'no-workout');
   // One from before workouts had ids goes by date|start.
   S.workouts.push({ d: '2026-10-01', start: 77, name: 'Old', entries: [{ id: 'row', sets: [{ w: 40, r: 10, done: true }] }] });
   applyOps(S, cleanOps([{ op: 'workout.edit', id: '2026-10-01|77', sets: [{ e: 0, s: 0, ex: 'row', w: 45 }] }]), { by, t: 120 });
-  assert.equal(S.workouts[1].entries[0].sets[0].w, 45);
+  assert.equal(must(S.workouts[1].entries[0]).sets[0].w, 45);
   assert.throws(() => cleanOps([{ op: 'workout.edit', id: 'x|y', name: 'a' }]), /bad workout id/);
   applyRestores(S, recs[0].inverse, { t: 200 });
   const back = S.workouts[0];
   assert.equal(back.name, 'Push');
-  assert.equal(back.entries[0].sets[1].r, 3);
+  assert.equal(must(back.entries[0]).sets[1].r, 3);
   assert.equal(back._edit, undefined);
 });
 
@@ -150,18 +158,18 @@ test('projections show only the shared categories, without media or notes', () =
   const p = project(S, lv, { today: '2026-11-05' });
   assert.deepEqual(p.shared, ['metrics', 'workouts']);
   assert.equal(p.plans, undefined); assert.equal(p.bodyweight, undefined); assert.equal(p.notes, undefined);
-  const w = p.workouts.list[0];
-  assert.equal(w.note, undefined); assert.equal(w.entries[0].note, undefined); assert.equal(Reflect.get(w.entries[0], 'photo'), undefined);
-  assert.equal(w.volume, 500);
-  assert.equal(w.sets, 1);
-  assert.equal(w.mins, 60);
-  assert.equal(p.metrics.stats.lifts[0].id, 'bench');
+  const w = p.workouts?.list[0];
+  assert.equal(w?.note, undefined); assert.equal(w?.entries[0].note, undefined); assert.equal(at(w?.entries[0], 'photo'), undefined);
+  assert.equal(w?.volume, 500);
+  assert.equal(w?.sets, 1);
+  assert.equal(w?.mins, 60);
+  assert.equal(p.metrics?.stats.lifts?.[0].id, 'bench');
   // With notes and photos shared, the notes come along and photos as a count.
   const p2 = project(S, { ...lv, notes: 'view', photos: 'view', plans: 'view' }, { today: '2026-11-05' });
-  assert.equal(p2.workouts.list[0].note, 'private');
-  assert.equal(p2.notes.days['2026-11-02'].text, 'sick');
-  assert.equal(p2.photos.count, 1);
-  assert.equal(p2.plans.routines[0].ex[0].video, undefined);
+  assert.equal(p2.workouts?.list[0].note, 'private');
+  assert.equal(p2.notes?.days['2026-11-02'].text, 'sick');
+  assert.equal(p2.photos?.count, 1);
+  assert.equal(p2.plans?.routines[0].ex[0].video, undefined);
   // Nothing shared, nothing there.
   assert.deepEqual(Object.keys(project(S, {}, { today: '2026-11-05' })).sort(), ['customEx', 'shared', 'unit']);
 });
@@ -169,10 +177,10 @@ test('projections show only the shared categories, without media or notes', () =
 test('a body check-in note goes to the trainer only with notes shared (v1.4.5)', () => {
   const S = { unit: 'kg', measurements: [{ d: '2026-11-01', bp: { sys: 120, dia: 80 }, note: 'cuff on the left', t: 1 }] };
   const lv = { measurements: 'view', notes: 'off' };
-  const e = project(S, lv, { today: '2026-11-05' }).measurements.entries[0];
-  assert.deepEqual(e.bp, { sys: 120, dia: 80 });
-  assert.equal(e.note, undefined);
-  assert.equal(project(S, { ...lv, notes: 'view' }, { today: '2026-11-05' }).measurements.entries[0].note, 'cuff on the left');
+  const e = project(S, lv, { today: '2026-11-05' }).measurements?.entries[0];
+  assert.deepEqual(e?.bp, { sys: 120, dia: 80 });
+  assert.equal(e?.note, undefined);
+  assert.equal(project(S, { ...lv, notes: 'view' }, { today: '2026-11-05' }).measurements?.entries[0].note, 'cuff on the left');
 });
 
 test('the summary: streak, this week, flags only where their category is shared', () => {
@@ -186,17 +194,17 @@ test('the summary: streak, this week, flags only where their category is shared'
   assert.equal(s.lastWorkout, '2026-11-03');
   assert.equal(s.streak, 3);
   assert.deepEqual(s.week, { done: 1, planned: 2 });
-  assert.deepEqual(s.flags.find(f => f.kind === 'pr').ex, ['squat']);
-  assert.equal(s.flags.find(f => f.kind === 'weight').delta, -1.2);
+  assert.deepEqual(s.flags.find(f => f.kind === 'pr')?.ex, ['squat']);
+  assert.equal(s.flags.find(f => f.kind === 'weight')?.delta, -1.2);
   assert.equal(s.flags.some(f => f.kind === 'inactive'), false);
   const later = summarize(S, all, { today: '2026-11-14', inactiveDays: 7 });
-  assert.equal(later.flags.find(f => f.kind === 'inactive').days, 11);
-  assert.ok(later.flags.find(f => f.kind === 'missed').n >= 1);
+  assert.equal(later.flags.find(f => f.kind === 'inactive')?.days, 11);
+  assert.ok(must(later.flags.find(f => f.kind === 'missed')?.n) >= 1);
   // Body weight only: no streak, no PRs, no missed days. Key numbers without workouts: no PR names.
   const bw = summarize(S, { bodyweight: 'view' }, { today: '2026-11-05' });
   assert.equal(bw.streak, undefined);
   assert.deepEqual(bw.flags.map(f => f.kind), ['weight']);
-  assert.equal(summarize(S, { metrics: 'view' }, { today: '2026-11-05' }).flags.find(f => f.kind === 'pr').ex, undefined);
+  assert.equal(summarize(S, { metrics: 'view' }, { today: '2026-11-05' }).flags.find(f => f.kind === 'pr')?.ex, undefined);
 });
 
 test('streak weeks follow the freeze rule; missed days skip excused ones', () => {

@@ -1,3 +1,4 @@
+import type { Exercise } from "../../packages/shared/src/domain.ts";
 import { defineTool } from "./tool-definition.ts";
 import type {
   StateDocument,
@@ -66,6 +67,14 @@ import { readingsOf, dailyModeOf } from "../../frontend/src/lib/weigh-ins.ts";
 import { setVideosOf, setVideoCount } from "../../frontend/src/lib/set-videos.ts";
 
 /* ---------- helpers ---------- */
+
+const scheduleState = (S: StateDocument) => ({
+  ...S,
+  routines: S.routines ?? [],
+  week: S.week ?? {},
+  dayPlan: S.dayPlan ?? {},
+  workouts: S.workouts ?? [],
+});
 
 // A 'YYYY-MM-DD' the calendar actually has. The regex alone let 2026-02-30 through, and
 // new Date('2026-02-30T12:00:00') rolls over to March 2 — so preview_session answered for
@@ -316,7 +325,8 @@ export const getWeekPlan = defineTool({
     // A weekday holds a routine-id list (combine routines); older states hold one id.
     const weekdayIds = (d: number) =>
       ([] as string[]).concat(S.week?.[d] || []).filter((id) => routines.some((x) => x.id === id));
-    const todayIds = effectiveRoutineIds(S, isoToday, isoToday);
+    const schedule = scheduleState(S);
+    const todayIds = effectiveRoutineIds(schedule, isoToday, isoToday);
     const view = queueView(S, isoToday);
     // How a date's plan was decided — the same precedence as effectiveRoutineIds, named.
     const plannedBy = (iso: string, ids: string[]) => {
@@ -336,7 +346,7 @@ export const getWeekPlan = defineTool({
         String(d.getMonth() + 1).padStart(2, "0") +
         "-" +
         String(d.getDate()).padStart(2, "0");
-      const ids = effectiveRoutineIds(S, iso, isoToday);
+      const ids = effectiveRoutineIds(schedule, iso, isoToday);
       return {
         date: iso,
         weekday: d.getDay(),
@@ -533,7 +543,7 @@ export const getWorkout = defineTool({
       duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
       prs: (w.prs || []).map((id) => {
         const ex = exerciseOf(id, S);
-        return ex.missing ? id : ex.n;
+        return "missing" in ex && ex.missing ? id : ex.n;
       }),
       entries: (w.entries || []).map((e) => entryView(e, S)),
       // The number of sets filmed that day (form videos), nothing about the videos themselves.
@@ -581,7 +591,7 @@ export const getBodyweight = defineTool({
         date: b.d,
         weight: b.w,
         delta_vs_goal: goal != null ? Math.round((b.w - goal) * 10) / 10 : null,
-        readings: readingsOf(b).map((r: { at?: string; w: number }) => ({
+        readings: readingsOf(b).map((r) => ({
           time: r.at || null,
           weight: r.w,
         })),
@@ -627,7 +637,7 @@ export const estimate1rm = defineTool({
       // therefore came back as "No completed sets logged for this exercise" — a statement about
       // the athlete's training, when the truth is that no such exercise exists. A deleted custom
       // is unknown to the catalogue too, but it has logged sets, so it keeps the real answer.
-      const unknown = !!ex.missing && !trainedAtAll;
+      const unknown = "missing" in ex && !!ex.missing && !trainedAtAll;
       // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.
       return {
         exercise: {
@@ -812,7 +822,7 @@ export const previewSession = defineTool({
         throw e;
       }
     } else {
-      r = effectiveRoutine(S, iso);
+      r = effectiveRoutine(scheduleState(S), iso);
       if (!r)
         return {
           date: iso,
@@ -832,7 +842,7 @@ export const previewSession = defineTool({
     const exercises = (r.ex || []).map((cfg, i) => {
       const ex = exerciseOf(cfg.id, S);
       const mode = modeOf({ ...cfg, id: cfg.id });
-      const plan: Prescription = built[i].plan;
+      const plan: Prescription = built[i].plan ?? {};
       const rows: StoredSet[] = built[i].sets;
       const work = rows.filter((s) => !isWarmupRow(s));
       const openW = work.length ? work[0].w || 0 : 0;
@@ -1056,7 +1066,7 @@ export const searchExercises = defineTool({
     const eq = String(p.equipment || "")
       .toLowerCase()
       .trim();
-    const scored = [];
+    const scored: [number, Exercise][] = [];
     for (const ex of allExercises(S)) {
       if (!ex || !ex.id || !ex.n) continue;
       if (p.body_part && ex.bp !== p.body_part) continue;
@@ -1067,7 +1077,8 @@ export const searchExercises = defineTool({
           .includes(eq)
       )
         continue;
-      if (p.category && (ex.cat || "strength") !== p.category) continue;
+      const category = ("cat" in ex && ex.cat) || "strength";
+      if (p.category && category !== p.category) continue;
       const score = p.query ? searchScore(ex, p.query) : 1;
       if (score > 0) scored.push([score, ex]);
     }
@@ -1081,8 +1092,8 @@ export const searchExercises = defineTool({
         body_part: ex.bp || null,
         target: ex.tg || null,
         equipment: ex.eq || null,
-        category: ex.cat || "strength",
-        ...(ex.hd ? { mode: "time" } : ex.bp === "cardio" ? { mode: "cardio" } : {}),
+        category: ("cat" in ex && ex.cat) || "strength",
+        ...("hd" in ex && ex.hd ? { mode: "time" } : ex.bp === "cardio" ? { mode: "cardio" } : {}),
         ...((S.customEx || []).some((c) => c && c.id === ex.id) ? { own: true } : {}),
       })),
       ...(scored.length > limit

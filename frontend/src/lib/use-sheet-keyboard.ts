@@ -1,9 +1,9 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useCallback, useEffect } from 'react'
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
 import { revealAboveKeyboard } from './keyboard-viewport.ts'
 
 /* How far the keyboard reaches up the layout viewport, and the height left above it. */
-export function sheetKeyboardInsets(win) {
+export function sheetKeyboardInsets(win: Pick<Window, 'innerHeight' | 'visualViewport'>) {
   const viewport = win.visualViewport
   const vh = Math.max(0, viewport?.height || win.innerHeight)
   const visualBottom = (viewport?.offsetTop || 0) + vh
@@ -12,9 +12,8 @@ export function sheetKeyboardInsets(win) {
   return { bottomInset, visualHeight }
 }
 
-/* Keyboard-aware sheets. When the mobile keyboard comes up the layout viewport keeps its
-   size, only the visual viewport shrinks — so a bottom sheet with a text input near its
-   foot ends up half under the keys. index.css reads two custom properties on the sheet
+/* Keyboard-aware sheets. An on-screen keyboard can shrink the visual viewport while the
+   layout viewport stays the same size. index.css reads two custom properties on the sheet
    (--picker-keyboard-bottom / --picker-visual-height) to lift and cap it. SelectSheet in
    components/ui.tsx does the same sync inline; the exercise picker, the custom-exercise
    form and the note sheets need it too, hence this hook. Both measure with
@@ -24,12 +23,11 @@ export function sheetKeyboardInsets(win) {
    `enabled` lets a caller switch the sync off (e.g. a picker without a search box).
    `reveal`: also scroll the sheet itself so the focused field inside it sits above the keyboard,
    for a sheet that stands on the keyboard (a `.kb-lift` inside it, see index.css) and holds more
-   than one field: the second field is under the keys until the sheet scrolls, and left to iOS,
-   it scrolls the pinned page instead. */
-export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = {}) {
+   than one field, so the sheet scrolls to the focused field. */
+export function useSheetKeyboard(inputRef: RefObject<Element | null>, enabled = true, { reveal = false } = {}) {
   const sync = useCallback(() => {
     const input = inputRef.current
-    const sheet = input?.closest?.('.sheet')
+    const sheet = input?.closest<HTMLElement>('.sheet')
     const viewport = typeof window !== 'undefined' ? window.visualViewport : null
     if (!sheet || !viewport) return
     const { bottomInset, visualHeight } = sheetKeyboardInsets(window)
@@ -39,7 +37,9 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
     const active = typeof document !== 'undefined' ? document.activeElement : null
     if (active && active !== sheet && sheet.contains(active)) {
       // After the sheet has taken its new bottom and height.
-      const raf = window.requestAnimationFrame || ((f) => setTimeout(f, 16))
+      const raf =
+        window.requestAnimationFrame?.bind(window) ??
+        ((f: FrameRequestCallback) => window.setTimeout(() => f(performance.now()), 16))
       raf(() => {
         if (document.activeElement === active) revealAboveKeyboard(active, window)
       })
@@ -58,14 +58,14 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
       viewport.removeEventListener('scroll', sync)
       // The sheet element outlives this input when the sheet swaps content, so leave it
       // the way we found it rather than pinning a stale keyboard inset on it.
-      const sheet = inputRef.current?.closest?.('.sheet')
+      const sheet = inputRef.current?.closest<HTMLElement>('.sheet')
       sheet?.style.removeProperty('--picker-keyboard-bottom')
       sheet?.style.removeProperty('--picker-visual-height')
     }
   }, [enabled, sync, inputRef])
 
   // Hand back as onFocus so the first measurement happens as the keyboard opens, before
-  // the visualViewport events land (on iOS they can arrive a frame late).
+  // the browser dispatches visualViewport events.
   return sync
 }
 
@@ -77,7 +77,7 @@ export function useSheetKeyboard(inputRef, enabled = true, { reveal = false } = 
    the strip's own scrollLeft cannot move anything but the strip.
 
    `pad` mirrors scroll-padding-inline in index.css so a revealed chip is not glued to the edge. */
-export function revealChip(strip, chip, pad = 16) {
+export function revealChip(strip: Element | null | undefined, chip: Element | null | undefined, pad = 16) {
   if (
     !strip ||
     !chip ||
@@ -99,7 +99,7 @@ export function revealChip(strip, chip, pad = 16) {
   return true
 }
 
-export function useRevealActiveChip(stripRef, active) {
+export function useRevealActiveChip(stripRef: RefObject<Element | null>, active: unknown) {
   useEffect(() => {
     const strip = stripRef.current
     const chip = strip?.querySelector?.('.chip.on')
@@ -110,13 +110,13 @@ export function useRevealActiveChip(stripRef, active) {
 /* Props that make a clickable <div> behave like a button for keyboard and screen-reader
    users. Kept as a div because some rows nest a real <Button> (Library), and a button inside
    a button is invalid HTML. Space is swallowed so the page does not scroll under the row. */
-export function tappable(onClick) {
+export function tappable(onClick?: ((e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void) | null) {
   if (!onClick) return {}
   return {
     role: 'button',
     tabIndex: 0,
     onClick,
-    onKeyDown: (e) => {
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       if (e.target !== e.currentTarget) return // a nested control handles its own keys
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()

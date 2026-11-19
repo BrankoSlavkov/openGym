@@ -55,10 +55,10 @@ describe('tap targets of small controls', () => {
     expect(rulesFor('.sp-version').join(';')).toMatch(/z-index:0/)
     expect(rulesFor('.sp-version a>span').join(';')).toMatch(/position:relative;z-index:1/)
     const jsx = readFileSync(fileURLToPath(new URL('./views/Settings.tsx', import.meta.url)), 'utf8')
-    const block = jsx.slice(jsx.indexOf('sp-version'), jsx.indexOf('sp-version') + 1200)
-    const links = block.match(/<a [^>]*>(.*?)<\/a>/g) || []
+    const block = jsx.match(/<div className="[^"]*\bsp-version"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const links = block.match(/<a [^>]*>[\s\S]*?<\/a>/g) || []
     expect(links.length).toBe(3)
-    for (const a of links) expect(a).toMatch(/><span>.*<\/span><\/a>$/)
+    for (const a of links) expect(a).toMatch(/>\s*<span>.*<\/span>\s*<\/a>$/)
   })
   it.each([
     ['.btn.sm', 35],

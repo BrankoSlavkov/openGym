@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The pictures on a printed plan (#817): which file, the licence's size limit, the deadline, and
 // the fallback to text. No real media file is read here: fetch, the store and the decode are
 // stand-ins, and the bytes are a few placeholder bytes.

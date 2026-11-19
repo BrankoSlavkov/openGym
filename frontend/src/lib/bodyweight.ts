@@ -1,9 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Weigh-ins read back week by week (Discord 'Weight'). From one morning to the next, body weight
 // moves with water, salt and the last meal by more than it moves in a month, so the number worth
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { isoOf, weekKey } from './format.ts'
 import { dailyValue, readingsOf, readingAt } from './weigh-ins.ts'
+import type { BodyweightDay, RateGoal } from './domain-types.ts'
+
+type WeighInDays = readonly BodyweightDay[] | null | undefined
 
 /**
  * The weigh-ins grouped into weeks, newest week first. Each week carries its mean, how many
@@ -13,27 +15,26 @@ import { dailyValue, readingsOf, readingAt } from './weigh-ins.ts'
  * and an entry with no day or no weight is skipped rather than averaged in as 0.
  * Returns [{ key, avg, n, delta, entries }], `key` being the iso date the week starts on.
  */
-export function weeklyWeights(bodyweight, ws) {
-  const byWeek = new Map()
-  for (const b of Array.isArray(bodyweight) ? bodyweight : []) {
+export function weeklyWeights(bodyweight: WeighInDays, ws?: number) {
+  const byWeek = new Map<string, BodyweightDay[]>()
+  const weighIns: readonly BodyweightDay[] = Array.isArray(bodyweight) ? bodyweight : []
+  for (const b of weighIns) {
     if (!b?.d || !(Number(b.w) > 0)) continue
     const key = weekKey(b.d, ws)
-    if (!byWeek.has(key)) byWeek.set(key, [])
-    byWeek.get(key).push(b)
+    const entries = byWeek.get(key)
+    if (entries) entries.push(b)
+    else byWeek.set(key, [b])
   }
-  const weeks = [...byWeek.keys((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))]
-    .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
-    .map((key) => {
-      const entries = byWeek
-        .get(key)
-        .slice()
-        .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
+  const weeks = [...byWeek]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([key, entries]) => {
+      entries.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))
       return { key, n: entries.length, avg: entries.reduce((sum, b) => sum + Number(b.w), 0) / entries.length, entries }
     })
-  weeks.forEach((week, i) => {
-    week.delta = i ? week.avg - weeks[i - 1].avg : null
-  })
-  return weeks.reverse()
+  return weeks.map((week, i) => {
+    const prior = weeks[i - 1]
+    return { ...week, delta: prior ? week.avg - prior.avg : null }
+  }).reverse()
 }
 
 // ---- Recent average -------------------------------------------------------------------------
@@ -49,14 +50,15 @@ const RECENT_AVG_DAYS = 5
  * Returns { avg, n, from, to } (`n` the days it averaged, `from`/`to` their iso dates), or null
  * with fewer than two such days, where an average would only repeat the one weigh-in.
  */
-export function recentAverage(bodyweight, n = RECENT_AVG_DAYS) {
+export function recentAverage(bodyweight: WeighInDays, n = RECENT_AVG_DAYS) {
   const days = firstOfDays(bodyweight).slice(-Math.max(1, n))
-  if (days.length < 2) return null
+  const first = days[0], last = days.at(-1)
+  if (days.length < 2 || !first || !last) return null
   return {
     avg: days.reduce((s, b) => s + b.w, 0) / days.length,
     n: days.length,
-    from: days[0].d,
-    to: days[days.length - 1].d,
+    from: first.d,
+    to: last.d,
   }
 }
 
@@ -65,23 +67,25 @@ export function recentAverage(bodyweight, n = RECENT_AVG_DAYS) {
  * it and the `n - 1` weigh-in days before it. The very first day has nothing to average with
  * and is left out, as recentAverage leaves out a single day. Returns [{ d, avg, n }], oldest first.
  */
-export function rollingAverage(bodyweight, n = RECENT_AVG_DAYS) {
+export function rollingAverage(bodyweight: WeighInDays, n = RECENT_AVG_DAYS) {
   const days = firstOfDays(bodyweight),
     size = Math.max(1, n),
     out = []
-  for (let i = 1; i < days.length; i++) {
+  for (const [i, day] of days.entries()) {
+    if (i === 0) continue
     const win = days.slice(Math.max(0, i - size + 1), i + 1)
-    out.push({ d: days[i].d, avg: win.reduce((s, b) => s + b.w, 0) / win.length, n: win.length })
+    out.push({ d: day.d, avg: win.reduce((s, b) => s + b.w, 0) / win.length, n: win.length })
   }
   return out
 }
 
 // One { d, w } per day with a weigh-in, `w` its first reading, sorted by day.
-function firstOfDays(bodyweight) {
-  return (Array.isArray(bodyweight) ? bodyweight : [])
+function firstOfDays(bodyweight: WeighInDays) {
+  const days: readonly BodyweightDay[] = Array.isArray(bodyweight) ? bodyweight : []
+  return days
     .filter((b) => b?.d)
     .map((b) => ({ d: b.d, w: dailyValue(readingsOf(b), 'first') }))
-    .filter((b) => b.w > 0)
+    .filter((b): b is { d: string; w: number } => b.w != null && b.w > 0)
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0))
 }
 
@@ -91,7 +95,7 @@ function firstOfDays(bodyweight) {
  * a sync merge goes by; for a weigh-in logged for an earlier day that is not on its day, so it is
  * put at noon of the day it is for instead.
  */
-export function weighInAt(b) {
+export function weighInAt(b: BodyweightDay) {
   if (Array.isArray(b?.ins)) {
     const r = readingsOf(b).find((x) => x.at && Number(x.w) === Number(b.w))
     return readingAt(b.d, r ? r.at : null)
@@ -116,10 +120,15 @@ const DAY = 86400000
  * than RATE_MIN_WEIGHINS, or they span less than RATE_MIN_SPAN_DAYS. Each weigh-in sits at noon
  * of its day, so a correction typed later does not move it along the line.
  */
-export function weightRate(bodyweight, { now = Date.now(), days = RATE_WINDOW_DAYS } = {}) {
+export type WeightRate =
+  | { enough: false; n: number }
+  | { enough: true; n: number; perWeek: number; pct: number; mean: number }
+
+export function weightRate(bodyweight: WeighInDays, { now = Date.now(), days = RATE_WINDOW_DAYS } = {}): WeightRate {
   const from = isoOf(new Date(now - (days - 1) * DAY)),
     to = isoOf(new Date(now))
-  const pts = (Array.isArray(bodyweight) ? bodyweight : [])
+  const entries: readonly BodyweightDay[] = Array.isArray(bodyweight) ? bodyweight : []
+  const pts = entries
     .filter((b) => b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
     .map((b) => ({ x: new Date(b.d + 'T12:00:00').getTime() / DAY, y: Number(b.w) }))
   const n = pts.length
@@ -137,7 +146,7 @@ export function weightRate(bodyweight, { now = Date.now(), days = RATE_WINDOW_DA
  * body weight) or 'w' (the profile's unit), and `lo`/`hi` as sizes, never signed: "lose 0.5 to 1
  * a week" is { dir: 'lose', lo: 0.5, hi: 1 }. Hold keeps within ±hi. Null when it makes no sense.
  */
-export function rateCorridor(goal) {
+export function rateCorridor(goal: RateGoal | null | undefined) {
   if (!goal || !['lose', 'gain', 'hold'].includes(goal.dir)) return null
   const lo = Math.abs(Number(goal.lo) || 0),
     hi = Math.abs(Number(goal.hi) || 0)
@@ -152,7 +161,7 @@ export function rateCorridor(goal) {
  * Where a rate sits against the corridor: 'in', 'fast' (losing or gaining harder than planned),
  * 'slow', or for hold 'off' (drifting out either way). Null without a rate or a corridor.
  */
-export function rateStatus(rate, goal) {
+export function rateStatus(rate: WeightRate | null | undefined, goal: RateGoal | null | undefined) {
   const c = rateCorridor(goal)
   if (!c || !rate?.enough) return null
   const v = c.by === 'w' ? rate.perWeek : rate.pct

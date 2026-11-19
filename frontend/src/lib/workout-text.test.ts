@@ -1,13 +1,13 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { workoutText } from './workout-text.ts'
 import { fmtDate } from './format.ts'
+import type { Workout, WorkoutEntry } from './domain-types.ts'
 
 // Discord 'Improvement ideas': a past workout copied as plain text to paste anywhere.
 describe('workoutText', () => {
-  const names = { bench: 'barbell bench press', curl: 'dumbbell curl', pushdown: 'cable pushdown', run: 'run' }
-  const nameOf = (e) => names[e.id] || e.id
-  const w = {
+  const names: Record<string, string> = { bench: 'barbell bench press', curl: 'dumbbell curl', pushdown: 'cable pushdown', run: 'run' }
+  const nameOf = (e: WorkoutEntry) => names[e.id ?? ''] || e.id || ''
+  const w: Workout = {
     id: 'w1',
     d: '2026-09-03',
     start: 0,
@@ -59,7 +59,7 @@ describe('workoutText', () => {
   })
 
   it('leaves out what was not trained and what was never recorded', () => {
-    const bare = {
+    const bare: Workout = {
       d: '2026-09-03',
       start: 5,
       end: 5,
@@ -82,15 +82,15 @@ describe('workoutText', () => {
 // detail sheet splits the workout by routine first and shows those two apart, each in its own
 // section; the copied text paired them over the flat list and wrote "Superset" above them.
 describe('workoutText in a combined session', () => {
-  const nameOf = (e) => e.id
-  const row = (id, rid, sg) => ({
+  const nameOf = (e: WorkoutEntry) => e.id ?? ''
+  const row = (id: string, rid: string, sg?: string): WorkoutEntry => ({
     id,
     rid,
     ...(sg ? { sg } : {}),
     target: { mode: 'reps' },
     sets: [{ w: 20, r: 10, done: true }],
   })
-  const at = (entries) => ({
+  const at = (entries: WorkoutEntry[]): Workout => ({
     d: '2026-09-03',
     start: 0,
     end: 0,

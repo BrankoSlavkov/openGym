@@ -12,18 +12,19 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const UID = 'u_reset_1';
 
-function mintSession(uid, sv = 0) {
+function mintSession(uid: string, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
 const headers = () => ({ Cookie: `gymsid=${mintSession(UID)}`, 'Content-Type': 'application/json' });
 
-async function startServer(t) {
+async function startServer(t: TestContext) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-reset-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -33,7 +34,7 @@ async function startServer(t) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h: Record<string, any> = { log: '', dataDir };
+  const h = { port: 0, api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -41,10 +42,11 @@ async function startServer(t) {
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
+type H = Awaited<ReturnType<typeof startServer>>;
 
 test('PUT /api/data keeps the reset stamp when a write lacks it or carries an older one', async t => {
   const h = await startServer(t);
-  const put = async body => {
+  const put = async (body: unknown) => {
     const r = await fetch(`${h.api}/api/data`, { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
     return { status: r.status, body: await r.json() };
   };
@@ -59,7 +61,7 @@ test('PUT /api/data keeps the reset stamp when a write lacks it or carries an ol
   // a backup restored over it, with no stamp: its workouts land, the stamp stays
   r = await put({ state: { _ts: 50, workouts: [{ id: 'w-old', d: '2026-01-01' }], routines: [] } });
   assert.equal(r.status, 200);
-  assert.deepEqual(onDisk().workouts.map(w => w.id), ['w-old']);
+  assert.deepEqual(onDisk().workouts.map((w: { id: unknown }) => w.id), ['w-old']);
   assert.equal(onDisk().resetAt, 5000);
   assert.deepEqual(onDisk().resetIds, ids);
 

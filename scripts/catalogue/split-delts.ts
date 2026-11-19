@@ -14,11 +14,12 @@
 // Only the exercise text files are read and written (catalogue/exercises/*.json); never media.
 // It is idempotent: a file it already did has nothing left to rename.
 //
-//   node scripts/catalogue/split-delts.mjs           rewrite the catalogue
-//   node scripts/catalogue/split-delts.mjs --check   fail when something is left to split
+//   node scripts/catalogue/split-delts.ts           rewrite the catalogue
+//   node scripts/catalogue/split-delts.ts --check   fail when something is left to split
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { CatalogueMuscleMap, CatalogueSource } from './validate.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const DIR = path.join(ROOT, 'catalogue/exercises')
@@ -35,14 +36,16 @@ const LAT_LED = /pull[- ]?up|pullup|pull[- ]?down|pulldown|chin[- ]?up|\bchin\b|
 const ROW = /\brows?\b|rowing|inverted|t-bar|meadows|seal row|kroc|pendlay/i
 
 /** The head an exercise whose main muscle is the shoulder trains most. */
-export function headOf(name) {
+type Head = 'front' | 'side' | 'rear'
+
+export function headOf(name: string): Head {
   const n = String(name || '')
   if (REAR.test(n)) return 'rear'
   if (SIDE.test(n)) return 'side'
   return 'front'
 }
 /** The head a supporting shoulder works in an exercise led by another muscle. */
-export function supportingHeadOf(name) {
+export function supportingHeadOf(name: string): Head {
   const n = String(name || '')
   if (REAR.test(n) || PULL.test(n)) return 'rear'
   if (SIDE.test(n)) return 'side'
@@ -53,18 +56,18 @@ const SLUG = { front: 'front-delts', side: 'side-delts', rear: 'rear-delts' }
 const GENERIC_SECONDARY = new Set(['shoulders', 'deltoids'])
 
 /** One exercise with its shoulder and back named precisely. A copy; the input is left alone. */
-export function splitExercise(e) {
-  if (!e || typeof e !== 'object' || e.variantOf) return e
-  const out = JSON.parse(JSON.stringify(e))
+export function splitExercise(e: CatalogueSource): CatalogueSource {
+  if (e.variantOf !== undefined) return e
+  const out = structuredClone(e)
   const n = out.name || ''
-  let main = null
+  let main: Head | null = null
   if (out.target === 'delts') {
     main = headOf(n)
     out.target = WORD[main]
   }
   if (Array.isArray(out.secondaryMuscles)) {
-    const sec = []
-    const push = m => { if (m !== out.target && !sec.includes(m)) sec.push(m) }
+    const sec: string[] = []
+    const push = (m: string) => { if (m !== out.target && !sec.includes(m)) sec.push(m) }
     for (const m of out.secondaryMuscles) {
       if (GENERIC_SECONDARY.has(m)) push(WORD[main ? (main === 'front' && OVERHEAD.test(n) ? 'side' : main === 'rear' ? 'side' : 'front') : supportingHeadOf(n)])
       else if (m === 'rear deltoids') push('rear delts')
@@ -79,12 +82,11 @@ export function splitExercise(e) {
 }
 
 // A muscle map's own names: deltoids to the head, upper-back to the lats where they lead.
-function splitMap(m, name, main) {
+function splitMap(m: CatalogueMuscleMap, name: string, main: Head | null): CatalogueMuscleMap {
   const head = main || supportingHeadOf(name)
   const back = LAT_LED.test(name) ? ['lats'] : ROW.test(name) ? ['lats', 'upper-back'] : ['upper-back']
-  const swap = list => {
-    if (!Array.isArray(list)) return list
-    const out = []
+  const swap = (list: string[]) => {
+    const out: string[] = []
     for (const x of list) {
       const to = x === 'deltoids' ? [SLUG[head]] : x === 'upper-back' ? back : [x]
       for (const y of to) if (!out.includes(y)) out.push(y)
@@ -95,7 +97,7 @@ function splitMap(m, name, main) {
   if (m.primaries) res.primaries = swap(m.primaries)
   if (m.secondaries) res.secondaries = swap(m.secondaries).filter(x => !(res.primaries || []).includes(x))
   if (m.weights) {
-    const w = {}
+    const w: Record<string, number> = {}
     for (const [k, v] of Object.entries(m.weights)) {
       const to = k === 'deltoids' ? [SLUG[head]] : k === 'upper-back' ? back : [k]
       // A row's lats are a supporting muscle of the mid back, not its equal.
@@ -109,7 +111,7 @@ function splitMap(m, name, main) {
     res.secondaries = [...new Set([...(res.secondaries || []), 'side-delts'])]
     if (res.weights) res.weights['side-delts'] = Math.max(res.weights['side-delts'] ?? 0, 0.4)
   }
-  if (m.weights && back.length > 1 && res.primaries?.includes('lats') && !(res.weights.lats >= 1)) {
+  if (m.weights && back.length > 1 && res.primaries?.includes('lats') && (res.weights?.lats ?? 0) < 1) {
     res.primaries = res.primaries.filter(x => x !== 'lats')
     res.secondaries = [...new Set([...(res.secondaries || []), 'lats'])]
   }
@@ -117,25 +119,26 @@ function splitMap(m, name, main) {
 }
 
 /** What is still generic in one exercise: a list of reasons, empty when it is done. */
-export function leftToSplit(e) {
-  const out = []
-  if (!e || e.variantOf) return out
+export function leftToSplit(e: CatalogueSource): string[] {
+  const out: string[] = []
+  if (e.variantOf !== undefined) return out
   if (e.target === 'delts') out.push('target "delts"')
   for (const m of e.secondaryMuscles || []) if (GENERIC_SECONDARY.has(m) || m === 'rear deltoids') out.push(`secondary "${m}"`)
   const mm = e.muscleMap || {}
-  for (const k of ['primaries', 'secondaries']) if ((mm[k] || []).some(x => x === 'deltoids' || x === 'upper-back' && LAT_LED.test(e.name || ''))) out.push(`muscleMap.${k}`)
+  for (const k of ['primaries', 'secondaries'] as const) if ((mm[k] || []).some(x => x === 'deltoids' || x === 'upper-back' && LAT_LED.test(e.name || ''))) out.push(`muscleMap.${k}`)
   if (mm.weights && 'deltoids' in mm.weights) out.push('muscleMap.weights')
   return out
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check')
   let changed = 0
   const left = []
   for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.json')).sort()) {
     const p = path.join(DIR, f)
     const text = fs.readFileSync(p, 'utf8')
-    const e = JSON.parse(text)
+    // This one-time rewrite runs on the same source files the catalogue validator checks.
+    const e = JSON.parse(text) as CatalogueSource
     if (check) {
       const why = leftToSplit(e)
       if (why.length) left.push(`${f}: ${why.join(', ')}`)

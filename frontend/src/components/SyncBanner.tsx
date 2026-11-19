@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { bannerStyles } from './SyncBanner.styles.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -7,6 +6,7 @@ import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
 import { connectionView, actionLabel, syncNowWithToast, signInAgain, useOnline } from './ServerSync.tsx'
 import Icon from './Icon.tsx'
+import type { AppState } from '../lib/domain-types.ts'
 
 // How long a change may sit unsent while the server is reachable before it is worth a word: the
 // push after an edit, or the one boot owes, lands well within this, and saying "not synced" for
@@ -18,9 +18,8 @@ export const PENDING_GRACE_MS = 5000
    longer accepts this device, an answer that is not openGym's, and a guest in a browser. A
    problem cannot be dismissed; it goes when the condition does — or when Settings → "Show
    connection status" is off, and then a dot on Home says a problem is there. The guest line alone
-   has an ×, which hides it for good (#454): no server is a choice there, not a fault. A phone kept
-   local never sees any of it. The others say what is wrong and that the changes are kept here,
-   with the one thing to do about it (retry, pair again, sign in).
+   has an ×, which hides it for good (#454). Other lines describe the sync status and offer a
+   retry or sign-in.
 
    Pinned under the status bar, above the page and the pinned workout and chat headers, below the
    tab bar, the timer and every sheet. Its height goes into --conn on the root, which the page's
@@ -32,7 +31,6 @@ function useConnection() {
   const user = useStore((s) => s.user)
   const sync = useStore((s) => s.sync)
   const guest = useStore((s) => s.isGuest())
-  const onboarding = false
   const online = useOnline()
   const [waited, setWaited] = useState(false)
   const status = sync?.status
@@ -47,29 +45,24 @@ function useConnection() {
   // Signed out on the web, the sign-in screen is the whole app: it hears only that the server
   // ended the session, and that the changes are still here.
   const show =
-    !DEMO && !onboarding && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)
+    !DEMO && !!view?.banner && (!!user || guest || status === 'auth') && (status !== 'pending' || waited)
   return { view, show, user, status }
 }
 
 // "Show connection status" (#369, #330): on by default, and an older profile without the key
-// reads as on. Off hides the banner — for a phone kept local on purpose it is a line that never
-// goes — but a sync that is stuck still has to be noticed somewhere.
-export const showsConnection = (S) => S?.connStatus !== false
+// reads as on. Off hides the banner, while Home and Settings still indicate sync problems.
+export const showsConnection = (S: AppState | null | undefined) => S?.connStatus !== false
 
-// The quiet "no server" line (#454): a phone kept local or a guest has chosen that, and a line
-// saying so on every screen, for good, is a nag. Its × sets this off; offline, an error or a
-// refusal still show, since only the 'quiet' tone is ever hidden by it.
-export const showsLocalLine = (S) => S?.connLocal !== false
+// The guest can hide the "no server" line without hiding sync warnings.
+export const showsLocalLine = (S: AppState | null | undefined) => S?.connLocal !== false
 
 /* True while the banner is switched off and the connection has a problem worth seeing: offline,
    the server unreachable or answering with an error, refusing this device, a sign-in question
-   still open, or changes waiting past the grace period. Never for a device with no server at all
-   (a phone kept local, a guest): that is a choice, not a fault. The Home tab and the Settings
-   gear carry a dot for it. */
+   still open, or changes waiting past the grace period. The Home tab and Settings carry the dot. */
 export function useConnectionTrouble() {
   const on = useStore((s) => showsConnection(s.S))
   const { view, show } = useConnection()
-  return !on && show && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
+  return !on && show && (view?.tone === 'off' || view?.tone === 'bad' || view?.tone === 'wait')
 }
 
 export default function SyncBanner() {
@@ -81,7 +74,7 @@ export default function SyncBanner() {
   const { view, user, status } = conn
   const quiet = view?.tone === 'quiet'
   const show = conn.show && on && (!quiet || local)
-  const row = useRef(null)
+  const row = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -100,7 +93,7 @@ export default function SyncBanner() {
     }
   }, [show])
 
-  if (!show) return null
+  if (!show || !view) return null
   const act = {
     retry: () => {
       void syncNowWithToast()
@@ -108,7 +101,7 @@ export default function SyncBanner() {
     // Signed in, or with a session the server ended: the passkey right here. A guest goes to
     // Settings, where signing in sits next to creating a profile.
     signin: () => (user || status === 'auth' ? signInAgain() : nav('/settings/account')),
-  }[view.action]
+  }[view.action ?? '']
   const label = actionLabel(view)
   const offline = view.tone === 'off'
   const error = view.tone === 'bad'

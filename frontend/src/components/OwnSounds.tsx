@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Settings → Sound: the sounds of one's own (lib/user-sounds.js), below the built-in ones in the
 // sound sheet. Add one from a file (lib/sound-ingest.js trims and checks it and writes the WAV
 // every platform plays), tap one to pick it for the slot the sheet is on and hear it, rename or

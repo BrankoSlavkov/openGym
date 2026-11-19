@@ -1,16 +1,36 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Converting a profile between kg and lb. Until now the unit switch only relabelled the numbers
 // (60 kg became "60 lb", issue #22); this walks every stored weight once. Rounded to what a gym
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.ts'
-import { EXIDX } from './exercises.ts'
+import { exerciseOf } from './exercises.ts'
 import { defaultBarWeight, barTypeWeight } from './bar.ts'
+import type {
+  ActiveSession,
+  AppState,
+  BarDefaults,
+  EntryTarget,
+  ExerciseId,
+  PlannedSlot,
+  RoutineSlot,
+  SetRow,
+  WeightUnit,
+  Workout,
+  WorkoutEntry,
+} from './domain-types.ts'
+
+/** A weight converter: the value, and the same field of the copy it was made from. */
+export type WeightConv = (v: number, prev?: number) => number
+/** Anything with weights mapTargetWeights converts: a routine slot, an entry target or its plan. */
+export type WeightTarget = Omit<Partial<RoutineSlot> & Partial<EntryTarget>, 'warmup'> &
+  PlannedSlot & { warmup?: unknown }
 
 const LB_PER_KG = 2.2046226218
 
-export function convertWeight(value, from, to) {
+export function convertWeight(value: number, from: WeightUnit, to: WeightUnit): number
+export function convertWeight<T>(value: T, from: WeightUnit, to: WeightUnit): T | number
+export function convertWeight(value: unknown, from: WeightUnit, to: WeightUnit): unknown {
   if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
   const v = Number(value)
   if (to === 'lb') return Math.round(v * LB_PER_KG * 2) / 2
@@ -24,7 +44,9 @@ export function convertWeight(value, from, to) {
 export const LB_KG = 0.45359237
 export const EXACT_STORE = 4
 export const EXACT_VIEW = 3
-export function convertExact(value, from, to, places = EXACT_STORE) {
+export function convertExact(value: number, from: WeightUnit, to: WeightUnit, places?: number): number
+export function convertExact<T>(value: T, from: WeightUnit, to: WeightUnit, places?: number): T | number
+export function convertExact(value: unknown, from: WeightUnit, to: WeightUnit, places: number = EXACT_STORE): unknown {
   if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
   const v = Number(value)
   const p = 10 ** places
@@ -33,7 +55,7 @@ export function convertExact(value, from, to, places = EXACT_STORE) {
 // The usual load steps of each unit, pair by pair: a 2.5 kg step is a 5 lb one, not 5.51 lb. A step
 // off this list converts exactly. Both columns are distinct, so the pairing works both ways.
 // The fine ones too (a 0.1 kg microplate step is a 0.25 lb one): a plate grid turned 0.1 kg into 0 lb.
-const STEP_PAIRS = [
+const STEP_PAIRS: readonly [kg: number, lb: number][] = [
   [0.1, 0.25],
   [0.25, 0.5],
   [0.5, 1],
@@ -44,23 +66,28 @@ const STEP_PAIRS = [
   [10, 20],
 ]
 /** An increment in the other unit: its usual counterpart (STEP_PAIRS), else converted exactly. */
-export function convertStep(value, from, to, places = EXACT_STORE) {
+export function convertStep(value: number, from: WeightUnit, to: WeightUnit, places?: number): number
+export function convertStep<T>(value: T, from: WeightUnit, to: WeightUnit, places?: number): T | number
+export function convertStep(value: unknown, from: WeightUnit, to: WeightUnit, places: number = EXACT_STORE): unknown {
   if (from === to || !(Number(value) > 0)) return value
   const v = Number(value)
   const pair = STEP_PAIRS.find((p) => Math.abs(p[from === 'kg' ? 0 : 1] - v) < 1e-6)
   return pair ? pair[to === 'kg' ? 0 : 1] : convertExact(v, from, to, places)
 }
 /** The unit an exercise is pinned to (S.exUnit[id] = { unit, _ts }), or null for the profile's. */
-export function exUnitPin(S, exId) {
-  const v = S?.exUnit?.[exId]
-  const u = v && typeof v === 'object' ? v.unit : v
+export function exUnitPin(S: Pick<AppState, 'exUnit'> | null | undefined, exId: ExerciseId | null | undefined): WeightUnit | null {
+  // Older documents stored the bare unit string rather than { unit, _ts }.
+  const v: unknown = exId == null ? undefined : S?.exUnit?.[exId]
+  const u = v && typeof v === 'object' && 'unit' in v ? v.unit : v
   return u === 'kg' || u === 'lb' ? u : null
 }
 
 // Body weight is not loaded on a bar: the weigh-in sheet steps and stores it at 0.1, so plate
 // rounding would move most weigh-ins on a kg → lb → kg round trip (78.6 → 173.5 → 78.75; QA C15).
 // A tenth in either unit is fine enough that kg → lb → kg comes home for every 0.1-kg value.
-export function convertBodyWeight(value, from, to) {
+export function convertBodyWeight(value: number, from: WeightUnit, to: WeightUnit): number
+export function convertBodyWeight<T>(value: T, from: WeightUnit, to: WeightUnit): T | number
+export function convertBodyWeight(value: unknown, from: WeightUnit, to: WeightUnit): unknown {
   if (from === to || value == null || value === '' || !Number.isFinite(Number(value))) return value
   const v = Number(value)
   return Math.round((to === 'lb' ? v * LB_PER_KG : v / LB_PER_KG) * 10) / 10
@@ -71,10 +98,12 @@ export function convertBodyWeight(value, from, to) {
 // hands `c` the same field of `prev` (the copy the value was made from) so a number that was not
 // touched can be kept as it was stored. `cInc` is the converter for an increment, which a
 // per-exercise unit snaps to the other unit's usual step rather than converting to the gram.
-export const mapSetWeights = (set, c, prev) => {
+export function mapSetWeights(set: SetRow, c: WeightConv, prev?: SetRow | null): SetRow
+export function mapSetWeights(set: SetRow | null | undefined, c: WeightConv, prev?: SetRow | null): SetRow | null | undefined
+export function mapSetWeights(set: SetRow | null | undefined, c: WeightConv, prev?: SetRow | null): SetRow | null | undefined {
   if (!set || typeof set !== 'object') return set
   const p = prev && typeof prev === 'object' ? prev : null
-  const out = { ...set }
+  const out: SetRow = { ...set }
   if (isSideSet(set))
     return syncSideAggregate({
       ...set,
@@ -87,30 +116,45 @@ export const mapSetWeights = (set, c, prev) => {
   if (Array.isArray(out.drops)) out.drops = out.drops.map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }))
   return out
 }
-export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
+// A legacy warm-up list on a target: rows with their own weight.
+const warmupWeights = (v: unknown): ({ weight?: number } | null | undefined)[] | null =>
+  Array.isArray(v) ? v : null
+export const mapTargetWeights = <T extends WeightTarget | null | undefined>(
+  cfg: T,
+  c: WeightConv,
+  prev?: WeightTarget | null,
+  cInc: WeightConv = c,
+): T => {
   if (!cfg || typeof cfg !== 'object') return cfg
-  const p = prev && typeof prev === 'object' ? prev : {}
-  const out = { ...cfg }
+  const p: WeightTarget = prev && typeof prev === 'object' ? prev : {}
+  const out: T & WeightTarget = { ...cfg }
   if (out.weight != null) out.weight = c(out.weight, p.weight)
   // A per-exercise increment is a load too — 2.5 kg is 5 lb, not 2.5 lb.
-  if (out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
+  if (out.inc != null && out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
   // The step a session's back-off sets were built with is that same increment.
-  if (out.backoffStep > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep)
-  if (Array.isArray(out.warmup))
-    out.warmup = out.warmup.map((w, i) =>
-      w && w.weight != null ? { ...w, weight: c(w.weight, p.warmup?.[i]?.weight) } : w,
+  if (out.backoffStep != null && out.backoffStep > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep)
+  const view: WeightTarget = out
+  const warm = warmupWeights(out.warmup)
+  if (warm)
+    view.warmup = warm.map((w, i) =>
+      w && w.weight != null ? { ...w, weight: c(w.weight, warmupWeights(p.warmup)?.[i]?.weight) } : w,
     )
   // A pyramid's own weight per set; 0 ("no plan for this set") stays 0.
   if (Array.isArray(out.pyramidWeight))
     out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w))
   return out
 }
-export const mapEntryWeights = (e, c, prev, cInc = c) => {
+export const mapEntryWeights = <T extends WorkoutEntry | null | undefined>(
+  e: T,
+  c: WeightConv,
+  prev?: WorkoutEntry | null,
+  cInc: WeightConv = c,
+): T => {
   if (!e || typeof e !== 'object') return e
-  const p = prev && typeof prev === 'object' ? prev : {}
+  const p: WorkoutEntry = prev && typeof prev === 'object' ? prev : {}
   return {
     ...e,
-    ...(e.topW != null ? { topW: c(e.topW, p.topW) } : {}),
+    ...(e.topW != null ? { topW: c(e.topW, p.topW ?? undefined) } : {}),
     ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
     // The plan the entry was built from (lib/session-start.js) carries the routine's weight too.
     ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
@@ -125,16 +169,23 @@ export const mapEntryWeights = (e, c, prev, cInc = c) => {
 // Your own bars (S.barDefaults, kept per unit) count as the new unit's default: an override that
 // lands on the bar you set for the type there drops out, and a standard bar stays a standard bar
 // (20 kg → 45 lb) even when your lb default for the type is something else.
-const convBarWeights = (bw, from, to, own, convOf = () => (v) => convertWeight(v, from, to)) => {
-  const out = {}
+const convBarWeights = (
+  bw: Record<ExerciseId, unknown> | null | undefined,
+  from: WeightUnit,
+  to: WeightUnit,
+  own: BarDefaults | undefined,
+  convOf: (id: ExerciseId) => WeightConv = () => (v) => convertWeight(v, from, to),
+): Record<ExerciseId, number> => {
+  const out: Record<ExerciseId, number> = {}
   for (const [id, v] of Object.entries(bw || {})) {
     if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) continue
     if (v === 0) {
       out[id] = 0
       continue
     }
-    const eq = EXIDX[id]?.eq
-    const c = eq && v === defaultBarWeight(eq, from) ? defaultBarWeight(eq, to) : convOf(id)(v)
+    const eq = exerciseOf(id)?.eq
+    const def = eq ? defaultBarWeight(eq, to) : null
+    const c = eq && v === defaultBarWeight(eq, from) && def != null ? def : convOf(id)(v)
     if (eq && c === barTypeWeight({ unit: to, barDefaults: own }, eq)) continue
     out[id] = c
   }
@@ -142,35 +193,37 @@ const convBarWeights = (bw, from, to, own, convOf = () => (v) => convertWeight(v
 }
 
 /** A new state object with every weight expressed in `to`, and `unit` set to it. */
-export function convertStateUnit(S, to) {
+export function convertStateUnit<T extends AppState>(S: T, to: WeightUnit): T {
   const from = S.unit || 'kg'
   if (from === to) return S
-  const grid = (v) => convertWeight(v, from, to)
+  const grid: WeightConv = (v) => convertWeight(v, from, to)
   // A pinned exercise (#657) converts exactly, so its own unit still reads the numbers it showed:
   // a 35 kg dumbbell on a profile switched to lb is 77.1618, not 77 (which reads 34.9 kg). One
   // pinned to the unit the profile is switching to lands back on that unit's own numbers.
-  const convOf = (id) => {
+  const convOf = (id: ExerciseId | undefined): WeightConv => {
     const pin = exUnitPin(S, id)
     return pin ? (v) => convertExact(v, from, to, pin === to ? EXACT_VIEW : EXACT_STORE) : grid
   }
   // A step is not a load on the bar: its usual counterpart, else exact to the hundredth. The plate
   // grid made a 0.1 kg step 0 lb (and so the default again) and a 2.5 kg one 5.5 lb.
-  const incOf = (id) => (exUnitPin(S, id) ? (v) => convertStep(v, from, to) : (v) => convertStep(v, from, to, 2))
-  const convEntry = (e) => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
-  const convTarget = (cfg) => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id))
-  const bw = (v) => convertBodyWeight(v, from, to)
+  const incOf = (id: ExerciseId | undefined): WeightConv =>
+    exUnitPin(S, id) ? (v) => convertStep(v, from, to) : (v) => convertStep(v, from, to, 2)
+  const convEntry = <E extends WorkoutEntry>(e: E): E => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
+  const convTarget = (cfg: RoutineSlot): RoutineSlot => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id))
+  const bw = (v: number) => convertBodyWeight(v, from, to)
   // A session carries its body weight of the day and a cached total volume; History rows, the
   // detail header, the month calendar and the heatmap tooltips read those rather than summing
   // sets, so they must move with the sets or show kg totals under an lb label (QA C11). The
   // volume is re-added from the converted sets, so it agrees with the set list to the number.
-  const convSession = (s) => {
-    const out = { ...s, entries: (s.entries || []).map(convEntry) }
-    if (out.bw != null) out.bw = bw(out.bw)
+  const convSession = <W extends Workout | ActiveSession>(s: W): W => {
+    const entries = (s.entries || []).map(convEntry)
+    const out: W = { ...s, entries }
+    if (out.bw != null) out.bw = convertBodyWeight(out.bw, from, to)
     if (Number.isFinite(out.vol))
-      out.vol = workoutVolume({ entries: out.entries.filter((e) => Array.isArray(e?.sets)) })
+      out.vol = workoutVolume({ entries: entries.filter((e) => Array.isArray(e?.sets)) })
     return out
   }
-  const out = { ...S, unit: to }
+  const out: T = { ...S, unit: to }
   // A day's readings (lib/weigh-ins.js) move with it; `w` stays their daily value.
   if (Array.isArray(S.bodyweight))
     out.bodyweight = S.bodyweight.map((b) => ({
@@ -182,16 +235,25 @@ export function convertStateUnit(S, to) {
   // A weekly-rate corridor in the profile's unit (#759) moves with it, to the hundredth: 0.25 kg a
   // week is 0.55 lb, and a tenth would make it 0.6. One in percent of body weight holds no weight.
   if (S.rateGoal && S.rateGoal.by === 'w') {
-    const r = (v) => Math.round((to === 'lb' ? Number(v) * LB_PER_KG : Number(v) / LB_PER_KG) * 100) / 100
+    const r = (v: unknown) => Math.round((to === 'lb' ? Number(v) * LB_PER_KG : Number(v) / LB_PER_KG) * 100) / 100
     out.rateGoal = { ...S.rateGoal, lo: r(S.rateGoal.lo || 0), hi: r(S.rateGoal.hi || 0) }
   }
-  if (S.exWeights)
-    out.exWeights = Object.fromEntries(
-      Object.entries(S.exWeights).map(([k, v]) => [
-        k,
-        v && typeof v === 'object' ? { ...v, w: convOf(k)(v.w) } : convOf(k)(v),
-      ]),
-    )
+  if (S.exWeights) {
+    // An older document kept a bare number per exercise; it converts and stays a number.
+    const legacy: Record<ExerciseId, unknown> = S.exWeights
+    Object.assign(out, {
+      exWeights: Object.fromEntries(
+        Object.entries(legacy).map(([k, v]) => [
+          k,
+          v && typeof v === 'object' && 'w' in v && typeof v.w === 'number'
+            ? { ...v, w: convOf(k)(v.w) }
+            : typeof v === 'number'
+              ? convOf(k)(v)
+              : v,
+        ]),
+      ),
+    })
+  }
   if (S.barWeights) out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf)
   // The plate inventory (S.plates) is carried over as it is, not converted: it is kept per unit
   // (lib/plates.js), because a 45 lb plate does not become a 20.4 kg one. After the switch the

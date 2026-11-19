@@ -3,7 +3,7 @@
 // This reads the size straight out of every file's header (WebP and MP4, no ffmpeg needed) and
 // fails on anything larger, on a file that is not an exercise's, or on a format the app can't show.
 //
-//   node scripts/catalogue/check-media.mjs
+//   node scripts/catalogue/check-media.ts
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +12,7 @@ const MAX = 180
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const MEDIA = path.join(ROOT, 'catalogue/media')
 
-export function webpSize(b) {
+export function webpSize(b: Buffer) {
   if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null
   const chunk = b.toString('ascii', 12, 16)
   if (chunk === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff }
@@ -22,7 +22,7 @@ export function webpSize(b) {
 }
 
 // Largest track header (tkhd) in the file: width and height are 16.16 fixed point at its end.
-export function mp4Size(b) {
+export function mp4Size(b: Buffer) {
   let best = null
   for (let i = b.indexOf('tkhd'); i > 0; i = b.indexOf('tkhd', i + 4)) {
     const version = b[i + 4]
@@ -36,7 +36,7 @@ export function mp4Size(b) {
 
 const problems = []
 let n = 0
-for (const [dir, ext, size] of [['still', '.webp', webpSize], ['clip', '.mp4', mp4Size]]) {
+for (const [dir, ext, size] of [['still', '.webp', webpSize], ['clip', '.mp4', mp4Size]] as const) {
   const d = path.join(MEDIA, dir)
   if (!fs.existsSync(d)) continue
   for (const f of fs.readdirSync(d)) {

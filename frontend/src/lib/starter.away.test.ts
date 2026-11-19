@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Away from the gym (1.4.5): starter plans for no kit, dumbbells, bands and a hotel room.
 import { describe, expect, it } from 'vitest'
 import { AWAY_PLANS, buildStarterPlan, starterPlanOptions } from './starter.ts'

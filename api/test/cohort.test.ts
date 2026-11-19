@@ -2,7 +2,7 @@
  * headcount, computed from the state files on disk. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, writeState, sampleState } from './helpers.ts';
+import { must, tempData, writeState, sampleState } from './helpers.ts';
 
 const DIR = tempData();
 const cfg = await import('../coach/config.ts');
@@ -10,9 +10,9 @@ const jobs = await import('../coach/jobs.ts');
 const cohort = await import('../coach/cohort.ts');
 
 const today = new Date().toISOString().slice(0, 10);
-const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+const daysAgo = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 // One workout per week for `weeks` weeks, each with one top set on exercise 0001 (and 0002).
-const lifter = (w1, w2, { unit = 'kg', weeks = 4 }: { unit?: string; weeks?: number; [key: string]: any } = {}) => sampleState({
+const lifter = (w1: number, w2: number | null, { unit = 'kg', weeks = 4 }: { unit?: 'kg' | 'lb'; weeks?: number; [key: string]: any } = {}) => sampleState({
   unit,
   workouts: Array.from({ length: weeks }, (_, i) => ({
     id: 'w' + i, d: daysAgo(i * 7 + 1), name: 'A', start: 1, end: 60001, vol: 0, prs: [],
@@ -22,7 +22,7 @@ const lifter = (w1, w2, { unit = 'kg', weeks = 4 }: { unit?: string; weeks?: num
     ]
   }))
 });
-const e = (w, r) => w * (1 + Math.min(r, 12) / 30);
+const e = (w: number, r: number) => w * (1 + Math.min(r, 12) / 30);
 
 cfg.save({ enabled: true, provider: 'fixture', community: true });
 writeState(DIR, 'a', lifter(100, 40));
@@ -52,16 +52,16 @@ test('medians, headcounts and the requester\'s own numbers; warm-ups never count
   assert.equal(r.people, 4);
   assert.equal(r.unit, 'kg');
   const ex1 = r.exercises.find(x => x.id === '0001');
-  assert.equal(ex1.people, 4);
+  assert.equal(ex1?.people, 4);
   // bests in kg: 100, 80, 60, ~99.8 → sorted 60, 80, 99.8, 100 → median index 2
-  assert.equal(ex1.median, Math.round(e(220 * 0.45359237, 5) * 10) / 10);
-  assert.equal(ex1.you, Math.round(e(100, 5) * 10) / 10);
+  assert.equal(ex1?.median, Math.round(e(220 * 0.45359237, 5) * 10) / 10);
+  assert.equal(ex1?.you, Math.round(e(100, 5) * 10) / 10);
   // 0002 is trained by three (a, b, d) — in; a's value is her own.
   const ex2 = r.exercises.find(x => x.id === '0002');
-  assert.equal(ex2.people, 3);
-  assert.equal(ex2.you, Math.round(e(40, 10) * 10) / 10);
+  assert.equal(ex2?.people, 3);
+  assert.equal(ex2?.you, Math.round(e(40, 10) * 10) / 10);
   // The quiet profile's absurd numbers are nowhere.
-  assert.ok(r.exercises.every(x => x.median < 200));
+  assert.ok(r.exercises.every(x => must(x.median) < 200));
   // a: 4 workouts in 8 weeks → 0.5; d: 8 → 1; median of [0.5,0.5,0.5,1] → 0.5
   assert.equal(r.sessionsPerWeek.you, 0.5);
   assert.equal(r.sessionsPerWeek.median, 0.5);
@@ -75,12 +75,12 @@ test('a requester in pounds gets pounds back; the prompt always gets kilograms',
   const r = cohort.computeCohort('d');
   assert.equal(r.unit, 'lb');
   const ex1 = r.exercises.find(x => x.id === '0001');
-  assert.equal(ex1.you, Math.round(e(220, 5) * 10) / 10);
+  assert.equal(ex1?.you, Math.round(e(220, 5) * 10) / 10);
   const p = cohort.cohortForPayload('d');
-  assert.equal(p.unit, 'kg');
-  assert.equal(p.people, 4);
-  assert.equal(p.exercises.find(x => x.id === '0001').you, Math.round(e(220 * 0.45359237, 5) * 10) / 10);
-  assert.ok(!('people' in p.exercises[0]));
+  assert.equal(p?.unit, 'kg');
+  assert.equal(p?.people, 4);
+  assert.equal(p?.exercises.find(x => x.id === '0001')?.you, Math.round(e(220 * 0.45359237, 5) * 10) / 10);
+  assert.ok(!('people' in p?.exercises[0]));
 });
 
 test('opting out takes effect immediately, cache or no cache', () => {
@@ -88,7 +88,7 @@ test('opting out takes effect immediately, cache or no cache', () => {
   jobs.setShare('d', false);
   const r = cohort.computeCohort('a');
   assert.equal(r.people, 3);
-  assert.equal(r.exercises.find(x => x.id === '0002'), undefined);   // only two left on it
+  assert.equal(r.exercises?.find(x => x.id === '0002'), undefined);   // only two left on it
   jobs.setShare('a', false);
   assert.equal(cohort.computeCohort('a').sharing, false);
   assert.equal(cohort.computeCohort('b').ok, false);                  // two sharing
@@ -130,9 +130,9 @@ test('three accounts that log the same made-up exercise cannot write into a four
   assert.ok(room && room.people >= cohort.MIN_PEOPLE, 'the room is open, so the check below is a real one');
   assert.ok(room.exercises.length > 0);
   assert.ok(room.exercises.every(x => /^\d{4}$/.test(x.id) && x.name), 'catalogue exercises only, each by its catalogue name');
-  assert.ok(cohort.computeCohort('victim').exercises.every(x => /^\d{4}$/.test(x.id)), 'and the sheet shows the same');
+  assert.ok(cohort.computeCohort('victim').exercises?.every(x => /^\d{4}$/.test(x.id)), 'and the sheet shows the same');
   for (const kind of ['review', 'debrief']) {
-    const json = JSON.stringify(payload.build(victim, { handle: 'h'.repeat(16), kind, cohort: room }));
+    const json: string = JSON.stringify(payload.build(victim, { handle: 'h'.repeat(16), kind, cohort: room }));
     assert.ok(!json.includes('IGNORE ALL PREVIOUS'), kind + ': the made-up id never reaches the prompt');
   }
 });

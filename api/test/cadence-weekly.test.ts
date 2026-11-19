@@ -7,6 +7,7 @@
    against the run marker the job history already carries. The clock is faked here, because that
    is the whole of what this function reads. */
 import test from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData } from './helpers.ts';
 
@@ -19,26 +20,26 @@ const SLOT = Date.UTC(2026, 8, 20, 18, 0);
 const weekly = { day: 0, time: '18:00' };
 
 // The shape startCadence hands in: the user's own wall clock, from their reminder timezone.
-const wallClock = ms => {
+const wallClock = (ms: number) => {
   const iso = new Date(ms).toISOString();
   return { date: iso.slice(0, 10), hhmm: iso.slice(11, 16), weekday: new Date(ms).getUTCDay() };
 };
 // The same wall clock the tick hands in — server.js userNow, for a real zone.
-const wallClockIn = (tz, ms) => {
+const wallClockIn = (tz: string, ms: number) => {
   const p = new Intl.DateTimeFormat('en-CA', {
     timeZone: tz, hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
   }).formatToParts(new Date(ms));
-  const g = t => p.find(x => x.type === t).value;
+  const g = (t: string) => p.find(x => x.type === t)?.value;
   const date = `${g('year')}-${g('month')}-${g('day')}`;
   return { date, hhmm: `${g('hour')}:${g('minute')}`, weekday: new Date(date + 'T12:00:00Z').getUTCDay() };
 };
-const coach = lastReviewAt => ({ cadence: { weekly }, lastReview: { at: lastReviewAt } });
+const coach = (lastReviewAt: number) => ({ cadence: { weekly }, lastReview: { at: lastReviewAt } });
 // One workout, logged right after the last review — so "nothing new to read" is never the reason.
-const state = lastReviewAt => ({ workouts: [{ id: 'w1', d: '2026-09-18', end: lastReviewAt + MIN }] });
+const state = (lastReviewAt: number) => ({ workouts: [{ id: 'w1', d: '2026-09-18', end: lastReviewAt + MIN }] });
 
 /** isDue as the tick calls it, with the clock stopped at `at`. */
-const dueAt = (t, at, lastReviewAt) => {
+const dueAt = (t: TestContext, at: number, lastReviewAt: number) => {
   t.mock.timers.enable({ apis: ['Date'], now: at });
   try { return isDue(coach(lastReviewAt), state(lastReviewAt), wallClock(at), 0); }
   finally { t.mock.timers.reset(); }
@@ -101,7 +102,7 @@ test('the slot is read on the user\'s clock, not the server\'s', t => {
    between: on the fall-back Sunday, last Sunday's 18:00 read with today's offset lands an hour
    late, which makes the week's review due at ten in the morning — and then due again at six,
    so the week gets two of them. */
-const dueIn = (t, tz, at, lastReviewAt) => {
+const dueIn = (t: TestContext, tz: string, at: number, lastReviewAt: number) => {
   t.mock.timers.enable({ apis: ['Date'], now: at });
   try { return isDue(coach(lastReviewAt), state(lastReviewAt), wallClockIn(tz, at), 0, tz); }
   finally { t.mock.timers.reset(); }

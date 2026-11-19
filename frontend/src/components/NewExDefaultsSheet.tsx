@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './NewExDefaultsSheet.styles.ts'
 import type { AppState } from '../lib/domain-types.ts'
 
-type NewExDefaults = { sets: number; reps: number; sec: number }
 // Settings → Workout → New exercises start with (QOL Q10): the sets and reps (and the hold's
 // seconds) an exercise gets when you add it to a routine or a workout. Saved as S.newExDefaults;
 // lib/history.js pickedExerciseConfig reads it. Cardio keeps its one block of time.
@@ -23,7 +22,7 @@ export default function NewExDefaultsSheet({ close }: { close: () => void }) {
   const [d, setD] = useState(() => newExDefaultsOf(S))
   const plain = d.sets === NEW_EX_DEFAULTS.sets && d.reps === NEW_EX_DEFAULTS.reps && d.sec === NEW_EX_DEFAULTS.sec
   const save = () => {
-    update((s: { newExDefaults?: NewExDefaults }) => {
+    update((s) => {
       if (plain) delete s.newExDefaults
       else s.newExDefaults = { ...d }
     })

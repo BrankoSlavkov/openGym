@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // What the app hands the Coach beyond the synced profile, which the payload builder (api/coach/
 // core/payload.js) already reads on either side. One place for it, so a new piece of context —
 // the next thing the Coach should know about — is added here and travels the same way to the
@@ -9,11 +8,39 @@
 // otherwise be answered without the workout it is about. Only the numbers go: exercise ids,
 // planned or extra, targets and logged sets — no notes, media or device bookkeeping.
 import { isWarmupRow } from './workout-model.ts'
+import type { AppState } from './domain-types.ts'
 
-const SET_KEYS = ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe']
+const SET_KEYS = ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe'] as const
+
+/** A logged set as the Coach reads it: the numbers only. */
+export interface CoachSet {
+  done: boolean
+  warmup?: true
+  failure?: true
+  w?: number
+  r?: number
+  sec?: number
+  min?: number
+  speed?: number
+  rir?: number
+  rpe?: number
+}
+/** The running session as the Coach reads it (todayForCoach). */
+export type CoachToday = {
+  d: string | null
+  name: string | null
+  minutes: number | null
+  current?: number
+  entries: {
+    id: string | undefined
+    extra?: true
+    target?: { sets?: number; reps?: number; sec?: number; weight?: number }
+    sets: CoachSet[]
+  }[]
+}
 
 /** The running session as the Coach reads it, or null when there is none (or it is a history edit). */
-export function todayForCoach(S, now = Date.now()) {
+export function todayForCoach(S: AppState | null | undefined, now: number = Date.now()): CoachToday | null {
   const a = S?.active
   if (!a || a.editingWorkoutId != null || !Array.isArray(a.entries) || !a.entries.length) return null
   return {
@@ -23,15 +50,18 @@ export function todayForCoach(S, now = Date.now()) {
     ...(Number.isInteger(a.cur) ? { current: a.cur } : {}),
     entries: a.entries.filter(Boolean).map((e) => ({
       id: e.id,
-      ...(e.extra === true ? { extra: true } : {}),
+      ...('extra' in e && e.extra === true ? { extra: true as const } : {}),
       ...(e.target && typeof e.target === 'object'
         ? { target: { sets: e.target.sets, reps: e.target.reps, sec: e.target.sec, weight: e.target.weight } }
         : {}),
       sets: (Array.isArray(e.sets) ? e.sets : []).filter(Boolean).map((s) => {
-        const o = { done: s.done === true }
+        const o: CoachSet = { done: s.done === true }
         if (isWarmupRow(s)) o.warmup = true
         else if (s.failure === true) o.failure = true
-        for (const k of SET_KEYS) if (Number.isFinite(s[k])) o[k] = s[k]
+        for (const k of SET_KEYS) {
+          const v = s[k]
+          if (v !== undefined && Number.isFinite(v)) o[k] = v
+        }
         return o
       }),
     })),

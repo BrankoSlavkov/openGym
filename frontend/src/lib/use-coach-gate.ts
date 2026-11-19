@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Whether the Coach is here, once that is known. A cold start straight on #/coach or
 // #/coach/intake (a reload, a bookmark) reads the store before it has the answer: /api/config is
 // fetched at boot without a session, so it carries no `coach` key, and setUser asks again only

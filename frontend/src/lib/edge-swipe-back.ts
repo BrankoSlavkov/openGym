@@ -1,5 +1,4 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-// Swipe from the left edge to go back, the iPhone way (owner request).
+// Browser back gesture for the installed web app.
 //
 // Only where the screen shows its own back button: every page-level back arrow carries
 // `data-back`, and the gesture does exactly what that button does, by clicking it. No button,
@@ -19,6 +18,24 @@
 // springs back. With reduced motion nothing moves: the same decision, then just the navigation.
 // Right-to-left languages mirror all of it: the right edge, swiping left.
 
+type SwipeWindow = Window & Pick<typeof globalThis, 'CustomEvent'>
+type Gesture = {
+  id: number
+  x0: number
+  y0: number
+  lastX: number
+  lastT: number
+  vx: number
+  rtl: boolean
+  width: number
+  target: HTMLElement
+  path: string | null
+  lock: ReturnType<typeof lockOf>
+  page?: HTMLElement
+  under?: HTMLElement | null
+  shade?: HTMLElement
+}
+
 export const EDGE_PX = 20 // how close to the edge a back swipe must start
 const SLOP_PX = 10 // movement before the gesture decides sideways or not
 export const COMMIT_FRACTION = 1 / 3
@@ -32,30 +49,30 @@ export const BACK_PREVIEW_EVENT = 'opengym:back-preview'
 /* ---------- pure decisions ---------- */
 
 /** Whether this device gets the gesture at all: iOS, as an installed web app. */
-export function edgeSwipeEnabled({ ios, standalone }) {
+export function edgeSwipeEnabled({ ios, standalone }: { ios?: boolean; standalone?: boolean }) {
   return !!ios && !!standalone
 }
 
 /** Whether a touch at clientX starts in the back edge (the right one in RTL). */
-export function startsAtEdge(x, width, rtl = false, edge = EDGE_PX) {
+export function startsAtEdge(x: number, width: number, rtl = false, edge = EDGE_PX) {
   return rtl ? x >= width - edge : x <= edge
 }
 
 /** The distance travelled towards "back": positive to the right, or to the left in RTL. */
-export const progressOf = (x0, x, rtl = false) => (rtl ? x0 - x : x - x0)
+export const progressOf = (x0: number, x: number, rtl = false) => (rtl ? x0 - x : x - x0)
 
 /**
  * Sideways or not, once the finger has moved past the slop: 'go' for a back swipe, 'abort' for
  * a scroll (more vertical than sideways) or a swipe the wrong way, null to keep waiting.
  */
-export function lockOf(dx, dy, slop = SLOP_PX) {
+export function lockOf(dx: number, dy: number, slop = SLOP_PX) {
   if (Math.abs(dx) < slop && Math.abs(dy) < slop) return null
   if (Math.abs(dy) >= Math.abs(dx) || dx <= 0) return 'abort'
   return 'go'
 }
 
 /** On release: 'back' past COMMIT_FRACTION of the width or with a flick, 'cancel' otherwise. */
-export function releaseOf({ dx, width, vx }) {
+export function releaseOf({ dx, width, vx }: { dx: number; width: number; vx: number }) {
   if (dx <= 0) return 'cancel'
   if (dx >= width * COMMIT_FRACTION) return 'back'
   if (vx >= FLICK_PX_PER_MS && dx > SLOP_PX) return 'back'
@@ -68,19 +85,21 @@ export function releaseOf({ dx, width, vx }) {
 export function backTarget(doc = document) {
   if (doc.querySelector('#modal-root.open')) return null
   // the page on top: the one underneath (App.tsx `under`) has back buttons of its own
-  const el = doc.querySelector('#app > .page:not(.under) [data-back]') || doc.querySelector('#app [data-back]')
-  if (!el || el.disabled) return null
+  const el =
+    doc.querySelector<HTMLElement>('#app > .page:not(.under) [data-back]') ||
+    doc.querySelector<HTMLElement>('#app [data-back]')
+  if (!el || ('disabled' in el && el.disabled)) return null
   return el
 }
 
-const reducedMotion = (win) => {
+const reducedMotion = (win: Window) => {
   try {
     return !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   } catch {
     return false
   }
 }
-const isRtl = (doc) => (doc.documentElement.dir || '').toLowerCase() === 'rtl'
+const isRtl = (doc: Document) => (doc.documentElement.dir || '').toLowerCase() === 'rtl'
 
 /* ---------- the gesture ---------- */
 
@@ -88,7 +107,7 @@ const isRtl = (doc) => (doc.documentElement.dir || '').toLowerCase() === 'rtl'
  * Installs the listeners. `opts.enabled` forces the platform answer (tests); otherwise it is
  * worked out once. Returns a function that removes everything again.
  */
-export function installEdgeSwipeBack(win = window, opts = {}) {
+export function installEdgeSwipeBack(win: SwipeWindow = window, opts: { enabled?: boolean } = {}) {
   const doc = win.document
   let enabled = opts.enabled
   if (enabled === undefined) {
@@ -98,27 +117,32 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
       (/Macintosh/.test(win.navigator.userAgent) && (win.navigator.maxTouchPoints || 0) > 1) // iPadOS
     let standalone = false
     try {
-      standalone = !!(win.matchMedia?.('(display-mode: standalone)').matches || win.navigator.standalone === true)
+      standalone = !!(
+        win.matchMedia?.('(display-mode: standalone)').matches ||
+        ('standalone' in win.navigator && win.navigator.standalone === true)
+      )
     } catch {
       /* not standalone */
     }
     enabled = edgeSwipeEnabled({ ios, standalone })
   }
 
-  let g = null // { id, x0, y0, lastX, lastT, vx, rtl, width, target, path, lock, page, under, shade }
+  let g: Gesture | null = null
 
   // The page it goes back to (App.tsx renders it underneath while asked to; `path` null ends
   // that), and, as the swipe lands, where it is returning, so App restores its scroll position.
-  const preview = (path) => win.dispatchEvent(new win.CustomEvent(BACK_PREVIEW_EVENT, { detail: { path } }))
-  const committing = (path) => win.dispatchEvent(new win.CustomEvent(BACK_PREVIEW_EVENT, { detail: { commit: path } }))
-  const underlay = () => (g && (g.under || (g.under = doc.querySelector('#app > .page.under')))) || null
+  const preview = (path: string | null) =>
+    win.dispatchEvent(new win.CustomEvent(BACK_PREVIEW_EVENT, { detail: { path } }))
+  const committing = (path: string) =>
+    win.dispatchEvent(new win.CustomEvent(BACK_PREVIEW_EVENT, { detail: { commit: path } }))
+  const underlay = () => (g && (g.under || (g.under = doc.querySelector<HTMLElement>('#app > .page.under')))) || null
 
   // transform and opacity only, so the frames stay on the compositor
-  const paint = (dx, ms = 0) => {
+  const paint = (dx: number, ms = 0) => {
     if (!g || !g.page) return
     const p = Math.min(1, Math.max(0, dx) / g.width)
     const dir = g.rtl ? -1 : 1
-    const tr = (prop) => (ms ? `${prop} ${ms}ms cubic-bezier(.32,.72,0,1)` : 'none')
+    const tr = (prop: string) => (ms ? `${prop} ${ms}ms cubic-bezier(.32,.72,0,1)` : 'none')
     g.page.style.transition = tr('transform')
     g.page.style.transform = p ? `translateX(${p * g.width * dir}px)` : ''
     const under = underlay()
@@ -133,8 +157,8 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
     }
   }
   const startVisual = () => {
-    if (reducedMotion(win)) return
-    const page = doc.querySelector('#app > .page:not(.under)') || doc.getElementById('app')
+    if (!g || reducedMotion(win)) return
+    const page = doc.querySelector<HTMLElement>('#app > .page:not(.under)') || doc.getElementById('app')
     if (!page) return
     g.page = page
     // The page's own ground reaches the screen's edges (index.css .edge-back-page::before): its
@@ -147,11 +171,11 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
     page.classList.add('edge-back-page')
     const shade = doc.createElement('div')
     shade.className = 'edge-back-shade'
-    page.parentNode.insertBefore(shade, page)
+    page.parentNode?.insertBefore(shade, page)
     g.shade = shade
   }
   // Cancelled: everything back as it was, and the page underneath goes away.
-  const endVisual = (gesture) => {
+  const endVisual = (gesture: Gesture) => {
     if (gesture.page) {
       gesture.page.style.transition = ''
       gesture.page.style.transform = ''
@@ -163,10 +187,11 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
   }
   // Landed: the page underneath is the page now (App keeps it, same element). The page that
   // slid out stays where it went until React has taken it away, so nothing flashes back.
-  const landed = (gesture) => {
+  const landed = (gesture: Gesture) => {
     if (gesture.path) committing(gesture.path)
     gesture.target.click()
-    const raf = win.requestAnimationFrame || ((f) => win.setTimeout(f, 16))
+    const raf =
+      win.requestAnimationFrame?.bind(win) ?? ((f: FrameRequestCallback) => win.setTimeout(() => f(Date.now()), 16))
     raf(() =>
       raf(() => {
         gesture.shade?.remove()
@@ -175,7 +200,7 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
     )
   }
 
-  const onDown = (e) => {
+  const onDown = (e: PointerEvent) => {
     if (!enabled || g || (e.pointerType && e.pointerType !== 'touch' && e.pointerType !== 'pen')) return
     const rtl = isRtl(doc)
     const width = win.innerWidth || doc.documentElement.clientWidth
@@ -202,7 +227,7 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
     }
     if (path) preview(path)
   }
-  const onMove = (e) => {
+  const onMove = (e: PointerEvent) => {
     if (!g || e.pointerId !== g.id) return
     e.stopPropagation()
     const dx = progressOf(g.x0, e.clientX, g.rtl)
@@ -224,7 +249,7 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
     }
     paint(dx)
   }
-  const onUp = (e) => {
+  const onUp = (e: PointerEvent) => {
     if (!g || e.pointerId !== g.id) return
     e.stopPropagation()
     const done = g
@@ -251,7 +276,7 @@ export function installEdgeSwipeBack(win = window, opts = {}) {
   // A claimed touch must not scroll the page under it: pointer events alone do not stop a WebKit
   // scroll, and a scroll that starts in the slop cancels the pointer. Only touches that began in
   // the back edge of a page with a back button are held like this.
-  const onTouchMove = (e) => {
+  const onTouchMove = (e: TouchEvent) => {
     if (g && e.cancelable) e.preventDefault()
   }
 

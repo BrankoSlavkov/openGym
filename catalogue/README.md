@@ -42,7 +42,7 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
 
 - **name**: lowercase, equipment first ("dumbbell incline curl"). The app capitalises it.
 - **bodyPart, equipment, target, secondaryMuscles, category**: only the words listed at the top of
-  [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs). The app filters and draws the muscle map from them, so a new word needs app support first. Ask in an issue.
+  [`scripts/catalogue/validate.ts`](../scripts/catalogue/validate.ts). The app filters and draws the muscle map from them, so a new word needs app support first. Ask in an issue.
 - **description**: one or two sentences on what the movement is and what it trains.
 - **instructions**: 4 to 7 short steps, second person ("Brace your core..."). No em dashes.
 - **hold** (optional): `true` for an exercise that is only ever held, never repeated: a plank, a
@@ -59,7 +59,7 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
   machine, assisted), and only then. It names the machine you need, so an equipment profile can say
   "leg press yes, leg extension no": `leg-press` covers the lever and the 45° sled ones alike, a
   Smith leg press is `smith`. The list is `MACHINE_KINDS` in
-  [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs); `other` is for a machine
+  [`scripts/catalogue/validate.ts`](../scripts/catalogue/validate.ts); `other` is for a machine
   no card fits, `none` for an "assisted" exercise that needs no machine (a partner, a band).
 - **muscleMap** (optional): a more precise muscle-map drawing with the body map's own muscle names
   and weights from 0 to 1. Only needed when target and secondaryMuscles don't draw it right.
@@ -83,8 +83,8 @@ You don't need to run anything: the **Catalogue** check on your pull request doe
 file and field is wrong. To run it yourself (Node 20+):
 
 ```sh
-node scripts/catalogue/validate.mjs     # checks every entry
-node scripts/catalogue/build.mjs        # regenerates the app's data files and browse/
+node scripts/catalogue/validate.ts     # checks every entry
+node scripts/catalogue/build.ts        # regenerates the app's data files and browse/
 ```
 
 Commit the regenerated files with your change, or leave that to the maintainer.

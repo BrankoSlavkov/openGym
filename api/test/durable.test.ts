@@ -13,12 +13,12 @@ test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'state-u1.json');
-  const calls = [];
-  const fdPath = new Map();
+  const calls: [string, fs.PathLike | undefined][] = [];
+  const fdPath = new Map<number, fs.PathLike>();
   const open = fs.openSync, fsync = fs.fsyncSync, rename = fs.renameSync;
-  t.mock.method(fs, 'openSync', (p, ...rest: any[]) => { const fd = (open as any)(p, ...rest); fdPath.set(fd, p); return fd; });
-  t.mock.method(fs, 'fsyncSync', fd => { calls.push(['fsync', fdPath.get(fd)]); return fsync(fd); });
-  t.mock.method(fs, 'renameSync', (a, b) => { calls.push(['rename', b]); return rename(a, b); });
+  t.mock.method(fs, 'openSync', (p: fs.PathLike, flags: string | number, mode?: fs.Mode) => { const fd = open(p, flags, mode); fdPath.set(fd, p); return fd; });
+  t.mock.method(fs, 'fsyncSync', (fd: number) => { calls.push(['fsync', fdPath.get(fd)]); return fsync(fd); });
+  t.mock.method(fs, 'renameSync', (a: fs.PathLike, b: fs.PathLike) => { calls.push(['rename', b]); return rename(a, b); });
   atomicWrite(file, '{"_rev":1}', 0o600);
   assert.deepEqual(calls, [['fsync', file + '.tmp'], ['rename', file], ['fsync', dir]]);
   assert.equal(fs.readFileSync(file, 'utf8'), '{"_rev":1}');
@@ -27,7 +27,7 @@ test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
 
 test('server.js and media.js write through it', () => {
   const server = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
-  assert.match(server, /function atomicWrite\(file, content, mode\??\) \{ durableWrite\(file, content, mode\); \}/);
+  assert.match(server, /function atomicWrite\(file(: string)?, content(: string)?, mode(\?: number|\?)?\) \{ durableWrite\(file, content, mode\); \}/);
   const media = fs.readFileSync(new URL('../media.ts', import.meta.url), 'utf8');
   assert.match(media, /syncFile\(tmp\);[\s\S]*fs\.renameSync\(tmp, path\.join\(e\.dir/);
 });

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // One weight step for every exercise (Settings → Weight step). Someone on microplates wanted
 // 0.25 kg everywhere and had to open every exercise of every routine to set it; the owner wanted
 // 0.1 too. `S.wstep` holds one step per unit, { kg, lb }, kept per unit like the plates (a 0.25 kg
@@ -8,40 +7,51 @@
 import { setProfileSteps } from './exercises.ts'
 import { modeOf } from './history.ts'
 import { fmtPlate } from './format.ts'
+import type { AppState, WeightUnit } from './domain-types.ts'
 
-export const STEPS = {
+/** What a weight step is read from: a slot, a backup's own plan or an entry's target. */
+interface StepCfg {
+  id?: string
+  inc?: number
+  mode?: string
+  min?: number
+  speed?: number
+}
+
+export const STEPS: Record<WeightUnit, number[]> = {
   kg: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5],
   lb: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5, 10],
 }
 
 /** '0.25 kg': a step as a label, with all the places it has (fmtNum would print 0.3). */
-export const fmtStepLabel = (v, unit) => fmtPlate(v) + ' ' + (unit === 'lb' ? 'lb' : 'kg')
+export const fmtStepLabel = (v: number, unit: WeightUnit | string | null | undefined): string => fmtPlate(v) + ' ' + (unit === 'lb' ? 'lb' : 'kg')
 
-const unitOf = (S) => (S?.unit === 'lb' ? 'lb' : 'kg')
+const unitOf = (S: Pick<AppState, 'unit'> | null | undefined): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')
 
 /** The profile's own step in its unit, or null for "each lift's default". */
-export function profileStep(S, unit = unitOf(S)) {
+export function profileStep(S: Pick<AppState, 'unit' | 'wstep'> | null | undefined, unit: WeightUnit = unitOf(S)): number | null {
   const v = Number(S?.wstep?.[unit])
   return v > 0 && v <= 50 ? v : null
 }
 
 /** The next value of a step list from `v` in direction `dir` (the Step stepper walks the list). */
-export function nextStep(v, dir, unit = 'kg') {
+export function nextStep(v: unknown, dir: number, unit: string = 'kg'): number {
   const list = STEPS[unit === 'lb' ? 'lb' : 'kg']
   const n = Number(v) || 0
   if (dir > 0) return list.find((x) => x > n + 1e-9) ?? n + 5
   const lower = list.filter((x) => x < n - 1e-9)
-  return lower.length ? lower[lower.length - 1] : list[0]
+  return (lower.length ? lower[lower.length - 1] : list[0]) ?? n
 }
 
 /** Pushes the profile's steps to defaultIncrement. App.tsx calls it on every change. */
-export const applyProfileSteps = (S) => setProfileSteps(S?.wstep)
+export const applyProfileSteps = (S: Pick<AppState, 'wstep'> | null | undefined): void => setProfileSteps(S?.wstep)
 
 // The rows a step means anything for: rep work (a timed exercise's `inc` is seconds).
-const ownStep = (cfg) => cfg && typeof cfg === 'object' && modeOf(cfg) === 'reps' && Number(cfg.inc) > 0
+const ownStep = (cfg: StepCfg | null | undefined): boolean =>
+  !!cfg && typeof cfg === 'object' && modeOf(cfg) === 'reps' && Number(cfg.inc) > 0
 
-function slots(S) {
-  const out = []
+function slots(S: Pick<AppState, 'routines'> | null | undefined): StepCfg[] {
+  const out: StepCfg[] = []
   for (const r of S?.routines || [])
     for (const e of r?.ex || []) {
       if (ownStep(e)) out.push(e)
@@ -51,13 +61,14 @@ function slots(S) {
 }
 
 /** How many exercises in the routines have a step of their own that differs from `step`. */
-export function stepOverrides(S, step) {
+export function stepOverrides(S: Pick<AppState, 'routines'> | null | undefined, step: number): number {
   return slots(S).filter((c) => Math.abs(Number(c.inc) - step) > 1e-9).length
 }
 
-const clearInc = (cfg) => {
+const clearInc = <T extends StepCfg>(cfg: T): T => {
   if (!ownStep(cfg)) return cfg
-  const { inc: _inc, ...rest } = cfg
+  const rest = { ...cfg }
+  delete rest.inc
   return rest
 }
 
@@ -67,7 +78,7 @@ const clearInc = (cfg) => {
  * The exercises that are left without a step use profileStep from then on, and any of them
  * can be given its own again in its settings.
  */
-export function applyStepToAll(S) {
+export function applyStepToAll(S: AppState): Pick<AppState, 'routines' | 'active'> {
   const routines = (S.routines || []).map((r) =>
     !Array.isArray(r?.ex)
       ? r

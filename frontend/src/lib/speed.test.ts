@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Cardio speed in km/h or mph (Discord "miles per hour"): stored in km/h, shown and typed in
 // the profile's unit, and exact both ways for what a person types.
 import { afterEach, describe, it, expect } from 'vitest'

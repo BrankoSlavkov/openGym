@@ -11,10 +11,11 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-function mintSession(uid, sv = 0) {
+function mintSession(uid: unknown, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}:c`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -22,7 +23,7 @@ const USERS = [
   { id: 'u_t_1', name: 'One', created: new Date().toISOString() },
   { id: 'u_t_2', name: 'Two', created: new Date().toISOString() }
 ];
-const STATE = uid => ({
+const STATE = (uid: string) => ({
   _rev: 3, unit: 'kg', weekStart: 1,
   workouts: [{ id: 'w1', d: '2026-11-01', name: uid, start: 1, end: 2, entries: [] }],
   routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }], week: { 1: ['r1'] },
@@ -31,7 +32,7 @@ const STATE = uid => ({
   coach: { chat: [{ role: 'user', text: 'private' }] }, customEx: []
 });
 
-async function startServer(t, env = {}) {
+async function startServer(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
@@ -40,19 +41,20 @@ async function startServer(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_UIDS: 'u_t_1', ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir };
+  const h = { api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.call = async (method, p, { headers = {}, body }: { headers?: any; body?: any; [key: string]: any } = {}) => {
-    const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body && JSON.stringify(body) });
+  const call = async (method: string, p: string, { headers = {}, body }: { headers?: Record<string, string>; body?: unknown } = {}) => {
+    const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
   };
-  return h;
+  return Object.assign(h, { call });
 }
-const page = (uid, sv?) => ({ Cookie: `gymsid=${mintSession(uid, sv)}`, 'Sec-Fetch-Site': 'same-origin' });
-const bearer = tok => ({ Authorization: 'Bearer ' + tok });
+type H = Awaited<ReturnType<typeof startServer>>;
+const page = (uid: unknown, sv?: number) => ({ Cookie: `gymsid=${mintSession(uid, sv)}`, 'Sec-Fetch-Site': 'same-origin' });
+const bearer = (tok: unknown) => ({ Authorization: 'Bearer ' + tok });
 
 test('made with a session, shown once, listed without the secret, refused without one', async t => {
   const h = await startServer(t);
@@ -86,7 +88,7 @@ test('a token is no session: every other route refuses it', async t => {
   const { body: { token } } = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' } } });
   for (const [m, p, body] of [['GET', '/api/me'], ['GET', '/api/data'], ['GET', '/api/data/rev'], ['PUT', '/api/data', { state: { unit: 'lb' } }],
     ['GET', '/api/admin/users'], ['POST', '/api/logout/all'], ['POST', '/api/pair/create'], ['GET', '/api/account/passkeys'],
-    ['GET', '/api/sharing'], ['POST', '/api/account/delete', { name: 'One' }]]) {
+    ['GET', '/api/sharing'], ['POST', '/api/account/delete', { name: 'One' }]] satisfies [string, string, unknown?][]) {
     const r = await h.call(m, p, { headers: bearer(token), body });
     assert.ok([401, 404].includes(r.status), `${m} ${p} answered ${r.status}`);
   }
@@ -96,7 +98,7 @@ test('a token is no session: every other route refuses it', async t => {
 
 test('reads only its categories, writes only its keys, over the exact revision, on its own profile', async t => {
   const h = await startServer(t);
-  const mk = async (uid, scopes) => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes } })).body.token;
+  const mk = async (uid: string, scopes: { workouts: string; } | { plans: string; workouts: string; }) => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes } })).body.token;
   const ro = await mk('u_t_1', { workouts: 'view' });
   const plans = await mk('u_t_1', { plans: 'apply', workouts: 'view' });
   const other = await mk('u_t_2', { workouts: 'apply' });
@@ -134,7 +136,7 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.equal(ok.status, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.rev, 4);
   const S = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'));
-  assert.deepEqual(S.routines.map(x => x.id), ['r1', 'r2']);
+  assert.deepEqual(S.routines.map((x: { id: unknown }) => x.id), ['r1', 'r2']);
   assert.deepEqual(S.week[3], ['r2']);
   assert.equal(S.coach.chat[0].text, 'private');
   assert.ok(S.dayPhotos['a'.repeat(64)]);
@@ -147,23 +149,23 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.equal('coach' in stale.body.state, false);
   // The sharing log shows the write and the look.
   const log = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'share', 'u_t_1.json'), 'utf8')).log;
-  assert.ok(log.some(e => e.ev === 'token.write' && e.cat === 'plans'));
-  assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
+  assert.ok(log.some((e: { ev: unknown; cat: unknown }) => e.ev === 'token.write' && e.cat === 'plans'));
+  assert.ok(log.some((e: { ev: unknown; actor: { kind: unknown }; cat: unknown }) => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
 });
 
 test('revoke, sign out everywhere, a disabled and a deleted account all end a token', async t => {
   const h = await startServer(t);
-  const mk = async uid => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;
+  const mk = async (uid: string) => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;
   const a = await mk('u_t_1');
   const b = await mk('u_t_1');
-  const ok = tok => h.call('GET', '/api/token/me', { headers: bearer(tok) }).then(r => r.status);
+  const ok = (tok: unknown) => h.call('GET', '/api/token/me', { headers: bearer(tok) }).then(r => r.status);
   assert.equal(await ok(a.token), 200);
   // Revoke one: it stops at once; the other keeps working. Another profile cannot revoke it.
   assert.equal((await h.call('POST', '/api/tokens/revoke', { headers: page('u_t_2'), body: { id: b.id } })).body.revoked, 0);
   assert.equal((await h.call('POST', '/api/tokens/revoke', { headers: page('u_t_1'), body: { id: a.id } })).body.revoked, 1);
   const refused = await h.call('GET', '/api/token/me', { headers: bearer(a.token) });
   assert.equal(refused.status, 401);
-  assert.match(refused.headers.get('www-authenticate'), /invalid_token/);
+  assert.match(refused.headers.get('www-authenticate') ?? '', /invalid_token/);
   assert.equal(await ok(b.token), 200);
   // Sign out everywhere ends the rest.
   assert.equal((await h.call('POST', '/api/logout/all', { headers: page('u_t_1') })).status, 200);
@@ -188,11 +190,11 @@ test('rate limited per token, and API_TOKENS=off takes the routes away', async t
   for (let i = 0; i < 3; i++) assert.equal((await h.call('GET', '/api/token/data/rev', { headers: bearer(token) })).status, 200);
   const r = await h.call('GET', '/api/token/data', { headers: bearer(token) });
   assert.equal(r.status, 429);
-  assert.ok(+r.headers.get('retry-after') > 0);
+  assert.ok(Number(r.headers.get('retry-after')) > 0);
   // Writes have their own budget (a fresh token: every request spends the minute's too).
   const { body: { token: wtok } } = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { bodyweight: 'apply' } } });
   const S = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_1.json'), 'utf8'));
-  const w = n => h.call('PUT', '/api/token/data', { headers: bearer(wtok), body: { state: { bodyweight: [...S.bodyweight, { d: '2026-11-0' + n, w: 79 }] }, baseRev: S._rev + (n - 2) } });
+  const w = (n: number) => h.call('PUT', '/api/token/data', { headers: bearer(wtok), body: { state: { bodyweight: [...S.bodyweight, { d: '2026-11-0' + n, w: 79 }] }, baseRev: S._rev + (n - 2) } });
   assert.equal((await w(2)).status, 200);
   assert.equal((await w(3)).status, 429);
 

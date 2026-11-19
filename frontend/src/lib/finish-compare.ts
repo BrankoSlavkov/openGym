@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The finish summary's "last time / next time" (#324): one line per lift, today against the
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
@@ -7,13 +6,41 @@ import { isWarmupRow, isFailureSet } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.ts'
 import { workoutAt, modeOf } from './history.ts'
 import { setBandsOf } from './bands.ts'
+import type { AppState, EntryTarget, ExerciseId, SetRow, Workout, WorkoutEntry } from './domain-types.ts'
 
-const workSets = (entry) =>
+/** A done work set as the finish summary shows it. */
+export interface CompareSet {
+  w: number
+  r: number
+  f?: true
+  bands?: string[]
+}
+/** A done hold as the finish summary shows it. */
+export interface CompareHold {
+  sec: number
+  w: number
+  side?: 'L' | 'R'
+  f?: true
+}
+export type NextKind = 'up' | 'down' | 'hold' | 'deload' | 'shorter'
+/** One exercise of the finish summary: today, last time, the trend and what comes next. */
+export interface CompareRow {
+  id: ExerciseId
+  today: CompareSet[]
+  last: CompareSet[] | null
+  trend: number | null
+  next: { w: number | null; r: number | null; sets: number | null; kind: NextKind; bands?: string[] } | null
+  holds?: CompareHold[]
+  lastHolds?: CompareHold[] | null
+  nextHold?: { sec: number; w: number | null; kind: NextKind; side?: true } | null
+}
+
+const workSets = (entry: WorkoutEntry | null | undefined): CompareSet[] =>
   (Array.isArray(entry?.sets) ? entry.sets : [])
     .filter((s) => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
     // `f`: taken to failure, so the summary can mark it; written only when true.
     // `bands`: the colours of a band set, so "Today" says "12 × Red" as History does (QA 1.4.5).
-    .map((s) => ({
+    .map((s): CompareSet => ({
       w: Number(s.w) || 0,
       r: Math.round(Number(s.r)),
       ...(isFailureSet(s) ? { f: true } : {}),
@@ -22,19 +49,19 @@ const workSets = (entry) =>
 
 // The timed holds of an entry (a plank, a dead hang): done, not a warm-up, a time and no reps.
 // `side`: a per-side hold is one row per side (buildWorkSets), so the summary can say which.
-const holdSets = (entry) =>
+const holdSets = (entry: WorkoutEntry | null | undefined): CompareHold[] =>
   (Array.isArray(entry?.sets) ? entry.sets : [])
     .filter((s) => s && s.done && !isWarmupRow(s) && Number(s.sec) > 0 && !(Number(s.r) > 0))
-    .map((s) => ({
+    .map((s): CompareHold => ({
       sec: Math.round(Number(s.sec)),
       w: Number(s.w) || 0,
       ...(s.side === 'L' || s.side === 'R' ? { side: s.side } : {}),
       ...(isFailureSet(s) ? { f: true } : {}),
     }))
 
-const secs = (sets) => sets.reduce((n, s) => n + s.sec, 0)
+const secs = (sets: readonly CompareHold[]): number => sets.reduce((n, s) => n + s.sec, 0)
 /** -1, 0 or 1 for holds: by the heaviest added weight first, then by the time held in total. */
-export function holdTrendOf(today, last) {
+export function holdTrendOf(today: readonly CompareHold[], last: readonly CompareHold[] | null | undefined): number | null {
   if (!last?.length) return null
   const dw = top(today) - top(last)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
@@ -42,11 +69,11 @@ export function holdTrendOf(today, last) {
   return ds ? Math.sign(ds) : 0
 }
 
-const top = (sets) => sets.reduce((m, s) => Math.max(m, s.w), 0)
-const reps = (sets) => sets.reduce((n, s) => n + s.r, 0)
+const top = (sets: readonly { w: number }[]): number => sets.reduce((m, s) => Math.max(m, s.w), 0)
+const reps = (sets: readonly CompareSet[]): number => sets.reduce((n, s) => n + s.r, 0)
 
 /** -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. */
-export function trendOf(today, last) {
+export function trendOf(today: readonly CompareSet[], last: readonly CompareSet[] | null | undefined): number | null {
   if (!last?.length) return null
   const dw = top(today) - top(last)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
@@ -61,10 +88,13 @@ export function trendOf(today, last) {
  * side } where the routine's progression has one. An exercise that was done both ways in one
  * session (reps, then switched to time) carries both `today` and `holds` in its one row.
  */
-export function finishCompare(st, w) {
+export function finishCompare(
+  st: AppState,
+  w: (Workout & { noProg?: boolean }) | null | undefined,
+): CompareRow[] {
   const workouts = (st?.workouts || []).filter((x) => x && x !== w && x.id !== w?.id && workoutAt(x) < workoutAt(w))
-  const rows = []
-  const seen = new Set()
+  const rows: CompareRow[] = []
+  const seen = new Set<ExerciseId>()
   for (const entry of w?.entries || []) {
     if (!entry?.id || seen.has(entry.id)) continue
     const mode = modeOf(entry.target || entry)
@@ -73,10 +103,10 @@ export function finishCompare(st, w) {
     const holds = holdSets(entry)
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
-    let last = null,
-      lastHolds = null
+    let last: CompareSet[] | null = null,
+      lastHolds: CompareHold[] | null = null
     for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i].entries || []).find((e) => e?.id === entry.id)
+      const prev = (workouts[i]?.entries || []).find((e) => e?.id === entry.id)
       if (!prev) continue
       if (today.length && !last) {
         const sets = workSets(prev)
@@ -87,14 +117,14 @@ export function finishCompare(st, w) {
         if (sets.length) lastHolds = sets
       }
     }
-    let next = null,
-      nextHold = null
+    let next: CompareRow['next'] = null,
+      nextHold: CompareRow['nextHold'] = null
     const routine = entry.rid ? (st.routines || []).find((r) => r.id === entry.rid) : null
     const cfg =
-      routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
+      routine && !routine.excludeFromProgression && !entry.noProg && !w?.noProg
         ? (routine.ex || []).find((c) => c?.id === entry.id)
         : null
-    if (cfg && modeOf(cfg) === 'time') {
+    if (routine && cfg && modeOf(cfg) === 'time') {
       // What Start will put in the first hold's row, and whether the plan moved it.
       try {
         const built = buildPlannedEntry(st, cfg, routine)
@@ -103,7 +133,7 @@ export function finishCompare(st, w) {
         if (sec > 0 && holds.length) {
           const was = Math.round(Number(entry.target?.sec)) || holds.reduce((m, s) => Math.max(m, s.sec), 0)
           const nw = Number(first?.w ?? built.target?.weight) || 0
-          const kind =
+          const kind: NextKind =
             built.plan?.kind === 'deload'
               ? 'deload'
               : nw > top(holds) + 1e-9
@@ -120,11 +150,11 @@ export function finishCompare(st, w) {
       } catch {
         /* a routine the builder cannot read keeps its row without a "next" */
       }
-    } else if (cfg && today.length) {
+    } else if (routine && cfg && today.length) {
       try {
         const built = buildPlannedEntry(st, cfg, routine)
-        let nw = built.target?.weight,
-          nr = built.target?.reps
+        let nw: number | null | undefined = built.target?.weight,
+          nr: number | null | undefined = built.target?.reps
         // No progression (switched off, or pyramid sets, which never progress): the target's
         // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next
         // session is read off the rows Start will build, by their heaviest set, the same
@@ -132,7 +162,7 @@ export function finishCompare(st, w) {
         // rather than "0 kg, lighter" for every lift (beta 11-04).
         if (built.plan?.kind === 'off') {
           const rows = (Array.isArray(built.sets) ? built.sets : []).filter((s) => s && !isWarmupRow(s))
-          const ref = rows.reduce((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)
+          const ref = rows.reduce<SetRow | null>((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)
           const rw = Number(ref?.w) || 0,
             rr = Math.round(Number(ref?.r)) || 0
           nw = rw > 0 ? rw : null
@@ -148,13 +178,13 @@ export function finishCompare(st, w) {
         const todayBands =
           (entry.sets || [])
             .filter((s) => s && s.done && !isWarmupRow(s))
-            .map(setBandsOf)
+            .map((s) => setBandsOf(s))
             .filter((b) => b.length)
             .at(-1) || []
         const bandUp = nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+')
         if (nw != null || nr != null) {
           const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
-          const kind =
+          const kind: NextKind =
             built.plan?.kind === 'deload'
               ? 'deload'
               : bandUp
@@ -192,8 +222,10 @@ export function finishCompare(st, w) {
  * exercise with the sets that were done, warm-ups included (a walk to warm up is still a walk).
  * The summary prints them with setLabel, so a treadmill's speed and incline read as logged.
  */
-export function finishCardio(w) {
-  const rows = []
+export function finishCardio(
+  w: Pick<Workout, 'entries'> | null | undefined,
+): { id: ExerciseId; target: EntryTarget | null | undefined; sets: SetRow[] }[] {
+  const rows: { id: ExerciseId; target: EntryTarget | null | undefined; sets: SetRow[] }[] = []
   for (const entry of w?.entries || []) {
     if (!entry?.id || modeOf({ ...(entry.target || {}), id: entry.id }) !== 'cardio') continue
     const sets = (Array.isArray(entry.sets) ? entry.sets : []).filter(

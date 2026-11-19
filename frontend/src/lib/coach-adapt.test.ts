@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Ask the Coach" mid-workout: the changes the Coach proposes for the unfinished part of the
 // session, applied to S.active (lib/coach-adapt.js), and what a review may now do to a plan
 // (warm-ups, programmes) applied and undone with the ordinary engine (lib/coach.js).

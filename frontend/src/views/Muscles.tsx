@@ -1,5 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useNavigate, useLocation, useSearchParams } from '../router/hooks.tsx'
+import { locationStateString } from '../router/location-state.ts'
 import { MUSCLES } from '../lib/muscles.ts'
 import MuscleExplorer from '../components/MuscleExplorer.tsx'
 import { exerciseDetailSheet, addToRoutineSheet } from '../sheets.tsx'
@@ -13,7 +13,7 @@ export default function Muscles() {
   const [params] = useSearchParams()
   const m = params.get('m')
   const initial = m && MUSCLES.includes(m) ? m : null
-  const back = loc.state?.from === '/stats' ? '/stats' : '/library'
+  const back = locationStateString(loc, 'from') === '/stats' ? '/stats' : '/library'
   return (
     <>
       <div className="hdr">

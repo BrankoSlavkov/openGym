@@ -14,14 +14,16 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort, softPasskey } from './helpers.ts';
 import { startMockOidc } from './mock-oidc.ts';
+import type { Db, AuditRow } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const ORIGIN = 'http://localhost:8080';
-const b64u = b => Buffer.from(b).toString('base64url');
-const s256 = v => crypto.createHash('sha256').update(v).digest('base64url');
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
+const s256 = (v: string) => crypto.createHash('sha256').update(v).digest('base64url');
 
-async function setup(t, { env = {}, users = [], creds = [], mock: mockOpts = {} }: { env?: any; users?: any; creds?: any; mock?: any; [key: string]: any } = {}) {
+async function setup(t: TestContext, { env = {}, users = [], creds = [], mock: mockOpts = {} }: { env?: Record<string, string>; users?: object[]; creds?: object[]; mock?: Parameters<typeof startMockOidc>[0] } = {}) {
   const mock = await startMockOidc(mockOpts);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-oidc-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
@@ -35,41 +37,42 @@ async function setup(t, { env = {}, users = [], creds = [], mock: mockOpts = {} 
       OIDC_LABEL: 'VoidAuth', ...env
     }
   });
-  const h: Record<string, any> = { log: '', dataDir, mock };
+  const h = { api: '', log: '', dataDir, mock };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(async () => { child.kill('SIGKILL'); await mock.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.get = (p, { cookie, ip = '198.51.100.1' }: { cookie?: any; ip?: string; [key: string]: any } = {}) => fetch(h.api + p, { redirect: 'manual', headers: { 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}) } });
-  h.post = async (p, body, { cookie, ip = '198.51.100.1', headers = {} }: { cookie?: any; ip?: string; headers?: any; [key: string]: any } = {}) => {
+  const get = (p: string, { cookie, ip = '198.51.100.1' }: { cookie?: string | null; ip?: string } = {}) => fetch(h.api + p, { redirect: 'manual', headers: { 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}) } });
+  const post = async (p: string, body: unknown, { cookie, ip = '198.51.100.1', headers = {} }: { cookie?: string | null; ip?: string; headers?: Record<string, string> } = {}) => {
     const r = await fetch(h.api + p, {
       method: 'POST', body: JSON.stringify(body ?? {}),
       headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}), ...headers }
     });
     return { status: r.status, body: await r.json(), cookie: sessionOf(r) };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
-  return h;
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  const audit = (): AuditRow[] => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
+  return Object.assign(h, { get, post, db, audit });
 }
-const cookieNamed = (r, name) => r.headers.getSetCookie().find(c => c.startsWith(name + '=') && !c.startsWith(name + '=;'))?.split(';')[0] || null;
-const sessionOf = r => cookieNamed(r, 'gymsid');
+type H = Awaited<ReturnType<typeof setup>>;
+const cookieNamed = (r: Response, name: string) => r.headers.getSetCookie().find(c => c.startsWith(name + '=') && !c.startsWith(name + '=;'))?.split(';')[0] || null;
+const sessionOf = (r: Response) => cookieNamed(r, 'gymsid');
 
 /* One provider round trip the way a browser makes it: start, the provider's authorize, back to
    our callback with the flow cookie. `edit(query)` may change what comes back to the callback. */
-async function roundTrip(h, { query = '', cookie, ip, edit, flowCookie }: { query?: string; cookie?: any; ip?: any; edit?: any; flowCookie?: any; [key: string]: any } = {}) {
+async function roundTrip(h: H, { query = '', cookie, ip, edit, flowCookie }: { query?: string; cookie?: string | null; ip?: string; edit?: (q: URLSearchParams) => void; flowCookie?: string | null } = {}) {
   const start = await h.get('/api/oidc/start' + query, { cookie, ip });
   if (start.status !== 302) return { start, status: start.status, body: await start.json().catch(() => null) };
   const flow = cookieNamed(start, 'gymoidc');
-  const auth = await fetch(start.headers.get('location'), { redirect: 'manual' });
-  const back = new URL(auth.headers.get('location'));
+  const auth = await fetch(start.headers.get('location') ?? '', { redirect: 'manual' });
+  const back = new URL(auth.headers.get('location') ?? '');
   if (edit) edit(back.searchParams);
   const jar = [flowCookie === undefined ? flow : flowCookie, cookie].filter(Boolean).join('; ');
   const cb = await h.get('/api/oidc/callback?' + back.searchParams, { cookie: jar, ip });
   const loc = cb.headers.get('location') || '';
   return { start, cb, status: cb.status, location: loc, session: sessionOf(cb), state: back.searchParams.get('state'), flow };
 }
-const landed = r => new URL(r.location, 'http://x').searchParams;
+const landed = (r: { location?: string }) => new URL(r.location ?? '', 'http://x').searchParams;
 
 test('config: the provider button is public, and so is OIDC_ONLY', async t => {
   const h = await setup(t, { env: { OIDC_ONLY: '1' } });
@@ -81,18 +84,18 @@ test('start: PKCE S256, a state and a nonce, and a short-lived flow cookie', asy
   const h = await setup(t);
   const r = await h.get('/api/oidc/start');
   assert.equal(r.status, 302);
-  const u = new URL(r.headers.get('location'));
+  const u = new URL(r.headers.get('location') ?? '');
   assert.equal(u.origin + u.pathname, h.mock.issuer + '/authorize');
   const p = u.searchParams;
   assert.equal(p.get('response_type'), 'code');
   assert.equal(p.get('client_id'), 'opengym');
   assert.equal(p.get('redirect_uri'), ORIGIN + '/api/oidc/callback');
   assert.equal(p.get('code_challenge_method'), 'S256');
-  assert.match(p.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
-  assert.ok(p.get('state').length >= 40 && p.get('nonce').length >= 40);
+  assert.match(p.get('code_challenge') ?? '', /^[A-Za-z0-9_-]{43}$/);
+  assert.ok((p.get('state')?.length ?? 0) >= 40 && (p.get('nonce')?.length ?? 0) >= 40);
   assert.equal(p.get('scope'), 'openid profile email');
   const c = r.headers.getSetCookie().find(x => x.startsWith('gymoidc='));
-  assert.match(c, /HttpOnly/); assert.match(c, /SameSite=Lax/); assert.match(c, /Max-Age=600/);
+  assert.match(c ?? '', /HttpOnly/); assert.match(c ?? '', /SameSite=Lax/); assert.match(c ?? '', /Max-Age=600/);
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.equal(r.headers.get('referrer-policy'), 'no-referrer');
 });
@@ -109,7 +112,7 @@ test('a first sign-in from the allowed group makes the profile, FIRST_USER_ADMIN
   assert.equal(me.user.owner, true);
   assert.equal(me.user.oidc, true);
   const u = h.db().users[0];
-  assert.deepEqual([u.oidc.iss, u.oidc.sub, u.oidc.email], [h.mock.issuer, 'user-1', 'ana@example.com']);
+  assert.deepEqual([u.oidc?.iss, u.oidc?.sub, u.oidc?.email], [h.mock.issuer, 'user-1', 'ana@example.com']);
   // The PKCE verifier went to the token endpoint with the client's credentials.
   assert.ok(h.mock.seen.token[0].form.code_verifier.length >= 43);
   assert.ok(h.mock.seen.token[0].auth.startsWith('Basic '));
@@ -173,8 +176,8 @@ test('state: unknown, replayed, or from another browser is refused', async t => 
   // Replay: the same callback a second time.
   const ok = await roundTrip(h);
   assert.ok(ok.session);
-  const replay = await h.get(new URL(ok.cb.url).pathname + new URL(ok.cb.url).search, { cookie: ok.flow });
-  assert.equal(new URL(replay.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'state');
+  const replay = await h.get(new URL(ok.cb?.url ?? '').pathname + new URL(ok.cb?.url ?? '').search, { cookie: ok.flow });
+  assert.equal(new URL(replay.headers.get('location') ?? '', 'http://x').searchParams.get('oidc-error'), 'state');
   assert.equal(h.db().users.length, 1);
 });
 
@@ -210,7 +213,7 @@ test('e-mail: never linked unverified, linked verified only with OIDC_EMAIL_LINK
   h.mock.next = { sub: 'good', name: 'Ana', email: 'Ana@Example.com', email_verified: true };
   const ok = await roundTrip(h);
   assert.equal((await (await h.get('/api/me', { cookie: ok.session })).json()).user.id, 'u_ana');
-  assert.equal(h.db().users[0].oidc.sub, 'good');
+  assert.equal(h.db().users[0].oidc?.sub, 'good');
 });
 
 test('e-mail linking is off by default, even verified', async t => {
@@ -247,15 +250,15 @@ test('linking from Settings: needs the proof, a ticket for this session', async 
   assert.match(link.body.url, /^\/api\/oidc\/start\?mode=link&ticket=/);
   // The ticket is no good in a browser signed in as somebody else (or nobody).
   const stolen = await h.get(link.body.url);
-  assert.equal(new URL(stolen.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'link-expired');
+  assert.equal(new URL(stolen.headers.get('location') ?? '', 'http://x').searchParams.get('oidc-error'), 'link-expired');
 
   const step2 = await h.post('/api/login/options', {});
   const link2 = await h.post('/api/oidc/link', { cid: step2.body.cid, credential: key.assertion(step2.body.options.challenge) }, { cookie: bo });
   h.mock.next = { sub: 'bo-at-idp', name: 'Bo' };
   const r = await roundTrip(h, { query: link2.body.url.slice('/api/oidc/start'.length), cookie: bo });
   assert.equal(landed(r).get('oidc'), 'linked');
-  assert.match(r.location, /#\/settings\/account$/);
-  assert.equal(h.db().users.find(u => u.id === 'u_bo').oidc.sub, 'bo-at-idp');
+  assert.match(r.location ?? '', /#\/settings\/account$/);
+  assert.equal(h.db().users.find(u => u.id === 'u_bo')?.oidc?.sub, 'bo-at-idp');
   // Signing in with the provider now finds Bo.
   const again = await roundTrip(h);
   assert.equal((await (await h.get('/api/me', { cookie: again.session })).json()).user.id, 'u_bo');
@@ -264,7 +267,7 @@ test('linking from Settings: needs the proof, a ticket for this session', async 
   const s3 = await h.post('/api/login/options', {});
   const un = await h.post('/api/oidc/unlink', { cid: s3.body.cid, credential: key.assertion(s3.body.options.challenge) }, { cookie: bo });
   assert.equal(un.status, 200);
-  assert.equal(h.db().users.find(u => u.id === 'u_bo').oidc, undefined);
+  assert.equal(h.db().users.find(u => u.id === 'u_bo')?.oidc, undefined);
 });
 
 test('linking refuses an identity another profile already has', async t => {
@@ -277,7 +280,7 @@ test('linking refuses an identity another profile already has', async t => {
   const link = await h.post('/api/oidc/link', { cid: step.body.cid, credential: key.assertion(step.body.options.challenge) }, { cookie: bo });
   const r = await roundTrip(h, { query: link.body.url.slice('/api/oidc/start'.length), cookie: bo });
   assert.equal(landed(r).get('oidc-error'), 'taken');
-  assert.equal(h.db().users.find(u => u.id === 'u_bo').oidc, undefined);
+  assert.equal(h.db().users.find(u => u.id === 'u_bo')?.oidc, undefined);
 });
 
 test('unlink: the provider is never removed when it is the last way in', async t => {
@@ -341,10 +344,10 @@ test('the callback is rate-limited per address', async t => {
   const h = await setup(t);
   let last;
   for (let i = 0; i < 32; i++) last = await h.get('/api/oidc/callback?state=x&code=y', { ip: '203.0.113.9' });
-  assert.equal(new URL(last.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'throttled');
+  assert.equal(new URL(last?.headers.get('location') ?? '', 'http://x').searchParams.get('oidc-error'), 'throttled');
   // Another address is not paused.
   const other = await h.get('/api/oidc/callback?state=x&code=y', { ip: '203.0.113.10' });
-  assert.equal(new URL(other.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'state');
+  assert.equal(new URL(other.headers.get('location') ?? '', 'http://x').searchParams.get('oidc-error'), 'state');
 });
 
 test('without OIDC_* nothing changes: every route is a 404 and /api/config has no oidc', async t => {

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment node
 
 /* The worker leaves the API alone under a subpath too (#238). Its "never cache auth/data" guard
@@ -12,20 +11,25 @@ import { describe, expect, it } from 'vitest'
 
 const SW = await compileWorker()
 
-function worker(scriptUrl) {
-  const handlers = {}
-  const store = new Map()
+interface TestRequest { url: string; method: string; mode: string }
+interface TestFetchEvent { request: TestRequest; respondWith: (response: Promise<Response>) => void }
+
+function worker(scriptUrl: string) {
+  let onFetch: ((event: TestFetchEvent) => void) | undefined
+  const store = new Map<string, Response>()
+  const cacheKey = (request: string | TestRequest) => typeof request === 'string' ? request : request.url
   const cache = {
-    put: async (req, res) => {
-      store.set(typeof req === 'string' ? req : req.url, res)
+    put: async (req: string | TestRequest, res: Response) => {
+      store.set(cacheKey(req), res)
     },
-    match: async (req) => store.get(typeof req === 'string' ? req : req.url),
+    match: async (req: string | TestRequest) => store.get(cacheKey(req)),
     add: async () => {},
   }
+  const net: { up: boolean; body: unknown } = { up: true, body: null }
   const env = {
     self: {
-      addEventListener: (t, f) => {
-        handlers[t] = f
+      addEventListener: (t: string, f: (event: TestFetchEvent) => void) => {
+        if (t === 'fetch') onFetch = f
       },
       skipWaiting: () => {},
       clients: { claim: () => {} },
@@ -35,32 +39,33 @@ function worker(scriptUrl) {
       open: async () => cache,
       keys: async () => [],
       delete: async () => true,
-      match: async (req) => store.get(typeof req === 'string' ? req : req.url),
+      match: cache.match,
     },
     location: new URL(scriptUrl),
-    net: { up: true, body: null },
+    fetch: async () => {
+      if (!net.up) throw new TypeError('Failed to fetch')
+      return Response.json(net.body)
+    },
+    net,
     store,
-  }
-  env.fetch = async () => {
-    if (!env.net.up) throw new TypeError('Failed to fetch')
-    return new Response(JSON.stringify(env.net.body), { status: 200, headers: { 'content-type': 'application/json' } })
   }
   // oxlint-disable-next-line typescript/no-implied-eval -- The fixture executes the compiled browser script in an isolated test environment.
   new Function('self', 'caches', 'fetch', 'location', SW)(env.self, env.caches, env.fetch, env.location)
-  env.get = async (url) => {
-    let responded = null
-    handlers.fetch({
+  const get = async (url: string) => {
+    const pending: { response?: Promise<Response> } = {}
+    if (!onFetch) throw new Error('Service worker did not register a fetch handler')
+    onFetch({
       request: { url, method: 'GET', mode: 'cors' },
       respondWith: (p) => {
-        responded = p
+        pending.response = p
       },
     })
-    if (!responded) return { intercepted: false }
-    const res = responded
+    if (!pending.response) return { intercepted: false }
+    const res = await pending.response
     await new Promise((r) => setTimeout(r, 5)) // the cache.put runs after the response is handed over
     return { intercepted: true, res }
   }
-  return env
+  return { ...env, get }
 }
 
 describe('the service worker and the API', () => {
@@ -84,6 +89,7 @@ describe('the service worker and the API', () => {
     expect((await env.get('https://example.com/myGym/manifest.json')).intercepted).toBe(true)
     env.net.up = false
     const offline = await env.get('https://example.com/myGym/manifest.json')
-    expect(offline.res.status).toBe(200)
+    expect(offline.res?.status).toBe(200)
+    expect(await offline.res?.json()).toEqual({ app: true })
   })
 })

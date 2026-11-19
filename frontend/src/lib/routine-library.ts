@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The Coach's routines library in the app (api/coach/core/routine-library.js, docs/ROUTINES_LIBRARY.md):
 // the built-in starter plans plus the community index at a configurable address (the instance's
 // `coach.routinesUrl`, else opengym.ch), fetched by the app, cached for a day, and simply absent
@@ -13,14 +12,23 @@ import {
 } from '../../../api/coach/core/routine-library.ts'
 import { validatePlan } from '../../../api/coach/core/validate.ts'
 import { useStore } from '../store/useStore.ts'
+import type { AppState } from './domain-types.ts'
+import type { RoutineLibraryEntry } from '../../../api/coach/core/routine-library.ts'
+
+interface LibraryOptions {
+  url?: string | null
+  fetchImpl?: typeof fetch
+  now?: number
+}
 
 const CACHE = 'og_routines_index_v1'
 const TTL_MS = 24 * 3600000
-let memo = null
+let memo: { url: string; at: number; entries: RoutineLibraryEntry[] } | null = null
 
 /** The index address in force: the server's, '' or 'off' for none, else the default. */
 export function indexUrl(config = useStore.getState().config) {
-  const set = config?.coach?.routinesUrl
+  const coach = config?.coach
+  const set = coach && 'routinesUrl' in coach ? coach.routinesUrl : undefined
   if (set === 'off' || set === '') return null
   return typeof set === 'string' && set.startsWith('https://') ? set : DEFAULT_INDEX_URL
 }
@@ -34,7 +42,7 @@ const store = () => {
 }
 
 /** The community entries (normalised), [] when there is no index or it cannot be read. */
-export async function communityEntries({ url = indexUrl(), fetchImpl = fetch, now = Date.now() } = {}) {
+export async function communityEntries({ url = indexUrl(), fetchImpl = fetch, now = Date.now() }: LibraryOptions = {}) {
   if (!url) return []
   if (memo && memo.url === url && now - memo.at < TTL_MS) return memo.entries
   try {
@@ -66,16 +74,16 @@ export async function communityEntries({ url = indexUrl(), fetchImpl = fetch, no
   }
 }
 
-export const allEntries = async (opts) => [...builtinIndex(), ...(await communityEntries(opts))]
+export const allEntries = async (opts?: LibraryOptions) => [...builtinIndex(), ...(await communityEntries(opts))]
 
 /** The entries a question goes along with, in the shape the Coach reads (compactEntry). */
-export async function routineHits(S, text, opts?) {
+export async function routineHits(S: AppState | null | undefined, text: string, opts?: LibraryOptions) {
   const equipment = S?.coach?.profile?.equipment || []
   return searchRoutines(await allEntries(opts), { text, equipment, limit: 6 }).map(compactEntry)
 }
 
 /** One entry as a plan bundle the plan import screen takes, or null. */
-export async function importBundle(id, opts) {
+export async function importBundle(id: string, opts?: LibraryOptions) {
   const e = (await allEntries(opts)).find((x) => x.id === id)
   if (!e) return null
   const v = validatePlan(entryToBundle(e), {})

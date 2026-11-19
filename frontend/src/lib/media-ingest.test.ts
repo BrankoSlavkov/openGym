@@ -1,10 +1,10 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // The ingest's own decisions, with the browser parts (decoding, canvas encoding, the <video>
 // probe) swapped for stand-ins: which path a file takes, what is refused and why, what the ref
 // says, and that what goes into the store is the scrubbed file under its own hash.
 import { describe, it, expect, vi } from 'vitest'
 import { ingestMediaFile } from './media-ingest.ts'
+import type { IngestDeps } from './media-ingest.ts'
 import { sha256Hex } from './sha256.ts'
 import {
   bytes,
@@ -25,7 +25,7 @@ import {
 const MB = 1024 * 1024
 const LIMITS = { imageMB: 2, rawPhotoMB: 40, gifMB: 8, videoMB: 40, videoSec: 60 }
 const webpBlob = (n = 100) => new Blob([bytes('RIFF', [0, 0, 0, 0], 'WEBP', 'VP8 ', fill(n))], { type: 'image/webp' })
-const has = async (blob, needle) => {
+const has = async (blob: Blob, needle: string) => {
   const hay = new Uint8Array(await blob.arrayBuffer())
   const n = latin1(needle)
   outer: for (let i = 0; i + n.length <= hay.length; i++) {
@@ -34,10 +34,10 @@ const has = async (blob, needle) => {
   }
   return false
 }
-function deps(over = {}) {
+function deps<O extends Partial<IngestDeps>>(over: O = {} as O) {
   return {
-    decodeImage: vi.fn(async (_blob, _mime) => ({ source: {}, width: 4032, height: 3024, close: vi.fn() })),
-    encodeImage: vi.fn(async (pic, edge) => {
+    decodeImage: vi.fn(async (_blob: Blob, _mime: string) => ({ source: {} as CanvasImageSource, width: 4032, height: 3024, close: vi.fn() })),
+    encodeImage: vi.fn(async (pic: { width: number; height: number }, edge: number) => {
       const scale = Math.min(1, edge / Math.max(pic.width, pic.height))
       return {
         blob: webpBlob(edge),
@@ -46,23 +46,23 @@ function deps(over = {}) {
         height: Math.round(pic.height * scale),
       }
     }),
-    probeVideo: vi.fn(async () => ({
+    probeVideo: vi.fn(async (_blob: Blob, _mime: string) => ({
       width: 1920,
       height: 1080,
       duration: 12.5,
       poster: { blob: webpBlob(7), mime: 'image/webp', width: 480, height: 270 },
     })),
-    playType: (m) => (m === 'video/quicktime' ? 'video/mp4' : m),
+    playType: (m: string) => (m === 'video/quicktime' ? 'video/mp4' : m),
     ...over,
   }
 }
-const file = (b, name = 'file') => new File([b], name)
+const file = (b: BlobPart, name = 'file') => new File([b], name)
 
 describe('photos', () => {
   it('re-encodes to at most 1600 px plus a 480 px poster, and keeps neither the file nor its name', async () => {
     const d = deps()
     const out = await ingestMediaFile(file(jpeg(4032, 3024), 'IMG_0001.JPG'), LIMITS, d)
-    expect(d.encodeImage.mock.calls.map((c) => c[1])).toEqual([1600, 480])
+    expect(d.encodeImage.mock.calls.map((c: unknown[]) => c[1])).toEqual([1600, 480])
     expect(out.media).toMatchObject({
       kind: 'image',
       mime: 'image/webp',
@@ -72,7 +72,7 @@ describe('photos', () => {
     })
     expect(out.blobs).toHaveLength(2)
     expect(out.media.hash).toBe(await sha256Hex(out.blobs[0].blob))
-    expect(out.media.poster.hash).toBe(await sha256Hex(out.blobs[1].blob))
+    expect(out.media.poster?.hash).toBe(await sha256Hex(out.blobs[1].blob))
     expect(JSON.stringify(out.media)).not.toContain('IMG_0001')
     expect(out.warnings).toEqual([])
   })
@@ -138,7 +138,7 @@ describe('photos', () => {
 
 describe('GIFs', () => {
   it('keeps the animation without its comment, with a poster and a length', async () => {
-    const d = deps({ decodeImage: vi.fn(async () => ({ source: {}, width: 40, height: 30, close: vi.fn() })) })
+    const d = deps({ decodeImage: vi.fn(async () => ({ source: {} as CanvasImageSource, width: 40, height: 30, close: vi.fn() })) })
     const g = gif({
       w: 40,
       h: 30,
@@ -155,11 +155,11 @@ describe('GIFs', () => {
     expect(out.media).toMatchObject({ kind: 'gif', mime: 'image/gif', width: 40, height: 30, dur: 1.2 })
     expect(await has(out.blobs[0].blob, 'made at home')).toBe(false)
     expect(await has(out.blobs[0].blob, 'NETSCAPE2.0')).toBe(true)
-    expect(out.media.poster.mime).toBe('image/webp')
+    expect(out.media.poster?.mime).toBe('image/webp')
   })
 
   it('a GIF of one frame is a photo', async () => {
-    const d = deps({ decodeImage: vi.fn(async () => ({ source: {}, width: 40, height: 30, close: vi.fn() })) })
+    const d = deps({ decodeImage: vi.fn(async () => ({ source: {} as CanvasImageSource, width: 40, height: 30, close: vi.fn() })) })
     const out = await ingestMediaFile(file(gif({ delays: [10] })), LIMITS, d)
     expect(out.media).toMatchObject({ kind: 'image', mime: 'image/webp' })
   })

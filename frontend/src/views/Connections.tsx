@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useState } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
@@ -20,7 +19,7 @@ export default function ConnectionsPage() {
   const config = useStore((s) => s.config)
   const tokens = tokensOn(config, user, DEMO)
   // The calendar feed's state, asked once per visit where the server has tokens.
-  const [calendar, setCalendarState] = useState(null)
+  const [calendar, setCalendarState] = useState<Awaited<ReturnType<typeof getCalendar>> | null>(null)
   useEffect(() => {
     if (tokens)
       getCalendar()

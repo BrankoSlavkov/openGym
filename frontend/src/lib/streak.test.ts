@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { afterEach, describe, expect, it } from 'vitest'
 import { streakInfo, streakWeeks, streakCelebration, STREAK_BADGES, FREEZE_MAX } from './streak.ts'
 import { isoOf } from './format.ts'

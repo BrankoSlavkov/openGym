@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Levels and the badges you pin to your profile (1.4.5, gm-streak).
 //
 // LEVELS. Points come from what the app already counts, nothing new is stored:
@@ -18,6 +17,40 @@ import { weekKey, weekStartOf } from './format.ts'
 import { STREAK_BADGES } from './streak.ts'
 import { cleanChallenges, isGold } from './challenges.ts'
 import { isOn } from './modules.ts'
+import type { AppState } from './domain-types.ts'
+
+/** Where a level stands: its number, the points and how far into it. */
+export interface LevelInfo {
+  n: number
+  points: number
+  start: number
+  next: number
+  into: number
+  need: number
+  pct: number
+}
+/** Where the points come from. */
+export interface PointsParts {
+  weeks: number
+  badges: number
+  challenges: number
+  golds: number
+  points: number
+}
+/** The part of lib/streak.ts streakInfo the levels read. */
+export interface StreakBadgesInfo {
+  badges?: readonly number[] | null
+}
+/** A badge earned, for the profile. */
+export interface EarnedBadge {
+  id: string
+  kind: 'streak' | 'month'
+  tier: string
+  weeks?: number
+  key?: string
+  gold?: boolean
+  done?: number
+}
 
 export const POINTS = { week: 10, badge: 25, challenge: 15, gold: 15 }
 const STEP = 50
@@ -26,10 +59,10 @@ export const PIN_MAX = 3
 const TIERS = ['bronze', 'silver', 'gold', 'platinum', 'legend']
 
 /** The points a level starts at. */
-export const levelStart = (n) => (STEP * n * (n - 1)) / 2
+export const levelStart = (n: number): number => (STEP * n * (n - 1)) / 2
 
 /** The level `points` buys: { n, points, start, next, into, need, pct }. */
-export function levelFor(points) {
+export function levelFor(points: unknown): LevelInfo {
   const p = Math.max(0, Math.floor(Number(points) || 0))
   let n = 1
   while (levelStart(n + 1) <= p && n < 999) n++
@@ -38,9 +71,9 @@ export function levelFor(points) {
   return { n, points: p, start, next, into: p - start, need: next - p, pct: (p - start) / (next - start) }
 }
 
-const trainedWeeks = (S) => {
+const trainedWeeks = (S: AppState | null | undefined): number => {
   const ws = weekStartOf(S)
-  const set = new Set()
+  const set = new Set<string>()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (w && typeof w.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.d)) set.add(weekKey(w.d, ws))
   }
@@ -48,7 +81,7 @@ const trainedWeeks = (S) => {
 }
 
 /** Where the points come from: { weeks, badges, challenges, golds, points }. `info` is lib/streak.js streakInfo. */
-export function pointsOf(S, info) {
+export function pointsOf(S: AppState | null | undefined, info: StreakBadgesInfo | null | undefined): PointsParts {
   const weeks = trainedWeeks(S)
   const badges = Array.isArray(info?.badges) ? info.badges.length : 0
   const months = Object.values(cleanChallenges(S?.challenges) || {})
@@ -59,7 +92,10 @@ export function pointsOf(S, info) {
 }
 
 /** The level of a profile, or null with the Motivation module off. */
-export function levelOf(S, info) {
+export function levelOf(
+  S: AppState | null | undefined,
+  info: StreakBadgesInfo | null | undefined,
+): (LevelInfo & { parts: PointsParts }) | null {
   if (!isOn(S, 'motivation')) return null
   const parts = pointsOf(S, info)
   return { ...levelFor(parts.points), parts }
@@ -71,19 +107,19 @@ export function levelOf(S, info) {
  * Every badge earned, best first: [{ id, kind: 'streak' | 'month', tier, weeks?, key?, gold? }].
  * Streak milestones from the best run, then every month with a finished challenge, newest first.
  */
-export function earnedBadges(S, info) {
-  const out = []
+export function earnedBadges(S: AppState | null | undefined, info: StreakBadgesInfo | null | undefined): EarnedBadge[] {
+  const out: EarnedBadge[] = []
   const reached = Array.isArray(info?.badges) ? info.badges : []
   for (let i = STREAK_BADGES.length - 1; i >= 0; i--) {
     const b = STREAK_BADGES[i]
-    if (reached.includes(b)) out.push({ id: 'streak-' + b, kind: 'streak', tier: TIERS[i] || 'gold', weeks: b })
+    if (b !== undefined && reached.includes(b)) out.push({ id: 'streak-' + b, kind: 'streak', tier: TIERS[i] || 'gold', weeks: b })
   }
   const all = cleanChallenges(S?.challenges) || {}
   for (const key of Object.keys(all)
     .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     .reverse()) {
     const m = all[key]
-    if (!m.done.length) continue
+    if (!m?.done.length) continue
     const gold = isGold(m)
     out.push({
       id: 'month-' + key,
@@ -91,14 +127,14 @@ export function earnedBadges(S, info) {
       key,
       gold,
       done: m.done.length,
-      tier: gold ? 'gold' : TIERS[Math.min(2, m.done.length - 1)],
+      tier: gold ? 'gold' : (TIERS[Math.min(2, m.done.length - 1)] ?? 'bronze'),
     })
   }
   return out
 }
 
 /** The pinned ids as stored, cleaned: strings, no repeats, at most PIN_MAX. */
-export function pinnedIds(S) {
+export function pinnedIds(S: AppState | null | undefined): string[] {
   const list = Array.isArray(S?.profileBadges) ? S.profileBadges : []
   return [
     ...new Set(list.filter((x) => typeof x === 'string' && /^(streak-\d{1,3}|month-\d{4}-\d{2})$/.test(x))),
@@ -106,18 +142,22 @@ export function pinnedIds(S) {
 }
 
 /** The pinned badges still earned, in the order they were pinned. */
-export function pinnedBadges(S, info, earned = earnedBadges(S, info)) {
+export function pinnedBadges(
+  S: AppState | null | undefined,
+  info: StreakBadgesInfo | null | undefined,
+  earned: readonly EarnedBadge[] = earnedBadges(S, info),
+): EarnedBadge[] {
   const by = new Map(earned.map((b) => [b.id, b]))
   return pinnedIds(S)
     .map((id) => by.get(id))
-    .filter(Boolean)
+    .filter((b): b is EarnedBadge => !!b)
 }
 
 /**
  * The pin list with `id` flipped: added at the end, or taken off. Full (PIN_MAX), adding drops the
  * oldest pin, so a tap always does what it says. Returns the new list.
  */
-export function togglePin(S, id) {
+export function togglePin(S: AppState | null | undefined, id: string): string[] {
   const cur = pinnedIds(S)
   if (cur.includes(id)) return cur.filter((x) => x !== id)
   return [...cur, id].slice(-PIN_MAX)

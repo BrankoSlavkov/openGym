@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node src/index.ts",
     "test": "vitest run",
-    "check:node-loadable": "node scripts/check-node-loadable.mjs",
+    "check:node-loadable": "node scripts/check-node-loadable.ts",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

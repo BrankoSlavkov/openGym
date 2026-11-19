@@ -14,11 +14,12 @@ import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
 import * as M from './media-samples.ts';
 import { currentConsent } from '../consent.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGIN = 'http://localhost:8080';
 const SECRET = crypto.randomBytes(32).toString('hex');
-const mint = uid => {
+const mint = (uid: unknown) => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
@@ -43,9 +44,9 @@ const exifJpeg = () => Buffer.concat([
   Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10]), Buffer.from('Exif\0\0', 'latin1'), Buffer.alloc(8),
   Buffer.from([0xff, 0xda, 0x00, 0x08]), crypto.randomBytes(200), Buffer.from([0xff, 0xd9])
 ]);
-const ref = (bytes, mime, kind, extra = {}) => ({ kind, hash: M.sha(bytes), mime, size: bytes.length, width: 256, height: 256, ...extra });
+const ref = (bytes: Buffer<ArrayBuffer> | NonSharedBuffer, mime: string, kind: string, extra = {}) => ({ kind, hash: M.sha(bytes), mime, size: bytes.length, width: 256, height: 256, ...extra });
 
-async function start(t, env = {}) {
+async function start(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-library-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS.map(u => ({ ...u, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }));
@@ -53,24 +54,25 @@ async function start(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', MEDIA_MIN_FREE_MB: '1', LIBRARY: 'on', ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir };
+  const h = { log: '', dataDir, api: '' };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${port}`;
-  h.call = async (who, method, p, body, headers = {}) => {
+  const call = async (who: unknown, method: string, p: string, body?: unknown, headers = {}) => {
     const r = await fetch(h.api + p, {
       method, headers: { 'Content-Type': 'application/json', ...(who ? { Cookie: `gymsid=${mint(who)}` } : {}), ...headers },
       ...(body ? { body: JSON.stringify(body) } : {})
     });
     return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
   };
-  h.put = (who, bytes, declare) => fetch(`${h.api}/api/media/${M.sha(bytes)}`, { method: 'PUT', headers: { Cookie: `gymsid=${mint(who)}`, 'Content-Type': declare }, body: bytes });
-  h.raw = (who, p) => fetch(h.api + p, { headers: { Cookie: `gymsid=${mint(who)}` } });
-  h.share = (who, body) => h.call(who, 'POST', '/api/shared', { consent: CONSENT, lang: 'en', ...body });
-  return h;
+  const put = (who: string, bytes: Buffer<ArrayBuffer> | NonSharedBuffer, declare: string) => fetch(`${h.api}/api/media/${M.sha(bytes)}`, { method: 'PUT', headers: { Cookie: `gymsid=${mint(who)}`, 'Content-Type': declare }, body: bytes });
+  const raw = (who: string, p: string) => fetch(h.api + p, { headers: { Cookie: `gymsid=${mint(who)}` } });
+  const share = (who: string, body: object) => call(who, 'POST', '/api/shared', { consent: CONSENT, lang: 'en', ...body });
+  return Object.assign(h, { call, put, raw, share });
 }
+type H = Awaited<ReturnType<typeof start>>;
 
 test('off by default: no config block, every route 404 sharing-off', async t => {
   const h = await start(t, { LIBRARY: '' });
@@ -168,7 +170,7 @@ test('the whole road: share, browse, import, report, auto-hide, admin remove, un
   const mod = await call('u_admin', 'GET', '/api/admin/shared?reported=1');
   assert.equal(mod.status, 200);
   assert.equal(mod.body.counts.pending, 1);
-  assert.deepEqual(mod.body.items[0].reports.map(r => r.by).sort(), ['Ben', 'Cleo', 'Dan']);
+  assert.deepEqual(mod.body.items[0].reports.map((r: { by: unknown }) => r.by).sort(), ['Ben', 'Cleo', 'Dan']);
   assert.equal(mod.body.items[0].owner.name, 'Anna');
   assert.equal(mod.body.items[0].importers, 2);
   assert.equal((await call('u_ben', 'GET', '/api/admin/shared')).status, 403, 'not for everyone');
@@ -194,7 +196,7 @@ test('the whole road: share, browse, import, report, auto-hide, admin remove, un
   assert.equal(again.status, 422);
   assert.equal(again.body.code, 'media-blocked');
   // Every step is in the activity log.
-  const evs = (await call('u_admin', 'GET', '/api/admin/audit')).body.events.map(e => e.ev);
+  const evs = (await call('u_admin', 'GET', '/api/admin/audit')).body.events.map((e: { ev: unknown }) => e.ev);
   for (const ev of ['shared.publish', 'shared.report', 'shared.autohide', 'shared.approve', 'shared.hide', 'shared.restore', 'shared.remove']) assert.ok(evs.includes(ev), ev);
 
   // Unshare: a tip Ben imported stays his after Anna withdraws it; nobody new gets it.
@@ -318,7 +320,7 @@ test('a ban pauses sharing and hides what was live; the unban brings back exactl
   assert.equal((await h.call('u_ben', 'POST', '/api/admin/users/u_anna/sharing', { banned: false })).status, 403);
   await h.call('u_admin', 'POST', '/api/admin/users/u_anna/sharing', { banned: false });
   const back = (await h.call('u_ben', 'GET', '/api/shared')).body.items;
-  assert.deepEqual(back.map(i => i.id), [a.body.id], 'the one an admin hid stays hidden');
+  assert.deepEqual(back.map((i: { id: unknown }) => i.id), [a.body.id], 'the one an admin hid stays hidden');
 });
 
 test('account deletion withdraws everything; an importer keeps the copy', async t => {
@@ -334,7 +336,7 @@ test('account deletion withdraws everything; an importer keeps the copy', async 
   // What Dan shared leaves the server now, not after the withdraw grace: the file and his words.
   assert.ok(!fs.existsSync(path.join(h.dataDir, 'shared', 'media', M.sha(sound) + '.wav')), 'the shared file is gone');
   const items = JSON.parse(fs.readFileSync(path.join(h.dataDir, 'shared', 'items.json'), 'utf8')).items;
-  const row = items.find(i => i.id === s.body.id);
+  const row = items.find((i: { id: unknown }) => i.id === s.body.id);
   assert.equal(row.status, 'withdrawn');
   assert.deepEqual([row.title, row.payload], ['', {}]);
   assert.ok(!JSON.stringify(items).includes('Beep'));
@@ -355,7 +357,7 @@ test('account deletion keeps a file someone else shared too', async t => {
   assert.equal((await h.call('u_admin', 'POST', '/api/admin/user/delete', { id: 'u_dan' })).status, 200);
   assert.ok(fs.existsSync(path.join(h.dataDir, 'shared', 'media', M.sha(sound) + '.wav')));
   assert.equal((await h.raw('u_ben', `/api/shared/media/${M.sha(sound)}`)).status, 200);
-  assert.equal((await h.call('u_ben', 'GET', '/api/shared')).body.items.map(i => i.id).join(), e.body.id);
+  assert.equal((await h.call('u_ben', 'GET', '/api/shared')).body.items.map((i: { id: unknown }) => i.id).join(), e.body.id);
 });
 
 test('budgets: the 21st share in an hour is 429 with Retry-After', async t => {
@@ -364,5 +366,5 @@ test('budgets: the 21st share in an hour is 429 with Retry-After', async t => {
   const r = await h.share('u_eve', { type: 'tip', payload: { exId: '0001', text: 'one more' } });
   assert.equal(r.status, 429);
   assert.equal(r.body.code, 'rate-limited');
-  assert.ok(+r.headers.get('retry-after') > 0);
+  assert.ok(Number(r.headers.get('retry-after')) > 0);
 });

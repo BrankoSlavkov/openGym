@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, it, expect } from 'vitest'
 import { supersetMeta, setSupersetMeta, syncSupersetMeta } from './superset-meta.ts'
 import { restSecFor } from './supersetFlow.ts'

@@ -1,7 +1,6 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { pages } from './App.styles.ts'
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { DEMO } from './lib/demo.ts'
 import { useDailyWebdav } from './lib/use-daily-webdav.ts'
 import { hideBoot } from './lib/boot.ts'
@@ -13,10 +12,11 @@ import {
   useLocation,
   useNavigationType,
   useAppRouterInstance,
+  type AppLocation,
 } from './router/hooks.tsx'
-import { matchPath } from './router/routes.ts'
+import { matchPath, type ViewName } from './router/routes.ts'
 import { createHashAppRouter } from './router/app-router.ts'
-import { useStore } from './store/useStore.ts'
+import { useStore, type StoreState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from './lib/format.ts'
@@ -66,12 +66,12 @@ import Workout from './views/Workout.tsx'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
-// of the main bundle. They are fetched once the app is idle after the start (the service worker
-// and the phone build hold them locally anyway), so by the time one is opened it renders at once,
-// in the same frame, as before; only a tap within the first moments can see one empty frame.
-const views = []
-function lazyView(load) {
-  let View = null
+// of the main bundle. The service worker caches the chunks for offline use. Fetching them when
+// the app first goes idle lets these screens render immediately on later visits.
+type ScreenModule = { default: ComponentType }
+const views: (() => Promise<ScreenModule>)[] = []
+function lazyView(load: () => Promise<ScreenModule>) {
+  let View: ComponentType | null = null
   const fetchIt = () =>
     load().then((m) => {
       View = m.default
@@ -79,12 +79,12 @@ function lazyView(load) {
     })
   const Lazy = lazy(fetchIt)
   views.push(fetchIt)
-  return function LazyView(props) {
+  return function LazyView() {
     return View ? (
-      <View {...props} />
+      <View />
     ) : (
       <Suspense fallback={null}>
-        <Lazy {...props} />
+        <Lazy />
       </Suspense>
     )
   }
@@ -138,7 +138,7 @@ const VIEWS = {
   CoachIntake,
   Admin,
   Trainer,
-}
+} satisfies Record<ViewName, ComponentType>
 // The app tour's overlay (components/Tour.tsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.tsx')
 const Tour = lazy(loadTour)
@@ -154,24 +154,26 @@ const prefetchViews = () => {
 }
 
 // last known scrollY per route, so back-navigation can put the page where it was
-const scrollPositions = new Map()
+const scrollPositions = new Map<string, number>()
 
 bindUI(useUI) // lets the shared controls open sheets without importing the store at module scope
 
 // theme === 'system' follows the OS/browser preference instead of a fixed choice.
-const resolveTheme = (theme) =>
+type Theme = StoreState['S']['theme']
+const resolveTheme = (theme: Theme) =>
   theme === 'light' || theme === 'dark'
     ? theme
     : window.matchMedia?.('(prefers-color-scheme: dark)').matches
       ? 'dark'
       : 'light'
 
-function applyPrefs(theme, accent) {
+function applyPrefs(theme: Theme, accent: ReturnType<typeof accentValue>) {
   const de = document.documentElement
-  de.dataset.theme = resolveTheme(theme)
-  applyAccent(de, accent, de.dataset.theme)
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
+  const resolved = resolveTheme(theme)
+  de.dataset.theme = resolved
+  applyAccent(de, accent, resolved)
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) meta.content = resolved === 'light' ? '#f2f2f7' : '#000000'
 }
 
 function Shell() {
@@ -303,7 +305,7 @@ function Shell() {
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route
   // change, because by then a shorter page may already have clamped it.
-  const pathRef = useRef(null)
+  const pathRef = useRef<string | null>(null)
   // iOS leaves the page displaced after the keyboard goes away (see lib/viewport-guard.ts).
   useEffect(() => installViewportGuard(), [])
   // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.ts) — on a desktop
@@ -330,7 +332,7 @@ function Shell() {
     const onScroll = () => {
       // Modals pins the body while a sheet is open; scrollY is 0 then, not a position.
       if (document.body.style.position === 'fixed') return
-      scrollPositions.set(pathRef.current, window.scrollY)
+      if (pathRef.current !== null) scrollPositions.set(pathRef.current, window.scrollY)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -338,13 +340,14 @@ function Shell() {
   // The edge swipe back (lib/edge-swipe-back.ts) asks for the page it goes back to underneath
   // while the finger moves (`preview`), and says where it is going as it lets go (`returning`):
   // that page comes back where it was scrolled to.
-  const [preview, setPreview] = useState(null)
-  const returning = useRef(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const returning = useRef<string | null>(null)
   useEffect(() => {
-    const on = (e) => {
-      const d = e.detail || {}
-      if ('commit' in d) returning.current = d.commit
-      else setPreview(d.path || null)
+    const on = (e: Event) => {
+      const detail: unknown = e instanceof CustomEvent ? e.detail : null
+      if (!detail || typeof detail !== 'object') return
+      if ('commit' in detail) returning.current = typeof detail.commit === 'string' ? detail.commit : null
+      else setPreview('path' in detail && typeof detail.path === 'string' ? detail.path || null : null)
     }
     window.addEventListener(BACK_PREVIEW_EVENT, on)
     return () => window.removeEventListener(BACK_PREVIEW_EVENT, on)
@@ -354,8 +357,9 @@ function Shell() {
   // which presses this very button, came back to where it was. Capture phase, so this is known
   // before the button's own handler navigates.
   useEffect(() => {
-    const onClick = (e) => {
-      const to = e.target.closest?.('#app > .page:not(.under) [data-back]')?.getAttribute('data-back')
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target instanceof Element)) return
+      const to = e.target.closest('#app > .page:not(.under) [data-back]')?.getAttribute('data-back')
       if (to) returning.current = to
     }
     document.addEventListener('click', onClick, true)
@@ -421,7 +425,7 @@ function Shell() {
   // The first-launch card has no tabs either: they changed the route behind it.
   const noTabs = inWorkout || loc.pathname === '/coach'
 
-  const authed = user || isGuest
+  const authed = !!user || isGuest
   // The first setup is through (sign-in or "Use on this device"): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.ts). In the first idle moment after the
   // screen settles (lib/tour-offer.ts): never over a sheet, a dialog or a workout, never right
@@ -444,8 +448,8 @@ function Shell() {
       </div>
     )
 
-  const view = (l) => (!authed ? <Login /> : <RoutePage pathname={l.pathname} S={S} user={user} ready={ready} />)
-  const showPreview = !!preview && preview !== loc.pathname && authed
+  const view = (l: AppLocation) => (!authed ? <Login /> : <RoutePage pathname={l.pathname} S={S} user={user} ready={ready} />)
+  const previewPath = preview && preview !== loc.pathname && authed ? preview : null
 
   return (
     <>
@@ -456,13 +460,13 @@ function Shell() {
           the route again. */}
       <div id="app">
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
-        {showPreview && (
+        {previewPath && (
           <Page
-            key={preview}
-            loc={previewLoc(preview)}
+            key={previewPath}
+            loc={previewLoc(previewPath)}
             render={view}
             under
-            scrollY={scrollPositions.get(preview) || 0}
+            scrollY={scrollPositions.get(previewPath) || 0}
           />
         )}
       </div>
@@ -494,7 +498,8 @@ function Shell() {
    matches nothing. The data stays where it is. Until boot has asked /api/me, the cached user may
    be from before an admin grant (or there is none yet): a reload on /admin waits for the answer
    instead of bouncing to Home. */
-function RoutePage({ pathname, S, user, ready }) {
+type RoutePageProps = Pick<StoreState, 'S' | 'user' | 'ready'> & { pathname: string }
+function RoutePage({ pathname, S, user, ready }: RoutePageProps) {
   const router = useAppRouterInstance()
   const m = matchPath(router, pathname)
   const home = <Navigate to="/home" replace />
@@ -505,6 +510,7 @@ function RoutePage({ pathname, S, user, ready }) {
     if (!user) return home
   } else if (m.gate && !isOn(S, m.gate)) return home
   if (m.redirect) return <Navigate to={m.redirect} replace />
+  if (!m.view) return home
   const View = VIEWS[m.view]
   return (
     <PageProvider pathname={pathname} params={m.params}>
@@ -514,7 +520,7 @@ function RoutePage({ pathname, S, user, ready }) {
 }
 
 // The location the page underneath renders with: the entry it will be, when history knows it.
-const previewLoc = (pathname) => ({
+const previewLoc = (pathname: string): AppLocation => ({
   pathname,
   search: '',
   hash: '',
@@ -528,8 +534,15 @@ const previewLoc = (pathname) => ({
    only shows. When the swipe lands it becomes the page in place (same element, same state, no
    second mount, no fade): the styles the gesture painted on it go, and App puts the window back
    at that scroll position in the same frame. */
-function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
-  const ref = useRef(null)
+interface PageProps {
+  loc: AppLocation
+  render: (location: AppLocation) => ReactNode
+  under?: boolean
+  scrollY?: number
+  motion?: ReturnType<typeof pageMotion>
+}
+function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }: PageProps) {
+  const ref = useRef<HTMLDivElement>(null)
   const wasUnder = useRef(under)
   const arrival = useRef(motion)
   const promoted = wasUnder.current && !under

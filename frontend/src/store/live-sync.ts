@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Keeps the running workout (`S.active`) the same on every device of a signed-in profile (fork
 // feature): start on the phone, carry on from the laptop. The profile sync leaves `active` out on
 // purpose (useStore.ts restoredStateFor), so this rides on its own route, /api/live
@@ -6,28 +5,36 @@
 //
 // A change here goes up shortly after it is made; the server's copy is read every few seconds
 // while the app is visible, and on every return to it.
+import type { StoreApi } from 'zustand'
 import { api } from '../lib/api.ts'
 import { inUnitOf } from '../lib/sync-merge.ts'
 import { decide, stampAfter, sameSession } from '../lib/live-session.ts'
+import type { LiveCopy } from '../lib/live-session.ts'
+import type { StoreState } from './useStore.ts'
 
 const POLL_MS = 8000
 const PUSH_MS = 700
-const metaKey = (uid) => 'gym_live_v1:' + uid
+const metaKey = (uid: string) => 'gym_live_v1:' + uid
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+const errStatus = (e: unknown) => (isObj(e) ? e.status : undefined)
 
-export function startLiveSync(store) {
-  let uid = null // the profile being synced; null while signed out
+/** The store this rides on: what it reads of it and how it is told of changes. */
+export type LiveStore = Pick<StoreApi<StoreState>, 'getState' | 'subscribe'>
+
+export function startLiveSync(store: LiveStore): void {
+  let uid: string | null = null // the profile being synced; null while signed out
   let meta = { at: 0, dirty: false }
-  let seen = null // JSON of the `active` last looked at, to tell a change here from none
-  let pushTm = null,
-    pollTm = null
-  let busy = null // the request in flight, so a pull and a push never cross
+  let seen: string | null = null // JSON of the `active` last looked at, to tell a change here from none
+  let pushTm: ReturnType<typeof setTimeout> | undefined,
+    pollTm: ReturnType<typeof setTimeout> | undefined
+  let busy: Promise<void> | null = null // the request in flight, so a pull and a push never cross
   let again = false // a push asked for while busy
   let off = false // a server without /api/live (404): nothing to sync with
 
-  const loadMeta = (id) => {
+  const loadMeta = (id: string) => {
     try {
-      const m = JSON.parse(localStorage.getItem(metaKey(id)))
-      if (m && typeof m === 'object') return { at: Number(m.at) || 0, dirty: !!m.dirty }
+      const m: unknown = JSON.parse(localStorage.getItem(metaKey(id)) ?? 'null')
+      if (isObj(m)) return { at: Number(m.at) || 0, dirty: !!m.dirty }
     } catch {
       /* none */
     }
@@ -40,7 +47,7 @@ export function startLiveSync(store) {
       /* storage full or blocked */
     }
   }
-  const json = (a) => JSON.stringify(a ?? null)
+  const json = (a: unknown) => JSON.stringify(a ?? null)
   const live = () => {
     const st = store.getState()
     if (!uid || off || !st.ready || st.tourSandbox || st.user?.id !== uid) return null
@@ -48,7 +55,7 @@ export function startLiveSync(store) {
   }
 
   // The server's copy, in this profile's unit, as this device's running workout.
-  const adopt = (srv) => {
+  const adopt = (srv: LiveCopy) => {
     const st = live()
     if (!st) return
     const conv = srv.active
@@ -67,7 +74,7 @@ export function startLiveSync(store) {
     seen = json(store.getState().S.active)
   }
 
-  const run = (fn) => {
+  const run = (fn: () => Promise<void>) => {
     if (busy) {
       again = true
       return busy
@@ -82,7 +89,7 @@ export function startLiveSync(store) {
     return busy
   }
 
-  const push = () =>
+  const push = (): Promise<void> =>
     run(async () => {
       const st = live()
       if (!st || !meta.dirty) return
@@ -97,8 +104,9 @@ export function startLiveSync(store) {
           saveMeta()
         }
       } catch (e) {
-        if (e?.status === 409 && e.data) adopt(e.data)
-        else if (e?.status === 404) off = true
+        const data = isObj(e) && isObj(e.data) ? (e.data as LiveCopy) : null
+        if (errStatus(e) === 409 && data) adopt(data)
+        else if (errStatus(e) === 404) off = true
         // offline or refused: still dirty, the next pull sends it
       }
     }).then(() => {
@@ -108,15 +116,15 @@ export function startLiveSync(store) {
       }
     })
 
-  const pull = () =>
+  const pull = (): Promise<void> =>
     run(async () => {
       const st = live()
       if (!st || document.visibilityState === 'hidden') return
-      let srv
+      let srv: LiveCopy
       try {
-        srv = await api('/api/live')
+        srv = await api<LiveCopy>('/api/live')
       } catch (e) {
-        if (e?.status === 404) off = true
+        if (errStatus(e) === 404) off = true
         return
       }
       if (!live()) return
@@ -140,12 +148,12 @@ export function startLiveSync(store) {
   const schedulePoll = () => {
     clearTimeout(pollTm)
     pollTm = setTimeout(() => {
-      pull()
+      void pull()
       schedulePoll()
     }, POLL_MS)
   }
 
-  const begin = (id) => {
+  const begin = (id: string | null) => {
     uid = id
     off = false
     clearTimeout(pushTm)
@@ -159,7 +167,7 @@ export function startLiveSync(store) {
     seen = json(a)
     wasLive = !!live()
     saveMeta()
-    pull()
+    void pull()
     schedulePoll()
   }
 
@@ -172,7 +180,7 @@ export function startLiveSync(store) {
     if (now && !wasLive) {
       wasLive = true
       seen = json(st.S.active)
-      pull()
+      void pull()
       return
     }
     wasLive = now
@@ -187,15 +195,16 @@ export function startLiveSync(store) {
   })
 
   const wake = () => {
-    if (document.visibilityState === 'visible') pull()
+    if (document.visibilityState === 'visible') void pull()
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       clearTimeout(pushTm)
-      push()
+      void push()
     } // the last set before the phone goes in the pocket
-    else pull()
+    else void pull()
   })
+
   window.addEventListener('focus', wake)
   window.addEventListener('online', wake)
 

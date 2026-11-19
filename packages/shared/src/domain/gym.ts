@@ -1,7 +1,7 @@
 // Gyms and their kit: equipment profiles and the plate, dumbbell, bar and stack inventories.
 // lib/gym-inventory.ts keeps the top-level S.plates/dumbbells/barDefaults/stackWeights as the
 // active gym's working copy and each profile's own copy in step.
-import type { EntryStamps, EpochMs, ExerciseId, WeightUnit } from './common.ts'
+import type { CopyOrigin, EntryStamps, EpochMs, ExerciseId, WeightUnit } from './common.ts'
 import type { StackWeights } from './exercise.ts'
 
 /**
@@ -32,6 +32,7 @@ export type BenchSetting = 'adjustable' | 'flat' | 'none'
 
 /** One gym or home in S.equipProfiles (lib/equipment.ts newProfile, lib/gym-inventory.ts). */
 export interface EquipProfile extends EntryStamps {
+  origin?: CopyOrigin
   id: string
   name: string
   /** The catalogue equipment it has. */

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The circuit player (lib/circuit.js, store/useCircuit.js): the whole screen for one clock. The
 // timer as large as the phone allows, the station you are on with its animation, what comes
 // next, and three buttons a sweaty thumb can find: Pause, Done, Skip. Opened from the circuit's
@@ -9,6 +8,9 @@ import { styles } from './CircuitPlayer.styles.ts'
 import { useEffect, useState, useRef } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useCircuit } from '../store/useCircuit.ts'
+import type { CircuitRun, CircuitRunResult } from '../store/useCircuit.ts'
+import type { AppState } from '../lib/domain-types.ts'
+import type { RunStep } from '../lib/circuit.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText, fmtNum } from '../lib/format.ts'
 import { viewRow, exUnitOf } from '../lib/ex-unit.ts'
@@ -23,7 +25,6 @@ import {
   previousResult,
   plannedLength,
   stepAt,
-  cleanCircuit,
   nextProgram,
 } from '../lib/circuit.ts'
 import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.ts'
@@ -35,10 +36,16 @@ import Media, { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
-const nameOf = (id) => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : String(id ?? ''))
+type PlayerProps = { S: AppState; close: () => void }
+type Station = CircuitRun['stations'][number]
+
+const nameOf = (id: string | undefined) => {
+  const ex = id == null ? undefined : EXIDX[id]
+  return ex ? exerciseNameText(ex) : String(id ?? '')
+}
 
 /** "12 reps · 20 kg", "0:30", "2 min": what one round of a station asks for. */
-function targetLine(S, st, now) {
+function targetLine(S: AppState, st?: Station, now?: Station | null) {
   if (!st) return ''
   const s = now || st
   if (st.mode === 'time') return st.sec > 0 ? fmtClock(st.sec) : ''
@@ -46,12 +53,12 @@ function targetLine(S, st, now) {
   const parts = [st.mode === 'distance' ? fmtMetres(st.m) : s.reps === 1 ? `${s.reps} rep` : `${s.reps} reps`].filter(
     Boolean,
   )
-  if (s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w)} ${exUnitOf(S, st.id)}`)
+  if (s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w ?? s.w)} ${exUnitOf(S, st.id)}`)
   return parts.join(' · ')
 }
 
 // The ring: a full circle is the step, the arc what is left of it. Updated with the clock.
-function Ring({ frac, phase }) {
+function Ring({ frac, phase }: { frac: number | null; phase: RunStep['k'] }) {
   const R = 46,
     C = 2 * Math.PI * R
   return (
@@ -75,7 +82,7 @@ function Ring({ frac, phase }) {
   )
 }
 
-function useNow(running) {
+function useNow(running: boolean) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!running) return
@@ -106,11 +113,11 @@ function VoiceToggle() {
   )
 }
 
-function Ready({ S, close }) {
+function Ready({ S, close }: PlayerProps) {
   const pending = useCircuit((s) => s.pending)
   const A = S.active
   const g = circuitUnitAt(A, pending?.idx)
-  if (!g) return null
+  if (!g || !A) return null
   const stations = stationsOf(A.entries, g.unit, (cfg) => modeOf(cfg))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
@@ -130,7 +137,7 @@ function Ready({ S, close }) {
       <ol className={'cp-stations ' + stylex.props(styles.cpStations).className}>
         {stations.map((st, m) => (
           <li key={m} className="cp-st">
-            <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
+            <Thumb ex={(st.id === undefined ? undefined : EXIDX[st.id]) || { id: st.id, n: st.id }} />
             <span className={'cp-st-m ' + stylex.props(styles.cpStM).className}>
               <span className={'cp-st-n ' + stylex.props(styles.cpStN).className}>{nameOf(st.id)}</span>
               <span className={'cp-st-s ' + stylex.props(styles.cpStS).className}>
@@ -149,7 +156,7 @@ function Ready({ S, close }) {
   )
 }
 
-function Ask({ S: _S, run, m }) {
+function Ask({ run, m }: { run: CircuitRun; m: number }) {
   const st = run.stations[m]
   const [reps, setReps] = useState(0)
   return (
@@ -184,16 +191,17 @@ function Ask({ S: _S, run, m }) {
   )
 }
 
-function Result({ S, run, result, close }) {
+function Result({ S, run, result, close }: PlayerProps & { run: CircuitRun; result: CircuitRunResult }) {
   const [applied, setApplied] = useState(false)
   const update = useStore((s) => s.update)
   const A = S.active
   const last = previousResult(S.workouts, result)
   const cmp = compareLine(compareResult(result, last))
   const sugg = A ? stationSuggestions(run, A.entries) : []
+  const first = run.unit[0]
   const apply = () => {
     update((s) => {
-      const rid = s.active?.entries?.[run.unit[0]]?.rid || s.active?.routineId || (s.active?.routineIds || [])[0]
+      const rid = (first === undefined ? undefined : s.active?.entries[first]?.rid) || s.active?.routineId || (s.active?.routineIds || [])[0]
       const r = (s.routines || []).find((x) => x.id === rid)
       if (!r) return
       for (const x of sugg) {
@@ -203,12 +211,15 @@ function Result({ S, run, result, close }) {
     })
     setApplied(true)
   }
-  const hasRoutine = !!(A?.entries?.[run.unit[0]]?.rid || A?.routineId || A?.routineIds?.length)
+  const hasRoutine = !!((first === undefined ? undefined : A?.entries[first]?.rid) || A?.routineId || A?.routineIds?.length)
   // A run/walk session that moves the ladder up says so here; the routine itself moves when the
   // workout is saved (lib/circuit.js applyProgramAdvances), and stays put if it is discarded.
-  const from = run.cfg?.program === 'runwalk' ? cleanCircuit(run.cfg) : null
-  const up = from && hasRoutine ? nextProgram(run.cfg, result) : null
-  const nextLevel = up && up.level > from.level ? up.level : null
+  const from = run.cfg
+  const up = hasRoutine && from.mode === 'intervals' && from.program === 'runwalk' ? nextProgram(from, result) : null
+  const nextLevel = from.mode === 'intervals' && from.program === 'runwalk' &&
+    up?.mode === 'intervals' && up.program === 'runwalk' && up.level > from.level
+    ? up.level
+    : null
   return (
     <div className="cp-body cp-result">
       <div className={'cp-top ' + stylex.props(componentStyles.cpTop).className}>
@@ -272,7 +283,7 @@ function Result({ S, run, result, close }) {
   )
 }
 
-function Running({ S, run, close }) {
+function Running({ S, run, close }: PlayerProps & { run: CircuitRun }) {
   const now = useNow(run.paused == null && !run.ended)
   const step = runStep(run)
   const c = useCircuit.getState()
@@ -290,13 +301,13 @@ function Running({ S, run, close }) {
   const ahead = showRest
   const focus = ahead ? upNext || step : step
   const focusSt = stationNow(run, focus.m)
-  const ex = EXIDX[focusSt?.id]
+  const ex = focusSt?.id === undefined ? undefined : EXIDX[focusSt.id]
   const after = ahead ? (upNext ? nextWorkAfter(run.cfg, run.stations, stepIndexOf(run, upNext)) : null) : upNext
   const total = step.sec
   const frac =
     end != null && total
       ? (end - (run.paused ?? now)) / (total * 1000)
-      : run.capEndsAt
+      : run.capEndsAt && run.cfg.mode === 'amrap'
         ? (run.capEndsAt - (run.paused ?? now)) / (run.cfg.cap * 1000)
         : null
   const word = phase === 'prep' ? 'Get ready' : phase === 'rest' ? (step.warm ? 'Warm-up walk' : 'Rest') : 'Work'
@@ -357,7 +368,7 @@ function Running({ S, run, close }) {
               type="button"
               className="cp-round-btn"
               aria-label="Fewer reps"
-              onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 })}
+              onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) - 1 })}
             >
               <Icon name="minus" />
             </button>
@@ -366,7 +377,7 @@ function Running({ S, run, close }) {
               type="button"
               className="cp-round-btn"
               aria-label="More reps"
-              onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 })}
+              onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) + 1 })}
             >
               <Icon name="plus" />
             </button>
@@ -432,7 +443,7 @@ function Running({ S, run, close }) {
 }
 
 // The index of a step, by walking from the current one (cheap: the next few only).
-function stepIndexOf(run, s) {
+function stepIndexOf(run: CircuitRun, s: RunStep) {
   for (let i = run.i; i < run.i + 4 + run.stations.length * 3; i++) {
     const x = stepAt(run.cfg, run.stations, i)
     if (!x) return run.i
@@ -448,13 +459,13 @@ export default function CircuitPlayer() {
   const result = useCircuit((s) => s.result)
   const S = useStore((s) => s.S)
   const close = () => useCircuit.getState().close()
-  const box = useRef(null)
+  const box = useRef<HTMLDivElement>(null)
   const running = !!run && !run.ended && run.paused == null
   // The screen stays on while the clock runs in front of you.
   useWakeLock(open && running)
   useEffect(() => {
     if (!open) return
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close()
     }
     window.addEventListener('keydown', onKey)
@@ -474,7 +485,7 @@ export default function CircuitPlayer() {
       tabIndex={-1}
     >
       {ask && run ? (
-        <Ask S={S} run={run} m={ask.m} />
+        <Ask run={run} m={ask.m} />
       ) : result && run ? (
         <Result S={S} run={run} result={result} close={close} />
       ) : run && !run.ended ? (

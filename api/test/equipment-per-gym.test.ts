@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampPut } from '../sync-stamps.ts';
 
-const clone = v => JSON.parse(JSON.stringify(v));
+const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
 const INV = { plates: { kg: { 20: 1, _ts: 5 } }, dumbbells: { kg: { weights: [5, 10], _ts: 5 } }, barDefaults: { kg: { barbell: 15 } }, stackWeights: {} };
 const stored = () => ({
@@ -28,10 +28,10 @@ test('an app that never heard of gyms rebuilds a profile without their lists: th
   next.equipProfiles = next.equipProfiles.map(({ id, name, equipment, _ts }: { id?: any; name?: any; equipment?: any; _ts?: any; [key: string]: any }) => ({ id, name: id === 'big' ? 'Fitness park' : name, equipment, _ts }));
   next.workouts = next.workouts.map(({ gym, ...w }: { gym?: any; [key: string]: any }) => w);
   stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
-  const big = next.equipProfiles.find(p => p.id === 'big');
+  const big = next.equipProfiles.find((p: { id: unknown }) => p.id === 'big');
   assert.equal(big.name, 'Fitness park');
   assert.deepEqual(big.dumbbells, { kg: { weights: [2, 4, 6], _ts: 6 } });
-  assert.deepEqual(next.equipProfiles.find(p => p.id === 'home').barDefaults, { kg: { barbell: 15 } });
+  assert.deepEqual(next.equipProfiles.find((p: { id: unknown }) => p.id === 'home').barDefaults, { kg: { barbell: 15 } });
   assert.deepEqual(next.workouts[0].gym, { id: 'big', name: 'Big gym' });
   assert.equal(next.invGym, 'home');
 });
@@ -43,6 +43,6 @@ test('an older app that edits the plates writes the top-level list only, and eve
   stampPut(cur, next, { overRead: true, stamped: true, now: NOW });
   assert.deepEqual(next.plates.kg, { 20: 2, 10: 1, _ts: NOW - 100 });
   // the app's own merge moves it into the active gym (frontend lib/gym-inventory.js); here nothing is lost
-  assert.deepEqual(next.equipProfiles.find(p => p.id === 'big').plates, { kg: { _ts: 6 } });
-  assert.deepEqual(next.equipProfiles.find(p => p.id === 'home').plates, INV.plates);
+  assert.deepEqual(next.equipProfiles.find((p: { id: unknown }) => p.id === 'big').plates, { kg: { _ts: 6 } });
+  assert.deepEqual(next.equipProfiles.find((p: { id: unknown }) => p.id === 'home').plates, INV.plates);
 });

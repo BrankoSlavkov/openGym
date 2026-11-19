@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The paper side of openGym: one page shell every printout shares (the weekly plan, one routine,
 // one workout, the performance report), and the one way to send it to a printer or a PDF.
 //
@@ -15,7 +14,7 @@
 //  - the page-break rules: anything marked .keep stays on one page, a heading is printed inside
 //    the same .keep as the first block under it so it can never be left alone at a page bottom,
 //    and long tables repeat their header row on the next page. All of it in plain block layout,
-//    because WebKit (the iPhone's print path) does not split flex or grid containers cleanly.
+//    because browsers do not consistently split flex or grid containers across pages.
 //
 // The `probe` option adds invisible marks at the top and bottom of every .keep block (and on
 // headings), which scripts/pdf/check-pdf.py reads back out of a rendered PDF to prove no block
@@ -23,7 +22,7 @@
 //
 // Nothing here bundles a PDF library: the browser's print dialog renders the PDF.
 
-export const esc = (str) =>
+export const esc = (str: unknown) =>
   String(str == null ? '' : str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -31,7 +30,7 @@ export const esc = (str) =>
     .replace(/"/g, '&quot;')
 
 // A CSS string literal: for the page-number line in @page, which is CSS, not HTML.
-const cssStr = (s) =>
+const cssStr = (s: string) =>
   '"' +
   String(s)
     .replace(/\\/g, '\\\\')
@@ -44,9 +43,10 @@ const cssStr = (s) =>
  * one page, `m.h(id)` marks a heading that belongs with block `id`. All empty strings unless
  * `probe` is on, so the app's printouts never carry them.
  */
-export function probeMarks(probe) {
+export function probeMarks(probe?: boolean): Record<'s' | 'e' | 'h', (id: string | number) => string> {
   if (!probe) return { s: () => '', e: () => '', h: () => '' }
-  const mark = (k, id) => `<i class="probe">~${k}:${String(id).replace(/[^A-Za-z0-9_.-]/g, '_')}~</i>`
+  const mark = (k: string, id: string | number) =>
+    `<i class="probe">~${k}:${String(id).replace(/[^A-Za-z0-9_.-]/g, '_')}~</i>`
   return { s: (id) => mark('s', id), e: (id) => mark('e', id), h: (id) => mark('h', id) }
 }
 
@@ -64,7 +64,7 @@ export function pageNumberContent() {
 }
 
 // A day as people write it on paper: "15 Oct 2026".
-export function paperDate(iso) {
+export function paperDate(iso?: string | null) {
   if (!iso) return ''
   const d = new Date(iso + 'T12:00:00')
   if (Number.isNaN(d.getTime())) return iso
@@ -146,7 +146,27 @@ const PRINT_CSS = `
  *  - `credit`  a line printed under the closing line: the media licence's attribution when the
  *              page carries catalogue pictures (lib/print-pictures.js MEDIA_CREDIT)
  */
-export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
+interface PrintPage {
+  title: string
+  body: string
+  kicker?: string
+  facts?: (string | number | null | undefined)[]
+  owner?: string
+  date?: string | null
+  css?: string
+  credit?: string
+}
+
+export function printShell({
+  title,
+  kicker = '',
+  facts = [],
+  owner = '',
+  date,
+  body,
+  css = '',
+  credit = '',
+}: PrintPage) {
   const made = paperDate(date || new Date().toISOString().slice(0, 10))
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
   const factLine = facts.filter(Boolean).map(esc).join('<span class="dot">·</span>')
@@ -171,21 +191,69 @@ ${css}</style></head>
 // Letter paper where people use it (the US, Canada, Mexico, the Philippines, parts of Latin
 // America), A4 everywhere else: only a hint, the print dialog lets you change it.
 const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI'])
-export function paperFor(locale) {
+export function paperFor(locale?: string | null) {
   const region = String(locale || '')
     .split(/[-_]/)[1]
     ?.toUpperCase()
   return region && LETTER.has(region) ? 'letter' : 'a4'
 }
 
-// The web: a hidden iframe and the browser's own print dialog (→ Save as PDF), so we never
-// navigate away or trip a popup blocker.
+// A hidden iframe opens the browser's print dialog without leaving the current page.
+function printInFrame(html: string) {
+  const frame = document.createElement('iframe')
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;'
+  document.body.appendChild(frame)
+
+  const cleanup = () => frame.remove()
+  const target = frame.contentWindow
+  if (!target) {
+    cleanup()
+    return
+  }
+
+  const doc = target.document
+  doc.open()
+  doc.write(html)
+  doc.close()
+
+  const run = () => {
+    if (!frame.isConnected) return
+    const timeout = setTimeout(cleanup, 60_000)
+    target.addEventListener(
+      'afterprint',
+      () => {
+        clearTimeout(timeout)
+        cleanup()
+      },
+      { once: true },
+    )
+    try {
+      target.focus()
+      target.print()
+    } catch {
+      clearTimeout(timeout)
+      cleanup()
+    }
+  }
+
+  // Let the frame lay out and give embedded pictures a short time to decode.
+  const go = async () => {
+    await Promise.race([
+      Promise.all([...doc.images].map((img) => img.decode?.().catch(() => {}))),
+      new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+    ])
+    setTimeout(run, 150)
+  }
+  if (doc.readyState === 'complete') void go()
+  else frame.addEventListener('load', go, { once: true })
+}
 
 /**
  * Print `html` (a printShell page): the browser's print dialog. `name` names the print job and the
  * suggested PDF file.
  */
-export function printDocument(html, _name) {
-  _printInFrame(html)
+export function printDocument(html: string, _name: string) {
+  printInFrame(html)
   return Promise.resolve()
 }

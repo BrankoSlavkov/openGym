@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Your own kit (#323): tags on a gym profile and on your own exercises, used by the filter and the
 // session builder.
 import { describe, expect, it } from 'vitest'

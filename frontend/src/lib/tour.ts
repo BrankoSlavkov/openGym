@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The app tour and its tutorials (components/Tour.jsx): coach marks on the real screens. The tour
 // is offered once after the first setup; it and four short tutorials (build a plan, make an
 // exercise, edit your data, export & import) run again from Settings → About & updates →
@@ -6,9 +5,58 @@
 // device stands, and a tiny store saying whether one is open. The overlay is its own chunk,
 // fetched only when it opens.
 //
-// The record lives on this device only (localStorage), never in the synced state: a tour seen
-// on the phone says nothing about the laptop. Nothing about it leaves the device.
+// Tour progress is kept in this browser's local storage.
 import { useSyncExternalStore } from 'react'
+import type { AppState } from './domain-types.ts'
+
+type Tutorial = 'plan' | 'custom' | 'edit' | 'backup'
+type Flow = 'tour' | Tutorial
+type Profile = {
+  plannedDays?: boolean
+  rest?: boolean
+  swipe?: boolean
+  balance?: boolean
+  workouts?: boolean
+}
+type Context = {
+  S?: AppState | null
+  path?: string
+  sheets?: number
+  made?: string | null
+  entry?: { customEx?: number }
+  has?: (anchor: string) => boolean
+}
+type Test = (context: Context) => boolean | undefined
+type Step = {
+  id: string
+  route: string | null | ((context: Context) => string)
+  anchor: string | null
+  go?: string | RegExp
+  intercept?: boolean
+  tap?: boolean
+  open?: boolean
+  free?: boolean
+  until?: Test
+  lost?: Test
+  back?: string
+  sheet?: boolean
+  skip?: Test
+  sandbox?: 'practice' | 'plan' | 'edit'
+  commit?: boolean
+  when?: (profile: Profile) => boolean | undefined
+  optional?: boolean
+}
+type Box = { top: number; left: number; width: number; height: number }
+type Placement = { top: number; left: number; side: 'center' | 'below' | 'above'; arrow: number | null }
+type TourRecord = {
+  offered?: number
+  done?: number
+  at?: string | null
+  resumeAsked?: boolean
+  tutorials?: Partial<Record<Tutorial, number>>
+}
+export type TourQuestion = { kind: 'offer' } | { kind: 'resume'; at: string }
+type TourState = TourQuestion | { kind: 'run'; at: string | null; flow?: Tutorial }
 
 const KEY = 'gym_tour_v1'
 
@@ -38,7 +86,7 @@ const KEY = 'gym_tour_v1'
    `when(profile)`: a stop that only makes sense for some profiles, decided once at the start.
    `optional`: a stop whose element may not be there (no rest timer after a Next instead of a
      tick, a row this device does not have) is passed over rather than shown pointing at nothing. */
-export const STEPS = [
+export const STEPS: Step[] = [
   { id: 'today', route: '/home', anchor: 'today' },
   { id: 'go-plan', route: '/home', anchor: 'tab-plan', go: '/plan' },
   { id: 'plan-mode', route: '/plan', anchor: 'plan-mode' },
@@ -68,13 +116,13 @@ export const STEPS = [
   { id: 'done', route: null, anchor: null },
 ]
 
-const routineOf = (c) => c.S?.routines?.find((r) => r.id === c.made)
-const inSettings = (c) => /^\/settings(\/|$)/.test(c.path || '')
-const scheduled = (c) => c.has('plan-week') || c.has('plan-loop-add')
+const routineOf = (c: Context) => c.S?.routines?.find((r) => r.id === c.made)
+const inSettings = (c: Context) => /^\/settings(\/|$)/.test(c.path || '')
+const scheduled = (c: Context) => c.has?.('plan-week') || c.has?.('plan-loop-add')
 
 // Build your first plan: a real routine, built in a copy (sandbox 'plan') so that quitting halfway
 // leaves nothing behind, and saved into the real plan only by the Save on its card.
-const PLAN = [
+const PLAN: Step[] = [
   { id: 'p-intro', route: null, anchor: null },
   { id: 'p-go', route: null, anchor: 'tab-plan', go: '/plan' },
   // "New routine" is on the Routines side of Plan; already there, this one is passed over.
@@ -83,8 +131,8 @@ const PLAN = [
     route: '/plan',
     anchor: 'plan-views',
     open: true,
-    until: (c) => c.has('plan-new'),
-    skip: (c) => c.has('plan-new'),
+    until: (c) => c.has?.('plan-new'),
+    skip: (c) => c.has?.('plan-new'),
   },
   { id: 'p-new', route: '/plan', anchor: 'plan-new', go: /^\/plan\/r\/[^/]+$/, sandbox: 'plan' },
   { id: 'p-name', route: (c) => '/plan/r/' + c.made, anchor: 'routine-name', open: true, sandbox: 'plan' },
@@ -94,7 +142,7 @@ const PLAN = [
     anchor: 'routine-add',
     open: true,
     sandbox: 'plan',
-    until: (c) => c.sheets > 0,
+    until: (c) => (c.sheets ?? 0) > 0,
   },
   {
     id: 'p-pick',
@@ -119,8 +167,11 @@ const PLAN = [
     free: true,
     sheet: true,
     optional: true,
-    skip: (c) => c.has('plan-loop-add'),
-    until: (c) => !c.sheets && Object.values(c.S?.week || {}).some((v) => [].concat(v || []).includes(c.made)),
+    skip: (c) => c.has?.('plan-loop-add'),
+    until: (c) =>
+      !c.sheets &&
+      !!c.made &&
+      Object.values(c.S?.week || {}).some((v) => (Array.isArray(v) ? v.includes(c.made ?? '') : v === c.made)),
   },
   {
     id: 'p-loop',
@@ -129,18 +180,18 @@ const PLAN = [
     free: true,
     sheet: true,
     optional: true,
-    skip: (c) => c.has('plan-week'),
-    until: (c) => !c.sheets && (c.S?.rotation?.sequence || []).includes(c.made),
+    skip: (c) => c.has?.('plan-week'),
+    until: (c) => !c.sheets && !!c.made && (c.S?.rotation?.sequence || []).includes(c.made),
   },
   { id: 'p-done', route: null, anchor: null },
 ]
 
 // Create your own exercise: the real form. Nothing exists until its own Create button.
-const madeEx = (c) => (c.S?.customEx?.length || 0) > (c.entry.customEx || 0)
-const CUSTOM = [
+const madeEx = (c: Context) => (c.S?.customEx?.length || 0) > (c.entry?.customEx || 0)
+const CUSTOM: Step[] = [
   { id: 'c-intro', route: null, anchor: null },
   { id: 'c-go', route: null, anchor: 'tab-library', go: '/library' },
-  { id: 'c-new', route: '/library', anchor: 'lib-new', open: true, until: (c) => c.sheets > 0 },
+  { id: 'c-new', route: '/library', anchor: 'lib-new', open: true, until: (c) => (c.sheets ?? 0) > 0 },
   {
     id: 'c-name',
     route: '/library',
@@ -179,7 +230,7 @@ const CUSTOM = [
 
 // Edit your data: the real screens on a copy (sandbox 'edit') holding a pretend workout and
 // weigh-in, so poking at them changes nothing of the user's.
-const EDIT = [
+const EDIT: Step[] = [
   { id: 'e-intro', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-go-home', route: null, anchor: 'tab-home', go: '/home', sandbox: 'edit' },
   {
@@ -189,13 +240,20 @@ const EDIT = [
     open: true,
     sandbox: 'edit',
     optional: true,
-    until: (c) => c.sheets > 0,
+    until: (c) => (c.sheets ?? 0) > 0,
   },
   { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true },
   { id: 'e-go-stats', route: '/home', anchor: 'tab-stats', go: '/stats', sandbox: 'edit' },
   { id: 'e-history', route: '/stats', anchor: 'stats-history', go: '/history', sandbox: 'edit' },
   { id: 'e-past', route: '/history', anchor: 'history-add', sandbox: 'edit' },
-  { id: 'e-row', route: '/history', anchor: 'history-row', open: true, sandbox: 'edit', until: (c) => c.sheets > 0 },
+  {
+    id: 'e-row',
+    route: '/history',
+    anchor: 'history-row',
+    open: true,
+    sandbox: 'edit',
+    until: (c) => (c.sheets ?? 0) > 0,
+  },
   {
     id: 'e-edit',
     route: '/history',
@@ -233,7 +291,7 @@ const EDIT = [
 ]
 
 // Export & import: where the data goes in and out. Only pointing: nothing here runs an export.
-const BACKUP = [
+const BACKUP: Step[] = [
   { id: 'b-intro', route: null, anchor: null },
   { id: 'b-up', route: null, anchor: 'sp-back', go: '/settings', skip: (c) => !/^\/settings\/./.test(c.path || '') },
   { id: 'b-go-home', route: null, anchor: 'tab-home', go: '/home', skip: inSettings },
@@ -249,43 +307,44 @@ const BACKUP = [
 
 /** Every flow by name: the tour, then the tutorials in the order Settings lists them. */
 export const FLOWS = { tour: STEPS, plan: PLAN, custom: CUSTOM, edit: EDIT, backup: BACKUP }
-export const TUTORIALS = ['plan', 'custom', 'edit', 'backup']
+export const TUTORIALS: readonly Tutorial[] = ['plan', 'custom', 'edit', 'backup']
 // What the closing card and Settings call each tutorial.
 export const TUTORIAL_COPY = {
   plan: () => ['Build your first plan', 'Name a routine, add exercises, give it a day'],
   custom: () => ['Create your own exercise', 'Name, muscles, equipment and a photo'],
   edit: () => ['Edit your data', 'Workouts, weigh-ins and what can be fixed'],
-  backup: () => ['Export & import', 'Backups, spreadsheets, other apps and sync'],
+  backup: () => ['Export & import', 'Backups, spreadsheets and sync'],
 }
 
 /** The stops of `flow` for this profile, in order. `ctx`: { plannedDays, rest, swipe, balance, workouts }. */
-export function tourSteps(ctx = {}, flow = 'tour') {
+export function tourSteps(ctx: Profile = {}, flow: Flow = 'tour') {
   return (FLOWS[flow] || STEPS).filter((s) => !s.when || s.when(ctx))
 }
 
 /** Where to go from `i` in direction `dir` (+1 / -1): the index, or -1 past either end. */
-export function stepFrom(steps, i, dir) {
+export function stepFrom(steps: readonly Step[], i: number, dir: number) {
   const j = i + dir
   return j >= 0 && j < steps.length ? j : -1
 }
 
 /** The index of a step by id, or 0 when it is not (or no longer) in the list. */
-export function indexOfStep(steps, id) {
+export function indexOfStep(steps: readonly Step[], id?: string | null) {
   const i = steps.findIndex((s) => s.id === id)
   return i < 0 ? 0 : i
 }
 
 /** A stop's screen: its own, one worked out from what the tour made (`made`), or null for "here". */
-export const routeOf = (step, ctx = {}) => (typeof step.route === 'function' ? step.route(ctx) : step.route)
+export const routeOf = (step: Step, ctx: Context = {}) =>
+  typeof step.route === 'function' ? step.route(ctx) : step.route
 
 /** Whether `path` is the screen a `go` stop leads to. */
-export function reached(step, path) {
+export function reached(step: Pick<Step, 'go'>, path?: string | null) {
   if (!step.go || !path) return false
   return step.go instanceof RegExp ? step.go.test(path) : path === step.go
 }
 
 /** Whether a stop is passed over on arrival: its own `skip`, or a way to a screen already on. */
-export function passOver(step, ctx) {
+export function passOver(step: Step, ctx: Context) {
   if (step.skip) return !!step.skip(ctx)
   return !!step.go && reached(step, ctx.path)
 }
@@ -300,14 +359,18 @@ const GAP = 12,
 /**
  * Where the card goes beside a spotlight `hole` ({ top, left, width, height }, or null for the
  * middle): under it when it fits, else over it, else wherever there is more room, and never past
- * the screen's edges or the phone's own insets (`top`, `bottom`). Centred on the hole sideways.
+ * the screen's edges or the viewport insets (`top`, `bottom`). Centred on the hole sideways.
  * `arrow`: how far in from the card's left edge it points at the hole's middle (null: the card
  * had to sit on the hole and points at nothing).
  */
-export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0 }) {
+export function placeCard(
+  hole: Box | null,
+  card: { w: number; h: number },
+  { vw, vh, top = 0, bottom = 0 }: { vw: number; vh: number; top?: number; bottom?: number },
+): Placement {
   const minTop = top + EDGE,
     maxTop = Math.max(minTop, vh - bottom - EDGE - card.h)
-  const clampTop = (y) => Math.min(maxTop, Math.max(minTop, y))
+  const clampTop = (y: number) => Math.min(maxTop, Math.max(minTop, y))
   const left = Math.round(
     Math.min(
       Math.max(EDGE, vw - EDGE - card.w),
@@ -327,10 +390,14 @@ export function placeCard(hole, card, { vw, vh, top = 0, bottom = 0 }) {
 
 /**
  * The part of an element's box that is on screen (`view`: { top, bottom, vw }, the band between
- * the phone's insets and the keyboard), or null when too little of it shows to point at: a
+ * the viewport insets and the keyboard), or null when too little of it shows to point at: a
  * spotlight on a sliver at the edge reads as pointing at nothing.
  */
-export function visiblePart(r, view, min = 16) {
+export function visiblePart(
+  r: Box | null | undefined,
+  view: { top: number; bottom: number; vw: number },
+  min = 16,
+): Box | null {
   if (!r || !(r.width > 0) || !(r.height > 0)) return null
   const top = Math.max(r.top, view.top),
     bottom = Math.min(r.top + r.height, view.bottom)
@@ -342,14 +409,29 @@ export function visiblePart(r, view, min = 16) {
 
 /* ---------------- the record: { offered, done, at, resumeAsked, tutorials } ---------------- */
 
-export function readTour() {
+export function readTour(): TourRecord {
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || {}
+    const stored = localStorage.getItem(KEY)
+    if (!stored) return {}
+    const value: unknown = JSON.parse(stored)
+    if (!value || typeof value !== 'object') return {}
+    const record: TourRecord = {}
+    if ('offered' in value && typeof value.offered === 'number') record.offered = value.offered
+    if ('done' in value && typeof value.done === 'number') record.done = value.done
+    if ('at' in value && (typeof value.at === 'string' || value.at === null)) record.at = value.at
+    if ('resumeAsked' in value && typeof value.resumeAsked === 'boolean') record.resumeAsked = value.resumeAsked
+    if ('tutorials' in value && value.tutorials && typeof value.tutorials === 'object') {
+      const tutorials = Object.entries(value.tutorials).filter(
+        ([flow, at]) => TUTORIALS.some((known) => flow === known) && typeof at === 'number',
+      )
+      record.tutorials = Object.fromEntries(tutorials)
+    }
+    return record
   } catch {
     return {}
   }
 }
-function writeTour(patch) {
+function writeTour(patch: Partial<TourRecord>) {
   const next = { ...readTour(), ...patch }
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -360,7 +442,7 @@ function writeTour(patch) {
 }
 
 /** A step of the tour reached: the place a closed app picks up from. */
-export const noteStep = (id) => writeTour({ at: id, resumeAsked: false })
+export const noteStep = (id: string) => writeTour({ at: id, resumeAsked: false })
 /** Seen to the end, skipped or closed: never offered again (Settings can still run it). */
 export const markTourDone = () => writeTour({ done: Date.now(), at: null })
 /** The first-run question was asked; whatever the answer, it is not asked twice. */
@@ -368,9 +450,9 @@ export const markOffered = () => writeTour({ offered: Date.now() })
 /** The "pick up where you left off" question was asked: once, as promised. */
 export const markResumeAsked = () => writeTour({ resumeAsked: true })
 /** A tutorial seen to its end: Settings ticks it off (it can still run again). */
-export const markTutorialDone = (flow) =>
+export const markTutorialDone = (flow: Tutorial) =>
   writeTour({ tutorials: { ...(readTour().tutorials || {}), [flow]: Date.now() } })
-export const tutorialDone = (flow, record = readTour()) => !!record.tutorials?.[flow]
+export const tutorialDone = (flow: Tutorial, record = readTour()) => !!record.tutorials?.[flow]
 
 /**
  * Whether to ask "Want a 1-minute tour?" now. Only on a first setup: never asked before on this
@@ -378,13 +460,13 @@ export const tutorialDone = (flow, record = readTour()) => !!record.tutorials?.[
  * history knows the way around). `synced`: the copy is the account's own, not one still on its
  * way down from the server.
  */
-export function shouldOffer(record, S, { synced = true } = {}) {
+export function shouldOffer(record: TourRecord, S: AppState | null | undefined, { synced = true } = {}) {
   if (!S || record.offered || record.done || record.at) return false
   return synced && !S.active && !(S.workouts || []).length
 }
 
 /** The step a tour closed halfway can resume from, once: its id, or null. */
-export function resumeAt(record) {
+export function resumeAt(record: TourRecord) {
   return record.at && !record.done && !record.resumeAsked ? record.at : null
 }
 
@@ -392,19 +474,19 @@ export function resumeAt(record) {
 
 // null, { kind: 'offer' }, { kind: 'resume', at }, { kind: 'run', at } (the tour) or
 // { kind: 'run', at, flow } (a tutorial)
-let state = null
-const subs = new Set()
+let state: TourState | null = null
+const subs = new Set<() => void>()
 const emit = () => {
   for (const f of subs) f()
 }
-const subscribe = (f) => {
+const subscribe = (f: () => void) => {
   subs.add(f)
   return () => subs.delete(f)
 }
 
 export const tourState = () => state
 export const tourRunning = () => state?.kind === 'run'
-export function openTour(next) {
+export function openTour(next: TourState) {
   state = next
   emit()
 }
@@ -415,7 +497,7 @@ export function closeTour() {
   }
 }
 /** From Settings: the tour from the top, whatever the record says, or one tutorial (`flow`). */
-export const startTour = (at = null, flow = 'tour') =>
+export const startTour = (at: string | null = null, flow: Flow = 'tour') =>
   openTour(flow === 'tour' ? { kind: 'run', at } : { kind: 'run', at, flow })
 
 export const useTour = () => useSyncExternalStore(subscribe, tourState, tourState)

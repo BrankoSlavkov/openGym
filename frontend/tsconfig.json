@@ -8,8 +8,6 @@
       "dom.iterable"
     ],
     "jsx": "react-jsx",
-    "allowJs": true,
-    "checkJs": false,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
@@ -20,11 +18,13 @@
   },
   "include": [
     "src",
+    "scripts/**/*.ts",
     "vite.config.ts",
     "orval.config.ts"
   ],
   "exclude": [
     "src/**/*.test.*",
+    "scripts/**/*.test.ts",
     "src/test-setup.ts"
   ]
 }

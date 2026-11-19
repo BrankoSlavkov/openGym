@@ -11,14 +11,16 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hashPassword, hashResetCode, normalizeEmail, maskEmail } from '../password.ts';
-import { boundPort } from './helpers.ts';
+import { must, boundPort } from './helpers.ts';
+import type { Db, AuditRow } from '../server-types.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const ORIGIN = 'http://localhost:8080';
-const b64u = b => Buffer.from(b).toString('base64url');
+const b64u = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
 
-const mintSession = (uid, sv = 0) => {
+const mintSession = (uid: string, sv = 0) => {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
@@ -29,15 +31,15 @@ function softPasskey() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
   const cose = Buffer.concat([
-    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(jwk.x, 'base64url'),
-    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(jwk.y, 'base64url')
+    Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]), Buffer.from(jwk.x ?? '', 'base64url'),
+    Buffer.from([0x22, 0x58, 0x20]), Buffer.from(jwk.y ?? '', 'base64url')
   ]);
   const id = crypto.randomBytes(16).toString('base64url');
   let counter = 0;
   return {
     id,
-    row: userId => ({ id, userId, publicKey: cose.toString('base64url'), counter: 0, transports: ['internal'] }),
-    assertion(challenge) {
+    row: (userId: string) => ({ id, userId, publicKey: cose.toString('base64url'), counter: 0, transports: ['internal'] }),
+    assertion(challenge: string) {
       const clientDataJSON = Buffer.from(JSON.stringify({ type: 'webauthn.get', challenge, origin: ORIGIN, crossOrigin: false }));
       const c = Buffer.alloc(4); c.writeUInt32BE(++counter);
       const authData = Buffer.concat([crypto.createHash('sha256').update('localhost').digest(), Buffer.from([0x05]), c]);
@@ -51,20 +53,20 @@ function softPasskey() {
 }
 
 const GOOD = 'correct horse battery staple';
-let pwHash;   // one real hash of GOOD, made once — every user below that "has a password" shares it
-let oldHash;  // GOOD at N = 2^14, as an instance with older parameters would have stored it
+let pwHash: string | undefined;   // one real hash of GOOD, made once — every user below that "has a password" shares it
+let oldHash: string | undefined;  // GOOD at N = 2^14, as an instance with older parameters would have stored it
 // Made before any test runs: withPassword() reads it while a test's arguments to startServer are
 // still being built, so a test run on its own would otherwise give its user no hash at all.
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 
 // A hash in password.js's own format at a cost other than today's, so a sign-in rehashes it.
-const hashAt = (pw, ln) => new Promise((resolve, reject) => {
+const hashAt = (pw: string, ln: number) => new Promise((resolve, reject) => {
   const salt = crypto.randomBytes(16);
   crypto.scrypt(pw.normalize('NFKC'), salt, 32, { N: 2 ** ln, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (err, key) => err ? reject(err)
     : resolve(`$scrypt$v=1$ln=${ln},r=8,p=1$${salt.toString('base64')}$${key.toString('base64')}`));
 });
 
-async function startServer(t, { env = {}, users = [], creds = [], invites = [] }: { env?: any; users?: any; creds?: any; invites?: any; [key: string]: any } = {}) {
+async function startServer(t: TestContext, { env = {}, users = [], creds = [], invites = [] }: { env?: Record<string, string>; users?: object[]; creds?: object[]; invites?: object[] } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pw-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
@@ -76,7 +78,7 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
       PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
-  const h: Record<string, any> = { api: '', log: '', dataDir };
+  const h = { api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -84,7 +86,7 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
   // readiness signal — see boundPort in helpers.mjs for why the test does not pick one.
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   // Every request looks like the app talking to its own backend unless a test says otherwise.
-  h.req = async (method, p, { body, cookie, ip = '198.51.100.1', headers = {} }: { body?: any; cookie?: any; ip?: string; headers?: any; [key: string]: any } = {}) => {
+  const req = async (method: string, p: string, { body, cookie, ip = '198.51.100.1', headers = {} }: { body?: unknown; cookie?: string | null; ip?: string; headers?: Record<string, string> } = {}) => {
     const r = await fetch(`${h.api}${p}`, {
       method,
       headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-origin', 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}), ...headers },
@@ -93,18 +95,19 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
     const setCookie = r.headers.getSetCookie().find(c => c.startsWith('gymsid=') && !c.startsWith('gymsid=;'));
     return { status: r.status, body: await r.json(), headers: r.headers, cookie: setCookie ? setCookie.split(';')[0] : null };
   };
-  h.db = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
-  h.audit = () => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
-  return h;
+  const db = (): Db => JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
+  const audit = (): AuditRow[] => { try { return fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l)); } catch { return []; } };
+  return Object.assign(h, { req, db, audit });
 }
-const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
-const withPassword = (id, name, extra = {}) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() }, ...extra });
+type H = Awaited<ReturnType<typeof startServer>>;
+const user = (id: string, name: string, extra: object = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
+const withPassword = (id: string, name: string, extra: object = {}) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() }, ...extra });
 
-const signIn = (h, body, ip?) => h.req('POST', '/api/login/password', { body, ip });
-const setEmail = (h, cookie, body, ip?) => h.req('POST', '/api/account/email', { body, cookie, ip });
+const signIn = (h: H, body: unknown, ip?: string) => h.req('POST', '/api/login/password', { body, ip });
+const setEmail = (h: H, cookie: string, body: unknown, ip?: string) => h.req('POST', '/api/account/email', { body, cookie, ip });
 const WRONG = { error: 'wrong name or password', code: 'bad-credentials' };
 // Nothing in the audit log, the process output or db.json's neighbours may carry the address.
-const leaks = (h, needle) => {
+const leaks = (h: H, needle: string) => {
   const audit = (() => { try { return fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8'); } catch { return ''; } })();
   return audit.toLowerCase().includes(needle) || h.log.toLowerCase().includes(needle);
 };
@@ -130,11 +133,11 @@ test('with PASSWORD_LOGIN off the e-mail routes are 404s, sign-in by e-mail too,
   assert.equal((await signIn(h, { email: 'ana@example.com', password: GOOD })).status, 404);
   const list = await h.req('GET', '/api/admin/users', { cookie: `gymsid=${mintSession('adm')}` });
   assert.equal(list.status, 200);
-  assert.ok(list.body.users.every(u => !('email' in u)));
+  assert.ok(list.body.users.every((u: object) => !('email' in u)));
   const one = await h.req('GET', '/api/admin/user?id=u1', { cookie: `gymsid=${mintSession('adm')}` });
   assert.equal('email' in one.body.user, false);
   // The stored address stays where it is for when the flag comes back.
-  assert.equal(h.db().users.find(u => u.id === 'u1').email, 'ana@example.com');
+  assert.equal(h.db().users.find(u => u.id === 'u1')?.email, 'ana@example.com');
 });
 
 test('signs in by e-mail in any of the three fields, case-insensitively; the name still works', async t => {
@@ -222,11 +225,11 @@ test('setting, changing and removing the address needs the owner’s proof, neve
   assert.equal(r.status, 403); assert.equal(r.body.code, 'current-required');
   r = await setEmail(h, ana, { email: 'ana@example.com', current: 'not it at all' }, '198.51.100.121');
   assert.equal(r.status, 403); assert.equal(r.body.code, 'current-wrong');
-  assert.equal(h.db().users.find(u => u.id === 'u1').email, undefined);
+  assert.equal(h.db().users.find(u => u.id === 'u1')?.email, undefined);
   r = await setEmail(h, ana, { email: ' Ana@Example.com ', current: GOOD }, '198.51.100.122');
   assert.equal(r.status, 200);
   assert.deepEqual(r.body, { ok: true, email: 'ana@example.com' });
-  assert.equal(h.db().users.find(u => u.id === 'u1').email, 'ana@example.com');
+  assert.equal(h.db().users.find(u => u.id === 'u1')?.email, 'ana@example.com');
   // The same address again is no change and asks for nothing.
   assert.equal((await setEmail(h, ana, { email: 'ANA@example.com' }, '198.51.100.123')).status, 200);
   // Changing it asks again.
@@ -243,10 +246,10 @@ test('setting, changing and removing the address needs the owner’s proof, neve
   // Removing: the session alone is refused, by DELETE and by an empty address alike.
   assert.equal((await h.req('DELETE', '/api/account/email', { body: {}, cookie: ana, ip: '198.51.100.127' })).status, 403);
   assert.equal((await setEmail(h, ana, { email: '' }, '198.51.100.128')).status, 403);
-  assert.equal(h.db().users.find(u => u.id === 'u1').email, 'ana2@example.com');
+  assert.equal(h.db().users.find(u => u.id === 'u1')?.email, 'ana2@example.com');
   r = await h.req('DELETE', '/api/account/email', { body: { current: GOOD }, cookie: ana, ip: '198.51.100.129' });
   assert.deepEqual(r.body, { ok: true, email: null });
-  assert.equal('email' in h.db().users.find(u => u.id === 'u1'), false);
+  assert.equal('email' in must(h.db().users.find(u => u.id === 'u1')), false);
 
   // A profile with no password confirms with one of its passkeys; without one it is told to.
   r = await setEmail(h, bea, { email: 'bea@example.com' }, '198.51.100.130');
@@ -254,7 +257,7 @@ test('setting, changing and removing the address needs the owner’s proof, neve
   const opts = await h.req('POST', '/api/login/options', { body: {} });
   r = await setEmail(h, bea, { email: 'bea@example.com', cid: opts.body.cid, credential: pk.assertion(opts.body.options.challenge) }, '198.51.100.131');
   assert.equal(r.status, 200);
-  assert.equal(h.db().users.find(u => u.id === 'u2').email, 'bea@example.com');
+  assert.equal(h.db().users.find(u => u.id === 'u2')?.email, 'bea@example.com');
 
   // The log says what happened and with which proof, with the address masked.
   const evs = h.audit().filter(e => e.ev.startsWith('auth.email.'));
@@ -277,7 +280,7 @@ test('an address is unique across profiles, case-insensitively, and never anothe
     assert.equal(r.status, 409, email);
     assert.deepEqual(r.body, { error: 'another profile already uses this e-mail address', code: 'email-taken' });
   }
-  assert.equal(h.db().users.find(u => u.id === 'u2').email, undefined);
+  assert.equal(h.db().users.find(u => u.id === 'u2')?.email, undefined);
   assert.ok(h.audit().some(e => e.ev === 'auth.email.fail' && e.uid === 'u2' && e.msg === 'email-taken'));
   // The other way round: a profile whose name is someone's address cannot take a password.
   const h2 = await startServer(t, { users: [withPassword('u1', 'Ana', { email: 'ana@example.com' }), user('u2', 'ana@example.com')] });
@@ -294,7 +297,7 @@ test('an address is unique across profiles, case-insensitively, and never anothe
   // A free one is stored folded, and signs the new profile in straight away.
   r = await h.req('POST', '/api/register/password', { body: { name: 'Dee', password: GOOD, email: ' Dee@Example.com ' }, ip: '198.51.100.153' });
   assert.equal(r.status, 200);
-  assert.equal(h.db().users.find(u => u.name === 'Dee').email, 'dee@example.com');
+  assert.equal(h.db().users.find(u => u.name === 'Dee')?.email, 'dee@example.com');
   assert.equal((await signIn(h, { identifier: 'dee@example.com', password: GOOD }, '198.51.100.154')).status, 200);
   assert.equal(leaks(h, 'example.com'), false);
 });
@@ -319,10 +322,10 @@ test('on an invite-only instance signup says nothing about addresses without a v
   // With a valid code the address in use is refused, and the code is still there to use.
   let r = await h.req('POST', '/api/register/password', { body: { name: 'Dee', password: GOOD, email: 'ANA@example.com', code: 'goodcode' }, ip: '198.51.100.180' });
   assert.equal(r.status, 409); assert.equal(r.body.code, 'email-taken');
-  assert.equal(h.db().invites.find(i => i.code === 'GOODCODE').usedBy, undefined);
+  assert.equal(h.db().invites.find(i => i.code === 'GOODCODE')?.usedBy, undefined);
   r = await h.req('POST', '/api/register/password', { body: { name: 'Dee', password: GOOD, email: 'dee@example.com', code: 'GOODCODE' }, ip: '198.51.100.181' });
   assert.equal(r.status, 200);
-  assert.equal(h.db().invites.find(i => i.code === 'GOODCODE').usedBy, h.db().users.find(u => u.name === 'Dee').id);
+  assert.equal(h.db().invites.find(i => i.code === 'GOODCODE')?.usedBy, h.db().users.find(u => u.name === 'Dee')?.id);
 });
 
 test('asking over and over whether an address is in use runs into a pause', async t => {
@@ -374,8 +377,8 @@ test('the admin user list and drill-down show the address to admins only', async
   });
   const adm = `gymsid=${mintSession('adm')}`;
   const list = await h.req('GET', '/api/admin/users', { cookie: adm });
-  assert.equal(list.body.users.find(u => u.id === 'u1').email, 'ana@example.com');
-  assert.equal(list.body.users.find(u => u.id === 'u2').email, null);
+  assert.equal(list.body.users.find((u: { id: unknown }) => u.id === 'u1').email, 'ana@example.com');
+  assert.equal(list.body.users.find((u: { id: unknown }) => u.id === 'u2').email, null);
   const one = await h.req('GET', '/api/admin/user?id=u1', { cookie: adm });
   assert.equal(one.body.user.email, 'ana@example.com');
   for (const p of ['/api/admin/users', '/api/admin/user?id=u1']) {

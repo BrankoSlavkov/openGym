@@ -11,6 +11,11 @@ import type { Req, Res, User } from '../http-types.ts';
 export const REPORT_REASONS = ['spam', 'offensive', 'not-theirs', 'licensed', 'personal', 'other'];
 const ACTIONS = ['approve', 'hide', 'restore', 'remove'];
 
+// Date.now() has millisecond resolution. A review includes reports already on the item,
+// and the next report must sort after that review even if both calls finish in the same tick.
+const reviewAt = (item: LibraryItem, now = Date.now()) =>
+  (item.reports ?? []).reduce((latest, report) => Math.max(latest, report.at), now);
+
 /** After a report: should the item step out of sight until an admin looks? Reports from
  *  different people since the last review count; one "licensed material" report is enough.
  *  Mutates `it` and returns whether it went pending. */
@@ -21,7 +26,7 @@ export function autoHide(it: LibraryItem, cfg: { autohide: number }) {
   const people = new Set(fresh.map(r => r.by)).size;
   if (people >= cfg.autohide || fresh.some(r => r.reason === 'licensed')) {
     it.status = 'pending';
-    it.mod = { by: null, at: Date.now(), action: 'auto-hide', reason: fresh.some(r => r.reason === 'licensed') ? 'licensed' : 'reports' };
+    it.mod = { by: null, at: reviewAt(it), action: 'auto-hide', reason: fresh.some(r => r.reason === 'licensed') ? 'licensed' : 'reports' };
     return true;
   }
   return false;
@@ -104,7 +109,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
         if (action === 'remove') { copies = removeItem(x, user, reason); return; }
         if (action === 'approve' || action === 'restore') x.status = 'live';
         if (action === 'hide') x.status = 'hidden';
-        x.mod = { by: user.id, at: Date.now(), action, reason };
+        x.mod = { by: user.id, at: reviewAt(x), action, reason };
         x.rev++;
       });
       audit(req, 'shared.' + action, { user, target: userById(it.owner) || { id: it.owner, name: '' }, msg: `${it.id} ${reason}`.slice(0, 120) });
@@ -134,7 +139,7 @@ export function moderationRoutes({ json, readBody, readSession, requireAdmin, is
         for (const it of items) {
           if (it.owner !== u.id) continue;
           if (banned && (it.status === 'live' || it.status === 'pending')) { it.status = 'hidden'; it.mod = { by: admin.id, at: t, action: 'ban', reason }; n++; }
-          if (!banned && it.status === 'hidden' && it.mod?.action === 'ban') { it.status = 'live'; it.mod = { by: admin.id, at: t, action: 'unban', reason }; n++; }
+          if (!banned && it.status === 'hidden' && it.mod?.action === 'ban') { it.status = 'live'; it.mod = { by: admin.id, at: reviewAt(it, t), action: 'unban', reason }; n++; }
         }
       });
       audit(req, banned ? 'shared.ban' : 'shared.unban', { user: admin, target: u, msg: reason || '' });

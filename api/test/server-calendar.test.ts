@@ -11,10 +11,11 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.ts';
+import type { TestContext } from 'node:test';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
-function mintSession(uid, sv = 0) {
+function mintSession(uid: unknown, sv = 0) {
   const payload = `${uid}:${Date.now() + 86400000}:${sv}:c`;
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 }
@@ -22,7 +23,7 @@ const USERS = [
   { id: 'u_t_1', name: 'One', created: new Date().toISOString() },
   { id: 'u_t_2', name: 'Two', created: new Date().toISOString() }
 ];
-const STATE = uid => ({
+const STATE = (uid: string) => ({
   _rev: 3, unit: 'kg', weekStart: 1,
   workouts: [{ id: 'w1', d: '2026-11-01', name: uid, start: 1, end: 2, entries: [] }],
   routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }], week: { 1: ['r1'] },
@@ -31,7 +32,7 @@ const STATE = uid => ({
   coach: { chat: [{ role: 'user', text: 'private' }] }, customEx: []
 });
 
-async function startServer(t, env = {}) {
+async function startServer(t: TestContext, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-cal-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
@@ -40,23 +41,24 @@ async function startServer(t, env = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_UIDS: 'u_t_1', ...env }
   });
-  const h: Record<string, any> = { log: '', dataDir };
+  const h = { api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.call = async (method, p, { headers = {}, body }: { headers?: any; body?: any; [key: string]: any } = {}) => {
-    const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body && JSON.stringify(body) });
+  const call = async (method: string, p: string, { headers = {}, body }: { headers?: Record<string, string>; body?: unknown } = {}) => {
+    const r = await fetch(h.api + p, { method, headers: body ? { ...headers, 'Content-Type': 'application/json' } : headers, body: body ? JSON.stringify(body) : undefined });
     return { status: r.status, body: await r.json().catch(() => null), headers: r.headers };
   };
-  h.text = async p => { const r = await fetch(h.api + p); return { status: r.status, text: await r.text(), type: r.headers.get('content-type') }; };
-  return h;
+  const text = async (p?: string) => { const r = await fetch(h.api + p); return { status: r.status, text: await r.text(), type: r.headers.get('content-type') }; };
+  return Object.assign(h, { call, text });
 }
-const page = (uid, sv?) => ({ Cookie: `gymsid=${mintSession(uid, sv)}`, 'Sec-Fetch-Site': 'same-origin' });
-const bearer = tok => ({ Authorization: 'Bearer ' + tok });
+type H = Awaited<ReturnType<typeof startServer>>;
+const page = (uid: string, sv?: number) => ({ Cookie: `gymsid=${mintSession(uid, sv)}`, 'Sec-Fetch-Site': 'same-origin' });
+const bearer = (tok: unknown) => ({ Authorization: 'Bearer ' + tok });
 
 
-const feedPath = url => new URL(url).pathname;
+const feedPath = (url: string) => new URL(url).pathname;
 
 test('a feed: on with a session, the plan as iCalendar, the address shown again, workouts on request', async t => {
   const h = await startServer(t);
@@ -72,7 +74,7 @@ test('a feed: on with a session, the plan as iCalendar, the address shown again,
   assert.ok(!fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8').includes(tok.slice(4)));
   const feed = await h.text(feedPath(on.body.url));
   assert.equal(feed.status, 200);
-  assert.match(feed.type, /^text\/calendar/);
+  assert.match(feed.type ?? '', /^text\/calendar/);
   assert.match(feed.text, /^BEGIN:VCALENDAR\r\n/);
   assert.match(feed.text, /SUMMARY:Push\r\n/);
   assert.match(feed.text, /DTSTART;VALUE=DATE:\d{8}\r\n/);

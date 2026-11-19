@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { tempData } from './helpers.ts';
+import { must, tempData } from './helpers.ts';
 
 const dir = tempData();
 const cfg = await import('../coach/config.ts');
@@ -25,7 +25,7 @@ test('instance mode: the first profile to spend the credential binds it', () => 
   connectInstance();
   const first = cfg.credentialFor('alice');
   assert.equal(first.ok, true);
-  assert.equal(first.auth.token, 'tok-instance');
+  assert.equal(first.auth?.token, 'tok-instance');
   assert.equal(cfg.boundUidFor(), null, 'resolving alone must not bind — only spending does');
 
   cfg.bindInstanceCredential('alice');
@@ -41,7 +41,7 @@ test('instance mode: an API key binds to nobody — every profile shares it', ()
   cfg.bindInstanceCredential('alice');
   assert.equal(cfg.boundUidFor(), null, 'a metered key is issued for exactly this use; binding it would just look broken');
   assert.equal(cfg.credentialFor('bob').ok, true);
-  assert.equal(cfg.credentialFor('bob').auth.token, 'sk-ant-shared');
+  assert.equal(cfg.credentialFor('bob').auth?.token, 'sk-ant-shared');
   assert.equal(cfg.isPersonalCredential('apikey'), false);
   assert.equal(cfg.isPersonalCredential('cli-token'), true);
 });
@@ -65,7 +65,7 @@ test('instance mode: the bound profile keeps working', () => {
 
 test('per-profile mode: each profile answers for itself', () => {
   cfg.reset();
-  cfg.save({ enabled: true, provider: 'claude', authMode: 'profile', auth: null, boundUid: null });
+  cfg.save({ enabled: true, provider: 'claude', authMode: 'profile', auth: {}, boundUid: {} });
 
   assert.equal(cfg.credentialFor('alice').ok, false, 'nobody is signed in yet');
   assert.equal(cfg.credentialFor('alice').reason, 'no-credential');
@@ -74,14 +74,14 @@ test('per-profile mode: each profile answers for itself', () => {
 
   const a = cfg.credentialFor('alice');
   assert.equal(a.ok, true);
-  assert.equal(a.auth.token, 'tok-alice');
+  assert.equal(a.auth?.token, 'tok-alice');
   assert.equal(a.account, 'alice@example.test');
 
   // Bob signing in later must not reach Alice's token, and vice versa.
   assert.equal(cfg.credentialFor('bob').ok, false);
   cfg.saveProfileAuth('bob', { type: 'cli-token', account: 'bob@example.test', data: cfg.encrypt({ token: 'tok-bob' }) });
-  assert.equal(cfg.credentialFor('bob').auth.token, 'tok-bob');
-  assert.equal(cfg.credentialFor('alice').auth.token, 'tok-alice');
+  assert.equal(cfg.credentialFor('bob').auth?.token, 'tok-bob');
+  assert.equal(cfg.credentialFor('alice').auth?.token, 'tok-alice');
 });
 
 test('per-profile mode never refuses for sharing — that is what it is for', () => {
@@ -153,7 +153,7 @@ test('jobEnv only ever carries the credential it was handed', () => {
   // The one permitted addition is the configured provider's own credential variable — read off
   // the row rather than hardcoded, so this keeps testing the contract if that name ever changes.
   // connectInstance() files a `cli-token`, which jobEnv injects under the provider's oauthEnv.
-  const expected = [cfg.providerMeta(cfg.load()).oauthEnv].filter(Boolean);
+  const expected = [cfg.providerMeta(cfg.load()).oauthEnv].filter((key): key is string => typeof key === 'string' && !!key);
   assert.deepEqual(
     Object.keys(env).filter(k => !['PATH', 'HOME', 'TMPDIR'].includes(k)).sort(),
     expected,

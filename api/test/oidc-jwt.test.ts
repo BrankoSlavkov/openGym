@@ -7,18 +7,19 @@ import { verifyIdToken, allowedAlgs, decodeJwt } from '../oidc/jwt.ts';
 import { oidcConfig } from '../oidc/config.ts';
 import { decide, accessOf, nameFor, claimAt } from '../oidc/accounts.ts';
 import { signJwt } from './mock-oidc.ts';
+import { at, errCode } from '../narrow.ts';
 
 const ISS = 'https://id.example.com';
 const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const ec = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const ed = crypto.generateKeyPairSync('ed25519');
-const jwk = (k, kid, alg) => ({ ...k.publicKey.export({ format: 'jwk' }), kid, alg, use: 'sig' });
+const jwk = (k: { publicKey: crypto.KeyObject }, kid: string, alg: string) => ({ ...k.publicKey.export({ format: 'jwk' }), kid, alg, use: 'sig' });
 const JWKS = { keys: [jwk(rsa, 'r1', 'RS256'), jwk(ec, 'e1', 'ES256'), jwk(ed, 'd1', 'EdDSA')] };
 const now = Date.now();
 const t0 = Math.floor(now / 1000);
 const base = (over = {}) => ({ iss: ISS, aud: 'og', sub: 'abc', nonce: 'n-1', iat: t0, exp: t0 + 300, ...over });
 const opts = (over = {}) => ({ jwks: JWKS, issuer: ISS, clientId: 'og', nonce: 'n-1', algs: ['RS256', 'ES256', 'EdDSA'], now, ...over });
-const rejects = (p, code) => assert.rejects(p, (e: any) => e.code === code);
+const rejects = (p: Promise<unknown>, code: string) => assert.rejects(p, (e: unknown) => errCode(e) === code);
 
 test('a good token passes with RS256, ES256 and EdDSA', async () => {
   assert.equal((await verifyIdToken(signJwt(base(), { key: rsa.privateKey, kid: 'r1' }), opts())).sub, 'abc');
@@ -56,7 +57,7 @@ test('keys: an unknown kid fetches the set once more, then gives up', async () =
 });
 
 test('claims: issuer, audience, azp, exp, iat, nbf, nonce, sub', async () => {
-  const sign = c => signJwt(c, { key: rsa.privateKey, kid: 'r1' });
+  const sign = (c: { iss: string; aud: string; sub: string; nonce: string; iat: number; exp: number; }) => signJwt(c, { key: rsa.privateKey, kid: 'r1' });
   await rejects(verifyIdToken(sign(base({ iss: ISS + '/' })), opts()), 'issuer');
   await rejects(verifyIdToken(sign(base({ aud: 'other' })), opts()), 'audience');
   await rejects(verifyIdToken(sign(base({ aud: ['og', 'other'] })), opts()), 'audience');
@@ -136,7 +137,7 @@ test('access: groups claim by name or path, role map access, ungated means every
   assert.equal(accessOf({ realm_access: { roles: ['gym'] } }, kc).allowed, true);
   assert.equal(accessOf({ groups: 'gym' }, cfg({ OIDC_ALLOWED_GROUPS: 'gym' })).allowed, true, 'one group as a string');
   assert.equal(claimAt({ a: { b: 1 } }, 'a.b'), 1);
-  assert.equal(claimAt({ 'https://x/groups': ['g'] }, 'https://x/groups')[0], 'g');
+  assert.equal(at(claimAt({ 'https://x/groups': ['g'] }, 'https://x/groups'), '0'), 'g');
 });
 
 test('nameFor: the provider name, made unique, never empty', () => {

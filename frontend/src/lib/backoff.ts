@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Back-off sets: every work set one weight step lighter than the one before it — with a 2 kg
 // step, a plan of 3 × 6 @ 26 kg trains as 26 → 24 → 22. The step is the exercise's own
 // progression step (cfg.inc, "Step" in its settings), so dumbbells drop by the 2 kg the rack
@@ -12,13 +11,17 @@
 // Imports nothing from history.ts or progression.ts — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.ts'
+import type { RoutineSlot, SetRow, SetSide, WeightUnit } from './domain-types.ts'
 
-const round1 = (v) => Math.round(v * 10) / 10
+/** What back-off sets read of a plan: a routine slot or an entry's target. */
+export type BackoffCfg = Partial<Pick<RoutineSlot, 'id' | 'backoff' | 'mode' | 'pyramid' | 'intensifier' | 'inc' | 'assisted'>>
+
+const round1 = (v: number): number => Math.round(v * 10) / 10
 
 /** Whether a plan asks for back-off sets. Off unless switched on, so every plan saved before
  *  this field existed builds exactly as it did. A pyramid owns each set already, and a
  *  rest-pause trains one work set, so neither has anything to step down. */
-export function isBackoff(cfg) {
+export function isBackoff(cfg: BackoffCfg | null | undefined): boolean {
   return (
     !!cfg &&
     cfg.backoff === true &&
@@ -34,7 +37,7 @@ export function isBackoff(cfg) {
  * the grid steps down from where it is. Never below one step — an empty bar is not a set — and
  * never above the top set itself.
  */
-export function backoffAt(top, k, step) {
+export function backoffAt(top: unknown, k: number, step: unknown): number {
   const t = Number(top) || 0
   const s = Number(step) || 0
   if (!(t > 0) || !(s > 0) || !(k > 0)) return t
@@ -47,13 +50,13 @@ export function backoffAt(top, k, step) {
 /** The step back-off sets use: the exercise's own (cfg.inc), else its default — the same
  *  number progression.ts's weightIncrement gives, and 0 where back-off sets do not apply. An
  *  assistance machine is left out: less load is harder there, so "lighter" is the wrong way. */
-export function backoffStepOf(cfg, unit) {
-  if (!isBackoff(cfg) || isAssisted(cfg)) return 0
-  return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
+export function backoffStepOf(cfg: BackoffCfg | null | undefined, unit: WeightUnit | string | undefined): number {
+  if (!cfg || !isBackoff(cfg) || isAssisted(cfg)) return 0
+  return cfg.inc != null && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
 }
 
 /** The planned weights for `n` work sets: "26 → 24 → 22". */
-export function backoffWeights(top, n, step) {
+export function backoffWeights(top: unknown, n: number, step: unknown): number[] {
   return Array.from({ length: Math.max(0, n) }, (_, k) => backoffAt(top, k, step))
 }
 
@@ -62,8 +65,8 @@ export function backoffWeights(top, n, step) {
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
  * row steps both limbs.
  */
-export function applyBackoff(rows, step) {
-  if (!(step > 0)) return rows
+export function applyBackoff(rows: SetRow[], step: number | null | undefined): SetRow[] {
+  if (step == null || !(step > 0)) return rows
   const first = rows.find((r) => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
   if (!(top > 0)) return rows
@@ -74,7 +77,7 @@ export function applyBackoff(rows, step) {
     if (k === 0) return row
     const w = backoffAt(top, k, step)
     if (isSideSet(row)) {
-      const side = (s) => (s.done ? s : { ...s, w })
+      const side = (s: SetSide): SetSide => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
     }
     return row.done ? row : { ...row, w }

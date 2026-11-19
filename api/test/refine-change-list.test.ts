@@ -1,3 +1,4 @@
+import type { InvokeOptions } from '../coach/core/adapters/types.ts';
 /* #471: a revision that came back as a review-style change list.
  *
  * With a plan proposal pending, the chat sends every message as a refine, and the plan
@@ -31,7 +32,7 @@ const ISSUE = {
 };
 
 // The plan they train today (ids the app minted when an earlier plan was imported) …
-const S = equipment => ({
+const S = (equipment: unknown) => ({
   lang: 'en', unit: 'kg',
   routines: [{ id: 'mumgkckgrla1g', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }, { id: '0591', sets: 3, reps: 10 }] }],
   week: { 1: ['mumgkckgrla1g'] },
@@ -48,11 +49,11 @@ const previous = {
   ],
   customEx: []
 };
-const payloadFor = equipment => build(S(equipment), { handle: 'h'.repeat(16), kind: 'create', refine: 'I do not own a leverage machine, replace the dip', previous });
+const payloadFor = (equipment: unknown) => build(S(equipment), { handle: 'h'.repeat(16), kind: 'create', refine: 'I do not own a leverage machine, replace the dip', previous });
 
-function stub(answers) {
-  const calls = [];
-  return { calls, adapter: { spawns: false, async invoke(req) { calls.push(req); return { code: 0, text: answers[calls.length - 1] }; } } };
+function stub(answers: string[]) {
+  const calls: InvokeOptions[] = [];
+  return { calls, adapter: { spawns: false, async invoke(req: InvokeOptions) { calls.push(req); return { code: 0, text: answers[calls.length - 1] }; } } };
 }
 
 test('#471: the change list from the issue revises the pending plan instead of failing the job', async () => {
@@ -60,15 +61,15 @@ test('#471: the change list from the issue revises the pending plan instead of f
   const r: any = await runPipeline({ adapter: s.adapter, cfg: {}, kind: 'create', payload: payloadFor(['cable', 'barbell']) });
   assert.equal(r.ok, true, JSON.stringify(r.errors));
   assert.equal(s.calls.length, 1, 'no repair round was needed');
-  const upper = r.result.bundle.routines.find(x => x.id === 'r1');
+  const upper = r.result.bundle.routines.find((x: { id: unknown }) => x.id === 'r1');
   // Swapped in place, the old prescription kept, the model's reason on it.
-  assert.deepEqual(upper.ex.map(e => e.id), ['0025', '0194']);
+  assert.deepEqual(upper.ex.map((e: { id: unknown }) => e.id), ['0025', '0194']);
   assert.equal(upper.ex[1].sets, 3);
   assert.equal(upper.ex[1].reps, 12);
   assert.match(upper.ex[1].why, /leverage machine/);
   // Everything they did not question stays as it was.
   assert.deepEqual(r.result.bundle.week, { 1: 'r1', 4: 'r2' });
-  assert.deepEqual(r.result.bundle.routines.find(x => x.id === 'r2').ex.map(e => e.id), ['0043']);
+  assert.deepEqual(r.result.bundle.routines.find((x: { id: unknown }) => x.id === 'r2').ex.map((e: { id: unknown }) => e.id), ['0043']);
   assert.match(r.result.summary, /leverage machine/);
 });
 
@@ -78,7 +79,7 @@ test('#471: the plan validator still judges what comes out — an off-equipment 
   const r = await runPipeline({ adapter: s.adapter, cfg: {}, kind: 'create', payload: payloadFor(['barbell']) });
   assert.equal(r.ok, false);
   assert.equal(r.errorClass, 'unusable');
-  assert.ok(r.errors.some(e => /needs equipment the user does not have/.test(e)), r.errors.join('\n'));
+  assert.ok(r.errors?.some(e => /needs equipment the user does not have/.test(e)), r.errors?.join('\n') ?? 'no validation errors');
 });
 
 test('#471: a change list that cannot be placed exactly asks for the whole plan on the repair round', async () => {
@@ -95,8 +96,8 @@ test('#471: a change list that cannot be placed exactly asks for the whole plan 
   const r: any = await runPipeline({ adapter: s.adapter, cfg: {}, kind: 'create', payload: payloadFor(['cable', 'barbell']) });
   assert.equal(r.ok, true, JSON.stringify(r.errors));
   assert.equal(s.calls.length, 2);
-  assert.match(s.calls[1].prompt, /not a list of changes/);
-  assert.match(s.calls[1].prompt, /A list of `changes` when the task asked for a plan/);
+  assert.match(s.calls[1].prompt ?? '', /not a list of changes/);
+  assert.match(s.calls[1].prompt ?? '', /A list of `changes` when the task asked for a plan/);
 });
 
 test('#471: only exercise-level changes are placed; anything wider is left to the repair round', () => {
@@ -107,7 +108,7 @@ test('#471: only exercise-level changes are placed; anything wider is left to th
   const badSets = { ...ISSUE, changes: [{ id: 'c1', type: 'sets', target: { routineId: 'r1', exId: '0025' }, after: '5 sets', why: 'x' }] };
   assert.equal(changesOntoPlan(previous, badSets), null);
   const sets = { ...ISSUE, changes: [{ id: 'c1', type: 'sets', target: { routineId: 'r1', exId: '0025' }, after: 5, why: 'x' }] };
-  assert.equal(changesOntoPlan(previous, sets).routines[0].ex[0].sets, 5);
+  assert.equal(changesOntoPlan(previous, sets)?.routines[0].ex[0].sets, 5);
   // The plan being revised is copied, never edited.
   assert.equal(previous.routines[0].ex[0].sets, 4);
 });

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // Videos made smaller on the device before upload (lib/video-shrink.js): the server's cap was too
 // tight for clips as phones film them.

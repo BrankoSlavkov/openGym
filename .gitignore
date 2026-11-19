@@ -47,7 +47,7 @@ assets/logo/
 assets/merch/
 assets/tee/
 assets/bmc-cover*
-# scripts/pdf/render-samples.mjs output (npm run pdf:check)
+# scripts/pdf/render-samples.ts output (npm run pdf:check)
 frontend/pdf-samples/
 
 # SwiftPM build output of the WatchCore package
@@ -58,5 +58,5 @@ frontend/ios/App/WatchCore/.build/
 .wrangler/
 .taste-skill/
 
-# Orval client, generated from api/openapi.json (frontend/scripts/api-client.mjs)
+# Orval client, generated from api/openapi.json (frontend/scripts/api-client.ts)
 frontend/src/generated/

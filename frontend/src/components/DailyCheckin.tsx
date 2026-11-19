@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The daily-form check-in before a workout (lib/daily-form.js): four quick 1-to-5 answers, all
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
 // sheets.tsx startFlow; switched in Settings → Workout → Before and during.
@@ -8,8 +7,8 @@ import { styles } from './DailyCheckin.styles.ts'
 import { useState } from 'react'
 import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
-import { FORM_KEYS, isRough } from '../lib/daily-form.ts'
-import { fmtNum } from '../lib/format.ts'
+import { FORM_KEYS, isRough, type FormKey } from '../lib/daily-form.ts'
+import type { DailyFormLighter } from '../lib/domain-types.ts'
 
 // Each row: its icon, its question, and the words at both ends of the scale.
 const FORM_ROWS = {
@@ -19,7 +18,10 @@ const FORM_ROWS = {
   stress: () => ({ icon: 'cloud', label: 'Stress', lo: 'Calm', hi: 'Frazzled' }),
 }
 
-function Scale({ k, value, onChange }) {
+type Answers = Record<FormKey, number | null>
+type LighterChoice = 'planned' | DailyFormLighter
+
+function Scale({ k, value, onChange }: { k: FormKey; value: number | null; onChange: (value: number | null) => void }) {
   const row = FORM_ROWS[k]()
   const id = 'dfc-' + k
   return (
@@ -56,16 +58,20 @@ function Scale({ k, value, onChange }) {
  * session can take (['load', 'sets'], from lib/daily-form.js canGoLighter).
  * `onDone({ form, lighter })` starts the workout; `onSkip()` starts it as planned.
  */
-export default function DailyCheckin({ lighter = [], onDone, onSkip }) {
-  const [f, setF] = useState({ sleep: null, energy: null, sore: null, stress: null })
-  const [pick, setPick] = useState('planned')
-  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }))
+export default function DailyCheckin({ lighter = [], onDone, onSkip }: {
+  lighter?: readonly DailyFormLighter[]
+  onDone: (result: { form: Answers; lighter: DailyFormLighter | null }) => void
+  onSkip: () => void
+}) {
+  const [f, setF] = useState<Answers>({ sleep: null, energy: null, sore: null, stress: null })
+  const [pick, setPick] = useState<LighterChoice>('planned')
+  const set = (k: FormKey) => (v: number | null) => setF((x) => ({ ...x, [k]: v }))
   const rough = isRough(f) && lighter.length > 0
-  const options = [
+  const options: { value: LighterChoice; label: string }[] = [
     { value: 'planned', label: 'As planned' },
-    ...(lighter.includes('load') ? [{ value: 'load', label: '10% lighter' }] : []),
-    ...(lighter.includes('sets') ? [{ value: 'sets', label: 'One set fewer' }] : []),
   ]
+  if (lighter.includes('load')) options.push({ value: 'load', label: '10% lighter' })
+  if (lighter.includes('sets')) options.push({ value: 'sets', label: 'One set fewer' })
   const answered = FORM_KEYS.some((k) => f[k] != null)
   const start = () => onDone({ form: f, lighter: rough && pick !== 'planned' ? pick : null })
   return (

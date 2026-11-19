@@ -1,24 +1,27 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // @vitest-environment happy-dom
 // The route's scroll restore on the very first load. A fresh load arrives as a POP with nothing
 // remembered, and used to scroll to the top a frame later — on top of a scroll a view had made on
 // mount (the superset card centring its row, views/Workout.tsx), cutting a smooth scroll off. It
 // goes to the top now, in the same pass, so a view's own scroll runs after it and stands.
 import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
-import { DEF, useStore } from './store/useStore.ts'
+import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 
 vi.mock('./lib/sound.ts', () => ({ setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn() }))
 vi.mock('./lib/api.ts', async (importOriginal) => {
-  const actual = await importOriginal()
+  const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let host, root, originalS, scrolls, frames
+let host: HTMLDivElement
+let root: Root
+let originalS: ProfileState
+let scrolls: [number | ScrollToOptions | undefined, number?][]
+let frames: FrameRequestCallback[]
 beforeEach(() => {
   originalS = useStore.getState().S
   host = document.createElement('div')
@@ -26,9 +29,11 @@ beforeEach(() => {
   root = createRoot(host)
   scrolls = []
   frames = []
-  window.scrollTo = vi.fn((x, y) => scrolls.push([x, y]))
+  window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
+    scrolls.push([x, y])
+  })
   // Frames never run on their own here: what is asked for now is all that has landed.
-  window.requestAnimationFrame = vi.fn((cb) => {
+  window.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
     frames.push(cb)
     return frames.length
   })
@@ -49,7 +54,7 @@ describe('the first load', () => {
     expect(scrolls).toContainEqual([0, 0])
     // …and no top-of-page scroll is left waiting in a frame, where it would land on a view's own.
     const before = scrolls.length
-    for (const cb of frames) cb()
+    for (const cb of frames) cb(performance.now())
     expect(scrolls.length).toBe(before)
   })
 })

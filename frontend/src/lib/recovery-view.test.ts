@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { describe, expect, it } from 'vitest'
 import { FATIGUE_STATES, fatigueHalfLifeOf, fatigueOf, strengthOf } from './recovery.ts'
 import {
@@ -80,7 +79,7 @@ describe('fatigue recovery forecast', () => {
   it('returns both crossings for a fatigued muscle, recovering first', () => {
     const { toRecoveringMs, toReadyMs } = fatigueRecoveryMs(0.6, 'chest')
     expect(toRecoveringMs).toBeGreaterThan(0)
-    expect(toReadyMs).toBeGreaterThan(toRecoveringMs)
+    expect(toReadyMs).toBeGreaterThan(toRecoveringMs ?? Infinity)
   })
 
   it('matches the closed-form crossing: HL * log2(v0 / targetV)', () => {
@@ -92,7 +91,7 @@ describe('fatigue recovery forecast', () => {
   })
 
   it('gives longer recoveries to 48h legs than to 24h arms at the same value', () => {
-    expect(fatigueRecoveryMs(0.6, 'quadriceps').toReadyMs).toBeGreaterThan(fatigueRecoveryMs(0.6, 'biceps').toReadyMs)
+    expect(fatigueRecoveryMs(0.6, 'quadriceps').toReadyMs).toBeGreaterThan(fatigueRecoveryMs(0.6, 'biceps').toReadyMs ?? Infinity)
   })
 
   it('formats durations without locale-pack words', () => {
@@ -109,20 +108,21 @@ describe('recovery in hours per muscle', () => {
     expect(etas.map((e) => e.slug)).toEqual(['front-delts', 'chest', 'quadriceps'])
     for (const e of etas) {
       expect(e.ms).toBeCloseTo(
-        fatigueRecoveryMs({ chest: 0.7, quadriceps: 0.7, 'front-delts': 0.4 }[e.slug], e.slug).toReadyMs,
+        fatigueRecoveryMs(({ chest: 0.7, quadriceps: 0.7, 'front-delts': 0.4 } as Record<string, number>)[e.slug] ?? NaN, e.slug)
+          .toReadyMs ?? NaN,
         6,
       )
       expect(e.at).toBe(now + e.ms)
     }
     // Lower body has the 48 h half-life, the chest 30 h: same fatigue, later ready.
-    expect(etas[2].ms / etas[1].ms).toBeCloseTo(48 / 30, 6)
+    expect((etas[2]?.ms ?? NaN) / (etas[1]?.ms ?? NaN)).toBeCloseTo(48 / 30, 6)
   })
   it('knows the split shoulder and the lats', () => {
     const etas = recoveryEtas({ 'side-delts': 0.6, 'rear-delts': 0.6, lats: 0.6 }, now)
     expect(
       etas.map((e) => e.slug).sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     ).toEqual(['lats', 'rear-delts', 'side-delts'])
-    expect(etas.find((e) => e.slug === 'lats').ms / etas.find((e) => e.slug === 'side-delts').ms).toBeCloseTo(
+    expect((etas.find((e) => e.slug === 'lats')?.ms ?? NaN) / (etas.find((e) => e.slug === 'side-delts')?.ms ?? NaN)).toBeCloseTo(
       30 / 24,
       6,
     )
