@@ -7,7 +7,8 @@ import { fmtPlate } from './format.ts'
 // `bar`: the base is a real bar. A plate-loaded machine with a weight of its own is no "50 lb bar".
 interface PlateLoad {
   underBar?: boolean
-  bar: number
+  /** Set with underBar (plates.ts rowLoad). */
+  bar?: number
   barOnly?: boolean
   plates: number[]
   kind?: string
@@ -24,7 +25,7 @@ export function plateText(
   { unit, base = 0, first = false, bar = true }: PlateTextOptions = {},
 ) {
   if (!L) return ''
-  if (L.underBar && bar) return `Lighter than the ${fmtPlate(L.bar) + ' ' + unit} bar`
+  if (L.underBar && bar) return `Lighter than the ${fmtPlate(L.bar ?? 0) + ' ' + unit} bar`
   if (L.barOnly) return 'Bar only'
   const stack = L.plates.map((w: number) => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return `Load ${stack}`

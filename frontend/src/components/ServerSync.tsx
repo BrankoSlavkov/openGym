@@ -1,13 +1,13 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The connection to the server, as the screens show it and act on it: the persistent indicator
 // (SyncBanner.tsx), the "Server & sync" block in Settings, and the question a sign-out or a
 // disconnect asks when the server has not got everything yet. The store decides the state
 // (useStore.ts, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.ts'
+import { useStore, type KeptChange, type SignOutResult, type StoreState, type SyncInfo } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtAgo, changeCount } from '../lib/format.ts'
 import { passkeyLogin, passkeyError, webauthnOK } from '../lib/api.ts'
+import { errorInfo } from '../lib/error-info.ts'
 
 import { syncMedia } from '../lib/media-sync.ts'
 import { DEMO } from '../lib/demo.ts'
@@ -17,7 +17,7 @@ import { passwordOn, openPasswordSignIn } from './PasswordAuth.tsx'
 import { Section, Row, Button } from './ui.tsx'
 
 const ui = () => useUI.getState()
-const toast = (m) => ui().toast(m)
+const toast = (m: string) => ui().toast(m)
 // Whether this browser has a way to sign in at all: a passkey, or a password on an instance that
 // offers one (#118) — which is also what a browser without passkey support has left.
 const pwOn = () => passwordOn(useStore.getState?.()?.config)
@@ -25,7 +25,7 @@ const canSignIn = () => webauthnOK() || pwOn()
 
 // "gym.example.com" out of the base URL the store keeps (a subpath stays: it is part of which
 // server this is). Anything unparseable is shown as it is.
-const hostOf = (base) => {
+const hostOf = (base: string) => {
   try {
     const u = new URL(base)
     return u.host + u.pathname.replace(/\/$/, '')
@@ -61,9 +61,24 @@ export function useOnline() {
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear
    first. */
-export function connectionView(sync, { online = isOnline() } = {}) {
+export type ConnectionTone = 'ok' | 'wait' | 'off' | 'bad' | 'quiet'
+export type ConnectionAction = 'retry' | 'signin'
+/** One state of `sync`, in words (see above). */
+export interface ConnectionView {
+  tone: ConnectionTone
+  icon: string
+  line: string
+  banner: string | null
+  action: ConnectionAction | null
+  /** The indicator's button word; null for none, absent for the action's own. */
+  label?: string | null
+}
+export function connectionView(
+  sync: SyncInfo | null | undefined,
+  { online = isOnline() }: { online?: boolean } = {},
+): ConnectionView | null {
   if (!sync) return null
-  const err = sync.lastError || {}
+  const err: Partial<NonNullable<SyncInfo['lastError']>> = sync.lastError || {}
   // A device that says it has no network is offline whatever the last request found: said the
   // moment it goes, not at the next sync attempt, which may be a poll away. Only the states that
   // claim a working connection give way; a refusal or an error keeps its own words.
@@ -150,8 +165,9 @@ export function connectionView(sync, { online = isOnline() } = {}) {
 
 // The word on the indicator's button: the view's own `label` when it has one (null for none),
 // else the action's.
-export const actionLabel = (view) =>
-  view.label !== undefined ? view.label : { retry: 'Try again', signin: 'Sign in' }[view.action] || null
+const ACTION_LABEL: Record<ConnectionAction, string> = { retry: 'Try again', signin: 'Sign in' }
+export const actionLabel = (view: ConnectionView) =>
+  view.label !== undefined ? view.label : (view.action && ACTION_LABEL[view.action]) || null
 
 // "Sync now": whatever is waiting goes, the server's copy is checked, and the answer is said.
 export async function syncNowWithToast() {
@@ -180,7 +196,8 @@ export async function passkeySignIn() {
     await st.adoptProfile(askAddDeviceData)
     toast(`Welcome back, ${u.name}`)
   } catch (e) {
-    if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(passkeyError(e, 'Sign-in failed'))
+    const { name } = errorInfo(e)
+    if (name !== 'NotAllowedError' && name !== 'AbortError') toast(passkeyError(e, 'Sign-in failed'))
   }
 }
 
@@ -190,7 +207,13 @@ export async function passkeySignIn() {
    asks what to do: try again, export a backup, or go ahead anyway — which keeps the changes on
    the device until it reaches this server as this account again. `done(result)` runs once the
    device has actually left. */
-const LEAVE = {
+/** Which way of leaving: Sign out, or Sign out everywhere. */
+export type LeaveKind = 'signout' | 'everywhere'
+type LeaveOptions = { force?: boolean }
+const LEAVE: Record<
+  LeaveKind,
+  { run: (st: StoreState, o?: LeaveOptions) => Promise<SignOutResult>; anyway: () => string; failed: () => string }
+> = {
   signout: {
     run: (st, o) => st.signOut(o),
     anyway: () => 'Sign out anyway',
@@ -202,7 +225,7 @@ const LEAVE = {
     failed: () => 'Couldn’t sign out everywhere. You’re still signed in.',
   },
 }
-async function attempt(kind, opts) {
+async function attempt(kind: LeaveKind, opts?: LeaveOptions) {
   try {
     return await LEAVE[kind].run(useStore.getState(), opts)
   } catch {
@@ -211,7 +234,13 @@ async function attempt(kind, opts) {
     return null
   }
 }
-export async function leaveServer(kind, { exportBackup, exportBackupZip, done }) {
+/** The backup exports a leaving sheet offers, and what runs once the device has left. */
+export interface LeaveServerOptions {
+  exportBackup: () => unknown
+  exportBackupZip?: () => unknown
+  done: (result: SignOutResult) => void
+}
+export async function leaveServer(kind: LeaveKind, { exportBackup, exportBackupZip, done }: LeaveServerOptions) {
   const r = await attempt(kind)
   if (!r) return
   if (r.owed && !r.stashed) {
@@ -237,7 +266,21 @@ export async function leaveServer(kind, { exportBackup, exportBackupZip, done })
 // `media`: photos or videos of custom exercises the server has not confirmed (useStore
 // unsyncedChanges). They are owed like any change, so the sheet names them; while there are any,
 // its export writes the backup with them (the plain JSON would leave exactly those out).
-export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup, exportBackupZip, done, close }) {
+export interface OwedSheetProps extends LeaveServerOptions {
+  kind: LeaveKind
+  count?: number | null
+  media?: number
+  close: () => void
+}
+export function OwedSheet({
+  kind,
+  count: count0,
+  media: media0 = 0,
+  exportBackup,
+  exportBackupZip,
+  done,
+  close,
+}: OwedSheetProps) {
   const sync = useStore((s) => s.sync)
   const [count, setCount] = useState(count0)
   const [media, setMedia] = useState(media0)
@@ -247,7 +290,7 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
   // Refused because the server no longer takes this session: trying again cannot work, and
   // signing in again brings the changes to the server.
   const refused = sync?.status === 'auth'
-  const finish = (r) => {
+  const finish = (r: SignOutResult) => {
     close()
     done(r)
   }
@@ -282,7 +325,7 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
       <h3 style={{ marginBottom: 8 }}>Not everything is on your server yet</h3>
       {(count !== 0 || !media) && (
         <div style={{ marginBottom: 6, fontWeight: 600 }}>
-          {count > 0
+          {count != null && count > 0
             ? `Not on your server yet: ${changeCount(count)}`
             : 'Some changes on this device have not reached your server.'}
         </div>
@@ -350,7 +393,13 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
 }
 
 /* ---------------------------------------------------------------- Settings ------------------- */
-const TINT = { ok: 'var(--green)', wait: 'var(--orange)', off: 'var(--grey)', bad: 'var(--red)', quiet: 'var(--grey)' }
+const TINT: Record<ConnectionTone, string> = {
+  ok: 'var(--green)',
+  wait: 'var(--orange)',
+  off: 'var(--grey)',
+  bad: 'var(--red)',
+  quiet: 'var(--grey)',
+}
 
 // Settings → "Server & sync", for a signed-in browser: which server, which account, how things
 // stand, since when, what is still waiting, and "Sync now".
@@ -368,15 +417,16 @@ export function ServerSyncSection() {
     const iv = setInterval(() => tick((n) => n + 1), 30000)
     return () => clearInterval(iv)
   }, [])
-  if (!user || !sync) return null
   const view = connectionView(sync, { online })
+  if (!user || !sync || !view) return null
   // While everything is fine, a change still in its short debounce is not news; once anything
   // is wrong, how much is waiting is exactly what the person needs.
-  const owed = sync.status !== 'ok' && typeof unsynced === 'function' ? unsynced() : { owed: false }
+  const owed: { owed: boolean; count?: number | null } =
+    sync.status !== 'ok' && typeof unsynced === 'function' ? unsynced() : { owed: false }
   const sub = [
     sync.lastSynced ? `Last synced: ${fmtAgo(sync.lastSynced)}` : 'Not synced with this server yet',
     owed.owed &&
-      (owed.count > 0
+      (owed.count != null && owed.count > 0
         ? `Not on your server yet: ${changeCount(owed.count)}`
         : owed.count == null
           ? 'Some changes on this device have not reached your server.'
@@ -425,7 +475,7 @@ export function KeptChangesRows() {
   const kept = useStore((s) => s.keptChanges)
   const rev = useStore((s) => s.keptRev)
   const user = useStore((s) => s.user)
-  const [rows, setRows] = useState([])
+  const [rows, setRows] = useState<KeptChange[]>([])
   // Asked again when the account changes and whenever the kept changes do — the ones handed
   // back on a sign-in go some moments after it.
   useEffect(() => {
@@ -443,7 +493,7 @@ export function KeptChangesRows() {
   if (DEMO) return null
   // A copy kept for an account that may never come back here (its server lost it, or it was
   // deleted) is saved as a backup file, to import into another profile with "Merge them in".
-  const save = async (k) => {
+  const save = async (k: KeptChange) => {
     const state = await useStore.getState().keptState(k.server, k.uid)
     if (!state) return
     const json = JSON.stringify(state, null, 2)

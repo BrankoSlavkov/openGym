@@ -52,7 +52,7 @@ type Challenge = {
   have: (facts: MonthFacts, pick: ChallengePick) => number
   items?: (facts: MonthFacts) => NewExercise[]
 }
-type ChallengeProgress = ChallengePick & {
+export type ChallengeProgress = ChallengePick & {
   icon: string
   have: number
   pct: number

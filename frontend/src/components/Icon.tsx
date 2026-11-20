@@ -701,6 +701,8 @@ export const ICON_NAMES = Object.keys(P)
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: string
   size?: number | string
+  /** Set as the svg's title attribute. */
+  title?: string
 }
 
 function Icon({ name, size, className = '', style, ...rest }: IconProps) {

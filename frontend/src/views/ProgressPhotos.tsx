@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Every progress photo in one place, newest first: adding them, for today or an earlier day,
 // several at once; removing one; and a before/after comparison between any two.
 //
@@ -20,7 +19,8 @@ import { componentStyles } from './ProgressPhotos.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './ProgressPhotos.styles.ts'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import type { AppState, Workout } from '../lib/domain-types.ts'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -34,9 +34,10 @@ import {
   serverTakesDayPhotos,
   fileProgressPhoto,
   moveProgressPhoto,
+  type ProgressPhoto,
 } from '../lib/day-photos.ts'
-import { photoDateOfFile } from '../lib/photo-date.ts'
-import { photoNudge, monthGroups, photoCounts } from '../lib/photo-gallery.ts'
+import { photoDateOfFile, type PhotoDate } from '../lib/photo-date.ts'
+import { photoNudge, monthGroups, photoCounts, type PhotoNudge } from '../lib/photo-gallery.ts'
 import { byDate, COMPARE_MAX } from '../lib/photo-compare.ts'
 import { sameWorkout } from '../lib/workout-date.ts'
 import { syncMedia } from '../lib/media-sync.ts'
@@ -49,11 +50,11 @@ import Heatmap from '../components/Heatmap.tsx'
 import PhotoCamera from '../components/PhotoCamera.tsx'
 import PhotoCompare from '../components/PhotoCompare.tsx'
 
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
 
 /** Today's own logged workout, the latest one if there is more than one — where "Add photo"
  *  attaches to, same as opening that workout and using WorkoutMedia.tsx there directly. */
-export function todaysWorkout(S) {
+export function todaysWorkout(S: Pick<AppState, 'workouts'>): Workout | null {
   const today = (S.workouts || []).filter((w) => w.d === todayISO())
   if (!today.length) return null
   return today.reduce((a, b) => ((b.start || 0) > (a.start || 0) ? b : a))
@@ -64,13 +65,17 @@ export function todaysWorkout(S) {
  * logged workout, newest first. Each entry carries the date and the workout it came from, so the
  * grid and the comparator can both say when a photo was taken without re-deriving it.
  */
-export function progressPhotosOf(S) {
-  const out = []
+/** One progress photo in the gallery: where it sits (lib/day-photos ProgressPhoto), a key of its
+ *  own, and its workout's start for the order within a day (0 for one filed under the day). */
+export type ProgressPhotoEntry = ProgressPhoto & { key: string; start: number }
+
+export function progressPhotosOf(S: Pick<AppState, 'workouts' | 'dayPhotos'> | null | undefined): ProgressPhotoEntry[] {
+  const out: ProgressPhotoEntry[] = []
   for (const w of (S && S.workouts) || []) {
     for (const m of workoutMediaOf(w)) {
       if (m.kind === 'video') continue
       // `key`: the same file can sit on two workouts (one hash), and each is its own photo here.
-      out.push({ key: (w.id || w.start || w.d) + ':' + m.hash, d: w.d, start: w.start || 0, w, m })
+      out.push({ key: (w.id || w.start || w.d) + ':' + m.hash, d: w.d ?? '', start: w.start || 0, w, m })
     }
   }
   // And the ones filed under a day (#557), after a day's workout photos.
@@ -80,8 +85,8 @@ export function progressPhotosOf(S) {
 }
 
 /** Runs an already-sorted progressPhotosOf() list into { d, items }[] groups of the same date. */
-export function groupByDate(photos) {
-  const out = []
+export function groupByDate<T extends { d: string }>(photos: readonly T[]): { d: string; items: T[] }[] {
+  const out: { d: string; items: T[] }[] = []
   for (const p of photos) {
     const last = out[out.length - 1]
     if (last && last.d === p.d) last.items.push(p)
@@ -91,8 +96,8 @@ export function groupByDate(photos) {
 }
 
 /** Whole days between two ISO dates, always ≥ 0 regardless of which comes first. */
-export function daysBetween(a, b) {
-  const ms = new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')
+export function daysBetween(a: string, b: string) {
+  const ms = new Date(b + 'T00:00:00').getTime() - new Date(a + 'T00:00:00').getTime()
   return Math.abs(Math.round(ms / 86400000))
 }
 
@@ -101,7 +106,7 @@ export function daysBetween(a, b) {
 // left to the media clean-up like there. An Undo puts it back where it was. Its day can be
 // changed too (#940): it moves by the rule a new photo goes by (lib/day-photos.js
 // moveProgressPhoto), and the viewer closes, since the photo may now be another entry.
-export function PhotoView({ p, close }) {
+export function PhotoView({ p, close }: { p: ProgressPhotoEntry; close: () => void }) {
   const [asking, setAsking] = useState(false)
   const remove = () => {
     const st = useStore.getState()
@@ -124,7 +129,7 @@ export function PhotoView({ p, close }) {
     }
     const rec = (st.S.workouts || []).find((w) => w && sameWorkout(w, p.w)) || p.w
     const at = Array.isArray(rec?.media) ? rec.media.findIndex((x) => x && x.hash === p.m.hash) : -1
-    const ref = at >= 0 ? rec.media[at] : p.m
+    const ref = at >= 0 ? rec?.media?.[at] : p.m
     let removed = false
     st.update((s) => {
       removed = removeWorkoutMedia(s, p.w, p.m.hash)
@@ -147,7 +152,7 @@ export function PhotoView({ p, close }) {
       onPick: (d) => {
         const st = useStore.getState()
         const canDay = serverTakesDayPhotos(st.user, st.config)
-        let res
+        let res: ReturnType<typeof moveProgressPhoto> | undefined
         st.update((s) => {
           res = moveProgressPhoto(s, p, d, { canDay })
         })
@@ -191,13 +196,13 @@ export function PhotoView({ p, close }) {
   )
 }
 
-function openPhotoView(p) {
+function openPhotoView(p: ProgressPhotoEntry) {
   useUI.getState().openSheet((close) => <PhotoView p={p} close={close} />, { kind: 'viewer' })
 }
 
 /** Opens the comparison of two to nine progressPhotosOf() entries, oldest first whatever the order given. */
-export function openProgressCompare(...list) {
-  const photos = byDate(list.flat().filter(Boolean)).slice(0, COMPARE_MAX)
+export function openProgressCompare(...list: (ProgressPhotoEntry | ProgressPhotoEntry[] | null | undefined)[]) {
+  const photos = byDate(list.flat().filter((p): p is ProgressPhotoEntry => !!p)).slice(0, COMPARE_MAX)
   if (photos.length < 2) return
   useUI
     .getState()
@@ -208,11 +213,11 @@ export function openProgressCompare(...list) {
 const MAX_AT_ONCE = 20
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 
-function Preview({ file }) {
-  const [url, setUrl] = useState(null)
+function Preview({ file }: { file: Blob | null | undefined }) {
+  const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
     if (!file || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return undefined
-    let u = null
+    let u: string
     try {
       u = URL.createObjectURL(file)
     } catch {
@@ -228,7 +233,7 @@ function Preview({ file }) {
   )
 }
 
-const sourceLine = (it) =>
+const sourceLine = (it: Pick<PhotoDate, 'source'>) =>
   it.source === 'photo'
     ? 'Date from the photo itself.'
     : it.source === 'name'
@@ -240,15 +245,29 @@ const sourceLine = (it) =>
 /* The picked photos, one at a time (#940): a preview, "2 of 5", and the photo's own day, found by
    lib/photo-date.js where it can be and changeable either way. Add files every photo under its
    own day; a photo still without one is shown instead of saving. */
-export function AddPhotosSheet({ items, close, save }) {
+/** A picked photo and the day it was found to be from (lib/photo-date.ts). */
+export type PickedPhoto = PhotoDate & { file: File }
+/** A photo to file, with its day settled. */
+export interface PhotoToSave {
+  file: Blob
+  d: string
+}
+
+export interface AddPhotosSheetProps {
+  items: PickedPhoto[]
+  close: () => void
+  save: (items: PhotoToSave[]) => Promise<void>
+}
+
+export function AddPhotosSheet({ items, close, save }: AddPhotosSheetProps) {
   const today = todayISO()
   const [dates, setDates] = useState(() => items.map((i) => i.d || ''))
   const [at, setAt] = useState(0)
   const [busy, setBusy] = useState(false)
   const n = items.length
-  const okDay = (d) => ISO.test(d) && d <= today
+  const okDay = (d: string | undefined): d is string => !!d && ISO.test(d) && d <= today
   const it = items[at]
-  const setDate = (d) => setDates((cur) => cur.map((x, i) => (i === at ? d : x)))
+  const setDate = (d: string) => setDates((cur) => cur.map((x, i) => (i === at ? d : x)))
   const go = async () => {
     if (busy) return
     const missing = dates.findIndex((d) => !okDay(d))
@@ -258,12 +277,13 @@ export function AddPhotosSheet({ items, close, save }) {
     }
     setBusy(true)
     try {
-      await save(items.map((x, i) => ({ ...x, d: dates[i] })))
+      await save(items.map((x, i) => ({ ...x, d: dates[i] ?? '' })))
     } finally {
       setBusy(false)
       close()
     }
   }
+  if (!it) return null
   return (
     <>
       <h3>{n === 1 ? `Add ${n} photo` : `Add ${n} photos`}</h3>
@@ -314,7 +334,7 @@ export function AddPhotosSheet({ items, close, save }) {
   )
 }
 
-const monthTitle = (month) => {
+const monthTitle = (month: string) => {
   const d = new Date(month + '-15T12:00:00')
   if (Number.isNaN(d.getTime())) return month
   try {
@@ -324,10 +344,10 @@ const monthTitle = (month) => {
   }
 }
 
-function nudgeLine(nudge) {
+function nudgeLine(nudge: PhotoNudge | null) {
   if (!nudge) return null
   if (nudge.kind === 'today') return "Today's photo is in. Looking good."
-  if (nudge.kind === 'yesterday') return 'Last photo: yesterday.'
+  if (nudge.kind !== 'ago') return 'Last photo: yesterday.'
   return nudge.days === 1
     ? `Last photo: ${nudge.days} day ago. Same spot, same light?`
     : `Last photo: ${nudge.days} days ago. Same spot, same light?`
@@ -341,14 +361,14 @@ export default function ProgressPhotos() {
   const months = useMemo(() => monthGroups(photos), [photos])
   const counts = useMemo(() => photoCounts(photos), [photos])
   const [comparing, setComparing] = useState(false)
-  const [picked, setPicked] = useState([]) // up to COMPARE_MAX photo keys, in tap order
+  const [picked, setPicked] = useState<string[]>([]) // up to COMPARE_MAX photo keys, in tap order
   const { pick, busy, canAdd, showAdd } = useMediaPicker()
-  const fileRef = useRef(null)
-  const listRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const today = todayISO()
   const nudge = photoNudge(photos, today)
 
-  const toggle = (p) =>
+  const toggle = (p: ProgressPhotoEntry) =>
     setPicked((cur) => {
       if (cur.includes(p.key)) return cur.filter((k) => k !== p.key)
       if (cur.length >= COMPARE_MAX) {
@@ -362,7 +382,7 @@ export default function ProgressPhotos() {
     setPicked([])
   }
   const runCompare = () => {
-    const list = picked.map((k) => photos.find((p) => p.key === k)).filter(Boolean)
+    const list = picked.map((k) => photos.find((p) => p.key === k)).filter((p): p is ProgressPhotoEntry => !!p)
     if (list.length < 2) return
     cancelCompare()
     openProgressCompare(list)
@@ -371,19 +391,21 @@ export default function ProgressPhotos() {
   const config = useStore((s) => s.config)
   const canDay = serverTakesDayPhotos(user, config)
   // Several photos at once (#557), each with its own day (#940); see AddPhotosSheet.
-  const onFiles = async (ev) => {
+  const onFiles = async (ev: ChangeEvent<HTMLInputElement>) => {
     const files = [...(ev.target.files || [])].slice(0, MAX_AT_ONCE)
     ev.target.value = ''
     if (!files.length) return
-    const items = await Promise.all(files.map(async (file) => ({ file, ...(await photoDateOfFile(file, today)) })))
+    const items: PickedPhoto[] = await Promise.all(
+      files.map(async (file) => ({ file, ...(await photoDateOfFile(file, today)) })),
+    )
     useUI.getState().openSheet((close) => <AddPhotosSheet items={items} close={close} save={save} />)
   }
-  const save = async (items) => {
+  const save = async (items: PhotoToSave[]) => {
     const n = { added: 0, noRoom: 0 }
     for (const it of items) {
       const got = await pick(it.file)
       if (!got) continue
-      let res
+      let res: ReturnType<typeof fileProgressPhoto> | undefined
       update((s) => {
         res = fileProgressPhoto(s, it.d, got, { canDay })
       })
@@ -392,7 +414,7 @@ export default function ProgressPhotos() {
     }
     if (n.added) {
       toast(n.added === 1 ? `${n.added} photo added` : `${n.added} photos added`)
-      syncMedia({ force: true })
+      void syncMedia({ force: true })
     }
     if (n.noRoom)
       toast('Your server keeps photos only on days with a workout. An update lets it keep them for any day.')
@@ -404,7 +426,7 @@ export default function ProgressPhotos() {
         (close) => <PhotoCamera photos={photos} close={close} onUse={(file) => save([{ file, d: todayISO() }])} />,
         { kind: 'viewer' },
       )
-  const jumpTo = (iso) => {
+  const jumpTo = (iso: string) => {
     const el = listRef.current?.querySelector(`[data-day="${iso}"]`)
     if (!el) return
     el.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
@@ -412,7 +434,7 @@ export default function ProgressPhotos() {
     setTimeout(() => el.classList.remove('pp-flash'), 900)
   }
 
-  const firstOfDay = new Set()
+  const firstOfDay = new Set<string>()
   return (
     <>
       <div className="hdr">

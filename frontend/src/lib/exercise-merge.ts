@@ -98,7 +98,7 @@ const programmeHas = (p: Programme | null | undefined, id: string) =>
  * What a merge of `fromId` into `toId` would move, for the confirm sheet: counts of workouts,
  * logged sets, routines and programmes, and whether a note or aliases come along.
  */
-export function mergePreview(S: AppState | null | undefined, fromId: string, toId: string) {
+export function mergePreview(S: AppState | null | undefined, fromId: string, toId: string | null) {
   const workouts = list(S?.workouts).filter((w) => entryHas(w, fromId))
   const sets = workouts.reduce(
     (n, w) =>

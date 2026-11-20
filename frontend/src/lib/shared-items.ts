@@ -83,7 +83,8 @@ const sharedOrigin = (v: unknown): CopyOrigin | null => {
   }
 }
 
-interface OwnItem {
+/** One of your own things that could be shared (ownItems). */
+export interface OwnItem {
   src: string
   title: string
   payload: Row

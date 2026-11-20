@@ -1,6 +1,7 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
 
 import { appBase } from './app-base.ts'
+import { errorInfo } from './error-info.ts'
 
 /** JSON from compatibility endpoints until callers adopt generated operation types. */
 type ApiDocument = Record<string, any>
@@ -367,8 +368,9 @@ function credToJSON(cred: Credential | null) {
 // A passkey sign-in or sign-up the server refused, in the UI language. The routes send a stable
 // `code` beside their English message; an answer without one (an older server, a verify error)
 // is shown as it came.
-export function passkeyError(e: ApiError | null | undefined, fallback: string) {
-  switch (e?.data?.code) {
+export function passkeyError(e: unknown, fallback: string) {
+  const info = errorInfo(e)
+  switch (info.data?.code) {
     case 'invite':
       return 'That invite code is not valid.'
     case 'unknown-credential':
@@ -378,9 +380,9 @@ export function passkeyError(e: ApiError | null | undefined, fallback: string) {
     case 'challenge-expired':
       return 'That took a little too long. Give it another go.'
     case 'origin-mismatch':
-      return refusal(e.status, e.data)
+      return refusal(info.status, info.data ?? null)
   }
-  return e?.message || fallback
+  return info.message || fallback
 }
 export async function passkeyRegister(name: string, code?: string) {
   const { cid, options } = await api('/api/register/options', {

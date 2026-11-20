@@ -1,5 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FocusEvent, type ReactNode } from 'react'
+import type {
+  AdminCoach as AdminCoachStatus,
+  AdminCoachAuth,
+  AdminCoachProvidersItem,
+  AdminCoachRuntime,
+} from '../generated/models/index.ts'
+import { errorInfo } from '../lib/error-info.ts'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import { api } from '../lib/api.ts'
@@ -22,7 +28,7 @@ import { styles as adm, pill } from './Admin.styles.ts'
    consent screen for themselves, but they cannot disable the feature — that is an operator
    decision, so it lives with the operator. */
 
-const rel = (ts) => {
+const rel = (ts: string | number | null | undefined) => {
   if (!ts) return 'never'
   const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000)
   if (s < 60) return 'just now'
@@ -34,19 +40,21 @@ const rel = (ts) => {
 // Extra static headers for the endpoint, one `Name: value` per line — e.g. a gateway's
 // routing/session header (opencode Go's `x-opencode-session`). Parsed client-side so a
 // typo reads as a message on the card, not a 400 the admin has to decode. Empty clears.
-export const headersToText = (h) =>
+export const headersToText = (h: unknown) =>
   h && typeof h === 'object'
     ? Object.entries(h)
         .map(([k, v]) => `${k}: ${String(v as string | number | boolean | null | undefined)}`)
         .join('\n')
     : ''
-export function parseHeadersText(text) {
+export function parseHeadersText(
+  text: string | null | undefined,
+): { headers: Record<string, string> | null; error?: undefined } | { error: string; headers?: undefined } {
   const lines = String(text || '')
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
   if (!lines.length) return { headers: null }
-  const out = {}
+  const out: Record<string, string> = {}
   for (const line of lines) {
     const i = line.indexOf(':')
     if (i < 1) return { error: `not a Name: value line: ${line.slice(0, 40)}` }
@@ -65,7 +73,7 @@ const RUNTIME_IDS = ['claude', 'codex']
 // One line where the key is pasted, for the two providers where a key costs less than people think.
 // Claude Max, Ultra and Team include monthly API credits (support.claude.com/en/articles/17154008);
 // Gemini's key from AI Studio is free to start with.
-function ProviderHint({ id }) {
+function ProviderHint({ id }: { id: string | undefined }) {
   if (id === 'anthropic' || id === 'claude')
     return (
       <div {...sx(null, adm.hint, adm.tip)}>
@@ -107,26 +115,58 @@ function ProviderHint({ id }) {
 }
 const TESTING_IDS = ['fixture']
 
+/** A provider as the card reads it: the spec's fields, how it signs in, where its keys are made, whether it can search. */
+type CoachProvider = AdminCoachProvidersItem & { signIn?: string; keyUrl?: string; web?: boolean }
+/** GET /api/admin/coach as this card reads it (the fields the spec leaves loose are spelt out here). */
+type CoachAdmin = Omit<AdminCoachStatus, 'providers' | 'models' | 'runtime' | 'caps' | 'lastSuccess' | 'lastError'> & {
+  providers: CoachProvider[]
+  /** The model each provider was explicitly given. */
+  models?: Record<string, string>
+  runtime: AdminCoachRuntime
+  caps: { perProfileDaily?: number; instanceDaily?: number }
+  headers?: Record<string, string> | null
+  maxOutputTokens?: number
+  web?: boolean
+  routinesUrl?: string | null
+  lastSuccess?: { at?: string } | null
+  lastError?: { errorClass?: string | null; detail?: string | null; at?: string } | null
+}
+type CapKey = keyof CoachAdmin['caps']
+/** The last "Test the Coach" outcome. */
+interface TestResult {
+  pending?: boolean
+  ok?: boolean
+  version?: string | null
+  error?: string | null
+}
+/** A model server found next to the api. */
+interface FoundServer {
+  base: string
+  kind: string
+  models: string[]
+}
+const message = (e: unknown) => errorInfo(e).message ?? ''
+
 export default function AdminCoach() {
   const toast = useUI((s) => s.toast)
   const openSheet = useUI((s) => s.openSheet)
-  const [d, setD] = useState(null)
+  const [d, setD] = useState<CoachAdmin | null>(null)
   const [busy, setBusy] = useState(false)
   // The models the endpoint serves, fetched on demand. Seeded from the status call when the
   // stored key already let it list them.
-  const [models, setModels] = useState(null)
+  const [models, setModels] = useState<string[] | null>(null)
   // The last "Test the Coach" outcome, shown inline where the button is rather than only as a
   // toast that is gone before anyone has read the provider's reason.
-  const [testResult, setTestResult] = useState(null)
+  const [testResult, setTestResult] = useState<TestResult | null>(null)
   // Model servers found next to the api (Ollama, LM Studio, llama.cpp), after "Find".
-  const [found, setFound] = useState(null)
+  const [found, setFound] = useState<FoundServer[] | null>(null)
   const discover = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/discover', { method: 'POST', body: '{}' })
+      const r = await api<{ found?: FoundServer[] }>('/api/admin/coach/discover', { method: 'POST', body: '{}' })
       setFound(r.found || [])
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
@@ -136,7 +176,7 @@ export default function AdminCoach() {
   // who has just switched the Coach on and connected it finds no Coach anywhere until a reload,
   // which reads as a setup that failed (Discord #install-help, 2026-09-19).
   const load = () =>
-    api('/api/admin/coach')
+    api<CoachAdmin>('/api/admin/coach')
       .then((r) => {
         setD(r)
         setModels(r.knownModels || null)
@@ -147,26 +187,30 @@ export default function AdminCoach() {
     void load()
   }, [])
 
-  const patch = async (body) => {
+  const patch = async (body: Record<string, unknown>) => {
     setBusy(true)
     try {
       await api('/api/admin/coach/config', { method: 'POST', body: JSON.stringify(body) })
       await load()
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
   const loadModels = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/models', { method: 'POST', body: '{}' })
+      const r = await api<{ ok?: boolean; models?: string[]; error?: string }>('/api/admin/coach/models', {
+        method: 'POST',
+        body: '{}',
+      })
       if (r.ok) {
-        setModels(r.models)
-        toast(r.models.length + ' models')
+        const list = r.models || []
+        setModels(list)
+        toast(list.length + ' models')
       } else toast(r.error || 'Could not list models')
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
@@ -176,13 +220,13 @@ export default function AdminCoach() {
     try {
       // The server gives the provider up to 90 s for this round-trip (api/coach/jobs.js testRun),
       // longer than api()'s default for a request; a slow local model must still get its answer.
-      const r = await api('/api/admin/coach/test', { method: 'POST', body: '{}', timeout: 150000 })
+      const r = await api<TestResult>('/api/admin/coach/test', { method: 'POST', body: '{}', timeout: 150000 })
       setTestResult(r)
       toast(r.ok ? 'Coach test passed' : 'Test failed')
       await load()
     } catch (e) {
-      setTestResult({ ok: false, error: e.message })
-      toast(e.message)
+      setTestResult({ ok: false, error: message(e) })
+      toast(message(e))
     }
     setBusy(false)
   }
@@ -190,9 +234,10 @@ export default function AdminCoach() {
   // this card calls "no limit". So an admin who cleared the box to retype and clicked elsewhere
   // had just uncapped daily spend on their API key, silently. An empty box is no change now: the
   // stored value goes back into it and nothing is written. Removing the cap takes typing a 0.
-  const capBlur = (key) => (e) => {
+  const capBlur = (key: CapKey) => (e: FocusEvent<HTMLInputElement>) => {
+    if (!d) return
     if (e.target.value.trim() === '') {
-      e.target.value = d.caps[key]
+      e.target.value = String(d.caps[key])
       return
     }
     if (+e.target.value !== d.caps[key]) void patch({ caps: { ...d.caps, [key]: +e.target.value } })
@@ -200,11 +245,11 @@ export default function AdminCoach() {
   const disconnect = async () => {
     setBusy(true)
     try {
-      await api('/api/admin/coach/disconnect', { method: 'POST', body: JSON.stringify({ provider: d.provider }) })
+      await api('/api/admin/coach/disconnect', { method: 'POST', body: JSON.stringify({ provider: d?.provider }) })
       toast('Credential removed')
       await load()
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
@@ -227,7 +272,7 @@ export default function AdminCoach() {
       </div>
     )
 
-  const meta = d.providers.find((p) => p.id === d.provider) || {}
+  const meta: CoachProvider = d.providers.find((p) => p.id === d.provider) || {}
   const authState = d.auth?.state
   const authed = authState === 'connected' || authState === 'not-required' || authState === 'optional'
   const needsEndpoint = !!meta.baseUrl
@@ -261,7 +306,7 @@ export default function AdminCoach() {
     {
       title: 'Runs a local AI runtime',
       hint: 'Needs the bigger api image built with --target coach.',
-      items: d.providers.filter((p) => RUNTIME_IDS.includes(p.id)),
+      items: d.providers.filter((p) => !!p.id && RUNTIME_IDS.includes(p.id)),
     },
     {
       title: 'Sign in with your plan (preview)',
@@ -271,7 +316,7 @@ export default function AdminCoach() {
     {
       title: 'Testing',
       hint: 'A built-in fake that answers instantly, so the whole loop can be tried without an account.',
-      items: d.providers.filter((p) => TESTING_IDS.includes(p.id)),
+      items: d.providers.filter((p) => !!p.id && TESTING_IDS.includes(p.id)),
     },
   ]
 
@@ -280,7 +325,7 @@ export default function AdminCoach() {
   // The model this provider was explicitly GIVEN — as opposed to `d.model`, which falls back to
   // the provider's own default. Both halves of the Model step (the dropdown and the free-text
   // box) read this one value, so they cannot disagree about what is configured.
-  const chosenModel = d.models?.[d.provider] || ''
+  const chosenModel = (d.provider && d.models?.[d.provider]) || ''
   const step1Done = !!d.provider
   const step2Done = hasEndpoint
   const step3Done = authed
@@ -529,8 +574,8 @@ export default function AdminCoach() {
               {authState === 'connected' ? (
                 <>
                   <div {...sx(null, adm.hint)}>
-                    Connected{d.auth.account ? ' as ' + d.auth.account : ''} via {credentialLabel(d.auth.type)}
-                    {d.auth.connectedAt ? ' · added ' + rel(d.auth.connectedAt) : ''}. The key is stored encrypted and
+                    Connected{d.auth?.account ? ' as ' + d.auth.account : ''} via {credentialLabel(d.auth?.type)}
+                    {d.auth?.connectedAt ? ' · added ' + rel(d.auth.connectedAt) : ''}. The key is stored encrypted and
                     is never shown again.
                   </div>
                   <div {...sx(null, adm.actions)}>
@@ -1043,7 +1088,17 @@ export default function AdminCoach() {
 
 /* ---------------------------------- pieces ---------------------------------- */
 
-function Step({ n, title, hint, done, open, forceOpen, stepKey, children }) {
+interface StepProps {
+  n: number
+  title: string
+  hint: ReactNode
+  done: boolean
+  open: boolean
+  forceOpen?: boolean
+  stepKey: string
+  children: ReactNode
+}
+function Step({ n, title, hint, done, open, forceOpen, stepKey, children }: StepProps) {
   // `stepKey` remounts the <details> when the wizard advances, so the next step unfolds itself.
   // On the element itself: React wants a key written out, not spread in with the other props.
   return (
@@ -1065,56 +1120,54 @@ function Step({ n, title, hint, done, open, forceOpen, stepKey, children }) {
   )
 }
 
-function CredentialPill({ auth }) {
+function CredentialPill({ auth }: { auth: AdminCoachAuth | undefined }) {
   const s = auth?.state
   if (s === 'connected')
-    return <span {...sx('adm-pill', ...pill('ok'))}>connected{auth.account ? ' · ' + auth.account : ''}</span>
+    return <span {...sx('adm-pill', ...pill('ok'))}>connected{auth?.account ? ' · ' + auth.account : ''}</span>
   if (s === 'not-required') return <span {...sx('adm-pill', ...pill())}>not needed</span>
   if (s === 'optional') return <span {...sx('adm-pill', ...pill())}>optional, none saved</span>
   if (s === 'unreadable') return <span {...sx('adm-pill', ...pill('bad'))}>can't be read</span>
   return <span {...sx('adm-pill', ...pill('warn'))}>needed</span>
 }
 
-const credentialHint = (auth, meta) => {
+const credentialHint = (auth: AdminCoachAuth | undefined, meta: CoachProvider) => {
   const s = auth?.state
-  if (s === 'connected') return 'Connected' + (auth.account ? ' as ' + auth.account : '')
+  if (s === 'connected') return 'Connected' + (auth?.account ? ' as ' + auth.account : '')
   if (s === 'not-required') return 'Not needed'
   if (s === 'optional') return 'Optional for this endpoint'
   if (s === 'unreadable') return "Stored key can't be read. Add it again"
   return meta.signIn === 'chatgpt' ? 'Sign-in needed' : meta.setupToken ? 'Token or API key needed' : 'API key needed'
 }
 
-const credentialLabel = (type) =>
-  ({
-    'cli-token': 'Claude Code setup token',
-    'chatgpt-cli': 'ChatGPT CLI login',
-    oauth: 'sign-in',
-    apikey: 'API key',
-  })[type] || 'credential'
+const CREDENTIAL_LABEL: Record<string, string> = {
+  'cli-token': 'Claude Code setup token',
+  'chatgpt-cli': 'ChatGPT CLI login',
+  oauth: 'sign-in',
+  apikey: 'API key',
+}
+const credentialLabel = (type: string | null | undefined) => (type && CREDENTIAL_LABEL[type]) || 'credential'
 
 // The failure classes jobs.js emits, in words an operator can act on.
-const failureTitle = (cls) =>
-  ({
-    timeout: 'The provider took longer than the job budget (COACH_JOB_TIMEOUT_MS, default 10 minutes)',
-    missing: 'The provider runtime or key is missing',
-    auth: 'The provider rejected the credential',
-    // The four ways a provider call fails that used to be one line, "The provider returned an
-    // error", on this card and in the chat. Each has its own fix; naming it is the point.
-    quota: 'The provider is out of quota, or rate limiting this instance',
-    schema: 'The provider would not serve the request shape we send (try another model)',
-    outage: 'The provider was having an outage (5xx after its own retries)',
-    cutoff: 'The connection dropped while the model was thinking or answering (a NAT, proxy or CDN idle limit)',
-    unreachable: 'The provider could not be reached at all (network, DNS or the endpoint)',
-    provider: 'The provider returned an error',
-    unusable: 'The model answered, but not in a shape the app could use',
-    restart: 'The server restarted while a job was running',
-    nostate: "The user's training data could not be read",
-    off: 'The Coach was off when the job ran',
-    toolarge: "The user's training data made a request too large to send, so no provider was called",
-    internal: 'Something went wrong on the server',
-  })[cls] ||
-  cls ||
-  'Failed'
+const FAILURE_TITLE: Record<string, string> = {
+  timeout: 'The provider took longer than the job budget (COACH_JOB_TIMEOUT_MS, default 10 minutes)',
+  missing: 'The provider runtime or key is missing',
+  auth: 'The provider rejected the credential',
+  // The four ways a provider call fails that used to be one line, "The provider returned an
+  // error", on this card and in the chat. Each has its own fix; naming it is the point.
+  quota: 'The provider is out of quota, or rate limiting this instance',
+  schema: 'The provider would not serve the request shape we send (try another model)',
+  outage: 'The provider was having an outage (5xx after its own retries)',
+  cutoff: 'The connection dropped while the model was thinking or answering (a NAT, proxy or CDN idle limit)',
+  unreachable: 'The provider could not be reached at all (network, DNS or the endpoint)',
+  provider: 'The provider returned an error',
+  unusable: 'The model answered, but not in a shape the app could use',
+  restart: 'The server restarted while a job was running',
+  nostate: "The user's training data could not be read",
+  off: 'The Coach was off when the job ran',
+  toolarge: "The user's training data made a request too large to send, so no provider was called",
+  internal: 'Something went wrong on the server',
+}
+const failureTitle = (cls: string | null | undefined) => (cls && FAILURE_TITLE[cls]) || cls || 'Failed'
 
 /* ------------------------------- setup token -------------------------------- */
 
@@ -1135,7 +1188,7 @@ function SetupTokenRisk() {
 /* Sign in with ChatGPT for plan usage (api/coach/chatgpt-plan.js). OpenAI sends the browser back
    to a loopback address on this computer, which no page answers: the address it shows is what
    finishes the sign-in here. */
-function ChatGptSignIn({ onDone }) {
+function ChatGptSignIn({ onDone }: { onDone: () => unknown }) {
   const toast = useUI((s) => s.toast)
   const [started, setStarted] = useState(false)
   const [cb, setCb] = useState('')
@@ -1143,18 +1196,18 @@ function ChatGptSignIn({ onDone }) {
   const start = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/chatgpt/start', { method: 'POST', body: '{}' })
+      const r = await api<{ url?: string }>('/api/admin/coach/chatgpt/start', { method: 'POST', body: '{}' })
       window.open(r.url, '_blank', 'noopener')
       setStarted(true)
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
   const finish = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/chatgpt/finish', {
+      const r = await api<{ account?: string }>('/api/admin/coach/chatgpt/finish', {
         method: 'POST',
         body: JSON.stringify({ callback: cb.trim() }),
       })
@@ -1163,7 +1216,7 @@ function ChatGptSignIn({ onDone }) {
       setStarted(false)
       onDone()
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
     }
     setBusy(false)
   }
@@ -1211,7 +1264,12 @@ function ChatGptSignIn({ onDone }) {
   )
 }
 
-function SetupTokenSheet({ close, onDone, label }) {
+interface KeySheetProps {
+  close: () => void
+  onDone: () => unknown
+  label: string | undefined
+}
+function SetupTokenSheet({ close, onDone, label }: KeySheetProps) {
   const toast = useUI((s) => s.toast)
   const [token, setToken] = useState('')
   // Which account this token belongs to. Optional, and stored as a plain label — it is what the
@@ -1222,7 +1280,7 @@ function SetupTokenSheet({ close, onDone, label }) {
   const save = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/connect', {
+      const r = await api<ConnectAnswer>('/api/admin/coach/connect', {
         method: 'POST',
         body: JSON.stringify({ type: 'cli-token', token: token.trim(), account: account.trim() }),
       })
@@ -1231,7 +1289,7 @@ function SetupTokenSheet({ close, onDone, label }) {
       close()
       onDone()
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
       setBusy(false)
     }
   }
@@ -1267,14 +1325,24 @@ function SetupTokenSheet({ close, onDone, label }) {
   )
 }
 
-function ApiKeySheet({ close, onDone, label, placeholder, optional }) {
+/** POST /api/admin/coach/connect: the credential, tested where the provider allows it. */
+interface ConnectAnswer {
+  test?: { ok?: boolean }
+}
+function ApiKeySheet({
+  close,
+  onDone,
+  label,
+  placeholder,
+  optional,
+}: KeySheetProps & { placeholder?: string | null; optional?: boolean }) {
   const toast = useUI((s) => s.toast)
   const [key, setKey] = useState('')
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     try {
-      const r = await api('/api/admin/coach/connect', {
+      const r = await api<ConnectAnswer>('/api/admin/coach/connect', {
         method: 'POST',
         body: JSON.stringify({ type: 'apikey', token: key.trim() }),
       })
@@ -1282,7 +1350,7 @@ function ApiKeySheet({ close, onDone, label, placeholder, optional }) {
       close()
       onDone()
     } catch (e) {
-      toast(e.message)
+      toast(message(e))
       setBusy(false)
     }
   }

@@ -1,12 +1,12 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { DependencyList, RefObject } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { REST_MAX } from '../lib/duration.ts'
 import { durationSheet } from './DurationWheel.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
-const clock = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
+const clock = (sec: number) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 
 // The clock is a button: a tap opens the wheel at the time that is left, for a rest that wants
 // to be a round 2:00 rather than eight taps of +15. 0:00 ends the rest, like Skip. What is left
@@ -29,7 +29,7 @@ function adjustRestSheet() {
 
 // What the wheel's Done does to the rest as it is by then: a new time left, the rest ended at
 // 0:00, or a fresh rest when the old one has run out (Ready) or was skipped meanwhile.
-export function applyRestLeft(v, opened) {
+export function applyRestLeft(v: number, opened?: number) {
   if (opened !== undefined && v === opened) return
   const ui = useUI.getState()
   const now = ui.timer
@@ -61,7 +61,7 @@ export function applyRestLeft(v, opened) {
 // (German or Russian on a 390 px phone): an icon then, named in full for a screen reader, rather
 // than "Überspr…". Measured from hidden copies of both labels, so the choice is the same for
 // counting and Ready and the row never reflows between them.
-function useSkipFits(actsRef, deps) {
+function useSkipFits(actsRef: RefObject<HTMLDivElement | null>, deps: DependencyList) {
   const [fits, setFits] = useState(true)
   useLayoutEffect(() => {
     const acts = actsRef.current
@@ -97,7 +97,7 @@ function useSkipFits(actsRef, deps) {
 // the clock of the count-in and of the hold. Pause holds whichever clock runs, Restart takes the
 // hold back to its count-in (nothing logged for the try it drops), Stop auto ends the chain and
 // leaves the rest of the workout as it always was. Big enough for a thumb mid-plank.
-function AutoRow({ paused, restart = true }) {
+function AutoRow({ paused, restart = true }: { paused?: boolean; restart?: boolean }) {
   const { pauseAuto, resumeAuto, restartHold, stopAuto } = useUI.getState()
   return (
     <div className="autorow" role="group" aria-label="Timed holds start by themselves">
@@ -128,7 +128,7 @@ export default function RestTimer() {
   const autoSay = useUI((s) => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
-  const actsRef = useRef(null)
+  const actsRef = useRef<HTMLDivElement>(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, 'Skip', 'Dismiss'])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
@@ -210,6 +210,8 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
+  // Neither the count-in nor a hold, so `on` is the rest.
+  if (!timer) return say
   const label = timer.kind === 'switch' ? 'Switch sides' : timer.paused ? 'Paused' : 'Rest'
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).

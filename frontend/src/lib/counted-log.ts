@@ -44,6 +44,8 @@ export function countedWorkouts(workouts: Workout[] | null | undefined, routines
 }
 
 /** `S` with its workouts counted, the same object while nothing is kept out. Kept per copy of S. */
+// Generic first: a ProfileState in is a ProfileState out (the copy only swaps `workouts` for an array).
+export function countedS<T extends AppState>(S: T): T
 export function countedS(S: AppState): AppState
 export function countedS(S: AppState | null | undefined): AppState | null | undefined
 export function countedS(S: AppState | null | undefined) {

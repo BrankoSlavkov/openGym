@@ -56,7 +56,7 @@ function RateGoalSheet({ close }: { close: () => void }) {
   const rate = weightRate(S.bodyweight)
   const had = rateCorridor(S.rateGoal)
   const [dir, setDir] = useState<RateGoal['dir']>(S.rateGoal && had ? S.rateGoal.dir : 'lose')
-  const [by, setBy] = useState<RateGoal['by']>(had?.by === 'w' ? 'w' : '%')
+  const [by, setBy] = useState<NonNullable<RateGoal['by']>>(had?.by === 'w' ? 'w' : '%')
   const [lo, setLo] = useState(had ? Math.abs(had.dir === 'gain' ? had.min : had.max) : 0.5)
   const [hi, setHi] = useState(had ? Math.abs(had.dir === 'gain' ? had.max : had.min) : 1)
   const unit = by === 'w' ? S.unit : '%'

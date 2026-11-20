@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The conversation with the Coach.
 //
 // Everything the Coach does happens here: your answers as the opening message, a typing
@@ -14,6 +13,7 @@
 // or no never makes it disappear. Turning the Coach off is the admin's decision, not a control
 // on this screen.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import * as stylex from '@stylexjs/stylex'
 import { useNavigate } from '../router/hooks.tsx'
 import { closeThenNav } from '../lib/nav.ts'
 import { useStore } from '../store/useStore.ts'
@@ -71,8 +71,26 @@ import { CoachSeesSection } from '../components/CoachSees.tsx'
 import { useCoachGate } from '../lib/use-coach-gate.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { EXIDX, isCustomEx } from '../lib/exercises.ts'
+import { requestErrorText } from '../lib/request-error.ts'
+import type { CoachLiveStatus } from '../lib/coach-api.ts'
+import type { DateWindow } from '../lib/coach-insights.ts'
+import type { BundleRoutine, BundleSlot, CoachProposalLike, PlanBundle, ReviewChange } from '../lib/coach.ts'
+import type { ReactNode } from 'react'
+import type {
+  CoachChatLine,
+  CoachLogEntry,
+  CoachNamespace,
+  CoachProfile,
+  EntryTarget,
+  Routine,
+} from '../lib/domain-types.ts'
+import type { AdaptChange } from '../lib/coach-adapt.ts'
+import type { DemoCohort } from '../lib/coach-demo.ts'
+import type { CoachCohort } from '../generated/models/index.ts'
+import type { ProfileState } from '../store/useStore.ts'
+import type { NavigateFn } from '../router/hooks.tsx'
 // The Coach names exercises in English, title-cased by its CSS: your own keep the casing you typed.
-const typed = (id) => (isCustomEx(EXIDX[id]) ? ' nocap' : '')
+const typed = (id: string | null | undefined) => (id && isCustomEx(EXIDX[id]) ? ' nocap' : '')
 import { activeProfile } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
 import Icon from '../components/Icon.tsx'
@@ -82,6 +100,162 @@ import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui
 import { sx } from '../lib/sx.ts'
 import { bubble, pcard, recapState } from '../coach.styles.ts'
 import { styles as cc } from './CoachChat.styles.ts'
+
+type Update = (mut: (s: ProfileState) => void) => void
+type Toast = (msg: string) => void
+type OpenSheet = ReturnType<typeof useUI.getState>['openSheet']
+type AppConfig = ReturnType<typeof useStore.getState>['config']
+/** What a proposal card gets: the proposal, the profile and the ways to change it. */
+interface CardProps {
+  p: CoachProposalLike
+  S: ProfileState
+  update: Update
+  toast: Toast
+  refresh: () => unknown
+}
+
+// The waiting proposal arrives as the server (or the demo) wrote it. The cards read it as
+// CoachProposalLike; anything malformed is carried over as an empty type or routine, which
+// validateProposal (lib/coach.ts) still refuses, exactly as it refused the original.
+const isObject = (v: unknown): v is object => !!v && typeof v === 'object'
+const reviewChangesOf = (changes: unknown): ReviewChange[] | undefined =>
+  Array.isArray(changes)
+    ? changes.map((c: unknown) => {
+        const o = isObject(c) ? c : {}
+        return {
+          ...o,
+          id: 'id' in o && typeof o.id === 'string' ? o.id : '',
+          type: 'type' in o && typeof o.type === 'string' ? o.type : '',
+        }
+      })
+    : undefined
+const bundleOf = (b: unknown): PlanBundle | undefined => {
+  if (!b) return undefined
+  if (!isObject(b)) return { routines: [] }
+  const list = 'routines' in b && Array.isArray(b.routines) ? b.routines : []
+  const routines = list.map((r: unknown) => {
+    const o = isObject(r) ? r : {}
+    return { ...o, ex: 'ex' in o && Array.isArray(o.ex) ? o.ex : [] }
+  })
+  return { ...b, routines }
+}
+// A plan slot's numbers as exLine reads them: the bundle slot carries the same fields as a
+// routine slot, plus the Coach's own words, which are left out.
+const slotCfgOf = (e: BundleSlot): EntryTarget => {
+  const { why: _why, note: _note, subs: _subs, name: _name, ...cfg } = e
+  return cfg
+}
+// The exercise an add or swap suggestion names (its `after.id`), when the library knows it.
+const exOfAfter = (c: ReviewChange) => {
+  const a = c.after
+  return isObject(a) && 'id' in a && typeof a.id === 'string' ? EXIDX[a.id] : undefined
+}
+// Which session a debrief read: its id, name and day, as far as the proposal says.
+const debriefWorkoutOf = (w: unknown): { id?: string; name?: string; d?: string } => {
+  const o = isObject(w) ? w : {}
+  const text = (k: string) => {
+    const v = k in o ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined
+    return typeof v === 'string' ? v : undefined
+  }
+  return { id: text('id'), name: text('name'), d: text('d') }
+}
+// ---- the Coach's log, read back (S.coach.log entries are stored JSON, typed loosely) ----
+const fieldOf = (o: object, k: string): unknown => (k in o ? Object.getOwnPropertyDescriptor(o, k)?.value : undefined)
+const strOf = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const numOf = (v: unknown) => (typeof v === 'number' ? v : undefined)
+const strsOf = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined)
+/** A decision of a logged review or adapt: the change as it was, and what became of it. */
+type LoggedDecision = ReviewChange & Omit<AdaptChange, 'before'>
+const decisionOf = (d: unknown): LoggedDecision => {
+  const o = isObject(d) ? d : {}
+  const target = fieldOf(o, 'target')
+  return {
+    id: strOf(fieldOf(o, 'id')) ?? '',
+    type: strOf(fieldOf(o, 'type')) ?? '',
+    why: strOf(fieldOf(o, 'why')),
+    target: isObject(target) ? target : null,
+    before: fieldOf(o, 'before'),
+    after: fieldOf(o, 'after'),
+    routineName: strOf(fieldOf(o, 'routineName')) ?? null,
+    status: strOf(fieldOf(o, 'status')),
+    entry: numOf(fieldOf(o, 'entry')),
+    exId: strOf(fieldOf(o, 'exId')),
+    name: strOf(fieldOf(o, 'name')),
+    to: strOf(fieldOf(o, 'to')),
+    toName: strOf(fieldOf(o, 'toName')),
+    reps: numOf(fieldOf(o, 'reps')),
+    weight: numOf(fieldOf(o, 'weight')),
+    sets: numOf(fieldOf(o, 'sets')),
+    sec: numOf(fieldOf(o, 'sec')),
+    pct: numOf(fieldOf(o, 'pct')),
+    rest: numOf(fieldOf(o, 'rest')),
+    place: strOf(fieldOf(o, 'place')),
+  }
+}
+/** A log entry as the recap and the detail sheet read it. */
+interface LogView {
+  id: string
+  kind: string | undefined
+  at: number | undefined
+  summary: string | undefined
+  decisions: LoggedDecision[]
+  dismissed: boolean
+  bundle: PlanBundle | undefined
+  workout: { id?: string; name?: string; d?: string }
+  score: number | undefined
+  evidence: (DateWindow & { sessions?: number }) | undefined
+  notes: string[] | undefined
+  highlights: string[] | undefined
+  watch: string[] | undefined
+  nextTime: string[] | undefined
+  rotation: boolean
+  scheduled: boolean
+  iteration: number
+}
+const logViewOf = (e: CoachLogEntry): LogView => {
+  const ev = e.evidence
+  return {
+    id: e.id,
+    kind: e.kind,
+    at: e.at,
+    summary: e.summary,
+    decisions: Array.isArray(e.decisions) ? e.decisions.map(decisionOf) : [],
+    dismissed: !!e.dismissed,
+    bundle: bundleOf(e.bundle),
+    workout: debriefWorkoutOf(e.workout),
+    score: numOf(e.score),
+    evidence: isObject(ev)
+      ? {
+          from: strOf(fieldOf(ev, 'from')),
+          to: strOf(fieldOf(ev, 'to')),
+          sessions: numOf(fieldOf(ev, 'sessions')),
+        }
+      : undefined,
+    notes: strsOf(e.notes),
+    highlights: strsOf(e.highlights),
+    watch: strsOf(e.watch),
+    nextTime: strsOf(e.nextTime),
+    rotation: !!e.rotation,
+    scheduled: !!e.scheduled,
+    iteration: numOf(e.iteration) ?? 0,
+  }
+}
+
+/** The cohort comparison, from the server or the demo. */
+type CohortView = CoachCohort | DemoCohort | { ok: false; sharing?: undefined; people?: undefined }
+/** The waiting proposal (as the status poll hands it over) in the shape the cards read. */
+const proposalOf = (p: NonNullable<CoachLiveStatus['pending']>): CoachProposalLike => ({
+  ...p,
+  changes: reviewChangesOf(p.changes),
+  bundle: bundleOf(p.bundle),
+})
+
+// The intake answers as the plan request takes them: a missing answer, never a null one.
+const intakeOf = (p: CoachProfile | null | undefined) => ({
+  ...(p || {}),
+  goal: p?.goal ?? undefined,
+  experience: p?.experience ?? undefined,
+})
 
 export default function CoachChat() {
   const nav = useNavigate()
@@ -95,12 +269,14 @@ export default function CoachChat() {
   // Before the status poll: it only runs where there is a Coach to ask (see useCoachStatus).
   const gate = useCoachGate()
   const { job, pending, cap, loading, lastError, last, refresh, maxMessageLen } = useCoachStatus(gate.ok)
+  // The waiting proposal as the cards read it, built once per poll answer (the cards memoise on it).
+  const proposal = useMemo(() => (pending ? proposalOf(pending) : null), [pending])
   const [text, setText] = useState('')
   // The message box opened into a tall editor (components/ChatInput.tsx); closed again on send.
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
-  const endRef = useRef(null)
-  const prevJob = useRef(null)
+  const endRef = useRef<HTMLDivElement>(null)
+  const prevJob = useRef<CoachLiveStatus['job']>(null)
 
   const ok = gate.ok
   const ready = ok && hasConsent(S) && !!S.coach?.profile
@@ -136,14 +312,15 @@ export default function CoachChat() {
       // in that device's thread, which syncs here. "Nothing I would change" would be wrong.
       const settled = last?.outcome === 'applied' || last?.outcome === 'dismissed' || last?.outcome === 'ready'
       if (!pending && !settled) {
-        const cls = lastError?.errorClass || (last?.outcome === 'failed' ? last.errorClass || 'internal' : null)
+        const errorObj = typeof lastError === 'object' ? lastError : null
+        const cls = errorObj?.errorClass || (last?.outcome === 'failed' ? last.errorClass || 'internal' : null)
         appendChat(
           s,
           cls
             ? // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
               // failure it sorts by cause says which cause, even in a build that has no translated
               // line for that class yet.
-              { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) }
+              { role: 'coach', kind: 'error', text: jobErrorText(cls, errorObj?.detail, last?.message) }
             : {
                 role: 'coach',
                 kind: 'nochange',
@@ -167,8 +344,8 @@ export default function CoachChat() {
       appendChat(s, {
         role: 'coach',
         kind: 'text',
-        text: String((pending.answer || '') as string),
-        pid: pending.id,
+        text: strOf(pending.answer) ?? '',
+        pid: typeof pending.id === 'string' ? pending.id : undefined,
         ...(Array.isArray(pending.actions) && pending.actions.length ? { actions: pending.actions.slice(0, 6) } : {}),
         ...(Array.isArray(pending.sources) && pending.sources.length ? { sources: pending.sources.slice(0, 8) } : {}),
       })
@@ -179,7 +356,8 @@ export default function CoachChat() {
   }, [pending?.id, !!job])
 
   useEffect(() => {
-    if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' })
+    const end = endRef.current
+    if (end && typeof end.scrollIntoView === 'function') end.scrollIntoView({ block: 'end' })
   }, [S.coach?.chat?.length, !!job, !!pending])
 
   if (!ready) return null
@@ -198,7 +376,9 @@ export default function CoachChat() {
       // review the whole plan. A review is the chip and the menu's, as it always was.
       if (pending?.kind === 'create' || !(S.routines || []).length) await refinePlan(msg)
       else await askCoach(msg)
-      update((s) => appendChat(s, { role: 'user', kind: 'text', text: msg }))
+      update((s) => {
+        appendChat(s, { role: 'user', kind: 'text', text: msg })
+      })
       setText('')
       setExpanded(false)
       void refresh()
@@ -206,19 +386,21 @@ export default function CoachChat() {
       // A server that refuses the job says so in English, with its class beside it: the class
       // picks the translated line. One with no line here ('shared') keeps the server's words.
       // "Not now" on the data-sharing question is an answer, not a failure: the text stays put.
-      if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || 'Could not ask the Coach')
+      if (!isDeclined(e)) toast(requestErrorText(e, JOB_ERRORS, 'Could not ask the Coach'))
     }
     setBusy(false)
   }
 
-  const ask = async (fn, line) => {
+  const ask = async (fn: () => Promise<unknown>, line: string) => {
     setBusy(true)
     try {
       await fn()
-      update((s) => appendChat(s, { role: 'user', kind: 'text', text: line }))
+      update((s) => {
+        appendChat(s, { role: 'user', kind: 'text', text: line })
+      })
       void refresh()
     } catch (e) {
-      if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || 'Could not ask the Coach')
+      if (!isDeclined(e)) toast(requestErrorText(e, JOB_ERRORS, 'Could not ask the Coach'))
     }
     setBusy(false)
   }
@@ -229,8 +411,8 @@ export default function CoachChat() {
       () => requestDebrief(lastWorkout?.id || null),
       lastWorkout?.name ? `How did my ${lastWorkout.name} session go?` : 'How did my last workout go?',
     )
-  const askNewPlan = () => ask(() => requestPlan(coach.profile), 'Build me a fresh plan from my answers.')
-  const askImprove = (r) =>
+  const askNewPlan = () => ask(() => requestPlan(intakeOf(coach.profile)), 'Build me a fresh plan from my answers.')
+  const askImprove = (r: Routine) =>
     ask(
       () =>
         requestReview(
@@ -241,7 +423,7 @@ export default function CoachChat() {
 
   const pickRoutine = () =>
     openSheet((close) => (
-      <div {...sx(null, cc.menu)}>
+      <div {...stylex.props(cc.menu)}>
         <h3>Improve which routine?</h3>
         <div className="sect-b">
           {(S.routines || []).map((r) => (
@@ -269,12 +451,12 @@ export default function CoachChat() {
     ))
 
   const showHistory = () => openSheet((close) => <HistorySheet S={S} close={close} openSheet={openSheet} />)
-  const showCohort = () => openSheet(() => <CohortSheet S={S} update={update} toast={toast} />)
+  const showCohort = () => openSheet(() => <CohortSheet S={S} toast={toast} />)
 
   const idle = !job && !pending
   const menu = () =>
     openSheet((close) => (
-      <div {...sx(null, cc.menu)}>
+      <div {...stylex.props(cc.menu)}>
         <h3>Coach</h3>
         <div className="sect-b">
           {idle && (
@@ -381,7 +563,7 @@ export default function CoachChat() {
             onClick={() => {
               close()
               openSheet(() => (
-                <div {...sx(null, cc.menu)}>
+                <div {...stylex.props(cc.menu)}>
                   <CoachSeesSection />
                 </div>
               ))
@@ -397,7 +579,7 @@ export default function CoachChat() {
               onClick={() => {
                 close()
                 openSheet(() => (
-                  <div {...sx(null, cc.menu)}>
+                  <div {...stylex.props(cc.menu)}>
                     <AiConsentSection />
                   </div>
                 ))
@@ -487,11 +669,11 @@ export default function CoachChat() {
           pending.kind !== 'ask' &&
           pending.kind !== 'adapt' &&
           (pending.kind === 'create' ? (
-            <PlanCard p={pending} S={S} update={update} toast={toast} nav={nav} refresh={refresh} />
+            <PlanCard p={proposal ?? {}} S={S} update={update} toast={toast} nav={nav} refresh={refresh} />
           ) : pending.kind === 'debrief' ? (
-            <DebriefCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />
+            <DebriefCard p={proposal ?? {}} S={S} update={update} toast={toast} refresh={refresh} />
           ) : (
-            <ReviewCard p={pending} S={S} update={update} toast={toast} refresh={refresh} />
+            <ReviewCard p={proposal ?? {}} S={S} update={update} toast={toast} refresh={refresh} />
           ))}
 
         <div ref={endRef} />
@@ -539,7 +721,7 @@ export default function CoachChat() {
             <Icon name="arrowUp" />
           </button>
         </div>
-        {cap?.limit > 0 && (
+        {!!cap && (cap.limit ?? 0) > 0 && (
           <div {...sx('composer-cap', cc.composerCap)}>{`${cap.used} of ${cap.limit} Coach runs used today`}</div>
         )}
       </div>
@@ -549,7 +731,14 @@ export default function CoachChat() {
 
 /* ---------------------------------- bubbles ---------------------------------- */
 
-function Bubble({ role, kind, at, children }) {
+interface BubbleProps {
+  role: string
+  kind?: string
+  at?: number
+  children: ReactNode
+}
+
+function Bubble({ role, kind, at, children }: BubbleProps) {
   return (
     <div {...sx(null, cc.msg, role === 'user' ? cc.msgUser : cc.msgCoach)}>
       <div {...sx(null, bubble.bub, role === 'user' ? bubble.user : bubble.coach, kind === 'error' && bubble.err)}>
@@ -560,7 +749,14 @@ function Bubble({ role, kind, at, children }) {
   )
 }
 
-function Message({ m, S, profile, openSheet }) {
+interface MessageProps {
+  m: CoachChatLine
+  S: ProfileState
+  profile: CoachProfile | null | undefined
+  openSheet: OpenSheet
+}
+
+function Message({ m, S, profile, openSheet }: MessageProps) {
   if (m.kind === 'intake') {
     const lines = profileLines(profile)
     return (
@@ -609,12 +805,20 @@ function Message({ m, S, profile, openSheet }) {
   return null
 }
 
-function Typing({ S, kind, config }) {
+function Typing({
+  S,
+  kind,
+  config,
+}: {
+  S: ProfileState
+  kind: string | undefined
+  config: AppConfig | null | undefined
+}) {
   const ms = estimateMs(S)
   // "Local": the server's OpenAI-compatible endpoint — /api/config names the provider, and a
   // model on the owner's box is nothing like a cloud API.
   const local = config?.coach?.provider === 'compatible'
-  let eta
+  let eta: string
   if (ms) {
     const min = Math.round(ms / 60000)
     eta = min < 1 ? 'Usually under a minute.' : `Usually about ${min} min.`
@@ -651,23 +855,27 @@ function Typing({ S, kind, config }) {
 
 /* ---------------------------------- the plan ---------------------------------- */
 
-function PlanCard({ p, S, update, toast, nav: _nav, refresh }) {
+function PlanCard({ p, S, update, toast, nav: _nav, refresh }: CardProps & { nav: NavigateFn }) {
   const b = p.bundle
   const [tab, setTab] = useState(0)
-  const weekDays = useMemo(() => new Set(Object.keys(b.week || {}).map(Number)), [b])
+  const weekDays = useMemo(() => new Set(Object.keys(b?.week || {}).map(Number)), [b])
   // Routines asked for in the chat ("make me 3 routines") come with no week. Switched on, an empty
   // week replaced yours with rest days, so there is nothing to switch then. A rotation still takes them.
   const inRotation = scheduleModeOf(S) === 'rotation'
   const canSchedule = inRotation || weekDays.size > 0
   const [schedule, setSchedule] = useState(canSchedule)
+  if (!b) return null
+  const plan = { ...p, bundle: b }
   const r = b.routines[Math.min(tab, b.routines.length - 1)]
 
   const accept = () => {
     try {
       let n = 0
       update((s) => {
-        const res = applyCreatedPlan(s, p, { schedule: schedule && canSchedule })
-        n = res?.routines?.length || b.routines.length
+        const res = applyCreatedPlan(s, plan, { schedule: schedule && canSchedule })
+        // `res.routines` is a count (plan-share.ts mergePlan), so `.length` on it was always undefined
+        // and this always read the plan's own routine count; kept as it was.
+        n = b.routines.length
         appendChat(s, {
           role: 'coach',
           kind: 'applied',
@@ -683,7 +891,7 @@ function PlanCard({ p, S, update, toast, nav: _nav, refresh }) {
       toast('Your plan is live')
       refresh()
     } catch (e) {
-      toast(e.message || 'That proposal can’t be read.')
+      toast(requestErrorText(e, {}, 'That proposal can’t be read.'))
     }
   }
   const discard = () =>
@@ -711,12 +919,12 @@ function PlanCard({ p, S, update, toast, nav: _nav, refresh }) {
     <div {...sx(null, cc.msg, cc.msgCoach)} style={{ maxWidth: '100%', width: '100%' }}>
       <div {...sx(null, pcard.card)}>
         <div {...sx(null, pcard.hd)}>
-          <div {...sx(null, pcard.eyebrow)}>{p.iteration > 1 ? `Revision ${p.iteration}` : 'Your plan'}</div>
+          <div {...sx(null, pcard.eyebrow)}>{(p.iteration ?? 0) > 1 ? `Revision ${p.iteration}` : 'Your plan'}</div>
           <h2 {...sx(null, pcard.h)}>{b.name || 'Coach plan'}</h2>
           {!!b.summary && <p {...sx(null, pcard.sum)}>{b.summary}</p>}
           {!!b.basedOn && (
             <p {...sx(null, pcard.sum)} style={{ fontSize: 'var(--fs-footnote)' }}>
-              {b.basedOn}
+              {strOf(b.basedOn)}
             </p>
           )}
         </div>
@@ -779,7 +987,7 @@ function PlanCard({ p, S, update, toast, nav: _nav, refresh }) {
 }
 
 // In the order the week is set to start on (Settings), like the Plan's own week.
-const WeekStrip = ({ days, ws }) => (
+const WeekStrip = ({ days, ws }: { days: Set<number>; ws: number }) => (
   <div {...sx(null, pcard.week)}>
     {weekOrder(ws).map((d) => (
       <div key={d} {...sx(['pcard-wd', days.has(d) && 'on'], pcard.wd, days.has(d) && pcard.wdOn)}>
@@ -789,7 +997,7 @@ const WeekStrip = ({ days, ws }) => (
   </div>
 )
 
-const RoutineBlock = ({ r, unit, speedUnit }) => (
+const RoutineBlock = ({ r, unit, speedUnit }: { r: BundleRoutine; unit: string; speedUnit: string }) => (
   <div {...sx(null, pcard.rt)}>
     <div {...sx('pcard-rt-h', pcard.rtHead)}>
       <b {...sx(null, pcard.rtName)}>
@@ -804,22 +1012,22 @@ const RoutineBlock = ({ r, unit, speedUnit }) => (
     {r.ex.map((e, i) => (
       <div key={i} {...sx(null, pcard.ex)}>
         <div {...sx(null, pcard.exRow)}>
-          <span {...sx(null, pcard.exName, typed(e.id) && pcard.ownName)}>{exName(e.id)}</span>
-          <span {...sx(null, pcard.exLoad)}>{exLine(e, unit, speedUnit)}</span>
+          <span {...sx(null, pcard.exName, !!typed(e.id) && pcard.ownName)}>{exName(e.id)}</span>
+          <span {...sx(null, pcard.exLoad)}>{exLine(slotCfgOf(e), unit, speedUnit)}</span>
         </div>
-        {!!e.why && <div {...sx(null, pcard.exWhy)}>{e.why}</div>}
+        {!!e.why && <div {...sx(null, pcard.exWhy)}>{strOf(e.why)}</div>}
         {/* What the routine keeps (#1003): the cue shown under the exercise in every workout, and
         the backups a swap offers first. */}
         {!!e.note && (
           <div {...sx(null, pcard.exExtra)}>
             <Icon name="info" {...sx(null, pcard.exExtraIcon)} />
-            {e.note}
+            {strOf(e.note)}
           </div>
         )}
         {Array.isArray(e.subs) && e.subs.length > 0 && (
           <div {...sx(null, pcard.exExtra)}>
             <Icon name="swap" {...sx(null, pcard.exExtraIcon)} />
-            {`Backups: ${e.subs.map(exName).join(', ')}`}
+            {`Backups: ${e.subs.map((id) => exName(typeof id === 'string' ? id : null)).join(', ')}`}
           </div>
         )}
       </div>
@@ -829,11 +1037,11 @@ const RoutineBlock = ({ r, unit, speedUnit }) => (
 
 /* ---------------------------------- a review ---------------------------------- */
 
-function ReviewCard({ p, S, update, toast, refresh }) {
+function ReviewCard({ p, S, update, toast, refresh }: CardProps) {
   const marked = useMemo(() => markStale(p, S), [p, S])
   const usable = applicable(marked)
   const [accepted, setAccepted] = useState(() => new Set(usable.map((c) => c.id)))
-  const toggle = (id) =>
+  const toggle = (id: string) =>
     setAccepted((s) => {
       const n = new Set(s)
       n.has(id) ? n.delete(id) : n.add(id)
@@ -861,12 +1069,12 @@ function ReviewCard({ p, S, update, toast, refresh }) {
       })
       resolvePending({
         accepted: ids,
-        rejected: marked.changes.filter((c) => !ids.includes(c.id)).map((c) => c.id),
+        rejected: (marked.changes || []).filter((c) => !ids.includes(c.id)).map((c) => c.id),
       }).catch(() => {})
       toast(ids.length === 1 ? `${ids.length} change applied` : `${ids.length} changes applied`)
       refresh()
     } catch (e) {
-      toast(e.message || 'Could not apply those changes')
+      toast(requestErrorText(e, {}, 'Could not apply those changes'))
     }
   }
   const discard = () =>
@@ -917,7 +1125,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
 
         <Insights S={S} window={marked.evidence} />
 
-        {marked.changes.map((c) => {
+        {(marked.changes || []).map((c) => {
           const stale = c.status === 'stale'
           return (
             <ChangeRow key={c.id} c={c} S={S} stale={stale}>
@@ -925,7 +1133,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
               {!stale && (c.type === 'add-exercise' || c.type === 'swap-exercise') && (
                 <NotHereButton
                   profile={activeProfile(S)}
-                  ex={EXIDX[c.after?.id]}
+                  ex={exOfAfter(c)}
                   onDone={() => {
                     if (accepted.has(c.id)) toggle(c.id)
                   }}
@@ -958,7 +1166,15 @@ function ReviewCard({ p, S, update, toast, refresh }) {
   )
 }
 
-function ChangeRow({ c, S, stale, badge, children }) {
+interface ChangeRowProps {
+  c: ReviewChange
+  S: ProfileState
+  stale: boolean
+  badge?: ReactNode
+  children?: ReactNode
+}
+
+function ChangeRow({ c, S, stale, badge, children }: ChangeRowProps) {
   const vals = changeValues(c, S)
   return (
     <div {...sx('pcard-chg', pcard.chg, stale && pcard.chgStale)}>
@@ -992,7 +1208,7 @@ function ChangeRow({ c, S, stale, badge, children }) {
   )
 }
 
-const Notes = ({ notes }) =>
+const Notes = ({ notes }: { notes: string[] | null | undefined }) =>
   !!notes?.length && (
     <div {...sx(null, pcard.notes)}>
       {notes.map((n, i) => (
@@ -1006,7 +1222,7 @@ const Notes = ({ notes }) =>
 
 /* ---------------------------------- insights ---------------------------------- */
 
-const BP_LABEL = {
+const BP_LABEL: Record<string, string | undefined> = {
   back: 'Back muscles',
   cardio: 'Cardio',
   chest: 'Chest',
@@ -1019,18 +1235,25 @@ const BP_LABEL = {
   waist: 'Core',
   other: 'Other',
 }
-const bpLabel = (bp) => BP_LABEL[bp] || bp
+const bpLabel = (bp: string) => BP_LABEL[bp] || bp
 
 /**
  * The numbers the Coach read, drawn: how much and how often, where the body weight went,
  * which lifts moved, which body parts got the work. Computed on the device for the window the
  * proposal names, so the picture under a suggestion is the evidence behind it, not decoration.
  */
-function Insights({ S, window: win, compact }) {
+interface InsightsProps {
+  S: ProfileState
+  window: DateWindow | null | undefined
+  compact?: boolean
+}
+
+function Insights({ S, window: win, compact }: InsightsProps) {
   const ins = useMemo(() => insightsFor(S, win || {}), [S, win?.from, win?.to])
   if (!ins.sessions && !ins.bodyweight.points.length) return null
   const maxBp = ins.bodyParts[0]?.sets || 1
   const bw = ins.bodyweight
+  const bwDelta = bw.delta ?? 0
   return (
     <div {...sx(null, cc.ins)}>
       <div {...sx(null, cc.tiles)}>
@@ -1044,9 +1267,9 @@ function Insights({ S, window: win, compact }) {
         <div {...sx(null, cc.block)}>
           <div {...sx(null, cc.blockHead)}>
             <span {...sx(null, cc.blockHeadFirst)}>Body weight</span>
-            <span {...sx(null, cc.delta, bw.delta > 0 && cc.deltaUp, bw.delta < 0 && cc.deltaDown)}>
-              {bw.delta > 0 ? '+' : ''}
-              {fmtNum(bw.delta)} {S.unit}
+            <span {...sx(null, cc.delta, bwDelta > 0 && cc.deltaUp, bwDelta < 0 && cc.deltaDown)}>
+              {bwDelta > 0 ? '+' : ''}
+              {fmtNum(bwDelta)} {S.unit}
               {bw.goal != null ? ` · ${'goal'} ${fmtNum(bw.goal)}` : ''}
             </span>
           </div>
@@ -1064,7 +1287,7 @@ function Insights({ S, window: win, compact }) {
           </div>
           {ins.strength.map((x) => (
             <div key={x.id} {...sx(null, cc.row)}>
-              <span {...sx(null, cc.rowName, typed(x.id) && pcard.ownName)}>{x.name}</span>
+              <span {...sx(null, cc.rowName, !!typed(x.id) && pcard.ownName)}>{x.name}</span>
               <span {...sx(null, cc.rowValue)}>
                 <span {...sx('tag', cc.rowValueTag)}>{fmtNum(x.first)}</span>
                 <Icon name="chevronRight" {...sx(null, cc.rowValueIcon)} />
@@ -1097,20 +1320,23 @@ function Insights({ S, window: win, compact }) {
     </div>
   )
 }
-const Tile = ({ v, l }) => (
+const Tile = ({ v, l }: { v: ReactNode; l: string }) => (
   <div {...sx(null, cc.tile)}>
     <div {...sx(null, cc.tileValue)}>{v}</div>
     <div {...sx(null, cc.tileLabel)}>{l}</div>
   </div>
 )
-const kfmt = (n) => (n >= 10000 ? Math.round(n / 1000) + 'k' : fmtNum(n))
+const kfmt = (n: number) => (n >= 10000 ? Math.round(n / 1000) + 'k' : fmtNum(n))
 
 /* ---------------------------------- a debrief ---------------------------------- */
 
-function DebriefBody({ p, S }) {
-  const w = p.workout || {}
+/** What a debrief shows: from the waiting proposal, or a logged one. */
+type DebriefData = Pick<CoachProposalLike, 'score' | 'workout' | 'highlights' | 'watch' | 'nextTime'>
+
+function DebriefBody({ p, S }: { p: DebriefData; S: ProfileState }) {
+  const w = debriefWorkoutOf(p.workout)
   const live = useMemo(() => sessionInsights(S, (S.workouts || []).find((x) => x.id === w.id) || null), [S, w.id])
-  const score = Number.isFinite(p.score) ? Math.max(1, Math.min(10, p.score)) : null
+  const score = p.score != null && Number.isFinite(p.score) ? Math.max(1, Math.min(10, p.score)) : null
   return (
     <>
       {score != null && (
@@ -1152,7 +1378,7 @@ function DebriefBody({ p, S }) {
               </div>
               {live.lifts.slice(0, 6).map((x) => (
                 <div key={x.id} {...sx(null, cc.row)}>
-                  <span {...sx(null, cc.rowName, typed(x.id) && pcard.ownName)}>
+                  <span {...sx(null, cc.rowName, !!typed(x.id) && pcard.ownName)}>
                     {x.name} <span {...sx('dim', cc.rowNameDim)}>{`${fmtNum(x.w)}×${x.r}`}</span>
                   </span>
                   <span {...sx(null, cc.rowValue)}>
@@ -1175,13 +1401,23 @@ function DebriefBody({ p, S }) {
     </>
   )
 }
-const Delta = ({ v, unit, label }) => (
+const Delta = ({ v, unit, label }: { v: number; unit: string; label: string }) => (
   <span {...sx(null, cc.delta, v > 0 && cc.deltaUp, v < 0 && cc.deltaDown)}>
     {v > 0 ? '+' : ''}
     {fmtNum(v)} {unit} {label}
   </span>
 )
-const DebriefList = ({ icon, tint, title, items }) =>
+const DebriefList = ({
+  icon,
+  tint,
+  title,
+  items,
+}: {
+  icon: string
+  tint: string
+  title: string
+  items: string[] | undefined
+}) =>
   !!items?.length && (
     <div {...sx(null, cc.list)}>
       <div {...sx(null, cc.listHead)} style={{ color: tint }}>
@@ -1195,10 +1431,10 @@ const DebriefList = ({ icon, tint, title, items }) =>
       ))}
     </div>
   )
-const scoreWord = (s) =>
+const scoreWord = (s: number) =>
   s >= 9 ? 'Excellent session' : s >= 7 ? 'Good session' : s >= 5 ? 'Solid session' : 'Tough session'
 
-function DebriefCard({ p, S, update, toast, refresh }) {
+function DebriefCard({ p, S, update, toast, refresh }: CardProps) {
   const done = () => {
     update((s) => {
       const ref = recordDebrief(s, p)
@@ -1213,7 +1449,7 @@ function DebriefCard({ p, S, update, toast, refresh }) {
       <div {...sx(null, pcard.card)}>
         <div {...sx(null, pcard.hd)}>
           <div {...sx(null, pcard.eyebrow)}>Workout debrief</div>
-          <h2 {...sx(null, pcard.h)}>{p.workout?.name || 'Your last workout'}</h2>
+          <h2 {...sx(null, pcard.h)}>{debriefWorkoutOf(p.workout).name || 'Your last workout'}</h2>
           {!!p.summary && <p {...sx(null, pcard.sum)}>{p.summary}</p>}
         </div>
         <DebriefBody p={p} S={S} />
@@ -1231,9 +1467,10 @@ function DebriefCard({ p, S, update, toast, refresh }) {
 /* ---------------------------------- what was decided ---------------------------------- */
 
 /** A decided proposal, folded: one line of what it was and what you did, and a way back in. */
-function Recap({ entry, S, openSheet }) {
-  const open = () => openSheet(() => <ProposalDetail entry={entry} S={S} />)
-  const decisions = entry.decisions || []
+function Recap({ entry: logged, S, openSheet }: { entry: CoachLogEntry; S: ProfileState; openSheet: OpenSheet }) {
+  const entry = logViewOf(logged)
+  const open = () => openSheet(() => <ProposalDetail entry={logged} S={S} />)
+  const decisions = entry.decisions
   const acc = decisions.filter((d) => d.status === 'accepted').length
   const rej = decisions.length - acc
   const kind = entry.kind
@@ -1245,7 +1482,7 @@ function Recap({ entry, S, openSheet }) {
         : kind === 'adapt'
           ? 'For this workout'
           : 'Suggestions'
-  const state =
+  const state: { cls: 'yes' | 'no' | 'mix'; text: string } | null =
     kind === 'debrief'
       ? null
       : entry.dismissed
@@ -1259,7 +1496,7 @@ function Recap({ entry, S, openSheet }) {
     kind === 'create'
       ? entry.bundle?.name || 'Coach plan'
       : kind === 'debrief'
-        ? (entry.workout?.name || 'Workout') + (entry.score != null ? ` · ${entry.score}/10` : '')
+        ? (entry.workout.name || 'Workout') + (entry.score != null ? ` · ${entry.score}/10` : '')
         : decisions.length === 1
           ? `${decisions.length} suggestion`
           : `${decisions.length} suggestions`
@@ -1301,14 +1538,15 @@ function Recap({ entry, S, openSheet }) {
 }
 
 /** The whole proposal, as it was, read-only. */
-function ProposalDetail({ entry, S }) {
+function ProposalDetail({ entry: logged, S }: { entry: CoachLogEntry; S: ProfileState }) {
+  const entry = logViewOf(logged)
   const [tab, setTab] = useState(0)
   const kind = entry.kind
   const b = entry.bundle
   const r = b?.routines?.[Math.min(tab, (b?.routines?.length || 1) - 1)]
   const weekDays = useMemo(() => new Set(Object.keys(b?.week || {}).map(Number)), [b])
   return (
-    <div {...sx(null, pcard.detail)}>
+    <div {...stylex.props(pcard.detail)}>
       <div {...sx(null, pcard.hd)} style={{ paddingInline: 0 }}>
         <div {...sx(null, pcard.eyebrow)}>
           {kind === 'create'
@@ -1318,16 +1556,16 @@ function ProposalDetail({ entry, S }) {
               : kind === 'adapt'
                 ? 'For this workout'
                 : 'Suggestions'}{' '}
-          · {fmtDate(isoOf(new Date(entry.at)))}
+          · {fmtDate(isoOf(new Date(entry.at ?? 0)))}
         </div>
         <h2 {...sx(null, pcard.h)}>
           {kind === 'create'
             ? b?.name || 'Coach plan'
             : kind === 'debrief'
-              ? entry.workout?.name || 'Workout'
-              : (entry.decisions?.length || 0) === 1
-                ? `${entry.decisions?.length || 0} suggestion`
-                : `${entry.decisions?.length || 0} suggestions`}
+              ? entry.workout.name || 'Workout'
+              : entry.decisions.length === 1
+                ? `${entry.decisions.length} suggestion`
+                : `${entry.decisions.length} suggestions`}
         </h2>
         {!!entry.summary && <p {...sx(null, pcard.sum)}>{entry.summary}</p>}
         {entry.dismissed && (
@@ -1346,7 +1584,7 @@ function ProposalDetail({ entry, S }) {
       {kind === 'review' && (
         <>
           <Insights S={S} window={entry.evidence} />
-          {(entry.decisions || []).map((d) => (
+          {entry.decisions.map((d) => (
             <ChangeRow
               key={d.id}
               c={d}
@@ -1402,10 +1640,12 @@ function ProposalDetail({ entry, S }) {
       )}
 
       {kind === 'adapt' &&
-        (entry.decisions || []).map((d) => (
+        entry.decisions.map((d) => (
           <div key={d.id} {...sx('pcard-chg', pcard.chg)}>
             <div {...sx(null, pcard.chgBody)}>
-              <div {...sx(null, pcard.chgTitle)}>{adaptTitle(d)}</div>
+              <div {...sx(null, pcard.chgTitle)}>
+                {adaptTitle({ ...d, before: typeof d.before === 'number' ? d.before : undefined })}
+              </div>
               <div {...sx(null, pcard.chgWhy)}>{d.why}</div>
             </div>
             <span
@@ -1423,9 +1663,9 @@ function ProposalDetail({ entry, S }) {
 }
 
 /** Every proposal ever made, newest first. Nothing the Coach said is gone after a decision. */
-function HistorySheet({ S, close, openSheet }) {
+function HistorySheet({ S, close, openSheet }: { S: ProfileState; close: () => void; openSheet: OpenSheet }) {
   const log = [...(S.coach?.log || [])].reverse()
-  const icon = {
+  const icon: Record<string, [string, string] | undefined> = {
     create: ['clipboard', 'var(--indigo)'],
     review: ['sparkles', 'var(--acc)'],
     debrief: ['checkCircle', 'var(--green)'],
@@ -1433,7 +1673,7 @@ function HistorySheet({ S, close, openSheet }) {
     adapt: ['dumbbell', 'var(--orange)'],
   }
   return (
-    <div {...sx(null, cc.menu)}>
+    <div {...stylex.props(cc.menu)}>
       <h3>Everything the Coach proposed</h3>
       {!log.length && (
         <div {...sx(null, cc.empty)}>
@@ -1441,22 +1681,23 @@ function HistorySheet({ S, close, openSheet }) {
         </div>
       )}
       <div className="sect-b">
-        {log.map((e) => {
-          const [ic, tint] = icon[e.kind] || ['sparkles', 'var(--acc)']
-          const n = (e.decisions || []).length
-          const acc = (e.decisions || []).filter((d) => d.status === 'accepted').length
+        {log.map((logged) => {
+          const e = logViewOf(logged)
+          const [ic, tint] = icon[e.kind ?? ''] || ['sparkles', 'var(--acc)']
+          const n = e.decisions.length
+          const acc = e.decisions.filter((d) => d.status === 'accepted').length
           const title =
             e.kind === 'create'
               ? (e.bundle?.name || 'Coach plan') + (e.iteration > 1 ? ` · ${`Revision ${e.iteration}`}` : '')
               : e.kind === 'debrief'
-                ? `Debrief: ${e.workout?.name || 'Workout'}` + (e.score != null ? ` · ${e.score}/10` : '')
+                ? `Debrief: ${e.workout.name || 'Workout'}` + (e.score != null ? ` · ${e.score}/10` : '')
                 : e.kind === 'revert'
                   ? 'Reverted the last Coach changes.'
                   : n === 1
                     ? `${n} suggestion`
                     : `${n} suggestions`
           const sub =
-            fmtDate(isoOf(new Date(e.at))) +
+            fmtDate(isoOf(new Date(e.at ?? 0))) +
             ' · ' +
             (e.kind === 'debrief'
               ? String(e.summary || '').slice(0, 60)
@@ -1477,7 +1718,7 @@ function HistorySheet({ S, close, openSheet }) {
               accessory="chevron"
               onClick={() => {
                 close()
-                openSheet(() => <ProposalDetail entry={e} S={S} />)
+                openSheet(() => <ProposalDetail entry={logged} S={S} />)
               }}
             />
           )
@@ -1495,35 +1736,35 @@ function HistorySheet({ S, close, openSheet }) {
  * sharing, nothing that identifies anyone. The admin turns it on for the instance; each person
  * turns it on for themselves; a person who does not share sees nothing either.
  */
-function CohortSheet({ S, update, toast }) {
-  const [d, setD] = useState(null)
+function CohortSheet({ S, toast }: { S: ProfileState; toast: Toast }) {
+  const [d, setD] = useState<CohortView | null>(null)
   const [busy, setBusy] = useState(false)
   const load = () =>
     cohortStats()
       .then(setD)
-      .catch((e) => {
-        toast(e.message || 'Could not load')
+      .catch((e: unknown) => {
+        toast(requestErrorText(e, {}, 'Could not load'))
         setD({ ok: false })
       })
   useEffect(() => {
     void load()
   }, [])
-  const share = async (v) => {
+  const share = async (v: boolean) => {
     setBusy(true)
     try {
+      // The server keeps who shares (POST /api/coach/cohort/share); `load` reads it back. This
+      // used to write the boolean into S.coach.share as well, which is the map of what the Coach
+      // may read (CoachSees.tsx), so a tap here reset those choices.
       await setCohortShare(v)
-      update((s) => {
-        ;(s.coach = s.coach || emptyCoach()).share = v
-      })
       await load()
     } catch (e) {
-      toast(e.message || 'Could not save')
+      toast(requestErrorText(e, {}, 'Could not save'))
     }
     setBusy(false)
   }
   const sharing = !!d?.sharing
   return (
-    <div {...sx(null, cc.menu)}>
+    <div {...stylex.props(cc.menu)}>
       <h3>Compare with others here</h3>
       <Section footer="Only medians across everyone who shares, never a name, a body weight or a single session. Turning this off removes you from the numbers immediately.">
         <Row
@@ -1547,18 +1788,19 @@ function CohortSheet({ S, update, toast }) {
         <div {...sx(null, cc.ins, cc.insFlush)}>
           <div {...sx(null, cc.tiles)}>
             <Tile v={d.people} l="People" />
-            <Tile v={fmtNum(d.sessionsPerWeek.you)} l="Your sessions / wk" />
-            <Tile v={fmtNum(d.sessionsPerWeek.median)} l="Median / wk" />
+            <Tile v={fmtNum(d.sessionsPerWeek?.you ?? 0)} l="Your sessions / wk" />
+            <Tile v={fmtNum(d.sessionsPerWeek?.median ?? 0)} l="Median / wk" />
             <Tile v={d.rankPct != null ? d.rankPct + '%' : '–'} l="Your strength rank" />
           </div>
-          {!!d.exercises.length && (
+          {!!d.exercises?.length && (
             <div {...sx(null, cc.block)}>
               <div {...sx(null, cc.blockHead)}>
                 <span {...sx(null, cc.blockHeadFirst)}>Estimated 1RM, you vs. median</span>
                 <span {...sx('dim', cc.blockHeadLast, cc.headDim)}>{S.unit}</span>
               </div>
               {d.exercises.map((x) => {
-                const max = Math.max(x.median, x.you || 0) || 1
+                const median = x.median ?? 0
+                const max = Math.max(median, x.you || 0) || 1
                 return (
                   <div key={x.id} {...sx(null, cc.cmp)}>
                     <div {...sx(null, cc.cmpHead)}>
@@ -1573,15 +1815,15 @@ function CohortSheet({ S, update, toast }) {
                       <span {...sx(null, cc.cmpLabel)}>You · {x.you != null ? fmtNum(x.you) : '–'}</span>
                     </div>
                     <div {...sx(null, cc.cmpBar)}>
-                      <i {...sx(null, cc.cmpFill)} style={{ width: Math.round((x.median / max) * 100) + '%' }} />
-                      <span {...sx(null, cc.cmpLabel)}>Median · {fmtNum(x.median)}</span>
+                      <i {...sx(null, cc.cmpFill)} style={{ width: Math.round((median / max) * 100) + '%' }} />
+                      <span {...sx(null, cc.cmpLabel)}>Median · {fmtNum(median)}</span>
                     </div>
                   </div>
                 )
               })}
             </div>
           )}
-          {!d.exercises.length && (
+          {!d.exercises?.length && (
             <div {...sx(null, cc.empty)}>No exercise is trained by three or more people yet.</div>
           )}
         </div>
@@ -1593,31 +1835,35 @@ function CohortSheet({ S, update, toast }) {
 
 /* ---------------------------------- cadence ---------------------------------- */
 
-const cadenceLabel = (coach) => {
+const cadenceLabel = (coach: CoachNamespace) => {
   const c = coach.cadence && coach.cadence !== 'off' ? coach.cadence : null
   if (!c) return 'Off'
   if (c.weekly) return 'Weekly'
   return 'After every few workouts'
 }
 
-function cadenceSheet(openSheet, update) {
-  openSheet((close) => <CadenceSheet close={close} update={update} />)
+// The weekly part of a cadence, when it has one.
+const weeklyOf = (c: CoachNamespace['cadence']) => (c && c !== 'off' ? c.weekly : undefined)
+
+function cadenceSheet(openSheet: OpenSheet, update: Update) {
+  openSheet(() => <CadenceSheet update={update} />)
 }
-function CadenceSheet({ update }) {
+function CadenceSheet({ update }: { update: Update }) {
   const coach = useStore((s) => s.S.coach) || emptyCoach()
   const cadence = coach.cadence && coach.cadence !== 'off' ? coach.cadence : null
   const mode = !cadence ? 'off' : cadence.weekly ? 'weekly' : 'every'
+  const weekly = cadence?.weekly
   // A phone with its own key runs them itself, and only while the app is open (lib/coach-schedule.js).
 
   const onPhone = false
   // Automatic reviews send your training while nobody is looking, so switching them on is where
   // the data-sharing question is asked for them. "Not now" leaves them off.
-  const setMode = async (m) => {
+  const setMode = async (m: string) => {
     if (m !== 'off') {
       try {
         await ensureAiConsent()
       } catch (e) {
-        if (!isDeclined(e)) useUI.getState().toast(e.message || 'Could not ask the Coach')
+        if (!isDeclined(e)) useUI.getState().toast(requestErrorText(e, {}, 'Could not ask the Coach'))
         return
       }
     }
@@ -1626,7 +1872,7 @@ function CadenceSheet({ update }) {
       c.cadence = m === 'off' ? 'off' : m === 'weekly' ? { weekly: { day: 0, time: '18:00' } } : { everyWorkouts: 4 }
     })
   }
-  const patch = (fn) =>
+  const patch = (fn: (c: CoachNamespace) => void) =>
     update((s) => {
       const c = (s.coach = s.coach || emptyCoach())
       fn(c)
@@ -1663,10 +1909,10 @@ function CadenceSheet({ update }) {
               icon="calendar"
               iconTint="var(--orange)"
               title="Day"
-              value={cadence.weekly.day}
+              value={weekly?.day ?? 0}
               onChange={(v) =>
                 patch((c) => {
-                  c.cadence = { weekly: { ...c.cadence.weekly, day: v } }
+                  c.cadence = { weekly: { ...weeklyOf(c.cadence), day: v } }
                 })
               }
               options={['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => ({
@@ -1678,10 +1924,10 @@ function CadenceSheet({ update }) {
               <input
                 type="time"
                 className="timef"
-                value={cadence.weekly.time || '18:00'}
+                value={weekly?.time || '18:00'}
                 onChange={(e) =>
                   patch((c) => {
-                    c.cadence = { weekly: { ...c.cadence.weekly, time: e.target.value } }
+                    c.cadence = { weekly: { ...weeklyOf(c.cadence), time: e.target.value } }
                   })
                 }
               />
@@ -1693,7 +1939,7 @@ function CadenceSheet({ update }) {
             icon="dumbbell"
             iconTint="var(--teal)"
             title="After how many workouts"
-            value={cadence.everyWorkouts || 4}
+            value={cadence?.everyWorkouts || 4}
             onChange={(v) =>
               patch((c) => {
                 c.cadence = { everyWorkouts: v }

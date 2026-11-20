@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The questionnaire — the first thing the Coach asks, the moment somebody first opens it.
 //
 // One question per screen, big targets, as little copy as the question allows. Only goal and
@@ -24,6 +23,7 @@ import {
   defaultTrainingDays,
 } from '../lib/coach.ts'
 import { requestPlan, disclosure, JOB_ERRORS, isDeclined, coachVia } from '../lib/coach-api.ts'
+import { requestErrorText } from '../lib/request-error.ts'
 import { consentTarget, allowAi } from '../lib/coach-consent.ts'
 import { OptionalRows } from '../components/CoachSees.tsx'
 import { DEMO } from '../lib/demo.ts'
@@ -37,16 +37,30 @@ import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'
 import { ob } from '../coach.styles.ts'
 import { styles as x } from './CoachIntake.styles.ts'
+import type { CoachProfile } from '../lib/domain-types.ts'
+
+/** A choice on the goal or experience screen: its value, its [title, detail] and its icon. */
+type ChoiceDef = readonly [value: string, text: () => [string, string], icon: string]
+/** The answers while the questionnaire runs: every field present. */
+type Answers = Required<CoachProfile>
+/** What the disclosure endpoint says (an older server also said who pays). */
+interface DisclosureInfo {
+  provider?: string
+  providerLabel?: string
+  host?: string | null
+  categories?: string[]
+  payer?: string
+}
 
 // Each choice's text returns [title, detail], as CATEGORY_TEXT in lib/coach.ts does.
-const GOALS = [
+const GOALS: readonly ChoiceDef[] = [
   ['strength', () => ['Get stronger', 'Heavier lifts, lower reps.'], 'barbell'],
   ['muscle', () => ['Build muscle', 'Volume and progression.'], 'arm'],
   ['general', () => ['General fitness', 'Balanced, sustainable training.'], 'heart'],
   ['fatloss', () => ['Lose fat', 'Keep strength while leaning out.'], 'flame'],
   ['endurance', () => ['Endurance', 'Higher reps, less rest, cardio.'], 'figureRun'],
 ]
-const EXPERIENCE = [
+const EXPERIENCE: readonly ChoiceDef[] = [
   ['new', () => ['New to lifting', 'First months in the gym.'], 'sparkles'],
   ['returning', () => ['Coming back after a break', 'You know the movements; the numbers need rebuilding.'], 'reset'],
   ['regular', () => ['Training regularly', 'Consistent for a while now.'], 'trophy'],
@@ -55,18 +69,18 @@ const EXPERIENCE = [
 // Equipment options come from the library's own taxonomy, most common first, so every choice
 // on screen has exercises behind it.
 const EQUIPMENT = (() => {
-  const count = {}
+  const count: Record<string, number> = {}
   EXDB.forEach((e) => {
     if (e.eq) count[e.eq] = (count[e.eq] || 0) + 1
   })
   return Object.keys(count)
-    .sort((a, b) => count[b] - count[a])
+    .sort((a, b) => (count[b] ?? 0) - (count[a] ?? 0))
     .slice(0, 14)
 })()
 
 const QUICK_MIN = [30, 45, 60, 90]
-const sameDays = (a, b) => a.length === b.length && b.every((d) => a.includes(d))
-const toHHMM = (min) => Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0')
+const sameDays = (a: readonly number[], b: readonly number[]) => a.length === b.length && b.every((d) => a.includes(d))
+const toHHMM = (min: number) => Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0')
 
 export default function CoachIntake() {
   const nav = useNavigate()
@@ -86,7 +100,7 @@ export default function CoachIntake() {
     : [...(needConsent ? ['consent'] : []), 'goal', 'experience', 'days', 'length', 'equipment', 'limits', 'extras']
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [p, setP] = useState(() => ({
+  const [p, setP] = useState<Answers>(() => ({
     goal: null,
     experience: null,
     daysPerWeek: 3,
@@ -100,7 +114,7 @@ export default function CoachIntake() {
     notes: '',
     ...(S.coach?.profile || {}),
   }))
-  const set = (patch) => setP((v) => ({ ...v, ...patch }))
+  const set = (patch: Partial<Answers>) => setP((v) => ({ ...v, ...patch }))
 
   const gate = useCoachGate()
   useEffect(() => {
@@ -108,7 +122,7 @@ export default function CoachIntake() {
   }, [gate.known, gate.ok])
   if (!gate.ok) return null
 
-  const key = STEPS[step]
+  const key = STEPS[step] ?? ''
   const last = step === STEPS.length - 1
   const canNext =
     key === 'goal' ? !!p.goal : key === 'experience' ? !!p.experience : key === 'length' ? p.sessionMin >= 10 : true
@@ -117,7 +131,7 @@ export default function CoachIntake() {
   const next = () => (last ? finish() : setStep(step + 1))
   const back = () => (step ? setStep(step - 1) : nav(editing ? '/coach' : '/plan'))
 
-  const agree = (info) => {
+  const agree = (info: DisclosureInfo | null) => {
     // This screen just named the provider and listed what goes there, which is the question the
     // data-sharing sheet asks before the first request (lib/coach-api.ts ensureAiConsent). The
     // yes counts for that provider and host too, so a first-timer is asked once, not twice.
@@ -154,12 +168,13 @@ export default function CoachIntake() {
     }
     setBusy(true)
     try {
-      await requestPlan(profile)
+      // The server takes a missing answer, not a null one; goal and experience are set by now.
+      await requestPlan({ ...profile, goal: profile.goal ?? undefined, experience: profile.experience ?? undefined })
       nav('/coach', { replace: true })
     } catch (e) {
       // The server's refusal is English with its class beside it; the class picks the line.
       // "Not now" on the data-sharing question sends nothing and says nothing; the answers are saved.
-      if (!isDeclined(e)) toast(JOB_ERRORS[e.data?.code] || e.message || 'Could not ask the Coach')
+      if (!isDeclined(e)) toast(requestErrorText(e, JOB_ERRORS, 'Could not ask the Coach'))
       setBusy(false)
     }
   }
@@ -168,17 +183,17 @@ export default function CoachIntake() {
   // own. Mon/Wed/Fri left standing under a count of four saved a profile asking for four days
   // that preferred three nobody had chosen (#620). Fewer picked days than the count stay a valid
   // answer: the Coach fills the rest.
-  const setDays = (n) => {
+  const setDays = (n: number) => {
     const untouched = sameDays(p.preferredDays, defaultTrainingDays(p.daysPerWeek))
     set({ daysPerWeek: n, preferredDays: untouched ? defaultTrainingDays(n) : p.preferredDays })
   }
-  const toggleDay = (d) =>
+  const toggleDay = (d: number) =>
     set({
       preferredDays: p.preferredDays.includes(d)
         ? p.preferredDays.filter((x) => x !== d)
         : [...p.preferredDays, d].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     })
-  const toggleEq = (e) =>
+  const toggleEq = (e: string) =>
     set({
       equipment: p.equipment.includes(e) ? p.equipment.filter((x) => x !== e) : [...p.equipment, e],
     })
@@ -305,7 +320,7 @@ export default function CoachIntake() {
                     aria-pressed={p.preferredDays.includes(d)}
                     onClick={() => toggleDay(d)}
                   >
-                    {DAYN[d].slice(0, 2)}
+                    {(DAYN[d] ?? '').slice(0, 2)}
                   </button>
                 ))}
               </div>
@@ -455,7 +470,15 @@ export default function CoachIntake() {
   )
 }
 
-function Choice({ on, icon, title, sub, onClick }) {
+interface ChoiceProps {
+  on: boolean
+  icon: string
+  title: string
+  sub: string
+  onClick: () => void
+}
+
+function Choice({ on, icon, title, sub, onClick }: ChoiceProps) {
   return (
     <button {...sx(['ob-choice', on && 'on'], x.choice, on && x.choiceOn)} onClick={onClick}>
       <Icon name={icon} {...stylex.props(x.choiceIcon)} />
@@ -470,9 +493,14 @@ function Choice({ on, icon, title, sub, onClick }) {
 
 /* The disclosure: what leaves, where to, who pays. Rendered from the same category list the
    payload is built from, so the promise on screen cannot drift from what actually goes. */
-function Consent({ onAgree, onDecline }) {
+interface ConsentProps {
+  onAgree: (info: DisclosureInfo | null) => void
+  onDecline: () => void
+}
+
+function Consent({ onAgree, onDecline }: ConsentProps) {
   const config = useStore((s) => s.config)
-  const [info, setInfo] = useState(null)
+  const [info, setInfo] = useState<DisclosureInfo | null>(null)
   useEffect(() => {
     disclosure()
       .then(setInfo)

@@ -23,7 +23,8 @@ import type { AppState, DayPhoto, Workout } from './domain-types.ts'
 
 type PhotoState = Pick<AppState, 'dayPhotos' | 'workouts'>
 type PhotoOptions = { canDay?: boolean; now?: number }
-type ProgressPhoto = DayPhoto & ({ day: true; w?: undefined } | { day?: false; w: Workout })
+/** A progress photo where it sits: under a day, or on a workout (views/ProgressPhotos progressPhotosOf). */
+export type ProgressPhoto = DayPhoto & ({ day: true; w?: null } | { day?: false; w: Workout })
 
 const isMap = (v: unknown): boolean => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/

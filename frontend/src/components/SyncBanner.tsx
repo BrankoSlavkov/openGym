@@ -94,14 +94,15 @@ export default function SyncBanner() {
   }, [show])
 
   if (!show || !view) return null
-  const act = {
+  const acts = {
     retry: () => {
       void syncNowWithToast()
     },
     // Signed in, or with a session the server ended: the passkey right here. A guest goes to
     // Settings, where signing in sits next to creating a profile.
     signin: () => (user || status === 'auth' ? signInAgain() : nav('/settings/account')),
-  }[view.action ?? '']
+  }
+  const act = view.action ? acts[view.action] : undefined
   const label = actionLabel(view)
   const offline = view.tone === 'off'
   const error = view.tone === 'bad'

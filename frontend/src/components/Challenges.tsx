@@ -2,7 +2,8 @@ import { componentStyles } from './Challenges.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Challenges.styles.ts'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useStore } from '../store/useStore.ts'
+import { useStore, type ProfileState } from '../store/useStore.ts'
+import type { AppState, WeightUnit } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import CardHead from './CardHead.tsx'
 import { Medal, PartyBanner, PARTY_MS, TIERS } from './Streak.tsx'
@@ -21,6 +22,7 @@ import {
   challengesOn,
   hiddenFor,
   factsFor,
+  type ChallengeProgress,
 } from '../lib/challenges.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { fmtDate, exerciseNameText } from '../lib/format.ts'
@@ -30,15 +32,20 @@ import { challengeTitle, challengeCount, monthLabel, doneLine } from '../lib/cha
    progress, a small party when one is done, and Stats' card with the trophy shelf. */
 
 // An exercise's name as the app shows it, else the one saved with the workout.
-const exName = (id, saved) => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : saved || id)
+const exName = (id: string, saved: string | null) => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : saved || id)
 
 // The first days of a month say why the goals changed.
 const NEW_MONTH_DAYS = 3
 
 /** The month's three as rows with a bar each; a done one turns green with a check by its count.
     A challenge with a list behind it (the new exercises) opens to show what counted. */
-function ChallengeRows({ progress, unit }) {
-  const [open, setOpen] = useState(null)
+interface ChallengeRowsProps {
+  progress: ChallengeProgress[]
+  unit?: WeightUnit
+}
+
+function ChallengeRows({ progress, unit }: ChallengeRowsProps) {
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <div className={'ch-list ' + stylex.props(styles.chList).className}>
       {progress.map((p) => {
@@ -119,7 +126,14 @@ function ChallengeRows({ progress, unit }) {
 
 /** One challenge done, or all three: said once, the way the streak's party says a week is done.
     The medal is the month's next tier (bronze, silver, gold), a gold month gets the crown. */
-function ChallengeParty({ party, onClose }) {
+interface Party {
+  gold: boolean
+  n: number
+  title: string
+  at: number
+}
+
+function ChallengeParty({ party, onClose }: { party: Party; onClose: () => void }) {
   useEffect(() => {
     const tm = setTimeout(() => onClose(), PARTY_MS)
     return () => clearTimeout(tm)
@@ -134,9 +148,14 @@ function ChallengeParty({ party, onClose }) {
 }
 
 /** Home: this month's challenges. Folds to one line, × hides it until next month, off in Settings. */
-export function ChallengesCard({ S, now = new Date() }) {
+export interface ChallengesCardProps {
+  S: AppState
+  now?: Date
+}
+
+export function ChallengesCard({ S, now = new Date() }: ChallengesCardProps) {
   const sandbox = useStore((s) => s.tourSandbox)
-  const [party, setParty] = useState(null)
+  const [party, setParty] = useState<Party | null>(null)
   const closeParty = useCallback(() => setParty(null), [])
   const key = monthKeyOf(now)
   const on = challengesOn(S) && !hiddenFor(S, key) && (S.workouts || []).length > 0
@@ -163,7 +182,7 @@ export function ChallengesCard({ S, now = new Date() }) {
         n = m?.done.length || 1
       })
       const p = progress.find((x) => x.id === fresh[0])
-      setParty({ gold, n, title: challengeTitle(p, S.unit), at: Date.now() })
+      setParty({ gold, n, title: p ? challengeTitle(p, S.unit) : '', at: Date.now() })
     } else if (!month.stored)
       update((s) => {
         savePicks(s, key, month.picked)
@@ -189,7 +208,7 @@ export function ChallengesCard({ S, now = new Date() }) {
   const gold = progress.length > 0 && done === progress.length
   const prevMonth = storedMonth(S, shiftMonth(key, -1))
   const newMonth = now.getDate() <= NEW_MONTH_DAYS && !!prevMonth && !isGold(prevMonth)
-  const update = (fn) => useStore.getState().update(fn)
+  const update = (fn: (s: ProfileState) => void) => useStore.getState().update(fn)
   return (
     <div className={'card challenges' + (gold ? ' gold' : '')} data-challenges>
       <CardHead
@@ -246,7 +265,7 @@ export function ChallengesCard({ S, now = new Date() }) {
 }
 
 /** Stats: this month's progress and the trophy shelf, one shelf per month with a badge. */
-export function ChallengesStatsCard({ S, now = new Date() }) {
+export function ChallengesStatsCard({ S, now = new Date() }: ChallengesCardProps) {
   const key = monthKeyOf(now)
   const on = challengesOn(S)
   const month = useMemo(

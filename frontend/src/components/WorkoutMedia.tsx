@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The photos and videos of a logged workout — a progress photo, a form-check clip — on the finish
 // screen and in the workout's detail sheet, and the full-screen viewer they open in.
 //
@@ -13,6 +12,10 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './WorkoutMedia.styles.ts'
 import { useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, KeyboardEvent } from 'react'
+import type { Workout } from '../lib/domain-types.ts'
+import type { AddMediaResult } from '../lib/workout-media.ts'
+import type { StoreState } from '../store/useStore.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'
@@ -28,15 +31,15 @@ import Icon from './Icon.tsx'
 import { exOr } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
 
 // The saved record `w` stands for, as the store holds it now: another device, the date row or
 // this very sheet may have written it since the caller got its copy.
-const useRecord = (w) => useStore((s) => (s.S.workouts || []).find((x) => x && sameWorkout(x, w)) || null)
+const useRecord = (w: Workout) => useStore((s) => (s.S.workouts || []).find((x) => x && sameWorkout(x, w)) || null)
 
 /** The number of photos and videos a workout shows, its sets' form videos included — for the
  *  history row's small badge. */
-export const workoutMediaCount = (w) => workoutMediaOf(w).length + workoutSetVideos(w).length
+export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length + workoutSetVideos(w).length
 
 /**
  * Whether a workout may be offered an Add at all, beside the picker's own reasons: signed in, the server has to say it keeps a workout's files (`media.workouts` in
@@ -44,7 +47,8 @@ export const workoutMediaCount = (w) => workoutMediaOf(w).length + workoutSetVid
  * a file only a workout names. A config not known yet (an offline start) is not that answer, and
  * a guest or a phone in local mode keeps its files on the device either way.
  */
-const serverTakesWorkoutMedia = (user, config) => !user || !config || !config.media || !!config.media.workouts
+const serverTakesWorkoutMedia = (user: StoreState['user'], config: StoreState['config']) =>
+  !user || !config || !config.media || !!config.media.workouts
 
 /**
  * The grid of a workout's photos and videos with its Add tile. `hint` adds the one-line
@@ -52,7 +56,12 @@ const serverTakesWorkoutMedia = (user, config) => !user || !config || !config.me
  * is nothing to show and nothing could be added (a server that does not keep them, a browser
  * that cannot store them).
  */
-export default function WorkoutMediaSection({ w, hint = false }) {
+export interface WorkoutMediaSectionProps {
+  w: Workout
+  hint?: boolean
+}
+
+export default function WorkoutMediaSection({ w, hint = false }: WorkoutMediaSectionProps) {
   const rec = useRecord(w)
   const update = useStore((s) => s.update)
   const user = useStore((s) => s.user)
@@ -67,7 +76,7 @@ export default function WorkoutMediaSection({ w, hint = false }) {
     showAdd: pickerShowsAdd,
     canAdd: pickerCanAdd,
   } = useMediaPicker()
-  const fileRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   if (!rec) return null
   const list = workoutMediaOf(rec)
   // The form videos filmed for its sets (lib/set-videos.js), after its own photos and videos:
@@ -78,7 +87,7 @@ export default function WorkoutMediaSection({ w, hint = false }) {
   const canAdd = pickerCanAdd && showAdd
   if (!list.length && !setVideos.length && !(showAdd && storable)) return null
 
-  const onFiles = async (ev) => {
+  const onFiles = async (ev: ChangeEvent<HTMLInputElement>) => {
     const picked = [...(ev.target.files || [])]
     ev.target.value = '' // picking the same file again still fires onChange
     // Only as many as still fit go through the ingest: a batch of twelve on a phone would
@@ -90,7 +99,7 @@ export default function WorkoutMediaSection({ w, hint = false }) {
     for (const file of files) {
       const got = await pick(file)
       if (!got) continue
-      let res
+      let res: AddMediaResult | undefined
       update((s) => {
         res = addWorkoutMedia(s, w, got)
       })
@@ -137,7 +146,7 @@ export default function WorkoutMediaSection({ w, hint = false }) {
               type="button"
               className="wmedia-item"
               data-swipe-ignore
-              aria-label={`Form video: ${exerciseNameText(exOr(v.exId))}`}
+              aria-label={`Form video: ${exerciseNameText(exOr(v.exId ?? ''))}`}
               onClick={() => openWorkoutSetVideo(rec, v)}
             >
               <CustomThumb ex={{ custom: true, media: v.m }} />
@@ -170,20 +179,20 @@ export default function WorkoutMediaSection({ w, hint = false }) {
 }
 
 /** Opens the full-screen viewer on the `index`-th photo or video of the saved workout `w`. */
-export function openWorkoutMediaViewer(w, index = 0) {
+export function openWorkoutMediaViewer(w: Workout, index = 0) {
   useUI.getState().openSheet((close) => <WorkoutMediaViewer w={w} index={index} close={close} />, { kind: 'viewer' })
 }
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, video[controls], [tabindex]:not([tabindex="-1"])'
 
-function WorkoutMediaViewer({ w, index = 0, close }) {
+function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?: number; close: () => void }) {
   const rec = useRecord(w)
   const update = useStore((s) => s.update)
   const list = workoutMediaOf(rec)
   const [i, setI] = useState(index)
   const [asking, setAsking] = useState(false)
-  const box = useRef(null)
+  const box = useRef<HTMLDivElement>(null)
   const at = Math.min(i, list.length - 1)
   const m = at >= 0 ? list[at] : null
   // The last one removed here, or the workout deleted on another device: nothing left to show.
@@ -195,11 +204,11 @@ function WorkoutMediaViewer({ w, index = 0, close }) {
     const before = document.activeElement
     box.current?.querySelector('button')?.focus()
     return () => {
-      if (before && typeof before.focus === 'function' && before.isConnected) before.focus()
+      if ((before instanceof HTMLElement || before instanceof SVGElement) && before.isConnected) before.focus()
     }
   }, [])
   if (!m) return null
-  const go = (d) => {
+  const go = (d: number) => {
     setAsking(false)
     setI((at + d + list.length) % list.length)
   }
@@ -214,13 +223,13 @@ function WorkoutMediaViewer({ w, index = 0, close }) {
   // Tab stays inside the viewer (it covers the whole screen, and the page behind is not there to
   // reach); left and right step through the list — mirrored where the language reads right to
   // left, as the arrows on screen are. A video's own controls keep the arrows while focused.
-  const onKeyDown = (e) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Tab') {
-      const items = [...(box.current?.querySelectorAll(FOCUSABLE) || [])]
-      if (!items.length) return
+      const items = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) || [])]
       const first = items[0],
         last = items.at(-1)
-      const inside = box.current.contains(document.activeElement)
+      if (!first || !last) return
+      const inside = !!box.current?.contains(document.activeElement)
       if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === box.current)) {
         e.preventDefault()
         last.focus()
@@ -231,7 +240,8 @@ function WorkoutMediaViewer({ w, index = 0, close }) {
       return
     }
     if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || list.length < 2 || asking) return
-    if (e.target?.tagName === 'VIDEO' || e.target?.tagName === 'INPUT') return
+    const tag = e.target instanceof Element ? e.target.tagName : ''
+    if (tag === 'VIDEO' || tag === 'INPUT') return
     const rtl = document.documentElement.dir === 'rtl'
     e.preventDefault()
     go((e.key === 'ArrowRight') !== rtl ? 1 : -1)

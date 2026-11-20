@@ -216,8 +216,8 @@ export interface AppState extends SyncFields {
   exNotes?: Record<ExerciseId, string>
   /** Other names an exercise is found by (lib/exercise-aliases.ts). */
   exAliases?: Record<ExerciseId, string[]>
-  /** The other name an exercise is shown by. */
-  exShownName?: Record<ExerciseId, string>
+  /** The other name an exercise is shown by; null is a cleared pick (it merges as a deletion). */
+  exShownName?: Record<ExerciseId, string | null>
   exMerged?: StampedMap<ExerciseMergeRecord>
   exGym?: StampedMap<ExerciseGymSplit>
   exMedia?: StampedMap<ExerciseMediaChoice>

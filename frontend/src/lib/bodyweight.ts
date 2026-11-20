@@ -146,7 +146,9 @@ export function weightRate(bodyweight: WeighInDays, { now = Date.now(), days = R
  * body weight) or 'w' (the profile's unit), and `lo`/`hi` as sizes, never signed: "lose 0.5 to 1
  * a week" is { dir: 'lose', lo: 0.5, hi: 1 }. Hold keeps within ±hi. Null when it makes no sense.
  */
-export function rateCorridor(goal: RateGoal | null | undefined) {
+export function rateCorridor(
+  goal: RateGoal | null | undefined,
+): { dir: RateGoal['dir']; by: '%' | 'w'; min: number; max: number } | null {
   if (!goal || !['lose', 'gain', 'hold'].includes(goal.dir)) return null
   const lo = Math.abs(Number(goal.lo) || 0),
     hi = Math.abs(Number(goal.hi) || 0)

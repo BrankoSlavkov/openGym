@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
 // model is lib/programmes.js; this screen only ever writes through it.
 import * as stylex from '@stylexjs/stylex'
@@ -43,9 +42,11 @@ import {
   MAX_WEEKS,
   REPEAT_BUMP,
 } from '../lib/programmes.ts'
+import type { AppState, Programme, ProgrammeWeek, RoutineSlot } from '../lib/domain-types.ts'
+import type { NavigateFn } from '../router/hooks.tsx'
 
 // Names and blurbs of the starter programmes (lib/starter.ts).
-const STARTER_COPY = {
+const STARTER_COPY: Record<string, (() => { name: string; about: string }) | undefined> = {
   'strength-4': () => ({
     name: 'Strength block, 4 weeks',
     about: 'Three days on the 5×5 routines, a little heavier every week, then a light week to bounce back.',
@@ -61,14 +62,14 @@ const STARTER_COPY = {
 }
 
 const RPES = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
-const rpeText = (rpe, S) => {
+const rpeText = (rpe: number, S: AppState) => {
   const r = rpeAs(rpe, effortOf(S))
   return `${r.k} ${fmtNum(r.v)}`
 }
 
-function weekSummary(w, S) {
+function weekSummary(w: ProgrammeWeek, S: AppState) {
   const c = cleanWeek(w)
-  const parts = []
+  const parts: string[] = []
   if (c.deload) parts.push('Deload week')
   if (c.rpe != null) parts.push(rpeText(c.rpe, S))
   const n = Object.values(c.t || {}).filter((x) => x.pct != null).length
@@ -76,16 +77,16 @@ function weekSummary(w, S) {
   return parts.length ? parts.join(' · ') : 'Nothing set, progression as usual'
 }
 
-function scheduleSummary(S, p) {
-  const name = (id) => (id === REST ? 'Rest day' : (S.routines || []).find((r) => r.id === id)?.name)
+function scheduleSummary(S: AppState, p: Programme) {
+  const name = (id: string) => (id === REST ? 'Rest day' : (S.routines || []).find((r) => r.id === id)?.name)
   if (p.sequence) return p.sequence.map(name).filter(Boolean).join(' → ')
   return weekOrder(weekStartOf(S))
     .filter((d) => p.days?.[d]?.length)
-    .map((d) => `${DAYS[d]} ${p.days[d].map(name).filter(Boolean).join(' + ')}`)
+    .map((d) => `${DAYS[d]} ${(p.days?.[d] || []).map(name).filter(Boolean).join(' + ')}`)
     .join(' · ')
 }
 
-function confirmStart(p) {
+function confirmStart(p: Programme) {
   confirmSheet({
     title: `Start “${p.name || 'Programme'}”?`,
     message: 'Its schedule takes over your plan until you end it. Then your plan comes back as it was.',
@@ -98,7 +99,7 @@ function confirmStart(p) {
     },
   })
 }
-function confirmEnd(name) {
+function confirmEnd(name: string) {
   confirmSheet({
     title: `End “${name || 'Programme'}”?`,
     message: 'Your plan from before it comes back.',
@@ -111,7 +112,7 @@ function confirmEnd(name) {
 }
 
 /** The running programme's card: where it stands, and what to do with it. */
-function RunningCard({ S, nav }) {
+function RunningCard({ S, nav }: { S: AppState; nav: NavigateFn }) {
   const update = useStore((s) => s.update)
   const st = programmeStatus(S)
   if (!st) return null
@@ -228,13 +229,14 @@ export default function Programmes() {
 
   const create = () => {
     const p = newProgramme(S, 'My programme', 4)
+    if (!p) return
     update((s) => {
       saveProgramme(s, p)
     })
     nav('/plan/prog/' + p.id)
   }
-  const addStarter = (id) => {
-    const built = buildStarterProgramme(id, STARTER_COPY[id]().name)
+  const addStarter = (id: string) => {
+    const built = buildStarterProgramme(id, STARTER_COPY[id]?.().name ?? '')
     if (!built) return
     update((s) => {
       s.routines = [...(s.routines || []), ...built.routines]
@@ -295,7 +297,8 @@ export default function Programmes() {
         footer="Each adds its own routines, so your plan stays as it is until you start it."
       >
         {starterProgrammeOptions().map((o) => {
-          const c = STARTER_COPY[o.id]()
+          const c = STARTER_COPY[o.id]?.()
+          if (!c) return null
           return (
             <Row
               key={o.id}
@@ -313,9 +316,9 @@ export default function Programmes() {
 }
 
 /** The exercises a programme can give a %1RM: loaded, rep-counted lifts of its routines, once each. */
-function liftsOf(S, p) {
+function liftsOf(S: AppState, p: Programme): RoutineSlot[] {
   const ids = programmeRoutineIds(S, p)
-  const out = new Map()
+  const out = new Map<string, RoutineSlot>()
   for (const r of S.routines || []) {
     if (!ids.includes(r.id)) continue
     for (const cfg of r.ex || []) if (!out.has(cfg.id) && modeOf(cfg) === 'reps' && !isBw(cfg)) out.set(cfg.id, cfg)
@@ -323,13 +326,20 @@ function liftsOf(S, p) {
   return [...out.values()]
 }
 
-function WeekSheet({ id, index, close }) {
+interface WeekSheetProps {
+  id: string
+  index: number
+  close: () => void
+}
+
+function WeekSheet({ id, index, close }: WeekSheetProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const p = programmeById(S, id)
   if (!p || !p.weeks[index]) return null
   const w = p.weeks[index]
-  const setWeek = (fn) =>
+  // `fn` may hand back loose values (an rpe of null to clear it): cleanWeek tidies them.
+  const setWeek = (fn: (week: ProgrammeWeek) => unknown) =>
     update((s) => {
       const cur = programmeById(s, id)
       if (!cur) return
@@ -337,7 +347,7 @@ function WeekSheet({ id, index, close }) {
       weeks[index] = cleanWeek(fn(clone(weeks[index] || {})))
       saveProgramme(s, { ...cur, weeks })
     })
-  const setPct = (exId, v) =>
+  const setPct = (exId: string, v: number | null) =>
     setWeek((x) => {
       const tgt = { ...(x.t || {}) }
       const pct = cleanPct(v)
@@ -357,7 +367,7 @@ function WeekSheet({ id, index, close }) {
           title="Deload week"
           subtitle="Lighter weights, and its sessions do not count toward progression."
         >
-          <Switch checked={w.deload === true} onChange={(v) => setWeek((x) => ({ ...x, deload: v }))} />
+          <Switch checked={w.deload === true} onChange={(v: boolean) => setWeek((x) => ({ ...x, deload: v }))} />
         </Row>
       </div>
       <div className="small muted" style={{ margin: '0 2px 6px' }}>
@@ -422,12 +432,18 @@ function WeekSheet({ id, index, close }) {
     </>
   )
 }
-const clone = (v) => JSON.parse(JSON.stringify(v))
+const clone = (v: ProgrammeWeek): ProgrammeWeek => JSON.parse(JSON.stringify(v))
 
 // A %1RM typed digit by digit: "7" on the way to "75" is no target yet, and saving it would clear
 // the field under the finger. Saved once it is one (30 to 110), cleared on leaving it otherwise.
-function PctField({ pct, onChange, label }) {
-  const [v, setV] = useState(pct)
+interface PctFieldProps {
+  pct: number | null
+  onChange: (pct: number | null) => void
+  label: string
+}
+
+function PctField({ pct, onChange, label }: PctFieldProps) {
+  const [v, setV] = useState<number | null>(pct)
   return (
     <span
       className={'prog-pct ' + stylex.props(styles.progPct).className}
@@ -451,11 +467,11 @@ function PctField({ pct, onChange, label }) {
     </span>
   )
 }
-const weekSheet = (id, index) =>
+const weekSheet = (id: string, index: number) =>
   useUI.getState().openSheet((close) => <WeekSheet id={id} index={index} close={close} />)
 
-function ProgrammeGoal({ goal, onSave }) {
-  const [draft, setDraft] = useState(null)
+function ProgrammeGoal({ goal, onSave }: { goal: string; onSave: (goal: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
   const value = draft ?? goal
   const clean = cleanProgrammeGoal(value)
   return (
@@ -508,9 +524,10 @@ export function ProgrammeEdit() {
         <div className="empty">This programme is gone.</div>
       </div>
     )
+  const pid = p.id
   const st = programmeStatus(S)
-  const running = st?.programme.id === id
-  const edit = (fn) =>
+  const running = st?.programme.id === pid
+  const edit = (fn: (cur: Programme) => Programme) =>
     update((s) => {
       const cur = programmeById(s, id)
       if (cur) saveProgramme(s, fn(cur))
@@ -524,7 +541,7 @@ export function ProgrammeEdit() {
       danger: true,
       onConfirm: () => {
         update((s) => {
-          deleteProgramme(s, id)
+          deleteProgramme(s, pid)
         })
         nav('/plan/programmes')
       },
@@ -555,11 +572,7 @@ export function ProgrammeEdit() {
         </div>
       </div>
       {running && <RunningCard S={S} nav={nav} />}
-      <ProgrammeGoal
-        key={p.id}
-        goal={p.goal || ''}
-        onSave={(goal) => edit((cur) => ({ ...cur, goal }))}
-      />
+      <ProgrammeGoal key={p.id} goal={p.goal || ''} onSave={(goal: string) => edit((cur) => ({ ...cur, goal }))} />
       <div className="sect-b" style={{ marginBottom: 16 }}>
         <div className="lrow prog-weeks">
           <span className="lrow-m">
@@ -571,7 +584,7 @@ export function ProgrammeEdit() {
             max={MAX_WEEKS}
             decimal={false}
             ariaLabel="Weeks"
-            onChange={(n) => edit((cur) => ({ ...cur, weeks: resizeWeeks(cur.weeks, n) }))}
+            onChange={(n: number) => edit((cur) => ({ ...cur, weeks: resizeWeeks(cur.weeks, n) }))}
           />
         </div>
         <Row
@@ -602,8 +615,8 @@ export function ProgrammeEdit() {
             accessory="chevron"
             icon={w.deload ? 'chartLineSlash' : 'chartLine'}
             iconTint={w.deload ? 'var(--orange)' : undefined}
-            className={running && st.week === i + 1 && !st.done ? 'prog-now' : ''}
-            onClick={() => weekSheet(id, i)}
+            className={running && st && st.week === i + 1 && !st.done ? 'prog-now' : ''}
+            onClick={() => weekSheet(pid, i)}
           />
         ))}
       </Section>
@@ -613,7 +626,7 @@ export function ProgrammeEdit() {
             Start programme
           </Button>
         )}
-        <Button variant="tinted" icon="share" onClick={() => exportProgrammeFile(id)}>
+        <Button variant="tinted" icon="share" onClick={() => exportProgrammeFile(pid)}>
           Share programme
         </Button>
         <Button variant="danger" icon="trash" onClick={remove}>

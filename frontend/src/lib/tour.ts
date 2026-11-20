@@ -9,8 +9,8 @@
 import { useSyncExternalStore } from 'react'
 import type { AppState } from './domain-types.ts'
 
-type Tutorial = 'plan' | 'custom' | 'edit' | 'backup'
-type Flow = 'tour' | Tutorial
+export type Tutorial = 'plan' | 'custom' | 'edit' | 'backup'
+export type Flow = 'tour' | Tutorial
 type Profile = {
   plannedDays?: boolean
   rest?: boolean
@@ -18,7 +18,7 @@ type Profile = {
   balance?: boolean
   workouts?: boolean
 }
-type Context = {
+export type Context = {
   S?: AppState | null
   path?: string
   sheets?: number
@@ -27,7 +27,7 @@ type Context = {
   has?: (anchor: string) => boolean
 }
 type Test = (context: Context) => boolean | undefined
-type Step = {
+export type Step = {
   id: string
   route: string | null | ((context: Context) => string)
   anchor: string | null
@@ -46,7 +46,7 @@ type Step = {
   when?: (profile: Profile) => boolean | undefined
   optional?: boolean
 }
-type Box = { top: number; left: number; width: number; height: number }
+export type Box = { top: number; left: number; width: number; height: number }
 type Placement = { top: number; left: number; side: 'center' | 'below' | 'above'; arrow: number | null }
 type TourRecord = {
   offered?: number

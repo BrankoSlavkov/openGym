@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The profile picture (lib/avatar.js): the round face on the Settings account card, and the
 // editor on the Account page. A photo is picked with a plain file input (the camera or the library
 // on a phone, through the browser's own chooser), framed in a round crop (drag, pinch,
@@ -8,7 +7,15 @@
 import { componentStyles } from './Avatar.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Avatar.styles.ts'
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type WheelEvent,
+} from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { mediaStore } from '../lib/media-store.ts'
@@ -25,6 +32,8 @@ import {
   ZOOM_MAX,
   openAvatarImage,
   renderAvatar,
+  type AvatarWorkingCopy,
+  type Crop,
 } from '../lib/avatar.ts'
 import { useMediaUrl } from './CustomMedia.tsx'
 import { mediaErrorText } from './CustomMediaField.tsx'
@@ -32,7 +41,7 @@ import Glyph from './Glyph.tsx'
 import Icon from './Icon.tsx'
 import { Section, Row, Button } from './ui.tsx'
 
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
 const VIEW = 264 // px, the crop viewport: fits a 320 px phone inside the sheet's padding
 
 /** The sentence for a picked file that cannot be a picture. */
@@ -40,8 +49,9 @@ import { PinnedBadges, profileBadgesSheet } from './Streak.tsx'
 import { streakInfo } from '../lib/streak.ts'
 import { isOn } from '../lib/modules.ts'
 
-function avatarErrorText(e) {
-  if (e?.code === 'type') return 'That isn’t a photo. Try a JPEG, PNG, WebP or HEIC.'
+function avatarErrorText(e: unknown) {
+  if (e && typeof e === 'object' && 'code' in e && e.code === 'type')
+    return 'That isn’t a photo. Try a JPEG, PNG, WebP or HEIC.'
   return mediaErrorText(e)
 }
 
@@ -50,12 +60,16 @@ function avatarErrorText(e) {
  * person icon. `name` is whose letter to show (null: no letter, the icon). Decorative; the name is
  * always written beside it.
  */
-export function AvatarFace({ name = null, className = 'sp-avatar' }) {
+export interface AvatarFaceProps {
+  name?: string | null
+  className?: string
+}
+export function AvatarFace({ name = null, className = 'sp-avatar' }: AvatarFaceProps) {
   const S = useStore((s) => s.S)
   const a = avatarOf(S)
   const photo = a?.type === 'photo' ? a.m : null
   const { url, status } = useMediaUrl(photo)
-  const [broken, setBroken] = useState(null)
+  const [broken, setBroken] = useState<string | null>(null)
   const initial = initialOf(name)
   const showPhoto = photo && status === 'ready' && url && broken !== url
   const kind = showPhoto ? 'photo' : a?.type === 'preset' ? 'preset' : initial ? 'letter' : 'none'
@@ -63,7 +77,7 @@ export function AvatarFace({ name = null, className = 'sp-avatar' }) {
     <span className={className + (kind !== 'none' ? ' on' : '') + ' av-' + kind} aria-hidden="true" data-avatar={kind}>
       {showPhoto ? (
         <img src={url} alt="" draggable="false" decoding="async" onError={() => setBroken(url)} />
-      ) : kind === 'preset' ? (
+      ) : kind === 'preset' && a?.type === 'preset' ? (
         <Glyph icon={a.icon} emoji={a.emoji} />
       ) : (
         initial || <Icon name="personCircle" />
@@ -73,15 +87,19 @@ export function AvatarFace({ name = null, className = 'sp-avatar' }) {
 }
 
 /** The editor on the Account page: the face, then choose, icons, remove. */
-export function AvatarSection({ name, signedIn }) {
+export interface AvatarSectionProps {
+  name?: string | null
+  signedIn?: boolean
+}
+export function AvatarSection({ name, signedIn }: AvatarSectionProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const a = avatarOf(S)
   // It goes to the other devices only through a server that says it keeps it (media.avatar).
   const synced = useStore((s) => !!(signedIn && s.config?.media?.avatar))
-  const file = useRef(null)
+  const file = useRef<HTMLInputElement>(null)
   const pick = () => file.current?.click()
-  const onFile = (ev) => {
+  const onFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files && ev.target.files[0]
     ev.target.value = ''
     if (f) openCrop(f)
@@ -140,15 +158,15 @@ export function AvatarSection({ name, signedIn }) {
   )
 }
 
-function openCrop(file) {
+function openCrop(file: File) {
   return useUI.getState().openSheet((close) => <AvatarCropSheet file={file} close={close} />)
 }
 
-function AvatarPresetSheet({ close }) {
+function AvatarPresetSheet({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const cur = avatarOf(S)
-  const choose = (id) => {
+  const choose = (id: string) => {
     update((s) => {
       setAvatarPreset(s, id)
     })
@@ -184,19 +202,24 @@ function AvatarPresetSheet({ close }) {
   )
 }
 
-function AvatarCropSheet({ file, close }) {
+interface Point {
+  x: number
+  y: number
+}
+
+function AvatarCropSheet({ file, close }: { file: File; close: () => void }) {
   const update = useStore((s) => s.update)
-  const [pic, setPic] = useState(null)
-  const [crop, setCrop] = useState({ x: 0, y: 0, zoom: 1 })
+  const [pic, setPic] = useState<AvatarWorkingCopy | null>(null)
+  const [crop, setCrop] = useState<Crop>({ x: 0, y: 0, zoom: 1 })
   const [busy, setBusy] = useState(false)
-  const canvas = useRef(null)
-  const pointers = useRef(new Map())
-  const pinch = useRef(null)
-  const view = useRef(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const pointers = useRef(new Map<number, Point>())
+  const pinch = useRef<{ dist: number; mid: Point } | null>(null)
+  const view = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
-    let opened = null
+    let opened: AvatarWorkingCopy | null = null
     void (async () => {
       try {
         opened = await openAvatarImage(file)
@@ -219,29 +242,31 @@ function AvatarCropSheet({ file, close }) {
     if (!pic || !c) return
     c.width = pic.width
     c.height = pic.height
-    c.getContext('2d').drawImage(pic.source, 0, 0)
+    c.getContext('2d')?.drawImage(pic.source, 0, 0)
     return () => {
       c.width = 0
       c.height = 0
     }
   }, [pic])
 
-  const set = (next) => setCrop(pic ? clampCrop(pic, VIEW, next) : next)
+  const set = (next: Crop) => setCrop(pic ? clampCrop(pic, VIEW, next) : next)
   // A point of the viewport, from its centre, in CSS px.
-  const local = (e) => {
-    const r = view.current.getBoundingClientRect()
+  const local = (e: { clientX: number; clientY: number }): Point => {
+    const el = view.current
+    if (!el) return { x: 0, y: 0 }
+    const r = el.getBoundingClientRect()
     return { x: e.clientX - r.left - r.width / 2, y: e.clientY - r.top - r.height / 2 }
   }
-  const onDown = (e) => {
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (!pic) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
     pointers.current.set(e.pointerId, local(e))
     pinch.current = null
   }
-  const onMove = (e) => {
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const ps = pointers.current
-    if (!pic || !ps.has(e.pointerId)) return
     const prev = ps.get(e.pointerId)
+    if (!pic || !prev) return
     const p = local(e)
     ps.set(e.pointerId, p)
     if (ps.size === 1) {
@@ -249,6 +274,7 @@ function AvatarCropSheet({ file, close }) {
       return
     }
     const [a, b] = [...ps.values()]
+    if (!a || !b) return
     const dist = Math.hypot(a.x - b.x, a.y - b.y)
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
     const last = pinch.current
@@ -259,22 +285,28 @@ function AvatarCropSheet({ file, close }) {
       return clampCrop(pic, VIEW, { ...z, x: z.x + mid.x - last.mid.x, y: z.y + mid.y - last.mid.y })
     })
   }
-  const onUp = (e) => {
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(e.pointerId)
     pinch.current = null
   }
-  const onWheel = (e) => {
+  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     if (!pic) return
     const p = local(e)
     setCrop((c) => zoomAround(pic, VIEW, c, Math.exp(-e.deltaY / 400), p.x, p.y))
   }
-  const onKey = (e) => {
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!pic) return
     const step = e.shiftKey ? 40 : 10
-    const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }
-    if (moves[e.key]) {
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [step, 0],
+      ArrowRight: [-step, 0],
+      ArrowUp: [0, step],
+      ArrowDown: [0, -step],
+    }
+    const move = Object.hasOwn(moves, e.key) ? moves[e.key] : undefined
+    if (move) {
       e.preventDefault()
-      set({ ...crop, x: crop.x + moves[e.key][0], y: crop.y + moves[e.key][1] })
+      set({ ...crop, x: crop.x + move[0], y: crop.y + move[1] })
       return
     }
     if (e.key === '+' || e.key === '=') {
@@ -290,7 +322,7 @@ function AvatarCropSheet({ file, close }) {
   useEffect(() => {
     const el = view.current
     if (!el) return
-    const stop = (e) => e.preventDefault()
+    const stop = (e: Event) => e.preventDefault()
     el.addEventListener('wheel', stop, { passive: false })
     return () => el.removeEventListener('wheel', stop)
   }, [])

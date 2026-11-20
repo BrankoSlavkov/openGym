@@ -1,12 +1,12 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './StreakIconPicker.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './StreakIconPicker.styles.ts'
-import { useState } from 'react'
+import { useState, type ChangeEvent, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { choicesFor, keyFor, inkFor, iconChoice, pickValue, firstEmoji, EMOJI_IDEAS } from '../lib/streak-icons.ts'
 import { StreakFlame, Freezes, FreezeGlyph } from './Streak.tsx'
+import type { StreakIcon } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import { Button, Row } from './ui.tsx'
 
@@ -15,7 +15,12 @@ import { Button, Row } from './ui.tsx'
    shows it with the tints worked out from its colour (lib/streak-icons.js), Reset puts the
    default back. */
 
-const NAMES = () => ({
+/** Flame or freeze. */
+type StreakKind = Parameters<typeof keyFor>[0]
+/** Inline style with the CSS custom properties the cells read. */
+type CssVars = CSSProperties & { [v: `--${string}`]: string }
+
+const NAMES = (): Record<string, string> => ({
   flame: 'Flame',
   bolt: 'Bolt',
   starFill: 'Star',
@@ -34,10 +39,10 @@ const NAMES = () => ({
   tree: 'Tree',
   gift: 'Gift',
 })
-const title = (kind) => (kind === 'freeze' ? 'Streak freeze' : 'Streak flame')
+const title = (kind: StreakKind) => (kind === 'freeze' ? 'Streak freeze' : 'Streak flame')
 
 /** The small preview of a choice, for the Settings row's value. */
-function StreakIconValue({ kind }) {
+function StreakIconValue({ kind }: { kind: StreakKind }) {
   const own = iconChoice(
     useStore((s) => s.S),
     kind,
@@ -51,7 +56,7 @@ function StreakIconValue({ kind }) {
 export function StreakIconRows() {
   return (
     <>
-      {['flame', 'freeze'].map((kind) => (
+      {(['flame', 'freeze'] as const).map((kind) => (
         <Row
           key={kind}
           icon={kind === 'freeze' ? 'snowflake' : 'flame'}
@@ -66,21 +71,27 @@ export function StreakIconRows() {
   )
 }
 
-export function StreakIconPicker({ kind }) {
+export interface StreakIconPickerProps {
+  kind: StreakKind
+  /** Closes the sheet it is in (unused: a pick applies at once). */
+  close?: () => void
+}
+
+export function StreakIconPicker({ kind }: StreakIconPickerProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const own = iconChoice(S, kind)
   const [typed, setTyped] = useState(own?.k === 'emoji' ? own.v : '')
   const [bad, setBad] = useState(false)
   const key = keyFor(kind)
-  const set = (pick) => {
+  const set = (pick: Pick<StreakIcon, 'k' | 'v'> | null) => {
     const v = pickValue(kind, pick)
     update((s) => {
       if (v) s[key] = v
       else delete s[key]
     })
   }
-  const onType = (e) => {
+  const onType = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value
     setTyped(raw)
     const em = firstEmoji(raw)
@@ -118,6 +129,7 @@ export function StreakIconPicker({ kind }) {
       <div className="glyph-grid sip-grid" role="radiogroup" aria-label="openGym icons">
         {choicesFor(kind).map((ch) => {
           const on = ch.def ? current === 'def' : current === 'icon:' + ch.v
+          const tint: CssVars = { '--sip-c': ch.c, '--sip-cl': inkFor(ch.c, 'light') }
           return (
             <button
               key={ch.v}
@@ -126,7 +138,7 @@ export function StreakIconPicker({ kind }) {
               aria-checked={on}
               aria-label={names[ch.v] || 'Default'}
               className={'glyph-cell sip-cell' + (on ? ' on' : '')}
-              style={{ '--sip-c': ch.c, '--sip-cl': inkFor(ch.c, 'light') }}
+              style={tint}
               onClick={() => {
                 setTyped('')
                 setBad(false)

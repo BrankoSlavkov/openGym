@@ -144,7 +144,7 @@ describe('Trainer & gym page', () => {
     expect(path).toBe('/api/sharing/connect')
     expect(body.consent).toEqual({ v: 1, hash: 'h2' })
     expect(body.scopes.plans).toBe('suggest')
-    expect(body.leadScopes).toBe(null)
+    expect(body.leadScopes).toBeUndefined() // no lead row: left out (the server reads null and absent alike)
   })
 
   it('opened from a QR, the code is checked straight away', async () => {

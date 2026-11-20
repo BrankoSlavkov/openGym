@@ -26,13 +26,13 @@ import { activitiesOf } from './activities.ts'
 import { distanceKmOf, distUnitOf } from './distance.ts'
 import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
-type GoalKind = CardioKind | 'any'
-type GoalUnit = CardioGoal['unit']
-type ShownUnit = GoalUnit | 'mi' | 'm' | 'yd'
-type ValidGoal = Omit<CardioGoal, 'kind'> & { kind: GoalKind }
+export type GoalKind = CardioKind | 'any'
+export type GoalUnit = CardioGoal['unit']
+export type ShownUnit = GoalUnit | 'mi' | 'm' | 'yd'
+export type ValidGoal = Omit<CardioGoal, 'kind'> & { kind: GoalKind }
 type Totals = Record<GoalUnit, number>
 type ByKind = Partial<Record<GoalKind, Totals>>
-type WeekTotals = { week: string; by: ByKind }
+export type WeekTotals = { week: string; by: ByKind }
 type Profile = AppState | null | undefined
 
 export const CARDIO_KINDS: readonly GoalKind[] = [

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Home.styles.ts'
 import TrainerNotice from '../components/TrainerNotice.tsx'
@@ -45,6 +44,7 @@ import { DeloadCard } from '../components/DeloadCard.tsx'
 import RecoveryHint from '../components/RecoveryHint.tsx'
 import { ChallengesCard } from '../components/Challenges.tsx'
 import { isOn } from '../lib/modules.ts'
+import type { ModuleId } from '../lib/modules.ts'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -86,7 +86,7 @@ export default function Home() {
   // earlier workout: the queue only names one it does not count as done yet.
   const loggedToday = S.workouts.filter((w) => w.d === todayISO())
   const queueIds = queueOf(S)?.ids || []
-  const coveredToday = (id) =>
+  const coveredToday = (id: string) =>
     !queueIds.includes(id) &&
     loggedToday.some((w) => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   const doneToday = (todayRoutines.every((r) => coveredToday(r.id)) && loggedToday.at(-1)) || null
@@ -157,7 +157,7 @@ export default function Home() {
     ],
   ) // eslint-disable-line react-hooks/exhaustive-deps
   // Settings → Modules (lib/modules.js): what a module switched off hides here.
-  const on = (id) => isOn(S, id)
+  const on = (id: ModuleId) => isOn(S, id)
   // the chart's 30 days, each with its 5-day average beside it (drawn as a second line, and in
   // the tooltip); the average is worked out over every weigh-in, so the first ones shown have one
   const bwAvgByDay = new Map(rollingAverage(S.bodyweight).map((a) => [a.d, a]))
@@ -167,7 +167,10 @@ export default function Home() {
   })
   const bwAvgLine = {
     color: 'var(--bw-avg)',
-    points: bwPoints.filter((p) => bwAvgByDay.has(p.d)).map((p) => ({ t: p.t, y: bwAvgByDay.get(p.d).avg })),
+    points: bwPoints.flatMap((p) => {
+      const a = bwAvgByDay.get(p.d)
+      return a ? [{ t: p.t, y: a.avg }] : []
+    }),
   }
 
   // today's session shown right under the week strip
@@ -179,7 +182,7 @@ export default function Home() {
   // A chip on the coach week's progress row starts that one routine, in any order. A session
   // already in progress wins, as on the today row — starting another would overwrite it.
   const progChip = programmeChip(S)
-  const onQueueStart = (id) => {
+  const onQueueStart = (id: string) => {
     if (S.active) nav('/workout')
     else startOrPreview([id])
   }
@@ -287,7 +290,7 @@ export default function Home() {
                 <div className="row" style={{ gap: 9, minWidth: 0 }}>
                   <span className="lrow-i" style={{ background: x.done ? 'var(--surface-3)' : 'var(--acc)' }}>
                     <Icon
-                      name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)}
+                      name={x.done ? 'checkCircle' : glyphOf(x.routines[0]?.emoji)}
                       style={x.done ? { color: 'var(--green)' } : undefined}
                     />
                   </span>
@@ -360,7 +363,7 @@ export default function Home() {
                         : 'Rest day'}
                   {todayOvr && routine && !doneToday ? ' · ' + 'rescheduled' : ''}
                 </div>
-                {next && !doneToday && (
+                {next && next.routine && !doneToday && (
                   <div className="ss">{`Next session: ${DAYN[next.weekday]}, ${next.routine.name}`}</div>
                 )}
               </div>

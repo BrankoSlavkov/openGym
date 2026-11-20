@@ -101,7 +101,14 @@ export const libraryConsentWords = (consent: { text?: string } | null | undefine
     ? consent.text
     : 'This is public to everyone on this server: everyone with an account here can see it, try it and copy it. Your name and the date go with it, always. Only share what is yours: something you made, recorded or have the right to pass on. The exercise pictures and animations of the built-in library are licensed and can never be shared. You can stop sharing any time; copies people already took stay with them.'
 
-export const REPORT_REASONS = ['spam', 'offensive', 'not-theirs', 'licensed', 'personal', 'other']
+export const REPORT_REASONS: NonNullable<ReportSharedBody['reason']>[] = [
+  'spam',
+  'offensive',
+  'not-theirs',
+  'licensed',
+  'personal',
+  'other',
+]
 export const reasonLabel = (reason: string): string => {
   const labels: Record<string, string> = {
     spam: 'Spam',

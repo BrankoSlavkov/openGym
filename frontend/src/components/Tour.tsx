@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The app tour and its tutorials: coach marks on the real screens (lib/tour.js has the steps and
 // the record). Its own chunk, loaded by App only while the tour or its question is open, so a
 // normal start pays nothing for it.
@@ -12,9 +11,10 @@
 // plan tutorial builds its routine in a copy until Save, and the data tutorial edits a copy with a
 // pretend workout in it (useStore enterTourSandbox): none of those copies is saved or synced, and
 // each is gone the moment the tour leaves the stops that use it, finished, skipped or closed.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
-import { useStore } from '../store/useStore.ts'
+import { useStore, type ProfileState } from '../store/useStore.ts'
+import type { Routine } from '../lib/domain-types.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import { scheduleModeOf } from '../lib/rotation.ts'
@@ -40,6 +40,11 @@ import {
   TUTORIAL_COPY,
   SAMPLE_ROUTINE_ID,
   SAMPLE_WORKOUT_ID,
+  type Box,
+  type Context,
+  type Flow,
+  type Step,
+  type Tutorial,
 } from '../lib/tour.ts'
 import { beginWorkout } from '../sheets.tsx'
 import { Button } from './ui.tsx'
@@ -50,7 +55,7 @@ import { sx } from '../lib/sx.ts'
 import { styles as x } from './Tour.styles.ts'
 
 // What each stop says.
-const COPY = {
+const COPY: Record<string, () => [string, string]> = {
   today: () => [
     'Today at a glance',
     'Today’s session lives here. One tap and you’re lifting. On a rest day it says so, no guilt trip.',
@@ -211,7 +216,7 @@ const COPY = {
 
 // How long a stop waits for its element to appear (a screen still loading its chunk). Tests shorten it.
 let anchorWait = 2000
-export const _setAnchorWait = (ms) => {
+export const _setAnchorWait = (ms: number) => {
   anchorWait = ms
 }
 
@@ -219,7 +224,7 @@ const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: 
 
 /** The element a stop points at: the first one on screen, not one in the page an edge swipe back
     shows underneath or a card preview (both inert). */
-export function findAnchor(name) {
+export function findAnchor(name: string | null | undefined): Element | null {
   if (!name) return null
   for (const el of document.querySelectorAll(`[data-tour="${name}"]`)) {
     if (el.closest('[inert]') || el.closest('.page.under') || el.closest('[hidden]')) continue
@@ -229,11 +234,11 @@ export function findAnchor(name) {
 }
 
 // What a screen reader hears the spotlight is on: the element's own name, kept short.
-const nameOf = (el) => {
+const nameOf = (el: Element | null) => {
   if (!el) return ''
   const own =
     el.getAttribute('aria-label') ||
-    el.querySelector?.('[aria-label]')?.getAttribute('aria-label') ||
+    el.querySelector('[aria-label]')?.getAttribute('aria-label') ||
     el.textContent ||
     el.getAttribute('placeholder') ||
     ''
@@ -242,10 +247,12 @@ const nameOf = (el) => {
 }
 
 // Which optional stops this profile gets (lib/tour.js tourSteps).
-const profileOf = (S) => ({
+const profileOf = (S: ProfileState) => ({
   plannedDays:
     scheduleModeOf(S) !== 'rotation' &&
-    Object.values(S.week || {}).some((v) => [].concat(v || []).some((id) => S.routines.some((r) => r.id === id))),
+    Object.values(S.week || {}).some((v) =>
+      (Array.isArray(v) ? v : v ? [v] : []).some((id) => S.routines.some((r) => r.id === id)),
+    ),
   rest: (S.restSec ?? 90) > 0,
   swipe: !!workoutControls(S).swipeSets && (S.workoutView || 'cards') !== 'focus',
   balance: S.workouts.length > 0 || S.routines.some((r) => r.ex?.length),
@@ -255,7 +262,7 @@ const profileOf = (S) => ({
 /* ---------------- the sandboxes ---------------- */
 
 // The sample session: a routine of two classics, only ever inside the sandbox.
-const sampleRoutine = (S) => ({
+const sampleRoutine = (S: ProfileState): Routine => ({
   id: SAMPLE_ROUTINE_ID,
   name: 'Practice run',
   emoji: 'barbell',
@@ -265,11 +272,11 @@ const sampleRoutine = (S) => ({
   ],
 })
 // The data tutorial's pretend workout (today, so it heads History) and a weigh-in to go with it.
-function addSamples(s) {
+function addSamples(s: ProfileState) {
   const lb = s.unit === 'lb',
     now = Date.now(),
     d = todayISO()
-  const w = (kg, l) => (lb ? l : kg)
+  const w = (kg: number, l: number) => (lb ? l : kg)
   s.workouts = [
     ...(s.workouts || []),
     {
@@ -327,8 +334,8 @@ export function endPractice() {
 }
 
 // Which sandbox is up: one at a time, the one the stop asks for.
-let sandboxKind = null
-function sandboxFor(kind) {
+let sandboxKind: Step['sandbox'] | null = null
+function sandboxFor(kind: Step['sandbox']) {
   if (kind && sandboxKind === kind && useStore.getState().tourSandbox) return
   leaveSandbox()
   if (!kind) return
@@ -347,11 +354,11 @@ export function leaveSandbox() {
 
 /** The plan tutorial's Save: the routine built in the copy goes into the real plan, with any
     exercise made for it on the way. True when there was one to save. */
-export function commitPlan(id) {
+export function commitPlan(id: string | null | undefined) {
   const st = useStore.getState()
   const r = st.tourSandbox && st.S.routines.find((x) => x.id === id)
   if (!r) return false
-  const routine = JSON.parse(JSON.stringify(r))
+  const routine: Routine = JSON.parse(JSON.stringify(r))
   const custom = (st.S.customEx || []).filter((c) => routine.ex.some((e) => e.id === c.id))
   leaveSandbox()
   useStore.getState().update((s) => {
@@ -359,7 +366,8 @@ export function commitPlan(id) {
     if (at >= 0) s.routines[at] = routine
     else s.routines.push(routine)
     s.customEx = s.customEx || []
-    for (const c of custom) if (!s.customEx.some((x) => x.id === c.id)) s.customEx.push(JSON.parse(JSON.stringify(c)))
+    for (const c of custom)
+      if (!s.customEx.some((x) => x.id === c.id)) s.customEx.push(JSON.parse(JSON.stringify(c)) as typeof c)
   })
   return true
 }
@@ -379,10 +387,14 @@ function safeInsets() {
 
 // The band of the screen a spotlight can be in: between the safe-area insets, above the keyboard
 // (the visual viewport shrinks for it), in the layout viewport's coordinates.
-function viewBand(insets) {
+type Insets = { top: number; bottom: number }
+type Band = { vw: number; vh: number; top: number; bottom: number }
+
+function viewBand(insets: Insets): Band {
   const vw = window.innerWidth,
     ih = window.innerHeight
-  const vv = window.visualViewport?.height > 0 ? window.visualViewport : null
+  const vvp = window.visualViewport
+  const vv = vvp && vvp.height > 0 ? vvp : null
   const vTop = vv ? vv.offsetTop || 0 : 0
   const vH = vv ? vv.height : ih
   const keyboard = vv && ih - vH > 120
@@ -390,22 +402,22 @@ function viewBand(insets) {
 }
 
 // The band as visiblePart reads it: its top and bottom edges.
-const bandBox = (b) => ({ top: b.top, bottom: b.vh - b.bottom, vw: b.vw })
+const bandBox = (b: Band) => ({ top: b.top, bottom: b.vh - b.bottom, vw: b.vw })
 
 // Tab stays inside the card unless the stop hands the screen over; Escape closes.
-function useCardKeys(cardRef, onEscape, trap = true) {
+function useCardKeys(cardRef: RefObject<HTMLDivElement | null>, onEscape: () => void, trap = true) {
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
         onEscape()
         return
       }
       if (e.key !== 'Tab' || !cardRef.current || !trap) return
-      const f = [...cardRef.current.querySelectorAll('button:not([disabled])')]
-      if (!f.length) return
+      const f = [...cardRef.current.querySelectorAll<HTMLButtonElement>('button:not([disabled])')]
       const first = f[0],
         last = f[f.length - 1]
+      if (!first || !last) return
       const inside = cardRef.current.contains(document.activeElement)
       if (e.shiftKey && (document.activeElement === first || !inside)) {
         e.preventDefault()
@@ -425,8 +437,8 @@ function useCardKeys(cardRef, onEscape, trap = true) {
    The first one also asks how much app this profile wants (Settings → Modules, lib/modules.js):
    three presets, Everything chosen until another is tapped, so a new profile that skips straight
    on has every module, like an existing one. A tap applies it at once; both buttons keep it. */
-function Question({ kind, at }) {
-  const cardRef = useRef(null)
+function Question({ kind, at }: { kind: 'offer' | 'resume'; at?: string | null }) {
+  const cardRef = useRef<HTMLDivElement>(null)
   const resume = kind === 'resume'
   useEffect(() => {
     if (resume) markResumeAsked()
@@ -439,11 +451,11 @@ function Question({ kind, at }) {
     if (resume) markTourDone()
     closeTour()
   }
-  const yes = () => openTour({ kind: 'run', at: resume ? at : null })
+  const yes = () => openTour({ kind: 'run', at: resume ? (at ?? null) : null })
   useCardKeys(cardRef, no)
   const S = useStore((s) => s.S)
   const preset = presetOf(S)
-  const pick = (id) => {
+  const pick = (id: string) => {
     if (id !== preset) useStore.getState().update((s) => applyPreset(s, id))
   }
   return (
@@ -511,48 +523,49 @@ function Question({ kind, at }) {
 }
 
 // A tutorial from the closing card: the tour counts as seen, the tutorial runs from its start.
-const runTutorial = (flow) => {
+const runTutorial = (flow: Tutorial) => {
   markTourDone()
   leaveSandbox()
   openTour({ kind: 'run', at: null, flow })
 }
 
-function Run({ at, flow = 'tour' }) {
+function Run({ at, flow = 'tour' }: { at: string | null; flow?: Flow }) {
   const nav = useNavigate()
   const loc = useLocation()
   const S0 = useRef(useStore.getState().S).current
   const steps = useMemo(() => tourSteps(profileOf(S0), flow), [S0, flow])
   const [i, setI] = useState(() => indexOfStep(steps, at))
-  const [rect, setRect] = useState(null)
+  const [rect, setRect] = useState<Box | null>(null)
   // The stop the spotlight is ready for: a stale true from the stop before never counts.
   const [readyAt, setReadyAt] = useState(-1)
   const ready = readyAt === i
   const [card, setCard] = useState({ w: 320, h: 180 })
-  const [band, setBand] = useState(null)
-  const [sheetTop, setSheetTop] = useState(null)
+  const [band, setBand] = useState<Band | null>(null)
+  const [sheetTop, setSheetTop] = useState<number | null>(null)
   const [, setTick] = useState(0)
-  const cardRef = useRef(null)
-  const anchorRef = useRef(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const anchorRef = useRef<Element | null>(null)
   const dirRef = useRef(1)
-  const madeRef = useRef(null)
-  const entryRef = useRef({})
+  const madeRef = useRef<string | null>(null)
+  const entryRef = useRef<{ customEx?: number }>({})
   const shownAt = useRef(0)
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
   const insets = useMemo(() => safeInsets(), [])
   const reduced = useMemo(reducedMotion, [])
   const step = steps[i]
+  if (!step) throw new Error(`Tour: no stop ${i} in ${flow}`)
   const [title, body] = (COPY[step.id] || (() => [step.id, '']))()
   const tutorial = flow !== 'tour'
 
   // What the stops' rules read (lib/tour.js until / lost / skip).
-  const ctxNow = () => ({
+  const ctxNow = (): Context => ({
     S: useStore.getState().S,
     path: pathRef.current,
     sheets: useUI.getState().sheets.length,
     made: madeRef.current,
     entry: entryRef.current,
-    has: (name) => !!findAnchor(name),
+    has: (name: string) => !!findAnchor(name),
   })
 
   const finish = (completed = false) => {
@@ -568,7 +581,7 @@ function Run({ at, flow = 'tour' }) {
     if (path === '/workout' || (!tutorial && completed)) nav('/home', { replace: true })
     else if (gone) nav('/plan', { replace: true })
   }
-  const go = (dir) => {
+  const go = (dir: number) => {
     dirRef.current = dir
     const j = stepFrom(steps, i, dir)
     if (j < 0) {
@@ -577,7 +590,7 @@ function Run({ at, flow = 'tour' }) {
     }
     setI(j)
   }
-  const jump = (id) => {
+  const jump = (id: string | undefined) => {
     const j = steps.findIndex((s) => s.id === id)
     if (j >= 0) {
       dirRef.current = -1
@@ -588,7 +601,7 @@ function Run({ at, flow = 'tour' }) {
   // Each stop: the right copy of the data, the right screen, then the element.
   useEffect(() => {
     let gone = false,
-      tm = null
+      tm: ReturnType<typeof setTimeout> | undefined
     setReadyAt(-1)
     setRect(null)
     anchorRef.current = null
@@ -692,9 +705,9 @@ function Run({ at, flow = 'tour' }) {
   // The dimmed screen does not scroll: a drag or a wheel on it would carry the element away.
   useEffect(() => {
     if (!ready || step.free) return
-    const stop = (e) => {
+    const stop = (e: Event) => {
       const tgt = e.target
-      if (!tgt?.closest) return
+      if (!(tgt instanceof Element)) return
       const inCard = tgt.closest('.tour-card')
       if (inCard && inCard.scrollHeight > inCard.clientHeight + 1) return
       if (tgt.closest('.tour-block') || inCard) e.preventDefault()
@@ -722,9 +735,9 @@ function Run({ at, flow = 'tour' }) {
   // tour's alone: the practice workout opens instead of a real one.
   useEffect(() => {
     if (!ready || !(step.tap || step.intercept)) return
-    let tm = null
-    const onClick = (e) => {
-      if (!anchorRef.current?.contains(e.target)) return
+    let tm: ReturnType<typeof setTimeout> | undefined
+    const onClick = (e: MouseEvent) => {
+      if (!anchorRef.current?.contains(e.target instanceof Node ? e.target : null)) return
       if (step.intercept) {
         e.preventDefault()
         e.stopPropagation()
@@ -743,7 +756,7 @@ function Run({ at, flow = 'tour' }) {
   // A way to another screen: on once the user got there (the tab, the gear, the back button).
   useEffect(() => {
     if (!ready || !step.go || !reached(step, loc.pathname)) return
-    if (step.id === 'p-new') madeRef.current = loc.pathname.split('/').pop()
+    if (step.id === 'p-new') madeRef.current = loc.pathname.split('/').pop() ?? null
     go(1)
   }, [ready, i, loc.pathname])
 
@@ -797,7 +810,7 @@ function Run({ at, flow = 'tour' }) {
       return
     }
     const el = anchorRef.current || findAnchor(step.anchor)
-    if (el) el.click()
+    if (el instanceof HTMLElement) el.click()
     else if (typeof step.go === 'string') nav(step.go, { replace: true })
   }
   const save = () => {
@@ -987,5 +1000,5 @@ export default function Tour() {
   const st = useTour()
   if (!st) return null
   if (st.kind === 'run') return <Run key={'run-' + (st.flow || 'tour')} at={st.at} flow={st.flow || 'tour'} />
-  return <Question kind={st.kind} at={st.at} />
+  return <Question kind={st.kind} at={st.kind === 'resume' ? st.at : undefined} />
 }

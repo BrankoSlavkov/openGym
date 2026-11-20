@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // What the Coach offered to do in a chat answer (api/coach/core/ask-actions.js): each one a card
 // that opens a preview, and nothing happens until "yes" there. Routines and plan edits never come
 // this way; they arrive as the plan card or the review card with their own Apply and Undo.
@@ -18,6 +17,7 @@ import { parsePlan } from '../lib/plan-share.ts'
 import Icon from './Icon.tsx'
 import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'
+import type { AppState } from '../lib/domain-types.ts'
 
 // What the Coach offered to do, under its answer, and where it looked (was in coach.css).
 const styles = stylex.create({
@@ -84,12 +84,68 @@ const styles = stylex.create({
   },
 })
 
-const exName = (id) => EXIDX[id]?.n || 'Unknown exercise'
-const itemLine = (it) => `${exName(it.id)} · ${it.sec ? `${it.sets} × ${it.sec} s` : `${it.sets} × ${it.reps}`}`
+/** One exercise of a one-off workout the Coach offered. */
+export interface CoachActionItem {
+  id: string
+  sets: number
+  sec?: number
+  reps?: number
+  weight?: number
+}
+/** What the Coach offered to do (api/coach/core/ask-actions.ts CardAction). */
+export type CoachAction =
+  | { type: 'workout'; name: string; items: CoachActionItem[] }
+  | { type: 'start'; routineId: string }
+  | { type: 'note'; text: string }
+  | { type: 'exercise'; name: string; bp?: string; mode?: 'time' | 'reps' }
+  | { type: 'show'; exId: string; name?: string }
+  | { type: 'import'; libraryId: string; title?: string }
+/** One page a web-researched answer read. */
+export interface CoachSource {
+  url: string
+  title?: string
+}
+
+type Row = Record<string, unknown>
+const isRow = (v: unknown): v is Row => !!v && typeof v === 'object'
+const str = (v: unknown): v is string => typeof v === 'string'
+const optStr = (v: unknown) => (typeof v === 'string' ? v : undefined)
+const optNum = (v: unknown) => (typeof v === 'number' ? v : undefined)
+const toItem = (v: unknown): CoachActionItem | null =>
+  isRow(v) && str(v.id) && typeof v.sets === 'number'
+    ? { id: v.id, sets: v.sets, sec: optNum(v.sec), reps: optNum(v.reps), weight: optNum(v.weight) }
+    : null
+
+/** A stored chat line's action (unknown JSON) as a typed one, or null when it is not one we draw. */
+export function toCoachAction(a: unknown): CoachAction | null {
+  if (!isRow(a)) return null
+  switch (a.type) {
+    case 'workout':
+      return str(a.name) && Array.isArray(a.items)
+        ? { type: 'workout', name: a.name, items: a.items.map(toItem).filter((x) => x != null) }
+        : null
+    case 'start':
+      return str(a.routineId) ? { type: 'start', routineId: a.routineId } : null
+    case 'note':
+      return str(a.text) ? { type: 'note', text: a.text } : null
+    case 'exercise':
+      return str(a.name) ? { type: 'exercise', name: a.name, bp: optStr(a.bp) } : null
+    case 'show':
+      return str(a.exId) ? { type: 'show', exId: a.exId, name: optStr(a.name) } : null
+    case 'import':
+      return str(a.libraryId) ? { type: 'import', libraryId: a.libraryId, title: optStr(a.title) } : null
+    default:
+      return null
+  }
+}
+
+const exName = (id: string) => EXIDX[id]?.n || 'Unknown exercise'
+const itemLine = (it: CoachActionItem) =>
+  `${exName(it.id)} · ${it.sec ? `${it.sets} × ${it.sec} s` : `${it.sets} × ${it.reps}`}`
 const NOTE_MAX = 600
 
 /** The card's title and icon for one action. */
-function look(a, S) {
+function look(a: CoachAction, S: AppState): { icon: string; title: string; sub?: string } | null {
   switch (a.type) {
     case 'workout':
       return {
@@ -120,7 +176,7 @@ function look(a, S) {
 }
 
 /** Opens the preview for `a`; every write goes through a confirm or the app's own form. */
-export function runAction(a) {
+export function runAction(a: CoachAction) {
   const st = useStore.getState()
   const S = st.S
   const toast = useUI.getState().toast
@@ -184,9 +240,13 @@ export function runAction(a) {
   }
 }
 
-export function ActionCards({ actions }) {
+export function ActionCards({ actions }: { actions: readonly unknown[] | null | undefined }) {
   const S = useStore((s) => s.S)
-  const list = (actions || []).map((a) => ({ a, l: look(a, S) })).filter((x) => x.l)
+  const list = (actions || []).flatMap((raw) => {
+    const a = toCoachAction(raw)
+    const l = a && look(a, S)
+    return a && l ? [{ a, l }] : []
+  })
   if (!list.length) return null
   return (
     <div {...stylex.props(styles.acts)}>
@@ -206,15 +266,17 @@ export function ActionCards({ actions }) {
   )
 }
 
-const hostOf = (u) => {
+const hostOf = (u: string) => {
   try {
     return new URL(u).host.replace(/^www\./, '')
   } catch {
     return ''
   }
 }
-export function Sources({ list }) {
-  const ok = (list || []).filter((s) => /^https?:\/\//i.test(s?.url || ''))
+export function Sources({ list }: { list: readonly unknown[] | null | undefined }) {
+  const ok = (list || []).flatMap((s): CoachSource[] =>
+    isRow(s) && str(s.url) && /^https?:\/\//i.test(s.url) ? [{ url: s.url, title: optStr(s.title) }] : [],
+  )
   if (!ok.length) return null
   return (
     <div {...sx('coach-src', styles.src)}>

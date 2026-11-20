@@ -1,10 +1,10 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Community (docs/dev/SHARED-LIBRARY-API.md): what people on this server chose to share, one tab per
 // kind, with search, New / Popular, a preview and one tap to take a copy. Every card says who
 // shared it and when, always. Sharing one of your own things goes through a consent per item.
 // Only a signed-in profile on a server with LIBRARY=on sees any of this (lib/shared-api.ts
 // libraryOn); guests and phones on their own get a friendly line instead.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { ListSharedType, type ListSharedSort, type SharedItem } from '../generated/models/index.ts'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -36,6 +36,7 @@ import {
   hasCopy,
   newerThanCopy,
   typeWords,
+  type OwnItem,
 } from '../lib/shared-items.ts'
 import { exerciseNameFor, exerciseNameClass } from '../lib/exercise-name.ts'
 import { exOr } from '../lib/exercises.ts'
@@ -49,7 +50,56 @@ import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'
 import { styles as x, statusStyle } from './Community.styles.ts'
 
-const day = (ms) => fmtDate(isoOf(new Date(ms || 0)))
+const day = (ms?: number) => fmtDate(isoOf(new Date(ms || 0)))
+
+/* ---------------------------------------------------------------- what the server sends */
+
+// A file in a shared payload (a MediaRef as the uploader's device made it).
+type SharedFile = { hash: string; size?: number; kind?: string; poster?: SharedFile | null }
+type Glyph = { v: string; c?: string }
+// A payload, per kind (lib/shared-items.ts builds them; the server keeps them as sent).
+type SharedPayload = {
+  m?: SharedFile
+  media?: SharedFile | SharedFile[]
+  flame?: Glyph | null
+  freeze?: Glyph | null
+  accent?: string
+  exId?: string
+  exName?: string
+  text?: string
+  ex?: { bp?: string; eq?: string; desc?: string }
+  bundle?: { routines?: SharedRoutine[] }
+  fields?: { name?: string; unit?: string }[]
+  profile?: { equipment?: string[] }
+}
+type SharedRoutine = { name?: string; ex?: unknown; n?: number }
+// The generated client types payloads and summaries as loose records: read them as sent.
+const payloadOf = (item: SharedItem) => (item.payload ?? {}) as SharedPayload
+const summaryRoutines = (item: SharedItem) => {
+  const rs = item.summary?.routines
+  return Array.isArray(rs) ? (rs as SharedRoutine[]) : null
+}
+const oneFile = (m: SharedPayload['media']) => (m && !Array.isArray(m) ? m : null)
+const files = (m: SharedPayload['media']) => (Array.isArray(m) ? m : [])
+
+// A kind's tab: its icon, tint, and whether a copy can be taken.
+type TypeMeta = { id?: string; icon?: string; tint?: string; take?: boolean; personal?: boolean }
+const metaOf = (type: string | null | undefined): TypeMeta => (type ? TYPE[type] : undefined) ?? {}
+const wordsOf = (type: string | null | undefined): string[] | undefined => {
+  const words: Record<string, string[]> = typeWords()
+  return type ? words[type] : undefined
+}
+const isListType = (t: string | null | undefined): t is ListSharedType => !!t && Object.hasOwn(ListSharedType, t)
+const missingEx = (ex: ReturnType<typeof exOr>) => 'missing' in ex && !!ex.missing
+// What a refusal or a thrown error carries, for the words (lib/shared-api.ts sharedError).
+type ErrorFields = { code?: string; message?: string; body?: { maxMB?: number; maxSec?: number } }
+const errorOf = (e: unknown): ErrorFields | null => (e != null && typeof e === 'object' ? e : null)
+// The consent text the library shares under (config.shared.consent).
+type LibraryConsent = { v?: number; hash?: string; text?: string }
+const consentOf = (lib: ReturnType<typeof libraryOf>): LibraryConsent | null => {
+  const c = lib?.consent
+  return c != null && typeof c === 'object' ? c : null
+}
 const serverName = () => {
   const base = typeof location !== 'undefined' ? location.origin : ''
   try {
@@ -63,13 +113,14 @@ const serverName = () => {
 
 // Object URLs of shared files, kept for the page's life: a list scrolls back and forth, and a
 // profile picture repeats on every card that person shared.
-const blobs = new Map()
-function useSharedFile(hash, size) {
-  const [url, setUrl] = useState(() => (hash && blobs.has(hash) ? blobs.get(hash) : null))
+const blobs = new Map<string, string>()
+function useSharedFile(hash: string | null | undefined, size?: number) {
+  const [url, setUrl] = useState<string | null>(() => (hash ? (blobs.get(hash) ?? null) : null))
   useEffect(() => {
     if (!hash) return
-    if (blobs.has(hash)) {
-      setUrl(blobs.get(hash))
+    const known = blobs.get(hash)
+    if (known) {
+      setUrl(known)
       return
     }
     let live = true
@@ -97,9 +148,9 @@ const TINTS = [
   'var(--indigo)',
   'var(--green)',
 ]
-const tintOf = (name) =>
-  TINTS[Array.from(String(name || '?')).reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7) % TINTS.length]
-function Face({ by, size = 22 }) {
+const tintOf = (name: string | null | undefined) =>
+  TINTS[Array.from(String(name || '?')).reduce((n, c) => (n * 31 + (c.codePointAt(0) ?? 0)) >>> 0, 7) % TINTS.length]
+function Face({ by, size = 22 }: { by?: { name?: string | null; avatar?: string | null } | null; size?: number }) {
   const url = useSharedFile(by?.avatar || null)
   return (
     <span
@@ -112,7 +163,7 @@ function Face({ by, size = 22 }) {
   )
 }
 // The byline. Not optional anywhere: who shared it and when.
-function Byline({ item }) {
+function Byline({ item }: { item: SharedItem }) {
   return (
     <span {...sx('com-by', x.by)}>
       <Face by={item.by} />
@@ -121,12 +172,12 @@ function Byline({ item }) {
   )
 }
 
-function PlayButton({ hash, size }) {
+function PlayButton({ hash, size }: { hash: string; size?: number }) {
   const url = useSharedFile(hash, size)
   const [on, setOn] = useState(false)
-  const audio = useRef(null)
+  const audio = useRef<HTMLAudioElement | null>(null)
   useEffect(() => () => audio.current?.pause(), [])
-  const toggle = (e) => {
+  const toggle = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     if (!url) return
     if (on) {
@@ -155,20 +206,22 @@ function PlayButton({ hash, size }) {
   )
 }
 
-function Preview({ item, big = false }) {
-  const p = item.payload || {}
-  const meta = TYPE[item.type] || {}
+function Preview({ item, big = false }: { item: SharedItem; big?: boolean }) {
+  const p = payloadOf(item)
+  const meta = metaOf(item.type)
   if (item.type === 'sound' && p.m)
     return (
       <div {...sx(null, x.pre, x.preSound)}>
         <PlayButton hash={p.m.hash} size={p.m.size} />
       </div>
     )
+  const exMedia = oneFile(p.media),
+    first = files(p.media)[0]
   const still =
     item.type === 'exercise'
-      ? p.media?.poster || (p.media?.kind !== 'video' ? p.media : null)
+      ? exMedia?.poster || (exMedia?.kind !== 'video' ? exMedia : null)
       : item.type === 'photo' || item.type === 'progress' || item.type === 'formvideo'
-        ? p.media?.[0]?.poster || (p.media?.[0]?.kind !== 'video' ? p.media?.[0] : null)
+        ? first?.poster || (first?.kind !== 'video' ? first : null)
         : null
   if (still)
     return (
@@ -198,7 +251,7 @@ function Preview({ item, big = false }) {
         {!f && !z && (
           <span
             {...sx(null, x.swatch)}
-            style={{ background: (p.accent || '').startsWith('#') ? p.accent : 'var(--acc)' }}
+            style={{ background: p.accent && p.accent.startsWith('#') ? p.accent : 'var(--acc)' }}
           />
         )}
       </div>
@@ -210,7 +263,7 @@ function Preview({ item, big = false }) {
     </div>
   )
 }
-function Pic({ hash, size }) {
+function Pic({ hash, size }: { hash: string; size?: number }) {
   const url = useSharedFile(hash, size)
   return url ? <img {...sx(null, x.picImg)} src={url} alt="" loading="lazy" /> : <span {...sx(null, x.picWait)} />
 }
@@ -224,14 +277,19 @@ export default function Community() {
   const lib = libraryOf(config)
   const on = libraryOn(config, user)
   const tabs = browseTypes(lib)
-  const [type, setType] = useState(() => tabs[0]?.id || 'exercise')
+  const [type, setType] = useState<string>(() => tabs[0]?.id || 'exercise')
   const [q, setQ] = useState('')
-  const [sort, setSort] = useState('new')
+  const [sort, setSort] = useState<ListSharedSort>('new')
   const [mine, setMine] = useState(false)
-  const [state, setState] = useState({ items: [], next: null, loading: true, error: '' })
+  const [state, setState] = useState<{ items: SharedItem[]; next: string | null; loading: boolean; error: string }>({
+    items: [],
+    next: null,
+    loading: true,
+    error: '',
+  })
   const seq = useRef(0)
   // The chosen kind scrolls into view on a phone, like the body parts in Exercises.
-  const tabsRef = useRef(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
   useRevealActiveChip(tabsRef, type)
 
   const load = useCallback(
@@ -241,18 +299,25 @@ export default function Community() {
       setState((s) => ({ ...s, loading: true, error: '', ...(more ? {} : { items: [] }) }))
       // English, unless you are looking at your own.
       const lang = mine ? '' : 'en'
-      listShared({ type, q, sort, lang, mine, cursor: more ? state.next : null })
+      listShared({
+        type: isListType(type) ? type : undefined,
+        q,
+        sort,
+        lang,
+        mine,
+        cursor: more ? (state.next ?? undefined) : undefined,
+      })
         .then((r) => {
           if (n === seq.current)
             setState((s) => ({
-              items: more ? [...s.items, ...r.items] : r.items,
-              next: r.next,
+              items: more ? [...s.items, ...(r.items || [])] : r.items || [],
+              next: r.next ?? null,
               loading: false,
               error: '',
             }))
         })
         .catch((e) => {
-          if (n === seq.current) setState((s) => ({ ...s, loading: false, error: sharedError(e) }))
+          if (n === seq.current) setState((s) => ({ ...s, loading: false, error: sharedError(errorOf(e)) }))
         })
     },
     [on, type, q, sort, mine, state.next],
@@ -288,8 +353,8 @@ export default function Community() {
     )
   }
 
-  const meta = TYPE[type] || {}
-  const open = (item) =>
+  const meta = metaOf(type)
+  const open = (item: SharedItem) =>
     useUI.getState().openSheet((close) => <ItemSheet item={item} close={close} onChanged={() => load(false)} />)
   const share = () =>
     useUI.getState().openSheet((close) => (
@@ -337,7 +402,7 @@ export default function Community() {
             onClick={() => setType(tab.id)}
           >
             <Icon name={tab.icon} {...sx(null, x.tabIcon)} />
-            {typeWords()[tab.id]?.[0]}
+            {wordsOf(tab.id)?.[0]}
           </button>
         ))}
       </div>
@@ -346,7 +411,7 @@ export default function Community() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onClear={() => setQ('')}
-          placeholder={`Search ${(typeWords()[type]?.[0] || '').toLowerCase()}`}
+          placeholder={`Search ${(wordsOf(type)?.[0] || '').toLowerCase()}`}
           aria-label="Search"
         />
         <div {...sx(null, x.sortRow)}>
@@ -418,15 +483,15 @@ export default function Community() {
   )
 }
 
-const STATUS = {
+const STATUS: Record<string, () => string> = {
   pending: () => 'Waiting for a look',
   hidden: () => 'Hidden by an admin',
   withdrawn: () => 'Not shared any more',
   removed: () => 'Removed by an admin',
 }
 
-function Card({ item, onOpen, onChanged }) {
-  const meta = TYPE[item.type] || {}
+function Card({ item, onOpen, onChanged }: { item: SharedItem; onOpen: () => void; onChanged: () => void }) {
+  const meta = metaOf(item.type)
   const taken = useStore((s) => hasCopy(s.S, item))
   const newer = useStore((s) => newerThanCopy(s.S, item))
   const line = item.type === 'tip' ? tipLine(item) : cardLine(item)
@@ -442,7 +507,7 @@ function Card({ item, onOpen, onChanged }) {
       </button>
       <div {...sx(null, x.side)}>
         {item.mine && item.status !== 'live' ? (
-          <span {...sx('tag', x.status, statusStyle(item.status))}>{STATUS[item.status]?.() || item.status}</span>
+          <span {...sx('tag', x.status, statusStyle(item.status ?? ''))}>{(item.status && STATUS[item.status]?.()) || item.status}</span>
         ) : item.mine ? (
           <span className="tag acc">Yours</span>
         ) : newer ? (
@@ -455,37 +520,38 @@ function Card({ item, onOpen, onChanged }) {
         ) : meta.take ? (
           <TakeButton item={item} onDone={onChanged} compact />
         ) : null}
-        {item.stats?.imports > 0 && (
-          <span {...sx('small dim', x.count)} aria-label={`Taken ${item.stats.imports} times`}>
-            {`${item.stats.imports}× taken`}
+        {(item.stats?.imports ?? 0) > 0 && (
+          <span {...sx('small dim', x.count)} aria-label={`Taken ${item.stats?.imports} times`}>
+            {`${item.stats?.imports}× taken`}
           </span>
         )}
       </div>
     </div>
   )
 }
-function tipLine(item) {
-  const ex = item.payload?.exId ? exOr(item.payload.exId) : null
-  return ex && !ex.missing ? exerciseNameFor(ex) : item.payload?.exName || ''
+function tipLine(item: SharedItem) {
+  const p = payloadOf(item)
+  const ex = p.exId ? exOr(p.exId) : null
+  return ex && !missingEx(ex) ? exerciseNameFor(ex) : p.exName || ''
 }
 
 /* ---------------------------------------------------------------- taking a copy */
 
-async function fetchRefs(res) {
+async function fetchRefs(res: unknown) {
   // The files are in your own folder on the server now; pull them onto this device too.
   try {
     const { fetchToStore } = await import('../lib/media-sync.ts')
-    await Promise.allSettled(importedRefs(res).map((r) => fetchToStore(r.hash, { size: r.size })))
+    await Promise.allSettled(importedRefs(res).flatMap((r) => (r.hash ? [fetchToStore(r.hash, { size: r.size })] : [])))
   } catch {
     /* the media sync fetches them on its own later */
   }
 }
-function useTake(item, onDone) {
+function useTake(item: SharedItem, onDone?: () => void): [boolean, () => void] {
   const [busy, setBusy] = useState(false)
   const take = () => {
     const toast = useUI.getState().toast
     setBusy(true)
-    importShared(item.id)
+    importShared(item.id ?? '')
       .then((res) => {
         let msg = ''
         try {
@@ -494,7 +560,7 @@ function useTake(item, onDone) {
           })
         } catch (e) {
           setBusy(false)
-          toast(e.message)
+          toast(e instanceof Error ? e.message : String(e))
           return
         }
         void fetchRefs(res)
@@ -504,12 +570,12 @@ function useTake(item, onDone) {
       })
       .catch((e) => {
         setBusy(false)
-        toast(sharedError(e))
+        toast(sharedError(errorOf(e)))
       })
   }
   return [busy, take]
 }
-function TakeButton({ item, onDone, compact }) {
+function TakeButton({ item, onDone, compact }: { item: SharedItem; onDone?: () => void; compact?: boolean }) {
   const [busy, take] = useTake(item, onDone)
   if (item.type === 'tip') return null
   return (
@@ -530,14 +596,17 @@ function TakeButton({ item, onDone, compact }) {
 
 /* ---------------------------------------------------------------- one item */
 
-function ItemSheet({ item: first, close, onChanged }) {
-  const [item, setItem] = useState(first)
+function ItemSheet({ item: first, close, onChanged }: { item: SharedItem; close: () => void; onChanged?: () => void }) {
+  const [item, setItem] = useState<SharedItem>(first)
   const S = useStore((s) => s.S)
   const toast = useUI((s) => s.toast)
-  const meta = TYPE[item.type] || {}
+  const meta = metaOf(item.type)
   useEffect(() => {
+    if (!first.id) return
     getShared(first.id)
-      .then((r) => setItem(r.item))
+      .then((r) => {
+        if (r.item) setItem(r.item)
+      })
       .catch(() => {})
   }, [first.id])
   const p = item.payload || {}
@@ -545,7 +614,7 @@ function ItemSheet({ item: first, close, onChanged }) {
     close()
     onChanged?.()
   })
-  const own = item.mine && item.src ? ownItems(S, item.type).find((x) => x.src === item.src) : null
+  const own = item.mine && item.src ? ownItems(S, item.type ?? '').find((x) => x.src === item.src) : null
   const newer = newerThanCopy(S, item)
   const changed = own && JSON.stringify(own.payload) !== JSON.stringify(p)
   const stop = () =>
@@ -554,25 +623,27 @@ function ItemSheet({ item: first, close, onChanged }) {
       message: 'People who already took it keep their copy.',
       confirmText: 'Stop sharing',
       onConfirm: () =>
-        withdrawShared(item.id)
+        withdrawShared(item.id ?? '')
           .then(() => {
             toast('Not shared any more.')
             close()
             onChanged?.()
           })
-          .catch((e) => toast(sharedError(e))),
+          .catch((e) => toast(sharedError(errorOf(e)))),
     })
-  const update = () =>
-    editShared(item.id, item.rev, { payload: own.payload })
+  const update = () => {
+    if (!own) return
+    return editShared(item.id ?? '', item.rev ?? 0, { payload: own.payload })
       .then((r) => {
         toast(r.status === 'pending' ? 'On its way. An admin will have a quick look.' : 'New version shared.')
-        setItem(r.item)
+        if (r.item) setItem(r.item)
         onChanged?.()
       })
-      .catch((e) => toast(sharedError(e)))
+      .catch((e) => toast(sharedError(errorOf(e))))
+  }
   const asNote = () => {
     const toastFn = useUI.getState().toast
-    importShared(item.id)
+    importShared(item.id ?? '')
       .then((res) => {
         let msg = ''
         useStore.getState().update((s) => {
@@ -581,7 +652,7 @@ function ItemSheet({ item: first, close, onChanged }) {
         toastFn(msg)
         close()
       })
-      .catch((e) => toastFn(sharedError(e)))
+      .catch((e) => toastFn(sharedError(errorOf(e))))
   }
   return (
     <div {...sx(null, x.sheet)}>
@@ -590,15 +661,15 @@ function ItemSheet({ item: first, close, onChanged }) {
         <div className="grow">
           <h3 {...sx(null, x.h3, x.sheetTitle)}>{item.title}</h3>
           <div className="small dim">
-            {typeWords()[item.type]?.[1]}
-            {item.version > 1 ? ' · ' + `version ${item.version}` : ''}
+            {wordsOf(item.type)?.[1]}
+            {(item.version ?? 0) > 1 ? ' · ' + `version ${item.version}` : ''}
           </div>
         </div>
       </div>
       <Byline item={item} />
-      {item.stats?.imports > 0 && <span {...sx('small dim', x.taken)}>{`Taken ${item.stats.imports} times`}</span>}
+      {(item.stats?.imports ?? 0) > 0 && <span {...sx('small dim', x.taken)}>{`Taken ${item.stats?.imports} times`}</span>}
       {item.mine && item.status !== 'live' && (
-        <p {...sx(null, x.note, statusStyle(item.status))}>{STATUS[item.status]?.()}</p>
+        <p {...sx(null, x.note, statusStyle(item.status ?? ''))}>{item.status ? STATUS[item.status]?.() : null}</p>
       )}
       {newer && (
         <p {...sx(null, x.note, x.stPending)}>
@@ -654,11 +725,11 @@ function ItemSheet({ item: first, close, onChanged }) {
   )
 }
 
-function Detail({ item }) {
-  const p = item.payload || {}
+function Detail({ item }: { item: SharedItem }) {
+  const p = payloadOf(item)
   switch (item.type) {
     case 'plan': {
-      const rs = p.bundle?.routines || item.summary?.routines || []
+      const rs = p.bundle?.routines || summaryRoutines(item) || []
       return (
         <ul {...sx(null, x.detail)}>
           {rs.slice(0, 12).map((r, i) => (
@@ -673,9 +744,10 @@ function Detail({ item }) {
     }
     case 'exercise': {
       const ex = p.ex || {}
+      const media = oneFile(p.media)
       return (
         <>
-          {p.media?.kind === 'video' && <SharedVideo m={p.media} />}
+          {media?.kind === 'video' && <SharedVideo m={media} />}
           <ul {...sx(null, x.detail)}>
             {ex.bp && (
               <li {...sx(null, x.detailRow)}>
@@ -701,7 +773,7 @@ function Detail({ item }) {
       return (
         <blockquote {...sx(null, x.quote)}>
           {p.text}
-          {ex && !ex.missing && <cite {...sx(exerciseNameClass(ex), x.cite)}>{exerciseNameFor(ex)}</cite>}
+          {ex && !missingEx(ex) && <cite {...sx(exerciseNameClass(ex), x.cite)}>{exerciseNameFor(ex)}</cite>}
         </blockquote>
       )
     }
@@ -734,7 +806,7 @@ function Detail({ item }) {
     case 'formvideo':
       return (
         <div {...sx(null, x.gallery)}>
-          {(p.media || []).map((m) =>
+          {files(p.media).map((m) =>
             m.kind === 'video' ? (
               <SharedVideo key={m.hash} m={m} />
             ) : (
@@ -748,7 +820,7 @@ function Detail({ item }) {
   }
   return null
 }
-function SharedVideo({ m }) {
+function SharedVideo({ m }: { m: SharedFile }) {
   const url = useSharedFile(m.hash, m.size)
   return url ? (
     <video {...sx(null, x.video)} src={url} controls playsInline preload="metadata" />
@@ -759,21 +831,22 @@ function SharedVideo({ m }) {
 
 /* ---------------------------------------------------------------- reporting */
 
-function ReportSheet({ item, close }) {
-  const [reason, setReason] = useState('')
+function ReportSheet({ item, close }: { item: SharedItem; close: () => void }) {
+  const [reason, setReason] = useState<(typeof REPORT_REASONS)[number] | ''>('')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const toast = useUI((s) => s.toast)
   const send = () => {
+    if (!reason) return
     setBusy(true)
-    reportShared(item.id, reason, note)
+    reportShared(item.id ?? '', reason, note)
       .then(() => {
         toast('Thanks. An admin will take a look.')
         close()
       })
       .catch((e) => {
         setBusy(false)
-        toast(sharedError(e))
+        toast(sharedError(errorOf(e)))
       })
   }
   return (
@@ -817,35 +890,35 @@ function ReportSheet({ item, close }) {
 
 /* ---------------------------------------------------------------- sharing your own */
 
-function ShareSheet({ type, close, onShared }) {
+function ShareSheet({ type, close, onShared }: { type: string; close: () => void; onShared?: () => void }) {
   const S = useStore((s) => s.S)
   const config = useStore((s) => s.config)
   const lib = libraryOf(config)
   const tabs = browseTypes(lib)
-  const [kind, setKind] = useState(TYPE[type] ? type : tabs[0]?.id)
-  const [shared, setShared] = useState(null)
+  const [kind, setKind] = useState<string | undefined>(TYPE[type] ? type : tabs[0]?.id)
+  const [shared, setShared] = useState<SharedItem[] | null>(null)
   useEffect(() => {
     let live = true
-    listShared({ type: kind, mine: true })
+    listShared({ type: isListType(kind) ? kind : undefined, mine: true })
       .then((r) => {
-        if (live) setShared(r.items)
+        if (live) setShared(r.items ?? null)
       })
       .catch(() => live && setShared([]))
     return () => {
       live = false
     }
   }, [kind])
-  const items = useMemo(() => ownItems(S, kind), [S, kind])
+  const items = useMemo(() => ownItems(S, kind ?? ''), [S, kind])
   const liveSrc = new Set(
     (shared || [])
       .filter((i) => i.status !== 'withdrawn' && i.status !== 'removed')
       .map((i) => i.src)
       .filter(Boolean),
   )
-  const pick = (it) =>
+  const pick = (it: OwnItem) =>
     useUI.getState().openSheet((c) => (
       <ConsentSheet
-        type={kind}
+        type={kind ?? ''}
         it={it}
         close={c}
         done={() => {
@@ -855,7 +928,7 @@ function ShareSheet({ type, close, onShared }) {
         }}
       />
     ))
-  const meta = TYPE[kind] || {}
+  const meta = metaOf(kind)
   return (
     <div {...sx(null, x.sheet)}>
       <h3 {...sx(null, x.h3)}>Share one of yours</h3>
@@ -870,7 +943,7 @@ function ShareSheet({ type, close, onShared }) {
             onClick={() => setKind(tab.id)}
           >
             <Icon name={tab.icon} {...sx(null, x.tabIcon)} />
-            {typeWords()[tab.id]?.[0]}
+            {wordsOf(tab.id)?.[0]}
           </button>
         ))}
       </div>
@@ -880,10 +953,10 @@ function ShareSheet({ type, close, onShared }) {
           return (
             <div key={it.src} {...sx(null, x.ownRow)}>
               <span {...sx(null, x.pre, x.preSm)} style={{ color: meta.tint }}>
-                <Icon name={meta.icon} />
+                <Icon name={meta.icon ?? ''} />
               </span>
               <span {...sx('grow', x.ownTitle)}>
-                {it.title || (it.exId ? exerciseNameFor(exOr(it.exId)) : typeWords()[kind]?.[1])}
+                {it.title || (it.exId ? exerciseNameFor(exOr(it.exId)) : wordsOf(kind)?.[1])}
               </span>
               {done ? (
                 <span className="tag acc">
@@ -912,7 +985,17 @@ function ShareSheet({ type, close, onShared }) {
 }
 
 // The consent, per item, every time: public to everyone here, and it is yours to share.
-function ConsentSheet({ type, it, close, done }) {
+function ConsentSheet({
+  type,
+  it,
+  close,
+  done,
+}: {
+  type: string
+  it: Pick<OwnItem, 'src' | 'title' | 'payload' | 'exId'>
+  close: () => void
+  done: () => void
+}) {
   const config = useStore((s) => s.config)
   const lib = libraryOf(config)
   const toast = useUI((s) => s.toast)
@@ -923,7 +1006,7 @@ function ConsentSheet({ type, it, close, done }) {
   const [desc, setDesc] = useState('')
   const [own, setOwn] = useState(false)
   const [busy, setBusy] = useState(false)
-  const consent = lib?.consent
+  const consent = consentOf(lib)
   const words = libraryConsentWords(consent)
   const payload = it.payload.exId && !it.payload.exName ? { ...it.payload, exName: defTitle } : it.payload
   const go = async () => {
@@ -935,7 +1018,7 @@ function ConsentSheet({ type, it, close, done }) {
       desc: desc.trim(),
       lang: 'en',
       payload,
-      consent: { v: consent.v, hash: consent.hash, own },
+      consent: { v: consent?.v, hash: consent?.hash, own },
     }
     let tries = 0
     for (;;) {
@@ -946,7 +1029,8 @@ function ConsentSheet({ type, it, close, done }) {
         return
       } catch (e) {
         // The files are not on the server yet: send what this device owes, then once more.
-        if (e?.code === 'media-missing' && tries++ < 1) {
+        const err = errorOf(e)
+        if (err?.code === 'media-missing' && tries++ < 1) {
           try {
             const { syncMedia } = await import('../lib/media-sync.ts')
             await syncMedia({ force: true })
@@ -957,9 +1041,9 @@ function ConsentSheet({ type, it, close, done }) {
         }
         setBusy(false)
         toast(
-          e?.code === 'media-missing'
+          err?.code === 'media-missing'
             ? 'Your files are still on their way to the server. Try again in a minute.'
-            : sharedError(e),
+            : sharedError(err),
         )
         return
       }
@@ -993,7 +1077,7 @@ function ConsentSheet({ type, it, close, done }) {
           Careful: this is a photo of you. Everyone on this server can see it and could save it with a screenshot. Sure?
         </p>
       )}
-      {lib?.review || personal ? (
+      {!!lib?.review || personal ? (
         <p className="small dim">An admin looks at it before anyone else can see it.</p>
       ) : null}
       <p {...sx(null, x.consentText)}>{words}</p>
@@ -1014,28 +1098,29 @@ function ConsentSheet({ type, it, close, done }) {
 /* ---------------------------------------------------------------- your picture */
 
 // Your profile picture next to your name on what you share: a switch, with its own consent.
-function AvatarShareRow({ lib }) {
+function AvatarShareRow({ lib }: { lib: ReturnType<typeof libraryOf> }) {
   const S = useStore((s) => s.S)
   const toast = useUI((s) => s.toast)
-  const [item, setItem] = useState(undefined)
+  const [item, setItem] = useState<SharedItem | null | undefined>(undefined)
   const pic = S?.avatar?.m || null
-  const can = (lib?.types || []).includes('avatar') && !!pic
+  const types: unknown = lib?.types
+  const can = Array.isArray(types) && types.includes('avatar') && !!pic
   useEffect(() => {
     if (!can) return
     listShared({ type: 'avatar', mine: true })
-      .then((r) => setItem(r.items.find((i) => i.status === 'live' || i.status === 'pending') || null))
+      .then((r) => setItem((r.items || []).find((i) => i.status === 'live' || i.status === 'pending') || null))
       .catch(() => setItem(null))
   }, [can, pic?.hash])
-  if (!can || item === undefined) return null
+  if (!can || !pic || item === undefined) return null
   const sharedNow = !!item && item.media?.[0] === pic.hash
   const flip = () => {
     if (item && sharedNow) {
-      withdrawShared(item.id)
+      withdrawShared(item.id ?? '')
         .then(() => {
           setItem(null)
           toast('Your picture is not shown any more.')
         })
-        .catch((e) => toast(sharedError(e)))
+        .catch((e) => toast(sharedError(errorOf(e))))
       return
     }
     useUI.getState().openSheet((close) => (
@@ -1046,7 +1131,7 @@ function AvatarShareRow({ lib }) {
         done={() => {
           close()
           listShared({ type: 'avatar', mine: true })
-            .then((r) => setItem(r.items.find((i) => i.status !== 'withdrawn') || null))
+            .then((r) => setItem((r.items || []).find((i) => i.status !== 'withdrawn') || null))
             .catch(() => {})
         }}
       />

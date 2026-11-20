@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Tools.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Tools.styles.ts'
@@ -37,6 +36,18 @@ import {
   fmtClock,
   parseClock,
 } from '../lib/calculators.ts'
+import type { AppState, MeasurementKey } from '../lib/domain-types.ts'
+import type { Best1RM, FormulaChoice } from '../lib/onerm.ts'
+import type { ProfileState } from '../store/useStore.ts'
+
+type WeightUnit = 'kg' | 'lb'
+type LengthUnit = 'cm' | 'in'
+type Sex = 'male' | 'female'
+/** A logged lift with an estimated 1RM: the chips of the % and RPE cards. */
+interface LiftOption {
+  id: string
+  best: Best1RM | null
+}
 
 // Tools (gm-tools, 1.4.5): the calculators people open another app for, filled in from what is
 // already logged (lib/calculators.js holds the formulas and their sources). Nothing typed here is
@@ -47,39 +58,47 @@ import {
 const TOTAL_LIFTS = { squat: ['0043', '3593'], bench: ['0025'], deadlift: ['0032', '0117'] }
 const MI_KM = 1.609344
 
-const BMI_LABEL = { under: 'Underweight', normal: 'Healthy range', over: 'Overweight', obese: 'Obese' }
+const BMI_LABEL: Record<NonNullable<ReturnType<typeof bmiBand>>, string> = {
+  under: 'Underweight',
+  normal: 'Healthy range',
+  over: 'Overweight',
+  obese: 'Obese',
+}
 
 export default function Tools() {
   const nav = useNavigate()
   const S = countedS(useStore((s) => s.S))
   const update = useStore((s) => s.update)
-  const unit = S.unit === 'lb' ? 'lb' : 'kg'
-  const toKg = (v) => (unit === 'lb' ? v / LB_PER_KG : v)
+  const unit: WeightUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const toKg = (v: number) => (unit === 'lb' ? v / LB_PER_KG : v)
   const lenUnit = lengthUnitOf(S)
-  const toCm = (v) => (lenUnit === 'in' ? v * CM_PER_IN : v)
-  const fromCm = (v) => (lenUnit === 'in' ? Math.round((v / CM_PER_IN) * 10) / 10 : Math.round(v * 10) / 10)
+  const toCm = (v: number) => (lenUnit === 'in' ? v * CM_PER_IN : v)
+  const fromCm = (v: number) => (lenUnit === 'in' ? Math.round((v / CM_PER_IN) * 10) / 10 : Math.round(v * 10) / 10)
   const formula = formulaOf(S)
 
   // Lifts with an estimated 1RM, most logged first: the chips of the % table.
-  const lifts = useMemo(() => {
-    const count = new Map()
+  const lifts = useMemo((): LiftOption[] => {
+    const count = new Map<string, number>()
     for (const w of S.workouts || [])
       for (const e of w.entries || []) {
-        if (modeOf({ ...(e.target || {}), id: e.id }) === 'reps') count.set(e.id, (count.get(e.id) || 0) + 1)
+        const id = e.id
+        if (id && modeOf({ ...(e.target || {}), id }) === 'reps') count.set(id, (count.get(id) || 0) + 1)
       }
     return [...count.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([id]) => id)
       .map((id) => ({ id, best: best1RM(S, id, formula, currentDbLoad(S, id)) }))
-      .filter((x) => x.best?.est > 0)
+      .filter((x) => (x.best?.est ?? 0) > 0)
       .slice(0, 6)
   }, [S.workouts, formula]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const bwEntry = lastBW(S)
-  const bwNow = Number(bwEntry?.w) > 0 ? Math.round(Number(bwEntry.w) * 10) / 10 : null
-  const latest = (key) => {
-    for (let i = (S.measurements || []).length - 1; i >= 0; i--) {
-      const v = Number(S.measurements[i]?.[key])
+  const bwW = Number(bwEntry?.w)
+  const bwNow = bwW > 0 ? Math.round(bwW * 10) / 10 : null
+  const latest = (key: MeasurementKey) => {
+    const list = S.measurements || []
+    for (let i = list.length - 1; i >= 0; i--) {
+      const v = Number(list[i]?.[key])
       if (v > 0) return v
     }
     return null
@@ -119,7 +138,14 @@ export default function Tools() {
   )
 }
 
-function LiftChips({ lifts, value, onPick, onOther }) {
+interface LiftChipsProps {
+  lifts: LiftOption[]
+  value: string | null
+  onPick: (id: string) => void
+  onOther: () => void
+}
+
+function LiftChips({ lifts, value, onPick, onOther }: LiftChipsProps) {
   return (
     <div className="chips tools-chips">
       {lifts.map((l) => (
@@ -142,18 +168,18 @@ function LiftChips({ lifts, value, onPick, onOther }) {
 }
 
 // Which lift a card works from, and its 1RM: from the log until you type your own.
-function useLift(S, lifts) {
-  const [id, setId] = useState(lifts[0]?.id || null)
-  const [typed, setTyped] = useState(null)
+function useLift(S: AppState, lifts: LiftOption[]) {
+  const [id, setId] = useState<string | null>(lifts[0]?.id || null)
+  const [typed, setTyped] = useState<number | null>(null)
   const best = useMemo(() => (id ? best1RM(S, id, formulaOf(S), currentDbLoad(S, id)) : null), [S.workouts, id]) // eslint-disable-line react-hooks/exhaustive-deps
   const oneRm = typed ?? (best?.est || 100)
-  const pick = (next) => {
+  const pick = (next: string) => {
     setId(next)
     setTyped(null)
   }
   const other = () => {
     const p = exercisePicker(
-      (ex) => {
+      (ex: { id: string }) => {
         pick(ex.id)
         p.close()
       },
@@ -164,7 +190,14 @@ function useLift(S, lifts) {
   return { id, best, oneRm, setOneRm: setTyped, pick, other, grid, typed: typed != null }
 }
 
-function PercentCard({ S, lifts, unit, formula }) {
+interface PercentCardProps {
+  S: AppState
+  lifts: LiftOption[]
+  unit: WeightUnit
+  formula: FormulaChoice
+}
+
+function PercentCard({ S, lifts, unit, formula }: PercentCardProps) {
   const L = useLift(S, lifts)
   const rows = percentTable(L.oneRm, { grid: L.grid, formula })
   return (
@@ -212,7 +245,7 @@ function PercentCard({ S, lifts, unit, formula }) {
   )
 }
 
-function RpeCard({ S, lifts, unit }) {
+function RpeCard({ S, lifts, unit }: Omit<PercentCardProps, 'formula'>) {
   const L = useLift(S, lifts)
   const [reps, setReps] = useState(5)
   const [rpe, setRpe] = useState(8)
@@ -246,7 +279,7 @@ function RpeCard({ S, lifts, unit }) {
   )
 }
 
-function SexPicker({ value, onChange }) {
+function SexPicker({ value, onChange }: { value: Sex; onChange: (sex: Sex) => void }) {
   return (
     <Segmented
       className="seg-inline tools-sex"
@@ -260,7 +293,15 @@ function SexPicker({ value, onChange }) {
   )
 }
 
-function ScoresCard({ S, unit, toKg, bwNow, formula }) {
+interface ScoresCardProps {
+  S: AppState
+  unit: WeightUnit
+  toKg: (v: number) => number
+  bwNow: number | null
+  formula: FormulaChoice
+}
+
+function ScoresCard({ S, unit, toKg, bwNow, formula }: ScoresCardProps) {
   const fromLog = useMemo(() => {
     let total = 0
     for (const ids of Object.values(TOTAL_LIFTS)) {
@@ -270,9 +311,9 @@ function ScoresCard({ S, unit, toKg, bwNow, formula }) {
     }
     return Math.round(total * 2) / 2
   }, [S.workouts, formula]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [total, setTotal] = useState(null)
-  const [bw, setBw] = useState(null)
-  const [sex, setSex] = useState(sexOf(S) || 'male')
+  const [total, setTotal] = useState<number | null>(null)
+  const [bw, setBw] = useState<number | null>(null)
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const tot = total ?? fromLog ?? 0
   const body = bw ?? bwNow ?? 0
   const kgT = toKg(tot),
@@ -310,12 +351,30 @@ function ScoresCard({ S, unit, toKg, bwNow, formula }) {
   )
 }
 
-function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, waist, hips, bodyFat }) {
-  const [bw, setBw] = useState(null)
-  const [sex, setSex] = useState(sexOf(S) || 'male')
+interface BodyCardProps {
+  S: AppState
+  update: (mut: (s: ProfileState) => void) => void
+  unit: WeightUnit
+  toKg: (v: number) => number
+  bwNow: number | null
+  lenUnit: LengthUnit
+  toCm: (v: number) => number
+  fromCm: (v: number) => number
+  neck: number | null
+  waist: number | null
+  hips: number | null
+  bodyFat: number | null
+}
+
+/** Tape readings typed here, in cm, over the logged ones. */
+type Tape = Partial<Record<'neck' | 'waist' | 'hips', number>>
+
+function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, waist, hips, bodyFat }: BodyCardProps) {
+  const [bw, setBw] = useState<number | null>(null)
+  const [sex, setSex] = useState<Sex>(sexOf(S) || 'male')
   const heightCm = Number(S.heightCm) > 0 ? Number(S.heightCm) : null
-  const [tape, setTape] = useState({})
-  const [bf, setBf] = useState(null)
+  const [tape, setTape] = useState<Tape>({})
+  const [bf, setBf] = useState<number | null>(null)
   const body = bw ?? bwNow ?? 0
   const h = heightCm || 0
   const n = tape.neck ?? neck ?? 0,
@@ -326,9 +385,9 @@ function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, w
   const b = bmi(toKg(body), h)
   // No body fat known, no FFMI: at 0 % it would read the whole body weight as lean.
   const f = fat > 0 ? ffmi(toKg(body), h, fat) : null
-  const lean = f ? (unit === 'lb' ? f.lean * LB_PER_KG : f.lean) : null
+  const lean = f ? (unit === 'lb' ? f.lean * LB_PER_KG : f.lean) : 0
   const step = lenUnit === 'in' ? 0.5 : 1
-  const setLen = (key) => (v) => setTape((t0) => ({ ...t0, [key]: toCm(v) }))
+  const setLen = (key: keyof Tape) => (v: number) => setTape((t0) => ({ ...t0, [key]: toCm(v) }))
   return (
     <section className="card tools-card" aria-labelledby="tools-body">
       <h2 id="tools-body" className={'tools-h ' + stylex.props(componentStyles.toolsH).className}>
@@ -340,7 +399,7 @@ function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, w
           label={`Height (${lenUnit})`}
           value={h ? fromCm(h) : 0}
           step={step}
-          onChange={(v) =>
+          onChange={(v: number) =>
             update((s) => {
               if (v > 0) s.heightCm = Math.round(toCm(v) * 10) / 10
               else delete s.heightCm
@@ -358,7 +417,7 @@ function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, w
         <div className="tile">
           <div className="l">BMI</div>
           <div className="v v-sm">{b == null ? '–' : fmtNum(b)}</div>
-          {b != null && <div className="small dim">{BMI_LABEL[bmiBand(b)]}</div>}
+          {b != null && <div className="small dim">{BMI_LABEL[bmiBand(b) ?? 'normal']}</div>}
         </div>
         <div className="tile">
           <div className="l">FFMI</div>
@@ -396,7 +455,7 @@ function BodyCard({ S, update, unit, toKg, bwNow, lenUnit, toCm, fromCm, neck, w
   )
 }
 
-function PaceCard({ S }) {
+function PaceCard({ S }: { S: AppState }) {
   const du = distUnitOf(S)
   const [dist, setDist] = useState(du === 'mi' ? 3.1 : 5)
   const [time, setTime] = useState('25:00')
@@ -435,7 +494,7 @@ function PaceCard({ S }) {
           <tbody>
             {RACES.map((r) => (
               <tr key={r.id}>
-                <th scope="row">{RACE_NAME[r.id]}</th>
+                <th scope="row">{RACE_NAME[r.id] ?? r.id}</th>
                 <td className="dim">{fmtClock(timeAt(r.km, perKm))}</td>
               </tr>
             ))}
@@ -446,4 +505,9 @@ function PaceCard({ S }) {
   )
 }
 
-const RACE_NAME = { '5k': '5K', '10k': '10K', half: 'Half marathon', marathon: 'Marathon' }
+const RACE_NAME: Record<string, string | undefined> = {
+  '5k': '5K',
+  '10k': '10K',
+  half: 'Half marathon',
+  marathon: 'Marathon',
+}

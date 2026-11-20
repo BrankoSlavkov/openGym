@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The trainer dashboard's sheets: inviting a member (a code and its link), assigning a routine to one or many,
 // a comment on a workout, a weigh-in, a check-in, a workout logged or corrected. Each one says
 // before sending what will happen per member.
@@ -6,6 +5,22 @@ import { componentStyles } from './TrainerSheets.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './TrainerSheets.styles.ts'
 import { useEffect, useState } from 'react'
+import {
+  readAssign,
+  readCode,
+  readOps,
+  type AssignResult,
+  type CodeMade,
+  type GymRef,
+  type Levels,
+  type OpsResult,
+  type Person,
+  type ProjectedSet,
+  type ProjectedSide,
+  type ProjectedWorkout,
+  type TrainerOverview,
+} from './trainer-types.ts'
+import type { CustomExerciseName } from '../lib/trainer-api.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
@@ -27,7 +42,7 @@ import { Section, Row, SelectRow, Button, TextArea, TextField, NumberField, Sear
 import DateField from './DateField.tsx'
 import Icon from './Icon.tsx'
 
-async function copyText(s, toast) {
+async function copyText(s: string, toast: (msg: string) => void) {
   try {
     await navigator.clipboard.writeText(s)
     toast('Copied')
@@ -37,9 +52,10 @@ async function copyText(s, toast) {
 }
 
 /** A code, shown once and big, with copy and share. */
-function CodeCard({ code, link, expires, uses }) {
+function CodeCard({ code, link, expires, uses }: { code: string; link: string; expires: number; uses: number }) {
   const toast = useUI((s) => s.toast)
-  const share = () => (navigator.share ? navigator.share({ text: link }).catch(() => {}) : copyText(link, toast))
+  const share = () =>
+    typeof navigator.share === 'function' ? navigator.share({ text: link }).catch(() => {}) : copyText(link, toast)
   return (
     <div className={'tr-code ' + stylex.props(styles.trCode).className}>
       <div className={'tr-code-v ' + stylex.props(styles.trCodeV).className} aria-live="polite">
@@ -62,7 +78,7 @@ function CodeCard({ code, link, expires, uses }) {
 }
 
 /** "Connect a member": private or for one of the trainer's gyms, one person or a whole class. */
-export function InviteSheet({ overview, close }) {
+export function InviteSheet({ overview, close }: { overview: TrainerOverview | null; close: () => void }) {
   const toast = useUI((s) => s.toast)
   const gyms = overview?.gyms || []
   const where = [
@@ -71,12 +87,12 @@ export function InviteSheet({ overview, close }) {
   ]
   const [gym, setGym] = useState(where[0]?.value ?? '')
   const [uses, setUses] = useState(1)
-  const [made, setMade] = useState(null)
+  const [made, setMade] = useState<CodeMade | null>(null)
   const [busy, setBusy] = useState(false)
   const go = () => {
     setBusy(true)
-    makeCode({ gymId: gym || null, maxUses: uses, days: 7 })
-      .then(setMade)
+    makeCode({ gymId: gym || undefined, maxUses: uses, days: 7 })
+      .then((r) => setMade(readCode(r)))
       .catch((e) => toast(trainerError(e)))
       .finally(() => setBusy(false))
   }
@@ -143,12 +159,12 @@ export function InviteSheet({ overview, close }) {
 }
 
 /** The gym's join code (gym leads): members join the gym, no trainer involved. */
-export function GymCodeSheet({ gym, close }) {
+export function GymCodeSheet({ gym, close }: { gym: GymRef; close: () => void }) {
   const toast = useUI((s) => s.toast)
-  const [made, setMade] = useState(null)
+  const [made, setMade] = useState<CodeMade | null>(null)
   useEffect(() => {
     makeGymCode(gym.id)
-      .then(setMade)
+      .then((r) => setMade(readCode(r)))
       .catch((e) => {
         toast(trainerError(e))
         close()
@@ -169,11 +185,25 @@ export function GymCodeSheet({ gym, close }) {
 }
 
 /** Assign one of my routines to `members` ({ member, levels }[]), optionally onto a weekday. */
-export function AssignSheet({ members, close, done }) {
+/** A member an assignment goes to, with what they let this trainer do. */
+export interface AssignTarget {
+  member: Person
+  levels: Levels
+}
+
+export function AssignSheet({
+  members,
+  close,
+  done,
+}: {
+  members: AssignTarget[]
+  close: () => void
+  done?: (r: AssignResult) => void
+}) {
   const toast = useUI((s) => s.toast)
   const S = useStore((s) => s.S)
   const routines = (S.routines || []).filter((r) => r && r.ex?.length)
-  const [rid, setRid] = useState(routines[0]?.id ?? null)
+  const [rid, setRid] = useState<string | null>(routines[0]?.id ?? null)
   const [day, setDay] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -184,11 +214,12 @@ export function AssignSheet({ members, close, done }) {
     setBusy(true)
     assignRoutine({
       memberIds: members.map((m) => m.member.id),
-      routineId: rid,
-      day: day === '' ? null : +day,
+      routineId: rid ?? undefined,
+      day: day === '' ? undefined : +day,
       message: msg.trim() || undefined,
     })
-      .then((r) => {
+      .then((raw) => {
+        const r = readAssign(raw)
         toast(assignResult(r))
         close()
         done?.(r)
@@ -217,7 +248,7 @@ export function AssignSheet({ members, close, done }) {
           iconTint="var(--acc)"
           title="Routine"
           value={rid}
-          options={routines.map((r) => ({ value: r.id, label: r.name }))}
+          options={routines.map((r): { value: string | null; label: string } => ({ value: r.id, label: r.name }))}
           onChange={setRid}
         />
         <SelectRow
@@ -274,7 +305,13 @@ export function AssignSheet({ members, close, done }) {
 }
 
 /** A comment on one workout. It goes to their inbox, never into their data. */
-export function CommentSheet({ member, workout, close, done }) {
+interface MemberSheetProps {
+  member: Person
+  close: () => void
+  done?: () => void
+}
+
+export function CommentSheet({ member, workout, close, done }: MemberSheetProps & { workout: ProjectedWorkout }) {
   const toast = useUI((s) => s.toast)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -315,14 +352,15 @@ export function CommentSheet({ member, workout, close, done }) {
 }
 
 /** A weigh-in on the studio scale: written directly, or sent as a suggestion. */
-export function WeighSheet({ member, unit, level, close, done }) {
+export function WeighSheet({ member, unit, level, close, done }: MemberSheetProps & { unit?: string; level?: string }) {
   const toast = useUI((s) => s.toast)
-  const [w, setW] = useState('')
+  const [w, setW] = useState<number | string | null>('')
   const [busy, setBusy] = useState(false)
   const go = () => {
     setBusy(true)
-    sendOps(member.id, [{ op: 'bodyweight.put', d: todayISO(), w: +w }])
-      .then((r) => {
+    sendOps(member.id, [{ op: 'bodyweight.put', d: todayISO(), w: Number(w) }])
+      .then((raw) => {
+        const r = readOps(raw)
         toast(r.applied ? `Saved to ${member.name}’s log` : `Sent. ${member.name} decides.`)
         close()
         done?.()
@@ -345,7 +383,7 @@ export function WeighSheet({ member, unit, level, close, done }) {
         <NumberField value={w} onChange={setW} nullable aria-label="Weight" autoFocus />
         <span>{unit}</span>
       </div>
-      <Button variant="primary" icon="scale" disabled={busy || !(+w > 0)} onClick={go}>
+      <Button variant="primary" icon="scale" disabled={busy || !(Number(w) > 0)} onClick={go}>
         Save
       </Button>
     </>
@@ -353,30 +391,52 @@ export function WeighSheet({ member, unit, level, close, done }) {
 }
 
 // What a change does once sent, the same words on every sheet below.
-const sentToast = (r, member) => (r.applied ? `Saved to ${member.name}’s log` : `Sent. ${member.name} decides.`)
-const landsLine = (level) =>
+const sentToast = (r: OpsResult, member: Person) => (r.applied ? `Saved to ${member.name}’s log` : `Sent. ${member.name} decides.`)
+const landsLine = (level: string | undefined) =>
   level === 'apply' ? 'It lands in their log with your name on it, and they can undo it.' : 'It waits for their yes.'
-const isWarm = (s) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
+const isWarm = (s: ProjectedSet | null | undefined) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
 
 /** A typo fixed in a logged workout: the name, and the weight or reps of the sets it has. */
-export function WorkoutEditSheet({ member, workout, customEx, unit, level, close, done }) {
+interface LogSheetProps extends MemberSheetProps {
+  customEx?: CustomExerciseName[]
+  unit?: string
+  level?: string
+}
+
+type Field = 'w' | 'r'
+type FieldValue = number | string | null
+type SetChange = { e: number; s: number; ex: string | number; side?: 'L' | 'R'; w?: number; r?: number }
+
+export function WorkoutEditSheet({
+  member,
+  workout,
+  customEx,
+  unit,
+  level,
+  close,
+  done,
+}: LogSheetProps & { workout: ProjectedWorkout }) {
   const toast = useUI((s) => s.toast)
   const [name, setName] = useState(workout.name || '')
-  const [vals, setVals] = useState({})
+  const [vals, setVals] = useState<Record<string, Partial<Record<Field, FieldValue>>>>({})
   const [busy, setBusy] = useState(false)
-  const key = (e, s, side) => `${e}.${s}.${side || ''}`
-  const val = (k, f, was) => (vals[k]?.[f] !== undefined ? vals[k][f] : was)
-  const put = (k, f, v) => setVals((x) => ({ ...x, [k]: { ...x[k], [f]: v } }))
-  const changes = []
+  const key = (e: number, s: number, side?: 'L' | 'R' | null) => `${e}.${s}.${side || ''}`
+  const val = (k: string, f: Field, was: unknown) => {
+    const v = vals[k]?.[f]
+    return v !== undefined ? v : was
+  }
+  const put = (k: string, f: Field, v: FieldValue) => setVals((x) => ({ ...x, [k]: { ...x[k], [f]: v } }))
+  const changes: SetChange[] = []
+  const SIDES: ('L' | 'R')[] = ['L', 'R']
   workout.entries.forEach((e, ei) =>
     e.sets.forEach((st, si) => {
-      for (const side of st.sides ? ['L', 'R'] : [null]) {
-        const was = side ? st.sides[side] || {} : st,
+      for (const side of st.sides ? SIDES : [null]) {
+        const was: ProjectedSide = side ? st.sides?.[side] || {} : st,
           k = key(ei, si, side),
-          c = {}
-        for (const f of ['w', 'r']) {
+          c: Partial<Record<Field, number>> = {}
+        for (const f of ['w', 'r'] as const) {
           const v = vals[k]?.[f]
-          if (v !== undefined && v !== null && v !== '' && +v !== +(was[f] ?? 0)) c[f] = +v
+          if (v !== undefined && v !== null && v !== '' && +v !== Number(was[f] ?? 0)) c[f] = +v
         }
         if (Object.keys(c).length) changes.push({ e: ei, s: si, ex: e.id, ...(side ? { side } : {}), ...c })
       }
@@ -387,7 +447,7 @@ export function WorkoutEditSheet({ member, workout, customEx, unit, level, close
     setBusy(true)
     sendOps(member.id, [{ op: 'workout.edit', id: workout.id, ...(renamed ? { name: renamed } : {}), sets: changes }])
       .then((r) => {
-        toast(sentToast(r, member))
+        toast(sentToast(readOps(r), member))
         close()
         done?.()
       })
@@ -396,11 +456,12 @@ export function WorkoutEditSheet({ member, workout, customEx, unit, level, close
         toast(trainerError(e))
       })
   }
-  const row = (k, was, label) => (
+  const asField = (v: unknown): FieldValue => (typeof v === 'number' || typeof v === 'string' ? v : null)
+  const row = (k: string, was: ProjectedSide, label: string) => (
     <div key={k} className="tr-set">
       <span className={'tr-set-l ' + stylex.props(styles.trSetL).className}>{label}</span>
       <NumberField
-        value={val(k, 'w', was.w ?? 0)}
+        value={asField(val(k, 'w', was.w ?? 0))}
         onChange={(v) => put(k, 'w', v)}
         nullable
         className="tr-num"
@@ -408,7 +469,7 @@ export function WorkoutEditSheet({ member, workout, customEx, unit, level, close
       />
       <span className="muted">{unit} ×</span>
       <NumberField
-        value={val(k, 'r', was.r ?? 0)}
+        value={asField(val(k, 'r', was.r ?? 0))}
         onChange={(v) => put(k, 'r', v)}
         decimal={false}
         nullable
@@ -429,9 +490,10 @@ export function WorkoutEditSheet({ member, workout, customEx, unit, level, close
           <div className="tr-card-t">{exName(e.id, customEx)}</div>
           {e.sets.map((st, si) => {
             const n = isWarm(st) ? 'Warm-up' : `Set ${si + 1}`
-            return st.sides
-              ? ['L', 'R'].map((side) =>
-                  row(key(ei, si, side), st.sides[side] || {}, `${n} ${side === 'L' ? 'Left' : 'Right'}`),
+            const sides = st.sides
+            return sides
+              ? SIDES.map((side) =>
+                  row(key(ei, si, side), sides[side] || {}, `${n} ${side === 'L' ? 'Left' : 'Right'}`),
                 )
               : row(key(ei, si), st, n)
           })}
@@ -446,15 +508,26 @@ export function WorkoutEditSheet({ member, workout, customEx, unit, level, close
 }
 
 /** A workout the member did with the trainer, logged for them: a date, a name, exercises and sets. */
-export function WorkoutAddSheet({ member, recent = [], customEx, unit, level, close, done }) {
+type DraftSet = { w: FieldValue; r: FieldValue }
+type DraftEntry = { id: string; sets: DraftSet[] }
+
+export function WorkoutAddSheet({
+  member,
+  recent = [],
+  customEx,
+  unit,
+  level,
+  close,
+  done,
+}: LogSheetProps & { recent?: string[] }) {
   const toast = useUI((s) => s.toast)
   const [d, setD] = useState(todayISO())
   const [name, setName] = useState('')
   const [q, setQ] = useState('')
-  const [list, setList] = useState([])
+  const [list, setList] = useState<DraftEntry[]>([])
   const [busy, setBusy] = useState(false)
   const hits = q.trim() ? searchExercises(CATALOGUE, q).slice(0, 6) : []
-  const add = (id) => {
+  const add = (id: string) => {
     setList((l) => [
       ...l,
       {
@@ -468,18 +541,21 @@ export function WorkoutAddSheet({ member, recent = [], customEx, unit, level, cl
     ])
     setQ('')
   }
-  const setOf = (i, j, f, v) =>
+  const setOf = (i: number, j: number, f: Field, v: FieldValue) =>
     setList((l) =>
       l.map((x, k) => (k !== i ? x : { ...x, sets: x.sets.map((s, m) => (m === j ? { ...s, [f]: v } : s)) })),
     )
   const entries = list
-    .map((x) => ({ id: x.id, sets: x.sets.filter((s) => +s.r > 0).map((s) => ({ w: +s.w || 0, r: +s.r })) }))
+    .map((x) => ({
+      id: x.id,
+      sets: x.sets.filter((s) => Number(s.r) > 0).map((s) => ({ w: Number(s.w) || 0, r: Number(s.r) })),
+    }))
     .filter((x) => x.sets.length)
   const go = () => {
     setBusy(true)
     sendOps(member.id, [{ op: 'workout.add', workout: { d, name: name.trim() || 'Workout', entries } }])
       .then((r) => {
-        toast(sentToast(r, member))
+        toast(sentToast(readOps(r), member))
         close()
         done?.()
       })
@@ -542,7 +618,10 @@ export function WorkoutAddSheet({ member, recent = [], customEx, unit, level, cl
               icon="plus"
               onClick={() =>
                 setList((l) =>
-                  l.map((y, k) => (k === i ? { ...y, sets: [...y.sets, { ...y.sets[y.sets.length - 1] }] } : y)),
+                  l.map((y, k) => {
+                    const lastSet = y.sets[y.sets.length - 1]
+                    return k === i && lastSet ? { ...y, sets: [...y.sets, { ...lastSet }] } : y
+                  }),
                 )
               }
             >
@@ -586,22 +665,22 @@ export function WorkoutAddSheet({ member, recent = [], customEx, unit, level, cl
 }
 
 /** A body check-in with the tape measure, in cm (body fat in %). */
-export function MeasureSheet({ member, level, close, done }) {
+export function MeasureSheet({ member, level, close, done }: MemberSheetProps & { level?: string }) {
   const toast = useUI((s) => s.toast)
   const [d, setD] = useState(todayISO())
-  const [vals, setVals] = useState({})
+  const [vals, setVals] = useState<Record<string, FieldValue>>({})
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
   const values = Object.fromEntries(
     Object.entries(vals)
       .filter(([, v]) => v !== '' && v != null && +v > 0)
-      .map(([k, v]) => [k, +v]),
+      .map(([k, v]) => [k, Number(v)]),
   )
   const go = () => {
     setBusy(true)
     sendOps(member.id, [{ op: 'measurement.put', d, values }])
       .then((r) => {
-        toast(sentToast(r, member))
+        toast(sentToast(readOps(r), member))
         close()
         done?.()
       })

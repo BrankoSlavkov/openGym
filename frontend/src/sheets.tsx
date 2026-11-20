@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './sheets.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './sheets.styles.ts'
@@ -6,7 +5,18 @@ import { tempoSheet } from './components/Tempo.tsx'
 import { useCircuit } from './store/useCircuit.ts'
 import { CircuitResults } from './components/CircuitCard.tsx'
 import { normalizeTempo, repSec } from './lib/tempo.ts'
-import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react'
 import { useStore } from './store/useStore.ts'
 import {
   exView,
@@ -52,6 +62,7 @@ import {
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.ts'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.tsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack } from './lib/gym-inventory.ts'
+import type { INV_KEYS } from './lib/gym-inventory.ts'
 import { withDayApart } from './lib/day-sessions.ts'
 import {
   fmtDate,
@@ -368,17 +379,87 @@ import { isOn } from './lib/modules.ts'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.ts'
 
 import DailyCheckin from './components/DailyCheckin.tsx'
+import type { LocalExtras } from './lib/sync-merge.ts'
+import type { StoreState as ProfileStore, ProfileState } from './store/useStore.ts'
+import type {
+  CustomExercise,
+  DailyFormLighter,
+  DayNoteTag,
+  DbLoadMode,
+  EquipProfile,
+  Exercise,
+  CircuitConfig,
+  ExerciseMode,
+  Intensifier,
+  ProgressionPolicy,
+  RoutineSlot,
+  SetRow,
+  Workout,
+  WorkoutEntry,
+  LoadKind,
+  Routine,
+  WeighIn,
+  WeightUnit,
+} from './lib/domain-types.ts'
+import type { MissingExercise } from './lib/exercises.ts'
+import type { CustomMediaChange } from './components/CustomMediaField.tsx'
+import type { EffortKind, SlotCfg } from './lib/history.ts'
+import type { Leftovers } from './lib/leftovers.ts'
+import type { HistorySession } from './lib/exercise-history.ts'
+import type { RelativePoint } from './lib/relative-strength.ts'
+import type { RecordKind, RepRecordRow } from './lib/set-records.ts'
+
+/** An exercise as exOr hands it over: the library's, or the stand-in for a missing id. */
+type Ex = Exercise | MissingExercise
+/** Inline style with the CSS custom properties a class reads. */
+type CssVars = CSSProperties & { [v: `--${string}`]: string | number }
+/** isCustomEx as a guard: one of the user's own exercises. */
+const ownEx = (ex: Ex | null | undefined): ex is CustomExercise => isCustomEx(ex)
+const isMissing = (ex: Ex): ex is MissingExercise => 'missing' in ex && ex.missing === true
 
 const S = () => useStore.getState().S
-const update = (...a) => useStore.getState().update(...a)
+const update = (...a: Parameters<ProfileStore['update']>) => useStore.getState().update(...a)
+/** update() that hands back what the producer returned (update runs it synchronously). */
+const updateGet = <T,>(mut: (s: ProfileState) => T, push?: boolean): T | undefined => {
+  const out: { v?: T } = {}
+  update((s) => {
+    out.v = mut(s)
+  }, push)
+  return out.v
+}
 const ui = () => useUI.getState()
-const toast = (m) => ui().toast(m)
+const toast = (m: string) => ui().toast(m)
 const snd = () => S().sound
 
 /* ============================ custom confirm dialog ============================ */
 // `noCancel`: one button only, for an explainer that must lead straight to the browser's own
 // permission prompt; pass `locked` with it so the sheet can't be swiped away.
-function ConfirmDialog({ title, message, confirmText, cancelText, danger, noCancel, onConfirm, onCancel, close }) {
+export interface ConfirmOptions {
+  title?: ReactNode
+  message?: ReactNode
+  confirmText?: ReactNode
+  cancelText?: ReactNode
+  danger?: boolean
+  noCancel?: boolean
+  onConfirm?: () => void
+  onCancel?: () => void
+  /** The sheet can't be swiped away. */
+  locked?: boolean
+}
+interface ConfirmDialogProps extends ConfirmOptions {
+  close: () => void
+}
+function ConfirmDialog({
+  title,
+  message,
+  confirmText,
+  cancelText,
+  danger,
+  noCancel,
+  onConfirm,
+  onCancel,
+  close,
+}: ConfirmDialogProps) {
   return (
     <div style={{ textAlign: 'center', padding: '4px 0' }}>
       {title && <h3 style={{ marginBottom: 8 }}>{title}</h3>}
@@ -414,8 +495,8 @@ function ConfirmDialog({ title, message, confirmText, cancelText, danger, noCanc
 }
 // "1 workouts and 1 weigh-ins" read wrong: a count of one takes the singular, per noun. Four
 // whole sentences rather than two spliced counts, so every language keeps its own word order.
-export function addDeviceDataMessage(workouts, weighIns) {
-  const one = (n) => Number(n) === 1
+export function addDeviceDataMessage(workouts: number, weighIns: number): string {
+  const one = (n: number) => Number(n) === 1
   return one(workouts)
     ? one(weighIns)
       ? `${workouts} workout and ${weighIns} weigh-in were logged on this device while signed out. Add them to your profile, or keep the profile exactly as it is on the server.`
@@ -429,7 +510,7 @@ export function addDeviceDataMessage(workouts, weighIns) {
 // question is only whether these entries are added to it or dropped. Resolves true to add.
 // Routines and the rest of a plan made here while signed out: asked about as well (they come along
 // with "Add them"), in their own words when there is nothing else.
-export function addDeviceSetupMessage(routines) {
+export function addDeviceSetupMessage(routines: number | undefined): string {
   const n = Number(routines) || 0
   return n === 0
     ? 'Your plan, notes or gym cards on this device were set up while signed out. Add them to your profile, or keep the profile exactly as it is on the server.'
@@ -437,9 +518,9 @@ export function addDeviceSetupMessage(routines) {
       ? `${n} routine was made on this device while signed out. Add it to your profile, or keep the profile exactly as it is on the server.`
       : `${n} routines were made on this device while signed out. Add them to your profile, or keep the profile exactly as it is on the server.`
 }
-export function askAddDeviceData(extras) {
+export function askAddDeviceData(extras: LocalExtras): Promise<boolean> {
   const logged = extras.workouts || extras.bodyweight || extras.customEx
-  return new Promise((resolve) =>
+  return new Promise<boolean>((resolve) =>
     confirmSheet({
       title: logged ? "Add this device's workouts to your profile?" : "Add this device's plan to your profile?",
       message: logged
@@ -469,23 +550,67 @@ export function askAddDeviceData(extras) {
 // so nothing is hidden without a hint; a tap opens the groups right there, in place of the row,
 // and moves focus to the first of them. A fold with a single item left in it is not worth a
 // tap and shows that item as is; with none it is left out like any empty group.
-const menuGroups = (list) =>
+/** One row of a menu sheet. */
+export interface MenuItem {
+  icon?: string
+  /** Drawn in place of the icon (an emoji, a glyph). */
+  lead?: ReactNode
+  label: ReactNode
+  sub?: ReactNode
+  onClick?: () => void
+  danger?: boolean
+  disabled?: boolean
+  accent?: boolean
+  chevron?: boolean
+  /** Draws a check for a toggle. */
+  on?: boolean | null
+  fold?: boolean
+  expanded?: boolean
+}
+type MenuEntry = MenuItem | null | undefined | false | 0 | ''
+/** A group of menu rows, or a fold of rarely used groups behind one "More" row. */
+export interface MenuSection {
+  title?: ReactNode
+  items?: MenuEntry[]
+  more?: MenuSection[]
+  label?: string
+}
+interface MenuGroup {
+  title?: ReactNode
+  items: MenuItem[]
+  first?: boolean
+}
+type MenuFold = MenuSection & { more: MenuSection[] }
+const isFold = (g: MenuSection): g is MenuFold => !!g.more
+const menuGroups = (list: MenuSection[] | null | undefined): (MenuGroup | MenuFold)[] =>
   (list || [])
-    .map((g) => (g.more ? g : { title: g.title, items: (g.items || []).filter(Boolean) }))
-    .filter((g) => g.more || g.items.length)
-function MenuSheet({ title, titleClass = '', subtitle, items, sections, close }) {
+    .map((g): MenuGroup | MenuFold =>
+      isFold(g) ? g : { title: g.title, items: (g.items || []).filter((x): x is MenuItem => !!x) },
+    )
+    .filter((g) => isFold(g) || g.items.length)
+export interface MenuOptions {
+  title?: ReactNode
+  titleClass?: string
+  subtitle?: ReactNode
+  items?: MenuEntry[]
+  sections?: MenuSection[]
+}
+interface MenuSheetProps extends MenuOptions {
+  close: () => void
+}
+function MenuSheet({ title, titleClass = '', subtitle, items, sections, close }: MenuSheetProps) {
   const [open, setOpen] = useState(false)
-  const firstMore = useRef(null)
+  const firstMore = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (open) firstMore.current?.focus()
   }, [open])
-  const groups = []
+  const groups: MenuGroup[] = []
   for (const g of menuGroups(sections || [{ items }])) {
-    if (!g.more) {
+    if (!isFold(g)) {
       groups.push(g)
       continue
     }
-    const inner = menuGroups(g.more)
+    const inner = menuGroups(g.more).filter((x): x is MenuGroup => !isFold(x))
     const all = inner.flatMap((x) => x.items)
     if (!all.length) continue
     if (all.length === 1) {
@@ -579,12 +704,12 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close })
     </>
   )
 }
-export function menuSheet(opts) {
+export function menuSheet(opts: MenuOptions) {
   ui().openSheet((close) => <MenuSheet {...opts} close={close} />)
 }
 
 // Themed replacement for window.confirm — callback-based (no blocking).
-export function confirmSheet(opts) {
+export function confirmSheet(opts: ConfirmOptions) {
   ui().openSheet((close) => <ConfirmDialog {...opts} close={close} />, {
     kind: 'center',
     ...(opts.locked ? { locked: true } : {}),
@@ -593,7 +718,7 @@ export function confirmSheet(opts) {
 
 /* ============================ starter plan ============================ */
 // Plan names and blurbs.
-const PLAN_COPY = {
+const PLAN_COPY: Record<string, { name: string; about: string }> = {
   ppl: { name: 'Push / Pull / Legs', about: 'Push, pull and legs each get their own day.' },
   'upper-lower': { name: 'Upper / Lower', about: 'Upper body twice, lower body twice.' },
   'full-body': { name: 'Full Body', about: 'Three sessions, the whole body each time.' },
@@ -609,15 +734,16 @@ const PLAN_COPY = {
 // and only the weekdays the plan asks for are reassigned; an id with no plan behind it changes
 // nothing at all. planId is deliberately required — a default invites `onClick={loadStarterPlan}`,
 // which hands the click event in as the plan and silently loads nothing.
-export function loadStarterPlan(planId, profile) {
+export function loadStarterPlan(planId: string, profile?: EquipProfile | null): boolean {
   const plan = buildStarterPlan(planId, profile ? profileEquipment(profile) : undefined, profileMachines(profile))
   if (!plan) return false
   update((st) => {
     // Loading the same plan again reuses the routines it added last time (same name, same
     // exercises) for the weekdays instead of a second Upper A, Lower A, ... under the same names.
     // A plan fitted to different equipment has other exercises, so it is added alongside.
-    const idOf = {}
-    const sameLift = (a, b) => a.ex.length === b.ex.length && a.ex.every((e, i) => e.id === b.ex[i].id)
+    const idOf: Record<string, string> = {}
+    const sameLift = (a: Routine, b: Routine) =>
+      (a.ex || []).length === (b.ex || []).length && (a.ex || []).every((e, i) => e.id === b.ex?.[i]?.id)
     plan.routines.forEach((r) => {
       const have = st.routines.find((x) => x.name === r.name && sameLift(x, r))
       if (have) idOf[r.id] = have.id
@@ -627,34 +753,36 @@ export function loadStarterPlan(planId, profile) {
       }
     })
     plan.schedule.forEach(({ day, routineId }) => {
-      st.week[day] = [idOf[routineId]]
+      const id = idOf[routineId]
+      if (id) st.week[day] = [id]
     })
   })
   if (plan.fit)
     toast(
-      `${PLAN_COPY[planId].name} loaded, fitted to "${profile.name}": ${plan.fit.swapped} swapped, ${plan.fit.dropped} dropped`,
+      `${PLAN_COPY[planId]?.name ?? planId} loaded, fitted to "${profile?.name}": ${plan.fit.swapped} swapped, ${plan.fit.dropped} dropped`,
     )
-  else toast(`${PLAN_COPY[planId].name} loaded`)
+  else toast(`${PLAN_COPY[planId]?.name ?? planId} loaded`)
   return true
 }
 
 // Intl joins the days the way each language does it — "and" vs "und", "、" in Chinese.
-const dayList = (days) => new Intl.ListFormat('en-GB').format(days.map((d) => DAYN[d]))
+const dayList = (days: readonly number[]) =>
+  new Intl.ListFormat('en-GB').format(days.map((d) => DAYN[d] ?? ''))
 
-function StarterPlanChooser({ close }) {
+function StarterPlanChooser({ close }: { close: () => void }) {
   const week = useStore((s) => s.S.week)
   const routines = useStore((s) => s.S.routines)
   const profiles = useStore((s) => s.S.equipProfiles) || []
   // Fitting starts on for the profile you already filter by; '' leaves the plan as written.
   const [fitId, setFitId] = useState(() => activeProfile(useStore.getState().S)?.id || '')
   const fit = profiles.find((p) => p.id === fitId) || null
-  const choose = (id, name) => {
+  const choose = (id: string, name: string) => {
     const days = starterPlanDays(id)
     close()
     // A confirmation is only worth showing when one of those days is actually occupied — by a
     // routine that still exists, not by a stale id the Plan already shows as "Rest".
-    const taken = (day) => [].concat(week[day] || []).some((id) => routines.some((r) => r.id === id))
-    if (!days.some(taken)) {
+    const taken = (day: number) => [week[day] || []].flat().some((id) => routines.some((r) => r.id === id))
+    if (!days || !days.some(taken)) {
       loadStarterPlan(id, fit)
       return
     }
@@ -703,7 +831,7 @@ function StarterPlanChooser({ close }) {
           )}
           <div className="list">
             {list.map(({ id, days }) => {
-              const { name, about } = PLAN_COPY[id]
+              const { name, about } = PLAN_COPY[id] ?? { name: id, about: '' }
               return (
                 <div key={id} className="item" data-plan={id} {...tappable(() => choose(id, name))}>
                   <span className="lrow-i" style={{ background: 'var(--surface-3)' }}>
@@ -740,21 +868,26 @@ export const starterPlanSheet = () => ui().openSheet((close) => <StarterPlanChoo
 // kg, but as pounds it cut off at 136 kg — below plenty of people's body weight, and well
 // below an everyday squat.
 const W_LO = 1
-const wHi = (unit) => (unit === 'lb' ? 660 : 300)
+const wHi = (unit: WeightUnit) => (unit === 'lb' ? 660 : 300)
 // A typed body weight may sit past the slider (a 320 kg lifter is real), but not past any
 // person: 9999 saved, drew the chart from -0 to 10,000 and set a goal 9,922 kg away.
-const bwMax = (unit) => (unit === 'lb' ? 1500 : 700)
-const bwTooHeavy = (n, unit) => {
+const bwMax = (unit: WeightUnit) => (unit === 'lb' ? 1500 : 700)
+const bwTooHeavy = (n: number, unit: WeightUnit) => {
   if (n <= bwMax(unit)) return false
   toast(`That looks too heavy. Keep it at ${fmtNum(bwMax(unit)) + ' ' + unit} or less.`)
   return true
 }
-function WeightInput({ value, setValue, unit }) {
+interface WeightInputProps {
+  value: number
+  setValue: (v: number) => void
+  unit: WeightUnit
+}
+function WeightInput({ value, setValue, unit }: WeightInputProps) {
   const W_HI = wHi(unit)
-  const clamp = (x) => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
+  const clamp = (x: number) => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
   const sv = Math.max(W_LO, Math.min(W_HI, value))
-  const onSlide = (v) => setValue(clamp(v))
-  const onType = (v) => setValue(v)
+  const onSlide = (v: number) => setValue(clamp(v))
+  const onType = (v: number) => setValue(v)
 
   return (
     <>
@@ -810,7 +943,20 @@ function WeightInput({ value, setValue, unit }) {
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
 // (Settings → Units, lib/weigh-ins.ts) picks the one the charts and the trend use. `edit` opens
 // one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.ts).
-function BwSheet({ required, onDone, close, initial, edit }) {
+export interface BwOptions {
+  /** The check-in before a workout: locked, with "Start without weighing in". */
+  required?: boolean
+  /** Gets the saved weight, or null when started without one. */
+  onDone?: (w: number | null) => void
+  /** A weight to start on (an assistant heard it). */
+  initial?: number | string | null
+  /** One weigh-in to change. */
+  edit?: { d: string; id: string | number }
+}
+interface BwSheetProps extends BwOptions {
+  close: () => void
+}
+function BwSheet({ required, onDone, close, initial, edit }: BwSheetProps) {
   const st = useStore((s) => s.S)
   const unit = st.unit
   const bw = lastBW(st)
@@ -822,12 +968,12 @@ function BwSheet({ required, onDone, close, initial, edit }) {
   const [v, setV] = useState(
     editing ? editing.w : Number(initial) > 0 ? Math.round(Number(initial) * 10) / 10 : bw ? bw.w : 70,
   )
-  const [date, setDate] = useState(editing ? edit.d : todayISO())
+  const [date, setDate] = useState(editing && edit ? edit.d : todayISO())
   // Now for today; another day starts on the time of its first weigh-in, or 08:00. Once picked
   // by hand, the time stays when the date changes.
   const [time, setTime] = useState(editing ? editing.at || DEFAULT_TIME : timeOf(Date.now()))
   const [timeSet, setTimeSet] = useState(!!editing)
-  const pickDate = (d) => {
+  const pickDate = (d: string) => {
     setDate(d)
     if (!timeSet) setTime(defaultTimeFor(st, d, todayISO()))
   }
@@ -847,7 +993,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
       ? timeOf(Date.now())
       : cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     update((s) => {
-      if (editing) editWeighIn(s, edit.d, edit.id, { d: date, at, w: n })
+      if (editing && edit) editWeighIn(s, edit.d, edit.id, { d: date, at, w: n })
       else addWeighIn(s, { d: date, at, w: n })
     })
     close()
@@ -942,7 +1088,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
     </>
   )
 }
-export function bwSheet(opts = {}) {
+export function bwSheet(opts: BwOptions = {}) {
   const h = ui().openSheet((close) => <BwSheet {...opts} close={close} />, { locked: !!opts.required })
   return h
 }
@@ -955,13 +1101,17 @@ export function bwSheet(opts = {}) {
 // Either way the toast offers Undo (#756): the weigh-in comes back as it was, and the store
 // records it as added back (stampDeletions, or the reading stamped anew), so a device that synced
 // the removal keeps it too. `dayShown` false leaves the date out (it heads the day's group).
-function WeighInRow({ d, r, unit, confirm = false, dayShown = true }) {
+interface WeighInRowProps {
+  d: string
+  r: WeighIn
+  unit: WeightUnit
+  confirm?: boolean
+  dayShown?: boolean
+}
+function WeighInRow({ d, r, unit, confirm = false, dayShown = true }: WeighInRowProps) {
   const time = readingTime(r)
   const delEntry = () => {
-    let undo = null
-    update((s) => {
-      undo = removeWeighIn(s, d, r.id)
-    })
+    const undo = updateGet((s) => removeWeighIn(s, d, r.id))
     if (!undo) return
     ui().toast('Weigh-in deleted', {
       action: 'Undo',
@@ -1067,8 +1217,8 @@ function WeighIns() {
               <span className="small row" style={{ gap: 8 }}>
                 {moved && (
                   <span className="row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(w.delta, w.avg) }}>
-                    <Icon name={w.delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
-                    {fmtNum(Math.abs(w.delta))}
+                    <Icon name={(w.delta ?? 0) > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 'var(--fs-caption)' }} />
+                    {fmtNum(Math.abs(w.delta ?? 0))}
                   </span>
                 )}
                 <span className="muted" style={{ whiteSpace: 'nowrap' }}>
@@ -1101,18 +1251,19 @@ function WeighIns() {
   )
 }
 // The line over a day with several weigh-ins: which one the day's value is.
-const dailyLabel = (mode, w) =>
+const dailyLabel = (mode: string, w: string) =>
   mode === 'avg' ? `Day average ${w}` : mode === 'last' ? `Last value ${w}` : `Morning value ${w}`
-export const weighInsSheet = () => ui().openSheet((close) => <WeighIns close={close} />)
+export const weighInsSheet = () => ui().openSheet(() => <WeighIns />)
 
 /* ============================ target weight ============================ */
-export function bwDeltaColor(delta, currentW) {
+export function bwDeltaColor(delta: number | null | undefined, currentW: number): string {
   if (!delta) return 'var(--label-2)'
-  if (!S().targetW) return 'var(--label)'
-  const up = S().targetW > currentW
+  const target = S().targetW
+  if (!target) return 'var(--label)'
+  const up = target > currentW
   return delta > 0 === up ? 'var(--acc-ink)' : 'var(--red-ink)'
 }
-function GoalSheet({ close }) {
+function GoalSheet({ close }: { close: () => void }) {
   const st = S()
   const bw = lastBW(st)
   const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
@@ -1171,7 +1322,7 @@ export const goalSheet = () => ui().openSheet((close) => <GoalSheet close={close
 // and 10 at the other. Per exercise, not per plan, so it writes straight to S.exGym like the
 // weight unit below. Only with gyms set up (Settings → Equipment): without one there is nothing
 // to split by. The brand is for the gym the numbers are read for now (the running session's).
-function GymSplitRow({ ex }) {
+function GymSplitRow({ ex }: { ex: Ex }) {
   const st = useStore((s) => s.S)
   const gyms = gymsOf(st)
   const gymId = currentGymId(st)
@@ -1244,10 +1395,15 @@ function GymSplitRow({ ex }) {
 // An exercise's own weight unit (#657, lib/ex-unit.ts): lb dumbbells next to kg plates. Per
 // exercise, not per plan, so it writes straight to S.exUnit like the plate loading below it.
 // `onChange` hears the old and the new state's unit, for a sheet that holds numbers in it.
-function ExUnitRow({ ex, onChange }) {
+interface ExUnitRowProps {
+  ex: Ex
+  /** Hears the state before and after the change. */
+  onChange?: (before: ProfileState, after: ProfileState) => void
+}
+function ExUnitRow({ ex, onChange }: ExUnitRowProps) {
   const st = useStore((s) => s.S)
   const pin = exUnitPin(st, ex.id)
-  const set = (v) => {
+  const set = (v: string) => {
     const before = S()
     update((s) => {
       s.exUnit = withExUnit(s.exUnit, ex.id, v || null)
@@ -1292,7 +1448,13 @@ function ExUnitRow({ ex, onChange }) {
 // exercise into "added weight", i.e. a single stack) — the default kind is derived from the
 // same thing the workout screen derives it from, so what the editor shows as chosen is what
 // the rows do. Without one, the equipment alone decides.
-function BarWeightEditor({ ex, cfg, extra }) {
+interface BarWeightEditorProps {
+  ex: Ex
+  cfg?: SlotCfg | null
+  /** A sentence added to the line under the bar. */
+  extra?: string
+}
+function BarWeightEditor({ ex, cfg, extra }: BarWeightEditorProps) {
   // In the exercise's own unit (#657): a pinned barbell's bar is 45 lb on a kg profile.
   const st = exView(
     useStore((s) => s.S),
@@ -1305,8 +1467,8 @@ function BarWeightEditor({ ex, cfg, extra }) {
   const noBar = bar && isNoBar(st, ex.id)
   // What "default" means for this bar: your bar for the type (Settings > Equipment > Your bars),
   // else the built-in one.
-  const def = barTypeWeight(st, ex.eq)
-  const mine = bar && ownBarDefault(st, ex.eq) !== null
+  const def = barTypeWeight(st, ex.eq || '')
+  const mine = bar && ownBarDefault(st, ex.eq || '') !== null
   const base = baseWeightFor(st, ex)
   // The kinds a pick would only be restating. With a `cfg` there is one: the same default the
   // rows derive. Without one the equipment decides — and for body-weight equipment that answer
@@ -1324,11 +1486,11 @@ function BarWeightEditor({ ex, cfg, extra }) {
       : [loadKindFor(null, ctx)]
   // Picking what the equipment already implies puts the exercise back on it (a stamped null,
   // lib/plates.ts), so a later change of the equipment's own default still reaches it.
-  const setKind = (k) =>
+  const setKind = (k: LoadKind) =>
     update((s) => {
       s.loadKind = withLoadKind(s.loadKind, ex.id, defaults.every((d) => d === k) ? null : k)
     })
-  const setBar = (v) =>
+  const setBar = (v: number | null) =>
     update((s) => {
       s.barWeights = s.barWeights || {}
       const n = Math.max(0, Math.round((v || 0) * 100) / 100)
@@ -1337,11 +1499,11 @@ function BarWeightEditor({ ex, cfg, extra }) {
     })
   // A quick pick of the type's own weight takes the override off, so the exercise keeps following
   // your bars instead of freezing today's number onto it.
-  const pickBar = (v) => (v === def ? setBar(0) : setBar(v))
+  const pickBar = (v: number) => (v === def ? setBar(0) : setBar(v))
   // "No bar" is a stored 0, which is a different thing from no entry at all: a counterbalanced
   // Smith carriage weighs nothing in your hands, so the plate math and the drop-set steps must
   // start from what you logged (issue #138). Clearing it goes back to the bar type's default.
-  const setNoBar = (on) =>
+  const setNoBar = (on: boolean) =>
     update((s) => {
       s.barWeights = s.barWeights || {}
       if (on) s.barWeights[ex.id] = 0
@@ -1390,7 +1552,7 @@ function BarWeightEditor({ ex, cfg, extra }) {
               className="chips"
               style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', marginBottom: 6 }}
             >
-              {[...new Set([def, ...barPicks(st.unit)])].map((w) => (
+              {[...new Set([def, ...barPicks(st.unit)])].filter((w): w is number => w != null).map((w) => (
                 <button
                   key={w}
                   className={'chip nocap' + (base === w ? ' on' : '')}
@@ -1404,10 +1566,10 @@ function BarWeightEditor({ ex, cfg, extra }) {
           )}
           <div className="small dim" style={{ marginBottom: bar ? 10 : 18 }}>
             {noBar
-              ? `Plates are counted from 0. Turn this off for the default (${fmtNum(def) + ' ' + st.unit}).`
+              ? `Plates are counted from 0. Turn this off for the default (${fmtNum(def ?? 0) + ' ' + st.unit}).`
               : bar
                 ? explicit
-                  ? `Set to 0 to go back to the default (${fmtNum(def) + ' ' + st.unit}).`
+                  ? `Set to 0 to go back to the default (${fmtNum(def ?? 0) + ' ' + st.unit}).`
                   : mine
                     ? 'Your bar for this type, set in Your bars.'
                     : 'Default for this bar type.'
@@ -1436,7 +1598,13 @@ function BarWeightEditor({ ex, cfg, extra }) {
 // default, how every set before this was counted), one bell, or both together. `value` is the
 // meaning in force and `onChange` stores a pick; the caller decides where (the routine's slot or
 // the exercise's own default). The line under it says what the pick does to the numbers.
-function DbLoadPicker({ ex, cfg, value, onChange }) {
+interface DbLoadPickerProps {
+  ex: Ex
+  cfg?: SlotCfg | null
+  value: DbLoadMode
+  onChange: (v: DbLoadMode) => void
+}
+function DbLoadPicker({ ex, cfg, value, onChange }: DbLoadPickerProps) {
   const one = isOneArm({ ...(cfg || {}), id: ex.id })
   return (
     <>
@@ -1473,7 +1641,7 @@ const decimalComma = () => {
     return false
   }
 }
-function WeightListPaste({ unit, onAdd }) {
+function WeightListPaste({ unit, onAdd }: { unit: WeightUnit; onAdd: (ws: number[]) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   if (!open)
@@ -1529,7 +1697,7 @@ function WeightListPaste({ unit, onAdd }) {
 // selects, for this exercise everywhere. With a list, progression, deloads, warm-ups, drops and the
 // + and − buttons land on these instead of on the increment, like the dumbbell list (#376). Tap a
 // weight to take it off, the field adds one, and the quick fill writes an even stack to edit from.
-function StackEditor({ ex }) {
+function StackEditor({ ex }: { ex: Ex }) {
   // Listed in the exercise's own unit (#657), and kept in it: the stack carries its unit.
   const st = exView(
     useStore((s) => s.S),
@@ -1537,11 +1705,11 @@ function StackEditor({ ex }) {
   )
   const unit = st.unit === 'lb' ? 'lb' : 'kg'
   const list = stackOf(st, ex.id)
-  const [draft, setDraft] = useState(null)
-  const [first, setFirst] = useState(null)
-  const [step, setStep] = useState(null)
-  const [count, setCount] = useState(null)
-  const save = (ws) =>
+  const [draft, setDraft] = useState<number | null>(null)
+  const [first, setFirst] = useState<number | null>(null)
+  const [step, setStep] = useState<number | null>(null)
+  const [count, setCount] = useState<number | null>(null)
+  const save = (ws: number[]) =>
     update((s) => {
       s.stackWeights = withStack({ unit, stackWeights: s.stackWeights }, ex.id, ws)
     })
@@ -1668,7 +1836,12 @@ function StackEditor({ ex }) {
 }
 
 // Mid-workout sheet behind the ⋯ menu's "Plate loading" — same values, same editor.
-function BarWeightSheet({ exId, cfg, close }) {
+interface BarWeightSheetProps {
+  exId: string
+  cfg?: SlotCfg | null
+  close: () => void
+}
+function BarWeightSheet({ exId, cfg, close }: BarWeightSheetProps) {
   const ex = exOr(exId)
   return (
     <>
@@ -1689,7 +1862,7 @@ function BarWeightSheet({ exId, cfg, close }) {
     </>
   )
 }
-export const barWeightSheet = (exId, cfg) =>
+export const barWeightSheet = (exId: string, cfg?: SlotCfg | null) =>
   ui().openSheet((close) => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
 
 // Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.ts)
@@ -1712,18 +1885,23 @@ function useListUnit() {
         ]}
       />
     ) : null
-  return [unit === home ? live : { ...live, unit }, unit, switcher]
+  return [unit === home ? live : { ...live, unit }, unit, switcher] as const
 }
 
 // Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's. Shown
 // only with gyms set up; without them the lists are simply yours. `exId` narrows the copy to that
 // exercise's machine stack, offered only from a gym that has one.
-function GymOfList({ kind, exId = null }) {
+interface GymOfListProps {
+  kind: (typeof INV_KEYS)[number]
+  /** Narrows "Copy from" to this exercise's machine stack. */
+  exId?: string | null
+}
+function GymOfList({ kind, exId = null }: GymOfListProps) {
   const S = useStore((s) => s.S)
   const gym = activeGym(S)
   if (!gym) return null
   const others = gymsOf(S).filter((p) => p.id !== gym.id && (exId == null || gymHasStack(S, p.id, exId)))
-  const copy = (from) =>
+  const copy = (from: EquipProfile) =>
     confirmSheet({
       title: `Copy from ${gymLabel(from)}?`,
       message: `This replaces the list at ${gymLabel(gym)}.`,
@@ -1736,7 +1914,7 @@ function GymOfList({ kind, exId = null }) {
       },
     })
   const pick = () =>
-    others.length === 1
+    others.length === 1 && others[0]
       ? copy(others[0])
       : menuSheet({
           title: 'Copy from',
@@ -1760,10 +1938,10 @@ function GymOfList({ kind, exId = null }) {
 // The first edit copies the standard set into S.plates[unit] and changes one count in it, so the
 // list you see is always the list the set rows load from. "Back to the standard set" empties the
 // unit's list again. Both are stamped (lib/plates.ts), so the last change wins a sync.
-function PlateInventorySheet({ close }) {
+function PlateInventorySheet({ close }: { close: () => void }) {
   const [st, unit, switcher] = useListUnit()
   const own = ownsPlates(st)
-  const setPairs = (w, n) =>
+  const setPairs = (w: number, n: number) =>
     update((s) => {
       s.plates = withPlatePairs({ unit, plates: s.plates }, w, n)
     })
@@ -1773,7 +1951,7 @@ function PlateInventorySheet({ close }) {
     })
   // A size of the gym's own (#886): 3 and 4 kg plates, 0.25 kg micro plates. It joins the list
   // with a rack's worth of pairs, to count down from, and a size of its own can be taken out again.
-  const [draft, setDraft] = useState(null)
+  const [draft, setDraft] = useState<number | null>(null)
   const sizes = plateSizesFor(st)
   const addSize = () => {
     const w = Number(draft)
@@ -1788,7 +1966,7 @@ function PlateInventorySheet({ close }) {
     setPairs(w, DEFAULT_PAIRS)
     setDraft(null)
   }
-  const removeSize = (w) =>
+  const removeSize = (w: number) =>
     update((s) => {
       s.plates = withoutPlateSize({ unit, plates: s.plates }, w)
     })
@@ -1804,7 +1982,7 @@ function PlateInventorySheet({ close }) {
       {sizes.map((w) => (
         <div className="row cfgrow" key={w} style={{ marginBottom: 6, alignItems: 'center', gap: 4 }}>
           <Stepper
-            label={fmtPlate(w) + ' ' + (unit as string)}
+            label={fmtPlate(w) + ' ' + unit}
             value={pairsOf(st, w)}
             step={1}
             decimal={false}
@@ -1815,7 +1993,7 @@ function PlateInventorySheet({ close }) {
             <button
               type="button"
               className="iconbtn"
-              aria-label={`Remove ${fmtPlate(w) + ' ' + (unit as string)}`}
+              aria-label={`Remove ${fmtPlate(w) + ' ' + unit}`}
               onClick={() => removeSize(w)}
             >
               <Icon name="xmark" />
@@ -1860,16 +2038,16 @@ export const plateInventorySheet = () => ui().openSheet((close) => <PlateInvento
 // deloads, warm-ups, drops and the stepper of every dumbbell lift land on these; an empty list
 // puts them back on the increment. Tapping a weight takes it off, the field adds one, and the
 // quick fill writes the usual rack for the unit to edit from. Every change is stamped.
-function DumbbellInventorySheet({ close }) {
+function DumbbellInventorySheet({ close }: { close: () => void }) {
   const [st, unit, switcher] = useListUnit()
   const list = dumbbellsOf(st)
-  const [draft, setDraft] = useState(null)
-  const save = (ws) =>
+  const [draft, setDraft] = useState<number | null>(null)
+  const save = (ws: number[]) =>
     update((s) => {
       s.dumbbells = withDumbbells({ unit, dumbbells: s.dumbbells }, ws)
     })
   const none = ownsNoDumbbells(st)
-  const setNone = (on) =>
+  const setNone = (on: boolean) =>
     update((s) => {
       s.dumbbells = withNoDumbbells(s, on)
     })
@@ -1914,7 +2092,7 @@ function DumbbellInventorySheet({ close }) {
                 <button
                   key={w}
                   className="chip on nocap"
-                  aria-label={`Remove ${fmtPlate(w) + ' ' + (unit as string)}`}
+                  aria-label={`Remove ${fmtPlate(w) + ' ' + unit}`}
                   onClick={() => save(list.filter((x) => x !== w))}
                 >
                   {fmtPlate(w)} <Icon name="xmark" />
@@ -1944,7 +2122,7 @@ function DumbbellInventorySheet({ close }) {
           </div>
           <WeightListPaste unit={unit} onAdd={(ws) => save([...list, ...ws])} />
           <Button onClick={() => save(preset)} style={{ marginBottom: 8 }}>
-            {`Fill in ${fmtPlate(preset[0])} to ${fmtPlate(preset.at(-1))} ${unit}, every ${fmtPlate(preset[1] - preset[0])}`}
+            {`Fill in ${fmtPlate(preset[0] ?? 0)} to ${fmtPlate(preset.at(-1) ?? 0)} ${unit}, every ${fmtPlate((preset[1] ?? 0) - (preset[0] ?? 0))}`}
           </Button>
           {list.length > 0 && (
             <Button variant="danger" onClick={() => save([])} style={{ marginBottom: 8 }}>
@@ -1965,14 +2143,14 @@ export const dumbbellInventorySheet = () => ui().openSheet((close) => <DumbbellI
 // profile's unit (S.barDefaults, lib/bar.ts), for every exercise of that type without a bar of its
 // own. A short 15 kg olympic bar is set here once instead of on every lift. Logged weights stay
 // totals, so history keeps its meaning; only the plate math and the drop steps move.
-function BarDefaultsSheet({ close }) {
+function BarDefaultsSheet({ close }: { close: () => void }) {
   const [st, unit, switcher] = useListUnit()
-  const set = (eq, w) =>
+  const set = (eq: string, w: number | null) =>
     update((s) => {
       s.barDefaults = withBarDefault({ unit, barDefaults: s.barDefaults }, eq, w)
     })
   const any = BAR_TYPES.some((eq) => ownBarDefault(st, eq) !== null)
-  const name = (eq) => {
+  const name = (eq: string) => {
     const n = eq
     return n.charAt(0).toLocaleUpperCase() + n.slice(1)
   }
@@ -1992,22 +2170,22 @@ function BarDefaultsSheet({ close }) {
           <div key={eq} style={{ marginBottom: 12 }}>
             <div className="row cfgrow" style={{ marginBottom: 6 }}>
               <Stepper
-                label={name(eq) + ' (' + (unit as string) + ')'}
+                label={name(eq) + ' (' + unit + ')'}
                 value={w}
                 step={unit === 'lb' ? 5 : 2.5}
                 onChange={(v) => set(eq, v)}
               />
             </div>
             <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto' }}>
-              {[...new Set([builtIn, ...barPicks(unit)])].map((p) => (
+              {[...new Set([builtIn, ...barPicks(unit)])].filter((p): p is number => p != null).map((p) => (
                 <button
                   key={p}
                   className={'chip nocap' + (w === p ? ' on' : '')}
                   aria-pressed={w === p}
-                  aria-label={nameIn(name(eq), fmtNum(p) + ' ' + (unit as string))}
+                  aria-label={nameIn(name(eq), fmtNum(p) + ' ' + unit)}
                   onClick={() => set(eq, p)}
                 >
-                  {fmtNum(p) + ' ' + (unit as string)}
+                  {fmtNum(p) + ' ' + unit}
                 </button>
               ))}
             </div>
@@ -2022,7 +2200,7 @@ function BarDefaultsSheet({ close }) {
           onClick={() =>
             update((s) => {
               s.barDefaults = withStandardBars({ unit, barDefaults: s.barDefaults })
-              if (!Object.keys(s.barDefaults).length) delete s.barDefaults
+              if (!Object.keys(s.barDefaults || {}).length) delete s.barDefaults
             })
           }
           style={{ marginBottom: 8 }}
@@ -2041,15 +2219,16 @@ export const barDefaultsSheet = () => ui().openSheet((close) => <BarDefaultsShee
 /* ============================ exercise detail ============================ */
 // Estimated 1RM for one exercise (issue #18): what the log already implies, plus a calculator
 // for a set you have not done — so the number is reachable before there is any history.
-function OneRM({ ex }) {
+function OneRM({ ex }: { ex: Ex }) {
   const st = exView(
     useStore((s) => s.S),
     ex.id,
   )
   const best = best1RM(st, ex.id)
-  const [w, setW] = useState(best ? best.w : (st.exWeights[ex.id] || {}).w || 20)
+  const [w, setW] = useState(best ? best.w : st.exWeights?.[ex.id]?.w || 20)
   const [r, setR] = useState(best ? best.r : 5)
-  const est = estimate1RM(w, r, formulaOf(st))
+  const formula = formulaOf(st)
+  const est = estimate1RM(w, r, formula)
   return (
     <>
       <h4 className="sec">Estimated 1RM</h4>
@@ -2059,7 +2238,7 @@ function OneRM({ ex }) {
           <b className="accent">
             {fmtNum(best.est)} {st.unit}
           </b>
-          <span className="dim"> · {`${fmtWeight(best.w, st.unit)} × ${best.r} on ${fmtDate(best.d, true)}`}</span>
+          <span className="dim"> · {`${fmtWeight(best.w, profileUnit(st))} × ${best.r} on ${fmtDate(best.d ?? '', true)}`}</span>
         </div>
       )}
       <div className="row cfgrow" style={{ marginBottom: 10 }}>
@@ -2075,9 +2254,9 @@ function OneRM({ ex }) {
       <div className="small dim">
         {est === null
           ? `Enter a weight and 1–${REP_CAP} reps. Beyond that it’s basically guesswork.`
-          : formulaOf(st) === 'weighted'
+          : formula === 'weighted'
             ? 'A blend of seven formulas: calculated from one set, not a tested max.'
-            : `${FORMULA_NAMES[formulaOf(st)]} formula: calculated from one set, not a tested max.`}
+            : `${FORMULA_NAMES[formula]} formula: calculated from one set, not a tested max.`}
       </div>
     </>
   )
@@ -2087,15 +2266,23 @@ function OneRM({ ex }) {
 // "Chest" of a bench press were two tags (QA 10-06), and a helper never repeats a main muscle.
 // Each involved muscle's share of the exercise's total stimulus: the weights are
 // normalised so the involved muscles add up to 100 %.
-export function detailTags(ex) {
+/** One tag of the exercise detail page. `other` is the muscles folded into "Other". */
+export interface DetailTag {
+  key: number
+  label: string
+  icon?: string
+  acc?: boolean
+  other?: { slug: string; label: string; pct: string }[]
+}
+export function detailTags(ex: Ex): DetailTag[] {
   const weights = muscleWeightsOf(ex)
   const total = Object.values(weights).reduce((sum, w) => sum + ((w || 0) > 0 ? w || 0 : 0), 0)
-  const pctOf = (slug) => (total > 0 ? Math.round(((weights[slug] || 0) / total) * 100) + '%' : '0%')
-  const seen = new Set()
-  const out = []
+  const pctOf = (slug: string) => (total > 0 ? Math.round(((weights[slug] || 0) / total) * 100) + '%' : '0%')
+  const seen = new Set<string>()
+  const out: DetailTag[] = []
   // `key` lets a label that carries extra text (a percentage) still dedupe on the
   // underlying word, so "Chest 100 %" and "Chest 40 %" never both appear.
-  const add = (label, extra, key) => {
+  const add = (label: string, extra?: Omit<DetailTag, 'key' | 'label'>, key?: string) => {
     const k = String(key != null ? key : label || '')
       .trim()
       .toLocaleLowerCase()
@@ -2106,7 +2293,7 @@ export function detailTags(ex) {
   }
   // 1) equipment, 2) body part (with the muscle's percentage folded in when the two are the
   //    same word, like "Chest"/"Chest"), 3) every involved muscle, primaries first.
-  add(ex.eq, { icon: 'kettlebell' })
+  add(ex.eq || '', { icon: 'kettlebell' })
   const bpSlug = canonicalMuscle(ex.bp)
   const sameWord =
     bpSlug != null && ex.bp.trim().toLocaleLowerCase() === (MUSCLE_NAME[bpSlug] || bpSlug).trim().toLocaleLowerCase()
@@ -2116,9 +2303,9 @@ export function detailTags(ex) {
   // One muscle list for the tag limit: primaries then supporting muscles, at most three tags
   // in total ("Other" counts as one). Three or fewer muscles all get their own tag; more fold
   // the rest into "Other". Marginal rounding keeps the visible percentages within ±1 of 100.
-  const all = []
-  const pushed = new Set()
-  const push = (raw, primary) => {
+  const all: { slug: string; label: string; primary: boolean }[] = []
+  const pushed = new Set<string>()
+  const push = (raw: string, primary: boolean) => {
     const slug = canonicalMuscle(raw)
     if (!slug) return
     const label = MUSCLE_NAME[slug] || slug
@@ -2149,13 +2336,10 @@ export function detailTags(ex) {
 
 // The star beside an exercise's name: the detail sheet and the sheet a picked exercise opens in
 // (adding one mid-workout, #1006), so a favourite can be made right where you meet the exercise.
-function FavButton({ id }) {
+function FavButton({ id }: { id: string }) {
   const fav = useStore((s) => isFav(s.S, id))
   const flipFav = () => {
-    let on = false
-    update((s) => {
-      on = toggleFav(s, id)
-    })
+    const on = updateGet((s) => toggleFav(s, id))
     toast(on ? 'Added to favourites' : 'Removed from favourites')
   }
   return (
@@ -2171,7 +2355,7 @@ function FavButton({ id }) {
   )
 }
 
-function ExerciseDetail({ ex, close }) {
+function ExerciseDetail({ ex, close }: { ex: Ex; close: () => void }) {
   useExerciseDetails() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
   const st = exView(
@@ -2184,7 +2368,7 @@ function ExerciseDetail({ ex, close }) {
   // Merge into… is offered for your own exercise, or a catalogue one with something logged or
   // planned to move.
   const canMerge =
-    !ex.missing &&
+    !isMissing(ex) &&
     (isCustomEx(ex) ||
       (() => {
         const p = mergePreview(st, ex.id, null)
@@ -2245,7 +2429,7 @@ function ExerciseDetail({ ex, close }) {
           <Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />
           Best:{' '}
           <b className="accent" style={{ whiteSpace: 'nowrap' }}>
-            {fmtWeight(best, st.unit)}
+            {fmtWeight(best, profileUnit(st))}
           </b>
           {last ? (
             <span className="muted">{` · ${'last'} ${fmtDate(last.d)}: ${last.sets.map((s) => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span>
@@ -2264,7 +2448,7 @@ function ExerciseDetail({ ex, close }) {
       )}
       <FormVideosSection exId={ex.id} />
       {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
-      {isCustomEx(ex) && (
+      {ownEx(ex) && (
         <Button
           icon="pencil"
           style={{ marginTop: 8 }}
@@ -2340,7 +2524,7 @@ function ExerciseDetail({ ex, close }) {
       <CommunityBits ex={ex} />
       {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle or a clumsy step
         is one tap from an issue that already names the exercise. */}
-      {!isCustomEx(ex) && !ex.missing && (
+      {!isCustomEx(ex) && !isMissing(ex) && (
         <a
           className="small dim exfix-link"
           target="_blank"
@@ -2367,7 +2551,7 @@ function ExerciseDetail({ ex, close }) {
           </button>
         </div>
       )}
-      {isCustomEx(ex) && (
+      {ownEx(ex) && (
         <div className="sect-b ex-del">
           <button type="button" className="lrow tap danger" onClick={() => deleteCustomEx(ex, close)}>
             <Icon name="trash" className="ex-del-i" />
@@ -2380,7 +2564,7 @@ function ExerciseDetail({ ex, close }) {
     </>
   )
 }
-export const exerciseDetailSheet = (ex) => ui().openSheet((close) => <ExerciseDetail ex={ex} close={close} />)
+export const exerciseDetailSheet = (ex: Ex) => ui().openSheet((close) => <ExerciseDetail ex={ex} close={close} />)
 
 /* ============================ exercise history ============================ */
 // What you did on this exercise before, reachable mid-workout (issue #43): the curve first,
@@ -2388,7 +2572,7 @@ export const exerciseDetailSheet = (ex) => ui().openSheet((close) => <ExerciseDe
 // without leaving the workout for Stats. Derived once per log change — the sheet re-renders on
 // every store tick while a session runs, and LineChart drops its hover whenever `points`
 // changes identity, so a series rebuilt per render would lose the tooltip under your finger.
-function ExerciseHistory({ exId }) {
+function ExerciseHistory({ exId }: { exId: string }) {
   // The exercise's sets, chart, best and 1RM in its own weight unit (#657); the volume line of a
   // session is this exercise's own, so it follows the same unit.
   const full = exView(
@@ -2412,11 +2596,12 @@ function ExerciseHistory({ exId }) {
   // when that one varies. An assistance machine has no 1RM either, and is always the heaviest set.
   const { pts: rel, top: relTop } = useMemo(() => {
     if (h.metric !== 'weight' && h.metric !== 'reps') return { pts: [], top: false }
-    const toPct = (p) => ({ t: p.t, d: p.d, y: p.y * 100, assisted: p.assisted })
+    const toPct = (p: RelativePoint) => ({ t: p.t, d: p.d, y: p.y * 100, assisted: p.assisted })
     const est = relativeSeries(st, exId, { basis: 'e1rm', formula })
     if (est.length >= 2) return { pts: est.map(toPct), top: est.some((p) => p.assisted) }
     const top = relativeSeries(st, exId, { basis: 'top', formula })
-    const varies = top.length >= 2 && top.some((p) => Math.abs(p.y - top[0].y) > 1e-9)
+    const y0 = top[0]?.y ?? 0
+    const varies = top.length >= 2 && top.some((p) => Math.abs(p.y - y0) > 1e-9)
     return varies ? { pts: top.map(toPct), top: true } : { pts: [], top: false }
   }, [st.workouts, st.bodyweight, st.dbLoad, exId, h.metric, formula])
   const canRel = rel.length >= 2
@@ -2434,7 +2619,7 @@ function ExerciseHistory({ exId }) {
             : 'min'
   const e1Best = useMemo(() => Math.max(0, ...h.e1rmPoints.map((p) => p.y)), [h])
   const relBest = useMemo(() => Math.max(0, ...rel.map((p) => p.y)), [rel])
-  const curveOpts = []
+  const curveOpts: { value: string; label: string }[] = []
   if (h.e1rmPoints.length > 0 && h.metric === 'weight')
     curveOpts.push({ value: 'top', label: 'Top set' }, { value: 'e1rm', label: 'Est. 1RM' })
   if (canRel) {
@@ -2457,16 +2642,16 @@ function ExerciseHistory({ exId }) {
   // its date, and greyed beside it what the best estimated 1RM says is possible for that many.
   const repTable = h.metric === 'weight' ? repRecordTable(st, exId, { as: currentDbLoad(st, exId), formula }) : []
   // The trophies each set of a session earned, against the sessions before it.
-  const recsOf = (s) => {
+  const recsOf = (s: HistorySession): RecordKind[][] => {
     if (!liveRecordsOn(st)) return []
-    const wk = st.workouts.find((x) => x.id != null && x.id === s.id)
+    const wk = (st.workouts || []).find((x) => x.id != null && x.id === s.id)
     return wk && s.mode === 'reps'
       ? savedEntryRecords(st, wk, { id: exId, sets: s.sets }, { as: currentDbLoad(st, exId), formula })
       : []
   }
-  const tail = (s) =>
+  const tail = (s: HistorySession) =>
     [
-      s.volume > 0 && 'Volume' + ' ' + fmtVol(s.volume, st.unit),
+      s.volume != null && s.volume > 0 && 'Volume' + ' ' + fmtVol(s.volume, profileUnit(st)),
       s.e1rm != null && 'Est. 1RM' + ' ' + fmtNum(s.e1rm) + ' ' + st.unit,
     ]
       .filter(Boolean)
@@ -2556,7 +2741,7 @@ function ExerciseHistory({ exId }) {
                     <Fragment key={j}>
                       {j > 0 && '  ·  '}
                       {setLabel(exId, x, s.target, speedUnitOf(st))}
-                      {recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}
+                      {(recs[j]?.length ?? 0) > 0 && <RecordBadge kinds={recs[j] ?? []} assisted={isAssisted(exId)} />}
                     </Fragment>
                   )))(recsOf(s))}
               </div>
@@ -2579,7 +2764,7 @@ function ExerciseHistory({ exId }) {
 }
 // The rep-record table of the history sheet. Rows with nothing logged and nothing estimated stay
 // out; "possible" is shown only where it is more than what you have done.
-function RepRecords({ rows, unit, assisted }) {
+function RepRecords({ rows, unit, assisted }: { rows: RepRecordRow[]; unit?: string; assisted: boolean }) {
   const shown = rows.filter((r) => r.best || r.possible)
   if (!shown.length) return null
   return (
@@ -2603,7 +2788,7 @@ function RepRecords({ rows, unit, assisted }) {
                     <b>
                       {fmtNum(r.best.w)} {unit}
                     </b>{' '}
-                    <span className="dim">{fmtDate(r.best.d, true)}</span>
+                    <span className="dim">{fmtDate(r.best.d ?? '', true)}</span>
                   </>
                 ) : (
                   <span className="dim">–</span>
@@ -2626,12 +2811,12 @@ function RepRecords({ rows, unit, assisted }) {
     </>
   )
 }
-export const exerciseHistorySheet = (exId) => ui().openSheet((close) => <ExerciseHistory exId={exId} close={close} />)
+export const exerciseHistorySheet = (exId: string) => ui().openSheet(() => <ExerciseHistory exId={exId} />)
 
 /* ============================ add to routine ============================ */
-function AddToRoutine({ ex, close }) {
+function AddToRoutine({ ex, close }: { ex: Ex; close: () => void }) {
   const st = useStore((s) => s.S)
-  const pick = (rid) => {
+  const pick = (rid: string) => {
     close()
     const isNew = rid === '_new'
     exConfigSheet(
@@ -2639,11 +2824,10 @@ function AddToRoutine({ ex, close }) {
       null,
       (cfg) => {
         update((s) => {
-          let r = isNew
-            ? { id: uid(), name: 'New routine', emoji: DEFAULT_GLYPH, ex: [] }
-            : s.routines.find((x) => x.id === rid)
-          if (isNew) s.routines.push(r)
-          if (r) r.ex.push({ id: ex.id, ...cfg })
+          const made: Routine = { id: uid(), name: 'New routine', emoji: DEFAULT_GLYPH, ex: [] }
+          const r = isNew ? made : s.routines.find((x) => x.id === rid)
+          if (isNew) s.routines.push(made)
+          if (r) r.ex.push({ ...cfg, id: ex.id })
         })
         const r = isNew ? S().routines[S().routines.length - 1] : st.routines.find((x) => x.id === rid)
         toast(`“${exerciseNameText(ex)}” added to ${r ? r.name : 'routine'}`)
@@ -2687,15 +2871,22 @@ function AddToRoutine({ ex, close }) {
     </>
   )
 }
-export const addToRoutineSheet = (ex) => ui().openSheet((close) => <AddToRoutine ex={ex} close={close} />)
+export const addToRoutineSheet = (ex: Ex) => ui().openSheet((close) => <AddToRoutine ex={ex} close={close} />)
 
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
 // (planning, logging, PRs, stats). A photo, GIF or video of your own, and a link to a video or
 // guide, are optional (components/CustomMediaField.tsx): the state keeps a small reference to the
 // file, never the file itself, and the link is cleaned on save and again whenever it is opened.
-function CustomExForm({ existing, prefill, onDone, close }) {
-  const nameRef = useRef(null)
+interface CustomExFormProps {
+  existing?: CustomExercise | null
+  /** The name to start from (what was searched for). */
+  prefill?: string
+  onDone?: ((ex: Exercise) => void) | null
+  close: () => void
+}
+function CustomExForm({ existing, prefill, onDone, close }: CustomExFormProps) {
+  const nameRef = useRef<HTMLInputElement>(null)
   const onNameFocus = useSheetKeyboard(nameRef)
   const [n, setN] = useState(existing ? existing.n : prefill || '')
   const [aliases, setAliases] = useState(() => normalizeAliases(existing?.aliases).join(', '))
@@ -2717,7 +2908,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   // every device.
   const [mediaTouched, setMediaTouched] = useState(false)
   const [url, setUrl] = useState(existing && typeof existing.url === 'string' ? existing.url : '')
-  const onMedia = (patch) => {
+  const onMedia = (patch: CustomMediaChange) => {
     if ('media' in patch) {
       setMedia(patch.media)
       setMediaTouched(true)
@@ -2727,16 +2918,16 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   // Saved before the 1.4.5 split (#638, no `mv: 2`): "Lats & upper back" was one muscle, so it
   // opens as both. A plain "Shoulders" stays as it is, a chip of its own until it is swapped for a head.
   const legacyEx = !!existing && existing.mv !== MUSCLE_MODEL
-  const fromLegacy = (list) =>
+  const fromLegacy = (list: string[]) =>
     legacyEx ? [...new Set(list.flatMap((m) => (m === 'upper-back' ? ['lats', 'upper-back'] : [m])))] : list
-  const [primaries, setPrimaries] = useState(() => {
+  const [primaries, setPrimaries] = useState<string[]>(() => {
     if (existing && Array.isArray(existing.primaries) && existing.primaries.length)
       return fromLegacy([...existing.primaries])
     if (existing?.bp === 'cardio') return ['cardiovascular system']
     const norm = hasExplicitMuscleMetadata(existing || {}) ? muscleGroupsOf(existing || {}) : []
-    return norm.length ? [norm[0]] : []
+    return norm[0] ? [norm[0]] : []
   })
-  const [secondaries, setSecondaries] = useState(() => {
+  const [secondaries, setSecondaries] = useState<string[]>(() => {
     if (existing && Array.isArray(existing.primaries) && existing.primaries.length)
       return fromLegacy([...(existing.secondaries || [])])
     const norm = hasExplicitMuscleMetadata(existing || {}) ? muscleGroupsOf(existing || {}) : []
@@ -2746,16 +2937,16 @@ function CustomExForm({ existing, prefill, onDone, close }) {
   // user reached for first: an existing exercise seeds it in the map's order, because that is how the
   // muscles are stored. The taps are the only record of the user's own order, and they decide the
   // target when the one the exercise had is un-ticked.
-  const [primaryTaps, setPrimaryTaps] = useState([])
+  const [primaryTaps, setPrimaryTaps] = useState<string[]>([])
   // The map's muscles, plus the whole shoulder while an older exercise still names it.
   const chipMuscles = [...primaries, ...secondaries].includes('deltoids')
     ? inMuscleOrder([...MUSCLES, 'deltoids'])
     : MUSCLES
-  const togglePrimary = (value) => {
+  const togglePrimary = (value: string) => {
     setPrimaryTaps((current) => [...current, value])
     setPrimaries((current) => (current.includes(value) ? current.filter((m) => m !== value) : [...current, value]))
   }
-  const toggleSecondary = (value) =>
+  const toggleSecondary = (value: string) =>
     setSecondaries((current) => (current.includes(value) ? current.filter((m) => m !== value) : [...current, value]))
   const save = () => {
     const name = n.trim()
@@ -2780,7 +2971,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
           .trim()
           .toLowerCase()
     const dup =
-      renamed && allExercises(S()).find((e) => e.n.toLowerCase() === name.toLowerCase() && e.id !== (existing || {}).id)
+      renamed && allExercises(S()).find((e) => e.n.toLowerCase() === name.toLowerCase() && e.id !== existing?.id)
     if (dup) {
       toast(`“${dup.n}” already exists`)
       return
@@ -2806,9 +2997,11 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     // only turned a chip off says nothing and is skipped with it. The sorted list is the last resort,
     // for the user who drops the target and adds nothing in its place.
     const tg =
-      existing && prim.includes(existing.tg) ? existing.tg : primaryTaps.find((m) => prim.includes(m)) || prim[0] || ''
-    let id = existing && existing.id
-    const extra = (c) => {
+      existing?.tg && prim.includes(existing.tg)
+        ? existing.tg
+        : primaryTaps.find((m) => prim.includes(m)) || prim[0] || ''
+    let id = existing?.id
+    const extra = (c: CustomExercise) => {
       c.aliases = normalizeAliases(aliases)
       if (kit.length) c.kit = kit
       else delete c.kit
@@ -2837,10 +3030,11 @@ function CustomExForm({ existing, prefill, onDone, close }) {
         }
       })
     else {
-      id = 'c' + uid()
+      const newId = 'c' + uid()
+      id = newId
       update((s) => {
-        const c = {
-          id,
+        const c: CustomExercise = {
+          id: newId,
           n: name,
           bp,
           desc: d,
@@ -2862,7 +3056,8 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     if (ref) syncMedia({ force: true })
     close()
     toast(existing ? 'Saved' : `“${name}” created`)
-    onDone && onDone(EXIDX[id])
+    const done = id ? EXIDX[id] : undefined
+    if (onDone && done) onDone(done)
   }
   return (
     <>
@@ -2916,7 +3111,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
               title="Primary muscle groups"
               sheetTitle="Primary muscle groups"
               values={primaries}
-              options={chipMuscles.map((m) => ({ value: m, label: MUSCLE_NAME[m] }))}
+              options={chipMuscles.map((m) => ({ value: m, label: MUSCLE_NAME[m] ?? m }))}
               onToggle={togglePrimary}
               noneLabel="No explicit muscle group"
               doneLabel="Done"
@@ -2928,7 +3123,7 @@ function CustomExForm({ existing, prefill, onDone, close }) {
             values={secondaries}
             options={chipMuscles
               .filter((m) => !primaries.includes(m))
-              .map((m) => ({ value: m, label: MUSCLE_NAME[m] }))}
+              .map((m) => ({ value: m, label: MUSCLE_NAME[m] ?? m }))}
             onToggle={toggleSecondary}
             noneLabel="No explicit muscle group"
             doneLabel="Done"
@@ -2975,11 +3170,15 @@ function CustomExForm({ existing, prefill, onDone, close }) {
     </>
   )
 }
-export const customExSheet = (existing, onDone, prefill) =>
+export const customExSheet = (
+  existing?: CustomExercise | null,
+  onDone?: ((ex: Exercise) => void) | null,
+  prefill?: string,
+) =>
   ui().openSheet((close) => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} />)
 
-export function deleteCustomEx(ex, afterDelete) {
-  if (S().active?.entries.some((e) => e.id === ex.id)) {
+export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {
+  if (S().active?.entries?.some((e) => e.id === ex.id)) {
     toast('Finish your current workout first')
     return
   }
@@ -2993,7 +3192,7 @@ export function deleteCustomEx(ex, afterDelete) {
         // Keep display and muscle metadata in history before the custom catalogue row disappears.
         const snapshot = exerciseMuscleSnapshot(ex)
         s.workouts.forEach((w) =>
-          w.entries.forEach((e) => {
+          (w.entries || []).forEach((e) => {
             if (e.id !== ex.id) return
             e.n = ex.n
             if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) e.muscleSnapshot = snapshot
@@ -3015,8 +3214,8 @@ export function deleteCustomEx(ex, afterDelete) {
 
 // Merge into… (#656): pick the exercise this one's history goes to, see what moves, confirm; the
 // toast's Undo puts it all back (lib/exercise-merge.ts).
-export function mergeExerciseFlow(ex, afterMerge) {
-  if (S().active?.entries.some((e) => e.id === ex.id)) {
+export function mergeExerciseFlow(ex: Ex, afterMerge?: () => void) {
+  if (S().active?.entries?.some((e) => e.id === ex.id)) {
     toast('Finish your current workout first')
     return
   }
@@ -3049,13 +3248,11 @@ export function mergeExerciseFlow(ex, afterMerge) {
         ].join(' '),
         confirmText: 'Merge',
         onConfirm: () => {
-          let undo = null
+          let undo: ReturnType<typeof mergeExercise>['undo'] | undefined
           try {
-            update((s) => {
-              undo = mergeExercise(s, ex.id, target.id, { names: [name] }).undo
-            })
+            undo = updateGet((s) => mergeExercise(s, ex.id, target.id, { names: [name] }).undo)
           } catch (e) {
-            toast(e.message)
+            toast(e instanceof Error ? e.message : String(e))
             return
           }
           afterMerge && afterMerge()
@@ -3074,23 +3271,41 @@ export function mergeExerciseFlow(ex, afterMerge) {
 
 /* ============================ exercise picker ============================ */
 // Exercises already used in your routines or past workouts (for the "Chosen" filter + a marker).
-function usageMap(st) {
-  const u = {}
+function usageMap(st: ProfileState): Record<string, number> {
+  const u: Record<string, number> = {}
   st.routines.forEach((r) =>
     r.ex.forEach((e) => {
       u[e.id] = (u[e.id] || 0) + 1
     }),
   )
   st.workouts.forEach((w) =>
-    w.entries.forEach((e) => {
-      u[e.id] = (u[e.id] || 0) + 1
+    (w.entries || []).forEach((e) => {
+      if (e.id != null) u[e.id] = (u[e.id] || 0) + 1
     }),
   )
   return u
 }
 // The swap pickers' own scope (#473): exercises sharing the swapped exercise's target muscle.
 const SAME = '≈'
-function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCoach }) {
+/** Gets the picked exercise; `quick` is the row's own + (commit with the defaults). */
+export type PickExercise = (ex: Exercise, quick?: boolean) => void
+export interface ExercisePickerOptions {
+  /** What the pick is for when it is not an add ("Replace exercise"). */
+  title?: string
+  /** The exercise a swap or replace is away from. */
+  like?: string | null
+  actionIcon?: string
+  /** The slot's planned substitutes, listed first. */
+  backups?: readonly string[] | null
+  askCoach?: (() => void) | null
+}
+interface ExercisePickerProps extends ExercisePickerOptions {
+  onPick: PickExercise
+  close: () => void
+}
+/** The catalogue's exercise type, which only catalogue rows carry. */
+const catOf = (e: Ex | null | undefined) => (e && 'cat' in e ? e.cat : undefined)
+function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCoach }: ExercisePickerProps) {
   const st = useStore((s) => s.S)
   const isSwap =
     !!like ||
@@ -3099,7 +3314,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     title === 'Swap exercise' ||
     title === 'Replace exercise'
   const quickIcon = actionIcon || (isSwap ? 'swap' : 'plus')
-  const quickLabel = (e) =>
+  const quickLabel = (e: Exercise) =>
     isSwap
       ? title
         ? `${title}: ${exerciseNameText(e)}`
@@ -3107,7 +3322,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       : `Add “${exerciseNameText(e)}”`
   const usage = usageMap(st)
   const [q, setQ] = useState('')
-  const backupList = (Array.isArray(backups) ? backups : []).map((id) => EXIDX[id]).filter(Boolean)
+  const backupList = (Array.isArray(backups) ? backups : []).map((id) => EXIDX[id]).filter((e): e is Exercise => !!e)
   // What a swap is away from: the picker opens on what trains the same muscle, if anything you
   // can use does, and "All" is one tap back to everything. Suggested substitutes (#674) lead
   // whichever list that is.
@@ -3126,24 +3341,24 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
   // is all equipment, else a profile's id. Picking one here only filters this list. Switching
   // the gym for real stays in Settings, so a swap at a friend's gym never changes what your
   // own sessions, Home and the gym reminder think you have.
-  const [gym, setGym] = useState(null)
+  const [gym, setGym] = useState<string | null>(null)
   const [shown, setShown] = useState(50)
   const [byMuscle, setByMuscle] = useState(false)
-  const searchRef = useRef(null)
-  const bpStrip = useRef(null),
-    eqStrip = useRef(null),
-    catStrip = useRef(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const bpStrip = useRef<HTMLDivElement>(null),
+    eqStrip = useRef<HTMLDivElement>(null),
+    catStrip = useRef<HTMLDivElement>(null)
   const onSearchFocus = useSheetKeyboard(searchRef)
   const moreRef = useAutoMore(() => setShown((s) => s + 50))
   const all = allExercises(st).filter((e) => e.id !== like)
   const gymS = gym == null ? st : { ...st, equipFilterOn: !!gym, activeEquipId: gym || st.activeEquipId }
   const profile = activeProfile(gymS)
   const profiles = st.equipProfiles || []
-  const inScope = (e) => (bp === '★' ? usage[e.id] : bp === '☆' ? isFav(st, e.id) : !bp || e.bp === bp)
+  const inScope = (e: Exercise) => (bp === '★' ? usage[e.id] : bp === '☆' ? isFav(st, e.id) : !bp || e.bp === bp)
   let inPart = searchExercises(bp === SAME ? sameMuscleFirst(all, likeEx) : all.filter(inScope), q)
   if (bp === '★')
     inPart = [...inPart].sort(
-      (a, b) => usage[b.id] - usage[a.id] || exerciseNameFor(a).localeCompare(exerciseNameFor(b)),
+      (a, b) => (usage[b.id] ?? 0) - (usage[a.id] ?? 0) || exerciseNameFor(a).localeCompare(exerciseNameFor(b)),
     )
   // The Library's Type row (issue #521), with its fallback: a type the search or muscle group
   // narrowed away is ignored for this view, not forgotten.
@@ -3191,7 +3406,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
         )
       : []
   // The name opens the config sheet, stretched over the row; the quick add is its sibling (card dismiss pass).
-  const pickRow = (e) => (
+  const pickRow = (e: Exercise) => (
     <div key={e.id} className="item tap-host">
       <Thumb ex={e} />
       <button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}>
@@ -3200,7 +3415,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
           {exerciseNameFor(e)}
         </span>
         <span className="ss capitalize">
-          {MUSCLE_NAME[e.tg] || e.tg || e.bp} · {e.eq}
+          {(e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp} · {e.eq}
         </span>
       </button>
       {/* Accent tag = already in a routine/log ("Chosen"); the yellow star by the name = favourite. */}
@@ -3259,7 +3474,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
           <SelectRow
             icon="house"
             title="Gym"
-            value={profiles.some((p) => p.id === profile?.id) ? profile.id : ''}
+            value={profile && profiles.some((p) => p.id === profile.id) ? profile.id : ''}
             options={[{ value: '', label: 'All equipment' }, ...profiles.map((p) => ({ value: p.id, label: p.name }))]}
             onChange={(id) => {
               setGym(id)
@@ -3493,9 +3708,9 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
             {closeMatches.length
               ? 'Same movement and muscle'
               : suggested.length
-                ? suggested.some((e) => e.cat !== likeEx.cat)
+                ? suggested.some((e) => catOf(e) !== catOf(likeEx))
                   ? 'Same muscle, different exercise type. Check suitability.'
-                  : suggested.some((e) => e.tg !== likeEx.tg)
+                  : suggested.some((e) => e.tg !== likeEx?.tg)
                     ? 'Related muscles and exercise type. The movement may differ.'
                     : 'Same muscle and exercise type. The movement may differ.'
                 : 'No suitable suggestions with these filters. Browse below or change gym.'}
@@ -3561,7 +3776,10 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
 // train the same muscle, same equipment first (#473), with suggested substitutes on top and a gym
 // choice that filters only this list (#674).
 // `backups`: the slot's planned substitutes (lib/routine-backups.ts), listed first in a swap.
-export const exercisePicker = (onPick, { title, like, actionIcon, backups, askCoach } = {}) =>
+export const exercisePicker = (
+  onPick: PickExercise,
+  { title, like, actionIcon, backups, askCoach }: ExercisePickerOptions = {},
+) =>
   ui().openSheet((close) => (
     <ExercisePicker
       onPick={onPick}
@@ -3576,16 +3794,17 @@ export const exercisePicker = (onPick, { title, like, actionIcon, backups, askCo
 
 /** Start a safe swap for one exact active-workout occurrence. */
 // `opts.askCoach`: offered at the top of the picker when the Coach can answer (#1003).
-export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
+export function swapActiveWorkoutExercise(index: number, { askCoach }: { askCoach?: (() => void) | null } = {}) {
   const active = S().active
-  if (!active?.entries?.[index]) return
+  const entry = active?.entries?.[index]
+  if (!entry) return
 
   // The "+" on a picker row commits with the default config, exactly as it does in the add
   // flows; tapping the row still opens the config sheet first.
   // Worded for the session, not the routine: a swap changes today's workout only.
   // One of the slot's planned backups opens at its plan (its own, #978, else the slot's), the way
   // the ⋯ menu's one-tap swap does; anything else at its defaults.
-  const asBackup = (ex) => {
+  const asBackup = (ex: Exercise): SlotCfg | null => {
     const cur = S().active?.entries?.[index]
     return cur && (cur.target?.subs || []).includes(ex.id)
       ? backupSlotConfig({ ...plannedConfigOf(cur), id: cur.id }, ex.id, S(), cur.rid, (id) => !!EXIDX[id])
@@ -3596,16 +3815,16 @@ export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
       quick
         ? swapTo(ex, asBackup(ex) || pickedExerciseConfig(ex.id, undefined, S()))
         : exConfigSheet(ex, null, (cfg) => swapTo(ex, cfg), null, null, asBackup(ex), null, 'Use in this workout', {
-            freestyle: (S().routines || []).some((r) => r.id === active.entries[index].rid) ? false : 'add',
+            freestyle: (S().routines || []).some((r) => r.id === entry.rid) ? false : 'add',
           }),
     {
       title: 'Swap exercise',
-      like: active.entries[index].id,
-      backups: active.entries[index].target?.subs,
+      like: entry.id,
+      backups: entry.target?.subs,
       askCoach,
     },
   )
-  function swapTo(ex, cfg) {
+  function swapTo(ex: Exercise, cfg: SlotCfg) {
     // The picker is a chooser here, not a stack you keep adding from: one swap, then back to
     // the workout. (The add flow deliberately leaves it open.)
     picker.close()
@@ -3617,7 +3836,7 @@ export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
  * One tap from the exercise's ⋯ menu (#649): a planned backup takes the slot with the slot's own
  * plan, and the exercise it replaces becomes its first backup (backupSlotConfig).
  */
-export function swapActiveWorkoutToBackup(index, backupId) {
+export function swapActiveWorkoutToBackup(index: number, backupId: string) {
   const st = S()
   const current = st.active?.entries?.[index]
   const ex = EXIDX[backupId]
@@ -3632,7 +3851,7 @@ export function swapActiveWorkoutToBackup(index, backupId) {
   commitActiveSwap(index, ex, cfg)
 }
 
-function commitActiveSwap(index, ex, cfg) {
+function commitActiveSwap(index: number, ex: Exercise, cfg: SlotCfg) {
   const st = S()
   const current = st.active?.entries?.[index]
   if (!current) return
@@ -3654,14 +3873,11 @@ function commitActiveSwap(index, ex, cfg) {
     ...(current.noProg === true ? { noProg: true } : {}),
   }
 
-  const apply = (options) => {
+  const apply = (options?: Parameters<typeof swapActiveExercise>[3]) => {
     // A timed callback closes over entry/set indexes. Invalidate it before the selected
     // occurrence can be replaced or a new entry shifts those indexes.
     ui().stopWork()
-    let swapped = null
-    update((state) => {
-      swapped = swapActiveExercise(state.active, index, replacement, options)
-    }, true)
+    const swapped = updateGet((state) => swapActiveExercise(state.active, index, replacement, options), true)
     // The rest keeps running through a swap (Discord, tharun_01: the countdown and Skip went
     // away until the next set). Only its pointer follows the entries: an insert shifts the
     // ones after it, and a rest whose own set was just replaced in place no longer has that row.
@@ -3695,7 +3911,7 @@ function commitActiveSwap(index, ex, cfg) {
 }
 
 /** A logged superset member being swapped: the replacement stays in the group or goes after it. */
-export function swapGroupSheet(choose) {
+export function swapGroupSheet(choose: (disposition: 'keep' | 'detach') => void) {
   ui().openSheet((close) => (
     <>
       <h3>Swap exercise?</h3>
@@ -3727,17 +3943,17 @@ export function swapGroupSheet(choose) {
 
 /* ============================ equipment profiles ============================ */
 // Create or edit one profile ("Home", "Gym", ...): a name plus a checklist of what you have.
-function EquipmentProfileSheet({ profile, close }) {
+function EquipmentProfileSheet({ profile, close }: { profile?: EquipProfile | null; close: () => void }) {
   const update = useStore((s) => s.update)
-  const nameRef = useRef(null)
-  const [checked, setChecked] = useState(new Set(profile ? profileEquipment(profile) : []))
+  const nameRef = useRef<HTMLInputElement>(null)
+  const [checked, setChecked] = useState(new Set<string>(profile ? profileEquipment(profile) : []))
   // The machines (#923) are cards of their own, one sheet deeper: null until they are edited
   // there, so a profile saved without touching them keeps its machine fields exactly as they were.
-  const [kinds, setKinds] = useState(null)
+  const [kinds, setKinds] = useState<string[] | null>(null)
   // Your own kit (#323, lib/equipment.ts): tags the catalogue has no word for.
   const [kit, setKit] = useState(() => kitOf(profile))
   const known = knownKit(useStore.getState().S)
-  const toggle = (k) =>
+  const toggle = (k: string) =>
     setChecked((s) => {
       const n = new Set(s)
       n.has(k) ? n.delete(k) : n.add(k)
@@ -3751,13 +3967,15 @@ function EquipmentProfileSheet({ profile, close }) {
       onDone: (picked) => setKinds(picked),
     })
   const save = () => {
-    const name = (nameRef.current.value || '').trim()
+    const name = (nameRef.current?.value || '').trim()
     if (!name) {
       return
     }
     update((s) => {
       s.equipProfiles = s.equipProfiles || []
-      const fields = kinds ? machineFields([...checked], kinds) : { equipment: [...checked] }
+      const fields: { equipment: string[]; machines?: string[] } = kinds
+        ? machineFields([...checked], kinds)
+        : { equipment: [...checked] }
       if (profile) {
         const p = s.equipProfiles.find((x) => x.id === profile.id)
         if (p) {
@@ -3829,25 +4047,25 @@ function EquipmentProfileSheet({ profile, close }) {
     </>
   )
 }
-export const equipmentProfileSheet = (profile) =>
+export const equipmentProfileSheet = (profile?: EquipProfile | null) =>
   ui().openSheet((close) => <EquipmentProfileSheet profile={profile} close={close} />)
 
 /* ============================ exercise config ============================ */
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
 // "how does this lift go up" belongs next to sets and reps, not in a separate screen. Left
 // on "follow the routine" it inherits, so most people never touch it.
-const progressionStepOf = (c, mode, ex, unit) =>
-  c.inc >= 0 ? c.inc : mode === 'time' ? 5 : defaultIncrement(ex.id, unit)
+const progressionStepOf = (c: SlotCfg, mode: ExerciseMode, ex: Ex, unit: WeightUnit | undefined): number =>
+  c.inc != null && c.inc >= 0 ? c.inc : mode === 'time' ? 5 : defaultIncrement(ex.id, unit)
 // Back-off sets step down by the same Step, so a plan using them needs one even with no rule.
 // Bodyweight reps with nothing added (#583) have no load to step: they climb in reps, then sets
 // (lib/progression.ts climbsReps), so no step is asked for there.
-const progressionStepIsValid = (step, policy, backoff = false, weightless = false) =>
+const progressionStepIsValid = (step: number, policy: ProgressionPolicy, backoff = false, weightless = false) =>
   weightless || (policy === 'off' && !backoff) || (Number.isFinite(step) && step > 0)
-const weightlessOf = (c, mode, bw) => mode === 'reps' && bw && !(Number(c.weight) > 0)
+const weightlessOf = (c: SlotCfg, mode: ExerciseMode, bw: boolean) => mode === 'reps' && bw && !(Number(c.weight) > 0)
 // Back-off sets (lib/backoff.ts) are offered where there is a load to step down: rep work on a
 // loaded exercise, not a pyramid (it owns each set), not a rest-pause (one work set), not an
 // assistance machine (less load is harder there).
-const backoffOffered = (c, mode, ex, bw) =>
+const backoffOffered = (c: SlotCfg, mode: ExerciseMode, ex: Ex, bw: boolean) =>
   mode === 'reps' &&
   !bw &&
   !isAssisted({ ...c, id: ex.id }) &&
@@ -3856,19 +4074,35 @@ const backoffOffered = (c, mode, ex, bw) =>
 
 // Double and triple progression both climb a rep range (`repsMin`..`reps`), so the sheet keeps it
 // normalised for either.
-const climbsRange = (policy) => policy === 'double' || policy === 'steady' || policy === 'triple'
+const climbsRange = (policy: ProgressionPolicy): boolean => policy === 'double' || policy === 'steady' || policy === 'triple'
 // Triple progression's set ceiling while it is being edited: never below the starting sets.
-const setsMaxOf = (c) =>
-  Math.max(Math.max(1, Math.round(c.sets) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax) || 0))
+const setsMaxOf = (c: SlotCfg) =>
+  Math.max(Math.max(1, Math.round(c.sets ?? NaN) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax ?? NaN) || 0))
 
-function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }) {
+/** The config sheet's draft: a slot, plus a pyramid kept aside while the toggle is off. */
+type ConfigDraft = SlotCfg & { pyramidDraft?: SlotCfg['pyramid'] }
+/** Which freestyle sheet this is: adding or swapping (no rule offered), or an exercise's own settings. */
+type Freestyle = 'add' | 'edit' | false
+interface ProgressionFieldsProps {
+  ex: Ex
+  mode: ExerciseMode
+  c: ConfigDraft
+  setC: Dispatch<SetStateAction<ConfigDraft>>
+  routine?: Pick<Routine, 'prog'> | null
+  unit: WeightUnit | undefined
+  perSide: boolean
+  bw: boolean
+  fallback: ProgressionPolicy
+  freestyle?: Freestyle
+}
+function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }: ProgressionFieldsProps) {
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
   // Undulating days and shorter rests move a load too, so the same holds for them.
-  const LOADED_ONLY = ['triple', 'undulating', 'density']
+  const LOADED_ONLY: ProgressionPolicy[] = ['triple', 'undulating', 'density']
   const options = (POLICIES_FOR[mode] || ['off']).filter(
-    (p) => !LOADED_ONLY.includes(p) || !bw || c.weight > 0 || c.prog === p,
+    (p) => !LOADED_ONLY.includes(p) || !bw || (c.weight ?? 0) > 0 || c.prog === p,
   )
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
@@ -3886,8 +4120,8 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
   const preview =
-    backoff && c.weight > 0 && inc > 0
-      ? backoffWeights(c.weight, Math.max(1, Math.round(c.sets) || 1), inc)
+    backoff && c.weight != null && c.weight > 0 && inc > 0
+      ? backoffWeights(c.weight, Math.max(1, Math.round(c.sets ?? NaN) || 1), inc)
           .map(fmtNum)
           .join(' → ') +
         ' ' +
@@ -3901,17 +4135,17 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const deloadPercent = Math.round(
     (c.deloadFactor != null && Number.isFinite(Number(c.deloadFactor)) ? Number(c.deloadFactor) : 0.9) * 100,
   )
-  const setRule = (v) =>
+  const setRule = (v: ProgressionPolicy | '') =>
     setC((x) => {
-      const next = { ...x, prog: v || undefined }
+      const next: ConfigDraft = { ...x, prog: v || undefined }
       // Greyskull's final set is taken to failure by design, so choosing it here switches "Last set
       // to failure" on too, unless it was already decided. Only the sheet's draft: nothing is
       // written until Save, and a plan saved before stays what it was.
       if (v === 'greyskull' && next.lastToFailure == null) next.lastToFailure = true
       const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
       // Triple progression opens with room for two more sets, the usual 3 to 5.
-      if (picked === 'triple' && !(next.setsMax > 0))
-        next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
+      if (picked === 'triple' && !((next.setsMax ?? 0) > 0))
+        next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets ?? NaN) || 1) + 2)
       return climbsRange(picked) ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, stride) } : next
     })
   return (
@@ -3931,7 +4165,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
               onChange={setRule}
               options={[
                 {
-                  value: '',
+                  value: '' as const,
                   label: freestyle ? 'No rule (freestyle)' : `Follow the routine (${POLICY_NAME[inherited]})`,
                 },
                 ...options.map((p) => ({ value: p, label: POLICY_NAME[p] })),
@@ -3975,14 +4209,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
             "1" was pulled above the lower bound first). Save and the engine normalise anyway. */}
               <Stepper
                 label="Reps from"
-                value={c.repsMin ?? range.repsMin}
+                value={c.repsMin ?? range?.repsMin ?? null}
                 step={stride}
                 decimal={false}
                 onChange={(v) => setC((x) => ({ ...x, repsMin: v }))}
               />
               <Stepper
                 label="Reps up to"
-                value={c.reps ?? range.reps}
+                value={c.reps ?? range?.reps ?? null}
                 step={stride}
                 decimal={false}
                 onChange={(v) => setC((x) => ({ ...x, reps: v }))}
@@ -4027,7 +4261,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       {/* What the three undulating days ask for, from the reps above. */}
       {active === 'undulating' && mode === 'reps' && (
         <div className="small dim" style={{ marginTop: -8, marginBottom: 18 }}>
-          {`Medium ${dupReps({ ...c, id: ex.id }, 'medium')} reps · heavy ${dupReps({ ...c, id: ex.id }, 'heavy')} · light ${dupReps({ ...c, id: ex.id }, 'light')}`}
+          {`Medium ${dupReps(c, 'medium')} reps · heavy ${dupReps(c, 'heavy')} · light ${dupReps(c, 'light')}`}
         </div>
       )}
       {invalid && (
@@ -4065,30 +4299,44 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
 // The drop-set and rest-pause fields take what is typed and are held to their minimums once left
 // (Stepper `min`). A sheet saved from a field still being typed in is held to them here: an
 // emptied weight drop would otherwise plan drops at the same weight.
-const intensifierToSave = (x) =>
+const intensifierToSave = (x: Intensifier): Intensifier =>
   x.type === 'dropset'
-    ? (({ on, ...rest }) => ({
+    ? (({ on, ...rest }): Intensifier => ({
         ...rest,
-        count: Math.max(1, Math.round(x.count) || 0),
+        count: Math.max(1, Math.round(Number(x.count)) || 0),
         pct: Math.max(5, Number(x.pct) || 0),
-        ...(on === 'last' ? { on: 'last' } : {}),
+        ...(on === 'last' ? { on: 'last' as const } : {}),
       }))(x)
     : x.type === 'restpause'
-      ? { ...x, totalReps: Math.max(1, Math.round(x.totalReps) || 0), restSec: Math.max(5, Number(x.restSec) || 0) }
+      ? {
+          ...x,
+          totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 0),
+          restSec: Math.max(5, Number(x.restSec) || 0),
+        }
       : x.type === 'cluster'
-        ? { ...x, size: Math.max(1, Math.round(x.size) || 0), restSec: Math.max(5, Number(x.restSec) || 0) }
+        ? { ...x, size: Math.max(1, Math.round(Number(x.size)) || 0), restSec: Math.max(5, Number(x.restSec) || 0) }
         : x
 
 // The slot's planned substitutes: listed, each removable, and added from the library (the same
 // picker a swap uses, opened on the same muscle). A tap on one sets its own plan (#978): sets,
 // reps, weight, rest and progression, as for any exercise; until then it takes the slot's.
-function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfigs, onChange, close }) {
+type BackupConfigs = NonNullable<RoutineSlot['subCfg']>
+interface BackupsSheetProps {
+  ex: Ex
+  slot?: Partial<RoutineSlot> | null
+  routine?: Routine | null
+  subs?: readonly string[] | null
+  configs?: BackupConfigs | null
+  onChange: (subs: string[], configs: BackupConfigs) => void
+  close: () => void
+}
+function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfigs, onChange, close }: BackupsSheetProps) {
   const live = useStore((s) => s.S)
   const [subs, setSubs] = useState(() => cleanBackups(initial, ex.id, (id) => !!EXIDX[id]))
   const [configs, setConfigs] = useState(() => cleanBackupConfigs(initialConfigs, subs))
   // The newest list, for a plan saved from the sheet stacked over this one.
   const latest = useRef({ subs, configs })
-  const set = (nextSubs, nextConfigs = latest.current.configs) => {
+  const set = (nextSubs: string[], nextConfigs: BackupConfigs = latest.current.configs) => {
     const kept = cleanBackupConfigs(nextConfigs, nextSubs)
     latest.current = { subs: nextSubs, configs: kept }
     setSubs(nextSubs)
@@ -4112,7 +4360,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
           n: Math.min(3, MAX_BACKUPS - subs.length),
         })
       : []
-  const configure = (b) => {
+  const configure = (b: Exercise) => {
     const own = latest.current.configs[b.id]
     // Opened on what it would do today: its own plan, else the slot's carried over as a swap would.
     const start = own
@@ -4136,7 +4384,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
         <div className="sect-b" style={{ marginBottom: 12 }}>
           {subs
             .map((id) => EXIDX[id])
-            .filter(Boolean)
+            .filter((b): b is Exercise => !!b)
             .map((b) => (
               <div key={b.id} className="lrow backup-row">
                 <button
@@ -4216,6 +4464,22 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 // anyway (lib/log-workout.ts LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
+interface ExConfigProps {
+  ex: Ex
+  /** The slot being edited, in the profile's unit. */
+  existing?: SlotCfg | null
+  /** Gets the config to save, in the profile's unit. */
+  onSave: (cfg: SlotCfg) => void
+  onDelete?: (() => void) | null
+  onReplace?: (() => void) | null
+  close: () => void
+  routine?: Routine | null
+  /** What a new slot opens at when there is no `existing`. */
+  initial?: SlotCfg | null
+  saveLabel?: string
+  backupsEditable?: boolean
+  freestyle?: Freestyle
+}
 function ExConfig({
   ex,
   existing,
@@ -4228,7 +4492,7 @@ function ExConfig({
   saveLabel,
   backupsEditable,
   freestyle,
-}) {
+}: ExConfigProps) {
   useExerciseDetails() // the description arrives in its own chunk
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.ts); the
   // config it opened with and the one it saves are in the profile's.
@@ -4253,8 +4517,8 @@ function ExConfig({
   const seedStored = existing || initial || pickedExerciseConfig(ex.id, undefined, live)
   const seed = viewTarget(live, ex.id, seedStored)
   const cardioEx = isCardio(ex.id) || modeOf({ ...seed, id: ex.id }) === 'cardio'
-  const [c, setC] = useState(() => {
-    const cfg = { ...seed }
+  const [c, setC] = useState<ConfigDraft>(() => {
+    const cfg: SlotCfg = { ...seed }
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.ts);
     // one that only repeats the exercise's own default is not the slot's choice, so it is not kept.
     if (cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
@@ -4275,7 +4539,7 @@ function ExConfig({
   // Bands per set (lib/bands.ts): the exercise's own say lives in S.bandEx, for every slot of it.
   const bandsByEq = usesBands({}, ex.id)
   const bandsOn = mode === 'reps' && usesBands(live, ex.id)
-  const setBandsOn = (on) =>
+  const setBandsOn = (on: boolean) =>
     update((s) => {
       s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq)
     })
@@ -4284,7 +4548,15 @@ function ExConfig({
   const warmApplies = warmAll !== null ? warmAll : (ownExerciseRest(c) ?? st.restSec)
   // Pyramid sets: one rep target per set, in place of the flat Sets × Reps (CONTEXT.md).
   const pyramid = mode === 'reps' && isPyramid({ ...c, mode })
-  const setPyramidAt = (i, v) => setC((x) => ({ ...x, pyramid: x.pyramid.map((p, j) => (j === i ? v : p)) }))
+  // The planned intensifier's own fields, on the kind it is.
+  const patchDrop = (p: Partial<Extract<Intensifier, { type: 'dropset' }>>) =>
+    setC((x) => (x.intensifier?.type === 'dropset' ? { ...x, intensifier: { ...x.intensifier, ...p } } : x))
+  const patchRestPause = (p: Partial<Extract<Intensifier, { type: 'restpause' }>>) =>
+    setC((x) => (x.intensifier?.type === 'restpause' ? { ...x, intensifier: { ...x.intensifier, ...p } } : x))
+  const patchCluster = (p: Partial<Extract<Intensifier, { type: 'cluster' }>>) =>
+    setC((x) => (x.intensifier?.type === 'cluster' ? { ...x, intensifier: { ...x.intensifier, ...p } } : x))
+  const setPyramidAt = (i: number, v: number | 'max') =>
+    setC((x) => ({ ...x, pyramid: (x.pyramid || []).map((p, j) => (j === i ? v : p)) }))
   // Freestyle follows no rule unless one is picked on the exercise mid-workout (ProgressionFields, #910).
   const ruleless = !routine && (freestyle === 'add' || (freestyle === 'edit' && !c.prog))
   const progressionPolicy = ruleless ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, profileRule(st))
@@ -4299,7 +4571,7 @@ function ExConfig({
   const ranged = mode === 'reps' && climbsRange(activePolicy)
   const triple = mode === 'reps' && activePolicy === 'triple'
   // Keep whatever the other mode already had (sets, weight) and fill only what is missing.
-  const setMode = (m) =>
+  const setMode = (m: ExerciseMode) =>
     setC((x) => {
       // Intervals and sets count different things: crossing into or out of cardio starts from the
       // new mode's own count instead of 1 set of 10 jumping jacks.
@@ -4311,16 +4583,16 @@ function ExConfig({
         : next
     })
   // Back in the profile's unit, a number shown and left alone kept exactly as it was stored.
-  const saveAs = (out) => onSave(storedTarget(useStore.getState().S, ex.id, out, seedStored))
+  const saveAs = (out: SlotCfg) => onSave(storedTarget(useStore.getState().S, ex.id, out, seedStored))
   const save = () => {
     if (progressionStepInvalid) return
     close()
-    const sets = Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(c.sets) || (cardio ? 1 : 3)))
+    const sets = Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(Number(c.sets)) || (cardio ? 1 : 3)))
     // Only carry progression settings that differ from the inherited default, so a plan file
     // stays readable and "follow the routine" keeps meaning exactly that.
-    const prog = {}
+    const prog: SlotCfg = {}
     if (c.prog) prog.prog = c.prog
-    if (c.inc > 0) prog.inc = c.inc
+    if (c.inc != null && c.inc > 0) prog.inc = c.inc
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
     if (mode === 'reps' && !bw && (activePolicy === 'linear' || climbsRange(activePolicy))) {
@@ -4338,7 +4610,7 @@ function ExConfig({
     // switching to Time too — a timed hold has no rep count to split — but "per side" does not
     // have to mean splitting: for a hold it means doing the whole thing once per side, so the
     // flag now survives the switch and buildWorkSets doubles the planned sets instead.
-    const flags = {}
+    const flags: SlotCfg = {}
     if (bw !== isBodyweightEq(ex.id)) flags.bodyweight = bw
     // Free text, e.g. a pyramid's per-set loading ("bar only, +1 plate/side each set") — the
     // sets/reps/weight fields are one flat target and have no room for that on their own.
@@ -4351,7 +4623,7 @@ function ExConfig({
     // only when picked; otherwise the older count, or nothing and the slot follows Settings.
     const warmChoice = warmupModeOf(c)
     const ownRows = warmChoice === 'own' ? ownRowsOf(c) : []
-    const warmupSets = warmChoice ? 0 : Math.max(0, Math.min(MAX_PLANNED_WARMUPS, Math.round(c.warmupSets) || 0))
+    const warmupSets = warmChoice ? 0 : Math.max(0, Math.min(MAX_PLANNED_WARMUPS, Math.round(Number(c.warmupSets)) || 0))
     const withWarmups = warmChoice
       ? { warmup: warmChoice, ...(ownRows.length ? { warmupRows: ownRows } : {}) }
       : warmupSets
@@ -4361,7 +4633,7 @@ function ExConfig({
     // inheriting the global rest timer and a config that never touched it stays the shape it
     // was. Mode-independent — a heavy triple, a plank and a cardio interval all rest.
     // "No timer" is its own `restOff` rather than a 0, which has always meant the default.
-    const restSec = Math.max(0, Math.round(c.restSec) || 0)
+    const restSec = Math.max(0, Math.round(Number(c.restSec)) || 0)
     const withRest = restSec ? { restSec } : c.restOff === true ? { restOff: true } : {}
     // What a dumbbell weight means in this slot (lib/dumbbells.ts): written only when the slot
     // picked its own, so every other config stays the shape it was.
@@ -4379,20 +4651,20 @@ function ExConfig({
     const withNext =
       c.nextRestOff === true
         ? { nextRestOff: true }
-        : c.nextRestSec > 0
-          ? { nextRestSec: Math.round(c.nextRestSec) }
+        : (c.nextRestSec != null && c.nextRestSec > 0)
+          ? { nextRestSec: Math.round(Number(c.nextRestSec)) }
           : {}
     const withSetRests = {
       ...(c.warmupRestOff === true
         ? { warmupRestOff: true }
-        : c.warmupRestSec > 0
-          ? { warmupRestSec: Math.round(c.warmupRestSec) }
+        : (c.warmupRestSec != null && c.warmupRestSec > 0)
+          ? { warmupRestSec: Math.round(Number(c.warmupRestSec)) }
           : {}),
       ...withNext,
       ...(perSide && mode === 'time' && c.sideRestOff === true
         ? { sideRestOff: true }
-        : perSide && c.sideRestSec > 0
-          ? { sideRestSec: Math.round(c.sideRestSec) }
+        : perSide && (c.sideRestSec != null && c.sideRestSec > 0)
+          ? { sideRestSec: Math.round(Number(c.sideRestSec)) }
           : {}),
       // Holds that start by themselves, this exercise's own say (lib/auto-holds.ts autoHoldsFor):
       // written only when picked, so every other hold follows Settings.
@@ -4404,10 +4676,10 @@ function ExConfig({
     if (cardio)
       saveAs({
         sets,
-        min: Math.max(1, Math.round(c.min) || 20),
+        min: Math.max(1, Math.round(Number(c.min)) || 20),
         speed: Math.max(0, c.speed || 8),
-        ...(incline > 0 ? { incline } : {}),
-        ...(level > 0 ? { level } : {}),
+        ...(incline != null && incline > 0 ? { incline } : {}),
+        ...(level != null && level > 0 ? { level } : {}),
         ...withNote,
         ...withRest,
         ...withNext,
@@ -4417,7 +4689,7 @@ function ExConfig({
       saveAs({
         sets,
         mode: 'distance',
-        m: Math.max(1, Math.round(c.m) || 20),
+        m: Math.max(1, Math.round(Number(c.m)) || 20),
         weight: Math.max(0, c.weight || 0),
         ...flags,
         ...withNote,
@@ -4432,7 +4704,7 @@ function ExConfig({
       saveAs({
         sets,
         mode: 'time',
-        sec: Math.max(1, Math.round(c.sec) || 45),
+        sec: Math.max(1, Math.round(Number(c.sec)) || 45),
         weight: Math.max(0, c.weight || 0),
         ...flags,
         ...(perSide ? { side: true } : {}),
@@ -4448,7 +4720,7 @@ function ExConfig({
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
       // otherwise plan seven reps on one side and eight on the other, every session.
-      const typed = Math.max(1, Math.round(c.reps) || 10)
+      const typed = Math.max(1, Math.round(Number(c.reps)) || 10)
       const stride = perSide ? 2 : 1
       let reps = perSide ? Math.ceil(typed / stride) * stride : typed
       let range = null
@@ -4458,7 +4730,7 @@ function ExConfig({
       }
       // The bands each set starts with (lib/bands.ts), only on a band exercise and only when picked.
       const planBands = bandsOn && !perSide ? setBandsOf({ bands: c.bands }) : []
-      const out = {
+      const out: SlotCfg = {
         sets,
         mode: 'reps',
         reps,
@@ -4484,12 +4756,12 @@ function ExConfig({
       if (pyramidRest.length) out.pyramidRest = pyramidRest
       const pyramidWeight = list.length && !bw ? normalizePyramidWeight(c.pyramidWeight, list.length) : []
       if (pyramidWeight.length) out.pyramidWeight = pyramidWeight
-      if (ranged) out.repsMin = range.repsMin
+      if (ranged && range) out.repsMin = range.repsMin
       // Triple progression's set ceiling, written only when it is above the starting sets: at the
       // same number it would add nothing, and the plan keeps the shape it had.
       if (triple && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
       // A ceiling below the working reps would tell you to add a set on day one.
-      if (bw && !(out.weight > 0) && c.repsMax > 0) out.repsMax = Math.max(reps, Math.round(c.repsMax))
+      if (bw && !((out.weight ?? 0) > 0) && (c.repsMax != null && c.repsMax > 0)) out.repsMax = Math.max(reps, Math.round(Number(c.repsMax)))
       // Every set in this exercise becomes a drop-set/rest-pause (buildSets stamps the rows) —
       // decided here, in the plan, not re-decided live each time you train it.
       if (!list.length && c.intensifier && c.intensifier.type) out.intensifier = intensifierToSave(c.intensifier)
@@ -4503,7 +4775,7 @@ function ExConfig({
   }
   return (
     <>
-      {ex.missing ? (
+      {isMissing(ex) ? (
         <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
       ) : (
         <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
@@ -4511,7 +4783,7 @@ function ExConfig({
           <FavButton id={ex.id} />
         </div>
       )}
-      <Media ex={ex} notes={c.notes} />
+      <Media ex={ex} notes={c.note} />
       {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
         into a plan is exactly when "what else does this hit" matters, and until now that was
         only visible from the Exercises tab, after the fact. Custom exercises and the newer
@@ -4558,10 +4830,10 @@ function ExConfig({
           value={mode}
           onChange={setMode}
           options={[
-            ...(cardioEx ? [{ value: 'cardio', label: 'Cardio' }] : []),
-            { value: 'reps', label: 'Reps' },
-            { value: 'time', label: 'Time' },
-            { value: 'distance', label: 'Distance' },
+            ...(cardioEx ? [{ value: 'cardio' as const, label: 'Cardio' }] : []),
+            { value: 'reps' as const, label: 'Reps' },
+            { value: 'time' as const, label: 'Time' },
+            { value: 'distance' as const, label: 'Distance' },
           ]}
         />
       </div>
@@ -4570,14 +4842,14 @@ function ExConfig({
           <>
             <Stepper
               label="Intervals"
-              value={c.sets}
+              value={c.sets ?? null}
               step={1}
               decimal={false}
               onChange={(v) => setC((x) => ({ ...x, sets: v }))}
             />
             <Stepper
               label="Minutes"
-              value={c.min}
+              value={c.min ?? null}
               step={1}
               decimal={false}
               onChange={(v) => setC((x) => ({ ...x, min: v }))}
@@ -4585,30 +4857,30 @@ function ExConfig({
             {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.ts). */}
             <Stepper
               label={speedUnit === 'mph' ? 'Speed (mph)' : 'Speed (km/h)'}
-              value={toSpeed(c.speed, speedUnit)}
+              value={toSpeed(c.speed, speedUnit) ?? null}
               step={0.5}
               onChange={(v) => setC((x) => ({ ...x, speed: fromSpeed(v, speedUnit) }))}
             />
             {/* The grade it starts at, where the exercise has one (lib/incline.ts); the workout rows
             take it from here when last time had none. */}
-            {(inclineFits(ex) || c.incline > 0) && (
+            {(inclineFits(ex) || (c.incline != null && c.incline > 0)) && (
               <Stepper
                 label="Incline (%)"
                 value={c.incline || 0}
                 step={INCLINE_STEP}
                 max={INCLINE_MAX}
-                onChange={(v) => setC((x) => ({ ...x, incline: clampIncline(v) }))}
+                onChange={(v) => setC((x) => ({ ...x, incline: clampIncline(v) ?? undefined }))}
               />
             )}
             {/* The resistance level it starts at on a bike, a rower or a cross trainer. */}
-            {(levelFits(ex) || c.level > 0) && (
+            {(levelFits(ex) || (c.level != null && c.level > 0)) && (
               <Stepper
                 label="Level"
                 value={c.level || 0}
                 step={1}
                 decimal={false}
                 max={LEVEL_MAX}
-                onChange={(v) => setC((x) => ({ ...x, level: clampLevel(v) }))}
+                onChange={(v) => setC((x) => ({ ...x, level: clampLevel(v) ?? undefined }))}
               />
             )}
           </>
@@ -4617,7 +4889,7 @@ function ExConfig({
             {/* A carry or a sled (Reddit, #1011): metres per set, and the load. */}
             <Stepper
               label="Sets"
-              value={c.sets}
+              value={c.sets ?? null}
               step={1}
               min={1}
               max={PLAN_MAX_SETS}
@@ -4626,7 +4898,7 @@ function ExConfig({
             />
             <Stepper
               label="Metres"
-              value={c.m}
+              value={c.m ?? null}
               step={5}
               decimal={false}
               onChange={(v) => setC((x) => ({ ...x, m: v }))}
@@ -4634,7 +4906,7 @@ function ExConfig({
             {!bw && (
               <Stepper
                 label={`Weight (${st.unit})`}
-                value={c.weight}
+                value={c.weight ?? null}
                 step={2.5}
                 onChange={(v) => setC((x) => ({ ...x, weight: v }))}
               />
@@ -4644,7 +4916,7 @@ function ExConfig({
           <>
             <Stepper
               label="Sets"
-              value={c.sets}
+              value={c.sets ?? null}
               step={1}
               min={1}
               max={PLAN_MAX_SETS}
@@ -4653,7 +4925,7 @@ function ExConfig({
             />
             <Stepper
               label="Seconds"
-              value={c.sec}
+              value={c.sec ?? null}
               step={5}
               decimal={false}
               onChange={(v) => setC((x) => ({ ...x, sec: v }))}
@@ -4663,7 +4935,7 @@ function ExConfig({
             {!bw && (
               <Stepper
                 label={`Weight (${st.unit})`}
-                value={c.weight}
+                value={c.weight ?? null}
                 step={2.5}
                 onChange={(v) => setC((x) => ({ ...x, weight: v }))}
               />
@@ -4676,7 +4948,7 @@ function ExConfig({
             {c.intensifier?.type !== 'restpause' && !pyramid && (
               <Stepper
                 label={triple ? 'Sets from' : 'Sets'}
-                value={c.sets}
+                value={c.sets ?? null}
                 step={1}
                 min={1}
                 max={PLAN_MAX_SETS}
@@ -4687,7 +4959,7 @@ function ExConfig({
             {!ranged && !pyramid && (
               <Stepper
                 label="Reps"
-                value={c.reps}
+                value={c.reps ?? null}
                 step={perSide ? 2 : 1}
                 max={PLAN_MAX_REPS}
                 decimal={false}
@@ -4699,7 +4971,7 @@ function ExConfig({
             {!bw && !pyramid && (
               <Stepper
                 label={`Weight (${st.unit})`}
-                value={c.weight}
+                value={c.weight ?? null}
                 step={2.5}
                 onChange={(v) => setC((x) => ({ ...x, weight: v }))}
               />
@@ -4727,7 +4999,7 @@ function ExConfig({
               </button>
             ))}
           </div>
-          {c.pyramid.map((p, i) => (
+          {(c.pyramid || []).map((p, i) => (
             <div key={i} style={{ marginBottom: 10 }}>
               <div className="row cfgrow" style={{ marginBottom: 4 }}>
                 {p === PYRAMID_MAX ? (
@@ -4752,7 +5024,7 @@ function ExConfig({
                   decimal={false}
                   onChange={(v) =>
                     setC((x) => {
-                      const rest = Array.from({ length: x.pyramid.length }, (_, j) => (x.pyramidRest || [])[j] || 0)
+                      const rest = Array.from({ length: (x.pyramid || []).length }, (_, j) => (x.pyramidRest || [])[j] || 0)
                       rest[i] = v
                       return { ...x, pyramidRest: rest }
                     })
@@ -4770,7 +5042,7 @@ function ExConfig({
                     onChange={(v) =>
                       setC((x) => {
                         const weight = Array.from(
-                          { length: x.pyramid.length },
+                          { length: (x.pyramid || []).length },
                           (_, j) => (x.pyramidWeight || [])[j] || 0,
                         )
                         weight[i] = v
@@ -4790,7 +5062,7 @@ function ExConfig({
                 >
                   Max
                 </Button>
-                {c.pyramid.length > 1 && (
+                {(c.pyramid || []).length > 1 && (
                   <Button
                     size="sm"
                     icon="trash"
@@ -4799,7 +5071,7 @@ function ExConfig({
                     onClick={() =>
                       setC((x) => ({
                         ...x,
-                        pyramid: x.pyramid.filter((_, j) => j !== i),
+                        pyramid: (x.pyramid || []).filter((_, j) => j !== i),
                         pyramidRest: x.pyramidRest?.filter((_, j) => j !== i),
                         pyramidWeight: x.pyramidWeight?.filter((_, j) => j !== i),
                       }))
@@ -4812,19 +5084,23 @@ function ExConfig({
           <Button
             size="sm"
             icon="plus"
-            disabled={c.pyramid.length >= MAX_PYRAMID_SETS}
+            disabled={(c.pyramid || []).length >= MAX_PYRAMID_SETS}
             onClick={() =>
-              setC((x) => ({
-                ...x,
-                pyramid: [...x.pyramid, x.pyramid[x.pyramid.length - 1]],
-                // The new set copies the last one's rest too, like its target.
-                pyramidRest: x.pyramidRest?.length
-                  ? [...x.pyramid.map((_, j) => x.pyramidRest[j] || 0), x.pyramidRest[x.pyramid.length - 1] || 0]
-                  : x.pyramidRest,
-                pyramidWeight: x.pyramidWeight?.length
-                  ? [...x.pyramid.map((_, j) => x.pyramidWeight[j] || 0), x.pyramidWeight[x.pyramid.length - 1] || 0]
-                  : x.pyramidWeight,
-              }))
+              setC((x) => {
+                const py = x.pyramid || []
+                const last = py[py.length - 1]
+                return {
+                  ...x,
+                  pyramid: last === undefined ? py : [...py, last],
+                  // The new set copies the last one's rest too, like its target.
+                  pyramidRest: x.pyramidRest?.length
+                    ? [...py.map((_, j) => x.pyramidRest?.[j] || 0), x.pyramidRest[py.length - 1] || 0]
+                    : x.pyramidRest,
+                  pyramidWeight: x.pyramidWeight?.length
+                    ? [...py.map((_, j) => x.pyramidWeight?.[j] || 0), x.pyramidWeight[py.length - 1] || 0]
+                    : x.pyramidWeight,
+                }
+              })
             }
           >
             Add set
@@ -4865,7 +5141,7 @@ function ExConfig({
           iconTint="var(--orange)"
           title="Rest for this exercise"
           accessory="chevron"
-          value={c.restSec > 0 ? fmtRest(c.restSec) : c.restOff === true ? 'No timer' : restLikeAll}
+          value={(c.restSec != null && c.restSec > 0) ? fmtRest(c.restSec) : c.restOff === true ? 'No timer' : restLikeAll}
           onClick={() =>
             menuSheet({
               title: 'Rest for this exercise',
@@ -4873,7 +5149,7 @@ function ExConfig({
                 {
                   icon: 'timer',
                   label: restLikeAll,
-                  on: !(c.restSec > 0) && c.restOff !== true,
+                  on: !(c.restSec != null && c.restSec > 0) && c.restOff !== true,
                   onClick: () =>
                     setC((x) => {
                       const { restSec, restOff, ...rest } = x
@@ -4883,7 +5159,7 @@ function ExConfig({
                 {
                   icon: 'pause',
                   label: 'No timer',
-                  on: !(c.restSec > 0) && c.restOff === true,
+                  on: !(c.restSec != null && c.restSec > 0) && c.restOff === true,
                   onClick: () =>
                     setC((x) => {
                       const { restSec, restOff, ...rest } = x
@@ -4893,7 +5169,7 @@ function ExConfig({
                 {
                   icon: 'clock',
                   label: 'Pick a time',
-                  on: c.restSec > 0,
+                  on: (c.restSec != null && c.restSec > 0),
                   onClick: () =>
                     durationSheet({
                       title: 'Rest for this exercise',
@@ -4923,7 +5199,7 @@ function ExConfig({
             iconTint="var(--teal)"
             title="Rest before the next exercise"
             accessory="chevron"
-            value={c.nextRestOff === true ? 'No timer' : c.nextRestSec > 0 ? fmtRest(c.nextRestSec) : nextLikeAll}
+            value={c.nextRestOff === true ? 'No timer' : (c.nextRestSec != null && c.nextRestSec > 0) ? fmtRest(c.nextRestSec) : nextLikeAll}
             onClick={() =>
               menuSheet({
                 title: 'Rest before the next exercise',
@@ -4931,7 +5207,7 @@ function ExConfig({
                   {
                     icon: 'timer',
                     label: nextLikeAll,
-                    on: !(c.nextRestOff === true) && !(c.nextRestSec > 0),
+                    on: !(c.nextRestOff === true) && !(c.nextRestSec != null && c.nextRestSec > 0),
                     onClick: () =>
                       setC((x) => {
                         const { nextRestSec, nextRestOff, ...rest } = x
@@ -4951,11 +5227,11 @@ function ExConfig({
                   {
                     icon: 'clock',
                     label: 'Pick a time',
-                    on: c.nextRestOff !== true && c.nextRestSec > 0,
+                    on: c.nextRestOff !== true && (c.nextRestSec != null && c.nextRestSec > 0),
                     onClick: () =>
                       durationSheet({
                         title: 'Rest before the next exercise',
-                        value: c.nextRestSec > 0 ? c.nextRestSec : nextAll > 0 ? nextAll : 120,
+                        value: (c.nextRestSec != null && c.nextRestSec > 0) ? c.nextRestSec : nextAll != null && nextAll > 0 ? nextAll : 120,
                         max: REST_MAX,
                         off: 'No timer',
                         onDone: (v) =>
@@ -4985,7 +5261,7 @@ function ExConfig({
               title="Rest between warm-ups"
               accessory="chevron"
               value={
-                c.warmupRestOff === true ? 'No timer' : c.warmupRestSec > 0 ? fmtRest(c.warmupRestSec) : warmLikeAll
+                c.warmupRestOff === true ? 'No timer' : (c.warmupRestSec != null && c.warmupRestSec > 0) ? fmtRest(c.warmupRestSec) : warmLikeAll
               }
               onClick={() =>
                 menuSheet({
@@ -4994,7 +5270,7 @@ function ExConfig({
                     {
                       icon: 'timer',
                       label: warmLikeAll,
-                      on: !(c.warmupRestOff === true) && !(c.warmupRestSec > 0),
+                      on: !(c.warmupRestOff === true) && !(c.warmupRestSec != null && c.warmupRestSec > 0),
                       onClick: () =>
                         setC((x) => {
                           const { warmupRestSec, warmupRestOff, ...rest } = x
@@ -5014,7 +5290,7 @@ function ExConfig({
                     {
                       icon: 'clock',
                       label: 'Pick a time',
-                      on: c.warmupRestOff !== true && c.warmupRestSec > 0,
+                      on: c.warmupRestOff !== true && (c.warmupRestSec != null && c.warmupRestSec > 0),
                       onClick: () =>
                         durationSheet({
                           title: 'Rest between warm-ups',
@@ -5054,7 +5330,7 @@ function ExConfig({
               value={
                 mode === 'time' && c.sideRestOff === true
                   ? 'No timer'
-                  : c.sideRestSec > 0
+                  : (c.sideRestSec != null && c.sideRestSec > 0)
                     ? fmtRest(c.sideRestSec)
                     : mode === 'time'
                       ? sideDefault
@@ -5068,7 +5344,7 @@ function ExConfig({
                         {
                           icon: 'timer',
                           label: sideDefault,
-                          on: c.sideRestOff !== true && !(c.sideRestSec > 0),
+                          on: c.sideRestOff !== true && !(c.sideRestSec != null && c.sideRestSec > 0),
                           onClick: () =>
                             setC((x) => {
                               const { sideRestSec, sideRestOff, ...rest } = x
@@ -5088,11 +5364,11 @@ function ExConfig({
                         {
                           icon: 'clock',
                           label: 'Pick a time',
-                          on: c.sideRestOff !== true && c.sideRestSec > 0,
+                          on: c.sideRestOff !== true && (c.sideRestSec != null && c.sideRestSec > 0),
                           onClick: () =>
                             durationSheet({
                               title: 'Rest between sides',
-                              value: c.sideRestSec > 0 ? c.sideRestSec : 10,
+                              value: (c.sideRestSec != null && c.sideRestSec > 0) ? c.sideRestSec : 10,
                               max: REST_MAX,
                               off: 'No timer',
                               onDone: (v) =>
@@ -5106,7 +5382,7 @@ function ExConfig({
                     })
                   : durationSheet({
                       title: 'Rest between sides',
-                      value: c.sideRestSec > 0 ? c.sideRestSec : 0,
+                      value: (c.sideRestSec != null && c.sideRestSec > 0) ? c.sideRestSec : 0,
                       max: REST_MAX,
                       off: 'No timer',
                       onDone: (v) =>
@@ -5257,7 +5533,7 @@ function ExConfig({
                 className="plan"
                 label="Bands every set starts with"
                 value={setBandsOf({ bands: c.bands })}
-                onToggle={(id) => setC((x) => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id).bands }))}
+                onToggle={(id) => setC((x) => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id)?.bands }))}
               />
             </div>
           )}
@@ -5296,7 +5572,7 @@ function ExConfig({
                   setC((x) =>
                     v
                       ? { ...x, pyramid: x.pyramidDraft || pyramidFromFlat(x), intensifier: undefined }
-                      : { ...x, ...flatFromPyramid(x.pyramid), pyramidDraft: x.pyramid, pyramid: undefined },
+                      : { ...x, ...flatFromPyramid(x.pyramid || []), pyramidDraft: x.pyramid, pyramid: undefined },
                   )
                 }
               />
@@ -5345,7 +5621,7 @@ function ExConfig({
         </>
       )}
       {/* The rep ceiling only means something when there is no load to add instead. */}
-      {mode === 'reps' && bw && !(c.weight > 0) && (
+      {mode === 'reps' && bw && !(c.weight != null && c.weight > 0) && (
         <div className="row cfgrow" style={{ marginBottom: 18 }}>
           <Stepper
             label="Top of the range"
@@ -5356,9 +5632,9 @@ function ExConfig({
           />
         </div>
       )}
-      {mode === 'reps' && bw && !(c.weight > 0) && (
+      {mode === 'reps' && bw && !(c.weight != null && c.weight > 0) && (
         <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }}>
-          {c.repsMax > 0
+          {(c.repsMax != null && c.repsMax > 0)
             ? `Reps climb to ${c.repsMax}, then a set is added and the reps start over. At ${MAX_BW_SETS} sets it asks you to add weight instead.`
             : 'Reps climb by one whenever every set was clean. Set a ceiling to add sets instead of reps forever.'}
         </div>
@@ -5378,7 +5654,11 @@ function ExConfig({
                   intensifier: !v
                     ? undefined
                     : v === 'dropset'
-                      ? { type: 'dropset', count: x.intensifier?.count || 1, pct: x.intensifier?.pct || 20 }
+                      ? {
+                          type: 'dropset',
+                          count: (x.intensifier?.type === 'dropset' && x.intensifier.count) || 1,
+                          pct: (x.intensifier?.type === 'dropset' && x.intensifier.pct) || 20,
+                        }
                       : // The activation set's own reps are whatever "Reps" above already says — a
                         // rest-pause plan only adds two new numbers: the total extra reps wanted past
                         // it, and the rest between the bursts that total gets split into.
@@ -5386,13 +5666,18 @@ function ExConfig({
                         ? // A cluster set keeps the sets and reps above and cuts each set into mini-sets.
                           {
                             type: 'cluster',
-                            size: x.intensifier?.size || Math.min(3, Math.max(1, Math.round((x.reps || 9) / 3))),
+                            size:
+                              (x.intensifier?.type === 'cluster' && x.intensifier.size) ||
+                              Math.min(3, Math.max(1, Math.round((x.reps || 9) / 3))),
                             restSec: x.intensifier?.type === 'cluster' ? x.intensifier.restSec : 20,
                           }
                         : {
                             type: 'restpause',
-                            totalReps: x.intensifier?.totalReps || x.reps || 8,
-                            restSec: x.intensifier?.restSec || st.restPauseSec || 15,
+                            totalReps: (x.intensifier?.type === 'restpause' && x.intensifier.totalReps) || x.reps || 8,
+                            restSec:
+                              (x.intensifier && 'restSec' in x.intensifier && x.intensifier.restSec) ||
+                              st.restPauseSec ||
+                              15,
                           },
                 }))
               }
@@ -5410,9 +5695,7 @@ function ExConfig({
               <Segmented
                 className="seg-drops"
                 value={c.intensifier.on === 'last' ? 'last' : 'all'}
-                onChange={(v) =>
-                  setC((x) => ({ ...x, intensifier: { ...x.intensifier, on: v === 'last' ? 'last' : undefined } }))
-                }
+                onChange={(v) => patchDrop({ on: v === 'last' ? 'last' : undefined })}
                 options={[
                   { value: 'all', label: 'Every set' },
                   { value: 'last', label: 'Last set only' },
@@ -5421,19 +5704,19 @@ function ExConfig({
               <div className="row cfgrow" style={{ marginBottom: 8, marginTop: 8 }}>
                 <Stepper
                   label="Drops"
-                  value={c.intensifier.count}
+                  value={c.intensifier.count ?? null}
                   step={1}
                   min={1}
                   decimal={false}
-                  onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, count: v } }))}
+                  onChange={(v) => patchDrop({ count: v })}
                 />
                 <Stepper
                   label="Weight drop (%)"
-                  value={c.intensifier.pct}
+                  value={c.intensifier.pct ?? null}
                   step={5}
                   min={5}
                   decimal={false}
-                  onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, pct: v } }))}
+                  onChange={(v) => patchDrop({ pct: v })}
                 />
               </div>
             </>
@@ -5442,19 +5725,19 @@ function ExConfig({
             <div className="row cfgrow" style={{ marginBottom: 8 }}>
               <Stepper
                 label="Rest-pause reps"
-                value={c.intensifier.totalReps}
+                value={c.intensifier.totalReps ?? null}
                 step={1}
                 min={1}
                 decimal={false}
-                onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, totalReps: v } }))}
+                onChange={(v) => patchRestPause({ totalReps: v })}
               />
               <Stepper
                 label="Rest (s)"
-                value={c.intensifier.restSec}
+                value={c.intensifier.restSec ?? null}
                 step={5}
                 min={5}
                 decimal={false}
-                onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))}
+                onChange={(v) => patchRestPause({ restSec: v })}
               />
             </div>
           )}
@@ -5462,19 +5745,19 @@ function ExConfig({
             <div className="row cfgrow" style={{ marginBottom: 8 }}>
               <Stepper
                 label="Reps per mini-set"
-                value={c.intensifier.size}
+                value={c.intensifier.size ?? null}
                 step={1}
                 min={1}
                 decimal={false}
-                onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, size: v } }))}
+                onChange={(v) => patchCluster({ size: v })}
               />
               <Stepper
                 label="Rest (s)"
-                value={c.intensifier.restSec}
+                value={c.intensifier.restSec ?? null}
                 step={5}
                 min={5}
                 decimal={false}
-                onChange={(v) => setC((x) => ({ ...x, intensifier: { ...x.intensifier, restSec: v } }))}
+                onChange={(v) => patchCluster({ restSec: v })}
               />
             </div>
           )}
@@ -5566,7 +5849,7 @@ function ExConfig({
       <Button variant="primary" disabled={progressionStepInvalid} onClick={save}>
         {saveLabel || (existing ? 'Save' : 'Add to routine')}
       </Button>
-      {isCustomEx(ex) && (
+      {ownEx(ex) && (
         <>
           <div style={{ height: 8 }} />
           <Button
@@ -5615,7 +5898,17 @@ function ExConfig({
   )
 }
 // `opts.backups`: the routine editor's sheet, where the slot's planned substitutes are picked.
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) =>
+export const exConfigSheet = (
+  ex: Ex,
+  existing: SlotCfg | null | undefined,
+  onSave: (cfg: SlotCfg) => void,
+  onDelete?: (() => void) | null,
+  routine?: Routine | null,
+  initial?: SlotCfg | null,
+  onReplace?: (() => void) | null,
+  saveLabel?: string,
+  opts: { backups?: boolean; freestyle?: Freestyle | null } = {},
+) =>
   ui().openSheet((close) => (
     <ExConfig
       ex={ex}
@@ -5635,7 +5928,7 @@ export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, 
 /* ============================ glyph picker ============================ */
 // Grouped by what the glyph means for a training day, so picking one is a scan
 // of four short rows rather than a hunt through twenty loose icons.
-export const glyphPicker = (current, onPick) => {
+export const glyphPicker = (current: string | null | undefined, onPick: (glyph: string) => void) => {
   const cur = glyphOf(current)
   return ui().openSheet((close) => (
     <>
@@ -5673,9 +5966,18 @@ export const glyphPicker = (current, onPick) => {
 // for the value between two presets. Presets are stored in RIR internally; a profile that logs
 // RPE sees the same buttons labelled on its own scale (toScale), coloured identically — the
 // colour is the effort, not the number, so 0 RIR and 10 RPE are both the "went to failure" end.
-function EffortPicker({ kind, value, onPick, close, cardio = false }) {
+interface EffortPickerProps {
+  kind: EffortKind
+  /** The set's rating on that scale, or null. */
+  value?: number | null
+  /** The new rating on the same scale, null to clear. */
+  onPick: (v: number | null) => void
+  close: () => void
+  cardio?: boolean
+}
+function EffortPicker({ kind, value, onPick, close, cardio = false }: EffortPickerProps) {
   // Local mirror so the ticked preset and the exact field track typing live.
-  const [v, setV] = useState(value ?? null)
+  const [v, setV] = useState<number | null>(value ?? null)
   // The exact field used to write through on every change, and onPick concludes the set (issue
   // #64): it ticks the set, beeps and starts the rest. Since stepEffort(kind, null, 1) returns
   // the band's minimum, one tap of + — or typing the `1` of `10` — was a committed rating, fired
@@ -5683,9 +5985,9 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
   // stacked workoutCompleteSheet on top of the picker. So typing moves the mirror only, and the
   // rating is written once, when the sheet goes away: Done, the backdrop, a swipe or Escape all
   // unmount this. A preset row still commits on the spot, which is what makes it one tap.
-  const typed = useRef(value ?? null)
+  const typed = useRef<number | null>(value ?? null)
   const done = useRef(false)
-  const set = (nv) => {
+  const set = (nv: number | null) => {
     typed.current = nv
     setV(nv)
   }
@@ -5699,14 +6001,14 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
   // `v` is in the profile's own scale (whatever sits on the set: s.rir or s.rpe). Compare in
   // RIR so the tick lands on the right preset on either scale, and so a typed RPE colours the
   // same as the RIR it equals.
-  const curRir = rirOf(kind === 'rpe' ? { rpe: v } : { rir: v })
+  const curRir = rirOf(kind === 'rpe' ? { rpe: v ?? undefined } : { rir: v ?? undefined })
   const curColor = effortColor(curRir)
-  const commit = (nv) => {
+  const commit = (nv: number | null) => {
     done.current = true
     close()
     onPick(nv)
   }
-  const pick = (rir) => commit(toScale(kind, rir))
+  const pick = (rir: number) => commit(toScale(kind, rir))
   const hd = EFFORT[kind].hd
   // Same list the ⋯ menus use: a tinted square with the value where the icon goes, the sentence
   // as the row title, a tick on the current one. The exact field is the app's own stepper,
@@ -5721,13 +6023,14 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
       </div>
       <div className="list menu-list effpick">
         {EFFORT_PRESETS.map((p) => {
-          const label = fmtNum(toScale(kind, p.rir)) + (p.tail ? '+' : '')
+          const label = fmtNum(toScale(kind, p.rir) ?? 0) + (p.tail ? '+' : '')
           const on = curRir != null && curRir === p.rir
+          const tint: CssVars = { '--bc': p.color }
           return (
             <div
               key={p.rir}
               className={'item menu-item' + (on ? ' on' : '')}
-              style={{ '--bc': p.color }}
+              style={tint}
               {...tappable(() => pick(p.rir))}
             >
               <span className="lrow-i effpick-n">{label}</span>
@@ -5793,12 +6096,17 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
 // receives the new value on that same scale (null to clear). The caller stores it exactly as
 // weight/reps are stored — a null drops the key rather than writing a zero. `cardio` words the
 // presets for a run or a ride (the caller passes 'rpe' then: reps in reserve mean nothing there).
-export const effortPickerSheet = (kind, value, onPick, { cardio = false } = {}) =>
+export const effortPickerSheet = (
+  kind: EffortKind,
+  value: number | null | undefined,
+  onPick: (v: number | null) => void,
+  { cardio = false }: { cardio?: boolean } = {},
+) =>
   ui().openSheet((close) => <EffortPicker kind={kind} value={value} onPick={onPick} close={close} cardio={cardio} />)
 
 /* ============================ share / print / import a plan ============================ */
 // What the Plan menu does with a plan: export it, print it, import a friend's.
-export const planHasRoutines = (st) => (st.routines || []).some((r) => r.ex && r.ex.length)
+export const planHasRoutines = (st: Pick<ProfileState, 'routines'>) => (st.routines || []).some((r) => r.ex && r.ex.length)
 export async function exportPlanFile() {
   const st = S(),
     user = useStore.getState().user
@@ -5816,7 +6124,7 @@ export async function exportPlanFile() {
 }
 // One programme as a plan file (lib/plan-share.ts buildProgrammeBundle): its routines, its
 // weekdays and its weeks, the same kind of file the import below reads.
-export async function exportProgrammeFile(id) {
+export async function exportProgrammeFile(id: string) {
   const bundle = buildProgrammeBundle(S(), id)
   if (!bundle) return
   const json = JSON.stringify(bundle, null, 2)
@@ -5833,11 +6141,11 @@ export async function exportProgrammeFile(id) {
 // The print step (components/PrintPlanSheet.tsx): "With pictures", then the browser's print
 // dialog (→ Save as PDF). Without `routineId`
 // it is the whole week; with it, that one routine (#282), and `name` names its print job.
-export const printPlanSheet = ({ routineId, name } = {}) =>
+export const printPlanSheet = ({ routineId, name }: { routineId?: string; name?: string } = {}) =>
   ui().openSheet((close) => <PrintPlanSheet routineId={routineId} name={name} close={close} />)
 export const printWholePlan = () => printPlanSheet()
 // A picked plan file → the import sheet, or a toast saying why not.
-export function importPlanFile(f, onRead) {
+export function importPlanFile(f: Blob | null | undefined, onRead?: () => void) {
   if (!f) return
   const rd = new FileReader()
   rd.onload = () => {
@@ -5848,15 +6156,19 @@ export function importPlanFile(f, onRead) {
     }
     // parsePlan's own refusal is written for people; anything else is not shown raw.
     catch (e) {
-      toast(e?.code === 'not-plan' ? `Import failed: ${e.message}` : 'Couldn’t read that file.')
+      const notPlan = e instanceof Error && 'code' in e && e.code === 'not-plan'
+      toast(notPlan ? `Import failed: ${e.message}` : 'Couldn’t read that file.')
     }
   }
   rd.readAsText(f)
 }
 
-export const planImportSheet = (bundle) => ui().openSheet((close) => <PlanImport bundle={bundle} close={close} />)
+/** A plan file read by parsePlan. */
+export type PlanBundle = ReturnType<typeof parsePlan>
+export const planImportSheet = (bundle: PlanBundle) =>
+  ui().openSheet((close) => <PlanImport bundle={bundle} close={close} />)
 
-function PlanImport({ bundle, close }) {
+function PlanImport({ bundle, close }: { bundle: PlanBundle; close: () => void }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
     update((s) => mergePlan(s, bundle, { schedule }))
@@ -5872,7 +6184,6 @@ function PlanImport({ bundle, close }) {
     <>
       <h3>{bundle.name ? `Import “${bundle.name}”` : 'Import this plan'}</h3>
       <div className="muted small" style={{ marginBottom: 14 }}>
-        {bundle.from ? `From ${bundle.from}` + ' · ' : ''}
         {routineCount(bundle.routineCount)}
         {' · ' + exCount(bundle.exerciseCount)}
         {bundle.scheduledDays > 0
@@ -5930,7 +6241,7 @@ function PlanImport({ bundle, close }) {
 }
 
 /* ============================ day override / assign ============================ */
-function DayOverride({ iso, close }) {
+function DayOverride({ iso, close }: { iso: string; close: () => void }) {
   const st = useStore((s) => s.S)
   const hasOvr = st.dayPlan[iso] !== undefined
   // A fulfilled pin (a coach session pinned here and since done) reads as no override, as it does
@@ -5941,7 +6252,7 @@ function DayOverride({ iso, close }) {
   const { [iso]: _ovr, ...noOvr } = st.dayPlan
   const weeklyNames = effectiveRoutineIds({ ...st, dayPlan: noOvr }, iso)
     .map((id) => st.routines.find((r) => r.id === id)?.name)
-    .filter(Boolean)
+    .filter((n): n is string => !!n)
   // A weekday can hold several routines; the per-date override stays single-pick, so picking
   // one here collapses a combined day to it (docs/dev/COMBINE_ROUTINES.md §8). The check marks
   // show everything currently planned for the day.
@@ -5967,14 +6278,14 @@ function DayOverride({ iso, close }) {
   const remaining = queueRemaining(st)
   // Your own rotation's pass (its rotationId matches the saved rotation) is your loop, not a coach's week.
   const ownLoop = !!st.queue && !!st.rotation && st.queue.rotationId === st.rotation.id
-  const coach = remaining.map((id) => st.routines.find((r) => r.id === id)).filter(Boolean)
+  const coach = remaining.map((id) => st.routines.find((r) => r.id === id)).filter((r): r is Routine => !!r)
   // Active pins straight from the plan (earliest day per session, today or later) — not the
   // row's 'pinned' items, which leave out the session pinned to today itself.
   const pinnedOn = Object.entries(st.dayPlan)
-    .filter(([d, id]) => d >= todayISO() && remaining.includes(id))
+    .filter((e): e is [string, string] => typeof e[1] === 'string' && e[0] >= todayISO() && remaining.includes(e[1]))
     .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
-    .reduce((m, [d, id]) => (m[id] ? m : { ...m, [id]: d }), {})
-  const set = (v) => {
+    .reduce<Record<string, string>>((m, [d, id]) => (m[id] ? m : { ...m, [id]: d }), {})
+  const set = (v: string) => {
     update((s) => {
       if (!v) delete s.dayPlan[iso]
       else s.dayPlan[iso] = v
@@ -5985,10 +6296,10 @@ function DayOverride({ iso, close }) {
         ? 'Back to weekly plan'
         : v === 'rest'
           ? `${fmtDate(iso)} set to rest`
-          : `${(st.routines.find((r) => r.id === v) || {}).name} planned for ${fmtDate(iso)}`,
+          : `${st.routines.find((r) => r.id === v)?.name} planned for ${fmtDate(iso)}`,
     )
   }
-  const row = (r) => (
+  const row = (r: Routine) => (
     <div key={r.id} className="item" {...tappable(() => set(r.id))}>
       <span className="lrow-i">
         <Icon name={glyphOf(r.emoji)} />
@@ -5996,7 +6307,7 @@ function DayOverride({ iso, close }) {
       <div className="grow">
         <div className="tt">{r.name}</div>
         <div className="ss">
-          {pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length)}
+          {((on) => (on && on !== iso ? fmtDate(on, true) : exCount(r.ex.length)))(pinnedOn[r.id])}
         </div>
       </div>
       {effIds.includes(r.id) && <Icon name="check" className="accent" />}
@@ -6129,18 +6440,18 @@ function DayOverride({ iso, close }) {
     </>
   )
 }
-export const dayOverrideSheet = (iso) => ui().openSheet((close) => <DayOverride iso={iso} close={close} />)
+export const dayOverrideSheet = (iso: string) => ui().openSheet((close) => <DayOverride iso={iso} close={close} />)
 
 // Why a day went without training (#261): one quick pick, a line of text, or both. Saving an
 // empty note takes it away (a stamped clear, lib/day-notes.ts withDayNote), and so does Remove.
-function DayNote({ iso, close }) {
-  const noteRef = useRef(null)
+function DayNote({ iso, close }: { iso: string; close: () => void }) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const st = useStore((s) => s.S)
   const had = dayNoteOf(st, iso)
-  const [tag, setTag] = useState(had?.tag || null)
+  const [tag, setTag] = useState<DayNoteTag | null>(had?.tag || null)
   const [text, setText] = useState(had?.text || '')
-  const write = (v) => {
+  const write = (v: { tag: DayNoteTag | null; text: string } | null) => {
     update((s) => {
       s.dayNotes = withDayNote(s.dayNotes, iso, v)
     })
@@ -6203,18 +6514,18 @@ function DayNote({ iso, close }) {
     </>
   )
 }
-export const dayNoteSheet = (iso) => ui().openSheet((close) => <DayNote iso={iso} close={close} />)
+export const dayNoteSheet = (iso: string) => ui().openSheet((close) => <DayNote iso={iso} close={close} />)
 
 // Plan → Schedule → a weekday. One sheet for the whole day: tap routines to put them on it or
 // take them off (two or more make a combined day, docs/dev/COMBINE_ROUTINES.md), in the order
 // tapped, which is the order the session runs them; "Rest day" clears it. The sheet stays open
 // for a second pick, so "Done" closes it. The weekday never stores [] (the key goes instead).
-function DayAssign({ day, close }) {
+function DayAssign({ day, close }: { day: number; close: () => void }) {
   const st = useStore((s) => s.S)
-  const cur = [].concat(st.week[day] || [])
-  const toggle = (id) =>
+  const cur = [st.week[day] || []].flat()
+  const toggle = (id: string) =>
     update((s) => {
-      const ids = [].concat(s.week[day] || [])
+      const ids = [s.week[day] || []].flat()
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
       if (next.length) s.week[day] = next
       else delete s.week[day]
@@ -6294,14 +6605,19 @@ function DayAssign({ day, close }) {
     </>
   )
 }
-export const dayAssignSheet = (day) => ui().openSheet((close) => <DayAssign day={day} close={close} />)
+export const dayAssignSheet = (day: number) => ui().openSheet((close) => <DayAssign day={day} close={close} />)
 
 /* ============================ workout detail ============================ */
 // Correcting when a saved session happened: typed in from another app, or logged on the wrong
 // day. Only its place in history moves — the sets, the volume and the notes are the record, and
 // the session keeps the length it had. The PR badges of the exercises it trained are worked out
 // again, because "this was a record" is a claim about the sessions before it.
-function WorkoutDateEdit({ w, onDone, close }) {
+interface WorkoutEditProps {
+  w: Workout
+  onDone?: (() => void) | null
+  close: () => void
+}
+function WorkoutDateEdit({ w, onDone, close }: WorkoutEditProps) {
   const [date, setDate] = useState(w.d)
   const [time, setTime] = useState(startTimeOf(w))
   const today = todayISO()
@@ -6352,13 +6668,13 @@ function WorkoutDateEdit({ w, onDone, close }) {
     </>
   )
 }
-export const workoutDateSheet = (w, onDone) =>
+export const workoutDateSheet = (w: Workout, onDone?: (() => void) | null) =>
   ui().openSheet((close) => <WorkoutDateEdit w={w} onDone={onDone} close={close} />)
 
 // Correcting how long a saved session ran — mostly the workout nobody ended until they got home
 // (Discord). The start stays, the end follows it; the sets, the order of history and the badges
 // do not depend on the length and are left alone.
-function WorkoutDurationEdit({ w, onDone, close }) {
+function WorkoutDurationEdit({ w, onDone, close }: WorkoutEditProps) {
   const [dur, setDur] = useState(durationMinOf(w))
   // A cleared field reads as 0, and saving that made the session one minute long without a word
   // (QA 1.3.9): it is refused with the reason under the field, and the saved length stays.
@@ -6373,13 +6689,11 @@ function WorkoutDurationEdit({ w, onDone, close }) {
       toast('That’s more than a day. Keep it to 24 hours or less.')
       return
     }
-    let changed = false
-    update((s) => {
+    const changed = updateGet((s) => {
       const next = setWorkoutDuration(s.workouts, w, dur) // at least a minute, however the field was left
-      if (next) {
-        s.workouts = next
-        changed = true
-      }
+      if (!next) return false
+      s.workouts = next
+      return true
     })
     close()
     if (!changed) return
@@ -6421,11 +6735,11 @@ function WorkoutDurationEdit({ w, onDone, close }) {
     </>
   )
 }
-export const workoutDurationSheet = (w, onDone) =>
+export const workoutDurationSheet = (w: Workout, onDone?: (() => void) | null) =>
   ui().openSheet((close) => <WorkoutDurationEdit w={w} onDone={onDone} close={close} />)
 
-function WorkoutDetail({ w, close }) {
-  const noteRef = useRef(null)
+function WorkoutDetail({ w, close }: { w: Workout; close: () => void }) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
@@ -6466,7 +6780,10 @@ function WorkoutDetail({ w, close }) {
     },
     [],
   )
-  const nameOf = (e) => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : e.n || e.id)
+  const nameOf = (e: WorkoutEntry) => {
+    const ex = e.id ? EXIDX[e.id] : undefined
+    return ex ? exerciseNameFor(ex) : e.n || e.id || ''
+  }
   // How long each exercise took, from its ticks (lib/exercise-time.ts); none for a session logged without them.
   const times = entryTimes(w)
   // Tapping an exercise opens its history (Discord 'Improvement ideas'): from one session to the
@@ -6475,33 +6792,38 @@ function WorkoutDetail({ w, close }) {
   // last time as the log stood before this workout, so an old one is never held against a later.
   const trendsOn = setTrendOn(st)
   // A per-side hold is one row per side: it says which, as a per-side lift does ("L 15×8 · R 15×7").
-  const sideOfHold = (s) =>
+  const sideOfHold = (s: SetRow) =>
     (s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : ''
-  const detailSets = (e) => {
+  const detailSets = (e: WorkoutEntry) => {
     const ve = viewEntry(st, e)
     const last = trendsOn ? lastTimeBefore(st, w, e) : null
     const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st) }) : []
     // The same trophies the sets earned live (lib/set-records.ts), against the workouts before this one.
     const recs = liveRecordsOn(st) ? savedEntryRecords(st, w, e, { as: entryDbLoad(e), formula: formulaOf(st) }) : []
     const unit = exUnitOf(st, e.id)
-    const shown = ve.sets.map((s, j) => [s, j]).filter(([s]) => hasCompletedWork(s))
+    const shown = (ve.sets || []).map((s, j): [SetRow, number] => [s, j]).filter(([s]) => hasCompletedWork(s))
     if (!shown.length) return 'no sets'
-    return shown.map(([s, j], k) => (
+    return shown.map(([s, j], k) => {
+      const trend = trends[j]
+      const rec = recs[j]
+      const tag = setTagOf(s)
+      const tagVars: CssVars | undefined = tag ? { '--tag': tag.color } : undefined
+      return (
       <Fragment key={j}>
         {k > 0 && '  ·  '}
         <span className={'wd-set ' + stylex.props(componentStyles.wdSet).className}>
           {(sideOfHold(s) ? sideOfHold(s) + ' ' : '') + setLabel(e.id, s, e.target, speedUnitOf(st))}
-          {trends[j] && (
+          {trend && (
             <span
-              className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')}
+              className={'settrend inline ' + (trend.dir > 0 ? 'up' : trend.dir < 0 ? 'down' : 'same')}
               role="img"
-              aria-label={trendLabel(trends[j], unit)}
-              title={trendLabel(trends[j], unit)}
+              aria-label={trendLabel(trend, unit)}
+              title={trendLabel(trend, unit)}
             >
-              {trendGlyph(trends[j])}
+              {trendGlyph(trend)}
             </span>
           )}
-          {recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}
+          {rec && rec.length > 0 && <RecordBadge kinds={rec} assisted={isAssisted(e.id)} />}
           {setNoteOf(s) && (
             <Icon
               name="note"
@@ -6511,36 +6833,33 @@ function WorkoutDetail({ w, close }) {
               aria-label={`Note: ${setNoteOf(s)}`}
             />
           )}
-          {setTagOf(s) && (
-            <span
-              className="settag"
-              role="img"
-              style={{ '--tag': setTagOf(s).color }}
-              aria-label={`Colour tag: ${setTagName(setTagOf(s).id)}`}
-            >
-              {setTagOf(s).shape}
+          {tag && (
+            <span className="settag" role="img" style={tagVars} aria-label={`Colour tag: ${setTagName(tag.id)}`}>
+              {tag.shape}
             </span>
           )}
         </span>
       </Fragment>
-    ))
+      )
+    })
   }
   // Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
-  const setNotesOf = (e) =>
+  const setNotesOf = (e: WorkoutEntry) =>
     (e.sets || [])
       .map((s, i) => ({ i, s }))
       .filter((x) => setNoteOf(x.s) && hasCompletedWork(x.s))
       .map(({ i, s }) => {
         const warm = isWarmupRow(s)
-        const n = e.sets.slice(0, i + 1).filter((x) => isWarmupRow(x) === warm).length
+        const n = (e.sets || []).slice(0, i + 1).filter((x) => isWarmupRow(x) === warm).length
         return {
           i,
           label: warm ? 'Warm-up' + ' ' + n : `Set ${s.side ? Math.ceil(n / 2) : n}`,
           note: setNoteOf(s),
         }
       })
-  const entryRow = (e, i) => {
-    const ex = EXIDX[e.id]
+  const entryRow = (e: WorkoutEntry, i: number) => {
+    const ex = e.id ? EXIDX[e.id] : undefined
+    const took = times[i] ?? 0
     // The row is not a button (card dismiss pass): the text opens the history, stretched over the row
     // (.tap-main), and the picture is its own button above it for the exercise's details.
     return (
@@ -6560,11 +6879,11 @@ function WorkoutDetail({ w, close }) {
           type="button"
           className="grow item-open tap-main"
           aria-haspopup="dialog"
-          onClick={() => exerciseHistorySheet(e.id)}
+          onClick={() => exerciseHistorySheet(e.id ?? '')}
         >
           <span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>
             {nameOf(e)}{' '}
-            {w.prs && w.prs.includes(e.id) && (
+            {w.prs && e.id != null && w.prs.includes(e.id) && (
               <span className="pr">
                 <Icon name="trophy" />
                 PR
@@ -6576,10 +6895,10 @@ function WorkoutDetail({ w, close }) {
             {detailSets(e)}
             {exUnitTag(st, e.id)}
           </span>
-          {times[i] > 0 && (
+          {took > 0 && (
             <span className="small dim" style={{ marginTop: 3 }}>
               <Icon name="timer" style={{ fontSize: 'var(--fs-caption)', marginInlineEnd: 4, verticalAlign: '-1px' }} />
-              {fmtDur(Math.max(times[i], 60000))}
+              {fmtDur(Math.max(took, 60000))}
             </span>
           )}
           {e.note && (
@@ -6613,16 +6932,20 @@ function WorkoutDetail({ w, close }) {
   // Exercises done as a superset stay together under a "Superset" label and one bar, the way the
   // routine editor shows them (Discord: "supersets aren't shown at all"). Adjacent entries with
   // the same tag, as in the workout itself; a workout finished before the tag was kept has none.
-  const entryRows = (units) =>
+  const entryAt = (i: number) => {
+    const e = (w.entries || [])[i]
+    return e ? entryRow(e, i) : null
+  }
+  const entryRows = (units: number[][]) =>
     units.map((unit) => {
-      if (unit.length < 2) return entryRow(w.entries[unit[0]], unit[0])
+      if (unit.length < 2) return entryAt(unit[0] ?? -1)
       return (
         <div key={'ss' + unit[0]} className="wd-ss">
           <div className="ss-label">
             <Icon name="link" />
             Superset
           </div>
-          {unit.map((i) => entryRow(w.entries[i], i))}
+          {unit.map((i) => entryAt(i))}
         </div>
       )
     })
@@ -6640,7 +6963,7 @@ function WorkoutDetail({ w, close }) {
   // A Garmin .fit activity (#447) of the saved record, for Garmin Connect's Import Data.
   const exportFit = () => {
     const rec = st.workouts.find((x) => sameWorkout(x, w)) || w
-    let bytes
+    let bytes: ReturnType<typeof workoutFit>
     try {
       bytes = workoutFit(rec, { unit: st.unit, version: __APP_VERSION__ })
     } catch {
@@ -6672,13 +6995,11 @@ function WorkoutDetail({ w, close }) {
       message: 'Create an independent routine from these exercise targets. Your workout history is kept.',
       confirmText: 'Save',
       onConfirm: () => {
-        let id
+        let id: ReturnType<typeof saveSessionAsRoutine> | undefined
         try {
-          update((s) => {
-            id = saveSessionAsRoutine(s, w, w.name)
-          })
+          id = updateGet((s) => saveSessionAsRoutine(s, w, w.name))
         } catch (e) {
-          toast(e.message)
+          toast(e instanceof Error ? e.message : String(e))
           return
         }
         close()
@@ -6688,7 +7009,7 @@ function WorkoutDetail({ w, close }) {
   // "Do the workout I just did": the session as a routine (the one Save as routine makes, never
   // saved here) behind a link (components/RoutineShare.tsx).
   const shareWithFriend = () => {
-    let routine
+    let routine: Routine
     try {
       routine = routineFromSession(w, w.name, st.routines)
     } catch {
@@ -6757,7 +7078,7 @@ function WorkoutDetail({ w, close }) {
       <div className="muted small" style={{ marginBottom: 12 }}>
         {[
           fmtDate(w.d, true),
-          ...durPart(w.end - w.start),
+          ...durPart(Number(w.end) - Number(w.start)),
           fmtVol(sessionVolume(w, st), st.unit),
           ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []),
         ].join(' · ')}
@@ -6767,8 +7088,8 @@ function WorkoutDetail({ w, close }) {
       {grouped
         ? groups.map((g) => {
             const r = g.rid ? st.routines.find((x) => x.id === g.rid) : null
-            const items = g.items.map((i) => w.entries[i])
-            const setN = items.reduce((n, e) => n + e.sets.filter((s) => s.done && !isWarmupRow(s)).length, 0)
+            const items = g.items.map((i) => (w.entries || [])[i]).filter((e): e is WorkoutEntry => !!e)
+            const setN = items.reduce((n, e) => n + (e.sets || []).filter((s) => s.done && !isWarmupRow(s)).length, 0)
             const vol = workoutVolume({ entries: items }, { warmups: countsWarmups(st) })
             return (
               <div key={g.rid || '__none'}>
@@ -6822,7 +7143,7 @@ function WorkoutDetail({ w, close }) {
             })
             closeThenNav(close, '/workout')
           } catch (error) {
-            toast(error.message)
+            toast(error instanceof Error ? error.message : String(error))
           }
         }}
       >
@@ -6867,9 +7188,9 @@ function WorkoutDetail({ w, close }) {
 // The workout as a picture (#453, redone in 1.4.5): "Share" on the finish summary and "Share as
 // image" in a past workout's options open components/ShareWorkout.tsx: four templates, your own
 // photo, a switch per element, story, 4:5 or square.
-export const shareWorkoutSheet = (w) => ui().openSheet((close) => <ShareWorkout w={w} close={close} />)
+export const shareWorkoutSheet = (w: Workout) => ui().openSheet((close) => <ShareWorkout w={w} close={close} />)
 // The .fit file goes out the way a backup does: a download.
-async function saveFitFile(blob, name) {
+async function saveFitFile(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name
@@ -6879,17 +7200,17 @@ async function saveFitFile(blob, name) {
 }
 // The sentence a workout's Delete adds when its photos and videos go with it — every file the
 // record lists, shown or not. Empty when it has none.
-function mediaGoesToo(rec) {
+function mediaGoesToo(rec: Workout | null | undefined) {
   // Its sets' form videos too (lib/set-videos.ts): they go with their sets.
   const n = workoutMediaOf(rec, Infinity).length + workoutSetVideos(rec).length
   return n
     ? ' ' + (n === 1 ? 'Its photo or video is deleted with it.' : `Its ${n} photos or videos are deleted with it.`)
     : ''
 }
-export const workoutDetailSheet = (w) => ui().openSheet((close) => <WorkoutDetail w={w} close={close} />)
+export const workoutDetailSheet = (w: Workout) => ui().openSheet((close) => <WorkoutDetail w={w} close={close} />)
 
 /* ============================ calendar ============================ */
-function Calendar({ start, close, help = false }) {
+function Calendar({ start, close, help = false }: { start?: string | null; close: () => void; help?: boolean }) {
   const st = useStore((s) => s.S)
   // The streak's week by week (components/StreakCalendar.tsx), with Motivation on and a workout
   // to count: a mark at the end of each row, the frozen weeks washed, one tapped week explained.
@@ -6911,10 +7232,10 @@ function Calendar({ start, close, help = false }) {
   const recDays = useMemo(() => recoveryDays(st), [st.recoverySessions]) // eslint-disable-line react-hooks/exhaustive-deps
   // Days with a run or a match (lib/activities.ts): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [selWk, setSelWkRaw] = useState(null)
+  const [selWk, setSelWkRaw] = useState<string | null>(null)
   // A tapped missed planned day (its line in WeekNote); a week and a day are never both picked.
-  const [selDay, setSelDay] = useState(null)
-  const setSelWk = (wk) => {
+  const [selDay, setSelDay] = useState<string | null>(null)
+  const setSelWk = (wk: string | null) => {
     setSelDay(null)
     setSelWkRaw(wk)
   }
@@ -6929,7 +7250,7 @@ function Calendar({ start, close, help = false }) {
   })
   const y = cur.getFullYear(),
     mo = cur.getMonth()
-  const byDay = {}
+  const byDay: Record<string, Workout[]> = {}
   st.workouts.forEach((w) => {
     const day = workoutDay(w)
     if (day) (byDay[day] = byDay[day] || []).push(w)
@@ -6940,8 +7261,8 @@ function Calendar({ start, close, help = false }) {
   const daysIn = new Date(y, mo + 1, 0).getDate()
   const monthWs = st.workouts.filter((w) => workoutDay(w)?.startsWith(y + '-' + String(mo + 1).padStart(2, '0')))
   const monthVol = monthWs.reduce((a, w) => a + sessionVolume(w, st), 0)
-  const monthMs = monthWs.reduce((a, w) => a + Math.max(0, (w.end || w.start) - w.start), 0)
-  const cells = []
+  const monthMs = monthWs.reduce((a, w) => a + Math.max(0, Number(w.end || w.start) - Number(w.start)), 0)
+  const cells: ReactNode[] = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
     const iso = y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0')
@@ -6977,8 +7298,8 @@ function Calendar({ start, close, help = false }) {
                   ? 'plan'
                   : ''
     const wkOf = weeks ? weekKey(iso, weekStartOf(st)) : null
-    const frozenDay = !!wkOf && weeks.log.get(wkOf)?.s === 'frozen'
-    const excusedDay = !!wkOf && weeks.log.get(wkOf)?.s === 'excused'
+    const frozenDay = !!wkOf && weeks?.log.get(wkOf)?.s === 'frozen'
+    const excusedDay = !!wkOf && weeks?.log.get(wkOf)?.s === 'excused'
     cells.push(
       <button
         key={d}
@@ -7007,9 +7328,10 @@ function Calendar({ start, close, help = false }) {
             dayOverrideSheet(iso)
             return
           }
-          if (ws.length === 1) {
+          const only = ws.length === 1 ? ws[0] : undefined
+          if (only) {
             close()
-            workoutDetailSheet(ws[0])
+            workoutDetailSheet(only)
             return
           }
           close()
@@ -7037,7 +7359,7 @@ function Calendar({ start, close, help = false }) {
       </button>,
     )
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
-    if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
+    if (weeks && wkOf && ((startOffset + d) % 7 === 0 || d === daysIn)) {
       cells.push(
         <WeekMark
           key={'w' + wkOf}
@@ -7136,13 +7458,18 @@ function Calendar({ start, close, help = false }) {
   )
 }
 // `help` opens the streak's how-to even after "Got it" (Stats → the streak card's link).
-export const calendarSheet = (start, { help = false } = {}) =>
+export const calendarSheet = (start?: string | null, { help = false }: { help?: boolean } = {}) =>
   ui().openSheet((close) => <Calendar start={start} close={close} help={help} />)
 
 /* shared small workout row (used in lists) */
-export function WorkoutRow({ w, onClick, tour }) {
+export interface WorkoutRowProps {
+  w: Workout
+  onClick?: () => void
+  tour?: string
+}
+export function WorkoutRow({ w, onClick, tour }: WorkoutRowProps) {
   const st = useStore((s) => s.S)
-  const glyph = glyphOf((st.routines.find((r) => r.id === w.routineId) || {}).emoji)
+  const glyph = glyphOf(st.routines.find((r) => r.id === w.routineId)?.emoji)
   const mediaN = workoutMediaCount(w)
   return (
     <div className="item" data-tour={tour} {...tappable(onClick)}>
@@ -7154,7 +7481,7 @@ export function WorkoutRow({ w, onClick, tour }) {
         <div className="ss">
           {[
             fmtDate(w.d, true),
-            ...durPart(w.end - w.start),
+            ...durPart(Number(w.end) - Number(w.start)),
             setsDone(w) === 1 ? `${setsDone(w)} set` : `${setsDone(w)} sets`,
             fmtVol(sessionVolume(w, st), st.unit),
           ].join(' · ')}
@@ -7182,7 +7509,7 @@ export function WorkoutRow({ w, onClick, tour }) {
 }
 
 /* a day off with a note (#261), as History lists it between the workouts */
-export function DayNoteRow({ iso, note }) {
+export function DayNoteRow({ iso, note }: { iso: string; note: NonNullable<ReturnType<typeof dayNoteOf>> }) {
   return (
     <div className="item day-note-row" {...tappable(() => dayNoteSheet(iso))}>
       <span
@@ -7204,7 +7531,16 @@ export function DayNoteRow({ iso, note }) {
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.ts, #985), done first.
-export function startFlow(routineIds, opts = {}) {
+/** Which routines a session starts from: one, several, or none (freestyle). */
+type RoutineIds = readonly string[] | string | null | undefined
+export interface StartOptions {
+  /** The daily check-in was answered (or skipped) already. */
+  checked?: boolean
+  /** Exercises a last session did not get to, done first. */
+  lead?: Leftovers | null
+  lighter?: DailyFormLighter | null
+}
+export function startFlow(routineIds: RoutineIds, opts: StartOptions = {}) {
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.ts): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) {
@@ -7220,13 +7556,13 @@ export function startFlow(routineIds, opts = {}) {
   }
   bwSheet({ required: true, onDone: (bw) => beginWorkout(routineIds, bw, opts) })
 }
-function dailyCheckinSheet(routineIds, opts) {
+function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOptions) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
   const preview = { entries: buildCombinedEntries(st, routineIds).entries }
   const lighter = LIGHTER_KINDS.filter((k) => canGoLighter(preview, k))
-  const go = (more) => startFlow(routineIds, { ...opts, checked: true, ...more })
+  const go = (more: StartOptions) => startFlow(routineIds, { ...opts, checked: true, ...more })
   ui().openSheet((close) => (
     <DailyCheckin
       lighter={lighter}
@@ -7245,7 +7581,11 @@ function dailyCheckinSheet(routineIds, opts) {
     />
   ))
 }
-export function beginWorkout(routineIds, bw, { lead = null, lighter = null } = {}) {
+export function beginWorkout(
+  routineIds: RoutineIds,
+  bw: number | null,
+  { lead = null, lighter = null }: StartOptions = {},
+) {
   const st = S()
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
@@ -7262,11 +7602,12 @@ export function beginWorkout(routineIds, bw, { lead = null, lighter = null } = {
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
-      name: routines.length
-        ? deriveSessionName(routines.map((r) => r.name))
-        : first.length
-          ? deriveSessionName(lead.routines.map((r) => r.name))
-          : 'Freestyle',
+      name:
+        (routines.length
+          ? deriveSessionName(routines.map((r) => r.name))
+          : first.length
+            ? deriveSessionName((lead?.routines || []).map((r) => r.name))
+            : 'Freestyle') ?? undefined,
       bw: bw || null,
       cur: 0,
       entries,
@@ -7277,10 +7618,7 @@ export function beginWorkout(routineIds, bw, { lead = null, lighter = null } = {
   })
   // "Go lighter" from the check-in (lib/daily-form.ts): today's numbers only, said so.
   if (lighter) {
-    let n = 0
-    update((s) => {
-      n = goLighter(s, lighter)
-    })
+    const n = updateGet((s) => goLighter(s, lighter))
     if (n)
       toast(
         lighter === 'load'
@@ -7291,17 +7629,17 @@ export function beginWorkout(routineIds, bw, { lead = null, lighter = null } = {
   useUI.getState().stopRest()
   navToWorkout()
   // Today's rows from a coach or planner that did not fit this routine (#972): said, not applied.
-  const refused = refusalsFor(st, routines, todayISO(), { modeOf, isPerSide })
-  if (refused.length)
+  const refused = refusalsFor(st, routines, todayISO(), { modeOf, isPerSide })[0]
+  if (refused)
     toast(
-      `Today’s planned rows for ${refused[0].routine} didn’t fit, so the routine’s own are up: ${refused[0].errors[0]}`,
+      `Today’s planned rows for ${refused.routine} didn’t fit, so the routine’s own are up: ${refused.errors[0]}`,
     )
 }
 
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
 // seeded from what that workout logged (lib/session-repeat.ts). The weigh-in asks first, the
 // way starting any workout does.
-export function repeatWorkout(w, close) {
+export function repeatWorkout(w: Workout, close?: () => void) {
   const st = S()
   if (st.active) {
     toast('Finish the current workout first.')
@@ -7312,7 +7650,7 @@ export function repeatWorkout(w, close) {
     toast('Nothing to repeat. Its exercises no longer exist.')
     return
   }
-  const go = (bw) => {
+  const go = (bw: number | null) => {
     if (S().active) {
       toast('Finish the current workout first.')
       return
@@ -7351,13 +7689,13 @@ export function repeatWorkout(w, close) {
 // A built session (components/SessionBuilder.tsx, lib/session-builder.ts) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
-export function startBuiltSession(cfgs, name, close) {
+export function startBuiltSession(cfgs: readonly RoutineSlot[], name: string, close?: () => void) {
   const st = S()
   if (st.active) {
     toast('Finish the current workout first.')
     return
   }
-  const go = (bw) => {
+  const go = (bw: number | null) => {
     if (S().active) {
       toast('Finish the current workout first.')
       return
@@ -7396,14 +7734,21 @@ export function startBuiltSession(cfgs, name, close) {
 // `initial` is a missed day of the plan (#284): its date, and the routines planned for it. A
 // combined day is offered as the one session it plans, next to each routine on its own.
 const PLANNED_DAY = '__planned-day'
-function LogPastWorkout({ initial, close }) {
+/** A missed day of the plan: its date and the routines planned for it. */
+interface PastDay {
+  iso: string
+  routineIds?: string | string[]
+}
+const isPastDay = (v: unknown): v is PastDay =>
+  !!v && typeof v === 'object' && 'iso' in v && typeof v.iso === 'string'
+function LogPastWorkout({ initial, close }: { initial: PastDay | null; close: () => void }) {
   const st = useStore((s) => s.S)
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
-  const planned = []
-    .concat(initial?.routineIds || [])
+  const planned = [initial?.routineIds || []]
+    .flat()
     .map((id) => st.routines.find((r) => r.id === id))
-    .filter(Boolean)
+    .filter((r): r is Routine => !!r)
   const [date, setDate] = useState(initial?.iso || isoOf(yesterday))
   const [time, setTime] = useState('18:00')
   const [dur, setDur] = useState(60)
@@ -7415,7 +7760,7 @@ function LogPastWorkout({ initial, close }) {
     ...st.routines.map((r) => ({ value: r.id, label: r.name })),
   ]
 
-  const go = (replaceId) => {
+  const go = (replaceId: string | null) => {
     close()
     const routineIds = routineId === PLANNED_DAY ? planned.map((r) => r.id) : routineId ? [routineId] : []
     beginBackfill({ iso: date, time, durationMin: Math.max(1, dur), routineIds, replaceId })
@@ -7506,7 +7851,14 @@ function LogPastWorkout({ initial, close }) {
 // Three ways out when the day already has a workout. Replacing with several on that day means
 // picking which one; the rest of the day is left alone. A workout with photos or videos says
 // they come along.
-function SameDayChoice({ iso, existing, onReplace, onAdd, close }) {
+interface SameDayChoiceProps {
+  iso: string
+  existing: Workout[]
+  onReplace: (id: string | null) => void
+  onAdd: () => void
+  close: () => void
+}
+function SameDayChoice({ iso, existing, onReplace, onAdd, close }: SameDayChoiceProps) {
   return (
     <div style={{ textAlign: 'center', padding: '4px 0' }}>
       <h3 style={{ marginBottom: 8 }}>{fmtDate(iso, true)}</h3>
@@ -7518,7 +7870,7 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close }) {
         const n = workoutMediaOf(w, Infinity).length
         return (
           <div key={w.id} style={{ marginBottom: 8 }}>
-            <button className="btn danger" onClick={() => onReplace(w.id)}>
+            <button className="btn danger" onClick={() => onReplace(w.id ?? null)}>
               {existing.length > 1 ? 'Replace' + ' · ' + w.name : 'Replace'}
             </button>
             {n > 0 && (
@@ -7542,12 +7894,12 @@ function SameDayChoice({ iso, existing, onReplace, onAdd, close }) {
   )
 }
 // History's button hands this its click event; only a day from the plan counts as `initial`.
-export function logPastWorkoutSheet(initial) {
+export function logPastWorkoutSheet(initial?: unknown) {
   if (S().active) {
     toast('Finish the current workout first.')
     return
   }
-  const from = typeof initial?.iso === 'string' ? initial : null
+  const from = isPastDay(initial) ? initial : null
   ui().openSheet((close) => <LogPastWorkout initial={from} close={close} />)
 }
 // A backfilled session is built the way a live one is (buildCombinedEntries → buildPlannedEntry),
@@ -7555,7 +7907,14 @@ export function logPastWorkoutSheet(initial) {
 // top-level routineId. One routine from the picker, or every routine of a missed combined day.
 // Only from the history before that day (historyAsOf): a session logged later must not hand its
 // progression back to the day it skipped.
-function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
+interface BackfillStart {
+  iso: string
+  time: string
+  durationMin: number
+  routineIds: string[]
+  replaceId: string | null
+}
+function beginBackfill({ iso, time, durationMin, routineIds, replaceId }: BackfillStart) {
   const st = S()
   const start = backfillStart(iso, time)
   const past = historyAsOf(st, { d: iso, start, replaceId })
@@ -7566,7 +7925,7 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
       d: iso,
       start,
       routineIds: rids,
-      name: routines.length ? deriveSessionName(routines.map((r) => r.name)) : 'Freestyle',
+      name: (routines.length ? deriveSessionName(routines.map((r) => r.name)) : 'Freestyle') ?? undefined,
       bw: null,
       cur: 0,
       entries,
@@ -7584,23 +7943,26 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
 // with no exercises, is shown disabled and tagged. Picking one appends its entries (each
 // stamped with its `rid`), extends `s.active.routineIds`, and re-derives the session name.
 // `s.active.cur` is left where it is — the appended block is reached by scrolling / Next.
-function AddRoutineToSession({ close }) {
+function AddRoutineToSession({ close }: { close: () => void }) {
   const st = useStore((s) => s.S)
   const active = st.active
   if (!active) return null
-  const inSession = new Set([].concat(active.routineIds || []))
-  const add = (r) => {
+  const inSession = new Set([active.routineIds || []].flat())
+  const add = (r: Routine) => {
     const entries = buildSessionEntries(sessionHistory(st), r).map((e) => ({ ...e, rid: r.id }))
     update((s) => {
-      if (!s.active) return
+      const a = s.active
+      if (!a) return
       // A session kept out of progression as a whole (the header ⋮) keeps the routine's
       // exercises out too, the same as an exercise added on its own.
-      s.active.entries.push(...entries.map((e) => joinSessionNoProg(s.active, e)))
-      s.active.routineIds = [...[].concat(s.active.routineIds || []), r.id]
-      if (!s.active.customName) {
-        s.active.name = deriveSessionName(
-          s.active.routineIds.map((id) => s.routines.find((x) => x.id === id)?.name).filter(Boolean),
-        )
+      a.entries.push(...entries.map((e) => joinSessionNoProg(a, e)))
+      const ids = [...[a.routineIds || []].flat(), r.id]
+      a.routineIds = ids
+      if (!a.customName) {
+        a.name =
+          deriveSessionName(
+            ids.map((id) => s.routines.find((x) => x.id === id)?.name).filter((n): n is string => !!n),
+          ) ?? undefined
       }
     })
     close()
@@ -7659,21 +8021,23 @@ export function addRoutineToSessionSheet() {
 
    A routine's own `note` (a plan's instruction for this exercise) is edited in the config sheet
    and is deliberately not here: it belongs to the plan, not to the day or to the movement. */
-function ExerciseNote({ entryIdx, close }) {
-  const noteRef = useRef(null)
+function ExerciseNote({ entryIdx, close }: { entryIdx: number; close: () => void }) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const A = st.active
   const editing = !!A?.editingWorkoutId
   const entry = A ? A.entries[entryIdx] : null
-  const ex = entry ? exOr(entry.id) : null
+  // An entry of a running session always has its exercise id.
+  const eid = entry?.id ?? ''
+  const ex = entry ? exOr(eid) : null
   const [note, setNote] = useState(entry?.note || '')
   const [pin, setPin] = useState(!!entry?.notePin)
-  const [standing, setStanding] = useState(entry ? st.exNotes?.[entry.id] || '' : '')
+  const [standing, setStanding] = useState(entry ? st.exNotes?.[eid] || '' : '')
   // Only true at one gym ("seat 4" on that brand of machine): pinned at the active gym (lib/journal.ts).
   const gym = !editing ? activeGym(st) : null
-  const [atGym, setAtGym] = useState(gym && entry ? gymNoteText(st, gym.id, entry.id) : '')
+  const [atGym, setAtGym] = useState(gym && entry ? gymNoteText(st, gym.id, eid) : '')
   useEffect(() => {
     if (!entry) close()
   }, [!entry])
@@ -7696,11 +8060,11 @@ function ExerciseNote({ entryIdx, close }) {
       }
       if (!editing) {
         s.exNotes = s.exNotes || {}
-        if (always) s.exNotes[entry.id] = always
-        else delete s.exNotes[entry.id]
+        if (always) s.exNotes[eid] = always
+        else delete s.exNotes[eid]
       }
-      if (gym && atGym.trim() !== gymNoteText(st, gym.id, entry.id))
-        s.gymNotes = withGymNote(s.gymNotes, gym.id, entry.id, atGym)
+      if (gym && atGym.trim() !== gymNoteText(st, gym.id, eid))
+        s.gymNotes = withGymNote(s.gymNotes, gym.id, eid, atGym)
     })
     close()
   }
@@ -7772,14 +8136,20 @@ function ExerciseNote({ entryIdx, close }) {
     </>
   )
 }
-export const exerciseNoteSheet = (entryIdx) =>
+export const exerciseNoteSheet = (entryIdx: number) =>
   ui().openSheet((close) => <ExerciseNote entryIdx={entryIdx} close={close} />)
 
 // A note on one set (lib/set-notes.ts): the set menu's Note, or a tap on the note under the row.
 // Saved on the row, so it goes with the workout when it is finished, and with the set when the
 // set is removed.
-function SetNote({ entryIdx, setIdx, title, close }) {
-  const noteRef = useRef(null)
+interface SetNoteProps {
+  entryIdx: number
+  setIdx: number
+  title?: string
+  close: () => void
+}
+function SetNote({ entryIdx, setIdx, title, close }: SetNoteProps) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const row = useStore((s) => s.S.active?.entries?.[entryIdx]?.sets?.[setIdx])
   const update = useStore((s) => s.update)
@@ -7791,10 +8161,11 @@ function SetNote({ entryIdx, setIdx, title, close }) {
   }, [!row])
   if (!row) return null
 
-  const save = (text) => {
+  const save = (text: string) => {
     update((s) => {
       const rows = s.active?.entries?.[entryIdx]?.sets
-      if (rows?.[setIdx]) rows[setIdx] = withSetNote(rows[setIdx], text)
+      const cur = rows?.[setIdx]
+      if (rows && cur) rows[setIdx] = withSetNote(cur, text)
     }, true)
     close()
   }
@@ -7829,7 +8200,7 @@ function SetNote({ entryIdx, setIdx, title, close }) {
   )
 }
 
-export const setNoteSheet = (entryIdx, setIdx, title) =>
+export const setNoteSheet = (entryIdx: number, setIdx: number, title?: string) =>
   ui().openSheet((close) => <SetNote entryIdx={entryIdx} setIdx={setIdx} title={title} close={close} />)
 
 /* The session note: how the whole workout went, as opposed to how one exercise went. It lives
@@ -7837,8 +8208,8 @@ export const setNoteSheet = (entryIdx, setIdx, title) =>
    shows up again in history — where it stays editable. Written here rather than only after the
    fact because "notes you can write during a workout" is the point; a note you can only add
    once the session is filed is a different, smaller feature. */
-function SessionNote({ close }) {
-  const noteRef = useRef(null)
+function SessionNote({ close }: { close: () => void }) {
+  const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
@@ -7881,8 +8252,8 @@ function SessionNote({ close }) {
 }
 export const sessionNoteSheet = () => ui().openSheet((close) => <SessionNote close={close} />)
 
-function RenameWorkout({ close }) {
-  const inputRef = useRef(null)
+function RenameWorkout({ close }: { close: () => void }) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const onFocus = useSheetKeyboard(inputRef)
   const st = useStore((s) => s.S)
   const update = useStore((s) => s.update)
@@ -7936,44 +8307,65 @@ export const renameWorkoutSheet = () => ui().openSheet((close) => <RenameWorkout
 // A group's settings: its name, and how it is done (lib/circuit.ts). A superset at your own pace,
 // or on the clock: a circuit, an AMRAP, an EMOM, intervals or the run/walk program. Each type shows
 // only what it needs, so an EMOM asks for two numbers and nothing else.
-const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk']
-const typeOf = (c) => (!c ? 'superset' : c.program === 'runwalk' ? 'runwalk' : c.mode)
-function SupersetSettings({ meta, onSave, close, single = false }) {
-  const inputRef = useRef(null)
+const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'] as const
+type CircuitType = (typeof CIRCUIT_TYPES)[number]
+/** The numbers a group's clock is set by. */
+type CircuitField = 'rounds' | 'gap' | 'cap' | 'every' | 'count' | 'work' | 'rest' | 'level'
+const typeOf = (c: CircuitConfig | null): CircuitType =>
+  !c ? 'superset' : c.program === 'runwalk' ? 'runwalk' : c.mode
+/** A group's name, rest between rounds and clock (lib/circuit.ts). */
+export interface SupersetMeta {
+  name?: string
+  rest?: number
+  circuit?: CircuitConfig | null
+}
+interface SupersetSettingsProps {
+  meta: SupersetMeta
+  onSave: (meta: { name: string; rest: number; circuit: CircuitConfig | null }) => void
+  close: () => void
+  single?: boolean
+}
+function SupersetSettings({ meta, onSave, close, single = false }: SupersetSettingsProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
   const onFocus = useSheetKeyboard(inputRef)
   const [name, setName] = useState(meta.name || '')
   const [rest, setRest] = useState(meta.rest || 0)
-  const [circuit, setCircuitCfg] = useState(cleanCircuit(meta.circuit))
+  const [circuit, setCircuitCfg] = useState<CircuitConfig | null>(cleanCircuit(meta.circuit))
   const type = typeOf(circuit)
-  const patch = (p) => setCircuitCfg((c) => cleanCircuit({ ...c, ...p }))
+  const patch = (field: CircuitField, v: number) => setCircuitCfg((c) => cleanCircuit({ ...c, [field]: v }))
   const save = () => {
     onSave({ name: name.trim().slice(0, SG_NAME_MAX), rest, circuit })
     close()
   }
-  const pick = (v) => setCircuitCfg(v === 'superset' ? null : defaultCircuit(v))
-  const typeName = (v) =>
+  const pick = (v: CircuitType) => setCircuitCfg(v === 'superset' ? null : defaultCircuit(v))
+  const typeName = (v: CircuitType) =>
     v === 'superset' ? 'Superset' : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v })
-  const timeRow = (icon, title, field, { min = 0, max = REST_MAX, off = null } = {}) => (
+  const timeRow = (
+    icon: string,
+    title: string,
+    field: CircuitField,
+    { min = 0, max = REST_MAX, off = null }: { min?: number; max?: number; off?: string | null } = {},
+  ) => (
     <Row
       icon={icon}
       iconTint="var(--orange)"
       title={title}
-      value={fmtDuration(circuit[field], off ? { off } : {})}
+      value={fmtDuration(circuit?.[field], off ? { off } : {})}
       accessory="chevron"
       onClick={() =>
-        durationSheet({ title, value: circuit[field], min, max, off, onDone: (v) => patch({ [field]: v }) })
+        durationSheet({ title, value: circuit?.[field], min, max, off, onDone: (v) => patch(field, v) })
       }
     />
   )
-  const countRow = (icon, title, field, min, max) => (
+  const countRow = (icon: string, title: string, field: CircuitField, min: number, max: number) => (
     <Row icon={icon} title={title}>
       <Stepper
-        value={circuit[field]}
+        value={circuit?.[field] ?? null}
         min={min}
         max={max}
         decimal={false}
         ariaLabel={title}
-        onChange={(v) => patch({ [field]: v })}
+        onChange={(v) => patch(field, v)}
       />
     </Row>
   )
@@ -8062,7 +8454,7 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
             {countRow('figureRun', 'Level', 'level', 1, RUNWALK.length)}
             <Row
               icon="info"
-              title={`Run ${fmtDuration(circuit.work)}, walk ${fmtDuration(circuit.rest)}, ${circuit.rounds} times`}
+              title={`Run ${fmtDuration(circuit?.work)}, walk ${fmtDuration(circuit?.rest)}, ${circuit?.rounds} times`}
               subtitle={`After a ${fmtDuration(RUNWALK_WARM)} warm-up walk.`}
             />
           </>
@@ -8080,7 +8472,11 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
     </>
   )
 }
-export const supersetSheet = (meta, onSave, opts = {}) =>
+export const supersetSheet = (
+  meta: SupersetMeta,
+  onSave: SupersetSettingsProps['onSave'],
+  opts: { single?: boolean } = {},
+) =>
   ui().openSheet((close) => <SupersetSettings meta={meta} onSave={onSave} close={close} single={!!opts.single} />)
 
 /* Drop-set drops and rest-pause bursts are edited inline on the set row itself (Workout.tsx) —
@@ -8089,7 +8485,7 @@ export const supersetSheet = (meta, onSave, opts = {}) =>
    by tapping "+ Drop"/"+ Burst", which appends with the same suggested-next-value math. */
 
 // Shown when the last exercise's last set is checked — finish, or keep going.
-function WorkoutComplete({ close }) {
+function WorkoutComplete({ close }: { close: () => void }) {
   return (
     <div style={{ textAlign: 'center', padding: '8px 0' }}>
       <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}>
@@ -8160,7 +8556,7 @@ export function saveWorkoutEdits(onExit = () => nav('/history')) {
     toast('Workout updated')
     onExit()
   } catch (error) {
-    toast(error.message)
+    toast(error instanceof Error ? error.message : String(error))
   }
 }
 
@@ -8168,19 +8564,26 @@ export function saveWorkoutEdits(onExit = () => nav('/history')) {
 // can both ask in the same moment (the X, then the route change its tap set off); a second
 // prompt stacked under the first came back after Save changes and asked all over again
 // (QA 10-06). The second ask now joins the open prompt and only says where to go after it.
-let savePrompt = null
-const promptOpen = () => !!savePrompt && useUI.getState().sheets.some((x) => x.id === savePrompt.id)
+interface SavePrompt {
+  id: string | null | undefined
+  onExit: () => void
+}
+let savePrompt: SavePrompt | null = null
+const promptOpen = (): boolean => {
+  const open = savePrompt
+  return !!open && useUI.getState().sheets.some((x) => x.id === open.id)
+}
 
 export function exitWorkoutEdit(onExit = () => nav('/history')) {
   if (!S().active?.editingWorkoutId) {
     onExit()
     return
   }
-  if (promptOpen()) {
+  if (savePrompt && promptOpen()) {
     savePrompt.onExit = onExit
     return
   }
-  const prompt = { id: null, onExit }
+  const prompt: SavePrompt = { id: null, onExit }
   const done = () => prompt.onExit()
   const leave = () => {
     // A stale prompt's Don't save must not throw away whatever is in S.active by now.
@@ -8235,33 +8638,41 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // "60 kg × 5, 5, 4", or "60×5 · 62.5×5" when the weight changed between sets; a bodyweight lift
 // without load is just its reps. A set taken to failure keeps its "F", as it does in the history,
 // and a band set its colours, "12 × Red".
-export function setsLine(sets, unit) {
+/** A done set as the finish summary lines read it. */
+export type LineSet = Pick<SetRow, 'w' | 'r' | 'sec' | 'side' | 'bands'> & { f?: boolean }
+export function setsLine(sets: readonly LineSet[], unit: string): string {
   const ws = new Set(sets.map((s) => s.w))
-  const reps = (s) => s.r + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + 'F' : '')
+  const reps = (s: LineSet) => s.r + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + 'F' : '')
   if (ws.size === 1) {
-    const w0 = sets[0].w
+    const w0 = sets[0]?.w ?? 0
     return (w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(reps).join(', ')
   }
-  return sets.map((s) => (s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s)).join(' · ')
+  return sets.map((s) => (s.w != null && s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s)).join(' · ')
 }
 // The holds of a session the same way: "0:45, 0:45, 0:45", "10 kg × 1:00, 1:00" with weight added,
 // and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25".
-export function holdsLine(sets, unit) {
-  const time = (s) => fmtSec(s.sec) + (s.f ? ' ' + 'F' : '')
-  const one = (list) => {
+export function holdsLine(sets: readonly LineSet[], unit: string): string {
+  const time = (s: LineSet) => fmtSec(s.sec) + (s.f ? ' ' + 'F' : '')
+  const one = (list: readonly LineSet[]) => {
+    const w0 = list[0]?.w ?? 0
     if (new Set(list.map((s) => s.w)).size === 1)
-      return (list[0].w > 0 ? fmtNum(list[0].w) + ' ' + unit + ' × ' : '') + list.map(time).join(', ')
-    return list.map((s) => (s.w > 0 ? fmtNum(s.w) + '×' : '') + time(s)).join(' · ')
+      return (w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + list.map(time).join(', ')
+    return list.map((s) => (s.w != null && s.w > 0 ? fmtNum(s.w) + '×' : '') + time(s)).join(' · ')
   }
-  const groups = [
+  const all: [string, LineSet[]][] = [
     ['', sets.filter((s) => !s.side)],
     ['L', sets.filter((s) => s.side === 'L')],
     ['R', sets.filter((s) => s.side === 'R')],
-  ].filter((g) => g[1].length)
+  ]
+  const groups = all.filter((g) => g[1].length)
   return groups.map(([k, list]) => (k ? k + ' ' : '') + one(list)).join('  ·  ')
 }
-const TREND = { 1: ['arrowUp', 'var(--green)'], 0: ['minus', 'var(--text-2)'], [-1]: ['arrowDown', 'var(--orange)'] }
-function LastAndNext({ st, w }) {
+const TREND: Record<number, [icon: string, color: string]> = {
+  1: ['arrowUp', 'var(--green)'],
+  0: ['minus', 'var(--text-2)'],
+  [-1]: ['arrowDown', 'var(--orange)'],
+}
+function LastAndNext({ st, w }: { st: ProfileState; w: Workout }) {
   const rows = finishCompare(st, w)
   if (!rows.length) return null
   const nextWord = {
@@ -8272,7 +8683,7 @@ function LastAndNext({ st, w }) {
     shorter: 'shorter',
   }
   // One line for what was lifted and what was held: an exercise done both ways shows both.
-  const line = (id, sets, holds) =>
+  const line = (id: string, sets: readonly LineSet[] | null | undefined, holds: readonly LineSet[] | null | undefined) =>
     [
       sets?.length
         ? setsLine(
@@ -8306,7 +8717,11 @@ function LastAndNext({ st, w }) {
                   <span
                     style={{ color: tr[1], display: 'inline-flex' }}
                     aria-label={
-                      row.trend > 0 ? 'Up on last time' : row.trend < 0 ? 'Down on last time' : 'Same as last time'
+                      (row.trend ?? 0) > 0
+                        ? 'Up on last time'
+                        : (row.trend ?? 0) < 0
+                          ? 'Down on last time'
+                          : 'Same as last time'
                     }
                   >
                     <Icon name={tr[0]} />
@@ -8350,7 +8765,7 @@ function LastAndNext({ st, w }) {
 
 // The cardio of the session, which "Last time and next time" leaves out: minutes, speed and the
 // treadmill's incline as they were logged.
-function CardioDone({ st, w }) {
+function CardioDone({ st, w }: { st: ProfileState; w: Workout }) {
   const rows = finishCardio(w)
   if (!rows.length) return null
   return (
@@ -8377,17 +8792,17 @@ function CardioDone({ st, w }) {
 
 // Exercises added during a routine's session, offered to that routine for next time (#592). One
 // tap adds them with today's setup; leaving the summary without it changes nothing.
-function KeepInRoutine({ additions }) {
-  const [added, setAdded] = useState({})
+type RoutineAddition = ReturnType<typeof routineAdditions>[number]
+function KeepInRoutine({ additions }: { additions?: RoutineAddition[] }) {
+  const [added, setAdded] = useState<Record<string, boolean>>({})
   if (!additions?.length) return null
-  const keep = (a) => {
-    let n = 0
-    update((s) => {
-      n = addToRoutine(
+  const keep = (a: RoutineAddition) => {
+    const n = updateGet((s) =>
+      addToRoutine(
         s.routines.find((r) => r.id === a.routineId),
         a.ex,
-      )
-    })
+      ),
+    )
     setAdded((x) => ({ ...x, [a.routineId]: true }))
     if (n) ui().toast('Routine updated')
   }
@@ -8397,7 +8812,7 @@ function KeepInRoutine({ additions }) {
       {additions.map((a) => (
         <div key={a.routineId} style={{ marginBottom: 8 }}>
           <div className="small dim" style={{ marginBottom: 6 }}>
-            {a.ex.map((cfg) => (EXIDX[cfg.id] ? exerciseNameText(EXIDX[cfg.id]) : cfg.id)).join(', ')}
+            {a.ex.map((cfg) => ((ex) => (ex ? exerciseNameText(ex) : cfg.id))(EXIDX[cfg.id])).join(', ')}
           </div>
           {added[a.routineId] ? (
             <div className="small accent row" style={{ gap: 6 }}>
@@ -8415,7 +8830,14 @@ function KeepInRoutine({ additions }) {
   )
 }
 
-function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
+interface FinishSummaryProps {
+  w: Workout
+  prs: string[]
+  e1prs?: ReturnType<typeof sessionPrs>['e1prs']
+  additions?: RoutineAddition[]
+  close: () => void
+}
+function FinishSummary({ w, prs, e1prs = [], additions = [], close }: FinishSummaryProps) {
   const st = useStore((s) => s.S)
   return (
     <div style={{ textAlign: 'center', padding: '8px 0' }}>
@@ -8440,7 +8862,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
       <div className="tiles fin" style={{ textAlign: 'start' }}>
         <div className="tile">
           <div className="l">Duration</div>
-          <div className="v v-sm">{fmtDur(w.end - w.start)}</div>
+          <div className="v v-sm">{fmtDur(Number(w.end) - Number(w.start))}</div>
         </div>
         <div className="tile">
           <div className="l">Volume</div>
@@ -8462,7 +8884,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
               <Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} />
               <span>
                 New PR:{' '}
-                <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span>
+                {((ex) => <span className={exerciseNameClass(ex)}>{ex ? exerciseNameFor(ex) : id}</span>)(EXIDX[id])}
               </span>
             </div>
           ))}
@@ -8471,9 +8893,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
               <Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} />
               <span>
                 Best estimated 1RM:{' '}
-                <span className={exerciseNameClass(EXIDX[p.id])}>
-                  {EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}
-                </span>{' '}
+                {((ex) => <span className={exerciseNameClass(ex)}>{ex ? exerciseNameFor(ex) : p.id}</span>)(EXIDX[p.id])}{' '}
                 · {fmtNum(p.est)} {st.unit}
               </span>
             </div>
@@ -8553,7 +8973,7 @@ export function finishWorkout() {
 // Discard. It says what finishWorkout's confirm would have said about sets still unchecked, so
 // the save needs no second question. `onDiscard` is the screen's own discard, with its confirm.
 // The editor of a saved workout still saves at once.
-export function finishWorkoutSheet({ onDiscard } = {}) {
+export function finishWorkoutSheet({ onDiscard }: { onDiscard?: () => void } = {}) {
   if (S().active?.editingWorkoutId) {
     saveWorkoutEdits()
     return
@@ -8593,9 +9013,12 @@ function doFinishWorkout() {
   // The decision itself is lib/finish-workout.ts sessionPrs, shared with the live trophy.
   const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
   const w = buildCompletedWorkout(A, {
-    end: past ? backfillEnd(A) : sessionEnd(A),
+    end: past ? backfillEnd({ backfill: A.backfill, start: Number(A.start) }) : sessionEnd(A),
     prs,
-    snapshotFor: (e) => (isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null),
+    snapshotFor: (e) => {
+      const ex = e.id ? EXIDX[e.id] : undefined
+      return isCustomEx(ex) ? exerciseMuscleSnapshot(ex) : null
+    },
     brandFor: (id) => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : ''),
   })
   w.vol = workoutVolume(w)
@@ -8604,13 +9027,14 @@ function doFinishWorkout() {
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
-  let shown = w
+  let shown: Workout = w
+  const replaceId = A.backfill?.replaceId
   update((s) => {
     if (past) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
       // merge after a reset elsewhere asks of it (lib/sync-merge.ts sinceReset).
       stampWorkout(w)
-      const replaced = A.backfill.replaceId ? s.workouts.find((x) => x.id === A.backfill.replaceId) : null
+      const replaced = replaceId ? s.workouts.find((x) => x.id === replaceId) : null
       const touched = [
         ...new Set([...(replaced?.entries || []), ...w.entries].map((e) => e?.id).filter((id) => id != null)),
       ]
@@ -8619,8 +9043,10 @@ function doFinishWorkout() {
       prs.push(...(shown.prs || []))
     } else {
       w.entries.forEach((e) => {
+        const id = e.id
+        if (id == null) return
         const mx = bestWeightForEntry(e)
-        if (mx > 0 && beatsWeight(e.id, mx, (s.exWeights[e.id] || {}).w || 0)) s.exWeights[e.id] = { w: mx, d: w.d }
+        if (mx > 0 && beatsWeight(id, mx, s.exWeights[id]?.w || 0)) s.exWeights[id] = { w: mx, d: w.d }
       })
       s.workouts.push(w)
     }

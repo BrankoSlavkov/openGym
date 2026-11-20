@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Stats: the cardio of this week and the seven before it (D#84), with the weekly goals the profile
 // set itself (1.4.5): any cardio or one activity (a run, a swim, the rower), in minutes, distance or
 // sessions. The first goal is the big number and the bars; the others sit under it as small rows.
@@ -28,34 +27,52 @@ import {
   suggestedShown,
 } from '../lib/cardio-goals.ts'
 import Icon from './Icon.tsx'
+import type { GoalKind, GoalUnit, ShownUnit, ValidGoal } from '../lib/cardio-goals.ts'
+import type { AppState } from '../lib/domain-types.ts'
 import { Button, Row, Section, Segmented, Stepper } from './ui.tsx'
 
 /** "45 min", "3 sessions", "5 km", "1,000 m". */
-function amountText(v, u) {
+function amountText(v: number, u: ShownUnit) {
   if (u === 'min') return `${fmtNum(v)} min`
   if (u === 'n') return `${fmtNum(v)} sessions`
   return `${fmtNum(v)} ${u}`
 }
 /** "45 of 150 min", "2 of 3 sessions", "4.2 of 10 km". */
-const progressText = (now, goal, u) =>
+const progressText = (now: number, goal: number, u: ShownUnit) =>
   u === 'min' ? `${fmtNum(now)} of ${fmtNum(goal)} min` : `${fmtNum(now)} of ${amountText(goal, u)}`
 
-const UNIT_LABEL = { min: 'Minutes', km: 'Distance', n: 'Sessions' }
+const UNIT_LABEL: Record<GoalUnit, string> = { min: 'Minutes', km: 'Distance', n: 'Sessions' }
 
-function GoalEditor({ S, goals, edit, setEdit, save }) {
+/** The goal being edited: its place in the list (-1: a new one) and the values typed so far. */
+export interface GoalEdit {
+  at: number
+  kind: GoalKind
+  unit: GoalUnit
+  val: number
+}
+
+interface GoalEditorProps {
+  S: AppState
+  goals: ValidGoal[]
+  edit: GoalEdit
+  setEdit: (edit: GoalEdit | null) => void
+  save: (list: ValidGoal[]) => void
+}
+
+function GoalEditor({ S, goals, edit, setEdit, save }: GoalEditorProps) {
   const { at, kind, unit, val } = edit
-  const u = shownUnit({ kind, unit }, S)
+  const u = shownUnit({ kind, unit, v: 0 }, S)
   // Another activity or unit: the number it already has, else the one it starts at.
-  const pick = (k, un) => {
+  const pick = (k: GoalKind, un: GoalUnit) => {
     const un2 = unitsOf(k).includes(un) ? un : 'min'
     const had = goals.find((g) => g.kind === k && g.unit === un2)
-    const su = shownUnit({ kind: k, unit: un2 }, S)
+    const su = shownUnit({ kind: k, unit: un2, v: 0 }, S)
     setEdit({ ...edit, kind: k, unit: un2, val: had ? toShown(had.v, su) : suggestedShown(k, su) })
   }
   const ok = val > 0
   const commit = () => {
     if (!ok) return
-    const goal = { kind, unit, v: unit === 'km' ? fromShown(val, u) : Math.round(val) }
+    const goal: ValidGoal = { kind, unit, v: unit === 'km' ? fromShown(val, u) : Math.round(val) }
     // One goal per activity and unit: saving over another one replaces it.
     const list = goals
       .map((g, i) => (i === at ? goal : g))
@@ -69,12 +86,14 @@ function GoalEditor({ S, goals, edit, setEdit, save }) {
     setEdit(null)
   }
   const first = () => {
-    save([goals[at], ...goals.filter((_, i) => i !== at)])
+    const g = goals[at]
+    if (!g) return
+    save([g, ...goals.filter((_, i) => i !== at)])
     setEdit(null)
   }
   return (
     <div data-cardio-goal-edit>
-      <h3>{at < 0 ? 'Add a goal' : KIND_LABEL[goals[at].kind]}</h3>
+      <h3>{at < 0 ? 'Add a goal' : KIND_LABEL[goals[at]?.kind ?? kind]}</h3>
       <div className="small muted" style={{ marginBottom: 6 }}>
         Activity
       </div>
@@ -144,18 +163,18 @@ function GoalEditor({ S, goals, edit, setEdit, save }) {
   )
 }
 
-export function GoalSheet({ initial = null }) {
+export function GoalSheet({ initial = null }: { initial?: GoalEdit | null }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const goals = cardioGoalsOf(S)
-  const [edit, setEdit] = useState(initial)
-  const save = (list) =>
+  const [edit, setEdit] = useState<GoalEdit | null>(initial)
+  const save = (list: ValidGoal[]) =>
     update((s) => {
       withCardioGoals(s, list)
     })
   if (edit) return <GoalEditor S={S} goals={goals} edit={edit} setEdit={setEdit} save={save} />
   const fresh = () => {
-    const kind = goals.some((g) => g.kind === 'any' && g.unit === 'min') ? 'run' : 'any'
+    const kind: GoalKind = goals.some((g) => g.kind === 'any' && g.unit === 'min') ? 'run' : 'any'
     setEdit({ at: -1, kind, unit: 'min', val: suggestedShown(kind, 'min') })
   }
   return (
@@ -196,16 +215,16 @@ export function GoalSheet({ initial = null }) {
 }
 const goalSheet = () => useUI.getState().openSheet(() => <GoalSheet />)
 
-export default function CardioWeekCard({ S }) {
+export default function CardioWeekCard({ S }: { S: AppState }) {
   const goals = cardioGoalsOf(S)
   const weeks = cardioWeekTotals(S)
   // Nothing to show for someone who never logged cardio: the card only takes room once it means something.
   if (!weeks.some((w) => (w.by.any?.min || 0) > 0 || (w.by.any?.n || 0) > 0) && !goals.length) return null
-  const main = goals[0] || { kind: 'any', unit: 'min', v: 0 }
+  const main: ValidGoal = goals[0] || { kind: 'any', unit: 'min', v: 0 }
   const mu = shownUnit(main, S)
   const series = weeks.map((w) => toShown(goalValue(w, main), mu))
   const goal = main.v ? toShown(main.v, mu) : 0
-  const now = series[series.length - 1]
+  const now = series[series.length - 1] ?? 0
   const top = Math.max(goal, ...series, 1)
   const cur = weeks[weeks.length - 1]
   const line = goal ? progressText(now, goal, mu) : amountText(now, mu)
@@ -274,7 +293,7 @@ export default function CardioWeekCard({ S }) {
       <div
         className={'cardio-bars ' + stylex.props(styles.cardioBars).className}
         role="img"
-        aria-label={weeks.map((w, i) => fmtDate(w.week, true) + ': ' + amountText(series[i], mu)).join(', ')}
+        aria-label={weeks.map((w, i) => fmtDate(w.week, true) + ': ' + amountText(series[i] ?? 0, mu)).join(', ')}
       >
         {goal > 0 && (
           <span
@@ -287,15 +306,15 @@ export default function CardioWeekCard({ S }) {
           <span
             key={w.week}
             className={
-              'cardio-bar' + (i === weeks.length - 1 ? ' now' : '') + (goal && series[i] >= goal ? ' met' : '')
+              'cardio-bar' + (i === weeks.length - 1 ? ' now' : '') + (goal && (series[i] ?? 0) >= goal ? ' met' : '')
             }
-            style={{ '--h': series[i] / top }}
+            style={{ '--h': (series[i] ?? 0) / top }}
             aria-hidden="true"
           />
         ))}
       </div>
       <div className="row between small muted cardio-axis">
-        <span>{fmtDate(weeks[0].week, true)}</span>
+        <span>{weeks[0] ? fmtDate(weeks[0].week, true) : ''}</span>
         <span>This week</span>
       </div>
     </div>

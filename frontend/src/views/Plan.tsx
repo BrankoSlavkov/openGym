@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Plan.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Plan.styles.ts'
@@ -55,12 +54,34 @@ import { groupRoutines, folderOpen, setFolderOpen, folderOf } from '../lib/routi
 import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
+import type { ChangeEvent } from 'react'
+import type { AppState, DayPlan, Queue, Rotation, Routine, ScheduleMode } from '../lib/domain-types.ts'
+import type { QueueItem } from '../lib/queue.ts'
+import type { UndoChangeMarks } from '../lib/sync-merge.ts'
+import type { NavigateFn } from '../router/hooks.tsx'
+import type { ProfileState } from '../store/useStore.ts'
+
+type PlanView = 'schedule' | 'routines'
+// A weekday's routines in S.week: one id, several, or none.
+const dayIds = (v: string | string[] | undefined): string[] => (v == null ? [] : Array.isArray(v) ? v : [v])
+type Update = (mut: (s: ProfileState) => void) => void
+/** What deleteRoutineWithUndo keeps for its Undo: the routine's snapshot and what the removal moved. */
+type DeletedRoutine = NonNullable<ReturnType<typeof routineSnapshot>> & { marks?: UndoChangeMarks }
+/** What takeOutOfLoop keeps for its Undo (undoTakeOut). */
+export interface TakenOut {
+  id: string
+  at: number
+  label: string
+  snap: { rotation: Rotation | null; queue: Queue | null; dayPlan: DayPlan }
+  mark: string
+  marks: UndoChangeMarks
+}
 
 // Plan has two views (v1.3.11): Schedule (how you train, and when) and Routines (what you
 // train). The last one you looked at comes back: a per-device convenience, never synced, so it
 // lives in this browser's storage and not in S.
 export const PLAN_VIEW_KEY = 'gym_plan_view'
-const readView = () => {
+const readView = (): PlanView => {
   try {
     return localStorage.getItem(PLAN_VIEW_KEY) === 'routines' ? 'routines' : 'schedule'
   } catch {
@@ -73,10 +94,11 @@ const readView = () => {
 
 /** Deletes a routine with an Undo toast in place of a confirm: the toast puts it back exactly,
  *  list place, weekdays, reschedules and loop included (lib/routines.js routineSnapshot). */
-export function deleteRoutineWithUndo(id) {
+export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
-  const snap = routineSnapshot(st.S, id)
-  if (!snap) return false
+  const found = routineSnapshot(st.S, id)
+  if (!found) return false
+  const snap: DeletedRoutine = found
   const before = st.S
   st.update((s) => {
     deleteRoutine(s, id)
@@ -87,7 +109,7 @@ export function deleteRoutineWithUndo(id) {
   useUI.getState().toast(`“${snap.routine.name}” gone.`, { action: 'Undo', onAction: () => undoDeleteRoutine(snap) })
   return true
 }
-export function undoDeleteRoutine(snap) {
+export function undoDeleteRoutine(snap: DeletedRoutine) {
   let ok = false
   useStore.getState().update((s) => {
     ok = restoreRoutine(s, snap)
@@ -103,12 +125,18 @@ export function undoDeleteRoutine(snap) {
  *  round over; so while the loop is still what the removal left, Undo puts the loop, the round and
  *  the swept pins back as they were. Once something else changed the loop, it just slots the
  *  routine back in at its old place, through the same save an edit uses. */
-export function takeOutOfLoop(idOrAt, setSeq, seq, label) {
+export function takeOutOfLoop(
+  idOrAt: string | number,
+  setSeq: (ids: string[]) => void,
+  seq: readonly string[],
+  label: string,
+) {
   // By position: a loop may hold a routine twice, or several rest days (#536). An id means its
   // first place, as before.
   const at = typeof idOrAt === 'number' ? idOrAt : seq.indexOf(idOrAt)
   if (at < 0 || at >= seq.length) return false
   const id = seq[at]
+  if (id == null) return false
   const before = useStore.getState().S
   const snap = structuredClone({
     rotation: before.rotation ?? null,
@@ -127,8 +155,8 @@ export function takeOutOfLoop(idOrAt, setSeq, seq, label) {
   return true
 }
 // What the loop looked like right after a removal: the saved loop, the pass and the mode switch.
-const loopMark = (S) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
-export function undoTakeOut({ id, at, label, snap, mark, marks }) {
+const loopMark = (S: AppState) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
+export function undoTakeOut({ id, at, label, snap, mark, marks }: TakenOut) {
   if (id !== REST && !useStore.getState().S.routines.some((r) => r.id === id)) {
     useUI.getState().toast('Too late, that one’s gone')
     return false
@@ -154,7 +182,7 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }) {
       if (seq && (id === REST || !isSimpleSequence(seq) || !seq.includes(id))) {
         const next = seq.slice()
         next.splice(Math.min(at, next.length), 0, id)
-        s.rotation = { ...s.rotation, sequence: next }
+        if (s.rotation) s.rotation = { ...s.rotation, sequence: next }
       }
       return
     }
@@ -178,9 +206,9 @@ export default function Plan() {
   const update = useStore((s) => s.update)
   const config = useStore((s) => s.config)
   const user = useStore((s) => s.user)
-  const fileRef = useRef(null)
-  const [view, setViewState] = useState(readView)
-  const setView = (v) => {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [view, setViewState] = useState<PlanView>(readView)
+  const setView = (v: PlanView) => {
     setViewState(v)
     try {
       localStorage.setItem(PLAN_VIEW_KEY, v)
@@ -217,7 +245,7 @@ export default function Plan() {
           icon: 'history',
           label: 'Routine from a past workout',
           disabled: !routineSources(S.workouts, 1).length,
-          onClick: () => routineFromWorkoutSheet((id) => nav('/plan/r/' + id)),
+          onClick: () => routineFromWorkoutSheet((id: string) => nav('/plan/r/' + id)),
         },
         {
           icon: 'calendar',
@@ -228,8 +256,8 @@ export default function Plan() {
       ],
     })
   }
-  const pickFile = (ev) => {
-    const f = ev.target.files[0]
+  const pickFile = (ev: ChangeEvent<HTMLInputElement>) => {
+    const f = ev.target.files?.[0]
     ev.target.value = ''
     importPlanFile(f)
   }
@@ -280,7 +308,7 @@ export default function Plan() {
           onClick={() => nav('/plan/programmes')}
         >
           <Icon name="calendar" />
-          <span className="grow">{S.programmes?.[S.programme?.id]?.name || 'Programme'}</span>
+          <span className="grow">{(S.programme && S.programmes?.[S.programme.id]?.name) || 'Programme'}</span>
           <span className="tag acc">{progChip}</span>
         </button>
       )}
@@ -297,15 +325,22 @@ export default function Plan() {
 
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
-function newRoutine(update, nav) {
-  const r = { id: uid(), name: 'New routine', emoji: DEFAULT_GLYPH, ex: [] }
+function newRoutine(update: Update, nav: NavigateFn) {
+  const r: Routine = { id: uid(), name: 'New routine', emoji: DEFAULT_GLYPH, ex: [] }
   update((s) => {
     s.routines.push(r)
   })
   nav('/plan/r/' + r.id)
 }
 
-function Schedule({ S, update, nav, mode }) {
+interface ScheduleProps {
+  S: ProfileState
+  update: Update
+  nav: NavigateFn
+  mode: ScheduleMode
+}
+
+function Schedule({ S, update, nav, mode }: ScheduleProps) {
   const [editLoop, setEditLoop] = useState(false)
   /* The rotation editor. What it shows is the live pass when there is one, otherwise the saved
      sequence — S.rotation is only a definition, so the pass is the truth whenever it exists.
@@ -333,7 +368,7 @@ function Schedule({ S, update, nav, mode }) {
   // "How you train" is the same switch as Settings' (lib/rotation.js chooseRotation /
   // chooseFixedWeek), on the same keys. Leaving a running loop asks first: its progress goes,
   // the loop itself and the weekdays stay. With nothing running there is nothing to lose.
-  const setMode = (v) => {
+  const setMode = (v: ScheduleMode) => {
     if (v === mode) return
     if (v === 'rotation') {
       update((s) => {
@@ -358,7 +393,7 @@ function Schedule({ S, update, nav, mode }) {
     })
   }
 
-  const setSeq = (ids) =>
+  const setSeq = (ids: string[]) =>
     update((s) => {
       // Emptying the sequence stops the pass but stays on Rotation with an empty loop ('No rotation
       // yet'), so taking out the last routine to swap it for another never throws you onto the
@@ -371,7 +406,7 @@ function Schedule({ S, update, nav, mode }) {
       }
     })
   const loopReorder = useListReorder(seq.length, (from, to) => setSeq(moved(seq, from, to)))
-  const takeOut = (at) => takeOutOfLoop(at, setSeq, seq, seqLabel)
+  const takeOut = (at: number) => takeOutOfLoop(at, setSeq, seq, seqLabel)
   const swipe = workoutControls(S).swipeSets && !external
   // Any routine, also one already in the loop (A → B → C → B), and rest days (#536).
   const addToSeq = () =>
@@ -411,32 +446,38 @@ function Schedule({ S, update, nav, mode }) {
         'Your coach gives up control of this week: openGym owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.' +
         (replacesOwn ? ' ' + 'Your own loop gets replaced.' : ''),
       confirmText: 'Use this rotation',
-      onConfirm: () => update((s) => saveRotation(s, seq, '')),
+      onConfirm: () =>
+        update((s) => {
+          saveRotation(s, seq.slice(), '')
+        }),
     })
 
   const ws = weekStartOf(S)
   const todayDow = new Date().getDay()
-  const routineOf = (id) => S.routines.find((x) => x.id === id)
-  const dayRoutines = (d) =>
-    []
-      .concat(S.week[d] || [])
+  const routineOf = (id: string) => S.routines.find((x) => x.id === id)
+  const dayRoutines = (d: number): Routine[] =>
+    dayIds(S.week[d])
       .map(routineOf)
-      .filter(Boolean)
+      .filter((r): r is Routine => !!r)
   // One weekday: what is on it at a glance, and a tap to change it (dayAssignSheet picks one
   // routine, several for a combined day, or a rest day).
-  const dayRow = (d, rs = dayRoutines(d)) => {
+  const dayRow = (d: number, rs = dayRoutines(d)) => {
     return (
       <div key={d} className="item plan-day" data-day={d} aria-label={DAYN[d]} {...tappable(() => dayAssignSheet(d))}>
         <span className={'plan-day-n' + (d === todayDow ? ' today' : '')} aria-hidden="true">
           {DAYS[d]}
         </span>
         <span className={'lrow-i' + (rs.length ? '' : ' rest')}>
-          <Icon name={rs.length ? glyphOf(rs[0].emoji) : 'moon'} />
+          <Icon name={rs.length ? glyphOf(rs[0]?.emoji) : 'moon'} />
         </span>
         <div className="grow">
           <div className="tt">{rs.length ? deriveSessionName(rs.map((r) => r.name)) : 'Rest day'}</div>
           <div className="ss">
-            {rs.length === 1 ? exCount(rs[0].ex.length) : rs.length ? routineCount(rs.length) : 'Tap to plan something'}
+            {rs.length === 1
+              ? exCount(rs[0]?.ex.length ?? 0)
+              : rs.length
+                ? routineCount(rs.length)
+                : 'Tap to plan something'}
           </div>
         </div>
         {rs.length > 0 && <MiniBodyMap routines={rs} body={S.body} tour="plan-body" />}
@@ -446,10 +487,10 @@ function Schedule({ S, update, nav, mode }) {
   }
   // Beside a loop, a weekday shows only what it adds to it: a routine that is in the loop already
   // is the loop's session, the same rule Home follows (effectiveRoutineIds, history.ts).
-  const extraRoutines = (d) => dayRoutines(d).filter((r) => !seq.includes(r.id))
+  const extraRoutines = (d: number) => dayRoutines(d).filter((r) => !seq.includes(r.id))
   const plannedDays = weekOrder(ws).filter((d) => extraRoutines(d).length)
   const doneCount = qv ? qv.items.filter((i) => i.state === 'done').length : 0
-  const stateWord = (item) =>
+  const stateWord = (item: QueueItem) =>
     item.state === 'pinned' ? fmtDate(item.on, true) : { done: 'Done', next: 'Up next', later: 'Later' }[item.state]
   const editing = editLoop && !external
 
@@ -693,7 +734,11 @@ function Schedule({ S, update, nav, mode }) {
                 size="sm"
                 icon="reset"
                 aria-label="Start the loop over"
-                onClick={() => update((s) => startNewPass(s))}
+                onClick={() =>
+                  update((s) => {
+                    startNewPass(s)
+                  })
+                }
               >
                 Start the loop over
               </Button>
@@ -705,7 +750,11 @@ function Schedule({ S, update, nav, mode }) {
                 variant="tinted"
                 icon="play"
                 aria-label="Start the loop"
-                onClick={() => update((s) => startPass(s))}
+                onClick={() =>
+                  update((s) => {
+                    startPass(s)
+                  })
+                }
               >
                 Start the loop
               </Button>
@@ -744,12 +793,12 @@ function Schedule({ S, update, nav, mode }) {
 
 /* ================================ Routines ================================ */
 
-function Routines({ S, update, nav }) {
+function Routines({ S, update, nav }: Omit<ScheduleProps, 'mode'>) {
   const [edit, setEdit] = useState(false)
-  const [flash, setFlash] = useState(null)
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
   // Which folders are open on this device (lib/routine-folders.js), keyed by lower-case name.
-  const [openFolders, setOpenFolders] = useState({})
-  const toggleFolder = (f, open) => {
+  const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({})
+  const toggleFolder = (f: string, open: boolean) => {
     setFolderOpen(f, open)
     setOpenFolders((o) => ({ ...o, [f.toLowerCase()]: open }))
   }
@@ -762,17 +811,17 @@ function Routines({ S, update, nav }) {
     update((s) => {
       if (to < 0 || to >= s.routines.length) return
       const [m] = s.routines.splice(from, 1)
-      s.routines.splice(to, 0, m)
+      if (m) s.routines.splice(to, 0, m)
     }),
   )
 
   const addRoutine = () => newRoutine(update, nav)
   // The same delete as RoutineEdit's "Delete routine" button (lib/routines.js), with an Undo in
   // place of its confirm (v1.3.11): the swipe and the edit-mode minus both land here.
-  const remove = (r) => deleteRoutineWithUndo(r.id)
+  const remove = (r: Routine) => deleteRoutineWithUndo(r.id)
   // The swipe's other side: a copy right below the original, named the way "Copy routine" names
   // one, and staying on this list rather than opening it.
-  const duplicate = (r) => {
+  const duplicate = (r: Routine) => {
     const copy = copyRoutine(r, 'Copy')
     update((s) => {
       const at = s.routines.findIndex((x) => x.id === r.id)
@@ -792,9 +841,9 @@ function Routines({ S, update, nav }) {
   }
   // The weekdays a routine is on, short, in the order the week runs.
   const order = weekOrder(weekStartOf(S))
-  const daysOf = (id) => order.filter((d) => [].concat(S.week[d] || []).includes(id)).map((d) => DAYS[d])
+  const daysOf = (id: string) => order.filter((d) => dayIds(S.week[d]).includes(id)).map((d) => DAYS[d])
   // A routine a trainer assigned or changed says who (docs/TRAINERS.md, `_by`).
-  const sub = (r) =>
+  const sub = (r: Routine) =>
     [
       exCount(r.ex.length),
       daysOf(r.id).join(', '),
@@ -859,7 +908,7 @@ function Routines({ S, update, nav }) {
               ...(routines.some(isFavRoutine)
                 ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }]
                 : []),
-              ...groupRoutines(routines.filter((r) => !isFavRoutine(r))),
+              ...groupRoutines(routines.filter((r) => !isFavRoutine(r))).map((g) => ({ ...g, fav: false })),
             ].map((g) => {
               if (!g.routines.length) return null
               const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))

@@ -1,7 +1,7 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './LineChart.styles.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
+import type { MouseEvent, ReactElement, TouchEvent } from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '../lib/format.ts'
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
@@ -22,6 +22,56 @@ const W = 340 // viewBox width; the svg stretches to its container, height comes
 //   the y axis spans every series.
 //   overlay draws one more line over the main one, { points: [{ t, y }], color } (the body-weight
 //   average): no dots, no fill, no hover of its own, but the y axis spans it too.
+/** One point on the chart: `t` in ms, `y` the value, `d` its ISO date, `m` a 0..1 mark, `note` tooltip text. */
+export interface ChartPoint {
+  t: number
+  y: number
+  d?: string
+  m?: number | null
+  note?: string
+}
+
+/** One extra line in `series` mode. */
+export interface ChartSeries {
+  points: ChartPoint[]
+  color: string
+}
+
+/** The line drawn over the main one (no dots, no hover). */
+export interface ChartOverlay {
+  points: ChartPoint[]
+  color?: string
+}
+
+export interface LineChartProps {
+  points: ChartPoint[] | null | undefined
+  h?: number
+  unit?: string
+  color?: string
+  axes?: boolean
+  goal?: number | null
+  invert?: boolean
+  series?: ChartSeries[] | null
+  yHint?: { hi?: string } | null
+  tickPrefix?: string
+  overlay?: ChartOverlay | null
+}
+
+interface HoverPoint {
+  x: number
+  y: number
+  t: number
+  iso: string
+  v: number
+  note: string | undefined
+}
+
+interface XTick {
+  t: number
+  txt: string
+  anchor?: 'start' | 'middle' | 'end'
+}
+
 export default function LineChart({
   points,
   h = 150,
@@ -34,11 +84,11 @@ export default function LineChart({
   yHint = null,
   tickPrefix = '',
   overlay = null,
-}) {
-  const svgRef = useRef(null)
-  const wrapRef = useRef(null)
-  const tipRef = useRef(null)
-  const [hover, setHover] = useState(null) // { x, y, iso, v }
+}: LineChartProps) {
+  const svgRef = useRef<SVGSVGElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<HoverPoint | null>(null)
 
   // A new dataset has different coordinates and meaning, so never carry the previous
   // point selection into it. Layout timing removes the marker before the new chart paints.
@@ -72,11 +122,13 @@ export default function LineChart({
   if (!points || points.length === 0) return <div className="empty small">No data yet</div>
   const H = h
   const P = { l: axes ? (tickPrefix ? 44 : 34) : 8, r: 12, t: yHint?.hi ? 24 : 10, b: axes ? 22 : 8 }
+  const first = points[0]!
   const single = points.length === 1
-  const pts = single ? [points[0], points[0]] : points
-  const multi = Array.isArray(series) && series.length > 0
-  const over = !multi && overlay?.points?.length > 1 ? overlay : null
-  const ys = multi ? series.flatMap((s) => s.points.map((p) => p.y)) : pts.map((p) => p.y)
+  const pts = single ? [first, first] : points
+  const multiSeries = Array.isArray(series) && series.length > 0 ? series : null
+  const multi = multiSeries != null
+  const over = !multi && overlay && (overlay.points?.length ?? 0) > 1 ? overlay : null
+  const ys = multiSeries ? multiSeries.flatMap((s) => s.points.map((p) => p.y)) : pts.map((p) => p.y)
   if (over) ys.push(...over.points.map((p) => p.y))
   let ymin = Math.min(...ys),
     ymax = Math.max(...ys)
@@ -91,15 +143,16 @@ export default function LineChart({
   const pad = (ymax - ymin) * 0.12
   ymin -= pad
   ymax += pad
-  const t0 = pts[0].t,
-    t1 = pts[pts.length - 1].t || t0 + 1
-  const X = (t) => (t1 === t0 ? (P.l + W - P.r) / 2 : P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r))
-  const Y = (y) => {
+  const lastPt = pts[pts.length - 1]!
+  const t0 = first.t,
+    t1 = lastPt.t || t0 + 1
+  const X = (t: number) => (t1 === t0 ? (P.l + W - P.r) / 2 : P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r))
+  const Y = (y: number) => {
     const f = (y - ymin) / (ymax - ymin)
     return P.t + (invert ? f : 1 - f) * (H - P.t - P.b)
   }
 
-  const gridlines = []
+  const gridlines: ReactElement[] = []
   if (axes) {
     const range = ymax - ymin,
       raw = range / 3
@@ -127,10 +180,10 @@ export default function LineChart({
     }
     const d0 = new Date(t0),
       d1 = new Date(t1)
-    const ticks = []
+    const ticks: XTick[] = []
     let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
     while (m <= d1) {
-      ticks.push({ t: +m, txt: MONTHS[m.getMonth()] })
+      ticks.push({ t: +m, txt: MONTHS[m.getMonth()] ?? '' })
       m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
     }
     if (ticks.length === 0 && !single) {
@@ -140,18 +193,20 @@ export default function LineChart({
       for (let i = 0; i <= 2; i++) {
         const tv = t0 + ((t1 - t0) * i) / 2,
           dd = new Date(tv)
-        const tk = {
+        const tk: XTick = {
           t: tv,
-          txt: dd.getDate() + ' ' + MONTHS[dd.getMonth()],
+          txt: dd.getDate() + ' ' + (MONTHS[dd.getMonth()] ?? ''),
           anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle',
         }
-        if (ticks.length && ticks[ticks.length - 1].txt === tk.txt) {
+        if (ticks.length && ticks[ticks.length - 1]!.txt === tk.txt) {
           if (i === 2) ticks[ticks.length - 1] = tk
           continue
         }
         ticks.push(tk)
       }
-      if (ticks.length === 1) ticks[0] = { ...ticks[0], t: (t0 + t1) / 2, anchor: 'middle' }
+      // One tick left (`only` set and no second one): centre it.
+      const only = ticks[0]
+      if (only && !ticks[1]) ticks[0] = { ...only, t: (t0 + t1) / 2, anchor: 'middle' }
     } else if (ticks.length >= 13) {
       // Twelve month names come round again from the thirteenth month on ("Apr | … | Mar | Apr"),
       // so each month then says its year: "Apr '25". Counted in months, not milliseconds, so a span
@@ -174,31 +229,32 @@ export default function LineChart({
   }
 
   const poly = pts.map((p) => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
-  const last = pts[pts.length - 1]
+  const last = lastPt
   const gid = 'g' + Math.round(t0 % 1e7) + '_' + H
-  const hoverSource = single ? [points[0]] : points
+  const hoverSource = single ? [first] : points
   const hoverDates = hoverSource.map((p) => p.d || isoOf(new Date(p.t)))
   const showYear = new Set(hoverDates.map((iso) => new Date(iso + 'T12:00:00').getFullYear())).size > 1
-  const hoverPts = hoverSource.map((p, i) => ({
+  const hoverPts: HoverPoint[] = hoverSource.map((p, i) => ({
     x: X(p.t),
     y: Y(p.y),
     t: p.t,
-    iso: hoverDates[i],
+    iso: hoverDates[i] ?? '',
     v: p.y,
     note: p.note,
   }))
   const marked = points.some((p) => p.m != null)
 
-  const onMove = (e) => {
-    const c = e.touches ? e.touches[0] : e
+  const onMove = (e: MouseEvent<HTMLDivElement> | TouchEvent<HTMLDivElement>) => {
+    const c = 'touches' in e ? e.touches[0] : e
     if (!c || c.clientX === undefined) return
-    const r = svgRef.current.getBoundingClientRect()
+    const svg = svgRef.current
+    if (!svg) return
+    const r = svg.getBoundingClientRect()
     const w = r.width || W
     const vx = ((c.clientX - r.left) / w) * W
     let best = hoverPts[0]
-    hoverPts.forEach((p) => {
-      if (Math.abs(p.x - vx) < Math.abs(best.x - vx)) best = p
-    })
+    if (!best) return
+    for (const p of hoverPts) if (Math.abs(p.x - vx) < Math.abs(best.x - vx)) best = p
     setHover(best)
   }
 
@@ -250,9 +306,9 @@ export default function LineChart({
         )}
         {/* The first series is drawn widest and underneath, each next one thinner on top, so
             lines that share their values show as nested stripes instead of hiding each other. */}
-        {multi ? (
-          series.map((s, k) => {
-            const sw = 2 + (series.length - 1 - k) * 2.4
+        {multiSeries ? (
+          multiSeries.map((s, k) => {
+            const sw = 2 + (multiSeries.length - 1 - k) * 2.4
             return (
               <g key={'s' + k}>
                 {s.points.length > 1 && (
@@ -321,8 +377,8 @@ export default function LineChart({
               strokeWidth="1"
               strokeDasharray="3 3"
             />
-            {multi ? (
-              series.map((s, k) =>
+            {multiSeries ? (
+              multiSeries.map((s, k) =>
                 s.points
                   .filter((p) => p.t === hover.t)
                   .map((p, i) => (

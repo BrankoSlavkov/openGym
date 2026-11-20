@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Comparing progress photos (#950): two to nine, oldest first. Two can be the before/after slider
 // or side by side; more are side by side, in rows of at most three (lib/photo-compare.ts). Every
 // cell has the same shape, the middle one of the set's, so they all stand at the same height; a
@@ -10,7 +9,18 @@ import { componentStyles } from './PhotoCompare.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './PhotoCompare.styles.ts'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type PointerEvent,
+  type SetStateAction,
+} from 'react'
+import type { MediaRef } from '../lib/domain-types.ts'
+import type { Toast } from '../lib/share-image.ts'
 import { fmtDate } from '../lib/format.ts'
 import { compareRows, cellAspect, panBy, daysApart } from '../lib/photo-compare.ts'
 import { useMediaUrl } from './CustomMedia.tsx'
@@ -18,10 +28,23 @@ import { Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 const GAP = 6
-const posCss = (p) => `${((p?.x ?? 0.5) * 100).toFixed(1)}% ${((p?.y ?? 0.5) * 100).toFixed(1)}%`
+
+/** A photo in the comparison (a progressPhotosOf() entry). */
+export interface ComparePhoto {
+  key: string
+  d: string
+  m: MediaRef
+}
+/** Where a cropped photo is pinned, 0 to 1 each way (lib/photo-compare.ts panBy). */
+type Pos = { x?: number; y?: number }
+type Size = { w: number; h: number }
+// The object URL each photo is showing at, by key, for drawing the shared picture.
+type Urls = MutableRefObject<Record<string, string | null>>
+
+const posCss = (p: Pos | null | undefined) => `${((p?.x ?? 0.5) * 100).toFixed(1)}% ${((p?.y ?? 0.5) * 100).toFixed(1)}%`
 
 /** The cell size that fits `rows` of cells of shape `aspect` into a w x h box. */
-function fitCells(rows, aspect, w, h) {
+function fitCells(rows: readonly number[], aspect: number, w: number, h: number): Size {
   const cols = Math.max(1, ...rows),
     n = Math.max(1, rows.length)
   const byW = (w - GAP * (cols - 1)) / cols
@@ -30,15 +53,23 @@ function fitCells(rows, aspect, w, h) {
   return { w: cw, h: cw / aspect }
 }
 
-function Cell({ p, size, pos, onPos, urls }) {
+interface CellProps {
+  p: ComparePhoto
+  size: Size
+  pos: Pos | undefined
+  onPos: (pos: Pos) => void
+  urls: Urls
+}
+
+function Cell({ p, size, pos, onPos, urls }: CellProps) {
   const { url } = useMediaUrl(p.m)
   urls.current[p.key] = url
-  const drag = useRef(null)
-  const down = (e) => {
+  const drag = useRef<{ x: number; y: number; pos: Pos | undefined } | null>(null)
+  const down = (e: PointerEvent<HTMLDivElement>) => {
     drag.current = { x: e.clientX, y: e.clientY, pos }
     e.currentTarget.setPointerCapture?.(e.pointerId)
   }
-  const move = (e) => {
+  const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current
     if (!d) return
     onPos(panBy(d.pos, e.clientX - d.x, e.clientY - d.y, p.m.width || 1, p.m.height || 1, size.w, size.h))
@@ -61,29 +92,39 @@ function Cell({ p, size, pos, onPos, urls }) {
   )
 }
 
-function Slider({ a, b, size, pos, pct, setPct, urls }) {
+interface SliderProps {
+  a: ComparePhoto
+  b: ComparePhoto
+  size: Size
+  pos: Record<string, Pos>
+  pct: number
+  setPct: Dispatch<SetStateAction<number>>
+  urls: Urls
+}
+
+function Slider({ a, b, size, pos, pct, setPct, urls }: SliderProps) {
   const before = useMediaUrl(a.m),
     after = useMediaUrl(b.m)
   urls.current[a.key] = before.url
   urls.current[b.key] = after.url
-  const ref = useRef(null)
+  const ref = useRef<HTMLDivElement>(null)
   const dragging = useRef(false)
-  const at = (x) => {
+  const at = (x: number) => {
     const r = ref.current?.getBoundingClientRect()
     if (r && r.width) setPct(Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100)))
   }
-  const down = (e) => {
+  const down = (e: PointerEvent<HTMLDivElement>) => {
     dragging.current = true
     e.currentTarget.setPointerCapture?.(e.pointerId)
     at(e.clientX)
   }
-  const move = (e) => {
+  const move = (e: PointerEvent<HTMLDivElement>) => {
     if (dragging.current) at(e.clientX)
   }
   const up = () => {
     dragging.current = false
   }
-  const onKey = (e) => {
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
       setPct((v) => Math.max(0, v - 5))
@@ -138,15 +179,22 @@ function Slider({ a, b, size, pos, pct, setPct, urls }) {
 }
 
 /** `photos`: progressPhotosOf() entries, oldest first, two to nine. */
-export default function PhotoCompare({ photos, close, toast }) {
+export interface PhotoCompareProps {
+  /** Oldest first, two to nine. */
+  photos: ComparePhoto[]
+  close: () => void
+  toast?: Toast
+}
+
+export default function PhotoCompare({ photos, close, toast }: PhotoCompareProps) {
   const two = photos.length === 2
-  const [mode, setMode] = useState(two ? 'slider' : 'side')
+  const [mode, setMode] = useState<'slider' | 'side'>(two ? 'slider' : 'side')
   const [pct, setPct] = useState(50)
-  const [pos, setPos] = useState({})
+  const [pos, setPos] = useState<Record<string, Pos>>({})
   const [box, setBox] = useState({ w: 0, h: 0 })
   const [sharing, setSharing] = useState(false)
-  const stageRef = useRef(null)
-  const urls = useRef({})
+  const stageRef = useRef<HTMLDivElement>(null)
+  const urls: Urls = useRef<Record<string, string | null>>({})
   useLayoutEffect(() => {
     const el = stageRef.current
     if (!el) return undefined
@@ -164,6 +212,7 @@ export default function PhotoCompare({ photos, close, toast }) {
   const size = fitCells(rows, aspect, Math.max(0, box.w - 24), Math.max(0, box.h - 24))
   const first = photos[0],
     last = photos[photos.length - 1]
+  if (!first || !last) return null
   const days = daysApart(first.d, last.d)
   const span = days > 0 ? (days === 1 ? `${days} day apart` : `${days} days apart`) : 'Same day'
 
@@ -175,8 +224,11 @@ export default function PhotoCompare({ photos, close, toast }) {
         import('../lib/compare-image.ts'),
         import('../lib/share-image.ts'),
       ])
-      const items = photos.map((p) => ({ url: urls.current[p.key], label: fmtDate(p.d, true, true), pos: pos[p.key] }))
-      if (items.some((it) => !it.url)) {
+      const items = photos.flatMap((p) => {
+        const url = urls.current[p.key]
+        return url ? [{ url, label: fmtDate(p.d, true, true), pos: pos[p.key] }] : []
+      })
+      if (items.length < photos.length) {
         toast?.('Still loading the photos. Try again in a second.')
         return
       }

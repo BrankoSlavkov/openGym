@@ -317,7 +317,7 @@ export interface ActiveSession extends Omit<Workout, 'entries'> {
 }
 
 /** How the workout screen lays the exercises out (S.workoutView). */
-export type WorkoutView = 'cards' | 'list' | 'compact'
+export type WorkoutView = 'cards' | 'list' | 'compact' | 'focus'
 /** What "go lighter" changed: 10% off the loads, or one set fewer (lib/daily-form.ts). */
 export type DailyFormLighter = 'load' | 'sets'
 

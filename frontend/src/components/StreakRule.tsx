@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './StreakRule.styles.ts'
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
+import type { StreakRuleId } from '../lib/domain-types.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate } from '../lib/format.ts'
 import {
@@ -24,7 +25,13 @@ import { Button, Row, Segmented } from './ui.tsx'
    places say so before you save. Discord, 11-04: "48 week streak" through two missed weeks. */
 
 /** The three rules as a radio list, each with what it does. */
-function RuleOptions({ value, onChange, name = 'streak-rule' }) {
+interface RuleOptionsProps {
+  value: StreakRuleId
+  onChange: (rule: StreakRuleId) => void
+  name?: string
+}
+
+function RuleOptions({ value, onChange, name = 'streak-rule' }: RuleOptionsProps) {
   return (
     <div
       className={'rule-opts ' + stylex.props(styles.ruleOpts).className}
@@ -56,7 +63,7 @@ function RuleOptions({ value, onChange, name = 'streak-rule' }) {
 }
 
 /** Settings: the rule picker with Save, and what saving it means, said before it is saved. */
-export function StreakRuleSheet({ close }) {
+export function StreakRuleSheet({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const now = currentRule(S)
@@ -152,7 +159,7 @@ export function StreakRuleRow() {
  */
 export function StreakRuleWelcome() {
   const update = useStore((s) => s.update)
-  const [pick, setPick] = useState(NEW_PROFILE_RULE)
+  const [pick, setPick] = useState<StreakRuleId>(NEW_PROFILE_RULE)
   const save = () =>
     update((s) => {
       setStreakRule(s, pick, undefined, { always: true })

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The trainer dashboard (docs/TRAINERS.md): the people who connected to me, what each of them
 // shares, who needs a nudge, and one gym's whole picture for its gym lead. Only for sessions that
 // train someone or lead a gym (config.trainers.roles); every number on it is a projection the
@@ -10,7 +9,27 @@
 import { componentStyles } from './Trainer.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Trainer.styles.ts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import type { GetConfig200 } from '../generated/models/index.ts'
+import {
+  readGym,
+  readMember,
+  readMembers,
+  readOps,
+  readOverview,
+  type GymOverview,
+  type GymRef,
+  type MemberDetail,
+  type MemberSummary,
+  type Person,
+  type ProjectedRoutine,
+  type ProjectedWorkout,
+  type TrainerMemberRow,
+  type TrainerMembersList,
+  type TrainerOverview,
+  type TrainerRequest,
+  type WeekCount,
+} from '../components/trainer-types.ts'
 import { Navigate, useLocation, useNavigate, useParams } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -47,7 +66,7 @@ import {
 
 // Held for this visit of the dashboard only (never stored): going from the list to a member and
 // back does not fetch the list again for a few seconds.
-let listCache = null
+let listCache: { at: number; list: TrainerMembersList; overview: TrainerOverview | null } | null = null
 const SORTS = () => [
   { value: 'attention', label: 'Needs you first' },
   { value: 'last', label: 'Last workout' },
@@ -67,12 +86,13 @@ function useWide() {
   }
   const [wide, setWide] = useState(get)
   useEffect(() => {
-    let m
+    let found: MediaQueryList | null | undefined
     try {
-      m = window.matchMedia?.(q)
+      found = window.matchMedia?.(q)
     } catch {
-      m = null
+      found = null
     }
+    const m = found
     if (!m?.addEventListener) return
     const on = () => setWide(m.matches)
     m.addEventListener('change', on)
@@ -82,7 +102,7 @@ function useWide() {
 }
 
 // This week as dots: filled for a session done, a ring for a planned day still to come.
-function WeekDots({ week }) {
+function WeekDots({ week }: { week: WeekCount | undefined }) {
   if (!week) return null
   const total = Math.max(week.planned || 0, week.done || 0)
   if (!total) return null
@@ -98,7 +118,7 @@ function WeekDots({ week }) {
   )
 }
 
-function metaLine(s, today) {
+function metaLine(s: MemberSummary | undefined, today: string) {
   if (!s || !('lastWorkout' in s))
     return s?.shares?.length ? `Shares: ${s.shares.map(categoryLabel).join(', ')}` : 'Shares nothing right now'
   const parts = [s.lastWorkout ? `Trained ${fmtDaysAgo(s.lastWorkout, today)}` : 'No workout yet']
@@ -106,17 +126,42 @@ function metaLine(s, today) {
   return parts.join(' · ')
 }
 
-function MemberRow({ m, today, selecting, picked, onPick, onOpen, current, showGym }) {
-  const hold = useRef(null)
+/** Something that opens a member: a list row, or a gym member (who has no grant row). */
+type Openable = { member: Person }
+
+function MemberRow({
+  m,
+  today,
+  selecting,
+  picked,
+  onPick,
+  onOpen,
+  current,
+  showGym,
+}: {
+  m: TrainerMemberRow
+  today: string
+  selecting: boolean
+  picked: boolean
+  onPick: (m: TrainerMemberRow, enter?: boolean) => void
+  onOpen: (m: Openable) => void
+  current: boolean
+  showGym: boolean
+}) {
+  // The long press: its timer, or 'fired' once it chose the row.
+  const hold = useRef<ReturnType<typeof setTimeout> | 'fired' | null>(null)
+  const clearHold = () => {
+    if (hold.current !== 'fired' && hold.current != null) clearTimeout(hold.current)
+  }
   const start = () => {
-    clearTimeout(hold.current)
+    clearHold()
     hold.current = setTimeout(() => {
       hold.current = 'fired'
       onPick(m, true)
     }, 450)
   }
   const end = () => {
-    if (hold.current !== 'fired') clearTimeout(hold.current)
+    clearHold()
   }
   const click = () => {
     if (hold.current === 'fired') {
@@ -165,11 +210,11 @@ function MemberRow({ m, today, selecting, picked, onPick, onOpen, current, showG
   )
 }
 
-function Requests({ overview, reload }) {
+function Requests({ overview, reload }: { overview: TrainerOverview | null; reload: () => void }) {
   const toast = useUI((s) => s.toast)
   const reqs = overview?.requests || []
   if (!reqs.length) return null
-  const answer = (r, yes) =>
+  const answer = (r: TrainerRequest, yes: boolean) =>
     answerRequest(r.id, yes)
       .then(() => {
         toast(yes ? `${r.member.name} is connected` : 'Turned down. They will not be told why.')
@@ -202,7 +247,25 @@ function Requests({ overview, reload }) {
   )
 }
 
-function MemberList({ list, overview, reload, selected, setSelected, openMember, currentId, loading }) {
+function MemberList({
+  list,
+  overview,
+  reload,
+  selected,
+  setSelected,
+  openMember,
+  currentId,
+  loading,
+}: {
+  list: TrainerMembersList | null
+  overview: TrainerOverview | null
+  reload: () => void
+  selected: string[]
+  setSelected: Dispatch<SetStateAction<string[]>>
+  openMember: (m: Openable) => void
+  currentId: string | undefined
+  loading: boolean
+}) {
   const openSheet = useUI((s) => s.openSheet)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('attention')
@@ -210,7 +273,7 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
   const [selecting, setSelecting] = useState(false)
   const today = list?.today || todayISO()
   const shown = useMemo(() => sortMembers(list?.members || [], sort, query, filter), [list, sort, query, filter])
-  const pick = (m, enter) => {
+  const pick = (m: TrainerMemberRow, enter?: boolean) => {
     if (enter && !selecting) setSelecting(true)
     setSelected((s) => (s.includes(m.member.id) ? s.filter((x) => x !== m.member.id) : [...s, m.member.id]))
   }
@@ -256,7 +319,7 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
         <>
           <SearchField
             value={query}
-            onChange={setQuery}
+            onChange={(e) => setQuery(e.target.value)}
             onClear={() => setQuery('')}
             placeholder="Search members"
             aria-label="Search members"
@@ -329,16 +392,16 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
 }
 
 // The gym lead's view: the gym's trainers and every member who joined, with what each lets the lead see.
-function GymView({ gymId, openMember }) {
+function GymView({ gymId, openMember }: { gymId: string; openMember: (m: Openable) => void }) {
   const toast = useUI((s) => s.toast)
   const openSheet = useUI((s) => s.openSheet)
-  const [g, setG] = useState(null)
+  const [g, setG] = useState<GymOverview | null>(null)
   const [who, setWho] = useState('')
   const [trainer, setTrainer] = useState('all')
   const [add, setAdd] = useState('')
   const load = () =>
     getGym(gymId)
-      .then(setG)
+      .then((r) => setG(readGym(r)))
       .catch((e) => toast(trainerError(e)))
   useEffect(() => {
     setG(null)
@@ -354,12 +417,13 @@ function GymView({ gymId, openMember }) {
   const addTrainer = () =>
     setGymTrainer(gymId, add.trim(), true)
       .then((r) => {
-        toast(`${r.trainer.name} trains here now`)
+        const added = r.trainer
+        toast(`${added && typeof added === 'object' && 'name' in added ? String(added.name) : ''} trains here now`)
         setAdd('')
         void load()
       })
       .catch((e) => toast(trainerError(e)))
-  const remove = (tr) =>
+  const remove = (tr: Person) =>
     confirmSheet({
       title: `Take ${tr.name} off ${g.gym.name}?`,
       message: 'Their members here pause at once and get 30 days to keep training with them privately.',
@@ -423,7 +487,7 @@ function GymView({ gymId, openMember }) {
       </Section>
       <SearchField
         value={who}
-        onChange={setWho}
+        onChange={(e) => setWho(e.target.value)}
         onClear={() => setWho('')}
         placeholder="Search members"
         aria-label="Search members"
@@ -457,7 +521,7 @@ function GymView({ gymId, openMember }) {
                 </span>
                 {(m.summary?.flags || []).length > 0 && (
                   <span className="tr-flags">
-                    {m.summary.flags.map((f) => (
+                    {(m.summary?.flags || []).map((f) => (
                       <FlagPill key={f.kind} f={f} />
                     ))}
                   </span>
@@ -480,19 +544,19 @@ function GymView({ gymId, openMember }) {
 }
 
 // The exercises a member did lately, newest first: the quick picks when logging a workout for them.
-const recentIds = (d) => [...new Set((d.workouts?.list || []).flatMap((w) => w.entries.map((e) => String(e.id))))]
+const recentIds = (d: MemberDetail) => [...new Set((d.workouts?.list || []).flatMap((w) => w.entries.map((e) => String(e.id))))]
 
-function Detail({ id, entry: _entry, onBack, reloadList }) {
+function Detail({ id, onBack, reloadList }: { id: string; onBack?: () => void; reloadList: () => void }) {
   const toast = useUI((s) => s.toast)
   const openSheet = useUI((s) => s.openSheet)
   const nav = useNavigate()
-  const [d, setD] = useState(null)
-  const [err, setErr] = useState(null)
+  const [d, setD] = useState<MemberDetail | null>(null)
+  const [err, setErr] = useState<string | null>(null)
   const [more, setMore] = useState(false)
   const load = () =>
     getMember(id)
       .then((r) => {
-        setD(r)
+        setD(readMember(r))
         setErr(null)
       })
       .catch((e) => setErr(trainerError(e)))
@@ -517,20 +581,32 @@ function Detail({ id, entry: _entry, onBack, reloadList }) {
       </div>
     )
   const member = d.member
+  if (!member) return null
   const mine = (d.grants || []).find((g) => g.kind === 'trainer')
   const levels = d.levels || {}
   const asMember = { member, levels }
-  const writable = (c) => levels[c] === 'suggest' || levels[c] === 'apply'
+  const writable = (c: string) => levels[c] === 'suggest' || levels[c] === 'apply'
   const older = () => {
     setMore(true)
-    getMember(id, d.workouts.next)
-      .then((r) =>
-        setD((x) => ({ ...x, workouts: { list: [...x.workouts.list, ...r.workouts.list], next: r.workouts.next } })),
-      )
+    getMember(id, d.workouts?.next ?? undefined)
+      .then((raw) => {
+        const r = readMember(raw)
+        setD((x) =>
+          x
+            ? {
+                ...x,
+                workouts: {
+                  list: [...(x.workouts?.list || []), ...(r.workouts?.list || [])],
+                  next: r.workouts?.next ?? null,
+                },
+              }
+            : x,
+        )
+      })
       .catch((e) => toast(trainerError(e)))
       .finally(() => setMore(false))
   }
-  const removeRoutine = (r) =>
+  const removeRoutine = (r: ProjectedRoutine) =>
     confirmSheet({
       title: `Remove ${r.name}?`,
       message:
@@ -542,7 +618,7 @@ function Detail({ id, entry: _entry, onBack, reloadList }) {
       onConfirm: () =>
         sendOps(member.id, [{ op: 'routine.remove', id: r.id }])
           .then((x) => {
-            toast(x.applied ? 'Removed' : `Sent. ${member.name} decides.`)
+            toast(readOps(x).applied ? 'Removed' : `Sent. ${member.name} decides.`)
             void load()
           })
           .catch((e) => toast(trainerError(e))),
@@ -554,7 +630,7 @@ function Detail({ id, entry: _entry, onBack, reloadList }) {
       confirmText: 'Disconnect',
       danger: true,
       onConfirm: () =>
-        dropMember(mine.id)
+        dropMember(mine?.id ?? '')
           .then(() => {
             toast('Disconnected')
             reloadList()
@@ -570,7 +646,7 @@ function Detail({ id, entry: _entry, onBack, reloadList }) {
       onMore={older}
       onComment={
         levels.workouts !== 'off' && mine
-          ? (w) => openSheet((close) => <CommentSheet member={member} workout={w} close={close} done={load} />)
+          ? (w: ProjectedWorkout) => openSheet((close) => <CommentSheet member={member} workout={w} close={close} done={load} />)
           : null
       }
       onAssign={
@@ -588,7 +664,7 @@ function Detail({ id, entry: _entry, onBack, reloadList }) {
       }
       onEdit={
         writable('workouts') && mine
-          ? (w) =>
+          ? (w: ProjectedWorkout) =>
               openSheet((close) => (
                 <WorkoutEditSheet
                   member={member}
@@ -639,7 +715,7 @@ export default function TrainerPage() {
   return <Dashboard config={config} />
 }
 
-function Dashboard({ config }) {
+function Dashboard({ config }: { config: GetConfig200 }) {
   const roles = trainerRoles(config)
   const toast = useUI((s) => s.toast)
   const nav = useNavigate()
@@ -647,15 +723,15 @@ function Dashboard({ config }) {
   const { id } = useParams()
   const wide = useWide()
   const gymParam = new URLSearchParams(loc.search).get('gym')
-  const [list, setList] = useState(() => (listCache && Date.now() - listCache.at < CACHE_MS ? listCache.list : null))
-  const [overview, setOverview] = useState(() => listCache?.overview || null)
+  const [list, setList] = useState<TrainerMembersList | null>(() => (listCache && Date.now() - listCache.at < CACHE_MS ? listCache.list : null))
+  const [overview, setOverview] = useState<TrainerOverview | null>(() => listCache?.overview || null)
   const [loading, setLoading] = useState(false)
-  const [selected, setSelected] = useState([])
+  const [selected, setSelected] = useState<string[]>([])
   const load = () => {
     setLoading(true)
     Promise.all([
-      roles.trainer ? getMembers() : Promise.resolve({ members: [], leads: [] }),
-      roles.trainer ? getOverview().catch(() => null) : Promise.resolve(null),
+      roles.trainer ? getMembers().then(readMembers) : Promise.resolve<TrainerMembersList>({ members: [], leads: [] }),
+      roles.trainer ? getOverview().then(readOverview, () => null) : Promise.resolve(null),
     ])
       .then(([l, o]) => {
         setList(l)
@@ -670,17 +746,17 @@ function Dashboard({ config }) {
   }, [])
   // The gyms this person leads come with the list; a lead without trainer role gets them from config.
   const leads = list?.leads || []
-  const [leadGyms, setLeadGyms] = useState([])
+  const [leadGyms, setLeadGyms] = useState<GymRef[]>([])
   useEffect(() => {
     if (roles.trainer || !roles.lead) return
     getMembers()
-      .then((l) => setLeadGyms(l.leads || []))
+      .then((l) => setLeadGyms(readMembers(l).leads || []))
       .catch(() => {})
   }, [roles.trainer, roles.lead])
   const gyms = leads.length ? leads : leadGyms
   const view = gymParam || (!roles.trainer && gyms[0]?.id) || 'mine'
   const back = () => nav(gymParam ? `/trainer?gym=${gymParam}` : '/trainer')
-  const open = (m) => nav(`/trainer/m/${encodeURIComponent(m.member.id)}${gymParam ? `?gym=${gymParam}` : ''}`)
+  const open = (m: Openable) => nav(`/trainer/m/${encodeURIComponent(m.member.id)}${gymParam ? `?gym=${gymParam}` : ''}`)
   const switchOpts = (roles.trainer ? 1 : 0) + gyms.length
   const switcher = switchOpts > 1 && (
     <Segmented

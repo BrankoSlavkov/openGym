@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './RoutineEdit.styles.ts'
 import { isFavRoutine, toggleFavRoutine } from '../lib/routine-favs.ts'
@@ -40,13 +39,87 @@ import BodyMap from '../components/BodyMap.tsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.ts'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.ts'
 
+import type { MouseEvent as ReactMouseEvent } from 'react'
+import type { CircuitConfig, Exercise, Routine, RoutineSlot } from '../lib/domain-types.ts'
+
+/** A group's name, rest and how it runs, as the superset sheet edits them. */
+interface GroupMeta {
+  name?: string
+  rest?: number
+  circuit?: CircuitConfig | null
+}
+/** What removeRoutineExercise keeps for its Undo. */
+interface RemovedSlot {
+  routineId: string
+  i: number
+  before: RoutineSlot[]
+  after: string
+  base: number
+  del: number
+}
+
+/** One superset unit's place on screen (unitGeometry). */
+interface UnitBox {
+  unit: number[]
+  position: number
+  top: number
+  bottom: number
+  center: number
+}
+/** A press on a row, and once lifted, the drag it became. */
+interface ReorderGesture {
+  pointerId: number
+  sourceIndex: number
+  downTarget: Element
+  startX: number
+  startY: number
+  lastX: number
+  lastY: number
+  routineIdentity: unknown
+  listIdentity: readonly RoutineSlot[]
+  snapshot: string
+  active: boolean
+  timer: number | null
+  // Set when the long press lifts the row (lift):
+  sourcePosition?: number
+  sourceUnit?: number[]
+  sourceTop?: number
+  sourceBottom?: number
+  grabOffset?: number
+  targetSlot?: number
+  scrollHost?: HTMLElement | Window
+  captureTarget?: Element
+}
+/** The lifted unit while it is dragged: its first and last row, the offset, and the drop line. */
+interface DragView {
+  first: number | undefined
+  last: number | undefined
+  deltaY: number
+  indicatorTop: number
+}
+
+/** A gesture whose row the long press has lifted: every drag field set. */
+type Lifted = ReorderGesture &
+  Required<Pick<ReorderGesture, 'sourcePosition' | 'sourceUnit' | 'sourceTop' | 'sourceBottom' | 'grabOffset'>>
+const isLifted = (g: ReorderGesture): g is Lifted =>
+  g.sourcePosition != null &&
+  g.sourceUnit != null &&
+  g.sourceTop != null &&
+  g.sourceBottom != null &&
+  g.grabOffset != null
+
+// The circuit modes a routine type can be (CircuitConfig.mode); 'runwalk' and 'regular' are not.
+const CIRCUIT_MODES: readonly string[] = ['circuit', 'amrap', 'emom', 'intervals']
+const isCircuitMode = (v: string): v is CircuitConfig['mode'] => CIRCUIT_MODES.includes(v)
+const MODE_HINT_BY_NAME: Record<string, string | undefined> = MODE_HINT
+
 export const ROUTINE_LONG_PRESS_MS = 380
 export const ROUTINE_DRAG_SLOP = 8
 
-const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
 
 // Slots are defined after removing the source unit, so a grouped run can never be split.
-export function reorderRoutineUnit(exercises, sourceIndex, targetSlot) {
+export function reorderRoutineUnit(exercises: RoutineSlot[], sourceIndex: number, targetSlot: number) {
   if (!Array.isArray(exercises) || !exercises.length) return false
   const units = supersetUnits(exercises)
   const sourcePosition = units.findIndex((unit) => unit.includes(sourceIndex))
@@ -55,6 +128,7 @@ export function reorderRoutineUnit(exercises, sourceIndex, targetSlot) {
   const slot = clamp(Number.isFinite(targetSlot) ? Math.trunc(targetSlot) : sourcePosition, 0, remaining.length)
   if (slot === sourcePosition) return false
   const source = units[sourcePosition]
+  if (!source || source[0] == null) return false
   const moved = exercises.splice(source[0], source.length)
   const insertAt = remaining.slice(0, slot).reduce((count, unit) => count + unit.length, 0)
   exercises.splice(insertAt, 0, ...moved)
@@ -62,22 +136,23 @@ export function reorderRoutineUnit(exercises, sourceIndex, targetSlot) {
   return true
 }
 
-function unitGeometry(list, exercises) {
+function unitGeometry(list: HTMLElement, exercises: readonly RoutineSlot[]): UnitBox[] | null {
   const rows = new Map(
-    [...list.querySelectorAll('[data-routine-row]')].map((row) => [Number(row.dataset.exIndex), row]),
+    [...list.querySelectorAll<HTMLElement>('[data-routine-row]')].map((row) => [Number(row.dataset.exIndex), row]),
   )
   const units = supersetUnits(exercises)
-  const geometry = units.map((unit, position) => {
-    const rects = unit.map((index) => rows.get(index)?.getBoundingClientRect()).filter(Boolean)
+  const geometry: UnitBox[] = []
+  for (const [position, unit] of units.entries()) {
+    const rects = unit.flatMap((index) => rows.get(index)?.getBoundingClientRect() ?? [])
     if (rects.length !== unit.length) return null
     const top = Math.min(...rects.map((rect) => rect.top))
     const bottom = Math.max(...rects.map((rect) => rect.bottom))
-    return { unit, position, top, bottom, center: top + (bottom - top) / 2 }
-  })
-  return geometry.every(Boolean) ? geometry : null
+    geometry.push({ unit, position, top, bottom, center: top + (bottom - top) / 2 })
+  }
+  return geometry
 }
 
-function scrollHostFor(node) {
+function scrollHostFor(node: HTMLElement): HTMLElement | Window {
   for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
     const overflowY = window.getComputedStyle(parent).overflowY
     if (/(auto|scroll)/.test(overflowY) && parent.scrollHeight > parent.clientHeight) return parent
@@ -85,11 +160,11 @@ function scrollHostFor(node) {
   return window
 }
 
-function autoScrollStep(host, clientY) {
+function autoScrollStep(host: HTMLElement | Window, clientY: number) {
   const edge = 64
   const maxStep = 14
   let top, bottom, scrollTop, maxScroll
-  if (host === window) {
+  if (!(host instanceof HTMLElement)) {
     const root = document.scrollingElement || document.documentElement
     top = window.visualViewport?.offsetTop || 0
     bottom = top + (window.visualViewport?.height || window.innerHeight || root.clientHeight)
@@ -108,15 +183,19 @@ function autoScrollStep(host, clientY) {
   return 0
 }
 
-function useRoutineReorder(routineIdentity, exercises, onDrop) {
-  const listRef = useRef(null)
-  const gestureRef = useRef(null)
+function useRoutineReorder(
+  routineIdentity: unknown,
+  exercises: readonly RoutineSlot[],
+  onDrop: (sourceIndex: number, targetSlot: number) => void,
+) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const gestureRef = useRef<ReorderGesture | null>(null)
   const exercisesRef = useRef(exercises)
   const routineIdentityRef = useRef(routineIdentity)
   const onDropRef = useRef(onDrop)
   const suppressClickRef = useRef(false)
-  const suppressTimerRef = useRef(null)
-  const [drag, setDrag] = useState(null)
+  const suppressTimerRef = useRef<number | undefined>(undefined)
+  const [drag, setDrag] = useState<DragView | null>(null)
   exercisesRef.current = exercises
   routineIdentityRef.current = routineIdentity
   onDropRef.current = onDrop
@@ -133,31 +212,36 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
   useEffect(() => {
     const list = listRef.current
     if (!list) return undefined
-    let frame = null
+    let frame: number | null = null
     setDrag((current) => (current ? null : current))
 
     const clearFrame = () => {
       if (frame != null) window.cancelAnimationFrame(frame)
       frame = null
     }
-    const clearTimer = (gesture) => {
+    const clearTimer = (gesture: ReorderGesture | null) => {
       if (gesture?.timer != null) window.clearTimeout(gesture.timer)
       if (gesture) gesture.timer = null
     }
-    const matchesSnapshot = (gesture) =>
+    const matchesSnapshot = (gesture: ReorderGesture) =>
       routineIdentityRef.current === gesture.routineIdentity &&
       exercisesRef.current === gesture.listIdentity &&
       JSON.stringify(exercisesRef.current) === gesture.snapshot
-    const releaseCapture = (gesture) => {
+    const releaseCapture = (gesture: ReorderGesture | null) => {
       const target = gesture?.captureTarget
-      if (!target?.releasePointerCapture) return
+      if (!gesture || !target?.releasePointerCapture) return
       try {
         target.releasePointerCapture(gesture.pointerId)
       } catch {
         /* already released */
       }
     }
-    const finish = (gesture, commit, x = gesture?.lastX, y = gesture?.lastY) => {
+    const finish = (
+      gesture: ReorderGesture | null,
+      commit: boolean,
+      x = gesture?.lastX ?? 0,
+      y = gesture?.lastY ?? 0,
+    ) => {
       if (!gesture || gestureRef.current !== gesture) return
       clearTimer(gesture)
       clearFrame()
@@ -175,21 +259,28 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       const rect = list.getBoundingClientRect()
       const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
       const geometry = unitGeometry(list, exercisesRef.current)
-      if (commit && inside && geometry && matchesSnapshot(gesture) && gesture.targetSlot !== gesture.sourcePosition) {
+      if (
+        commit &&
+        inside &&
+        geometry &&
+        matchesSnapshot(gesture) &&
+        gesture.targetSlot != null &&
+        gesture.targetSlot !== gesture.sourcePosition
+      ) {
         onDropRef.current(gesture.sourceIndex, gesture.targetSlot)
       }
     }
-    const indicatorTop = (geometry, gesture, slot, listRect) => {
+    const indicatorTop = (geometry: UnitBox[], gesture: Lifted, slot: number, listRect: DOMRect) => {
       if (slot === gesture.sourcePosition) return clamp(gesture.sourceTop - listRect.top, 0, listRect.height)
       const remaining = geometry.filter((unit) => unit.position !== gesture.sourcePosition)
-      let top
+      let top: number
       if (slot <= 0) top = remaining[0]?.top ?? gesture.sourceTop
       else if (slot >= remaining.length) top = remaining.at(-1)?.bottom ?? gesture.sourceBottom
-      else top = (remaining[slot - 1].bottom + remaining[slot].top) / 2
+      else top = ((remaining[slot - 1]?.bottom ?? 0) + (remaining[slot]?.top ?? 0)) / 2
       return clamp(top - listRect.top, 0, listRect.height)
     }
-    const updateDrag = (gesture, x, y, schedule = true) => {
-      if (gestureRef.current !== gesture || !gesture.active || !matchesSnapshot(gesture)) {
+    const updateDrag = (gesture: ReorderGesture, x: number, y: number, schedule = true) => {
+      if (gestureRef.current !== gesture || !gesture.active || !matchesSnapshot(gesture) || !isLifted(gesture)) {
         if (gestureRef.current === gesture) finish(gesture, false)
         return
       }
@@ -222,14 +313,16 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       frame = null
       const gesture = gestureRef.current
       if (!gesture?.active) return
-      const step = autoScrollStep(gesture.scrollHost, gesture.lastY)
+      const host = gesture.scrollHost
+      if (!host) return
+      const step = autoScrollStep(host, gesture.lastY)
       if (!step) return
-      if (gesture.scrollHost === window) window.scrollBy(0, step)
-      else gesture.scrollHost.scrollTop += step
+      if (host instanceof HTMLElement) host.scrollTop += step
+      else window.scrollBy(0, step)
       updateDrag(gesture, gesture.lastX, gesture.lastY, false)
       if (gestureRef.current === gesture) frame = window.requestAnimationFrame(runAutoScroll)
     }
-    const lift = (gesture) => {
+    const lift = (gesture: ReorderGesture) => {
       if (gestureRef.current !== gesture) return
       if (!matchesSnapshot(gesture)) {
         finish(gesture, false)
@@ -252,7 +345,7 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       gesture.scrollHost = scrollHostFor(list)
       gesture.captureTarget = gesture.downTarget
       try {
-        gesture.captureTarget.setPointerCapture?.(gesture.pointerId)
+        gesture.captureTarget.setPointerCapture(gesture.pointerId)
       } catch {
         /* unsupported */
       }
@@ -260,7 +353,7 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       window.clearTimeout(suppressTimerRef.current)
       updateDrag(gesture, gesture.lastX, gesture.lastY)
     }
-    const onPointerDown = (event) => {
+    const onPointerDown = (event: PointerEvent) => {
       // a new touch is intentional — never let the post-drop guard eat its click
       suppressClickRef.current = false
       window.clearTimeout(suppressTimerRef.current)
@@ -271,13 +364,16 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       }
       if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return
       const target = event.target
-      if (!target?.closest || target.closest('button:not([data-row-open]),a,input,textarea,select,[data-nodrag]'))
+      if (
+        !(target instanceof Element) ||
+        target.closest('button:not([data-row-open]),a,input,textarea,select,[data-nodrag]')
+      )
         return
-      const row = target.closest('[data-routine-row]')
+      const row = target.closest<HTMLElement>('[data-routine-row]')
       if (!row || !list.contains(row)) return
       const sourceIndex = Number(row.dataset.exIndex)
       if (!Number.isInteger(sourceIndex)) return
-      const gesture = {
+      const gesture: ReorderGesture = {
         pointerId: event.pointerId,
         sourceIndex,
         downTarget: target,
@@ -303,7 +399,7 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       }
       gesture.timer = window.setTimeout(() => lift(gesture), ROUTINE_LONG_PRESS_MS)
     }
-    const onPointerMove = (event) => {
+    const onPointerMove = (event: PointerEvent) => {
       const gesture = gestureRef.current
       if (!gesture || event.pointerId !== gesture.pointerId) return
       if (!gesture.active) {
@@ -319,22 +415,22 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
       event.preventDefault()
       updateDrag(gesture, event.clientX, event.clientY)
     }
-    const onPointerUp = (event) => {
+    const onPointerUp = (event: PointerEvent) => {
       const gesture = gestureRef.current
       if (!gesture || event.pointerId !== gesture.pointerId) return
       if (gesture.active) event.preventDefault()
       finish(gesture, gesture.active, event.clientX, event.clientY)
     }
-    const onPointerCancel = (event) => {
+    const onPointerCancel = (event: PointerEvent) => {
       const gesture = gestureRef.current
       if (gesture && event.pointerId === gesture.pointerId) finish(gesture, false)
     }
-    const onLostCapture = (event) => {
+    const onLostCapture = (event: PointerEvent) => {
       const gesture = gestureRef.current
       if (gesture && event.pointerId === gesture.pointerId) finish(gesture, false)
     }
     const cancelActive = () => finish(gestureRef.current, false)
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !gestureRef.current) return
       event.preventDefault()
       cancelActive()
@@ -342,18 +438,19 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') cancelActive()
     }
-    const onContextMenu = (event) => {
-      if (gestureRef.current?.active && event.target.closest?.('[data-routine-row]')) event.preventDefault()
+    const onContextMenu = (event: MouseEvent) => {
+      if (gestureRef.current?.active && event.target instanceof Element && event.target.closest('[data-routine-row]'))
+        event.preventDefault()
     }
-    const onDragStart = (event) => {
-      if (event.target.closest?.('[data-routine-row]')) event.preventDefault()
+    const onDragStart = (event: DragEvent) => {
+      if (event.target instanceof Element && event.target.closest('[data-routine-row]')) event.preventDefault()
     }
 
     // Touch: the rows keep `touch-action: pan-y` so the list still scrolls with a finger, but once
     // a long-press has lifted a row the browser must not claim the vertical drag as a pan — it
     // would fire pointercancel and scroll instead. preventDefault on a pointer event cannot stop
     // that; only a non-passive touchmove listener can, and only while a drag is actually active.
-    const onTouchMove = (event) => {
+    const onTouchMove = (event: TouchEvent) => {
       if (gestureRef.current?.active) event.preventDefault()
     }
 
@@ -388,7 +485,7 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
     }
   }, [hasRows, routineIdentity, exercises])
 
-  const onClickCapture = (event) => {
+  const onClickCapture = (event: ReactMouseEvent) => {
     if (!suppressClickRef.current) return
     suppressClickRef.current = false
     window.clearTimeout(suppressTimerRef.current)
@@ -406,11 +503,11 @@ function useRoutineReorder(routineIdentity, exercises, onDrop) {
  * puts the list back as it was, superset links included (a partner left alone loses its link,
  * cleanupSg). Once something else changed them, the exercise goes back in at its old place.
  */
-export function removeRoutineExercise(routineId, i) {
+export function removeRoutineExercise(routineId: string, i: number) {
   const st = useStore.getState()
   const routine = st.S.routines.find((x) => x.id === routineId)
   const slot = routine?.ex?.[i]
-  if (!slot) return false
+  if (!routine || !slot) return false
   const before = structuredClone(routine.ex)
   const base = Number(routine._f?.ex) || 0
   st.update((s) => {
@@ -428,13 +525,14 @@ export function removeRoutineExercise(routineId, i) {
   })
   return true
 }
-function undoRemoveRoutineExercise({ routineId, i, before, after, base, del }) {
+function undoRemoveRoutineExercise({ routineId, i, before, after, base, del }: RemovedSlot) {
   if (!useStore.getState().S.routines.some((x) => x.id === routineId)) {
     useUI.getState().toast('Too late, that one’s gone')
     return false
   }
   useStore.getState().update((s) => {
     const routine = s.routines.find((x) => x.id === routineId)
+    if (!routine) return
     // Put back exactly, so a change another device made to these exercises before it saw the
     // removal still wins (lib/sync-merge.js, "Undo").
     if (JSON.stringify(routine.ex) === after) {
@@ -442,7 +540,8 @@ function undoRemoveRoutineExercise({ routineId, i, before, after, base, del }) {
       if (del) markEntryUndone(routine, 'ex', base, del)
       return
     }
-    routine.ex.splice(Math.min(i, routine.ex.length), 0, structuredClone(before[i]))
+    const slot = before[i]
+    if (slot) routine.ex.splice(Math.min(i, routine.ex.length), 0, structuredClone(slot))
     cleanupSg(routine.ex)
   })
   return true
@@ -450,7 +549,8 @@ function undoRemoveRoutineExercise({ routineId, i, before, after, base, del }) {
 
 export default function RoutineEdit() {
   const nav = useNavigate()
-  const { id } = useParams()
+  // No id finds no routine, which sends you back to Plan like an unknown one.
+  const { id = '' } = useParams()
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const toast = useUI((s) => s.toast)
@@ -461,9 +561,15 @@ export default function RoutineEdit() {
   // Editing here has no explicit "save" — every field change persists immediately. A single
   // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion
   // included: this still unmounts after the delete button navigates away.
-  const edit = (fn) =>
+  const editRoutine = (fn: (routine: Routine) => void) =>
     update((s) => {
-      fn(s.routines.find((x) => x.id === id).ex)
+      const routine = s.routines.find((x) => x.id === id)
+      if (routine) fn(routine)
+    })
+  const edit = (fn: (ex: RoutineSlot[]) => void) =>
+    update((s) => {
+      const ex = s.routines.find((x) => x.id === id)?.ex
+      if (ex) fn(ex)
     })
   const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
     edit((exercises) => {
@@ -473,7 +579,7 @@ export default function RoutineEdit() {
   if (!r) return null
   // The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
   // whole neighbouring unit otherwise (lib/history.js moveRoutineEntry). Drag moves supersets whole.
-  const move = (i, dir) => {
+  const move = (i: number, dir: number) => {
     // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.
     if (!moveRoutineEntry(r.ex, i, dir)) return
     edit((ex) => {
@@ -488,21 +594,22 @@ export default function RoutineEdit() {
   // once; tapping the row opens the new exercise's settings at those numbers first, the way the
   // add flow does. One pick and the picker closes — it is a chooser here, not a stack you keep
   // adding from. A slot that is no longer the exercise the sheet was opened on is left alone.
-  const replace = (i) => {
+  const replace = (i: number) => {
     const openedOn = r.ex[i]?.id
-    const commit = (ex, fn) => {
+    const commit = (ex: Exercise, fn: (current: RoutineSlot) => RoutineSlot) => {
       picker.close()
       let done = false
       edit((x) => {
-        if (x[i] && x[i].id === openedOn) {
-          x[i] = fn(x[i])
+        const cur = x[i]
+        if (cur && cur.id === openedOn) {
+          x[i] = fn(cur)
           done = true
         }
       })
       if (done) toast(`Replaced with “${exerciseNameText(ex)}”`)
     }
     const picker = exercisePicker(
-      (ex, quick) => {
+      (ex: Exercise, quick?: boolean) => {
         // The slot and the history as they are now, not as this render saw them: a sync can land
         // while the picker is open, and the new exercise's weight comes from its own sessions.
         const live = useStore.getState().S
@@ -525,7 +632,7 @@ export default function RoutineEdit() {
         exConfigSheet(
           ex,
           next,
-          (cfg) => commit(ex, (current) => ({ id: ex.id, sg: current.sg, ...cfg })),
+          (cfg: Partial<RoutineSlot>) => commit(ex, (current) => ({ id: ex.id, sg: current.sg, ...cfg })),
           null,
           r,
           null,
@@ -543,11 +650,12 @@ export default function RoutineEdit() {
   // Android's print manager refuses a job without a name. The editor never leaves a name blank,
   // but a routine that arrived from an import or another client may have none.
   const printRoutine = () => printPlanSheet({ routineId: id, name: r.name || 'Routine' })
-  const toggleLink = (i) =>
+  const toggleLink = (i: number) =>
     edit((ex) => {
       if (i < 1) return
       const cur = ex[i],
         prev = ex[i - 1]
+      if (!cur || !prev) return
       if (cur.sg && prev.sg && cur.sg === prev.sg) delete cur.sg
       else {
         const gid = prev.sg || 'sg' + uid()
@@ -558,15 +666,17 @@ export default function RoutineEdit() {
     })
 
   const addExercise = () =>
-    exercisePicker((ex, quick) => {
+    exercisePicker((ex: Exercise, quick?: boolean) => {
       if (quick) {
-        edit((x) => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
+        edit((x) => {
+          x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) })
+        })
         toast(`“${exerciseNameText(ex)}” added to ${r.name}`)
       } else {
         exConfigSheet(
           ex,
           null,
-          (cfg) =>
+          (cfg: Partial<RoutineSlot>) =>
             edit((x) => {
               x.push({ id: ex.id, ...cfg })
             }),
@@ -582,18 +692,18 @@ export default function RoutineEdit() {
 
   const units = supersetUnits(r.ex)
   // A group is a superset of two or more, or a circuit of any size (a one-exercise EMOM).
-  const grouped = (u) => u.length > 1 || !!circuitOf(r.ex, u)
+  const grouped = (u: number[]) => u.length > 1 || !!circuitOf(r.ex, u)
   const unitFirst = new Set(units.filter(grouped).map((u) => u[0]))
   // Each superset gets a letter and each member its place in the round (A1, A2, B1…), so the
   // order you do them in reads off the list (#293).
-  const ssPos = new Map()
+  const ssPos = new Map<number, string>()
   units
     .filter(grouped)
     .forEach((u, k) => u.forEach((idx, n) => ssPos.set(idx, String.fromCharCode(65 + (k % 26)) + (n + 1))))
-  const unitOf = new Map(units.flatMap((u) => u.map((idx) => [idx, u])))
+  const unitOf = new Map(units.flatMap((u) => u.map((idx): [number, number[]] => [idx, u])))
   // Name, rest and how the group runs (lib/circuit.js). A circuit's stations get one row per round,
   // so the session opens with the right number of sets to fill in.
-  const saveGroup = (sg, meta) =>
+  const saveGroup = (sg: string, meta: GroupMeta) =>
     edit((ex) => {
       setSupersetMeta(ex, sg, meta)
       setCircuit(ex, sg, meta.circuit)
@@ -604,19 +714,23 @@ export default function RoutineEdit() {
       }
       cleanupSg(ex)
     })
-  const editSuperset = (i) => {
+  const editSuperset = (i: number) => {
     const sg = r.ex[i]?.sg
     if (!sg) return
-    const u = unitOf.get(i)
-    supersetSheet({ ...supersetMeta(r.ex, u), circuit: circuitOf(r.ex, u) }, (meta) => saveGroup(sg, meta), {
+    const u = unitOf.get(i) ?? [i]
+    supersetSheet({ ...supersetMeta(r.ex, u), circuit: circuitOf(r.ex, u) }, (meta: GroupMeta) => saveGroup(sg, meta), {
       single: u.length < 2,
     })
   }
   // Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
   // run/walk program. Every exercise joins one group; Regular takes the clock off again.
   const allCircuit = r.ex.length > 0 && units.length === 1 ? circuitOf(r.ex, units[0]) : null
-  const routineType = allCircuit ? (allCircuit.program === 'runwalk' ? 'runwalk' : allCircuit.mode) : 'regular'
-  const pickRoutineType = (v) => {
+  const routineType = allCircuit
+    ? 'program' in allCircuit && allCircuit.program === 'runwalk'
+      ? 'runwalk'
+      : allCircuit.mode
+    : 'regular'
+  const pickRoutineType = (v: string) => {
     if (v === routineType) return
     if (v === 'regular') {
       edit((ex) => {
@@ -645,11 +759,12 @@ export default function RoutineEdit() {
       for (const e of ex) e.sg = sg
     })
     saveGroup(sg, {
-      ...supersetMeta(useStore.getState().S.routines.find((x) => x.id === id).ex, units[0] || [0]),
+      ...supersetMeta(useStore.getState().S.routines.find((x) => x.id === id)?.ex, units[0] || [0]),
       circuit: cfg,
     })
     // Straight to its numbers, which is what anyone picking a type wants to set next.
-    const ex2 = useStore.getState().S.routines.find((x) => x.id === id).ex
+    const ex2 = useStore.getState().S.routines.find((x) => x.id === id)?.ex
+    if (!ex2) return
     supersetSheet(
       {
         ...supersetMeta(
@@ -661,12 +776,14 @@ export default function RoutineEdit() {
           ex2.map((_, k) => k),
         ),
       },
-      (meta) => saveGroup(sg, meta),
+      (meta: GroupMeta) => saveGroup(sg, meta),
       { single: ex2.length < 2 },
     )
   }
-  const typeName = (v) =>
-    v === 'regular' ? 'Regular' : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v })
+  const typeName = (v: string) =>
+    v === 'regular'
+      ? 'Regular'
+      : modeName(v === 'runwalk' ? { program: 'runwalk' } : isCircuitMode(v) ? { mode: v } : {})
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
   const missingCount = profile ? r.ex.filter((e) => !exAvailable(S, exOr(e.id))).length : 0
@@ -692,8 +809,8 @@ export default function RoutineEdit() {
             defaultValue={r.name}
             style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
             onChange={(e) =>
-              update((s) => {
-                s.routines.find((x) => x.id === id).name = e.target.value.trim() || 'Routine'
+              editRoutine((routine) => {
+                routine.name = e.target.value.trim() || 'Routine'
               })
             }
           />
@@ -718,9 +835,9 @@ export default function RoutineEdit() {
           className="iconbtn"
           aria-label="Pick an icon"
           onClick={() =>
-            glyphPicker(r.emoji, (g) =>
-              update((s) => {
-                s.routines.find((x) => x.id === id).emoji = g
+            glyphPicker(r.emoji, (g: string) =>
+              editRoutine((routine) => {
+                routine.emoji = g
               }),
             )
           }
@@ -736,8 +853,8 @@ export default function RoutineEdit() {
           sheetTitle="Progression"
           value={r.prog || profileRule(S)}
           onChange={(v) =>
-            update((s) => {
-              s.routines.find((x) => x.id === id).prog = v
+            editRoutine((routine) => {
+              routine.prog = v
             })
           }
           options={POLICIES_FOR.reps.map((p) => ({ value: p, label: POLICY_NAME[p], subtitle: POLICY_DESC[p] }))}
@@ -754,7 +871,7 @@ export default function RoutineEdit() {
           options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map((v) => ({
             value: v,
             label: typeName(v),
-            subtitle: v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT[v],
+            subtitle: v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT_BY_NAME[v],
           }))}
         />
         {/* Two controls that read alike and are not (issue #294). Progression picks how this
@@ -770,9 +887,8 @@ export default function RoutineEdit() {
         >
           <Switch
             checked={r.excludeFromProgression === true}
-            onChange={(v) =>
-              update((s) => {
-                const routine = s.routines.find((x) => x.id === id)
+            onChange={(v: boolean) =>
+              editRoutine((routine) => {
                 if (v) routine.excludeFromProgression = true
                 else delete routine.excludeFromProgression
               })
@@ -795,7 +911,7 @@ export default function RoutineEdit() {
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <Icon name="warning" style={{ color: 'var(--orange)' }} />
             <div className="small">
-              {`${missingCount} of ${r.ex.length} exercises need equipment outside "${profile.name}"`}
+              {`${missingCount} of ${r.ex.length} exercises need equipment outside "${profile?.name}"`}
             </div>
           </div>
         </div>
@@ -820,11 +936,12 @@ export default function RoutineEdit() {
             // could neither see nor delete, but that still turned up in the workout.
             const ex = exOr(e.id)
             const noEquip = profile && !exAvailable(S, ex)
-            const linkedPrev = i > 0 && e.sg && r.ex[i - 1].sg === e.sg
+            const linkedPrev = i > 0 && e.sg && r.ex[i - 1]?.sg === e.sg
             // At a superset's edge an arrow takes the exercise out of it rather than past a neighbour.
             const leavesUp = inSS.has(i) && !linkedPrev
             const leavesDown = inSS.has(i) && r.ex[i + 1]?.sg !== e.sg
-            const isDragging = reorder.drag && i >= reorder.drag.first && i <= reorder.drag.last
+            const drag = reorder.drag
+            const isDragging = !!drag && i >= (drag.first ?? Infinity) && i <= (drag.last ?? -Infinity)
             const removeHere = () => removeRoutineExercise(id, i)
             // What the row's buttons are called (P4): the exercise, with its place in the routine when
             // the same exercise is in it twice, so no two rows share a "Move up".
@@ -840,16 +957,18 @@ export default function RoutineEdit() {
               exConfigSheet(
                 ex,
                 e,
-                (cfg) =>
+                (cfg: Partial<RoutineSlot>) =>
                   edit((x) => {
+                    const cur = x[i]
+                    if (!cur) return
                     x[i] = {
-                      id: x[i].id,
-                      sg: x[i].sg,
-                      ...(x[i].sg
+                      id: cur.id,
+                      sg: cur.sg,
+                      ...(cur.sg
                         ? {
-                            sgName: x[i].sgName,
-                            sgRest: x[i].sgRest,
-                            ...(x[i].sgCircuit ? { sgCircuit: x[i].sgCircuit } : {}),
+                            sgName: cur.sgName,
+                            sgRest: cur.sgRest,
+                            ...(cur.sgCircuit ? { sgCircuit: cur.sgCircuit } : {}),
                           }
                         : {}),
                       ...cfg,
@@ -948,7 +1067,7 @@ export default function RoutineEdit() {
                 data-ex-index={i}
                 data-tour={i === 0 ? 'routine-ex' : undefined}
                 className={'routine-drag-row' + (isDragging ? ' is-dragging' : '')}
-                style={isDragging ? { transform: `translate3d(0, ${reorder.drag.deltaY}px, 0)` } : undefined}
+                style={isDragging && drag ? { transform: `translate3d(0, ${drag.deltaY}px, 0)` } : undefined}
               >
                 {unitFirst.has(i) &&
                   (() => {

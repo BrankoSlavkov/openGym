@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Ask the Coach" on an exercise in the middle of a workout (the `adapt` job): say what is going
 // on (it hurts, the rack is taken, short on time, feeling great, running on empty), and the Coach
 // suggests a few changes to what is left of the session, as cards you tick. Nothing changes until
@@ -18,6 +17,8 @@ import { Button, Check, TextField } from './ui.tsx'
 import * as stylex from '@stylexjs/stylex'
 import { sx } from '../lib/sx.ts'
 import { bubble, pcard } from '../coach.styles.ts'
+import type { AdaptChange, AdaptProposal as AdaptProposalData } from '../lib/coach-adapt.ts'
+import type { PostCoachAdaptBodyReason } from '../generated/models/index.ts'
 
 // "Ask the Coach" mid-workout (was in coach.css); the card and bubble are ../coach.styles.ts.
 const w = stylex.create({
@@ -30,8 +31,10 @@ const w = stylex.create({
   ended: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10 },
 })
 
-const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other']
-const REASON = {
+type AdaptReason = PostCoachAdaptBodyReason
+const ADAPT_REASONS: readonly AdaptReason[] = ['pain', 'busy', 'short', 'great', 'tired', 'other']
+const isAdaptReason = (r: unknown): r is AdaptReason => ADAPT_REASONS.some((k) => k === r)
+const REASON: Record<AdaptReason, () => [icon: string, label: string]> = {
   pain: () => ['warning', 'It hurts'],
   busy: () => ['clock', 'Machine’s taken'],
   short: () => ['timer', 'Short on time'],
@@ -41,39 +44,44 @@ const REASON = {
 }
 
 /** One change as a line a tired person reads between sets. */
-export function adaptTitle(c) {
+export function adaptTitle(c: AdaptChange) {
   const ex = c.exId ? exTitle(c.exId) : ''
   switch (c.type) {
     case 'swap':
-      return `Swap ${ex} for ${exTitle(c.to)}`
+      return `Swap ${ex} for ${exTitle(c.to ?? '')}`
     case 'sets':
       return c.sets === 0 ? `${ex}: no more sets today` : `${ex}: ${c.sets} sets left instead of ${c.before ?? '?'}`
     case 'reps':
       return `${ex}: ${c.reps} reps a set`
     case 'weight':
-      return `${ex}: weight ${(c.pct > 0 ? '+' : '−') + Math.abs(c.pct) + '%'}`
+      return `${ex}: weight ${((c.pct ?? 0) > 0 ? '+' : '−') + Math.abs(c.pct ?? NaN) + '%'}`
     case 'add':
-      return `Add ${exTitle(c.to)}` + ' · ' + (c.sec ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
+      return `Add ${exTitle(c.to ?? '')}` + ' · ' + (c.sec ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
     case 'skip':
       return `Skip the rest of ${ex}`
     case 'move':
       return c.place === 'next' ? `Do ${ex} next` : `Do ${ex} last`
     case 'rest':
-      return c.rest > 0 ? `${ex}: rest ${fmtRest(c.rest)}` : `${ex}: no rest timer`
+      return c.rest && c.rest > 0 ? `${ex}: rest ${fmtRest(c.rest)}` : `${ex}: no rest timer`
     default:
       return c.type
   }
 }
 
 /** The proposal as tickable cards: in the sheet during the workout, and in the Coach's chat. */
-export function AdaptProposal({ p, onDone }) {
+export interface AdaptProposalProps {
+  p: AdaptProposalData
+  onDone?: () => void
+}
+
+export function AdaptProposal({ p, onDone }: AdaptProposalProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const toast = useUI((s) => s.toast)
   const live = adaptFor(S, p)
   const marked = useMemo(() => markAdaptStale(S, p), [S, p])
   const [accepted, setAccepted] = useState(() => new Set(marked.filter((c) => !c.stale).map((c) => c.id)))
-  const toggle = (id) =>
+  const toggle = (id: string) =>
     setAccepted((s) => {
       const n = new Set(s)
       n.has(id) ? n.delete(id) : n.add(id)
@@ -98,14 +106,15 @@ export function AdaptProposal({ p, onDone }) {
     // A running rest belongs to an exercise (timer.forIdx); a skip or a move shifts the indexes.
     const rest = ui.timer
     const owner = rest?.forIdx != null ? S.active?.entries?.[rest.forIdx]?.id : null
-    let applied = []
+    let applied: string[] = []
     update((s) => {
       applied = applyAdapt(s, p, ids).applied
-      if (applied.length) appendLog(s, adaptLogEntry(p, applied))
+      if (applied.length) appendLog(s, { ...adaptLogEntry(p, applied) })
     })
     if (owner) {
       const at = (useStore.getState().S.active?.entries || []).findIndex((e) => e.id === owner)
-      if (at >= 0 && useUI.getState().timer) useUI.setState({ timer: { ...useUI.getState().timer, forIdx: at } })
+      const t = useUI.getState().timer
+      if (at >= 0 && t) useUI.setState({ timer: { ...t, forIdx: at } })
     }
     resolvePending({
       accepted: applied,
@@ -122,7 +131,7 @@ export function AdaptProposal({ p, onDone }) {
   }
   const dismiss = () => {
     update((s) => {
-      appendLog(s, adaptLogEntry(p, [], { dismissed: true }))
+      appendLog(s, { ...adaptLogEntry(p, [], { dismissed: true }) })
     })
     resolvePending({ dismissed: true }).catch(() => {})
     finish()
@@ -177,15 +186,29 @@ export function AdaptProposal({ p, onDone }) {
 }
 
 /** The sheet: the question, the wait, the answer. */
-export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null, close }) {
+/** The error's server code (`data.code`) or message, when it carries one. */
+const errorCode = (e: unknown): string | null => {
+  const d = e && typeof e === 'object' && 'data' in e ? e.data : null
+  return d && typeof d === 'object' && 'code' in d && typeof d.code === 'string' ? d.code : null
+}
+const errorMessage = (e: unknown): string =>
+  e && typeof e === 'object' && 'message' in e && typeof e.message === 'string' ? e.message : ''
+
+export interface WorkoutCoachSheetProps {
+  entryIdx: number
+  reason?: string | null
+  close: () => void
+}
+
+export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null, close }: WorkoutCoachSheetProps) {
   const S = useStore((s) => s.S)
   const entry = S.active?.entries?.[entryIdx]
   const { job, pending, last, lastError, refresh } = useCoachStatus(true)
-  const [reason, setReason] = useState(ADAPT_REASONS.includes(startReason) ? startReason : null)
+  const [reason, setReason] = useState<AdaptReason | null>(isAdaptReason(startReason) ? startReason : null)
   const [text, setText] = useState('')
-  const [sent, setSent] = useState(null) // the job this sheet started
+  const [sent, setSent] = useState<string | null>(null) // the job this sheet started
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState<string | null>(null)
   const mine = pending?.kind === 'adapt' && adaptFor(S, pending) ? pending : null
 
   // The sheet started a job and it ended without a proposal: say what came back.
@@ -203,8 +226,10 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
       setSent(r?.job?.id || 'started')
       void refresh()
     } catch (e) {
-      if (!isDeclined(e))
-        setError(e?.data?.code ? jobErrorText(e.data.code) : e?.message || 'Something went wrong on the server.')
+      if (!isDeclined(e)) {
+        const code = errorCode(e)
+        setError(code ? jobErrorText(code) : errorMessage(e) || 'Something went wrong on the server.')
+      }
     } finally {
       setBusy(false)
     }
@@ -241,7 +266,10 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
           <p {...sx(null, pcard.sum)}>
             {last.outcome === 'nochange'
               ? last.reading || 'Nothing to change. Carry on as planned.'
-              : jobErrorText(last.errorClass, lastError?.detail)}
+              : jobErrorText(
+                  last.errorClass ?? undefined,
+                  typeof lastError === 'object' ? lastError?.detail : undefined,
+                )}
           </p>
           <Button onClick={close}>Done</Button>
         </div>
@@ -300,6 +328,6 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
 
 /** Opens the sheet for the exercise at `entryIdx` of the running session, `reason` picked already
  *  when it is known (the swap picker's "Ask the Coach for a swap" opens on "Machine's taken"). */
-export function workoutCoachSheet(entryIdx, reason = null) {
+export function workoutCoachSheet(entryIdx: number, reason: string | null = null) {
   useUI.getState().openSheet((close) => <WorkoutCoachSheet entryIdx={entryIdx} reason={reason} close={close} />)
 }

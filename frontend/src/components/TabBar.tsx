@@ -1,5 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useRef } from 'react'
+import type { RoutineId } from '../lib/domain-types.ts'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
 import { locationStateString } from '../router/location-state.ts'
 import { useStore } from '../store/useStore.ts'
@@ -15,7 +15,16 @@ import { retapTab } from '../lib/scroll-top.ts'
 // render, so React saw a different component type each time and threw the button away and built a
 // fresh one — on a bar that is fixed on screen, and once a second for the whole of a rest. The
 // state it took with it is the DOM node itself: focus, the :active tint, any in-flight transition.
-function Tab({ active, icon, label, onClick, dot, tour }) {
+interface TabProps {
+  active: boolean
+  icon: string
+  label: string
+  onClick: () => void
+  dot?: boolean
+  tour: string
+}
+
+function Tab({ active, icon, label, onClick, dot, tour }: TabProps) {
   return (
     <button
       className={active ? 'on' : ''}
@@ -35,9 +44,15 @@ function Tab({ active, icon, label, onClick, dot, tour }) {
 // How long a press on Start is held before it opens the picker instead (#930).
 export const START_HOLD_MS = 450
 
-export default function TabBar({ onStart, onPick }) {
+export interface TabBarProps {
+  onStart: (ids: RoutineId[]) => void
+  onPick?: () => void
+}
+
+export default function TabBar({ onStart, onPick }: TabBarProps) {
   const nav = useNavigate()
-  const hold = useRef(null)
+  // The pending long-press timer, or 'fired' once it opened the picker.
+  const hold = useRef<ReturnType<typeof setTimeout> | 'fired' | null>(null)
   const loc = useLocation()
   const S = useStore((s) => s.S)
   const user = useStore((s) => s.user)
@@ -48,7 +63,7 @@ export default function TabBar({ onStart, onPick }) {
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
-  const PARENT = {
+  const PARENT: Record<string, string> = {
     history: 'stats',
     'structural-balance': 'stats',
     tools: 'stats',
@@ -59,17 +74,17 @@ export default function TabBar({ onStart, onPick }) {
     trainer: 'home',
   }
   const parent = cur === 'muscles' && locationStateString(loc, 'from') === '/stats' ? 'stats' : PARENT[cur]
-  const on = (k) => cur === k || parent === k
+  const on = (k: string) => cur === k || parent === k
 
   // Root tabs are peers in browser history. The tab you are already
   // on takes you to the top of its page instead (lib/scroll-top.js).
-  const switchTab = (path) => {
+  const switchTab = (path: string) => {
     if (loc.pathname !== path || loc.search) nav(path, { replace: true })
     else retapTab(path)
   }
 
   const running =
-    !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
+    !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && (S.active.start ?? 0) > 0
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') {
@@ -102,7 +117,7 @@ export default function TabBar({ onStart, onPick }) {
   // A tap still does what Start always did. Only with no workout running.
   const holdStart = () => {
     if (S.active || !onPick) return
-    clearTimeout(hold.current)
+    if (hold.current !== 'fired' && hold.current !== null) clearTimeout(hold.current)
     hold.current = setTimeout(() => {
       hold.current = 'fired'
       try {
@@ -115,7 +130,7 @@ export default function TabBar({ onStart, onPick }) {
   }
   const holdEnd = () => {
     if (hold.current !== 'fired') {
-      clearTimeout(hold.current)
+      if (hold.current !== null) clearTimeout(hold.current)
       hold.current = null
     }
   }
@@ -154,9 +169,9 @@ export default function TabBar({ onStart, onPick }) {
         <span className="cir">
           <Icon name="play" />
         </span>
-        {running ? (
+        {running && S.active ? (
           <span className="tab-time">
-            <Elapsed start={S.active.start} pausedAt={S.active.pausedAt} />
+            <Elapsed start={S.active.start ?? 0} pausedAt={S.active.pausedAt} />
           </span>
         ) : (
           <span>

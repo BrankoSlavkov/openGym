@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The editor's part of a custom exercise's photo, GIF or video, and its link (CustomExForm in
 // sheets.tsx). The row follows #295's picture field (horusglez) — the thumb of the draft, a
 // tinted Add/Change and a ghost Remove — and the link field is #246's (Vaibhav159).
@@ -14,7 +13,8 @@
 // on its bytes anyway.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './CustomMediaField.styles.ts'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import type { MediaRef } from '../lib/domain-types.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -26,29 +26,46 @@ import { CustomThumb } from './CustomMedia.tsx'
 import { Row, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 
-const toast = (m) => useUI.getState().toast(m)
+const toast = (m: string) => useUI.getState().toast(m)
 
 // A write the local store refused for room — IndexedDB's quota (Firefox names it its own way), or
 // a full phone under the file store. The file itself was fine; saying the browser cannot read it
 // would send someone looking for a different file.
-const noRoom = (e) =>
-  e?.name === 'QuotaExceededError' ||
-  e?.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-  /ENOSPC|no space left/i.test(String(e?.message || ''))
+// What a caught error may carry: a DOMException's name, an Error's message, a MediaError's code
+// and numbers, and `shrunk` (set below when the clip was squeezed first).
+interface ErrorFields {
+  name?: unknown
+  message?: unknown
+  code?: unknown
+  shrunk?: unknown
+  mb?: unknown
+  sec?: unknown
+}
+const fieldsOf = (e: unknown): ErrorFields => (e != null && typeof e === 'object' ? e : {})
+
+const noRoom = (e: unknown) => {
+  const f = fieldsOf(e)
+  return (
+    f.name === 'QuotaExceededError' ||
+    f.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    /ENOSPC|no space left/i.test(typeof f.message === 'string' ? f.message : '')
+  )
+}
 
 /** The sentence for a refused file (MediaError codes from lib/media-ingest.js), or for a device
  *  that had no room to keep it. */
-export function mediaErrorText(e) {
+export function mediaErrorText(e: unknown) {
   if (noRoom(e)) return 'There is no room left on this device for that file.'
-  switch (e?.code) {
+  const f = fieldsOf(e)
+  switch (f.code) {
     case 'type':
       return 'That file type isn’t supported. Use a photo, a GIF, or an MP4, MOV or WebM video.'
     case 'too-large':
-      return e.shrunk
-        ? `That video is still too big after squeezing it. Max ${fmtMB(e.mb)} MB, so a shorter clip will fit.`
-        : `That file is too big. Max ${fmtMB(e.mb)} MB.`
+      return f.shrunk
+        ? `That video is still too big after squeezing it. Max ${fmtMB(Number(f.mb))} MB, so a shorter clip will fit.`
+        : `That file is too big. Max ${fmtMB(Number(f.mb))} MB.`
     case 'too-long':
-      return `That video is too long. Max ${e.sec} seconds.`
+      return `That video is too long. Max ${String(f.sec)} seconds.`
     case 'photo-too-big':
       return 'That photo is too large to process on this device.'
     case 'offline':
@@ -65,13 +82,13 @@ const loadIngest = () =>
     throw Object.assign(new Error('media ingest did not load'), { code: 'offline' })
   })
 /** A busy picker's button: how far a video's shrinking is (0 to 1), or that a file is being read. */
-export const busyText = (shrinking) =>
+export const busyText = (shrinking: number | null) =>
   shrinking != null ? `Shrinking the video… ${Math.round(shrinking * 100)}%` : 'Loading…'
 
 // The video shrinker too (lib/video-shrink.js), only for a video worth shrinking.
 const loadShrink = () => import('../lib/video-shrink.ts').catch(() => null)
 
-const KIND_ICON = { image: 'image', gif: 'play', video: 'play' }
+const KIND_ICON: Partial<Record<MediaRef['kind'], string>> = { image: 'image', gif: 'play', video: 'play' }
 
 /**
  * The picking half of a media field, shared by the custom-exercise editor and a workout's photos
@@ -88,8 +105,8 @@ export function useMediaPicker() {
   const config = useStore((s) => s.config)
   const [busy, setBusy] = useState(false)
   // 0 to 1 while a video is being made smaller before it is kept (lib/video-shrink.js), else null.
-  const [shrinking, setShrinking] = useState(null)
-  const [warning, setWarning] = useState(null)
+  const [shrinking, setShrinking] = useState<number | null>(null)
+  const [warning, setWarning] = useState<string | null>(null)
   // Whether files picked here outlive the tab: false when IndexedDB is blocked and the store runs
   // in memory — then nothing is offered, since a saved exercise would point at nothing tomorrow.
   const [storable, setStorable] = useState(true)
@@ -114,7 +131,7 @@ export function useMediaPicker() {
   // once it signs up.
   const serverLacks = !!config && !config.media
 
-  const pick = async (picked) => {
+  const pick = async (picked: Blob | null | undefined): Promise<MediaRef | null> => {
     let file = picked
     if (!file) return null
     setBusy(true)
@@ -153,7 +170,7 @@ export function useMediaPicker() {
       try {
         out = await ingestMediaFile(file, limits)
       } catch (e) {
-        if (shrunk && e) e.shrunk = true
+        if (shrunk && e != null && typeof e === 'object') Object.assign(e, { shrunk: true })
         throw e
       }
       for (const b of out.blobs) await mediaStore.put(b.hash, b.blob, { mime: b.mime, pending: true })
@@ -200,9 +217,18 @@ export function useMediaPicker() {
   }
 }
 
-export default function CustomMediaField({ media, url, onChange }) {
+/** What the field changes: the media, or the link, one at a time. */
+export type CustomMediaChange = { media: MediaRef | null } | { url: string }
+
+export interface CustomMediaFieldProps {
+  media: MediaRef | null | undefined
+  url: string | null | undefined
+  onChange: (change: CustomMediaChange) => void
+}
+
+export default function CustomMediaField({ media, url, onChange }: CustomMediaFieldProps) {
   const { pick, busy, busyLabel, warning, setWarning, note, showAdd, canAdd } = useMediaPicker()
-  const fileRef = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const m = mediaOf({ media })
   // The draft's files stay out of the local clean-up for as long as this form is open: its
   // one-hour grace would otherwise take a file picked in a form left open longer, and the saved
@@ -214,7 +240,7 @@ export default function CustomMediaField({ media, url, onChange }) {
     return mediaStore.hold([mainHash, posterHash])
   }, [mainHash, posterHash])
 
-  const onFile = async (ev) => {
+  const onFile = async (ev: ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = '' // picking the same file again still fires onChange
     const got = await pick(file)
@@ -232,9 +258,9 @@ export default function CustomMediaField({ media, url, onChange }) {
         .filter(Boolean)
         .join(' · ')
     : null
-  const subtitle = m ? (
+  const subtitle: ReactNode = m ? (
     <span className={'cmf-sub ' + stylex.props(styles.cmfSub).className}>
-      <Icon name={KIND_ICON[m.kind]} />
+      <Icon name={KIND_ICON[m.kind] ?? ''} />
       {sizeLine}
     </span>
   ) : (

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Tempo.styles.ts'
 import { useEffect, useRef, useState } from 'react'
@@ -17,13 +16,16 @@ import {
 } from '../lib/tempo.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.tsx'
 import Icon from './Icon.tsx'
+import type { ReactNode } from 'react'
+import type { QueuedTone } from '../lib/sound.ts'
+import type { TempoAt, TempoPhase } from '../lib/tempo.ts'
 
 /* Tempo (#572): the editor for a tempo like 3-1-1-0 (an exercise's, or one set's) and the guide
    that counts a set through it, with a tone and a buzz at each phase so the phone can sit on the
    floor. lib/tempo.js holds the rules; this file only draws them. */
 
 const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0']
-const DIGIT_LABEL = {
+const DIGIT_LABEL: Record<TempoPhase, string> = {
   down: 'Lower (s)',
   bottom: 'Pause at the bottom (s)',
   up: 'Lift (s)',
@@ -32,7 +34,15 @@ const DIGIT_LABEL = {
 const COUNT_IN = 3
 
 /** The tempo picker. `onDone(tempo | null)`: null takes the tempo away. */
-export function tempoSheet({ title, value, onDone, clearLabel, footer }) {
+export interface TempoSheetOptions {
+  title?: string
+  value?: string | null
+  onDone: (tempo: string | null) => void
+  clearLabel?: string
+  footer?: ReactNode
+}
+
+export function tempoSheet({ title, value, onDone, clearLabel, footer }: TempoSheetOptions) {
   useUI.getState().openSheet((close) => (
     <TempoEditor
       title={title}
@@ -48,9 +58,13 @@ export function tempoSheet({ title, value, onDone, clearLabel, footer }) {
   ))
 }
 
-export function TempoEditor({ title, value, onDone, clearLabel, footer, close }) {
+export interface TempoEditorProps extends TempoSheetOptions {
+  close: () => void
+}
+
+export function TempoEditor({ title, value, onDone, clearLabel, footer, close }: TempoEditorProps) {
   const start = parseTempo(value) || { down: 3, bottom: 0, up: 1, top: 0, x: [] }
-  const [p, setP] = useState({
+  const [p, setP] = useState<Record<TempoPhase, number>>({
     down: start.down,
     bottom: start.bottom,
     up: start.x.includes('up') ? 1 : start.up,
@@ -58,8 +72,9 @@ export function TempoEditor({ title, value, onDone, clearLabel, footer, close })
   })
   const [explosive, setExplosive] = useState(start.x.includes('up'))
   const tempo = normalizeTempo(PHASES.map((ph) => (ph === 'up' && explosive ? 'X' : String(p[ph]))).join('-'))
-  const pick = (s) => {
+  const pick = (s: string) => {
     const q = parseTempo(s)
+    if (!q) return
     setExplosive(q.x.includes('up'))
     setP({ down: q.down, bottom: q.bottom, up: q.x.includes('up') ? 1 : q.up, top: q.top })
   }
@@ -136,7 +151,14 @@ export function TempoEditor({ title, value, onDone, clearLabel, footer, close })
 }
 
 /** The guide for one set: `reps` reps at `tempo`. `onTick` ticks the set off when it is done. */
-export function tempoGuideSheet({ tempo, reps, name, onTick }) {
+export interface TempoGuideOptions {
+  tempo: string | null
+  reps: number
+  name?: string
+  onTick?: (() => void) | null
+}
+
+export function tempoGuideSheet({ tempo, reps, name, onTick }: TempoGuideOptions) {
   useUI.getState().openSheet((close) => (
     <TempoGuide
       tempo={tempo}
@@ -155,15 +177,19 @@ export function tempoGuideSheet({ tempo, reps, name, onTick }) {
   ))
 }
 
-export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
+export interface TempoGuideProps extends TempoGuideOptions {
+  close: () => void
+}
+
+export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoGuideProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   const soundOn = S.tempoSound !== false
   const buzzOn = S.tempoVibrate !== false
   const [reps, setReps] = useState(Math.max(1, Math.min(50, Math.round(planned) || 8)))
-  const [t0, setT0] = useState(null) // ms when the first rep starts (after the count-in)
+  const [t0, setT0] = useState<number | null>(null) // ms when the first rep starts (after the count-in)
   const [now, setNow] = useState(Date.now())
-  const timers = useRef([])
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const silence = useRef(() => {})
   const steps = tempoSteps(tempo, reps)
   const clear = () => {
@@ -185,10 +211,15 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
     const at0 = Date.now() + COUNT_IN * 1000
     // Every tone is queued in Web Audio now, inside the tap: it plays on the audio clock, so a
     // phone that locks or a tab in the background still hears each phase.
-    const end = steps.length ? steps[steps.length - 1].at + steps[steps.length - 1].sec : 0
+    const last = steps[steps.length - 1]
+    const end = last ? last.at + last.sec : 0
     silence.current = queueTones(soundOn, [
-      ...Array.from({ length: COUNT_IN }, (_, i) => [440, 0.08, i]),
-      ...steps.map((s) => [PHASE_FREQ[s.phase], s.phase === 'up' || s.phase === 'down' ? 0.14 : 0.09, COUNT_IN + s.at]),
+      ...Array.from({ length: COUNT_IN }, (_, i): QueuedTone => [440, 0.08, i]),
+      ...steps.map((s): QueuedTone => [
+        PHASE_FREQ[s.phase],
+        s.phase === 'up' || s.phase === 'down' ? 0.14 : 0.09,
+        COUNT_IN + s.at,
+      ]),
       [1047, 0.3, COUNT_IN + end],
     ])
     if (buzzOn) {
@@ -206,8 +237,11 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
   }
 
   const elapsed = t0 == null ? -1 : (now - t0) / 1000
-  const where = t0 == null ? null : elapsed < 0 ? { countIn: Math.ceil(-elapsed) } : stepAt(steps, elapsed)
-  const done = where?.done === true
+  const where: TempoAt | { countIn: number } | null =
+    t0 == null ? null : elapsed < 0 ? { countIn: Math.ceil(-elapsed) } : stepAt(steps, elapsed)
+  const countIn = where && 'countIn' in where ? where.countIn : null
+  const at = where && 'step' in where ? where : null
+  const done = !!where && 'done' in where && where.done
   const tut = tutSec(tempo, reps)
   return (
     <>
@@ -217,27 +251,27 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
           {name}
         </div>
       )}
-      <div className={'tempo-stage' + (where?.step ? ' ph-' + where.step.phase : '')} role="timer" aria-live="polite">
+      <div className={'tempo-stage' + (at ? ' ph-' + at.step.phase : '')} role="timer" aria-live="polite">
         {t0 == null && (
           <>
             <div className={'tempo-phase ' + stylex.props(styles.tempoPhase).className}>{`${reps} reps`}</div>
             <div className={'tempo-sub ' + stylex.props(styles.tempoSub).className}>{`${tut} s under tension`}</div>
           </>
         )}
-        {where?.countIn != null && (
+        {countIn != null && (
           <>
-            <div className={'tempo-count ' + stylex.props(styles.tempoCount).className}>{where.countIn}</div>
+            <div className={'tempo-count ' + stylex.props(styles.tempoCount).className}>{countIn}</div>
             <div className={'tempo-sub ' + stylex.props(styles.tempoSub).className}>Get set</div>
           </>
         )}
-        {where?.step && (
+        {at && (
           <>
             <div className={'tempo-phase ' + stylex.props(styles.tempoPhase).className}>
-              {PHASE_LABEL[where.step.phase]}
+              {PHASE_LABEL[at.step.phase]}
             </div>
-            <div className={'tempo-count ' + stylex.props(styles.tempoCount).className}>{where.left}</div>
+            <div className={'tempo-count ' + stylex.props(styles.tempoCount).className}>{at.left}</div>
             <div className={'tempo-sub ' + stylex.props(styles.tempoSub).className}>
-              {`Rep ${where.step.rep} of ${reps}`}
+              {`Rep ${at.step.rep} of ${reps}`}
             </div>
           </>
         )}
@@ -322,7 +356,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }) {
 }
 
 /** The tag on an exercise in a workout: the tempo, one tap from its guide. */
-export function TempoTag({ tempo, onClick }) {
+export function TempoTag({ tempo, onClick }: { tempo: string | null | undefined; onClick: () => void }) {
   if (!tempo) return null
   return (
     <button

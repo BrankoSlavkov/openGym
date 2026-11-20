@@ -16,7 +16,8 @@
 //
 // YouTube links mount a player only after a tap. Other links open without an opener or referrer.
 // No link fetches a thumbnail or favicon in advance.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import type { MediaRef } from '../lib/domain-types.ts'
 import { useStore } from '../store/useStore.ts'
 import { exerciseNameFor } from '../lib/exercise-name.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -32,7 +33,7 @@ import YouTubeVideo from './YouTubeVideo.tsx'
 
 /** Opens a link after a tap: sanitised again here, since plan files and backups can bring any
  *  string in, and in a new browsing context with no opener and no Referer. */
-export function openExternal(url) {
+export function openExternal(url: unknown) {
   const u = cleanUrl(url)
   if (u) window.open(u, '_blank', 'noopener,noreferrer')
 }
@@ -44,10 +45,30 @@ export function openExternal(url) {
  * for this device) | 'offline' | 'none' (no file given). load() fetches now, past the backoff —
  * a tap on a tile that failed.
  */
-export function useMediaUrl(file, { auto = true } = {}) {
+/** One stored file as the state describes it: a MediaRef or its poster. */
+export interface MediaFile {
+  hash?: unknown
+  mime?: unknown
+  size?: unknown
+}
+/** Where a stored file stands (useMediaUrl). */
+export type MediaUrlStatus = 'ready' | 'loading' | 'idle' | 'missing' | 'offline' | 'none'
+interface MediaUrlState {
+  url: string | null
+  status: MediaUrlStatus
+}
+/** What useMediaUrl hands back. */
+export interface MediaUrl extends MediaUrlState {
+  load: () => void
+}
+
+const errorCode = (e: unknown): unknown =>
+  e != null && typeof e === 'object' && 'code' in e ? e.code : undefined
+
+export function useMediaUrl(file: MediaFile | null | undefined, { auto = true }: { auto?: boolean } = {}): MediaUrl {
   const hash = file && typeof file.hash === 'string' ? file.hash : null
   const canFetch = useStore((s) => !!(s.user && s.config?.media))
-  const [state, setState] = useState({ url: null, status: hash ? 'loading' : 'none' })
+  const [state, setState] = useState<MediaUrlState>({ url: null, status: hash ? 'loading' : 'none' })
   const [asked, setAsked] = useState(0)
   const [rev, setRev] = useState(0)
   const ready = state.status === 'ready'
@@ -70,7 +91,7 @@ export function useMediaUrl(file, { auto = true } = {}) {
     }
     let alive = true
     let held = false
-    const show = (url) => {
+    const show = (url: string) => {
       if (!alive) {
         mediaStore.release(hash)
         return
@@ -87,9 +108,9 @@ export function useMediaUrl(file, { auto = true } = {}) {
       if (!asked && !mayFetch(hash)) return setState({ url: null, status: 'missing' })
       setState((s) => (s.status === 'loading' ? s : { url: null, status: 'loading' }))
       try {
-        await fetchToStore(hash, file, { force: asked > 0 })
+        await fetchToStore(hash, file ?? undefined, { force: asked > 0 })
       } catch (e) {
-        if (alive) setState({ url: null, status: e?.code === 'offline' ? 'offline' : 'missing' })
+        if (alive) setState({ url: null, status: errorCode(e) === 'offline' ? 'offline' : 'missing' })
         return
       }
       const got = await mediaStore.url(hash).catch(() => null)
@@ -117,11 +138,24 @@ const reducedMotion = () => {
 
 // A still that will not load gets the same neutral tile as an exercise without media, like the
 // catalogue's thumbs (#281). While a poster is on its way the tile shows too, so a row never jumps.
-export function CustomThumb({ ex }) {
+/** An exercise (or a bare file wrapped as one) as the media components read it. */
+export interface MediaExercise {
+  id?: string
+  n?: string
+  custom?: boolean
+  media?: unknown
+  url?: unknown
+}
+
+export interface CustomThumbProps {
+  ex: MediaExercise | null | undefined
+}
+
+export function CustomThumb({ ex }: CustomThumbProps) {
   const m = mediaOf(ex)
   const link = m ? null : cleanUrl(ex?.url)
   const poster = useMediaUrl(m?.poster || null)
-  const [broken, setBroken] = useState(null)
+  const [broken, setBroken] = useState<string | null>(null)
   if (poster.url && broken !== poster.url) {
     return (
       <img
@@ -147,7 +181,13 @@ export function CustomThumb({ ex }) {
 
 // #246's card, as a <button> rather than a link: nothing on the page points at the address, so
 // the browser has nothing to prefetch or preconnect to.
-export function LinkCard({ url, compact, mini }) {
+export interface LinkCardProps {
+  url: unknown
+  compact?: boolean
+  mini?: boolean
+}
+
+export function LinkCard({ url, compact, mini }: LinkCardProps) {
   const u = cleanUrl(url)
   if (!u) return null
   const yt = youtubeId(u)
@@ -187,7 +227,15 @@ export function LinkCard({ url, compact, mini }) {
 
 /* ------------------------------------------------------------------ the big picture ------- */
 
-export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
+export interface CustomMediaProps {
+  ex: MediaExercise | null | undefined
+  id?: string
+  compact?: boolean
+  minimizable?: boolean
+  sayAs?: string
+}
+
+export default function CustomMedia({ ex, id, compact, minimizable, sayAs }: CustomMediaProps) {
   const gifSize = useStore((s) => s.S.gifSize)
   const update = useStore((s) => s.update)
   // The workout's list layout, from the store: only the workout card is minimizable.
@@ -197,7 +245,7 @@ export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
   if (!m && !link) return null
   if (minimizable && gifSize === 'off') return null
   const mini = !!minimizable && gifSize === 'mini'
-  const toggleSize = (e) => {
+  const toggleSize = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
     update((s) => {
       s.gifSize = mini ? 'full' : 'mini'
@@ -248,7 +296,14 @@ export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
  * and plays with sound and controls on a tap. What the viewer of a workout's photos and videos
  * shows (WorkoutMedia.tsx). `m` must already have passed normalizeMediaRef.
  */
-export function MediaView({ m, cls = 'exmedia', name = '', still = false }) {
+export interface MediaViewProps {
+  m: MediaRef | null | undefined
+  cls?: string
+  name?: string
+  still?: boolean
+}
+
+export function MediaView({ m, cls = 'exmedia', name = '', still = false }: MediaViewProps) {
   if (!m) return null
   const motionless = still || reducedMotion()
   return m.kind === 'video' ? (
@@ -268,7 +323,16 @@ const Tile = () => (
   </div>
 )
 
-function CustomImage({ m, id, cls, name, toggle }) {
+interface StoredMediaProps {
+  m: MediaRef
+  id?: string
+  cls: string
+  name: string
+  toggle?: ReactNode
+  mini?: boolean
+}
+
+function CustomImage({ m, id, cls, name, toggle }: StoredMediaProps) {
   const main = useMediaUrl(m)
   const [broken, setBroken] = useState(false)
   const ok = main.url && !broken
@@ -284,7 +348,7 @@ function CustomImage({ m, id, cls, name, toggle }) {
       }}
     >
       {ok ? (
-        <img decoding="async" draggable={false} src={main.url} alt={name} onError={() => setBroken(true)} />
+        <img decoding="async" draggable={false} src={main.url ?? undefined} alt={name} onError={() => setBroken(true)} />
       ) : (
         <Tile />
       )}
@@ -295,11 +359,11 @@ function CustomImage({ m, id, cls, name, toggle }) {
 
 // Like the catalogue's GIFs: the animation plays, a tap switches to the still (the poster) and
 // back, and a file that will not load falls back to the still, then to the tile.
-function CustomGif({ m, id, cls, name, toggle, mini }) {
+function CustomGif({ m, id, cls, name, toggle, mini }: StoredMediaProps) {
   const [playing, setPlaying] = useState(true)
   const main = useMediaUrl(m)
   const poster = useMediaUrl(m.poster || null)
-  const [failed, setFailed] = useState(null) // 'gif' → the still is showing; 'all' → the tile
+  const [failed, setFailed] = useState<'gif' | 'all' | null>(null) // 'gif' → the still is showing; 'all' → the tile
   const showGif = playing && failed == null && !!main.url
   const src = showGif ? main.url : poster.url || (failed == null ? main.url : null)
   const broken = !src || failed === 'all'
@@ -321,7 +385,7 @@ function CustomGif({ m, id, cls, name, toggle, mini }) {
         <img
           decoding="async"
           draggable={false}
-          src={src}
+          src={src ?? undefined}
           alt={name}
           onError={() => setFailed(showGif ? 'gif' : 'all')}
         />
@@ -340,25 +404,25 @@ function CustomGif({ m, id, cls, name, toggle, mini }) {
 // iOS plays a video inline and unasked only when it is muted from the start, and React sets
 // `muted` as a property after the element exists — too late for Safari's autoplay check. So the
 // attribute is written by hand before the source is attached.
-const mute = (el) => {
+const mute = (el: HTMLVideoElement | null) => {
   if (!el) return
   el.muted = true
   el.defaultMuted = true
   el.setAttribute('muted', '')
 }
 
-function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
+function CustomVideo({ m, id, cls, name, toggle, mini, still }: StoredMediaProps & { still: boolean }) {
   const loop = m.dur != null && m.dur <= LOOP_MAX_SEC
   const poster = useMediaUrl(m.poster || null)
   // The file itself only comes down unasked where a few MB cost nothing; otherwise on the tap.
   const main = useMediaUrl(m, { auto: prefetchAllowed() })
-  const ref = useRef(null)
-  const box = useRef(null)
+  const ref = useRef<HTMLVideoElement | null>(null)
+  const box = useRef<HTMLDivElement>(null)
   // Whether the box is on screen. Taken as yes until the observer says otherwise, so a browser
   // without one simply plays; with one, the first answer comes within a frame.
   const [visible, setVisible] = useState(true)
   // What a tap asked for: null until the first tap, then play (true) or pause (false).
-  const [asked, setAsked] = useState(null)
+  const [asked, setAsked] = useState<boolean | null>(null)
   const [playing, setPlaying] = useState(false)
   const [broken, setBroken] = useState(false)
   // A long video is playing with sound and controls since its tap.
@@ -373,7 +437,7 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
     const el = ref.current
     if (!el || !main.url) return
     if (shouldPlay) {
-      const p = el.play()
+      const p: Promise<void> | undefined = el.play()
       // Refused (no user gesture where the browser wants one): it waits for a tap instead. Only a
       // refusal is one: an AbortError is this effect's own pause() cutting the play() short — a
       // sheet still sliding in is off screen for the observer's first answer — and once the box
@@ -381,8 +445,8 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
       if (p && typeof p.then === 'function') {
         p.then(
           () => setPlaying(true),
-          (e) => {
-            if (e?.name === 'NotAllowedError') {
+          (e: unknown) => {
+            if (e != null && typeof e === 'object' && 'name' in e && e.name === 'NotAllowedError') {
               setPlaying(false)
               setAsked(false)
             } else setPlaying(!el.paused)
@@ -396,6 +460,7 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
     const el = box.current
     if (!el || typeof IntersectionObserver !== 'function') return
     const io = new IntersectionObserver(([e]) => {
+      if (!e) return
       setVisible(e.isIntersecting)
       // A long video leaving the screen stays paused when it comes back: it has sound.
       if (!e.isIntersecting && !loopRef.current) setAsked((a) => (a ? false : a))

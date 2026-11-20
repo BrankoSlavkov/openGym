@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Ladders.styles.ts'
 import { useRef, useState } from 'react'
@@ -13,6 +12,8 @@ import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.tsx'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
 import Icon from './Icon.tsx'
+import type { LadderDef } from '../lib/ladders.ts'
+import type { AppState, ExerciseId, Routine, RoutineSlot } from '../lib/domain-types.ts'
 import { Button, TextField } from './ui.tsx'
 
 /* Skill ladders (lib/ladders.js): bodyweight chains from easier to harder. Exercises → Ladders
@@ -21,7 +22,7 @@ import { Button, TextField } from './ui.tsx'
    the top. Your own chains are made and edited here too. */
 
 // The built-in chains' names.
-const NAME = {
+const NAME: Record<string, (() => string) | undefined> = {
   'push-up': () => 'Push-up ladder',
   'pull-up': () => 'Pull-up ladder',
   dip: () => 'Dip ladder',
@@ -30,10 +31,10 @@ const NAME = {
   core: () => 'Core ladder',
   handstand: () => 'Handstand ladder',
 }
-const ladderName = (l) => (l.own ? l.name : NAME[l.id]?.() || l.id)
+const ladderName = (l: LadderDef): string => (l.own ? (l.name ?? '') : NAME[l.id]?.() || l.id)
 
 /** A rung as it starts in a routine: three sets climbing from 5 to 12 reps on the ladder rule. */
-const rungEntry = (id) => ({
+const rungEntry = (id: ExerciseId): RoutineSlot => ({
   id,
   sets: 3,
   reps: LADDER_TOP,
@@ -44,22 +45,31 @@ const rungEntry = (id) => ({
   prog: 'ladder',
 })
 
-function TrainIt({ ladder, rung, close }) {
+interface TrainItProps {
+  ladder: LadderDef
+  rung: number
+  close: () => void
+}
+
+function TrainIt({ ladder, rung, close }: TrainItProps) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
-  const id = ladder.steps[rung]
+  // rung is always a step of the ladder (LadderCard clamps it); '' only satisfies the type.
+  const id = ladder.steps[rung] ?? ''
   const ex = exOr(id)
-  const put = (rid) => {
+  const put = (rid: string) => {
     let name = ''
     update((s) => {
-      let r = rid === '_new' ? null : s.routines.find((x) => x.id === rid)
+      let r: Routine | undefined = rid === '_new' ? undefined : s.routines.find((x) => x.id === rid)
       if (!r) {
-        r = { id: uid(), name: ladderName(ladder), emoji: DEFAULT_GLYPH, ex: [] }
-        s.routines.push(r)
+        const made: Routine = { id: uid(), name: ladderName(ladder), emoji: DEFAULT_GLYPH, ex: [] }
+        s.routines.push(made)
+        r = made
       }
       // A rung of this ladder already in the routine moves up instead of a second one joining.
       const at = r.ex.findIndex((e) => ladder.steps.includes(e.id))
-      if (at >= 0) r.ex[at] = { ...r.ex[at], ...rungEntry(id), sets: r.ex[at].sets || 3 }
+      const had = r.ex[at]
+      if (had) r.ex[at] = { ...had, ...rungEntry(id), sets: had.sets || 3 }
       else r.ex.push(rungEntry(id))
       name = r.name
     })
@@ -99,7 +109,13 @@ function TrainIt({ ladder, rung, close }) {
   )
 }
 
-function LadderCard({ S, ladder, onEdit }) {
+interface LadderCardProps {
+  S: AppState
+  ladder: LadderDef
+  onEdit: (ladder: LadderDef) => void
+}
+
+function LadderCard({ S, ladder, onEdit }: LadderCardProps) {
   const top = reachedRung(S, ladder)
   const next = Math.min(ladder.steps.length - 1, top + 1)
   const ui = useUI.getState()
@@ -162,26 +178,30 @@ function LadderCard({ S, ladder, onEdit }) {
 }
 
 /** Make or edit one of your own chains: a name and the rungs, easiest first. */
-function LadderEditor({ ladder, close }) {
+function LadderEditor({ ladder, close }: { ladder: LadderDef | null; close: () => void }) {
   const update = useStore((s) => s.update)
-  const nameRef = useRef(null)
-  const [steps, setSteps] = useState(ladder?.steps || [])
-  const move = (i, d) =>
+  const nameRef = useRef<HTMLInputElement>(null)
+  const [steps, setSteps] = useState<ExerciseId[]>(ladder?.steps || [])
+  const move = (i: number, d: number) =>
     setSteps((list) => {
       const n = [...list]
       const j = i + d
-      if (j < 0 || j >= n.length) return n
-      ;[n[i], n[j]] = [n[j], n[i]]
+      const a = n[i]
+      const b = n[j]
+      if (j < 0 || j >= n.length || a === undefined || b === undefined) return n
+      n[i] = b
+      n[j] = a
       return n
     })
   const add = () =>
     exercisePicker(
-      (ex) => setSteps((list) => (list.includes(ex.id) || list.length >= STEPS_MAX ? list : [...list, ex.id])),
+      (ex: { id: ExerciseId }) =>
+        setSteps((list) => (list.includes(ex.id) || list.length >= STEPS_MAX ? list : [...list, ex.id])),
       { title: 'Add a rung' },
     )
   const save = () => {
     const name = (nameRef.current?.value || '').trim() || 'My ladder'
-    let ok = null
+    let ok: LadderDef | null = null
     update((s) => {
       ok = saveLadder(s, { id: ladder?.id, name, steps })
     })
@@ -193,6 +213,7 @@ function LadderEditor({ ladder, close }) {
     useUI.getState().toast(`Saved “${name}”.`)
   }
   const remove = () =>
+    ladder &&
     confirmSheet({
       title: `Delete “${ladder.name}”?`,
       message: 'The exercises and your history stay. Only the ladder goes.',
@@ -278,7 +299,7 @@ function LadderEditor({ ladder, close }) {
 function LaddersSheet() {
   const S = useStore((s) => s.S)
   const ui = useUI.getState()
-  const edit = (l) => ui.openSheet((close) => <LadderEditor ladder={l} close={close} />)
+  const edit = (l: LadderDef | null) => ui.openSheet((close) => <LadderEditor ladder={l} close={close} />)
   return (
     <div className="ladders">
       <h3 style={{ marginBottom: 2 }}>Skill ladders</h3>

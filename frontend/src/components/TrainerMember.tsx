@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // One member as a trainer or gym lead sees them (views/Trainer.jsx), and as the member sees
 // themselves in "See what Marco sees" (views/MyTrainer.jsx): the same component on the same
 // projection, so the preview cannot drift from the truth. Only the categories the member shared
@@ -6,7 +5,17 @@
 import { componentStyles } from './TrainerMember.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './TrainerMember.styles.ts'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type {
+  Levels,
+  MemberDetail,
+  ProjectedEntry,
+  ProjectedRoutine,
+  ProjectedWeighIn,
+  ProjectedWorkout,
+  TrainerComment,
+} from './trainer-types.ts'
+import type { CustomExerciseName, MemberFlag } from '../lib/trainer-api.ts'
 import { fmtDate, fmtDaysAgo, fmtNum, todayISO, weekOrder } from '../lib/format.ts'
 import { CATEGORY_IDS } from '../lib/sharing-scopes.ts'
 import { categoryLabel } from '../lib/sharing-api.ts'
@@ -15,7 +24,7 @@ import { Segmented, Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import TrainerPhotos from './TrainerPhotos.tsx'
 
-const TAB_CATS = {
+const TAB_CATS: Record<string, string[]> = {
   overview: ['metrics', 'bodyweight'],
   workouts: ['workouts'],
   plan: ['plans'],
@@ -23,7 +32,15 @@ const TAB_CATS = {
   notes: ['notes'],
 }
 
-export function Avatar({ id, name, size = 40 }) {
+export function Avatar({
+  id,
+  name,
+  size = 40,
+}: {
+  id: string | number | null | undefined
+  name: string | null | undefined
+  size?: number
+}) {
   return (
     <span
       className="tr-av"
@@ -36,7 +53,7 @@ export function Avatar({ id, name, size = 40 }) {
 }
 
 // Sessions per week as bars, the last one this week. Numbers on top, so it reads without a legend.
-function WeekBars({ weeks }) {
+function WeekBars({ weeks }: { weeks: { week: string; sessions: number }[] }) {
   const max = Math.max(1, ...weeks.map((w) => w.sessions))
   return (
     <div
@@ -61,7 +78,7 @@ function WeekBars({ weeks }) {
 }
 
 // The weight line of the last entries, scaled to its own range.
-function Spark({ points }) {
+function Spark({ points }: { points: ProjectedWeighIn[] }) {
   if (points.length < 2) return null
   const ws = points.map((p) => p.w),
     lo = Math.min(...ws),
@@ -77,7 +94,7 @@ function Spark({ points }) {
   )
 }
 
-function Tile({ label, value, sub }) {
+function Tile({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className={'tr-tile ' + stylex.props(styles.trTile).className}>
       <div className={'tr-tile-l ' + stylex.props(styles.trTileL).className}>{label}</div>
@@ -87,10 +104,11 @@ function Tile({ label, value, sub }) {
   )
 }
 
-function Overview({ d }) {
+function Overview({ d }: { d: MemberDetail }) {
   const m = d.metrics,
     bw = d.bodyweight
   const today = d.today || todayISO()
+  const lastWeigh = bw?.entries?.[bw.entries.length - 1]
   return (
     <>
       {m && (
@@ -105,7 +123,7 @@ function Overview({ d }) {
           <Tile label="Per week" value={fmtNum(m.perWeek ?? 0)} sub="last 4 weeks" />
         </div>
       )}
-      {m?.flags?.length > 0 && (
+      {m?.flags && m.flags.length > 0 && (
         <div className="tr-flags tr-flags-wide">
           {m.flags.map((f) => (
             <FlagPill key={f.kind} f={f} exNames={d.customEx} />
@@ -118,7 +136,7 @@ function Overview({ d }) {
           <WeekBars weeks={m.stats.weeks} />
         </div>
       )}
-      {m?.stats?.lifts?.length > 0 && (
+      {m?.stats?.lifts && m.stats.lifts.length > 0 && (
         <div className="tr-card">
           <div className="tr-card-t">Best estimated 1RM, last 120 days</div>
           {m.stats.lifts.map((l) => {
@@ -143,17 +161,17 @@ function Overview({ d }) {
           })}
         </div>
       )}
-      {bw?.entries?.length > 0 && (
+      {bw && lastWeigh && (
         <div className="tr-card">
           <div className="tr-card-t">Body weight</div>
           <div className={'tr-weight ' + stylex.props(componentStyles.trWeight).className}>
             <div>
               <span className={'tr-weight-v ' + stylex.props(styles.trWeightV).className}>
-                {fmtNum(bw.entries[bw.entries.length - 1].w)}
+                {fmtNum(lastWeigh.w)}
               </span>{' '}
               <span className="muted">{d.unit}</span>
               <div className="tr-tile-s">
-                {fmtDate(bw.entries[bw.entries.length - 1].d)}
+                {fmtDate(lastWeigh.d)}
                 {bw.targetW ? ' · ' + `Goal ${fmtNum(bw.targetW)} ${d.unit}` : ''}
               </div>
             </div>
@@ -166,7 +184,7 @@ function Overview({ d }) {
   )
 }
 
-export function FlagPill({ f, exNames }) {
+export function FlagPill({ f, exNames }: { f: MemberFlag; exNames?: CustomExerciseName[] }) {
   const x = flagText(f, exNames)
   return (
     <span className={'tr-pill ' + x.tone}>
@@ -176,18 +194,32 @@ export function FlagPill({ f, exNames }) {
   )
 }
 
-function bestSet(e) {
-  let best = null
+function bestSet(e: ProjectedEntry) {
+  let best: { w: number; r: number } | null = null
   for (const s of e.sets || []) {
     if (s.phase === 'warmup' || s.warmup) continue
-    const w = s.sides ? Math.max(+s.sides.L?.w || 0, +s.sides.R?.w || 0) : +s.w || 0
-    const r = s.sides ? Math.max(+s.sides.L?.r || 0, +s.sides.R?.r || 0) : +s.r || 0
+    const w = s.sides ? Math.max(Number(s.sides.L?.w) || 0, Number(s.sides.R?.w) || 0) : Number(s.w) || 0
+    const r = s.sides ? Math.max(Number(s.sides.L?.r) || 0, Number(s.sides.R?.r) || 0) : Number(s.r) || 0
     if (!best || w * (1 + r / 30) > best.w * (1 + best.r / 30)) best = { w, r }
   }
   return best
 }
 
-function WorkoutCard({ w, d, comments, onComment, onEdit }) {
+type WorkoutHandler = ((w: ProjectedWorkout) => void) | null | undefined
+
+function WorkoutCard({
+  w,
+  d,
+  comments,
+  onComment,
+  onEdit,
+}: {
+  w: ProjectedWorkout
+  d: MemberDetail
+  comments: TrainerComment[]
+  onComment: WorkoutHandler
+  onEdit: WorkoutHandler
+}) {
   const [open, setOpen] = useState(false)
   const mine = comments.filter((c) => c.workoutId === String(w.id))
   return (
@@ -204,7 +236,7 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
             .filter(Boolean)
             .join(' · ')}
         </span>
-        {w.prs?.length > 0 && (
+        {w.prs && w.prs.length > 0 && (
           <span className="tr-pill good">
             <Icon name="trophy" />
             {`PRs: ${w.prs.length}`}
@@ -266,7 +298,23 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
   )
 }
 
-function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
+function Workouts({
+  d,
+  onComment,
+  onEdit,
+  onLog,
+  onMore,
+  more,
+  levels,
+}: {
+  d: MemberDetail
+  onComment: WorkoutHandler
+  onEdit: WorkoutHandler
+  onLog: (() => void) | null | undefined
+  onMore: (() => void) | null | undefined
+  more: boolean | undefined
+  levels: Levels
+}) {
   const list = d.workouts?.list || []
   const log = onLog && (
     <Button variant="tinted" icon="plus" onClick={onLog}>
@@ -286,7 +334,7 @@ function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
       {list.map((w) => (
         <WorkoutCard key={w.id} w={w} d={d} comments={d.comments || []} onComment={onComment} onEdit={onEdit} />
       ))}
-      {d.workouts.next && onMore && (
+      {d.workouts?.next && onMore && (
         <Button onClick={onMore} disabled={more}>
           Show older
         </Button>
@@ -295,9 +343,20 @@ function Workouts({ d, onComment, onEdit, onLog, onMore, more, levels }) {
   )
 }
 
-function Plan({ d, onAssign, onRemove, levels }) {
+function Plan({
+  d,
+  onAssign,
+  onRemove,
+  levels,
+}: {
+  d: MemberDetail
+  onAssign: (() => void) | null | undefined
+  onRemove: ((r: ProjectedRoutine) => void) | null | undefined
+  levels: Levels
+}) {
   const p = d.plans
-  const name = (id) => p.routines.find((r) => r.id === id)?.name
+  if (!p) return null
+  const name = (id: string) => p.routines.find((r) => r.id === id)?.name
   const order = weekOrder(p.weekStart === 0 ? 0 : 1)
   return (
     <>
@@ -305,7 +364,8 @@ function Plan({ d, onAssign, onRemove, levels }) {
         <div className="tr-card-t">Week plan</div>
         <div className={'tr-week-grid ' + stylex.props(styles.trWeekGrid).className}>
           {order.map((day) => {
-            const ids = [].concat(p.week?.[day] || [])
+            const v = p.week?.[day]
+            const ids = Array.isArray(v) ? v : v ? [v] : []
             return (
               <div key={day} className={'tr-day' + (ids.length ? ' on' : '')}>
                 <span className={'tr-day-n ' + stylex.props(styles.trDayN).className}>
@@ -316,7 +376,7 @@ function Plan({ d, onAssign, onRemove, levels }) {
             )
           })}
         </div>
-        {p.queue && <div className="tr-tile-s">Uses a queue: sessions move to the next free day.</div>}
+        {!!p.queue && <div className="tr-tile-s">Uses a queue: sessions move to the next free day.</div>}
       </div>
       <div className="tr-card">
         <div className="tr-card-t">Routines</div>
@@ -347,7 +407,17 @@ function Plan({ d, onAssign, onRemove, levels }) {
   )
 }
 
-function Body({ d, onWeigh, onMeasure, levels }) {
+function Body({
+  d,
+  onWeigh,
+  onMeasure,
+  levels,
+}: {
+  d: MemberDetail
+  onWeigh: (() => void) | null | undefined
+  onMeasure: (() => void) | null | undefined
+  levels: Levels
+}) {
   const bw = d.bodyweight,
     ms = d.measurements
   return (
@@ -410,7 +480,7 @@ function Body({ d, onWeigh, onMeasure, levels }) {
   )
 }
 
-function Notes({ d }) {
+function Notes({ d }: { d: MemberDetail }) {
   const days = Object.entries(d.notes?.days || {}).sort((a, b) => (a[0] < b[0] ? 1 : -1))
   if (!days.length) return <p className="tr-empty">No notes in the last 90 days.</p>
   return (
@@ -425,7 +495,14 @@ function Notes({ d }) {
   )
 }
 
-function Activity({ d }) {
+const SUGGESTION_STATUS: Record<string, string> = {
+  open: 'Waiting for an answer',
+  accepted: 'Taken',
+  declined: 'Not taken',
+  expired: 'Lapsed',
+}
+
+function Activity({ d }: { d: MemberDetail }) {
   const rows = [
     ...(d.changes || []).map((c) => ({
       at: c.at,
@@ -438,8 +515,7 @@ function Activity({ d }) {
       icon: 'lightbulb',
       text: changeLines(s.summary, d.unit).join(', '),
       sub:
-        { open: 'Waiting for an answer', accepted: 'Taken', declined: 'Not taken', expired: 'Lapsed' }[s.status] ||
-        s.status,
+        (s.status ? SUGGESTION_STATUS[s.status] : undefined) || s.status,
     })),
   ].sort((a, b) => b.at - a.at)
   if (!rows.length) return <p className="tr-empty">Nothing from you yet. Assign a routine or leave a comment.</p>
@@ -464,6 +540,22 @@ function Activity({ d }) {
  * `d` is a projection (GET /api/trainer/member or /api/sharing/preview). The handlers are optional:
  * without them the view is read-only (the member's preview, a gym lead).
  */
+export interface TrainerMemberProps {
+  d: MemberDetail
+  onBack?: (() => void) | null
+  onComment?: WorkoutHandler
+  onEdit?: WorkoutHandler
+  onLog?: (() => void) | null
+  onAssign?: (() => void) | null
+  onWeigh?: (() => void) | null
+  onMeasure?: (() => void) | null
+  onRemoveRoutine?: ((r: ProjectedRoutine) => void) | null
+  onDisconnect?: (() => void) | null
+  onMore?: (() => void) | null
+  more?: boolean
+  preview?: boolean
+}
+
 export default function TrainerMember({
   d,
   onBack,
@@ -478,8 +570,8 @@ export default function TrainerMember({
   onMore,
   more,
   preview = false,
-}) {
-  const shared = useMemo(() => new Set(d.shared || []), [d])
+}: TrainerMemberProps) {
+  const shared = useMemo(() => new Set<string>(d.shared || []), [d])
   const tabs = useMemo(
     () =>
       [
@@ -489,7 +581,7 @@ export default function TrainerMember({
         (shared.has('bodyweight') || shared.has('measurements')) && { value: 'body', label: 'Body' },
         shared.has('notes') && { value: 'notes', label: 'Notes' },
         !preview && { value: 'activity', label: 'You' },
-      ].filter(Boolean),
+      ].filter((t): t is { value: string; label: string } => !!t),
     [shared, preview],
   )
   const [tab, setTab] = useState('overview')
@@ -497,7 +589,7 @@ export default function TrainerMember({
     if (!tabs.some((x) => x.value === tab)) setTab('overview')
   }, [tabs])
   const notShared = CATEGORY_IDS.filter((c) => !shared.has(c))
-  const levels = d.levels || {}
+  const levels: Levels = d.levels || {}
   const gym = (d.grants || []).find((g) => g.gym)?.gym
   return (
     <div className="tr-detail">

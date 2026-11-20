@@ -56,7 +56,7 @@ const toast = (message: string) => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).
 const fieldUnit = (field: MeasurementField | undefined, profileUnit: LengthUnit) => measurementUnitLabel(measurementUnit(profileUnit, field))
-const unitOptions = <Unit extends string,>(units: readonly Unit[]) => units.map((value) => ({ value, label: value === 'none' ? 'No unit' : value }))
+const unitOptions = <const Unit extends string>(units: readonly Unit[]) => units.map((value) => ({ value, label: value === 'none' ? 'No unit' : value }))
 const withUnit = (value: number, unit: string) => (unit ? fmtNum(value) + ' ' + unit : fmtNum(value))
 const shownValue = (entry: MeasurementEntry | null | undefined, field: MeasurementField, profileUnit: LengthUnit) => {
   const value = measurementValue(entry, field.key)

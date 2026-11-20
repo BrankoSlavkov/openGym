@@ -1,11 +1,13 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Resistance bands (lib/bands.js, Reddit): the chips under a set that say which bands it was done
 // with, the same chips for a plan slot's starting bands, and the editor for your own bands
 // (Settings → Equipment → Resistance bands).
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Bands.styles.ts'
 import { useState } from 'react'
+import type { InputHTMLAttributes } from 'react'
 import { useStore } from '../store/useStore.ts'
+import type { StoreState } from '../store/useStore.ts'
+import type { Band } from '../lib/domain-types.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtNum } from '../lib/format.ts'
 import {
@@ -23,13 +25,20 @@ import { Button, TextField, NumberField } from './ui.tsx'
 import Icon from './Icon.tsx'
 
 const KG_PER_LB = 0.45359237
-const update = (...a) => useStore.getState().update(...a)
+const update: StoreState['update'] = (mut, push) => useStore.getState().update(mut, push)
 
 /**
  * One chip per band; a tap picks or unpicks it. `value` is the picked ids, `onToggle(id)` the
  * tap. Without any bands yet, one chip that opens the editor instead.
  */
-export function BandChips({ value, onToggle, className = '', label }) {
+export interface BandChipsProps {
+  value: readonly string[] | null | undefined
+  onToggle: (id: string) => void
+  className?: string
+  label?: string
+}
+
+export function BandChips({ value, onToggle, className = '', label }: BandChipsProps) {
   const list = useStore((s) => s.S.bands)
   const bands = bandsOf({ bands: list })
   const picked = new Set(value || [])
@@ -68,8 +77,13 @@ export function BandChips({ value, onToggle, className = '', label }) {
  * (cleanBand), so a space vanished the moment it was typed ("Level 3" came out "Level3") and an
  * emptied name snapped back to the old one (night QA 146). The draft shows until the field is left.
  */
-function DraftField({ value, onSave, ...rest }) {
-  const [draft, setDraft] = useState(null)
+interface DraftFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'onBlur'> {
+  value: string
+  onSave: (value: string) => void
+}
+
+function DraftField({ value, onSave, ...rest }: DraftFieldProps) {
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <TextField
       className="input"
@@ -85,31 +99,34 @@ function DraftField({ value, onSave, ...rest }) {
 }
 
 /** The editor: your bands, lightest first. Order is what "a heavier band" means to progression. */
-function BandsSheet({ close }) {
+function BandsSheet({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
   const lb = S.unit === 'lb'
   const bands = bandsOf(S)
-  const [editing, setEditing] = useState(null)
-  const save = (list) =>
+  const [editing, setEditing] = useState<string | null>(null)
+  const save = (list: Band[]) =>
     update((s) => {
       s.bands = cleanBands(list)
     })
-  const move = (i, d) => {
+  const move = (i: number, d: number) => {
     const j = i + d
-    if (j < 0 || j >= bands.length) return
+    const a = bands[i]
+    const b = bands[j]
+    if (j < 0 || j >= bands.length || !a || !b) return
     const next = bands.slice()
-    ;[next[i], next[j]] = [next[j], next[i]]
+    next[i] = b
+    next[j] = a
     save(next)
   }
-  const patch = (id, p) => save(bands.map((b) => (b.id === id ? { ...b, ...p } : b)))
+  const patch = (id: string, p: Partial<Band>) => save(bands.map((b) => (b.id === id ? { ...b, ...p } : b)))
   const add = () => {
     const id = newBandId(bands)
     save([...bands, { id, name: `Band ${bands.length + 1}`, color: BAND_COLORS[bands.length % BAND_COLORS.length] }])
     setEditing(id)
   }
   // Resistance is stored in kg like every weight; shown and typed in the profile's unit.
-  const shown = (kg) => (kg > 0 ? Math.round((lb ? kg / KG_PER_LB : kg) * 10) / 10 : null)
-  const stored = (v) => (Number(v) > 0 ? (lb ? Number(v) * KG_PER_LB : Number(v)) : undefined)
+  const shown = (kg: number | undefined) => (kg && kg > 0 ? Math.round((lb ? kg / KG_PER_LB : kg) * 10) / 10 : null)
+  const stored = (v: number) => (Number(v) > 0 ? (lb ? Number(v) * KG_PER_LB : Number(v)) : undefined)
   return (
     <>
       <h3>Resistance bands</h3>
@@ -133,9 +150,7 @@ function BandsSheet({ close }) {
                 <span className="banddot big" style={{ '--band': b.color }} aria-hidden="true" />
                 <span className={'bandrow-name ' + stylex.props(styles.bandrowName).className}>{bandLabel(b)}</span>
                 <span className="dim small">
-                  {b.kg > 0
-                    ? `${fmtNum(shown(b.kg))} ${String(S.unit as string | number | boolean | null | undefined)}`
-                    : ''}
+                  {b.kg && b.kg > 0 ? `${fmtNum(shown(b.kg) ?? 0)} ${String(S.unit)}` : ''}
                 </span>
               </button>
               <button

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Picking a day in a DateField the way a person does: tap the field, tap the month title, step to
 // the year, tap the month, tap the day. Tests mount sheets by hand (sheet.render(close)), so the
 // picker sheet the tap opens is mounted here the same way and torn down afterwards.
@@ -9,31 +8,33 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useUI } from '../store/useUI.ts'
 
-const dateFields = (host) => [...host.querySelectorAll('[data-datefield]')]
-export const dateValue = (host, i = 0) => dateFields(host)[i]?.value ?? null
+const dateFields = (host: ParentNode) => [...host.querySelectorAll<HTMLInputElement>('[data-datefield]')]
+export const dateValue = (host: ParentNode, i = 0): string | null => dateFields(host)[i]?.value ?? null
 
-export function pickDate(field, iso) {
+export function pickDate(field: HTMLElement | null | undefined, iso: string): boolean {
   if (!field) throw new Error('pickDate: no date field')
   act(() => {
     field.click()
   })
   const sheet = useUI.getState().sheets.at(-1)
+  if (!sheet) throw new Error('pickDate: the field opened no sheet')
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   const close = () => useUI.getState().closeSheet(sheet.id)
   act(() => root.render(sheet.render(close)))
-  const q = (sel) => host.querySelector(sel)
+  const q = (sel: string) => host.querySelector<HTMLButtonElement>(sel)
   const y = +iso.slice(0, 4),
     m = +iso.slice(5, 7) - 1
   act(() => {
-    q('[data-datep-title]').click()
+    q('[data-datep-title]')?.click()
   })
   for (let guard = 0; guard < 200; guard++) {
-    const at = +q('[data-year]').dataset.year
+    const at = Number(q('[data-year]')?.dataset.year)
+    if (Number.isNaN(at)) break
     if (at === y) break
-    const btn = host.querySelectorAll('.datep-head .iconbtn')[at > y ? 0 : 1]
-    if (btn.disabled) break
+    const btn = host.querySelectorAll<HTMLButtonElement>('.datep-head .iconbtn')[at > y ? 0 : 1]
+    if (!btn || btn.disabled) break
     act(() => {
       btn.click()
     })

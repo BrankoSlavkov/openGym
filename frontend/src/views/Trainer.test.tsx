@@ -217,6 +217,19 @@ describe('the trainer list', () => {
     await Promise.resolve(click(byText(host, 'PRs')))
     expect([...host.querySelectorAll('.tr-row-t')].map((n) => n.textContent)).toEqual(['Lea Sommer'])
   })
+  // The search field hands over its event: the list used to take the event itself as the query.
+  it('finds a member by name', async () => {
+    const host = render(<TrainerPage />)
+    await settle()
+    const field = host.querySelector('[aria-label="Search members"]')
+    // oxlint-disable-next-line typescript/unbound-method -- The setter is called with its receiver below.
+    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+    act(() => {
+      set.call(field, 'tim')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect([...host.querySelectorAll('.tr-row-t')].map((n) => n.textContent)).toEqual(['Tim Roth'])
+  })
   it('opens a member, and assigns to several at once', async () => {
     const host = render(<TrainerPage />)
     await settle()

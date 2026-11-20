@@ -49,8 +49,8 @@ export const sameWorkout = (a?: WorkoutTiming | null, b?: WorkoutTiming | null) 
 
 // The workout as it is after the move: same session, new position in time. The duration is
 // carried rather than recomputed, so a session that ran 47 minutes still ran 47 minutes.
-export function retimeWorkout<T extends WorkoutTiming & { start: number }>(w: T, iso: string, time: string) {
-  const duration = Math.max(0, (w.end ?? w.start) - w.start)
+export function retimeWorkout<T extends WorkoutTiming>(w: T, iso: string, time: string) {
+  const duration = Math.max(0, (w.end ?? w.start ?? NaN) - (w.start ?? NaN))
   const start: number = backfillStart(iso, time)
   return { ...w, d: iso, start, end: start + duration, id: w.id ?? legacySyncKey(w) }
 }
@@ -105,7 +105,7 @@ export function rebuildPrHistory<T extends HistoryWorkout>(
 // The moved workout carries the time of the move (stampWorkout): a conflict with a copy that
 // still holds it where it was keeps the version edited last, not whichever copy is newer as a
 // whole — a phone that logged a weigh-in since would otherwise put it back.
-export function moveWorkout<T extends HistoryWorkout & { start: number }>(
+export function moveWorkout<T extends HistoryWorkout>(
   workouts: T[] | null | undefined,
   ref: WorkoutTiming,
   iso: string,
@@ -147,7 +147,7 @@ export const durationMinOf = (w?: WorkoutTiming | null) =>
 // nothing else changes, since neither the order of history nor any badge depends on the length.
 // Stamped like every edit of a saved workout (stampWorkout), for a conflict to keep it. Returns
 // the new array, or `null` when the workout is not there or already runs that long.
-export function setWorkoutDuration<T extends HistoryWorkout & { start: number }>(
+export function setWorkoutDuration<T extends HistoryWorkout>(
   workouts: T[] | null | undefined,
   ref: WorkoutTiming,
   minutes: number | string,
@@ -159,7 +159,7 @@ export function setWorkoutDuration<T extends HistoryWorkout & { start: number }>
   if (!current || !Number.isFinite(current.start) || (current.end != null && min === durationMinOf(current)))
     return null
   // A record from before ids is keyed by its day and start, and neither moves here.
-  const edited: T & WorkoutTiming & { _ts?: number } = { ...current, end: current.start + min * 60000 }
+  const edited: T & WorkoutTiming & { _ts?: number } = { ...current, end: (current.start ?? NaN) + min * 60000 }
   stampWorkout(edited, now)
   return list.map((w) => (w === current ? edited : w))
 }

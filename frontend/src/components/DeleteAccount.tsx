@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Settings → Account → "Delete my account". The server removes the profile and everything in it
 // (POST /api/account/delete, the same clean-up as the admin's delete); the store then leaves this
 // device where a sign-out does (useStore deleteAccount). Two steps: the sheet offers the backup
@@ -7,12 +6,14 @@
 // ask (ProveOwner): a passkey, or the current password where it counts. The proof carries the
 // delete. Shown only while signed in: a guest has no account, and "Reset everything" is how it
 // wipes its data.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type { PasskeyList } from '../generated/models/index.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { api } from '../lib/api.ts'
+import { errorInfo } from '../lib/error-info.ts'
 
-import { passwordError, ProveOwner } from './PasswordAuth.tsx'
+import { passwordError, ProveOwner, type OwnerProofBody } from './PasswordAuth.tsx'
 import { Row, Button } from './ui.tsx'
 
 const errStyle = { color: 'var(--red)', marginTop: 10 }
@@ -20,26 +21,37 @@ const errStyle = { color: 'var(--red)', marginTop: 10 }
 // The server's answer in the UI language, by its `code` (api/openapi.yaml, /api/account/delete).
 // The proof's refusals (a wrong password, a passkey that did not verify, a pause) are worded the
 // way the other proved changes word them; a passkey prompt that failed on this device says so.
-export function deleteAccountError(e) {
-  switch (e?.data?.code) {
+export function deleteAccountError(e: unknown) {
+  const info = errorInfo(e)
+  switch (info.data?.code) {
     case 'confirm-name':
       return 'That is not your account name.'
     case 'last-admin':
       return 'You’re the only admin here, and other profiles still use this server. Make someone else an admin first.'
   }
-  if (e?.data?.code || e?.status === 429) return passwordError(e)
-  if (e?.status == null && e?.name && e.name !== 'TypeError' && e.name !== 'Error')
+  if (info.data?.code || info.status === 429) return passwordError(e)
+  if (info.status == null && info.name && info.name !== 'TypeError' && info.name !== 'Error')
     return 'Your passkey could not be confirmed.'
   return 'Couldn’t delete the account. Nothing was removed.'
 }
 
-export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMedia, done }) {
+/** The row's props: the backup exports Data & backup offers, and what runs once the account is gone. */
+export interface DeleteAccountRowProps {
+  exportBackup: () => unknown
+  exportBackupZip?: () => unknown
+  hasMedia?: boolean
+  done?: () => void
+}
+export interface DeleteAccountSheetProps extends DeleteAccountRowProps {
+  close: () => void
+}
+export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMedia, done }: DeleteAccountSheetProps) {
   const user = useStore((s) => s.user)
   const [typed, setTyped] = useState('')
-  const [step, setStep] = useState('name') // 'name' | 'confirm'
-  const [proofs, setProofs] = useState(null) // GET /api/account/passkeys: what can prove it is them
-  const [err, setErr] = useState(null)
-  const ref = useRef(null)
+  const [step, setStep] = useState<'name' | 'confirm'>('name')
+  const [proofs, setProofs] = useState<PasskeyList | null>(null) // GET /api/account/passkeys: what can prove it is them
+  const [err, setErr] = useState<string | null>(null)
+  const ref = useRef<HTMLInputElement>(null)
   const name = user?.name || ''
   const match = !!name && typed.trim() === name
   useEffect(() => {
@@ -47,16 +59,16 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
   }, [])
   // Read as the sheet opens, so the proof step is ready by the time the name is typed.
   useEffect(() => {
-    api('/api/account/passkeys')
+    api<PasskeyList>('/api/account/passkeys')
       .then(setProofs)
       .catch((e) => setErr(deleteAccountError(e)))
   }, [])
-  const next = (ev) => {
+  const next = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     if (!match) return
     setStep('confirm')
   }
-  const remove = async (proof) => {
+  const remove = async (proof: OwnerProofBody) => {
     await useStore.getState().deleteAccount(typed.trim(), proof)
     close()
     useUI.getState().toast('Your account is gone. Thanks for every rep.')
@@ -154,7 +166,7 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
 }
 
 // The row on the Account page. `done` runs once the account is gone (Settings goes home).
-export function DeleteAccountRow(props) {
+export function DeleteAccountRow(props: DeleteAccountRowProps) {
   const open = () => useUI.getState().openSheet((close) => <DeleteAccountSheet {...props} close={close} />)
   return (
     <Row

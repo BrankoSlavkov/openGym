@@ -1,11 +1,11 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { webauthnOK, passkeyLogin, passkeyRegister, passkeyError, bio } from '../lib/api.ts'
+import { errorInfo } from '../lib/error-info.ts'
 import { hasData } from '../store/useStore.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { guestAllowed } from '../lib/guest.ts'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type CSSProperties } from 'react'
 import BrandLogo from '../components/BrandLogo.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { askAddDeviceData } from '../sheets.tsx'
@@ -22,7 +22,13 @@ import {
   oidcErrorText,
 } from '../lib/oidc.ts'
 
-function RegisterSheet({ close }) {
+// A passkey prompt the person closed is their answer, not a failure to report.
+const dismissed = (e: unknown) => {
+  const { name } = errorInfo(e)
+  return name === 'NotAllowedError' || name === 'AbortError'
+}
+
+function RegisterSheet({ close }: { close: () => void }) {
   const { setUser, pushState, pullState, loadConfig } = useStore()
   const config = useStore((s) => s.config)
   const [name, setName] = useState('')
@@ -31,8 +37,8 @@ function RegisterSheet({ close }) {
   // A password is offered only where the instance allows it (#118), and is the only choice in a
   // browser that cannot make a passkey. Where both work, the passkey stays the first one.
   const pwOn = passwordOn(config)
-  const [how, setHow] = useState(webauthnOK() ? 'passkey' : 'password')
-  const ref = useRef(null)
+  const [how, setHow] = useState<'passkey' | 'password'>(webauthnOK() ? 'passkey' : 'password')
+  const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
     setTimeout(() => ref.current?.focus(), 250)
   }, [])
@@ -63,8 +69,7 @@ function RegisterSheet({ close }) {
         useUI.getState().toast(`Welcome, ${u.name}`)
       }
     } catch (e) {
-      if (e.name !== 'NotAllowedError' && e.name !== 'AbortError')
-        useUI.getState().toast(passkeyError(e, 'Registration failed'))
+      if (!dismissed(e)) useUI.getState().toast(passkeyError(e, 'Registration failed'))
     }
   }
   const choose = pwOn && webauthnOK() && (
@@ -185,8 +190,7 @@ export default function Login() {
       await adoptProfile(askAddDeviceData)
       useUI.getState().toast(`Welcome back, ${u.name}`)
     } catch (e) {
-      if (e.name !== 'NotAllowedError' && e.name !== 'AbortError')
-        useUI.getState().toast(passkeyError(e, 'Sign-in failed'))
+      if (!dismissed(e)) useUI.getState().toast(passkeyError(e, 'Sign-in failed'))
     }
   }
   const head = (
@@ -197,7 +201,7 @@ export default function Login() {
       </h1>
     </>
   )
-  const wrap = {
+  const wrap: CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'center',

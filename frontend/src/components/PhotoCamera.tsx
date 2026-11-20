@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // The progress-photo camera (#951): a live view with an earlier photo laid over it, faint, so the
 // new one can be framed the same way (same distance, same height, same pose). The overlay sits
 // exactly on the camera's frame, which is also the picture that is kept (lib/camera-frame.ts),
@@ -14,7 +13,8 @@
 import { componentStyles } from './PhotoCamera.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './PhotoCamera.styles.ts'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
+import type { MediaRef } from '../lib/domain-types.ts'
 import { fmtDate, todayISO } from '../lib/format.ts'
 import { containRect, captureSize, overlayOpacity, captureName } from '../lib/camera-frame.ts'
 import { CustomThumb, useMediaUrl } from './CustomMedia.tsx'
@@ -29,7 +29,7 @@ const readOpacity = () => {
     return 0.4
   }
 }
-const keepOpacity = (v) => {
+const keepOpacity = (v: number) => {
   try {
     localStorage.setItem(OVERLAY_KEY, String(v))
   } catch {
@@ -38,10 +38,14 @@ const keepOpacity = (v) => {
 }
 
 /** How a getUserMedia failure reads: 'denied' (the person or the browser said no) or 'unavailable'. */
-export const cameraError = (e) =>
-  e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable'
+export const cameraError = (e: unknown): 'denied' | 'unavailable' =>
+  e != null && typeof e === 'object' && 'name' in e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    ? 'denied'
+    : 'unavailable'
 
-function Overlay({ m, rect, opacity }) {
+type Rect = ReturnType<typeof containRect>
+
+function Overlay({ m, rect, opacity }: { m: MediaRef; rect: Rect; opacity: number }) {
   const { url } = useMediaUrl(m)
   if (!url || !rect.w) return null
   return (
@@ -59,23 +63,38 @@ function Overlay({ m, rect, opacity }) {
  * `photos`: the gallery's photos, newest first (the overlay starts on the first). `onUse(file)`
  * gets the picture kept, as a JPEG File; the camera closes after.
  */
-export default function PhotoCamera({ photos = [], onUse, close }) {
-  const videoRef = useRef(null)
-  const stageRef = useRef(null)
-  const fileRef = useRef(null)
-  const [facing, setFacing] = useState('user')
-  const [status, setStatus] = useState('starting') // starting | live | denied | unavailable
-  const [shot, setShot] = useState(null) // { file, url } once the shutter was pressed
+/** A photo the overlay can be laid from (a progressPhotosOf() entry). */
+export interface CameraPhoto {
+  key: string
+  d: string
+  m: MediaRef
+}
+
+export interface PhotoCameraProps {
+  photos?: CameraPhoto[]
+  onUse?: (file: Blob) => unknown
+  close: () => void
+}
+
+type CameraStatus = 'starting' | 'live' | 'denied' | 'unavailable'
+
+export default function PhotoCamera({ photos = [], onUse, close }: PhotoCameraProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [facing, setFacing] = useState<'user' | 'environment'>('user')
+  const [status, setStatus] = useState<CameraStatus>('starting')
+  const [shot, setShot] = useState<{ file: Blob; url: string } | null>(null) // once the shutter was pressed
   const [ghost, setGhost] = useState(photos.length ? 0 : -1)
   const [opacity, setOpacity] = useState(readOpacity)
   const [picking, setPicking] = useState(false)
-  const [rect, setRect] = useState({ x: 0, y: 0, w: 0, h: 0 })
+  const [rect, setRect] = useState<Rect>({ x: 0, y: 0, w: 0, h: 0 })
   const [busy, setBusy] = useState(false)
 
   // The camera, opened again on a flip; stopped on unmount, a flip, or a taken picture.
   useEffect(() => {
     if (shot) return undefined
-    let stream = null,
+    let stream: MediaStream | null = null,
       done = false
     setStatus('starting')
     void (async () => {
@@ -84,8 +103,9 @@ export default function PhotoCamera({ photos = [], onUse, close }) {
         setStatus('unavailable')
         return
       }
+      let got: MediaStream
       try {
-        stream = await md.getUserMedia({
+        got = await md.getUserMedia({
           video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1920 } },
           audio: false,
         })
@@ -93,13 +113,14 @@ export default function PhotoCamera({ photos = [], onUse, close }) {
         if (!done) setStatus(cameraError(e))
         return
       }
+      stream = got
       if (done) {
-        stream.getTracks().forEach((tr) => tr.stop())
+        got.getTracks().forEach((tr) => tr.stop())
         return
       }
       const v = videoRef.current
       if (!v) return
-      v.srcObject = stream
+      v.srcObject = got
       try {
         await v.play()
       } catch {
@@ -158,7 +179,7 @@ export default function PhotoCamera({ photos = [], onUse, close }) {
         ctx.scale(-1, 1)
       }
       ctx.drawImage(v, 0, 0, size.w, size.h)
-      const blob = await new Promise((res) => {
+      const blob = await new Promise<Blob | null>((res) => {
         try {
           canvas.toBlob(res, 'image/jpeg', 0.92)
         } catch {
@@ -177,7 +198,7 @@ export default function PhotoCamera({ photos = [], onUse, close }) {
     }
   }
 
-  const use = async (file) => {
+  const use = async (file: Blob | null | undefined) => {
     if (!file || busy) return
     setBusy(true)
     try {
@@ -187,12 +208,12 @@ export default function PhotoCamera({ photos = [], onUse, close }) {
       close()
     }
   }
-  const onNativeFile = (ev) => {
+  const onNativeFile = (ev: ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]
     ev.target.value = ''
     if (f) void use(f)
   }
-  const changeOpacity = (v) => {
+  const changeOpacity = (v: unknown) => {
     const o = overlayOpacity(v)
     setOpacity(o)
     keepOpacity(o)

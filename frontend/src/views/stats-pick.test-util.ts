@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Test helper for Stats' picker rows and menu buttons (the chart of an exercise, the muscles'
 // period): they open the shared picker sheet, which these tests render on their own and pick from.
 import { act } from 'react'
@@ -8,17 +7,18 @@ import { useUI } from '../store/useUI.ts'
 
 bindUI(useUI)
 
-const opener = (scope, title) =>
+const opener = (scope: ParentNode, title: string): HTMLButtonElement | undefined =>
   [...scope.querySelectorAll('button')].find(
     (b) =>
       b.querySelector('.lrow-t')?.textContent === title || (b.getAttribute('aria-label') || '').startsWith(title + ':'),
   )
 
-function withSheet(scope, title, fn) {
+function withSheet<T>(scope: ParentNode, title: string, fn: (host: HTMLDivElement | null) => T): T {
   const btn = opener(scope, title)
   if (!btn) return fn(null)
   void act(() => btn.click())
   const sheet = useUI.getState().sheets.at(-1)
+  if (!sheet) throw new Error('the ' + title + ' picker opened no sheet')
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
@@ -33,16 +33,18 @@ function withSheet(scope, title, fn) {
 }
 
 /** The option labels of the picker named `title` in `scope`, [] when there is no such picker. */
-export const pickerOptions = (scope, title) =>
+export const pickerOptions = (scope: ParentNode, title: string): string[] =>
   withSheet(scope, title, (host) =>
-    host ? [...host.querySelectorAll('.sect-b button')].map((b) => b.textContent.trim()) : [],
+    host ? [...host.querySelectorAll('.sect-b button')].map((b) => (b.textContent ?? '').trim()) : [],
   )
 
 /** Opens the picker named `title` and picks the first option that starts with `label`. */
-export const pickFrom = (scope, title, label) =>
+export const pickFrom = (scope: ParentNode, title: string, label: string): void =>
   withSheet(scope, title, (host) => {
     if (!host) throw new Error('no picker named ' + title)
-    const opt = [...host.querySelectorAll('.sect-b button')].find((b) => b.textContent.trim().startsWith(label))
+    const opt = [...host.querySelectorAll<HTMLButtonElement>('.sect-b button')].find((b) =>
+      (b.textContent ?? '').trim().startsWith(label),
+    )
     if (!opt) throw new Error('no option ' + label + ' in ' + title)
     void act(() => opt.click())
   })

@@ -30,10 +30,18 @@ export interface SetRef {
   i: number
   id: string
 }
+/** A set row flagged once (the swipe hint, a copy's flash); `id` changes to replay it. */
+export interface RowFlash {
+  idx: number
+  i: number
+  id: number
+}
 /** The set a hold belongs to; `plan` and `label` when the chain hands it in (lib/auto-holds.ts). */
 export interface HoldOwner extends SetRef {
   plan?: number
   label?: string
+  /** The hold is the set the marker is already on (lib/auto-holds.ts nextAutoHold). */
+  current?: boolean
 }
 /** What the workout screen hands in for holds that run themselves (see above). */
 export interface AutoHooks {
@@ -85,7 +93,7 @@ export interface CountIn {
 }
 /** Called when a hold ends: the seconds held, and how it ended. */
 export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: number; abandoned?: boolean }) => void
-export type SheetKind = 'sheet' | 'center'
+export type SheetKind = 'sheet' | 'center' | 'viewer'
 export interface SheetEntry {
   id: string
   render: (close: () => void) => ReactNode
@@ -122,9 +130,9 @@ export interface UIState {
   /** While the toast offers an action (Undo). */
   toastAction: ToastAction | null
   /** The set row showing the one-time swipe hint (Workout.tsx). */
-  swipeHint: SetRef | null
+  swipeHint: RowFlash | null
   /** The set row a copy or an undo just brought, flashed once. */
-  setFlash: SetRef | null
+  setFlash: RowFlash | null
   timer: RestTimer | null
   work: WorkTimer | null
   countIn: CountIn | null

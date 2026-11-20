@@ -1,26 +1,43 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // More than one passkey on a profile, and the one-time code that adds one on another device
 // (#95). Settings → Account lists the passkeys and offers both ways to add one; the sign-in screen
 // — or the code's link, opened on the other device — redeems a code. The rules are the
 // server's (api/passkeys-store.js, api/device-link.ts and the passkeys block in api/server.js):
 // what needs proof, the last way in, how long a code lives. This only words them.
-import { useEffect, useRef, useState } from 'react'
-import { useStore } from '../store/useStore.ts'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import type {
+  AddPasskeyOptions200,
+  CreateDeviceLink200,
+  DeviceLinkOptions200,
+  DeviceLinkVerify200,
+  PasskeyList,
+  PasskeyListPasskeysItem,
+  SessionUser,
+} from '../generated/models/index.ts'
+import { useStore, type StoreUser } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { api, webauthnOK, createPasskey } from '../lib/api.ts'
+import { errorInfo } from '../lib/error-info.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { deviceLinkUrl, deviceLabel } from '../lib/device-link.ts'
 import { askAddDeviceData } from '../sheets.tsx'
-import { passwordError, notReached, useAgainOnceReached, ProveOwner } from './PasswordAuth.tsx'
+import { passwordError, notReached, useAgainOnceReached, ProveOwner, type OwnerProofBody } from './PasswordAuth.tsx'
 
 import { Row, Button } from './ui.tsx'
 
 const ui = () => useUI.getState()
-const toast = (m) => ui().toast(m)
-const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) })
+const toast = (m: string) => ui().toast(m)
+const post = <T,>(path: string, body: unknown) => api<T>(path, { method: 'POST', body: JSON.stringify(body) })
 const errStyle = { color: 'var(--red)', marginTop: 10 }
 // A passkey prompt the person closed is their answer, not an error worth a line in red.
-const dismissed = (e) => e?.name === 'NotAllowedError' || e?.name === 'AbortError'
+const dismissed = (e: unknown) => {
+  const { name } = errorInfo(e)
+  return name === 'NotAllowedError' || name === 'AbortError'
+}
+// The account a sign-in answered with, as the store keeps it: one without an id is no answer.
+const signedInUser = (u: SessionUser | undefined): StoreUser => {
+  if (!u || typeof u.id !== 'string') throw new Error('The server answered without a profile')
+  return { ...u, id: u.id }
+}
 // How long a code lives (api/device-link.ts DEVICE_LINK_TTL_MS), for the sentence that says so.
 const LINK_MINUTES = 10
 // The server keeps a creation challenge five minutes; one older than four is asked for again
@@ -28,26 +45,27 @@ const LINK_MINUTES = 10
 const CHALLENGE_FRESH_MS = 4 * 60000
 
 // The year only when it is not this one, so "Added … · Last used …" fits on one line.
-const when = (iso) => {
+const when = (iso: string) => {
   const d = new Date(iso)
-  const year = d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}
+  const year: Intl.DateTimeFormatOptions = d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}
   try {
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...year })
   } catch {
     return ''
   }
 }
-const label = (p, i) => p.name || `Passkey ${i + 1}`
+const label = (p: PasskeyListPasskeysItem, i: number) => p.name || `Passkey ${i + 1}`
 // "Added 3 Sep 2026 · Last used 22 Sep 2026" — a passkey from before either was recorded has none.
-const meta = (p) =>
+const meta = (p: PasskeyListPasskeysItem) =>
   [p.created && `Added ${when(p.created)}`, p.lastUsed && `Last used ${when(p.lastUsed)}`].filter(Boolean).join(' · ')
 
 // The server's refusal in the UI language. The proof codes are the password sheet's; the rest
 // are this feature's own (api/openapi.yaml, tag passkeys).
-export function passkeyError(e) {
+export function passkeyError(e: unknown) {
+  const info = errorInfo(e)
   // The authenticator already holds one of this profile's passkeys (excludeCredentials).
-  if (e?.name === 'InvalidStateError') return 'This device already has a passkey for this profile.'
-  switch (e?.data?.code) {
+  if (info.name === 'InvalidStateError') return 'This device already has a passkey for this profile.'
+  switch (info.data?.code) {
     case 'last-way-in':
       return 'It is your only way in, so it cannot be removed until there is another.'
     case 'passkey-limit':
@@ -63,12 +81,15 @@ export function passkeyError(e) {
 // GET /api/account/passkeys: { passkeys, password, lastWayIn }, or null until it answers — and
 // for as long as the answer is not a list, which is what a server from before #95 gives, so
 // Settings on such a server simply has no passkey rows.
-const listOf = (r) => (Array.isArray(r?.passkeys) ? r : null)
-export function usePasskeys(on) {
-  const [st, setSt] = useState(null)
+/** GET /api/account/passkeys once it is known to hold a list. */
+export type PasskeyState = PasskeyList & { passkeys: PasskeyListPasskeysItem[] }
+const isList = (r: PasskeyList | null | undefined): r is PasskeyState => Array.isArray(r?.passkeys)
+const listOf = (r: PasskeyList | null | undefined) => (isList(r) ? r : null)
+export function usePasskeys(on: boolean) {
+  const [st, setSt] = useState<PasskeyState | null>(null)
   const [unreached, setUnreached] = useState(false)
   const load = () =>
-    api('/api/account/passkeys')
+    api<PasskeyList>('/api/account/passkeys')
       .then((r) => {
         setSt(listOf(r))
         setUnreached(false)
@@ -85,7 +106,11 @@ export function usePasskeys(on) {
    Settings → Account: the passkeys, and a code for another device. `changed` tells Settings to
    read the list again, and the password row with it — whether a password may be removed depends
    on how many passkeys there are. */
-export function PasskeysRow({ state, changed }) {
+export interface PasskeysRowProps {
+  state: PasskeyState | null
+  changed?: () => void
+}
+export function PasskeysRow({ state, changed }: PasskeysRowProps) {
   if (!state) return null
   const n = state.passkeys.length
   return (
@@ -102,7 +127,7 @@ export function PasskeysRow({ state, changed }) {
   )
 }
 
-export function DeviceLinkRow({ state }) {
+export function DeviceLinkRow({ state }: { state: PasskeyState | null }) {
   if (!state) return null
   return (
     <Row
@@ -116,9 +141,9 @@ export function DeviceLinkRow({ state }) {
   )
 }
 
-export function PasskeysSheet({ close, changed }) {
+export function PasskeysSheet({ close, changed }: { close: () => void; changed?: (() => void) | undefined }) {
   const { st, set } = usePasskeys(true)
-  const done = (r) => {
+  const done = (r: PasskeyList) => {
     set(listOf(r) || st)
     changed?.()
   }
@@ -129,7 +154,7 @@ export function PasskeysSheet({ close, changed }) {
         <div className="muted small">…</div>
       </>
     )
-  const edit = (p, i) =>
+  const edit = (p: PasskeyListPasskeysItem, i: number) =>
     ui().openSheet((c) => <PasskeySheet passkey={p} title={label(p, i)} state={st} close={c} done={done} />)
   const add = () => ui().openSheet((c) => <AddPasskeySheet state={st} close={c} done={done} />)
   return (
@@ -174,17 +199,24 @@ export function PasskeysSheet({ close, changed }) {
 }
 
 // One passkey: its name, and removing it (RemovePasskeySheet).
-function PasskeySheet({ passkey, title, state, close, done }) {
+interface PasskeySheetProps {
+  passkey: PasskeyListPasskeysItem
+  title: string
+  state: PasskeyState
+  close: () => void
+  done: (r: PasskeyList) => void
+}
+function PasskeySheet({ passkey, title, state, close, done }: PasskeySheetProps) {
   const [name, setName] = useState(passkey.name || '')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null)
-  const save = async (ev) => {
+  const [err, setErr] = useState<string | null>(null)
+  const save = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     if (busy) return
     setBusy(true)
     setErr(null)
     try {
-      done(await post('/api/account/passkeys/rename', { id: passkey.id, name }))
+      done(await post<PasskeyList>('/api/account/passkeys/rename', { id: passkey.id, name }))
       close()
     } catch (e) {
       setErr(passkeyError(e))
@@ -249,9 +281,9 @@ function PasskeySheet({ passkey, title, state, close, done }) {
    so it is asked on the sheet that says what removing means; any passkey of the profile may give
    it, this one included. Removing does not end a session the passkey opened — sessions are not
    tied to one (api/server.js) — which the sheet says, with the way to do that. */
-function RemovePasskeySheet({ passkey, title, state, close, done }) {
-  const remove = async (proof) => {
-    const r = await api('/api/account/passkeys?id=' + encodeURIComponent(passkey.id), {
+function RemovePasskeySheet({ passkey, title, state, close, done }: PasskeySheetProps) {
+  const remove = async (proof: OwnerProofBody) => {
+    const r = await api<PasskeyList>('/api/account/passkeys?id=' + encodeURIComponent(passkey.id ?? ''), {
       method: 'DELETE',
       body: JSON.stringify(proof),
     })
@@ -293,26 +325,27 @@ function RemovePasskeySheet({ passkey, title, state, close, done }) {
    one), and a password, where that is the proof, is typed before either. What it is for: a
    security key, a password manager, a phone through the browser's own QR prompt. Another device
    that can open openGym itself is easier with a code (DeviceLinkSheet). */
-function AddPasskeySheet({ state, close, done }) {
+function AddPasskeySheet({ state, close, done }: Omit<PasskeySheetProps, 'passkey' | 'title'>) {
   // Blank to start with: what gets added here is rarely this browser (a key, a phone, a manager).
   const [name, setName] = useState('')
-  const [ready, setReady] = useState(null) // { cid, options } once the proof went through
+  const [ready, setReady] = useState<AddPasskeyOptions200 | null>(null) // { cid, options } once the proof went through
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null)
+  const [err, setErr] = useState<string | null>(null)
   const create = async () => {
     if (busy) return
     setBusy(true)
     setErr(null)
     try {
+      if (!ready?.options) throw new Error('No passkey options to create from')
       const credential = await createPasskey(ready.options)
-      done(await post('/api/account/passkeys/verify', { cid: ready.cid, credential, name }))
+      done(await post<PasskeyList>('/api/account/passkeys/verify', { cid: ready.cid, credential, name }))
       close()
       toast('Passkey added')
     } catch (e) {
       if (dismissed(e)) return
       setErr(passkeyError(e))
       // The server spent the challenge on that answer: a retry starts from the proof again.
-      if (e?.status) setReady(null)
+      if (errorInfo(e).status) setReady(null)
     } finally {
       setBusy(false)
     }
@@ -342,7 +375,7 @@ function AddPasskeySheet({ state, close, done }) {
           passkey={state.passkeys.length > 0}
           password={state.password}
           explain={passkeyError}
-          onProof={async (proof) => setReady(await post('/api/account/passkeys/options', proof))}
+          onProof={async (proof) => setReady(await post<AddPasskeyOptions200>('/api/account/passkeys/options', proof))}
         />
       )}
       {err && (
@@ -357,17 +390,17 @@ function AddPasskeySheet({ state, close, done }) {
 /* A code for another device: after the same proof, the code itself and a way to copy the link
    that carries it. The other device either opens the link or types the code on its sign-in
    screen. When it expires the sheet says so and offers a new one. */
-export function DeviceLinkSheet({ close }) {
+export function DeviceLinkSheet({ close }: { close: () => void }) {
   const { st } = usePasskeys(true)
-  const [link, setLink] = useState(null) // { code, expires }
+  const [link, setLink] = useState<CreateDeviceLink200 | null>(null) // { code, expires }
   const [expired, setExpired] = useState(false)
   useEffect(() => {
     if (!link) return
     setExpired(false)
-    const timer = setTimeout(() => setExpired(true), Math.max(0, link.expires - Date.now()))
+    const timer = setTimeout(() => setExpired(true), Math.max(0, (link.expires ?? 0) - Date.now()))
     return () => clearTimeout(timer)
   }, [link])
-  const url = link ? deviceLinkUrl(link.code) : ''
+  const url = link ? deviceLinkUrl(link.code ?? '') : ''
   const passkey = !!st && st.passkeys.length > 0
   const copy = async () => {
     if (await copyText(url)) toast('Copied')
@@ -387,7 +420,7 @@ export function DeviceLinkSheet({ close }) {
             passkey={passkey}
             password={st.password}
             explain={passkeyError}
-            onProof={async (proof) => setLink(await post('/api/account/device-link', proof))}
+            onProof={async (proof) => setLink(await post<CreateDeviceLink200>('/api/account/device-link', proof))}
           />
         </>
       ) : expired ? (
@@ -448,16 +481,17 @@ export function DeviceLinkSheet({ close }) {
    sender chooses theirs — the sheet says which profile this device ends up in and to go on only
    with a code from a device of one's own, and a guest's workouts go into that profile only when
    the guest says so, even into one that has nothing yet (adoptProfile's alwaysAsk). */
-export function DeviceLinkRedeemSheet({ close }) {
+type CheckedCode = DeviceLinkOptions200 & { code: string; at: number }
+export function DeviceLinkRedeemSheet({ close }: { close: () => void }) {
   const user = useStore((s) => s.user)
   const pending = useStore((s) => s.linkCode)
   const [code, setCode] = useState(pending || '')
-  const [info, setInfo] = useState(null) // { code, cid, options, id, name, at } from checking the code
+  const [info, setInfo] = useState<CheckedCode | null>(null) // { code, cid, options, id, name, at } from checking the code
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(null)
-  const ref = useRef(null)
-  const check = async (c) => {
-    const r = await post('/api/device-link/options', { code: c })
+  const [err, setErr] = useState<string | null>(null)
+  const ref = useRef<HTMLInputElement>(null)
+  const check = async (c: string) => {
+    const r = await post<DeviceLinkOptions200>('/api/device-link/options', { code: c })
     const i = { ...r, code: c, at: Date.now() }
     setInfo(i)
     return i
@@ -467,7 +501,7 @@ export function DeviceLinkRedeemSheet({ close }) {
     if (pending) check(pending).catch((e) => setErr(passkeyError(e)))
     else setTimeout(() => ref.current?.focus(), 250)
   }, [])
-  const submit = async (ev) => {
+  const submit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault()
     if (busy) return
     const c = code.trim()
@@ -480,15 +514,22 @@ export function DeviceLinkRedeemSheet({ close }) {
     let spent = false
     try {
       const i = info && info.code === c && Date.now() - info.at < CHALLENGE_FRESH_MS ? info : await check(c)
+      if (!i.options) throw new Error('No passkey options to create from')
       const credential = await createPasskey(i.options)
       spent = true
-      const r = await post('/api/device-link/verify', { code: c, cid: i.cid, credential, name: deviceLabel() })
+      const r = await post<DeviceLinkVerify200>('/api/device-link/verify', {
+        code: c,
+        cid: i.cid,
+        credential,
+        name: deviceLabel(),
+      })
+      const u = signedInUser(r.user)
       const st = useStore.getState()
       useStore.setState({ linkCode: null })
-      const same = st.user?.id === r.user.id
+      const same = st.user?.id === u.id
       // Another profile: its question decides what becomes of this copy, and nothing syncs
       // before it is answered (adoptProfile).
-      st.setUser(r.user, same ? undefined : { adopt: { alwaysAsk: true } })
+      st.setUser(u, same ? undefined : { adopt: { alwaysAsk: true } })
       close()
       if (same) {
         toast('Passkey added')
@@ -498,11 +539,11 @@ export function DeviceLinkRedeemSheet({ close }) {
       // (adoptProfile records it), not a reason to hide that this device got in.
       await st.adoptProfile(askAddDeviceData, { alwaysAsk: true }).catch(() => {})
       // Not "Welcome back": this may be the first time this person has seen that profile.
-      toast(`Signed in as ${r.user.name}`)
+      toast(`Signed in as ${u.name}`)
     } catch (e) {
       if (!dismissed(e)) setErr(passkeyError(e))
       // Answered by the server, the challenge is gone; the next try asks for a new one.
-      if (spent || e?.status) setInfo(null)
+      if (spent || errorInfo(e).status) setInfo(null)
     } finally {
       setBusy(false)
     }

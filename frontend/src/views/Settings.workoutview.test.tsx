@@ -109,6 +109,15 @@ describe('Settings — workout view', () => {
     }
   })
 
+  // The root's Workout row names the layout; Focus used to read "undefined" there.
+  it('names the Focus layout in the root row', () => {
+    mocks.S.workoutView = 'focus'
+    void act(() => root.render(<Settings page={null} />))
+    const row = [...host.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === 'Workout')
+    expect(row?.textContent).toContain('Focus')
+    expect(row?.textContent).not.toContain('undefined')
+  })
+
   it('shows a legacy/absent value as Cards', () => {
     mocks.S.workoutView = 'grid'
     void mount()

@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // "Which machines does your gym have?" (#923): the machine cards of an equipment profile, and the
 // one-tap "Not at my gym" that builds the same list while you use the app. The rules live in
 // lib/machine-kinds.js; this is only how they are shown.
@@ -20,20 +19,35 @@ import {
   withoutKind,
   removableKind,
 } from '../lib/machine-kinds.ts'
+import type { MachineEx, MachineProfile } from '../lib/machine-kinds.ts'
+import type { EquipProfile } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 
-function MachinePicker({ gymName, initial, onDone, close }) {
-  const [on, setOn] = useState(() => new Set(initial))
+/** An exercise the "Not at my gym" button reads: its machine and its name. */
+export type NotHereEx = MachineEx & NonNullable<Parameters<typeof exerciseNameText>[0]>
+
+export interface MachinePickerOptions {
+  gymName?: string
+  /** The kind ids ticked when the sheet opens. */
+  initial: readonly string[]
+  onDone: (kinds: string[]) => void
+}
+interface MachinePickerProps extends MachinePickerOptions {
+  close: () => void
+}
+
+function MachinePicker({ gymName, initial, onDone, close }: MachinePickerProps) {
+  const [on, setOn] = useState(() => new Set<string>(initial))
   const [q, setQ] = useState('')
   const shown = new Set(searchKinds(q).map((k) => k.id))
-  const toggle = (id) =>
+  const toggle = (id: string) =>
     setOn((s) => {
       const n = new Set(s)
       n.has(id) ? n.delete(id) : n.add(id)
       return n
     })
-  const setGroup = (ids, v) =>
+  const setGroup = (ids: readonly string[], v: boolean) =>
     setOn((s) => {
       const n = new Set(s)
       ids.forEach((id) => (v ? n.add(id) : n.delete(id)))
@@ -139,7 +153,7 @@ function MachinePicker({ gymName, initial, onDone, close }) {
 }
 
 /** Opens the machine cards. `onDone(kinds)` gets the ticked kind ids (none ticked = no machines). */
-export const machinePickerSheet = ({ gymName, initial, onDone }) =>
+export const machinePickerSheet = ({ gymName, initial, onDone }: MachinePickerOptions) =>
   useUI
     .getState()
     .openSheet((close) => <MachinePicker gymName={gymName} initial={initial} onDone={onDone} close={close} />)
@@ -148,12 +162,12 @@ export const machinePickerSheet = ({ gymName, initial, onDone }) =>
  * "Not at my gym": takes the exercise's machine out of profile `profileId`, with Undo. The undo
  * puts back exactly the two fields it changed (the machine list and the machine equipment values).
  */
-function notAtMyGym(profileId, ex) {
+function notAtMyGym(profileId: string, ex: NotHereEx): boolean {
   const st = useStore.getState()
   const p = (st.S.equipProfiles || []).find((x) => x && x.id === profileId)
   const kind = removableKind(p, ex)
   const next = kind && withoutKind(p, kind)
-  if (!next) return false
+  if (!p || !kind || !next) return false
   const before = { equipment: p.equipment, had: 'machines' in p, machines: p.machines }
   st.update((s) => {
     const q = (s.equipProfiles || []).find((x) => x && x.id === profileId)
@@ -162,7 +176,7 @@ function notAtMyGym(profileId, ex) {
       q.machines = next.machines
     }
   })
-  const name = KIND_BY_ID[kind].label()
+  const name = KIND_BY_ID[kind]?.label() ?? kind
   useUI.getState().toast(`${name}: not at ${p.name || 'My gym'}. Got it.`, {
     action: 'Undo',
     onAction: () =>
@@ -178,10 +192,17 @@ function notAtMyGym(profileId, ex) {
 }
 
 /** The small "Not at my gym" button beside a machine exercise, when there is one to take out. */
-export function NotHereButton({ profile, ex, onDone }) {
+export interface NotHereButtonProps {
+  /** The gym the list is filtered for; nothing is shown without one. */
+  profile: (MachineProfile & Pick<EquipProfile, 'id'>) | null | undefined
+  ex: NotHereEx | null | undefined
+  onDone?: () => void
+}
+
+export function NotHereButton({ profile, ex, onDone }: NotHereButtonProps) {
   const kind = removableKind(profile, ex)
-  if (!kind) return null
-  const label = `Not at my gym: ${KIND_BY_ID[kind].label()}`
+  if (!kind || !profile || !ex) return null
+  const label = `Not at my gym: ${KIND_BY_ID[kind]?.label() ?? kind}`
   // One per row of a list, so a screen reader hears the exercise first (P4).
   return (
     <button

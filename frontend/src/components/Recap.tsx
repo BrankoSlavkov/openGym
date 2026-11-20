@@ -3,7 +3,7 @@
 // that stretch, lib/report-print.js).
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Recap.styles.ts'
-import { useStore } from '../store/useStore.ts'
+import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtNum, fmtVol, fmtDateRange } from '../lib/format.ts'
 import { recapDue, recapOf } from '../lib/recap.ts'
@@ -23,7 +23,7 @@ const titleOf = (r: RecapPeriod) => (r.kind === 'month' ? 'Your month' : 'Your w
 const datesOf = (r: RecapPeriod) => fmtDateRange(r.from, r.to, true)
 
 /** The four headline tiles, translated, for the sheet and the picture. */
-function tilesOf(r: Recap, unit?: string) {
+function tilesOf(r: Recap, unit: string) {
   return [
     { label: r.workouts === 1 ? 'workout' : 'workouts', value: fmtNum(r.workouts) },
     { label: 'Volume', value: fmtVol(r.volume, unit) },
@@ -34,7 +34,7 @@ function tilesOf(r: Recap, unit?: string) {
 const topOf = (r: Recap) => (r.top ? `Most work: ${r.top.name}, ${fmtNum(r.top.sets)} sets` : null)
 
 /** One line for the Home card: "4 workouts · 12,300 kg · 2 new bests". */
-function lineOf(r: Recap, unit?: string) {
+function lineOf(r: Recap, unit: string) {
   return [
     r.workouts === 1 ? `${r.workouts} workout` : `${r.workouts} workouts`,
     fmtVol(r.volume, unit),
@@ -61,7 +61,7 @@ export function RecapHomeCard({ S }: { S: AppState }) {
         tint="var(--purple)"
         eyebrow={datesOf(r)}
         title={titleOf(r)}
-        sub={lineOf(r, S.unit)}
+        sub={lineOf(r, S.unit ?? DEF.unit)}
         open={{ onClick: () => recapSheet(r), haspopup: 'dialog' }}
         action={
           <button type="button" className="iconbtn" aria-label="Put it away" onClick={dismiss}>

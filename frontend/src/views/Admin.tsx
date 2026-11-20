@@ -1,5 +1,16 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useRef, useState } from 'react'
+import type {
+  AdminAudit200,
+  AdminInvites200,
+  AdminPasswordReset200,
+  AdminRecoveryCode200,
+  AdminUserDetail,
+  AdminUserRow,
+  AdminUsers200,
+  AuditEvent,
+  Invite,
+} from '../generated/models/index.ts'
+import type { Workout, WorkoutEntry } from '../lib/domain-types.ts'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
 import { locationStateString } from '../router/location-state.ts'
 import { useStore } from '../store/useStore.ts'
@@ -26,7 +37,9 @@ import { styles as adm, pill } from './Admin.styles.ts'
 // looks at this twice a year should not have to remember what "synced 3d ago" or an invite
 // code means.
 
-const rel = (ts) => {
+type Close = () => void
+
+const rel = (ts: number | null | undefined) => {
   if (!ts) return 'never'
   const s = Math.max(0, (Date.now() - ts) / 1000)
   if (s < 60) return 'just now'
@@ -34,16 +47,23 @@ const rel = (ts) => {
   if (s < 86400) return Math.floor(s / 3600) + ' h ago'
   return Math.floor(s / 86400) + ' d ago'
 }
-const fmtBytes = (b) =>
+const fmtBytes = (b: number) =>
   b < 1024 ? b + ' B' : b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB'
-const dur = (ms) => {
+const dur = (ms: number) => {
   const m = Math.max(0, Math.floor(ms / 60000))
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'
 }
 
 // The one time the reset code is visible. Locked, so a tap beside the sheet cannot lose it
 // before it has been copied or written down.
-function ResetCodeSheet({ name, email, code, expires, close }) {
+/** A one-time code shown once: whose, the code, until when. */
+interface CodeSheetProps {
+  name: string
+  code: string
+  expires: number
+  close: Close
+}
+function ResetCodeSheet({ name, email, code, expires, close }: CodeSheetProps & { email?: string | null }) {
   const toast = useUI((s) => s.toast)
   const copy = () => {
     navigator.clipboard?.writeText(code).catch(() => {})
@@ -76,7 +96,7 @@ function ResetCodeSheet({ name, email, code, expires, close }) {
 }
 
 // The one time a recovery code (#584) is visible. Locked like the reset code's sheet.
-function RecoveryCodeSheet({ name, code, expires, close }) {
+function RecoveryCodeSheet({ name, code, expires, close }: CodeSheetProps) {
   const toast = useUI((s) => s.toast)
   const copy = () => {
     navigator.clipboard?.writeText(code).catch(() => {})
@@ -101,26 +121,52 @@ function RecoveryCodeSheet({ name, code, expires, close }) {
   )
 }
 
-function UserDetail({ id, viewerOwner, onChanged, close }) {
+/** A profile's trainer and gym roles (TRAINERS=on), as GET /api/admin/user sends them. */
+interface TrainerRolesInfo {
+  freeTrainer?: boolean
+  staff: { gymId: string; role: string }[]
+  memberOf: unknown[]
+}
+/** GET /api/admin/user: the workouts come straight off the user's state file, so they are checked before use. */
+type UserDetailAnswer = Omit<AdminUserDetail, 'workouts' | 'roles'> & {
+  workouts?: unknown[]
+  measurements?: unknown[]
+  roles?: TrainerRolesInfo
+}
+type ShownWorkout = Workout & { entries: WorkoutEntry[] }
+// An entry that lacks its sets has nothing to show (see below).
+const drawable = (w: unknown): w is ShownWorkout =>
+  !!w &&
+  typeof w === 'object' &&
+  'entries' in w &&
+  Array.isArray(w.entries) &&
+  w.entries.every((e: unknown) => !!e && typeof e === 'object' && 'sets' in e && Array.isArray(e.sets))
+
+interface UserDetailProps {
+  id: string
+  viewerOwner: boolean
+  onChanged: () => void
+  close: Close
+}
+function UserDetail({ id, viewerOwner, onChanged, close }: UserDetailProps) {
   const me = useStore((s) => s.user)
-  const [d, setD] = useState(null)
+  const [d, setD] = useState<UserDetailAnswer | null>(null)
   const toast = useUI((s) => s.toast)
   const openSheet = useUI((s) => s.openSheet)
   useEffect(() => {
-    api('/api/admin/user?id=' + encodeURIComponent(id))
+    api<UserDetailAnswer>('/api/admin/user?id=' + encodeURIComponent(id))
       .then(setD)
       .catch((e) => toast(e.message))
   }, [id])
   if (!d) return <div className="muted small">Loading…</div>
-  const u = d.user
+  const u = d.user || {}
+  const uname = u.name || ''
   // The document comes straight off the user's state file. PUT /api/data drops null and
   // shapeless entries now, but a file written before it did still answers with them, and this
   // sheet renders outside the route's ErrorBoundary: one throw here blanked the whole app and
   // left exactly this account un-disableable. setsDone/workoutVolume walk entries and sets, so
   // an entry that lacks either has nothing to show and is skipped rather than drawn.
-  const workouts = (d.workouts || []).filter(
-    (w) => w && Array.isArray(w.entries) && w.entries.every((e) => e && Array.isArray(e.sets)),
-  )
+  const workouts = (d.workouts || []).filter(drawable)
   // Without ADMIN_DATA_VIEW the server sends counts only (data_view false): no history to list or download.
   const view = d.data_view !== false
   const n = d.counts || {
@@ -134,7 +180,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
     const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `opengym-${u.name.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}-${u.id}.json`
+    a.download = `opengym-${uname.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase()}-${u.id}.json`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -149,7 +195,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       })
       .catch((e) => toast(e.message))
   }
-  const setDisabled = (disabled) => {
+  const setDisabled = (disabled: boolean) => {
     api('/api/admin/user/disable', { method: 'POST', body: JSON.stringify({ id: u.id, disabled }) })
       .then(() => {
         toast(disabled ? 'User disabled' : 'User enabled')
@@ -159,7 +205,7 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       .catch((e) => toast(e.message))
   }
   // One owner, any number of admins: only the owner appoints, removes or hands the role on.
-  const setRole = (admin) =>
+  const setRole = (admin: boolean) =>
     api('/api/admin/user/role', { method: 'POST', body: JSON.stringify({ id: u.id, admin }) })
       .then(() => {
         toast(admin ? u.name + ' is an admin now' : u.name + ' is no longer an admin')
@@ -194,12 +240,23 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       confirmText: 'Create reset code',
       danger: true,
       onConfirm: () =>
-        api('/api/admin/user/password-reset', { method: 'POST', body: JSON.stringify({ id: u.id }) })
+        api<AdminPasswordReset200>('/api/admin/user/password-reset', {
+          method: 'POST',
+          body: JSON.stringify({ id: u.id }),
+        })
           .then((r) => {
             onChanged()
             close()
             openSheet(
-              (done) => <ResetCodeSheet name={r.name} email={u.email} code={r.code} expires={r.expires} close={done} />,
+              (done) => (
+                <ResetCodeSheet
+                  name={r.name ?? ''}
+                  email={u.email}
+                  code={r.code ?? ''}
+                  expires={r.expires ?? 0}
+                  close={done}
+                />
+              ),
               { locked: true },
             )
           })
@@ -216,13 +273,16 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
       confirmText: 'Create recovery code',
       danger: true,
       onConfirm: () =>
-        api('/api/admin/user/recovery', { method: 'POST', body: JSON.stringify({ id: u.id }) })
+        api<AdminRecoveryCode200>('/api/admin/user/recovery', { method: 'POST', body: JSON.stringify({ id: u.id }) })
           .then((r) => {
             onChanged()
             close()
-            openSheet((done) => <RecoveryCodeSheet name={r.name} code={r.code} expires={r.expires} close={done} />, {
-              locked: true,
-            })
+            openSheet(
+              (done) => (
+                <RecoveryCodeSheet name={r.name ?? ''} code={r.code ?? ''} expires={r.expires ?? 0} close={done} />
+              ),
+              { locked: true },
+            )
           })
           .catch((e) => toast(e.message)),
     })
@@ -287,7 +347,14 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
         )}
       </div>
       {d.roles && (
-        <TrainerRoles id={u.id} name={u.name} roles={d.roles} grants={d.grants} onChanged={onChanged} close={close} />
+        <TrainerRoles
+          id={u.id ?? ''}
+          name={uname}
+          roles={d.roles}
+          grants={d.grants}
+          onChanged={onChanged}
+          close={close}
+        />
       )}
       {viewerOwner && !u.owner && !u.disabled && (
         <>
@@ -442,11 +509,11 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
                   {w.name}
                 </div>
                 <div className="dim" style={{ fontSize: 'var(--fs-caption2)' }}>
-                  {fmtDate(w.d, true)} · {fmtDur((w.end || w.start) - w.start)} · {setsDone(w)} sets
+                  {fmtDate(w.d, true)} · {fmtDur((w.end || w.start || 0) - (w.start || 0))} · {setsDone(w)} sets
                   {w.prs?.length ? ' · ' + w.prs.length + ' PR' : ''}
                 </div>
               </div>
-              <span className="small muted">{fmtVol(w.vol ?? workoutVolume(w), d.unit)}</span>
+              <span className="small muted">{fmtVol(w.vol ?? workoutVolume(w), d.unit ?? 'kg')}</span>
             </div>
           ))}
         </div>
@@ -458,9 +525,17 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
 }
 
 // Trainers and gyms (TRAINERS=on): the roles a profile has, and the free-trainer switch.
-function TrainerRoles({ id, name, roles, grants, onChanged, close }) {
+interface TrainerRolesProps {
+  id: string
+  name: string
+  roles: TrainerRolesInfo
+  grants?: number
+  onChanged: () => void
+  close: Close
+}
+function TrainerRoles({ id, name, roles, grants, onChanged, close }: TrainerRolesProps) {
   const toast = useUI((s) => s.toast)
-  const setFree = (free) =>
+  const setFree = (free: boolean) =>
     api('/api/admin/user/trainer', { method: 'POST', body: JSON.stringify({ id, free }) })
       .then(() => {
         toast(free ? name + ' can train people now' : name + ' is no longer a free trainer')
@@ -510,19 +585,37 @@ function TrainerRoles({ id, name, roles, grants, onChanged, close }) {
 
 // Gyms (TRAINERS=on): create them, give the lead and trainer roles. Names and counts only: an
 // admin runs the place, the members decide who sees their training.
-function GymsCard({ users, tick }) {
+/** One gym on GET /api/admin/gyms, with its leads and trainers. */
+interface GymStaff {
+  userId: string
+  name: string
+  role: string
+}
+interface AdminGym {
+  id: string
+  name: string
+  contact?: string
+  disabled?: boolean
+  counts: { members: number }
+  staff: GymStaff[]
+}
+interface GymsAnswer {
+  gyms: AdminGym[]
+  freeTrainers?: { name: string }[]
+}
+function GymsCard({ users, tick }: { users: AdminUserRow[]; tick: number }) {
   const toast = useUI((s) => s.toast)
   const openSheet = useUI((s) => s.openSheet)
-  const [d, setD] = useState(null)
+  const [d, setD] = useState<GymsAnswer | null>(null)
   const load = () =>
-    api('/api/admin/gyms')
+    api<GymsAnswer>('/api/admin/gyms')
       .then(setD)
       .catch((e) => toast(e.message))
   useEffect(() => {
     void load()
   }, [tick])
   const create = () => openSheet((close) => <GymNewSheet close={close} done={load} />)
-  const assign = (g, role) =>
+  const assign = (g: AdminGym, role: string) =>
     openSheet((close) => (
       <>
         <h3>
@@ -562,7 +655,7 @@ function GymsCard({ users, tick }) {
         </div>
       </>
     ))
-  const remove = (g, s) =>
+  const remove = (g: AdminGym, s: GymStaff) =>
     confirmSheet({
       title: 'Take ' + s.name + '’s ' + (s.role === 'lead' ? 'gym lead' : 'trainer') + ' role?',
       message: 'Whatever members shared through this role stops at once. It comes back if you give the role back.',
@@ -579,7 +672,7 @@ function GymsCard({ users, tick }) {
           })
           .catch((e) => toast(e.message)),
     })
-  const toggle = (g) =>
+  const toggle = (g: AdminGym) =>
     confirmSheet({
       title: (g.disabled ? 'Switch ' : 'Pause ') + g.name + '?',
       message: g.disabled
@@ -648,16 +741,16 @@ function GymsCard({ users, tick }) {
           </div>
         </div>
       ))}
-      {d?.freeTrainers?.length > 0 && (
+      {d?.freeTrainers?.length ? (
         <div {...sx(null, adm.hint)} style={{ marginTop: 10 }}>
           Free trainers: {d.freeTrainers.map((f) => f.name).join(', ')}
         </div>
-      )}
+      ) : null}
     </div>
   )
 }
 
-function GymNewSheet({ close, done }) {
+function GymNewSheet({ close, done }: { close: Close; done: () => void }) {
   const toast = useUI((s) => s.toast)
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
@@ -701,17 +794,23 @@ function GymNewSheet({ close, done }) {
   )
 }
 
-function InvitesCard({ invites, reload, inviteOnly }) {
+interface InvitesCardProps {
+  invites: Invite[] | null
+  reload: () => void
+  inviteOnly: boolean
+}
+function InvitesCard({ invites, reload, inviteOnly }: InvitesCardProps) {
   const toast = useUI((s) => s.toast)
   const gen = () =>
-    api('/api/admin/invites/new', { method: 'POST', body: '{}' })
+    api<{ invite: Invite }>('/api/admin/invites/new', { method: 'POST', body: '{}' })
       .then(({ invite }) => {
-        navigator.clipboard?.writeText(invite.code).catch(() => {})
-        toast('Code ' + invite.code + ' created & copied')
+        const code = invite.code ?? ''
+        navigator.clipboard?.writeText(code).catch(() => {})
+        toast('Code ' + code + ' created & copied')
         reload()
       })
       .catch((e) => toast(e.message))
-  const revoke = (code) =>
+  const revoke = (code: string) =>
     confirmSheet({
       title: 'Revoke code ' + code + '?',
       message: 'Anyone who has it can no longer use it. People who already signed up with it are not affected.',
@@ -725,11 +824,11 @@ function InvitesCard({ invites, reload, inviteOnly }) {
           })
           .catch((e) => toast(e.message)),
     })
-  const copy = (code) => {
+  const copy = (code: string) => {
     navigator.clipboard?.writeText(code).catch(() => {})
     toast('Copied ' + code)
   }
-  const open = (invites || []).filter((i) => !i.usedBy)
+  const open = (invites || []).filter((i): i is Invite & { code: string } => !i.usedBy && typeof i.code === 'string')
   const used = (invites || []).filter((i) => i.usedBy)
   return (
     <div className="card">
@@ -798,20 +897,21 @@ function InvitesCard({ invites, reload, inviteOnly }) {
 // Who signed in, who tried and failed, what an admin changed. A card rather than its own route:
 // the dashboard is deliberately one page of cards, and the 95 % use of this is a glance at the
 // last twenty events. Paging follows Library.tsx's house style — "Show more", not page numbers.
-function AuditCard({ tick, owner }) {
+function AuditCard({ tick, owner }: { tick: number; owner: boolean }) {
   const toast = useUI((s) => s.toast)
-  const [meta, setMeta] = useState(null) // last response minus the rows: total, retention, …
-  const [rows, setRows] = useState([])
+  const [meta, setMeta] = useState<AdminAudit200 | null>(null) // last response minus the rows: total, retention, …
+  const [rows, setRows] = useState<AuditEvent[]>([])
   const [cat, setCat] = useState('')
 
-  const load = (c, before) =>
-    api('/api/admin/audit?limit=50&cat=' + c + (before ? '&before=' + before : ''))
+  const load = (c: string, before?: number | null) =>
+    api<AdminAudit200>('/api/admin/audit?limit=50&cat=' + c + (before ? '&before=' + before : ''))
       .then((r) => {
         setMeta(r)
-        setRows((x) => (before ? x.concat(r.events) : r.events))
+        const events = r.events || []
+        setRows((x) => (before ? x.concat(events) : events))
       })
       .catch((e) => toast(e.message))
-  const pick = (c) => {
+  const pick = (c: string) => {
     setCat(c)
     setRows([])
     setMeta(null)
@@ -860,20 +960,22 @@ function AuditCard({ tick, owner }) {
         Who signed in, what failed, and what an admin changed.
         {meta
           ? ' ' +
-            fmtNum(meta.total) +
+            fmtNum(meta.total ?? 0) +
             ' events' +
-            (meta.retention.days ? ', kept for ' + meta.retention.days + ' days' : '') +
+            (meta.retention?.days ? ', kept for ' + meta.retention.days + ' days' : '') +
             (meta.ip_mode === 'off' ? ', without IP addresses' : '') +
             '.'
           : ''}
       </div>
       <div className="chips" style={{ marginBottom: 10 }}>
-        {[
-          ['', 'All'],
-          ['auth', 'Sign-ins'],
-          ['admin', 'Admin'],
-          ['fail', 'Failed'],
-        ].map(([v, l]) => (
+        {(
+          [
+            ['', 'All'],
+            ['auth', 'Sign-ins'],
+            ['admin', 'Admin'],
+            ['fail', 'Failed'],
+          ] as const
+        ).map(([v, l]) => (
           <button key={v} className={'chip' + (cat === v ? ' on' : '')} onClick={() => pick(v)}>
             {l}
           </button>
@@ -931,7 +1033,7 @@ export default function Admin() {
   // Opened from Settings → AI Coach (the hosted app's way to the Coach, which is the server's):
   // straight to the Coach card rather than the top of the page.
   const toCoach = locationStateString(useLocation(), 'section') === 'coach'
-  const coachRef = useRef(null)
+  const coachRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!toCoach) return
     const tm = setTimeout(() => coachRef.current?.scrollIntoView({ block: 'start' }), 50)
@@ -939,9 +1041,9 @@ export default function Admin() {
   }, [toCoach])
   const user = useStore((s) => s.user)
   const openSheet = useUI((s) => s.openSheet)
-  const [users, setUsers] = useState(null)
-  const [usersErr, setUsersErr] = useState(null) // why the last load failed, until one succeeds
-  const [invites, setInvites] = useState(null)
+  const [users, setUsers] = useState<AdminUserRow[] | null>(null)
+  const [usersErr, setUsersErr] = useState<string | null>(null) // why the last load failed, until one succeeds
+  const [invites, setInvites] = useState<Invite[] | null>(null)
   const [inviteOnly, setInviteOnly] = useState(false)
   const [dataView, setDataView] = useState(false)
   const [trainersOn, setTrainersOn] = useState(false)
@@ -952,7 +1054,7 @@ export default function Admin() {
   // someone else's page. It says so where the list would be instead, and the poll (or ↻) keeps
   // trying; a list that did load stays up, marked as the last one that came through.
   const loadUsers = () =>
-    api('/api/admin/users')
+    api<AdminUsers200 | null>('/api/admin/users')
       .then((d) => {
         if (!Array.isArray(d?.users)) throw new Error('The server answered without a list of users.')
         setUsers(d.users)
@@ -963,8 +1065,8 @@ export default function Admin() {
       })
       .catch((e) => setUsersErr(e.message || 'Failed to load'))
   const loadInvites = () =>
-    api('/api/admin/invites')
-      .then((d) => setInvites(d.invites))
+    api<AdminInvites200>('/api/admin/invites')
+      .then((d) => setInvites(d.invites ?? null))
       .catch(() => {})
   // poll every 15s so the "training now" section stays live without a manual refresh
   useEffect(() => {
@@ -978,9 +1080,9 @@ export default function Admin() {
 
   // From the list rather than the stored session, which may predate a handover.
   const viewerOwner = !!(users || []).find((u) => u.id === user.id)?.owner
-  const openUser = (id) =>
-    openSheet((close) => <UserDetail id={id} viewerOwner={viewerOwner} onChanged={loadUsers} close={close} />)
-  const liveUsers = (users || []).filter((u) => u.live)
+  const openUser = (id: string | undefined) =>
+    openSheet((close) => <UserDetail id={id ?? ''} viewerOwner={viewerOwner} onChanged={loadUsers} close={close} />)
+  const liveUsers = (users || []).flatMap((u) => (u.live ? [{ ...u, live: u.live }] : []))
   const activeCount = (users || []).filter((u) => u.lastSync && Date.now() - u.lastSync < 7 * 86400000).length
   const disabledCount = (users || []).filter((u) => u.disabled).length
 
@@ -1085,7 +1187,7 @@ export default function Admin() {
                     : 'a session is running'}
                 </div>
               </div>
-              <span {...sx('adm-pill', ...pill('acc'))}>{dur(Date.now() - u.live.startedAt)}</span>
+              <span {...sx('adm-pill', ...pill('acc'))}>{dur(Date.now() - (u.live.startedAt ?? Date.now()))}</span>
             </div>
           ))}
         </div>
@@ -1119,7 +1221,7 @@ export default function Admin() {
               key={u.id}
               className="item"
               onClick={() => openUser(u.id)}
-              style={u.disabled ? { opacity: 0.55 } : null}
+              style={u.disabled ? { opacity: 0.55 } : undefined}
             >
               <div className="grow">
                 <div className="tt">

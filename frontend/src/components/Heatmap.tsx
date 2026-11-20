@@ -8,6 +8,7 @@ import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { Segmented } from './ui.tsx'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.ts'
 import type { AppState } from '../lib/domain-types.ts'
+import { DEF } from '../store/useStore.ts'
 
 type Metric = 'vol' | 'time'
 const normalizeMetric = (value: unknown): Metric => (value === 'vol' ? 'vol' : 'time')
@@ -111,7 +112,7 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
             (a && counts
               ? ` · ${countLabel ? countLabel(a.n) : a.n}`
               : a
-                ? ` · ${a.n === 1 ? `${a.n} workout` : `${a.n} workouts`} · ${`${a.min} min`} · ${fmtVol(a.vol, S.unit)}`
+                ? ` · ${a.n === 1 ? `${a.n} workout` : `${a.n} workouts`} · ${`${a.min} min`} · ${fmtVol(a.vol, S.unit ?? DEF.unit)}`
                 : note
                   ? ` · ${dayNoteLine(note)}`
                   : '')

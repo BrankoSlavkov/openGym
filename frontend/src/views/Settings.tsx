@@ -1,16 +1,25 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { componentStyles } from './Settings.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Settings.styles.ts'
 import { showsDashboard } from '../lib/trainer-api.ts'
 import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.ts'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import { useNavigate, useParams, useLocation, Navigate } from '../router/hooks.tsx'
 import { locationStateString } from '../router/location-state.ts'
-import { useStore, DEF, hasData } from '../store/useStore.ts'
+import { useStore, DEF, hasData, type SignOutResult, type StoreState, type StoreUser, type SyncInfo } from '../store/useStore.ts'
+import type { ProfileState } from '../store/useStore.ts'
+import type {
+  BenchSetting,
+  EquipProfile,
+  NudgeTone,
+  Reminder,
+  WeightUnit,
+  WorkoutView,
+} from '../lib/domain-types.ts'
+import { errorInfo } from '../lib/error-info.ts'
 
-import { workoutControls } from '../lib/workout-controls.ts'
+import { workoutControls, type WorkoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.ts'
@@ -26,7 +35,7 @@ import { effortOf } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import { figureOf } from '../lib/exercises.ts'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
-import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
+import { REST_SOUND_IDS, restSoundOf, type RestSoundId } from '../lib/rest-sounds.ts'
 import {
   setSlot,
   slotChoice,
@@ -36,6 +45,9 @@ import {
   setKindSound,
   soundsOf,
   REST_KINDS,
+  type RestKind,
+  type SoundSlot,
+  type SoundSource,
 } from '../lib/user-sounds.ts'
 import OwnSounds from '../components/OwnSounds.tsx'
 import { confirmBackupImport } from '../components/backup-restore.ts'
@@ -98,7 +110,19 @@ import { Section, Row, SelectRow, Switch, Segmented, Button, TextField, SearchFi
 
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
-import { PAGES, ROOT_GROUPS, pageVisible, onRoot, searchSettings } from './settings-pages.ts'
+import {
+  PAGES,
+  ROOT_GROUPS,
+  pageVisible,
+  onRoot,
+  searchSettings,
+  isPageId,
+  pageOf,
+  type PageId,
+  type SettingsCtx,
+  type SettingsHit,
+} from './settings-pages.ts'
+import type { LeaveKind } from '../components/ServerSync.tsx'
 
 import { pathBefore, historyIndex } from '../lib/nav.ts'
 
@@ -128,7 +152,7 @@ import DisplayRows from '../components/DisplayRows.tsx'
 // What was typed into the search, kept while you step into a hit and back out again: tied to
 // the history entry it was typed on, so the browser's Back brings the
 // results back, while Settings opened afresh from anywhere (the gear, a tab) starts at the root.
-let lastQuery = { q: '', key: null }
+let lastQuery: { q: string; key: string | null } = { q: '', key: null }
 
 // The route: /settings and /settings/<page>. An unknown page, or one this profile does not have,
 // goes back to the root.
@@ -139,19 +163,20 @@ export function SettingsRoute() {
   const modules = useStore((s) => s.S.modules)
   const trainers = useStore((s) => !!s.config?.trainers?.on)
   const apiTokens = useStore((s) => !!s.config?.api_tokens)
-  const ctx = {
+  const ctx: SettingsCtx = {
     user: useStore((s) => s.user),
     demo: DEMO,
     trainers,
     apiTokens,
     mod: (id) => isOn({ modules }, id),
   }
-  if (page && (!PAGES[page] || !pageVisible(PAGES[page].parent || page, ctx) || !pageVisible(page, ctx)))
+  const known = pageOf(page)
+  if (page && (!known || !pageVisible(known.parent || page, ctx) || !pageVisible(page, ctx)))
     return <Navigate to="/settings" replace />
   return (
     <Settings
       key={page || 'root'}
-      page={page || null}
+      page={isPageId(page) ? page : null}
       find={locationStateString(loc, 'find') || null}
       via={locationStateString(loc, 'via') || null}
       entryKey={loc.key}
@@ -160,10 +185,10 @@ export function SettingsRoute() {
 }
 
 // The tutorials' rows in About & updates.
-const TUTORIAL_ICON = { plan: 'calendar', custom: 'plusCircle', edit: 'pencil', backup: 'folder' }
+const TUTORIAL_ICON: Record<string, string> = { plan: 'calendar', custom: 'plusCircle', edit: 'pencil', backup: 'folder' }
 
 // "Mon" / "Sun", for the Plan & schedule row's preview.
-const shortWeekday = (day) => {
+const shortWeekday = (day: number) => {
   try {
     return new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(new Date(2024, 0, day === 0 ? 7 : 1))
   } catch {
@@ -174,7 +199,9 @@ const shortWeekday = (day) => {
 // Running as an installed home-screen web app: no install tip then.
 const standalone = () => {
   try {
-    return !!(window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true)
+    // iOS Safari's own flag for a home-screen app, beside the standard media query.
+    const nav: Navigator & { standalone?: boolean } = window.navigator
+    return !!(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone === true)
   } catch {
     return false
   }
@@ -184,7 +211,19 @@ const standalone = () => {
 // rather than from lib/api.js, whose test mocks across the Settings suites only carry IS_ANDROID.
 const APPLE_UA = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
-export default function Settings({ page = null, find = null, via = null, entryKey = null }) {
+// The Workout row's preview of the layout.
+const LAYOUT_LABEL: Record<WorkoutView, string> = { cards: 'Cards', list: 'List', compact: 'Compact', focus: 'Focus' }
+
+export interface SettingsProps {
+  /** The open page; null for the root. */
+  page?: PageId | null
+  /** A row a search hit asked for, scrolled to and flashed. */
+  find?: string | null
+  /** The row flashed instead when `find` does not turn up. */
+  via?: string | null
+  entryKey?: string | null
+}
+export default function Settings({ page = null, find = null, via = null, entryKey = null }: SettingsProps) {
   const nav = useNavigate()
   const S = useStore((s) => s.S)
   const user = useStore((s) => s.user)
@@ -214,8 +253,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     resetDemo,
   } = useStore()
   const toast = useUI((s) => s.toast)
-  const fileRef = useRef(null)
-  const body = useRef(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const wakeOK = wakeLockSupported()
   // Per device (lib/orientation.js), so local state and not S.
 
@@ -229,7 +268,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Two honest choices on a unit switch (issue #22): convert the numbers, or keep them and only
   // change the label — the old behaviour, still right for someone who logged in lb all along
   // under a kg label. Closing the sheet leaves the unit as it was.
-  const switchUnit = (v) => {
+  const switchUnit = (v: WeightUnit) => {
     if (v === S.unit) return
     menuSheet({
       title: `Convert to ${v}?`,
@@ -251,7 +290,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // (and the weekday grid hidden, on both Home and Plan) until the first routine is added.
   // Fixed Week behaves as on Plan (views/Plan.jsx setMode), with the same words: with no loop
   // running there is nothing to lose and it switches at once; a running loop asks first.
-  const setScheduleMode = (v) => {
+  const setScheduleMode = (v: string) => {
     if (v === scheduleModeOf(S)) return
     if (v === 'week') {
       // A planner's own queue is never this app's to drop — this control is text-only while one
@@ -288,11 +327,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   useEffect(() => {
     if (!find || !body.current) return
     const el = body.current
-    const named = (label) =>
+    const named = (label: string) =>
       [...el.querySelectorAll('.lrow')].find((r) => r.querySelector('.lrow-t')?.textContent === label) ||
-      [...el.querySelectorAll('.btn')].find((b) => b.textContent.trim() === label)
-    let tm = null
-    const flash = (row) => {
+      [...el.querySelectorAll('.btn')].find((b) => (b.textContent ?? '').trim() === label)
+    let tm: ReturnType<typeof setTimeout> | undefined
+    const flash = (row: Element) => {
       row.classList.add('sp-flash')
       if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'center' })
       tm = setTimeout(() => row.classList.remove('sp-flash'), 1900)
@@ -303,13 +342,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       return () => clearTimeout(tm)
     }
     let done = false
-    const mo =
+    const mo: MutationObserver | null =
       typeof MutationObserver === 'function'
         ? new MutationObserver(() => {
             const r = named(find)
             if (r && !done) {
               done = true
-              mo.disconnect()
+              mo?.disconnect()
               clearTimeout(wait)
               flash(r)
             }
@@ -377,8 +416,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Import takes the JSON backup and the zip alike, told apart by their first bytes. A zip's
   // files go into the local store only once the import is confirmed, each checked against its
   // name first; the state's media refs and links pass the usual gates (lib/backup-media.js).
-  const doImport = async (ev) => {
-    const f = ev.target.files[0]
+  const doImport = async (ev: ChangeEvent<HTMLInputElement>) => {
+    const f = ev.target.files?.[0]
     if (!f) return
     ev.target.value = ''
     let read
@@ -411,11 +450,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // A workout running here is kept aside by the sign-out (useStore stashActive): the confirm says so.
   const running = () =>
     S.active ? ' ' + 'You have a workout running. It waits on this device until you’re back on this account.' : ''
-  const leave = (kind, after) =>
+  const leave = (kind: LeaveKind, after?: string) =>
     leaveServer(kind, {
       exportBackup: doExport,
       exportBackupZip: doExportZip,
-      done: (r) => {
+      done: (r: SignOutResult) => {
         nav('/home')
         if (r.stashed) toast(kept)
         else if (after) toast(after)
@@ -465,7 +504,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   /* ---------------- what the pages and the search need to know about this device ---------------- */
   const canVibrate = vibrateSupported()
-  const ctx = {
+  const ctx: SettingsCtx = {
     user,
     demo: DEMO,
     wakeOK,
@@ -493,14 +532,15 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: (id) => isOn(S, id),
   }
-  const on = (id) => isOn(S, id)
+  const on = (id: string) => isOn(S, id)
   const mode = scheduleModeOf(S)
-  const layout = ['list', 'compact', 'focus'].includes(S.workoutView) ? S.workoutView : 'cards'
-  const layoutLabel = { cards: 'Cards', list: 'List', compact: 'Compact' }[layout]
+  const layout: WorkoutView =
+    S.workoutView === 'list' || S.workoutView === 'compact' || S.workoutView === 'focus' ? S.workoutView : 'cards'
+  const layoutLabel = LAYOUT_LABEL[layout]
   const activeProfile = (S.equipProfiles || []).find((p) => p.id === S.activeEquipId)
   const themeLabel = { dark: 'Dark', light: 'Light', system: 'System' }[S.theme || 'dark'] || 'Dark'
   // The value a root row shows, so most questions are answered without opening the page.
-  const preview = {
+  const preview: Preview = {
     workout: () => (S.restSec > 0 ? `${fmtRest(S.restSec)} rest` : 'No rest timer') + ' · ' + layoutLabel,
     alerts: () =>
       [S.sound ? 'Sound' : null, canVibrate && S.vibrate !== false ? 'Vibrate' : null, S.timerFlash ? 'Flash' : null]
@@ -514,20 +554,21 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     look: () => themeLabel + ' · ' + accentLabel(S),
     modules: () => {
       const p = presetOf(S)
-      return p === 'custom' ? 'Custom' : presetCopy()[p][0]
+      return p === 'custom' ? 'Custom' : (presetCopy()[p][0] ?? '')
     },
     data: () => '',
     connections: () => '',
     about: () => 'v' + __APP_VERSION__,
   }
 
-  const open = (id) => {
+  const open = (id: string) => {
     nav('/settings/' + id)
   }
   // Back the way you came when there is a way (the browser's back and this button
   // do the same); a page opened from a link with nothing behind it goes up to its parent.
   const back = () => {
-    const up = PAGES[page]?.parent ? '/settings/' + PAGES[page].parent : '/settings'
+    const parent = pageOf(page)?.parent
+    const up = parent ? '/settings/' + parent : '/settings'
     if (historyIndex() > 0) nav(-1)
     else nav(up, { replace: true })
   }
@@ -585,7 +626,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
   // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.js warmupRestSecFor).
   const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
-  const setWarm = (v) =>
+  const setWarm = (v: number | null) =>
     update((s) => {
       if (v === null) delete s.warmupRestSec
       else s.warmupRestSec = v
@@ -607,11 +648,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             {
               icon: 'clock',
               label: 'Pick a time',
-              on: warmAll > 0,
+              on: warmAll !== null && warmAll > 0,
               onClick: () =>
                 durationSheet({
                   title: 'Rest between warm-ups',
-                  value: warmAll > 0 ? warmAll : 30,
+                  value: warmAll !== null && warmAll > 0 ? warmAll : 30,
                   max: REST_MAX,
                   off: 'No timer',
                   onDone: (v) => setWarm(v > 0 ? v : 0),
@@ -626,7 +667,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
   // the work sets, 0 no timer (lib/supersetFlow.js transitionRestFor).
   const nextAll = typeof S.nextRestSec === 'number' ? S.nextRestSec : null
-  const setNext = (v) =>
+  const setNext = (v: number | null) =>
     update((s) => {
       if (v === null) delete s.nextRestSec
       else s.nextRestSec = v
@@ -648,11 +689,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             {
               icon: 'clock',
               label: 'Pick a time',
-              on: nextAll > 0,
+              on: nextAll !== null && nextAll > 0,
               onClick: () =>
                 durationSheet({
                   title: 'Rest before the next exercise',
-                  value: nextAll > 0 ? nextAll : 120,
+                  value: nextAll !== null && nextAll > 0 ? nextAll : 120,
                   max: REST_MAX,
                   off: 'No timer',
                   onDone: (v) => setNext(v > 0 ? v : 0),
@@ -1055,7 +1096,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     advanced: () => {
       // S.wc overlays DEF.wc, so a profile from before these switches existed reads as the lean default.
       const wc = workoutControls(S)
-      const setWc = (k, v) =>
+      const setWc = (k: keyof WorkoutControls, v: boolean) =>
         update((s) => {
           s.wc = { ...workoutControls(s), [k]: v }
         })
@@ -1533,7 +1574,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           {(() => {
             const step = profileStep(S)
             const n = step ? stepOverrides(S, step) : 0
-            if (!n) return null
+            if (!n || !step) return null
             return (
               <Row
                 icon="repeat"
@@ -1983,7 +2024,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             iconTint="var(--teal)"
             title="Import backup"
             accessory="chevron"
-            onClick={() => fileRef.current.click()}
+            onClick={() => fileRef.current?.click()}
             tour="data-import"
           />
         </Section>
@@ -2359,7 +2400,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       sync={sync}
       entryKey={entryKey}
       home={() => nav('/home')}
-      go={(hit) => {
+      go={(hit: SettingsHit) => {
         if (hit.route) {
           nav(hit.route)
           return
@@ -2373,14 +2414,26 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   )
 }
 
-function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
+/** The value a root row shows beside its title. */
+type Preview = Partial<Record<PageId, () => string>>
+interface SettingsRootProps {
+  ctx: SettingsCtx
+  preview: Preview
+  open: (id: string) => void
+  user: StoreUser | null
+  sync: SyncInfo | null
+  home: () => void
+  go: (hit: SettingsHit) => void
+  entryKey: string | null
+}
+function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }: SettingsRootProps) {
   // The router's key for this history entry, taken once. From the router rather than
   // window.history: drawn under an edge swipe back the page is the entry before the current one.
   const [key] = useState(() =>
     entryKey && entryKey !== 'default' && entryKey !== 'back-preview' ? entryKey : window.history.state?.key || null,
   )
   const [q, setQ] = useState(() => (key && lastQuery.key === key ? lastQuery.q : ''))
-  const set = (v) => {
+  const set = (v: string) => {
     lastQuery = { q: v, key }
     setQ(v)
   }
@@ -2452,7 +2505,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
                 <span className="lrow-s">{acct.sub}</span>
               </span>
               {/* Badges pinned to the profile (lib/levels.js), from Stats → Week streak → Level. */}
-              {ctx.mod('motivation') && <PinnedBadges />}
+              {ctx.mod?.('motivation') && <PinnedBadges />}
               <Icon name="chevronRight" className="lrow-c" />
             </button>
           </Section>
@@ -2524,7 +2577,7 @@ const EFFORT_TYPICAL = 2
 // Settings → Sound (#306): every end-of-rest sound, each played as it is picked so you hear it
 // before the next rest does. The sheet stays open for the next one; Done closes it. Stored as
 // S.restSound, with S.classicChime kept for an app from before (lib/rest-sounds.js restSoundOf).
-const REST_SOUND_LABEL = {
+const REST_SOUND_LABEL: Record<string, string> = {
   chime: 'Chime (louder)',
   classic: 'Classic beeps',
   bell: 'Bell',
@@ -2532,14 +2585,14 @@ const REST_SOUND_LABEL = {
   whistle: 'Whistle',
   soft: 'Soft',
 }
-const REST_SOUND_HINT = {
+const REST_SOUND_HINT: Partial<Record<RestSoundId, string>> = {
   classic: 'The quieter three-beep sound from before 1.3.9, instead of the louder chime.',
   bell: 'Ding-dong. Rest is over, class is in.',
   beep: 'Your sports watch, calling you back.',
   whistle: 'Coach wants you back on the bar.',
   soft: 'Gentle, for headphones or a quiet room.',
 }
-export function pickRestSound(id, slot = 'rest') {
+export function pickRestSound(id: RestSoundId, slot: SoundSlot = 'rest') {
   unlock(true)
   useStore.getState().update((s) => {
     setSlot(s, slot, id)
@@ -2549,9 +2602,9 @@ export function pickRestSound(id, slot = 'rest') {
 // Two slots (v1.4.5): the end of a rest, and the end of a timed hold, which follows the rest until
 // it is given a sound of its own. Each can be a built-in sound or one of your own (components/
 // OwnSounds.tsx, lib/user-sounds.js).
-export function RestSoundSheet({ close }) {
+export function RestSoundSheet({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
-  const [slot, setSlotShown] = useState('rest')
+  const [slot, setSlotShown] = useState<SoundSlot>('rest')
   const cur = slotChoice(S, slot)
   const holdOwn = slot === 'hold' && S.holdSound != null && S.holdSound !== ''
   return (
@@ -2594,7 +2647,7 @@ export function RestSoundSheet({ close }) {
               icon={on ? 'speaker' : 'play'}
               iconTint="var(--pink)"
               title={REST_SOUND_LABEL[id]}
-              subtitle={REST_SOUND_HINT[id] ? REST_SOUND_HINT[id] : null}
+              subtitle={REST_SOUND_HINT[id] || null}
               accessory={on ? 'check' : 'none'}
               onClick={() => pickRestSound(id, slot)}
             />
@@ -2615,22 +2668,22 @@ const restSoundSheet = () => useUI.getState().openSheet((close) => <RestSoundShe
 // A sound for each kind of rest (#165, idea by @kurktchiev): the end of a rest says what comes
 // next without a look. Each kind follows the rest's sound until it is given one of its own
 // (lib/user-sounds.js kindChoice, S.restSoundByKind).
-const REST_KIND_COPY = {
+const REST_KIND_COPY: Record<RestKind, [title: string, hint: string]> = {
   warmup: ['After a warm-up set', 'The ramp is still going.'],
   work: ['Between working sets', 'Same exercise, next set.'],
   superset: ['Between superset rounds', 'Back to the top of the superset.'],
   exercise: ['Before the next exercise', 'Time to move on.'],
 }
-const soundName = (S, id) => {
+const soundName = (S: SoundSource, id: string) => {
   if (typeof id === 'string' && id.startsWith('u:')) return soundsOf(S).find((e) => 'u:' + e.id === id)?.name || 'Sound'
   return REST_SOUND_LABEL[id] || 'Chime (louder)'
 }
-const playChoice = (S, id) => {
+const playChoice = (S: SoundSource, id: string) => {
   unlock(true)
   const own = typeof id === 'string' && id.startsWith('u:') ? soundsOf(S).find((e) => 'u:' + e.id === id) : null
   chime(true, own ? 'u:' + own.m.hash : id)
 }
-function RestKindSounds({ S }) {
+function RestKindSounds({ S }: { S: SoundSource }) {
   return (
     <Section
       title="A sound for each kind of rest"
@@ -2654,11 +2707,11 @@ function RestKindSounds({ S }) {
     </Section>
   )
 }
-export function RestKindSheet({ kind, close }) {
+export function RestKindSheet({ kind, close }: { kind: RestKind; close: () => void }) {
   const S = useStore((s) => s.S)
   const own = kindChoice(S, kind)
   const rest = slotChoice(S, 'rest')
-  const set = (v) => {
+  const set = (v: string | null) => {
     useStore.getState().update((s) => {
       setKindSound(s, kind, v)
     })
@@ -2710,13 +2763,14 @@ export function RestKindSheet({ kind, close }) {
     </>
   )
 }
-const restKindSheet = (kind) => useUI.getState().openSheet((close) => <RestKindSheet kind={kind} close={close} />)
+const restKindSheet = (kind: RestKind) =>
+  useUI.getState().openSheet((close) => <RestKindSheet kind={kind} close={close} />)
 
 function effortHelpSheet() {
   useUI.getState().openSheet((_close) => (
     <>
       <h3>Effort per set</h3>
-      <div className="muted small" _style={{ lineHeight: 1.5 }}>
+      <div className="muted small" style={{ lineHeight: 1.5 }}>
         How hard a set was, logged next to weight and reps. Two scales for the same judgement, counted from opposite
         ends.
       </div>
@@ -2749,13 +2803,20 @@ function effortHelpSheet() {
   ))
 }
 
-function NotificationsCard({ S, update, toast }) {
+/** What the cards under Settings take from the store. */
+interface ProfileProps {
+  S: ProfileState
+  update: StoreState['update']
+}
+type ProfileToastProps = ProfileProps & { toast: (msg: string) => void }
+
+function NotificationsCard({ S, update, toast }: ProfileToastProps) {
   return <PushCard S={S} update={update} toast={toast} />
 }
 
 // Your year in openGym (lib/wrapped.ts): one notification on Dec 1, on unless switched off here,
 // sent by the server as a web push.
-function WrappedNotifyRow({ S, update }) {
+function WrappedNotifyRow({ S, update }: ProfileProps) {
   // Part of the Motivation module (Settings → Modules): with it off there is nothing to notify.
   if (!isOn(S, 'motivation')) return null
   const on = S.wrappedNotify !== false
@@ -2781,7 +2842,7 @@ function WrappedNotifyRow({ S, update }) {
 
 // The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
 // on — the server sends it with the same push.
-function NudgeRows({ S, setReminder }) {
+function NudgeRows({ S, setReminder }: { S: ProfileState; setReminder: (patch: Partial<Reminder>) => void }) {
   const r = S.reminder || {}
   return (
     <>
@@ -2805,14 +2866,14 @@ function NudgeRows({ S, setReminder }) {
     </>
   )
 }
-const toneLabel = (k) => (k === 'guilt' ? 'Guilt trip' : k === 'drill' ? 'Drill sergeant' : 'Friendly')
-const nudgeNote = (S) =>
+const toneLabel = (k: NudgeTone) => (k === 'guilt' ? 'Guilt trip' : k === 'drill' ? 'Drill sergeant' : 'Friendly')
+const nudgeNote = (S: ProfileState) =>
   S.reminder?.nudge
     ? ' ' +
       'One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30. After 3 missed days in a row it goes quiet until your next workout.'
     : ''
 
-function PushCard({ S, update, toast }) {
+function PushCard({ S, update, toast }: ProfileToastProps) {
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const supported = pushSupported()
@@ -2829,11 +2890,11 @@ function PushCard({ S, update, toast }) {
       .then((ok) => {
         if (!gone) setOn(ok)
       })
-      .catch((e) => {
-        if (e?.refused) {
+      .catch((e: unknown) => {
+        if (e && typeof e === 'object' && 'refused' in e && e.refused) {
           if (!gone) {
             setOn(false)
-            toast(e.message)
+            toast(errorInfo(e).message ?? '')
           }
           return
         }
@@ -2849,7 +2910,7 @@ function PushCard({ S, update, toast }) {
     }
   }, [supported])
 
-  const toggle = async (v) => {
+  const toggle = async (v: boolean) => {
     setBusy(true)
     try {
       if (!v) {
@@ -2862,7 +2923,7 @@ function PushCard({ S, update, toast }) {
         toast('Notifications on')
       }
     } catch (e) {
-      toast(e.message || 'Could not change notification settings')
+      toast(errorInfo(e).message || 'Could not change notification settings')
     }
     setBusy(false)
   }
@@ -2871,7 +2932,7 @@ function PushCard({ S, update, toast }) {
       await sendTestPush()
       toast('Test sent! Should pop up any second')
     } catch (e) {
-      toast(e.message || 'Test failed')
+      toast(errorInfo(e).message || 'Test failed')
     }
   }
 
@@ -2956,7 +3017,7 @@ function PushCard({ S, update, toast }) {
 // the Library, exercise picker, and flags routine entries that need something outside it
 // (see lib/equipment.js). Purely local/synced state — no server changes needed.
 // What the chosen accent is called: a preset's colour name, or the user's own.
-function accentLabel(S) {
+function accentLabel(S: ProfileState) {
   const k = accentKey(S)
   return k === CUSTOM ? 'Your own color' : ACCENT_NAMES[k] || 'Green'
 }
@@ -2973,16 +3034,16 @@ function accentLabel(S) {
 // `change` at the end (it should, once the picker closes).
 const OWN_COLOR_SETTLE_MS = 400
 
-function AccentSwatches({ S, update }) {
+function AccentSwatches({ S, update }: ProfileProps) {
   const key = accentKey(S)
   const own = cleanHex(S.accentCustom)
   const onCustom = key === CUSTOM
-  const pickPreset = (k) => {
+  const pickPreset = (k: string) => {
     update((s) => {
       s.accent = k
     })
   }
-  const pickOwn = (hex) => {
+  const pickOwn = (hex: string | null | undefined) => {
     const c = cleanHex(hex)
     if (!c || (onCustom && c === own)) return
     update((s) => {
@@ -2993,9 +3054,9 @@ function AccentSwatches({ S, update }) {
   // The picker sends a colour for every step of a drag (React's onChange is the `input` event).
   // Those only repaint the page; the colour is saved and synced
   // once: on the picker's `change`, after it has rested a moment, or when Settings closes.
-  const inputRef = useRef(null)
-  const pending = useRef(null)
-  const timer = useRef(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const pending = useRef<string | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pickOwnRef = useRef(pickOwn)
   pickOwnRef.current = pickOwn
   const commit = () => {
@@ -3004,11 +3065,11 @@ function AccentSwatches({ S, update }) {
     pending.current = null
     if (c) pickOwnRef.current(c)
   }
-  const preview = (hex) => {
+  const preview = (hex: string) => {
     const c = cleanHex(hex)
     if (!c) return
     const de = document.documentElement
-    applyAccent(de, c, de.dataset.theme)
+    applyAccent(de, c, de.dataset.theme ?? '')
     pending.current = c
     clearTimeout(timer.current)
     timer.current = setTimeout(commit, OWN_COLOR_SETTLE_MS)
@@ -3043,7 +3104,7 @@ function AccentSwatches({ S, update }) {
             (grey
               ? 'Greys show darker in light mode, so buttons don’t look switched off.'
               : 'A touch darker in light mode, so you can still read it.'),
-        ].filter(Boolean)
+        ].filter((n): n is string => !!n)
       : []
   return (
     <>
@@ -3091,15 +3152,15 @@ function AccentSwatches({ S, update }) {
 }
 
 // "9 equipment types · 14 machines": what a profile has, in one line (the machines, #923, in their own words).
-function profileLine(p) {
+function profileLine(p: EquipProfile) {
   const types = (p.equipment || []).filter((e) => !MACHINE_EQ.includes(e)).length
   return `${types} equipment types` + ' · ' + machinesSummary(p)
 }
 
-function EquipmentCard({ S, update }) {
+function EquipmentCard({ S, update }: ProfileProps) {
   const toast = useUI((s) => s.toast)
   const profiles = S.equipProfiles || []
-  const setBench = (kind) =>
+  const setBench = (kind: BenchSetting) =>
     update((s) => {
       const p = s.equipFilterOn ? (s.equipProfiles || []).find((x) => x.id === s.activeEquipId) : null
       if (p) {
@@ -3112,7 +3173,7 @@ function EquipmentCard({ S, update }) {
   // Each profile is a gym with its own plates, dumbbells, bars and stacks (#808, lib/gym-inventory.js);
   // the rows below edit the active one's, and switching here switches all of it.
   const gym = activeGym(S)
-  const pickGym = (id) => {
+  const pickGym = (id: string) => {
     const g = profiles.find((p) => p.id === id)
     if (!g || id === S.activeEquipId) return
     update((s) => {
@@ -3121,7 +3182,7 @@ function EquipmentCard({ S, update }) {
     toast(`Using ${gymLabel(g)} equipment`)
   }
   // Removing the active gym makes the next one active, with its own lists.
-  const remove = (p) =>
+  const remove = (p: EquipProfile) =>
     confirmSheet({
       title: 'Delete profile?',
       message: `"${p.name}" and its equipment list will be removed.`,
@@ -3156,7 +3217,7 @@ function EquipmentCard({ S, update }) {
     ? ownBars
         .map((eq) => {
           const n = eq
-          return n.charAt(0).toLocaleUpperCase() + n.slice(1) + ' ' + fmtPlate(ownBarDefault(S, eq)) + ' ' + unit
+          return n.charAt(0).toLocaleUpperCase() + n.slice(1) + ' ' + fmtPlate(ownBarDefault(S, eq) ?? 0) + ' ' + unit
         })
         .join(' · ')
     : 'Standard bars. Tap if yours are lighter.'
@@ -3308,7 +3369,7 @@ function EquipmentCard({ S, update }) {
    longer refers to (POST /api/media/sweep) — asked before the push landed, it would still see the
    old state and keep everything, which is the safe side. Then this device keeps only the files a
    stash refers to: another account's changes kept here are not this reset's to delete. */
-async function clearMediaAfterReset(signedIn) {
+async function clearMediaAfterReset(signedIn: boolean) {
   const st = useStore.getState()
   if (signedIn && typeof st.pushState === 'function') {
     await st.pushState()
@@ -3316,7 +3377,7 @@ async function clearMediaAfterReset(signedIn) {
     if (now.sync?.status === 'ok' && now.config?.media)
       await api('/api/media/sweep', { method: 'POST', body: '{}' }).catch(() => {})
   }
-  const keep = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set()
+  const keep = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set<string>()
   await mediaStore.retainOnly(keep)
 }
 
@@ -3342,7 +3403,7 @@ function MediaRow() {
   const pending = remote ? Math.max(0, pendingRefCount(S) - phoneOnly) : 0
   const u = status.usage
   const usage =
-    remote && u && u.quotaBytes > 0
+    remote && u && u.quotaBytes && u.quotaBytes > 0
       ? `${fmtMB((u.bytes || 0) / MB)} of ${fmtMB(Math.round(u.quotaBytes / MB))} MB used on your server`
       : null
   const sub = remote
@@ -3365,7 +3426,7 @@ function MediaRow() {
   )
 }
 
-function AccountIdRow({ id }) {
+function AccountIdRow({ id }: { id: string | null | undefined }) {
   const toast = useUI((s) => s.toast)
   if (!id) return null
   const copy = async () => {
@@ -3385,8 +3446,15 @@ function AccountIdRow({ id }) {
 // The same registration as the sign-in screen's, reached from Settings instead. It asks for
 // the invite code on the same terms: an invite-only instance rejects a registration without
 // one, so a form that cannot collect it is a form that cannot succeed.
-function RegisterInline({ close, setUser, pushState, pullState, toast }) {
-  const nameRef = useRef(null)
+interface RegisterInlineProps {
+  close: () => void
+  setUser: StoreState['setUser']
+  pushState: StoreState['pushState']
+  pullState: StoreState['pullState']
+  toast: (msg: string) => void
+}
+function RegisterInline({ close, setUser, pushState, pullState, toast }: RegisterInlineProps) {
+  const nameRef = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState('')
   const [inviteOnly, setInviteOnly] = useState(false)
   useEffect(() => {
@@ -3395,7 +3463,7 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
       .catch(() => {})
   }, [])
   const go = async () => {
-    const n = (nameRef.current.value || '').trim()
+    const n = (nameRef.current?.value || '').trim()
     if (!n) {
       toast('Enter a name')
       return
@@ -3416,7 +3484,8 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
         toast(`Welcome, ${u.name}`)
       }
     } catch (e) {
-      if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') toast(passkeyError(e, 'Registration failed'))
+      const { name } = errorInfo(e)
+      if (name !== 'NotAllowedError' && name !== 'AbortError') toast(passkeyError(e, 'Registration failed'))
     }
   }
   return (

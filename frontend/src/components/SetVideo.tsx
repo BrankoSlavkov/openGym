@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Your own form video of one set (lib/set-videos.js): filming it, playing it beside the set, and
 // "Your form videos" of an exercise with two dates side by side.
 //
@@ -41,13 +40,17 @@ import { useMediaUrl, CustomThumb } from './CustomMedia.tsx'
 import { Button, Row, Switch } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { isOn } from '../lib/modules.ts'
+import type { ChangeEvent, RefObject } from 'react'
+import type { AppState, MediaRef, Workout } from '../lib/domain-types.ts'
+import type { AttachResult, FormVideo, SetPlace, WorkoutSetVideo } from '../lib/set-videos.ts'
+import type { UIState } from '../store/useUI.ts'
 
-const toast = (m) => useUI.getState().toast(m)
-const openSheet = (render, opts) => useUI.getState().openSheet(render, opts)
+const toast = (m: string) => useUI.getState().toast(m)
+const openSheet: UIState['openSheet'] = (render, opts) => useUI.getState().openSheet(render, opts)
 
 // iOS plays a video inline and unasked only when it is muted from the start, and React writes
 // `muted` too late for that check (see CustomMedia.tsx), so the attribute goes on by hand.
-const mute = (el) => {
+const mute = (el: HTMLVideoElement | null) => {
   if (!el) return
   el.muted = true
   el.defaultMuted = true
@@ -60,18 +63,18 @@ const mute = (el) => {
  * The sheet "Film this set" opens: record or pick a video for set `at` ({ entry, set }) of the
  * session in progress. The one place that says where the videos go and that they stay private.
  */
-export function filmSetSheet(at, title) {
+export function filmSetSheet(at: SetPlace, title: string) {
   openSheet((close) => <FilmSetSheet at={at} title={title} close={close} />)
 }
 
-function FilmSetSheet({ at, title, close }) {
+function FilmSetSheet({ at, title, close }: { at: SetPlace; title: string; close: () => void }) {
   const S = useStore((s) => s.S)
   const user = useStore((s) => s.user)
   const config = useStore((s) => s.config)
   const update = useStore((s) => s.update)
   const { pick, busy, busyLabel, warning, note, storable } = useMediaPicker()
-  const cam = useRef(null)
-  const lib = useRef(null)
+  const cam = useRef<HTMLInputElement>(null)
+  const lib = useRef<HTMLInputElement>(null)
   const sec = filmSecCap(limitsFrom(config))
   const local = filmsLocally(S, user, config)
   // The switch only means something where the videos would otherwise go up.
@@ -81,7 +84,7 @@ function FilmSetSheet({ at, title, close }) {
   // a browser that cannot keep a file at all stops it.
   const canAdd = storable && !busy
 
-  const onFile = async (ev) => {
+  const onFile = async (ev: ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = '' // picking the same file again still fires onChange
     if (!file) return
@@ -91,7 +94,7 @@ function FilmSetSheet({ at, title, close }) {
       toast('That’s a photo. Pick a video for a set.')
       return
     }
-    let res
+    let res: AttachResult | undefined
     update((s) => {
       res = attachSetVideo(s, at, got, { local: filmsLocally(s, user, config) })
     })
@@ -168,7 +171,7 @@ function FilmSetSheet({ at, title, close }) {
 
 // The stage takes the video's own shape (a phone films upright), between square-ish and 9:16, so
 // it neither letterboxes an upright clip nor towers over the set rows for a landscape one.
-const stageShape = (m) => {
+const stageShape = (m: MediaRef | null | undefined) => {
   const r = m && m.width > 0 && m.height > 0 ? m.width / m.height : 3 / 4
   const k = Math.min(16 / 9, Math.max(9 / 16, r))
   return { aspectRatio: String(k), '--fv-r': k }
@@ -178,18 +181,29 @@ const stageShape = (m) => {
  * One form video, playing: muted, looping, inline, with controls, 0.5x and full screen. `onRemove`
  * adds a Remove (asked once more), `onRefilm` a Film again. A video kept on another phone says so.
  */
-export function FormVideoPlayer({ m, label = '', onRemove, onRefilm, compact = false }) {
+export interface FormVideoPlayerProps {
+  m: MediaRef
+  label?: string
+  onRemove?: () => void
+  onRefilm?: () => void
+  compact?: boolean
+}
+
+/** A video element as iOS has it: its own full-screen player instead of the Fullscreen API. */
+type IOSVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void }
+
+export function FormVideoPlayer({ m, label = '', onRemove, onRefilm, compact = false }: FormVideoPlayerProps) {
   const elsewhere = m.local === true
   const main = useMediaUrl(m, { auto: !elsewhere })
   const poster = useMediaUrl(m.poster || null, { auto: !elsewhere })
-  const ref = useRef(null)
+  const ref = useRef<HTMLVideoElement | null>(null)
   const [rate, setRate] = useState(1)
   const [asking, setAsking] = useState(false)
   useEffect(() => {
     if (ref.current) ref.current.playbackRate = rate
   }, [rate, main.url])
   const full = () => {
-    const v = ref.current
+    const v: IOSVideo | null = ref.current
     if (!v) return
     // iOS has no Fullscreen API on a video element, only its own player.
     if (typeof v.requestFullscreen === 'function') v.requestFullscreen().catch(() => {})
@@ -305,7 +319,7 @@ export function FormVideoPlayer({ m, label = '', onRemove, onRefilm, compact = f
             size="sm"
             onClick={() => {
               setAsking(false)
-              onRemove()
+              onRemove?.()
             }}
           >
             Remove
@@ -318,7 +332,7 @@ export function FormVideoPlayer({ m, label = '', onRemove, onRefilm, compact = f
 
 /** The small badge under a set row with a video: its length, and a tap that opens or closes the
  *  player right there. */
-export function SetVideoBadge({ m, open, onToggle }) {
+export function SetVideoBadge({ m, open, onToggle }: { m: MediaRef; open: boolean; onToggle: () => void }) {
   return (
     <button type="button" className={'fv-badge' + (open ? ' on' : '')} aria-expanded={open} onClick={onToggle}>
       <Icon name="camera" />
@@ -334,7 +348,14 @@ export function SetVideoBadge({ m, open, onToggle }) {
 }
 
 /** The player under a set of the session in progress, with Film again and Remove. */
-export function ActiveSetVideo({ m, at, label, refilmTitle }) {
+export interface ActiveSetVideoProps {
+  m: MediaRef
+  at: SetPlace
+  label?: string
+  refilmTitle: string
+}
+
+export function ActiveSetVideo({ m, at, label, refilmTitle }: ActiveSetVideoProps) {
   const update = useStore((s) => s.update)
   return (
     <div className={'fv-inline ' + stylex.props(styles.fvInline).className}>
@@ -355,10 +376,11 @@ export function ActiveSetVideo({ m, at, label, refilmTitle }) {
 
 /* ------------------------------------------------------------------ an exercise's videos */
 
-const itemLabel = (it, exId, st) => setLabel(exId, it.row, it.w?.entries?.[it.entry]?.target, speedUnitOf(st))
+const itemLabel = (it: FormVideo, exId: string | undefined, st: AppState) =>
+  setLabel(exId, it.row ?? {}, it.w?.entries?.[it.entry]?.target, speedUnitOf(st))
 
 /** Opens the set video `v` (workoutSetVideos) of the saved workout `w`, from its photos and videos. */
-export function openWorkoutSetVideo(w, v) {
+export function openWorkoutSetVideo(w: Workout, v: WorkoutSetVideo) {
   const row = w?.entries?.[v.entry]?.sets?.[v.set]
   if (!row) return
   openSavedVideo(
@@ -378,17 +400,17 @@ export function openWorkoutSetVideo(w, v) {
 }
 
 /** One saved set video in a sheet of its own, with Remove. */
-function openSavedVideo(it, exId) {
+function openSavedVideo(it: FormVideo, exId: string | undefined) {
   openSheet((close) => <SavedVideo it={it} exId={exId} close={close} />)
 }
-function SavedVideo({ it, exId, close }) {
+function SavedVideo({ it, exId, close }: { it: FormVideo; exId: string | undefined; close: () => void }) {
   const S = useStore((s) => s.S)
   const update = useStore((s) => s.update)
   return (
     <>
       <h3 style={{ marginBottom: 2 }}>{fmtDate(it.d, true, true)}</h3>
       <div className="muted small" style={{ marginBottom: 10 }}>
-        {exerciseNameText(exOr(exId))} · {itemLabel(it, exId, S)}
+        {exerciseNameText(exOr(exId ?? ''))} · {itemLabel(it, exId, S)}
       </div>
       <FormVideoPlayer
         m={it.m}
@@ -410,18 +432,18 @@ function SavedVideo({ it, exId, close }) {
  * while the exercise has none.
  */
 // Form videos are a module (Settings → Modules): off, the section is gone; the videos stay.
-export function FormVideosSection({ exId }) {
+export function FormVideosSection({ exId }: { exId: string }) {
   const on = useStore((s) => isOn(s.S, 'videos'))
   return on ? <FormVideosList exId={exId} /> : null
 }
 
-function FormVideosList({ exId }) {
+function FormVideosList({ exId }: { exId: string }) {
   const S = useStore((s) => s.S)
   const items = useMemo(() => formVideosFor(S, exId), [S.workouts, exId])
   const [picking, setPicking] = useState(false)
-  const [sel, setSel] = useState([])
+  const [sel, setSel] = useState<string[]>([])
   if (!items.length) return null
-  const tap = (it) => (picking ? setSel(toggleCompare(sel, it.key, items)) : openSavedVideo(it, exId))
+  const tap = (it: FormVideo) => (picking ? setSel(toggleCompare(sel, it.key, items)) : openSavedVideo(it, exId))
   return (
     <div className={'fv-section ' + stylex.props(styles.fvSection).className}>
       <h4 className="sec">Your form videos</h4>
@@ -487,9 +509,10 @@ function FormVideosList({ exId }) {
   )
 }
 
-function openCompare(pair, exId) {
-  if (pair.length !== 2 || pair.some((x) => !x)) return
-  openSheet((close) => <CompareVideos pair={pair} exId={exId} close={close} />)
+function openCompare(pair: (FormVideo | undefined)[], exId: string) {
+  const [a, b] = pair
+  if (pair.length !== 2 || !a || !b) return
+  openSheet((close) => <CompareVideos pair={[a, b]} exId={exId} close={close} />)
 }
 
 /**
@@ -497,12 +520,18 @@ function openCompare(pair, exId) {
  * restart together, 0.5x together, play and pause together — so the same moment of the lift
  * lines up.
  */
-export function CompareVideos({ pair, exId }) {
+export interface CompareVideosProps {
+  pair: readonly FormVideo[]
+  exId: string
+  close?: () => void
+}
+
+export function CompareVideos({ pair, exId }: CompareVideosProps) {
   const S = useStore((s) => s.S)
-  const refs = [useRef(null), useRef(null)]
+  const refs = [useRef<HTMLVideoElement | null>(null), useRef<HTMLVideoElement | null>(null)]
   const [rate, setRate] = useState(1)
   const [paused, setPaused] = useState(false)
-  const each = (fn) =>
+  const each = (fn: (v: HTMLVideoElement) => void) =>
     refs.forEach((r) => {
       if (r.current) fn(r.current)
     })
@@ -529,7 +558,7 @@ export function CompareVideos({ pair, exId }) {
       <h3 style={{ marginBottom: 10 }}>Compare two dates</h3>
       <div className={'fv-compare ' + stylex.props(styles.fvCompare).className}>
         {pair.map((it, i) => (
-          <CompareSide key={it.key} it={it} vref={refs[i]} rate={rate} label={itemLabel(it, exId, S)} />
+          <CompareSide key={it.key} it={it} vref={refs[i] ?? null} rate={rate} label={itemLabel(it, exId, S)} />
         ))}
       </div>
       <div className={'fv-bar ' + stylex.props(styles.fvBar).className} style={{ justifyContent: 'center' }}>
@@ -562,7 +591,14 @@ export function CompareVideos({ pair, exId }) {
   )
 }
 
-function CompareSide({ it, vref, rate, label }) {
+interface CompareSideProps {
+  it: FormVideo
+  vref: RefObject<HTMLVideoElement | null> | null
+  rate: number
+  label: string
+}
+
+function CompareSide({ it, vref, rate, label }: CompareSideProps) {
   const elsewhere = it.m.local === true
   const main = useMediaUrl(it.m, { auto: !elsewhere })
   const poster = useMediaUrl(it.m.poster || null, { auto: !elsewhere })
@@ -572,7 +608,7 @@ function CompareSide({ it, vref, rate, label }) {
         {main.url ? (
           <video
             ref={(el) => {
-              vref.current = el
+              if (vref) vref.current = el
               mute(el)
               if (el) el.playbackRate = rate
             }}

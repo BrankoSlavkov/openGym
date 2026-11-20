@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './WorkoutThumb.styles.ts'
 import type { MouseEventHandler } from 'react'
 
-type MediaExercise = { id?: string; custom?: boolean; url?: string; gif?: string; img?: string; media?: unknown; [key: string]: unknown }
+type MediaExercise = { id?: string; custom?: boolean; url?: string; gif?: string; img?: string; media?: unknown }
 import { isCustomEx } from '../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
 import { nameIn } from '../lib/a11y-name.ts'

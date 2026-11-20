@@ -18,6 +18,8 @@ import { getMediaStore } from './media-store.ts'
 /** The server's media usage as POST /api/media/missing reports it. */
 export interface MediaUsage {
   bytes?: number
+  /** The cap; 0 = no cap. */
+  quotaBytes?: number
   [k: string]: unknown
 }
 /** What the last media run learned (publishMediaStatus). */

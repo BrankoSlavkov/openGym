@@ -104,7 +104,7 @@ export interface MemberFlag {
   ex?: string[]
 }
 export interface MemberRow {
-  paused?: boolean
+  paused?: unknown
   member?: { name?: string }
   summary?: { flags?: MemberFlag[]; lastWorkout?: string | null; streak?: number }
 }

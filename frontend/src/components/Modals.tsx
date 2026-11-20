@@ -1,6 +1,12 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useUI } from '../store/useUI.ts'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type HTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
+  type TouchEvent as ReactTouchEvent,
+} from 'react'
+import { useUI, type SheetEntry } from '../store/useUI.ts'
 import { keyboardOpen } from '../lib/viewport-guard.ts'
 import { dismissesOnRelease, scrolledAboveTop } from '../lib/sheet-dismiss.ts'
 import { trapTab, canTakeFocusBack } from '../lib/focus-trap.ts'
@@ -23,8 +29,8 @@ let restoreUntil = 0
 // rounds it to 100 ms) a deadline read in that callback can still look a few ms away, and a waiter
 // would then sit in the queue with nothing left to run it.
 let closes = 0
-let waiting = []
-export function afterScrollRestore(fn) {
+let waiting: (() => void)[] = []
+export function afterScrollRestore(fn: () => void): () => void {
   if (!(restoreUntil - Date.now() > 0)) {
     fn()
     return () => {}
@@ -42,7 +48,7 @@ export const scrollRestorePending = () => restoreUntil - Date.now() > 0
 // leave the queue alone and let a later re-assert take it: a second sheet closed inside this window
 // (its own last re-assert drains it), or the page is pinned again behind a newly opened sheet,
 // where a scroll would be meaningless; that sheet's own un-pin comes with a fresh sequence.
-const drainScrollRestore = (close) => {
+const drainScrollRestore = (close: number) => {
   if (!close || close !== closes || document.body.style.position === 'fixed') return
   restoreUntil = 0
   const queue = waiting
@@ -57,38 +63,51 @@ const drainScrollRestore = (close) => {
 }
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
-function Sheet({ sheet }) {
+// A swipe in progress. startY null = no gesture; startX is undefined for a start that carried no x.
+interface Drag {
+  startX: number | null | undefined
+  startY: number | null
+  axis: 'x' | 'y' | null
+  delta: number
+  vy: number
+  lastY: number
+  lastT: number
+}
+
+function Sheet({ sheet }: { sheet: SheetEntry }) {
   const closeSheet = useUI((s) => s.closeSheet) // not the whole store: an open sheet re-rendered on every rest tick
-  const ref = useRef(null)
+  const ref = useRef<HTMLDivElement | null>(null)
   // startY null = no gesture. axis stays null until the finger has travelled far enough to
   // tell a vertical pull from a sideways scroll; 'x' hands the gesture to whatever scrolls
   // horizontally under it (chip strips, heatmap) and the sheet stays put.
-  const idle = () => ({ startX: null, startY: null, axis: null, delta: 0, vy: 0, lastY: 0, lastT: 0 })
+  const idle = (): Drag => ({ startX: null, startY: null, axis: null, delta: 0, vy: 0, lastY: 0, lastT: 0 })
   const drag = useRef(idle())
 
   // a gesture that begins on a slider (or opted-out control) belongs to that control, not to
   // the sheet's swipe-to-dismiss — so it keeps working while you drag. Horizontal strips are
   // opted out too: a sideways scroll must never wobble or pull down the sheet.
   const NODRAG = 'input[type=range], [data-nodrag], .chips, .hm-wrap'
-  const begin = (target, x, y) => {
+  const begin = (target: EventTarget | null, x: number | undefined, y: number) => {
     const el = ref.current
-    if (target.closest && target.closest(NODRAG)) {
+    const node = target instanceof Node ? target : null
+    if (node instanceof Element && node.closest(NODRAG)) {
       drag.current = idle()
       return
     }
     // Only from the very top: the sheet, and anything scrollable inside it, at rest (#897).
-    if (scrolledAboveTop(target, el)) {
+    if (scrolledAboveTop(node, el)) {
       drag.current = idle()
       return
     }
     drag.current = { ...idle(), startX: x, startY: y, lastY: y, lastT: performance.now() }
   }
-  const move = (e, x, y) => {
+  const move = (e: { preventDefault: () => void }, x: number | undefined, y: number) => {
     const el = ref.current,
       d = drag.current
-    if (d.startY === null) return
-    // synthetic events (tests) may carry no x at all: treat that as straight down
-    const dx = Number.isFinite(x) ? x - d.startX : 0,
+    if (d.startY === null || !el) return
+    // synthetic events (tests) may carry no x at all: treat that as straight down (a start
+    // without one, against a move with one, reads as no direction at all, NaN, as it always did)
+    const dx = typeof x === 'number' && Number.isFinite(x) ? x - (d.startX ?? NaN) : 0,
       dy = y - d.startY
     if (d.axis === null) {
       // axis lock after ~10px: clearly-more-vertical wins the sheet, anything else is a scroll.
@@ -118,12 +137,18 @@ function Sheet({ sheet }) {
       el.style.transform = 'translateY(0px)'
     }
   }
-  const onTouchStart = (e) => begin(e.target, e.touches[0].clientX, e.touches[0].clientY)
-  const onTouchMove = (e) => move(e, e.touches[0].clientX, e.touches[0].clientY)
+  const onTouchStart = (e: ReactTouchEvent<HTMLDivElement>) => {
+    const t = e.touches[0]
+    if (t) begin(e.target, t.clientX, t.clientY)
+  }
+  const onTouchMove = (e: TouchEvent) => {
+    const t = e.touches[0]
+    if (t) move(e, t.clientX, t.clientY)
+  }
   const onTouchEnd = () => {
     const el = ref.current,
       d = drag.current
-    if (d.startY === null) return
+    if (d.startY === null || !el) return
     el.style.transition = 'transform .2s'
     // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.js, #897).
     // A release that has not moved for a moment carries no speed.
@@ -135,10 +160,10 @@ function Sheet({ sheet }) {
     drag.current = idle()
   }
   // Mouse drag (desktop testing / trackpads): same swipe-to-dismiss behaviour.
-  const onMouseDown = (e) => {
+  const onMouseDown = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (e.button === 0) begin(e.target, e.clientX, e.clientY)
   }
-  const onMouseMove = (e) => move(e, e.clientX, e.clientY)
+  const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => move(e, e.clientX, e.clientY)
   const onMouseUp = () => onTouchEnd()
 
   // non-passive touchmove so preventDefault works (bottom sheets only; centered dialogs have no ref)
@@ -158,11 +183,11 @@ function Sheet({ sheet }) {
   // page behind. The focus goes to the sheet itself, never to its first field: that would bring
   // the keyboard up on a phone. A sheet that focuses a field of its own (the picker's search)
   // keeps it. Closing hands the focus back to the button that opened the sheet.
-  const box = useRef(null)
+  const box = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const opener = document.activeElement
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const title = el.querySelector('h1, h2, h3')?.textContent?.trim()
     if (title) el.setAttribute('aria-label', title)
     if (!el.contains(opener)) {
@@ -175,7 +200,7 @@ function Sheet({ sheet }) {
     return () => {
       const a = document.activeElement
       if (a && a !== document.body && !el.contains(a)) return // something else took it meanwhile
-      if (canTakeFocusBack(opener)) {
+      if (opener && canTakeFocusBack(opener)) {
         try {
           opener.focus({ preventScroll: true })
         } catch {
@@ -184,7 +209,7 @@ function Sheet({ sheet }) {
       }
     }
   }, [])
-  const dialog = { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }
+  const dialog: HTMLAttributes<HTMLDivElement> = { role: 'dialog', 'aria-modal': 'true', tabIndex: -1 }
 
   const close = () => closeSheet(sheet.id)
   // Full screen, on black: a photo or video opened from a workout (WorkoutMedia.tsx). No
@@ -241,7 +266,7 @@ export default function Modals() {
   const prevLen = useRef(0)
   const suppressPop = useRef(false)
   const pushedEntries = useRef(0)
-  const sheetEntries = useRef([])
+  const sheetEntries = useRef<{ openedAt: string; live: boolean }[]>([])
 
   // Every opened sheet gets a history entry so Android back dismisses it instead of
   // leaving the page (issue #63). Keep the pushed-entry count and each active sheet's
@@ -258,7 +283,8 @@ export default function Modals() {
         // back reads that index to tell whether there is a page to go back to.
         // TanStack Router reads the number from `__TSR_index` (router/hooks.tsx) and tells a
         // back from a jump by it, so the sheet's entry gets one, and a key like the router's own.
-        const idx = history.state?.__TSR_index
+        const st: unknown = history.state
+        const idx = st && typeof st === 'object' && '__TSR_index' in st ? st.__TSR_index : undefined
         const key = Math.random().toString(36).slice(2, 10)
         history.pushState(
           typeof idx === 'number'
@@ -295,8 +321,9 @@ export default function Modals() {
       // sheet entry spent even when the sheet is locked; with no active entry this is a
       // moved-on leak, which is still accounted for by the counter decrement above.
       for (let i = sheetEntries.current.length - 1; i >= 0; i--) {
-        if (sheetEntries.current[i].live) {
-          sheetEntries.current[i].live = false
+        const entry = sheetEntries.current[i]
+        if (entry?.live) {
+          entry.live = false
           break
         }
       }
@@ -310,15 +337,15 @@ export default function Modals() {
   // lock the page behind any open sheet (iOS-safe)
   useEffect(() => {
     if (!sheets.length) return
-    const onKey = (e) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]
         if (top && !top.locked) useUI.getState().closeSheet(top.id)
       }
       // Tab stays inside the sheet on top (lib/focus-trap.ts).
       if (e.key === 'Tab') {
-        const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
-        const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
+        const boxes = document.querySelectorAll<HTMLElement>('#modal-root [role="dialog"]')
+        const to = trapTab(boxes[boxes.length - 1] ?? null, document.activeElement, e.shiftKey)
         if (to) {
           e.preventDefault()
           try {
@@ -343,8 +370,12 @@ export default function Modals() {
     // stays up under the sheet, or leaves the viewport displaced when it finally goes. The
     // sheet owns the screen now; a field inside the sheet (the picker search) is left alone.
     const a = document.activeElement
-    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) && !a.closest?.('#modal-root'))
-      a.blur?.()
+    if (
+      a instanceof HTMLElement &&
+      (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable) &&
+      !a.closest('#modal-root')
+    )
+      a.blur()
     const y = window.scrollY || 0
     const b = document.body.style
     b.position = 'fixed'

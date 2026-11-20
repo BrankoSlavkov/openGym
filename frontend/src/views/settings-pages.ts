@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Settings (v1.3.11): which page each row lives on, and the index the search field reads.
 //
 // The root holds the account card and a row per page in four groups (ROOT_GROUPS); each opens a page at
@@ -7,11 +6,85 @@
 // by the same text and flash it (views/Settings.jsx). settings-pages.test.tsx renders every page
 // and checks that each entry below really is a row there.
 import { ACCENT_NAMES } from '../lib/format.ts'
-import { MODULES } from '../lib/modules.ts'
+import { MODULES, type ModuleId } from '../lib/modules.ts'
+import type { StoreUser } from '../store/useStore.ts'
+
+export type PageId =
+  | 'modules'
+  | 'workout'
+  | 'alerts'
+  | 'reminders'
+  | 'plan'
+  | 'units'
+  | 'equipment'
+  | 'look'
+  | 'connections'
+  | 'data'
+  | 'about'
+  | 'account'
+  | 'advanced'
+  | 'voice'
+  | 'api-tokens'
+  | 'trainer'
+/** One settings page: its title and icon on the root, extra search words, the page it sits under, its module. */
+export interface SettingsPage {
+  title: string
+  icon: string
+  tint: string
+  kw?: string
+  parent?: PageId
+  mod?: ModuleId
+}
+/** What decides whether a page or a row shows for this profile (Settings builds it). */
+export interface SettingsCtx {
+  user?: StoreUser | null
+  demo?: boolean
+  trainers?: boolean
+  apiTokens?: boolean
+  /** isOn for this profile's modules; absent: all on. */
+  mod?: (id: string) => boolean
+  wakeOK?: boolean
+  hasMedia?: boolean
+  pwOn?: boolean
+  webauthn?: boolean
+  sound?: boolean
+  playOnSilent?: boolean
+  canVibrate?: boolean
+  vibrate?: boolean
+  recordHints?: boolean
+  profiles?: boolean
+  pushOK?: boolean
+  reminderOn?: boolean
+  nudge?: boolean
+  synced?: boolean
+  installTip?: boolean
+  androidWeb?: boolean
+  desktopWeb?: boolean
+  library?: boolean
+  rotation?: boolean
+  spokenCues?: boolean
+}
+/** One searchable row (see below for the fields). */
+export interface SettingsEntry {
+  page: PageId
+  title: string
+  icon?: string
+  tint?: string
+  kw?: string
+  opts?: string[]
+  tkw?: () => string
+  when?: (c: SettingsCtx) => unknown
+  mod?: ModuleId
+  via?: string
+  /** A root row that opens a screen of its own instead of a settings page. */
+  route?: string
+}
+/** A search hit: the entry, how it is labelled, and how well it matched. */
+export type SettingsHit = SettingsEntry & { label: string; trail: string; isPage: boolean; rank: number }
 
 // `mod`: the module (lib/modules.js) a page belongs to; with it off the page and its rows are gone,
 // from the root and from the search alike (pageVisible, searchSettings).
-export const PAGES = {
+export const PAGES: Record<PageId, SettingsPage> = {
   // Settings → Modules (v1.4.4): whole feature areas on and off (views/Modules.jsx).
   modules: {
     title: 'Modules',
@@ -62,11 +135,14 @@ export const PAGES = {
     kw: 'trainer coach personal trainer gym studio share sharing consent privacy disconnect code qr',
   },
 }
-export const PAGE_IDS = Object.keys(PAGES)
+export const isPageId = (id: string | null | undefined): id is PageId => !!id && Object.hasOwn(PAGES, id)
+/** The page with this id, when there is one. */
+export const pageOf = (id: string | null | undefined): SettingsPage | undefined => (isPageId(id) ? PAGES[id] : undefined)
+export const PAGE_IDS: PageId[] = Object.keys(PAGES).filter(isPageId)
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
-export const ROOT_GROUPS = [
+export const ROOT_GROUPS: { title?: string; ids: PageId[] }[] = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
   { title: 'Set once', ids: ['units', 'equipment', 'look', 'modules'] },
   { title: 'Connections', ids: ['connections'] },
@@ -74,14 +150,15 @@ export const ROOT_GROUPS = [
 ]
 
 /** Whether a page has its own row on the root. */
-export const onRoot = (page, ctx) => pageVisible(page, ctx)
+export const onRoot = (page: string, ctx: SettingsCtx) => pageVisible(page, ctx)
 
 /**
  * Whether a page exists for this profile. Reminders need a push server (signed in).
  */
-export function pageVisible(page, ctx) {
+export function pageVisible(page: string, ctx: SettingsCtx) {
   // A page of a module that is off (ctx.mod answers isOn for this profile; absent: all on).
-  if (PAGES[page]?.mod && ctx.mod && !ctx.mod(PAGES[page].mod)) return false
+  const mod = pageOf(page)?.mod
+  if (mod && ctx.mod && !ctx.mod(mod)) return false
   if (page === 'reminders') return !!ctx.user
   // Only on a server that offers trainers, signed in: there is nobody to share with otherwise.
   if (page === 'trainer') return !!ctx.trainers && !!ctx.user && !ctx.demo
@@ -97,12 +174,12 @@ export function pageVisible(page, ctx) {
 // this browser's push subscription is on (the server is asked when the page opens): those rows
 // name `via`, the row the hit flashes instead when they turn out not to be there.
 // The reminder rows: web push where the browser has it.
-const remind = (c) => !!c.pushOK
+const remind = (c: SettingsCtx) => !!c.pushOK
 // Signed in, in the app itself (not the demo).
-const signedInWeb = (c) => !!c.user && !c.demo
+const signedInWeb = (c: SettingsCtx) => !!c.user && !c.demo
 const PUSH = 'Push notifications'
 // The words people use for each module (its row on Settings → Modules).
-const MODULE_KW = {
+const MODULE_KW: Record<ModuleId, string> = {
   community: 'community library share shared server people upload others copy import',
   effort: 'effort rir rpe reps in reserve rating difficulty hard',
   plates: 'plates plate math calculator barbell load warm-up warmup ramp automatic',
@@ -113,15 +190,15 @@ const MODULE_KW = {
   motivation: 'motivation streak challenges badges trophies recap wrapped year share gamification',
   coach: 'ai coach llm assistant review suggestions',
 }
-export const SEARCH = [
+export const SEARCH: SettingsEntry[] = [
   // Modules
-  ...MODULES.map((m) => ({
+  ...MODULES.map((m): SettingsEntry => ({
     page: 'modules',
     title: m.title,
     icon: m.icon,
     tint: m.tint,
     // Community is a row only where the server has a library (views/Modules.jsx).
-    ...(m.id === 'community' ? { when: (c) => !!c.library } : {}),
+    ...(m.id === 'community' ? { when: (c: SettingsCtx) => !!c.library } : {}),
     get kw() {
       return MODULE_KW[m.id] + ' module turn on off hide'
     },
@@ -1142,22 +1219,22 @@ export const SEARCH = [
 ]
 
 // Lower case, accents and other marks dropped, so "théme", "Thème" and "theme" meet.
-export const fold = (s) =>
+export const fold = (s: string | null | undefined) =>
   String(s || '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
 
 const WORD_CHAR = /[\p{L}\p{N}]/u
-const atWordStart = (hay, w) => {
+const atWordStart = (hay: string, w: string) => {
   for (let i = hay.indexOf(w); i !== -1; i = hay.indexOf(w, i + 1))
-    if (i === 0 || !WORD_CHAR.test(hay[i - 1])) return true
+    if (i === 0 || !WORD_CHAR.test(hay[i - 1] ?? '')) return true
   return false
 }
 
 /** The trail a hit names under its title: "Workout" or "Workout › Fine-tuning". */
-export function pageTrail(page) {
-  const p = PAGES[page]
+export function pageTrail(page: string) {
+  const p = pageOf(page)
   if (!p) return ''
   return p.parent ? PAGES[p.parent].title + ' › ' + p.title : p.title
 }
@@ -1168,12 +1245,12 @@ export function pageTrail(page) {
  * that starts with the query ranks first, then a title containing it, then the rest. Pages
  * themselves are hits too ("units" finds Units & language).
  */
-export function searchSettings(query, ctx) {
+export function searchSettings(query: string, ctx: SettingsCtx): SettingsHit[] {
   const words = fold(query).trim().split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const q = words.join(' ')
-  const hits = []
-  const consider = (entry, isPage) => {
+  const hits: SettingsHit[] = []
+  const consider = (entry: SettingsEntry, isPage: boolean) => {
     const title = entry.title
     const opts = entry.opts || []
     // What the screen says: anywhere in a word.

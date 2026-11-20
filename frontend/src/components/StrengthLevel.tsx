@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 // Strength level per lift (lib/strength-level.js): the block in an exercise's details, the Stats
 // card, and the small "About you" sheet (sex and year of birth) the levels read.
 import { componentStyles } from './StrengthLevel.styles.ts'
@@ -11,17 +10,22 @@ import { nameIn } from '../lib/a11y-name.ts'
 import { fmtNum, exerciseNameText } from '../lib/format.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
-const fmtRatio = (r) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(r)
+const fmtRatio = (r: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }).format(r)
 import { EXIDX } from '../lib/exercises.ts'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.ts'
+import type { LevelId, StrengthLevel } from '../lib/strength-level.ts'
+import type { AppState } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import { Button, Segmented, Stepper } from './ui.tsx'
 import { isOn } from '../lib/modules.ts'
 
-const weightOf = (lv, w, unit) => (lv.perBell ? `${fmtNum(w)} each` : fmtNum(w)) + ' ' + unit
+const levelName = (name: LevelId | undefined) => (name ? LEVEL_NAME[name] : '')
+
+const weightOf = (lv: StrengthLevel, w: number, unit: string) =>
+  (lv.perBell ? `${fmtNum(w)} each` : fmtNum(w)) + ' ' + unit
 
 /** Five steps, the reached ones filled. */
-function LevelBar({ level }) {
+function LevelBar({ level }: { level: number }) {
   return (
     <div className={'slevel-bar ' + stylex.props(componentStyles.slevelBar).className} aria-hidden="true">
       {LEVELS.map((name, i) => (
@@ -31,7 +35,7 @@ function LevelBar({ level }) {
   )
 }
 
-function SexHint({ S }) {
+function SexHint({ S }: { S: AppState }) {
   if (sexOf(S))
     return <div className="small dim slevel-src">Against published strength standards, worked out on this device.</div>
   return (
@@ -45,7 +49,11 @@ function SexHint({ S }) {
 }
 
 /** Exercise details: this lift's level, hidden when it has no standard, no estimate or no weigh-in. */
-export function StrengthLevelBlock({ exId }) {
+export interface StrengthLevelBlockProps {
+  exId: string
+}
+
+export function StrengthLevelBlock({ exId }: StrengthLevelBlockProps) {
   const S = useStore((s) => s.S)
   // Settings → Modules: Strength levels off hides the block; nothing is computed for it.
   if (!liftOf(exId) || !isOn(S, 'strength')) return null
@@ -55,13 +63,13 @@ export function StrengthLevelBlock({ exId }) {
     <div className="slevel" data-strength-level>
       <h4 className="sec">Strength level</h4>
       <div className="row between" style={{ alignItems: 'baseline', gap: 8 }}>
-        <div className={'slevel-name ' + stylex.props(styles.slevelName).className}>{LEVEL_NAME[lv.name]}</div>
+        <div className={'slevel-name ' + stylex.props(styles.slevelName).className}>{levelName(lv.name)}</div>
         <div className="small muted">{`${fmtRatio(lv.ratio)} × body weight`}</div>
       </div>
       <LevelBar level={lv.level} />
       <div className="small muted">
         {lv.next
-          ? `${LEVEL_NAME[lv.next.name]} from an estimated 1RM of ${weightOf(lv, lv.next.weight, S.unit)}`
+          ? `${levelName(lv.next.name)} from an estimated 1RM of ${weightOf(lv, lv.next.weight, S.unit)}`
           : 'Top of the table. Take a bow.'}
       </div>
       <SexHint S={S} />
@@ -73,7 +81,11 @@ export function StrengthLevelBlock({ exId }) {
  *  without one. One line a lift (stats redesign): the lift, then its level and the ratio; the five
  *  segmented steps under every lift made it the tallest list on the page and a fourth bar style. */
 const LEVEL_ROWS = 5
-export function StrengthLevelsCard({ S }) {
+export interface StrengthLevelsCardProps {
+  S: AppState
+}
+
+export function StrengthLevelsCard({ S }: StrengthLevelsCardProps) {
   const [all, setAll] = useState(false)
   const rows = strengthLevels(S)
   if (!rows.length) return null
@@ -94,7 +106,7 @@ export function StrengthLevelsCard({ S }) {
           aria-label={
             (EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id) +
             ': ' +
-            LEVEL_NAME[lv.name] +
+            levelName(lv.name) +
             ', ' +
             `${fmtRatio(lv.ratio)} × body weight`
           }
@@ -103,7 +115,7 @@ export function StrengthLevelsCard({ S }) {
             {EXIDX[lv.id] ? exerciseNameText(EXIDX[lv.id]) : lv.id}
           </span>
           <span className={'slevel-meta ' + stylex.props(componentStyles.slevelMeta).className} aria-hidden="true">
-            <b>{LEVEL_NAME[lv.name]}</b> · {fmtRatio(lv.ratio)}×
+            <b>{levelName(lv.name)}</b> · {fmtRatio(lv.ratio)}×
           </span>
         </div>
       ))}

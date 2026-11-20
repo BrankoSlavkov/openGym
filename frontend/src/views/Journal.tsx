@@ -133,13 +133,13 @@ function NoteView({ n, close }: { n: JournalNote; close: () => void }) {
     close()
     fn()
   }
-  const { exId, gymId } = n
+  const { exId, gymId, d: day } = n
   const actions = [
     w && { icon: 'history', label: 'Open the workout', onClick: go(() => workoutDetailSheet(w)) },
     exId && { icon: 'chartLine', label: 'Exercise history', onClick: go(() => exerciseHistorySheet(exId)) },
     n.kind === 'body' && { icon: 'ruler', label: 'Open measurements', onClick: go(() => nav('/measurements')) },
     n.kind === 'recovery' && { icon: 'pencil', label: 'Edit', onClick: go(() => recoverySheet({ id: n.rid })) },
-    n.kind === 'day' && { icon: 'pencil', label: 'Edit', onClick: go(() => dayNoteSheet(n.d)) },
+    n.kind === 'day' && day && { icon: 'pencil', label: 'Edit', onClick: go(() => dayNoteSheet(day)) },
     n.kind === 'tip' && {
       icon: 'list',
       label: 'Open the routine',

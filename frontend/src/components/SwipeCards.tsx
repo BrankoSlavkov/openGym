@@ -1,5 +1,5 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 
 // What a card swipe never starts on: things that take a sideways drag themselves (a slider, a
 // chip row that scrolls, a video's scrubber, a text area), and what has its own swipe (a set row,
@@ -25,7 +25,7 @@ const DURATION = 200
  * sideways is watched a little longer and then turns the card, instead of being dropped as it was
  * at a strict 1.5 to 1 (#431), a gesture the browser had not scrolled either, so it did nothing.
  */
-export function cardAxis(dx, dy) {
+export function cardAxis(dx: number, dy: number): 'x' | 'y' | null {
   const ax = Math.abs(dx),
     ay = Math.abs(dy)
   if (Math.max(ax, ay) < AXIS_SLOP) return null
@@ -38,7 +38,7 @@ export function cardAxis(dx, dy) {
  * Whether letting go turns the card: far enough (70 px), or a flick (30 px at 0.35 px/ms or
  * more) the way the card moved. `v` is the release speed in px/ms, signed like dx.
  */
-export function cardCommits(dx, dy, v = 0) {
+export function cardCommits(dx: number, dy: number, v = 0): boolean {
   const ax = Math.abs(dx)
   if (ax <= Math.abs(dy)) return false
   return ax >= COMMIT_DISTANCE || (ax >= FLING_DISTANCE && v * Math.sign(dx) >= FLING_SPEED)
@@ -50,17 +50,60 @@ export function cardCommits(dx, dy, v = 0) {
 // (+1 next, -1 previous) and only the pixels are multiplied by this.
 const nextSide = () => (typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1)
 
-export default function SwipeCards({ children, renderPreview, onNavigate, index, count, revision, timerKey, workKey }) {
-  const surface = useRef(null)
-  const card = useRef(null)
-  const preview = useRef(null)
-  const gesture = useRef(null)
-  const pending = useRef(null)
+/** +1 for the next card, -1 for the previous one. */
+export type SwipeDirection = 1 | -1
+
+export interface SwipeCardsProps {
+  children: ReactNode
+  renderPreview: (direction: SwipeDirection) => ReactNode
+  onNavigate: (direction: SwipeDirection) => void
+  index: number
+  count: number
+  /** Identities compared by reference: a change cancels a swipe in flight. */
+  revision?: unknown
+  timerKey?: unknown
+  workKey?: unknown
+}
+
+interface Gesture {
+  id: number
+  x: number
+  y: number
+  offset: number
+  direction: SwipeDirection | null
+  locked: boolean
+  /** [timestamp ms, dx] pairs over the last 100 ms. */
+  samples: [number, number][]
+  side: number
+  revision: unknown
+  timerKey: unknown
+  workKey: unknown
+}
+
+export default function SwipeCards({
+  children,
+  renderPreview,
+  onNavigate,
+  index,
+  count,
+  revision,
+  timerKey,
+  workKey,
+}: SwipeCardsProps) {
+  const surface = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
+  const gesture = useRef<Gesture | null>(null)
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
   const latest = useRef({ revision, timerKey, workKey })
-  const [direction, setDirection] = useState(null)
+  const [direction, setDirection] = useState<SwipeDirection | null>(null)
   latest.current = { revision, timerKey, workKey }
 
-  const paint = (offset, animate = false, toward = gesture.current?.direction) => {
+  const paint = (
+    offset: number,
+    animate = false,
+    toward: SwipeDirection | null | undefined = gesture.current?.direction,
+  ) => {
     const side = gesture.current?.side ?? nextSide()
     if (card.current) {
       card.current.style.transition = animate ? `transform ${DURATION}ms ease-out` : 'none'
@@ -74,7 +117,7 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
   }
 
   const reset = () => {
-    clearTimeout(pending.current)
+    if (pending.current) clearTimeout(pending.current)
     pending.current = null
     gesture.current = null
     setDirection(null)
@@ -86,9 +129,9 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
 
   // The click a swipe leaves behind: the button, tick or animation the finger started on must not
   // act once the card has moved. Cleared by the next touch, or after a moment.
-  const swallow = useRef({ on: false, tm: null })
+  const swallow = useRef<{ on: boolean; tm: ReturnType<typeof setTimeout> | null }>({ on: false, tm: null })
   const swallowClick = () => {
-    clearTimeout(swallow.current.tm)
+    if (swallow.current.tm) clearTimeout(swallow.current.tm)
     swallow.current.on = true
     swallow.current.tm = setTimeout(() => {
       swallow.current.on = false
@@ -97,7 +140,9 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
 
   useEffect(() => {
     reset()
-    return () => clearTimeout(pending.current)
+    return () => {
+      if (pending.current) clearTimeout(pending.current)
+    }
   }, [revision, timerKey, workKey, index, count])
 
   useLayoutEffect(() => {
@@ -110,24 +155,24 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
   useEffect(() => {
     const el = surface.current
     if (!el) return
-    const onTouchMove = (e) => {
+    const onTouchMove = (e: TouchEvent) => {
       if (gesture.current?.locked && e.cancelable) e.preventDefault()
     }
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => {
       el.removeEventListener('touchmove', onTouchMove)
-      clearTimeout(swallow.current.tm)
+      if (swallow.current.tm) clearTimeout(swallow.current.tm)
     }
   }, [])
 
-  const onPointerDown = (event) => {
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     swallow.current.on = false
     if (pending.current || gesture.current) return
     if (event.pointerType && event.pointerType !== 'touch' && event.pointerType !== 'pen') return
-    const target = event.target
-    if (target?.closest?.(IGNORED_TARGETS)) return
+    const target = event.target instanceof Element ? event.target : null
+    if (target?.closest(IGNORED_TARGETS)) return
     // A field you are typing in keeps a sideways drag for its caret.
-    if (typeof document !== 'undefined' && target === document.activeElement && target?.matches?.('input')) return
+    if (typeof document !== 'undefined' && target === document.activeElement && target?.matches('input')) return
     gesture.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -143,13 +188,13 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     }
   }
 
-  const track = (active, event, dx) => {
+  const track = (active: Gesture, event: ReactPointerEvent<HTMLDivElement>, dx: number) => {
     const now = event.timeStamp || Date.now()
     active.samples.push([now, dx])
-    while (active.samples.length > 2 && now - active.samples[0][0] > 100) active.samples.shift()
+    while (active.samples.length > 2 && now - (active.samples[0]?.[0] ?? now) > 100) active.samples.shift()
   }
 
-  const onPointerMove = (event) => {
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const active = gesture.current
     if (!active || active.id !== event.pointerId) return
     const dx = event.clientX - active.x
@@ -163,17 +208,18 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
       }
       active.locked = true
       try {
-        event.currentTarget.setPointerCapture?.(event.pointerId)
+        event.currentTarget.setPointerCapture(event.pointerId)
       } catch {
         /* the gesture still tracks */
       }
       swallowClick()
       const focused = typeof document !== 'undefined' ? document.activeElement : null
-      if (focused && focused !== document.body && surface.current?.contains(focused)) focused.blur?.()
+      if (focused instanceof HTMLElement && focused !== document.body && surface.current?.contains(focused))
+        focused.blur()
     }
     track(active, event, dx)
 
-    const nextDirection = dx * active.side < 0 ? 1 : -1
+    const nextDirection: SwipeDirection = dx * active.side < 0 ? 1 : -1
     const available = index + nextDirection >= 0 && index + nextDirection < count
     active.direction = nextDirection
     active.offset = available ? dx : dx * 0.35
@@ -181,7 +227,7 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     paint(active.offset, false, nextDirection)
   }
 
-  const finish = (event, cancelled = false) => {
+  const finish = (event: ReactPointerEvent<HTMLDivElement>, cancelled = false) => {
     const active = gesture.current
     if (!active || active.id !== event.pointerId) return
     // A tap, or a touch that never left the slop: nothing moved, so nothing to settle. It used
@@ -195,10 +241,13 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     const dy = lifted && Number.isFinite(event.clientY) ? event.clientY - active.y : 0
     if (lifted && !cancelled) track(active, event, dx)
     const samples = active.samples
-    const dt = samples.length > 1 ? samples[samples.length - 1][0] - samples[0][0] : 0
-    const speed = dt > 0 ? (samples[samples.length - 1][1] - samples[0][1]) / dt : 0
-    const available = index + active.direction >= 0 && index + active.direction < count
-    const commit = !cancelled && active.direction != null && available && cardCommits(dx, dy, speed)
+    const s0 = samples[0],
+      sN = samples[samples.length - 1]
+    const dt = s0 && sN && samples.length > 1 ? sN[0] - s0[0] : 0
+    const speed = s0 && sN && dt > 0 ? (sN[1] - s0[1]) / dt : 0
+    const dir = active.direction
+    const available = dir != null && index + dir >= 0 && index + dir < count
+    const commit = !cancelled && dir != null && available && cardCommits(dx, dy, speed)
     const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
     const width = surface.current?.getBoundingClientRect().width || 360
     const stillCurrent = () => {
@@ -211,12 +260,11 @@ export default function SwipeCards({ children, renderPreview, onNavigate, index,
     }
     const complete = () => {
       const navigate = commit && stillCurrent()
-      const completedDirection = active.direction
       reset()
-      if (navigate) onNavigate(completedDirection)
+      if (navigate && dir != null) onNavigate(dir)
     }
 
-    paint(commit ? -active.direction * active.side * (width + GAP) : 0, !reducedMotion, active.direction)
+    paint(commit && dir != null ? -dir * active.side * (width + GAP) : 0, !reducedMotion, dir)
     if (reducedMotion) complete()
     else pending.current = setTimeout(complete, DURATION)
   }

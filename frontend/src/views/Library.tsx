@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './Library.styles.ts'
 import { laddersSheet } from '../components/Ladders.tsx'
@@ -33,6 +32,15 @@ import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
 import { libraryOn } from '../lib/shared-api.ts'
 import { isOn } from '../lib/modules.ts'
+import type { Exercise } from '../lib/domain-types.ts'
+
+/** What the Filters sheet offers for a type and equipment choice, and what of it is on. */
+interface FilterChoice {
+  catOpts: string[]
+  catOn: string
+  eqOpts: string[]
+  eqOn: string
+}
 
 export default function Library() {
   const nav = useNavigate()
@@ -45,7 +53,7 @@ export default function Library() {
   const [cat, setCat] = useState('')
   const [showAll, setShowAll] = useState(false) // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
-  const bpStrip = useRef(null)
+  const bpStrip = useRef<HTMLDivElement>(null)
   const moreRef = useAutoMore(() => setShown((s) => s + 40))
   const profile = activeProfile(S)
   // Your own exercises, counted the way the list below shows them (allExercises puts every
@@ -73,7 +81,7 @@ export default function Library() {
   // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
   // search and body part, so a choice it offers is never a dead end either.
   const sheetOn = (catOn ? 1 : 0) + (eqOn ? 1 : 0)
-  const filtersFor = (c, e) => {
+  const filtersFor = (c: string, e: string): FilterChoice => {
     const by = byCategory(inPart, c)
     const pool = profile && !showAll ? by.list.filter((x) => exAvailable(S, x)) : by.list
     const opts = equipmentOf(pool)
@@ -86,7 +94,7 @@ export default function Library() {
         cat={catOn}
         eq={eqOn}
         filtersFor={filtersFor}
-        onChange={(c, e) => {
+        onChange={(c: string, e: string) => {
           setCat(c)
           setEq(e)
           setShown(40)
@@ -109,7 +117,7 @@ export default function Library() {
           f.length ? 12 : 30,
         )
       : []
-  const row = (e) => {
+  const row = (e: Exercise) => {
     const best = bestWeightFor(S, e.id)
     // The row is not a button: its name is, stretched over the row (.tap-main), with Add to my plan
     // a sibling above it (card dismiss pass), so neither tap can land on the other.
@@ -127,7 +135,7 @@ export default function Library() {
             {exerciseNameFor(e)}
           </span>
           <span className="ss capitalize">
-            {MUSCLE_NAME[e.tg] || e.tg || e.bp} · {e.eq}
+            {(e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp} · {e.eq}
           </span>
         </button>
         {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
@@ -288,7 +296,7 @@ export default function Library() {
         <div
           className="item ex-new"
           data-tour="lib-new"
-          {...tappable(() => customExSheet(null, (ex) => exerciseDetailSheet(ex), q.trim()))}
+          {...tappable(() => customExSheet(null, (ex: Exercise) => exerciseDetailSheet(ex), q.trim()))}
         >
           <div className="thumb thumb-x">
             <Icon name="plusCircle" />
@@ -328,11 +336,19 @@ export default function Library() {
 
 // The Library's Filters sheet (P7): the kind of exercise and the equipment, as wrapping chips. Every
 // tap filters the list behind it at once; Done only closes.
-function LibraryFilters({ close, cat, eq, filtersFor, onChange }) {
+interface LibraryFiltersProps {
+  close: () => void
+  cat: string
+  eq: string
+  filtersFor: (cat: string, eq: string) => FilterChoice
+  onChange: (cat: string, eq: string) => void
+}
+
+function LibraryFilters({ close, cat, eq, filtersFor, onChange }: LibraryFiltersProps) {
   const [c, setC] = useState(cat)
   const [e, setE] = useState(eq)
   const { catOpts, catOn, eqOpts, eqOn } = filtersFor(c, e)
-  const set = (nc, ne) => {
+  const set = (nc: string, ne: string) => {
     setC(nc)
     setE(ne)
     onChange(nc, ne)

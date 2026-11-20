@@ -1,4 +1,3 @@
-// @ts-nocheck — migrated legacy module. Add types before enabling strict checking.
 import { useMemo } from 'react'
 import { useNavigate } from '../router/hooks.tsx'
 import { useStore } from '../store/useStore.ts'
@@ -12,8 +11,13 @@ import { exercisePicker, bwSheet } from '../sheets.tsx'
 import { computeBalance, overrideKey, withOverride } from '../lib/structuralBalance.ts'
 import { balanceStatusView } from '../lib/structuralBalance-view.ts'
 import { TEMPLATES, TEMPLATE_LIST, DEFAULT_TEMPLATE_ID, EVALUATION_MODES } from '../lib/structuralBalanceTemplates.ts'
+import type { BalanceRole, BalanceStatus, BalanceTemplate } from '../lib/structuralBalance.ts'
+import type { Exercise } from '../lib/domain-types.ts'
 
-const STATUS_COLOR = {
+// The ratio tables by id, for a lookup by a synced (so untrusted) string.
+const TEMPLATE_BY_ID: Record<string, BalanceTemplate | undefined> = TEMPLATES
+
+const STATUS_COLOR: Record<BalanceStatus, string> = {
   // Words, so the ink shades: the fills were 2:1 and less on the light theme's white card.
   balanced: 'var(--green-ink)',
   borderline: 'var(--gold-ink)',
@@ -23,7 +27,7 @@ const STATUS_COLOR = {
 
 // A role pointed at a custom exercise since deleted (on this device or another) still names
 // something rather than showing a blank line.
-const exerciseName = (id) => (id ? exerciseNameFor(exOr(id)) : null)
+const exerciseName = (id: string | null) => (id ? exerciseNameFor(exOr(id)) : null)
 
 export default function StructuralBalance() {
   const nav = useNavigate()
@@ -32,22 +36,23 @@ export default function StructuralBalance() {
   const update = useStore((s) => s.update)
   // Own keys only: a synced or imported id such as "constructor" would otherwise find an
   // Object.prototype member and take the screen down.
-  const templateId = Object.prototype.hasOwnProperty.call(TEMPLATES, S.balanceTemplate)
-    ? S.balanceTemplate
-    : DEFAULT_TEMPLATE_ID
-  const template = TEMPLATES[templateId]
+  const templateId =
+    S.balanceTemplate && Object.prototype.hasOwnProperty.call(TEMPLATES, S.balanceTemplate)
+      ? S.balanceTemplate
+      : DEFAULT_TEMPLATE_ID
+  const template = TEMPLATE_BY_ID[templateId] ?? TEMPLATES.poliquin
   const results = useMemo(() => computeBalance(S, template), [S, template])
 
-  const setOverride = (role, exId) =>
+  const setOverride = (role: BalanceRole, exId: string | null) =>
     update((s) => {
       s.balanceOverrides = withOverride(s.balanceOverrides, overrideKey(template, role), exId)
     })
-  const clearOverride = (role) => setOverride(role, null)
+  const clearOverride = (role: BalanceRole) => setOverride(role, null)
   // Headed by what a pick does here, like the routine editor's Replace (#110): the picker's own
   // heading is "Add exercise".
-  const changeExercise = (role) => {
+  const changeExercise = (role: BalanceRole) => {
     const picker = exercisePicker(
-      (ex) => {
+      (ex: Exercise) => {
         setOverride(role, ex.id)
         picker.close()
       },
@@ -70,7 +75,7 @@ export default function StructuralBalance() {
       <Segmented
         className="seg-range"
         value={templateId}
-        onChange={(id) =>
+        onChange={(id: string) =>
           update((s) => {
             s.balanceTemplate = id
           })
@@ -81,13 +86,14 @@ export default function StructuralBalance() {
       <div className="card">
         {results.map((r) => {
           const role = template.roles.find((role) => role.id === r.roleId)
+          if (!role) return null
           const view = balanceStatusView(r.status, r.needsAnchor)
           // The exercise the number came from when there is one, otherwise the one this role is
           // set to — a role you just pointed at an exercise should name it, logged or not.
           const exId = r.mappedExerciseId || r.configuredExerciseId
           const name = exerciseName(exId)
           const reps = role.evaluationMode === EVALUATION_MODES.REP_COUNT
-          const actual = r.status === 'no-data' ? '–' : reps ? r.current.r : `${Math.round(r.actualPct)}%`
+          const actual = r.status === 'no-data' ? '–' : reps ? r.current?.r : `${Math.round(r.actualPct ?? 0)}%`
           const valueText = `${actual} / ${r.targetPct}${reps ? '' : '%'}`
           return (
             <div

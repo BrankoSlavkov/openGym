@@ -21,8 +21,10 @@ export function historyRows(S: AppState) {
   const trained = new Set((S.workouts || []).map((w) => w?.d))
   const notes = Object.keys(S.dayNotes || {})
     .filter((d) => !trained.has(d))
-    .map((d) => ({ d, note: dayNoteOf(S, d) }))
-    .filter((x) => x.note)
+    .flatMap((d) => {
+      const note = dayNoteOf(S, d)
+      return note ? [{ d, note }] : []
+    })
   const rows = [
     ...(S.workouts || []).map((w) => ({ d: w.d ?? '', w })),
     ...notes,
