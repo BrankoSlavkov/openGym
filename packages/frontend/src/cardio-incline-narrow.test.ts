@@ -7,7 +7,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const css = appCss.replace(/\/\*[\s\S]*?\*\//g, "");
-const jsx = readFileSync(resolve(process.cwd(), "src/views/Workout.tsx"), "utf8");
+// The set rows and their column heads live in views/workout/ since the screen was split (S6).
+const jsx = ["PlainSetRow.tsx", "SetsCard.tsx"]
+  .map((f) => readFileSync(resolve(process.cwd(), "src/views/workout", f), "utf8"))
+  .join("\n");
 
 describe("the incline column on a narrow phone", () => {
   it("loses its buttons below 360px only, and its header narrows with it", () => {
