@@ -2,11 +2,9 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Progress photos in the trainer dashboard: each file comes through the scope-checked trainer
 // route, lives in an object URL only while shown, and the member's preview reads their own files.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ blobs: [] as string[], store: [] as Array<string>, released: [] as string[], fail: false }))
 vi.mock('../lib/api.ts', () => ({
@@ -30,6 +28,7 @@ vi.mock('../lib/media-store.ts', () => ({
 
 import TrainerPhotos from './TrainerPhotos.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const H = (c: string) => c.repeat(64)
 const photos = {
@@ -42,11 +41,11 @@ const photos = {
 }
 const flush = async () => {
   for (let i = 0; i < 6; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await Promise.resolve()
     })
 }
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, made: number, revoked
+let host: HTMLElementTagNameMap['div'], root: TestRoot, made: number, revoked
 beforeEach(() => {
   mocks.blobs.length = 0
   mocks.store.length = 0
@@ -58,38 +57,38 @@ beforeEach(() => {
   URL.revokeObjectURL = (u) => revoked.push(u)
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 describe('TrainerPhotos', () => {
   it('a trainer loads each shown photo through the trainer route, nine at a time, and frees them on the way out', async () => {
-    await act(async () => root.render(<TrainerPhotos photos={photos} memberId="u_lea" />))
+    await interactAsync(async () => root.render(<TrainerPhotos photos={photos} memberId="u_lea" />))
     await flush()
     expect(mocks.blobs).toHaveLength(9)
     expect(mocks.blobs[0]).toBe(`/api/trainer/member/photo?id=u_lea&hash=${H('a')}`)
     expect(mocks.store).toEqual([]) // never the trainer's own media store
     expect(host.querySelectorAll<HTMLElement>('.tr-ph.in img')).toHaveLength(9)
-    await act(async () => $<HTMLButtonElement>(host, '.tr-wo-a button').click())
+    await interactAsync(async () => $<HTMLButtonElement>(host, '.tr-wo-a button').click())
     await flush()
     expect(mocks.blobs).toHaveLength(12)
     // Tap one: the big view, then close it.
-    await act(async () => $(host, '.tr-ph').click())
+    await interactAsync(async () => $(host, '.tr-ph').click())
     await flush()
     expect(host.querySelector<HTMLElement>('.tr-ph-big img')).toBeTruthy()
-    await act(async () => $(host, '.tr-ph-big .tr-x').click())
+    await interactAsync(async () => $(host, '.tr-ph-big .tr-x').click())
     expect(host.querySelector<HTMLElement>('.tr-ph-big')).toBeNull()
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     expect(revoked.length).toBe(made)
-    root = createRoot(host)
+    root = mountRoot(host)
   })
 
   it('a refused file shows a placeholder and cannot be opened', async () => {
     mocks.fail = true
-    await act(async () =>
+    await interactAsync(async () =>
       root.render(<TrainerPhotos photos={{ count: 1, items: [photos.items[0]] }} memberId="u_lea" />),
     )
     await flush()
@@ -99,19 +98,19 @@ describe('TrainerPhotos', () => {
   })
 
   it('in the preview the member sees their own files, this device first, then their own media route', async () => {
-    await act(async () =>
+    await interactAsync(async () =>
       root.render(<TrainerPhotos photos={{ count: 2, items: photos.items.slice(0, 2) }} memberId={null} />),
     )
     await flush()
     expect(mocks.store).toEqual([H('a'), H('b')])
     expect(mocks.blobs).toEqual([`/api/media/${H('b')}`])
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     expect(mocks.released).toEqual([H('a')])
-    root = createRoot(host)
+    root = mountRoot(host)
   })
 
   it('says so when there is nothing yet', async () => {
-    await act(async () => root.render(<TrainerPhotos photos={{ count: 0, items: [] }} memberId="u_lea" />))
+    await interactAsync(async () => root.render(<TrainerPhotos photos={{ count: 0, items: [] }} memberId="u_lea" />))
     expect(host.textContent).toContain('No progress photos yet.')
   })
 })

@@ -1,12 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import WorkoutScrollAnchor from './WorkoutScrollAnchor.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let root: import('react-dom/client').Root, container: HTMLElement | null, dom: ReturnType<typeof parseHTML>['window'], scrollY: number, pageHeight: number
+let root: TestRoot, container: HTMLElement | null, dom: ReturnType<typeof parseHTML>['window'], scrollY: number, pageHeight: number
 const paddingBottom = () => { const element = container?.firstElementChild; return element instanceof HTMLElement ? element.style.paddingBottom : '' }
 const height = () => pageHeight + (parseFloat(paddingBottom()) || 0)
 const tileTop = (key: string) => $(requiredTestValue(container), `[data-unit-key="${key}"]`).getBoundingClientRect().top
@@ -20,7 +20,6 @@ beforeEach(() => {
   Object.assign(globalThis, { ["window"]: dom })
   Object.assign(globalThis, { ["document"]: dom.document })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   scrollY = 800
   pageHeight = 2400
   dom.innerHeight = 600
@@ -41,11 +40,11 @@ beforeEach(() => {
     return rect(top, Number(this.getAttribute('data-height') || 0))
   }
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 })
 
 afterEach(async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.unmount()
   })
 })
@@ -55,7 +54,7 @@ async function render(collapsed: string, tiles: [string, number, number][], next
   const committed = (el: HTMLDivElement | null) => {
     if (el) pageHeight = nextHeight
   }
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(
       <WorkoutScrollAnchor collapsed={collapsed}>
         <div className="whdr" />

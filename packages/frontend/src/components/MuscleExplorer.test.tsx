@@ -4,16 +4,15 @@ import { requiredTestValue } from '../test-required.ts'
 // after picking an equipment type must not reset the equipment filter back to "any equipment"
 // when the new body part still has exercises under it. MuscleExplorer used to clear it on every
 // body-part tap regardless — the only one of the three exercise browsers that did.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 // The first render indexes all 5,600+ catalogue exercises for search and the muscle map, which
 // takes over a second here on its own and longer on a busy runner.
 vi.setConfig({ testTimeout: 15000 })
-import { createRoot, type Root } from 'react-dom/client'
 import MuscleExplorer from './MuscleExplorer.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -36,13 +35,13 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(props = {}) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<MuscleExplorer {...props} />))
+  interact(() => root.render(<MuscleExplorer {...props} />))
   return host
 }
 const chipByText = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.trim() === text)
@@ -67,7 +66,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -77,21 +76,21 @@ describe('MuscleExplorer body-part chips keep the equipment filter', () => {
   // same shape as issue #71's original repro (lower arms/upper arms + dumbbell).
   it('keeps the dumbbell filter when switching from lower arms to upper arms', () => {
     const host = render()
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Biceps')).click()
     })
 
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'lower arms')).click()
     })
     const dumbbell = chipByText(host, 'dumbbell')
     expect(dumbbell, 'dumbbell chip should be offered under lower arms').toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(dumbbell).click()
     })
     expect(isOn(requiredTestValue(chipByText(host, 'dumbbell')))).toBe(true)
 
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'upper arms')).click()
     })
     expect(isOn(requiredTestValue(chipByText(host, 'upper arms')))).toBe(true)
@@ -105,18 +104,18 @@ describe('MuscleExplorer body-part chips keep the equipment filter', () => {
   // body part, so there is no "still valid here" question to answer.
   it('"All" body parts still clears the equipment filter', () => {
     const host = render()
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Biceps')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'lower arms')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'dumbbell')).click()
     })
     expect(isOn(requiredTestValue(chipByText(host, 'dumbbell')))).toBe(true)
 
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'All')).click()
     })
     expect(isOn(requiredTestValue(chipByText(host, 'Any equipment')))).toBe(true)
@@ -130,7 +129,7 @@ describe('MuscleExplorer search: the × and live count the Library has (#338)', 
   }
   it('shows a count while narrowed and a × that empties only the text', () => {
     const host = render()
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Biceps')).click()
     })
     const input = host.querySelector<HTMLInputElement>('.search input')
@@ -139,15 +138,15 @@ describe('MuscleExplorer search: the × and live count the Library has (#338)', 
     const rows = () => host.querySelectorAll<HTMLElement>('.list .item').length
     expect(count()).toBeNull()
     expect(clear()).toBeNull()
-    act(() => type(input, 'curl'))
+    interact(() => type(input, 'curl'))
     expect(requiredTestValue(clear()).getAttribute('aria-label')).toBe('Clear')
     expect(Number(requiredTestValue(count()).textContent)).toBeGreaterThan(0)
     expect(rows()).toBe(Math.min(40, Number(requiredTestValue(count()).textContent)))
-    void act(() => requiredTestValue(clear()).click())
+    void interact(() => requiredTestValue(clear()).click())
     expect(requiredTestValue(input).value).toBe('')
     expect(clear()).toBeNull()
     expect(count()).toBeNull()
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'upper arms')).click()
     })
     expect(count()).toBeTruthy()
@@ -174,23 +173,23 @@ describe('MuscleExplorer Favourites chip', () => {
     requiredTestValue(mocks.S).favEx = [requiredTestValue(curl).id, requiredTestValue(press).id]
     const onPick = vi.fn()
     const host = render({ onPick })
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Biceps')).click()
     })
     const fav = muscleChip(host, 'Favourites')
     expect(fav, 'a Favourites chip next to All').toBeTruthy()
     expect(requiredTestValue(fav).textContent).toContain('(1)')
-    act(() => {
+    interact(() => {
       requiredTestValue(fav).click()
     })
     expect(isOn(requiredTestValue(muscleChip(host, 'Favourites')))).toBe(true)
     const rows = [...host.querySelectorAll<HTMLElement>('.list .item')]
     expect(rows).toHaveLength(1)
-    act(() => {
+    interact(() => {
       requiredTestValue(rows[0].querySelector<HTMLElement>('.tap-main')).click()
     })
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: requiredTestValue(curl).id }))
-    act(() => {
+    interact(() => {
       requiredTestValue(chipByText(host, 'All')).click()
     })
     expect(host.querySelectorAll<HTMLElement>('.list .item').length).toBeGreaterThan(1)
@@ -198,7 +197,7 @@ describe('MuscleExplorer Favourites chip', () => {
 
   it('is not there without favourites', () => {
     const host = render({ onPick: vi.fn() })
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Biceps')).click()
     })
     expect(muscleChip(host, 'Favourites')).toBeUndefined()
@@ -222,10 +221,10 @@ describe('MuscleExplorer with several muscles and groups', () => {
       return w.quadriceps > 0 && w.hamstring > 0
     }).length
     const host = render({ onDetail: vi.fn() })
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Quads')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Hamstrings')).click()
     })
     expect(host.textContent).toContain('Exercises for Quads + Hamstrings')
@@ -233,7 +232,7 @@ describe('MuscleExplorer with several muscles and groups', () => {
     expect(isOn(requiredTestValue(muscleChip(host, 'Hamstrings')))).toBe(true)
     // several muscles narrow the list, so the live count shows
     expect(count(host)).toBe(both)
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Any of them')).click()
     })
     expect(count(host)).toBeGreaterThan(both)
@@ -241,7 +240,7 @@ describe('MuscleExplorer with several muscles and groups', () => {
   })
   it('a group picks all of its muscles and opens them; one of them then stands for itself', () => {
     const host = render({ onDetail: vi.fn() })
-    act(() => {
+    interact(() => {
       requiredTestValue(groupChip(host, 'Legs')).click()
     })
     expect(isOn(requiredTestValue(groupChip(host, 'Legs')))).toBe(true)
@@ -250,12 +249,12 @@ describe('MuscleExplorer with several muscles and groups', () => {
     // the strip below holds only the legs now
     expect(muscleChip(host, 'Biceps')).toBeUndefined()
     expect(rows(host)).toBeGreaterThan(0)
-    act(() => {
+    interact(() => {
       requiredTestValue(muscleChip(host, 'Calves')).click()
     })
     expect(isOn(requiredTestValue(groupChip(host, 'Legs')))).toBe(false)
     expect(host.textContent).toContain('Exercises for Calves')
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Clear selection')).click()
     })
     expect(host.textContent).not.toContain('Exercises for')

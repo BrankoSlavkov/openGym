@@ -4,22 +4,22 @@ import { requiredTestValue } from './test-required.ts'
 // filter to "all equipment", even when the new muscle group still had exercises for it. The
 // per-body-part chips no longer clear the equipment selection; the eqOn fallback only drops it
 // for the current view when the new body part has nothing under that equipment.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -29,14 +29,13 @@ const chipByText = (host: HTMLDivElement, text: string) => [...host.querySelecto
 const isOn = (el: { className: string }) => el.className.split(/\s+/).includes('on')
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -49,14 +48,14 @@ describe('exercise picker equipment filter', () => {
     const host = renderTop()
 
     // lower arms → dumbbell
-    void act(() => requiredTestValue(chipByText(host, 'lower arms')).click())
+    void interact(() => requiredTestValue(chipByText(host, 'lower arms')).click())
     const eqChip = chipByText(host, 'dumbbell')
     expect(eqChip, 'dumbbell chip should be offered under lower arms').toBeTruthy()
-    void act(() => requiredTestValue(eqChip).click())
+    void interact(() => requiredTestValue(eqChip).click())
     expect(isOn(requiredTestValue(chipByText(host, 'dumbbell')))).toBe(true)
 
     // switch to upper arms — dumbbell is still valid there, so it must remain selected
-    void act(() => requiredTestValue(chipByText(host, 'upper arms')).click())
+    void interact(() => requiredTestValue(chipByText(host, 'upper arms')).click())
     expect(isOn(requiredTestValue(chipByText(host, 'upper arms')))).toBe(true)
     const eqAfter = chipByText(host, 'dumbbell')
     expect(eqAfter, 'dumbbell chip should still be present under upper arms').toBeTruthy()

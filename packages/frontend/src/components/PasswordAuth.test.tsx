@@ -1,7 +1,6 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   passwordError,
@@ -14,8 +13,8 @@ import {
 } from './PasswordAuth.tsx'
 import { normalizeEmail } from '../../../api/password.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Password sign-in on screen (#118): the sign-in sheet and its reset-code half, creating a profile
    with a password, and the Settings row that sets, changes or removes one — removing behind the
@@ -92,18 +91,18 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 
 const fail = (status: string|number, data: { error?: string; code?: string; retryAfter?: number }) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 function type(el: HTMLElement|null, value: string) {
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -111,14 +110,14 @@ function type(el: HTMLElement|null, value: string) {
 const byPlaceholder = (host: HTMLDivElement, p: string) => host.querySelector<HTMLInputElement>(`input[placeholder="${p}"]`)
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 const submit = async (host: ParentNode) => {
-  act(() => {
+  interact(() => {
     $<HTMLFormElement>(host, 'form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
   await settle()
 }
 const alertText = (host: HTMLDivElement) => host.querySelector<HTMLElement>('[role="alert"]')?.textContent || null
 const click = async (host: HTMLDivElement, text: string) => {
-  void act(() => requiredTestValue(button(host, text)).click())
+  void interact(() => requiredTestValue(button(host, text)).click())
   await settle()
 }
 
@@ -142,7 +141,7 @@ beforeEach(() => {
     f.mockClear()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -205,7 +204,7 @@ describe('PasswordSignInSheet', () => {
   it('redeems a reset code with a new password; a too-short or mistyped one is caught before any request', async () => {
     mocks.passwordResetRedeem.mockResolvedValue({ id: 'u1', name: 'Ana' })
     const host = mount(<PasswordSignInSheet close={() => {}} />)
-    void act(() => requiredTestValue(button(host, 'Have a reset code from your admin?')).click())
+    void interact(() => requiredTestValue(button(host, 'Have a reset code from your admin?')).click())
     expect($(host, 'h3').textContent).toBe('Reset your password')
     type(byPlaceholder(host, 'Name or e-mail'), 'Ana')
     type(byPlaceholder(host, 'Reset code'), 'k7wq-2mzp-4hxa')
@@ -249,7 +248,7 @@ describe('PasswordSignInSheet', () => {
   it('a reset code is redeemed with the e-mail too', async () => {
     mocks.passwordResetRedeem.mockResolvedValue({ id: 'u1', name: 'Ana' })
     const host = mount(<PasswordSignInSheet close={() => {}} />)
-    void act(() => requiredTestValue(button(host, 'Have a reset code from your admin?')).click())
+    void interact(() => requiredTestValue(button(host, 'Have a reset code from your admin?')).click())
     type(byPlaceholder(host, 'Name or e-mail'), 'ana@example.com')
     type(byPlaceholder(host, 'Reset code'), 'K7WQ-2MZP-4HXA')
     type(byPlaceholder(host, 'New password'), 'a brand new passphrase')
@@ -265,7 +264,7 @@ describe('PasswordSignInSheet', () => {
   it('offers the passkey only when the caller hands one over and this browser can make one', () => {
     const onPasskey = vi.fn()
     const host = mount(<PasswordSignInSheet close={() => {}} onPasskey={onPasskey} />)
-    void act(() => requiredTestValue(button(host, 'Sign in with passkey')).click())
+    void interact(() => requiredTestValue(button(host, 'Sign in with passkey')).click())
     expect(onPasskey).toHaveBeenCalled()
     mocks.webauthn = false
     expect(
@@ -390,7 +389,7 @@ describe('Settings → Password', () => {
     const unset = mount(<PasswordRow />)
     await settle()
     expect(subs(unset)[1]).toBe('Not set. Lets you sign in with an e-mail instead of your name.')
-    void act(() => requiredTestValue([...unset.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Sign-in e-mail'))).click())
+    void interact(() => requiredTestValue([...unset.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Sign-in e-mail'))).click())
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     expect($(sheet, 'h3').textContent).toBe('Add a sign-in e-mail')
   })
@@ -484,7 +483,7 @@ describe('Settings → Password → Remove', () => {
     const done = vi.fn(),
       close = vi.fn()
     const host = mount(<PasswordSheet status={status} close={close} done={done} />)
-    void act(() => requiredTestValue(button(host, 'Remove password')).click())
+    void interact(() => requiredTestValue(button(host, 'Remove password')).click())
     const removeClose = vi.fn()
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(removeClose))
     return { sheet, close: removeClose, sheetClose: close, done }
@@ -565,13 +564,13 @@ describe('Settings → Password → Remove', () => {
     )
     const { sheet } = openRemove()
     await click(sheet, 'Confirm with a passkey')
-    act(() => {
+    interact(() => {
       const m = mounted.pop()
       requiredTestValue(m).root.unmount()
       requiredTestValue(m).host.remove()
     })
     expect(requiredTestValue(signal).aborted).toBe(true)
-    await act(async () => {
+    await interactAsync(async () => {
       answer({ cid: 'c1', credential: { id: 'k1' } })
     })
     await settle()
@@ -707,7 +706,7 @@ describe('Settings → Sign-in e-mail', () => {
   it('removing asks for the same proof, then removes', async () => {
     mocks.answers['DELETE /api/account/email'] = { ok: true, email: null }
     const { host, close, done } = open({ set: true, passkeys: 1, name: 'Ana', email: 'ana@example.com' })
-    void act(() => requiredTestValue(button(host, 'Remove e-mail')).click())
+    void interact(() => requiredTestValue(button(host, 'Remove e-mail')).click())
     const removeClose = vi.fn()
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(removeClose))
     expect($(sheet, 'h3').textContent).toBe('Remove your sign-in e-mail?')

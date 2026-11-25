@@ -1,21 +1,20 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const SQUAT = '0043'
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null, sheetRoot: import('react-dom/client').Root | null, sheetContainer: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null, sheetRoot: TestRoot | null, sheetContainer: HTMLElementTagNameMap['div'] | null
 
 function mount(entry: { id: string; target: { sets: number; min: number; speed: number }|{ sets: number; reps: number }|{ sets: number; reps: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number; intensifier: { type: string; restSec: number } }; sets: { w: number; r: number; done: boolean }[]|{ min: number; speed: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]|{ w: number; r: number; done: boolean }[]; planned?: { sets: number; reps: number; weight: number }|{ sets: number; reps: number; weight: number }; plan?: { kind: string }|{ kind: string } }, over = {}) {
   const S = clone(DEF)
@@ -35,8 +34,8 @@ function mount(entry: { id: string; target: { sets: number; min: number; speed: 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -48,16 +47,16 @@ function mount(entry: { id: string; target: { sets: number; min: number; speed: 
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = (c: HTMLDivElement) => {
   const m = c.querySelector<HTMLElement>('.menu-more')
-  if (m) void act(() => m.click())
+  if (m) void interact(() => m.click())
   return c
 }
 function openMenu() {
-  void act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).click())
+  void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')).click())
   const sheet = useUI.getState().sheets.at(-1)
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
-  sheetRoot = createRoot(sheetContainer)
-  void act(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  sheetRoot = mountRoot(sheetContainer)
+  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return unfold(sheetContainer)
 }
 
@@ -66,9 +65,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) container.remove()
   sheetRoot = sheetContainer = container = null
   useUI.getState().stopRest()
@@ -87,7 +86,7 @@ describe('Focus workout view', () => {
     const chip = [...requiredTestValue(container).querySelectorAll<HTMLElement>('.focus-bands .chip.band')].find((b) => b.textContent.includes('Red'))
     expect(chip).toBeTruthy()
     expect(requiredTestValue(chip).textContent).toContain('Heavy')
-    void act(() => requiredTestValue(chip).click())
+    void interact(() => requiredTestValue(chip).click())
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].bands).toEqual(['b-red'])
   })
 
@@ -147,7 +146,7 @@ describe('Focus workout view', () => {
       (el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Don’t count for progression',
     )
     expect(item).toBeTruthy()
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
 
     expect(requiredTestValue(useStore.getState().S.active).entries[0].noProg).toBe(true)
     const status = requiredTestValue(container).querySelector<HTMLElement>('.focus-prescription .focus-badge.warning')
@@ -172,8 +171,8 @@ describe('Focus workout view', () => {
         (el) => el.querySelector<HTMLElement>('.tt')?.textContent === label,
       )
       expect(item, label).toBeTruthy()
-      void act(() => requiredTestValue(item).click())
-      void act(() => requiredTestValue(sheetRoot).unmount())
+      void interact(() => requiredTestValue(item).click())
+      void interact(() => requiredTestValue(sheetRoot).unmount())
       requiredTestValue(sheetContainer).remove()
       sheetRoot = sheetContainer = null
     }
@@ -200,16 +199,16 @@ describe('Focus workout view', () => {
       sets: [{ w: 95, r: 5, done: false }],
     })
 
-    void act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set menu"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Set menu"]')).click())
     const sheet = useUI.getState().sheets.at(-1)
     sheetContainer = document.createElement('div')
     document.body.appendChild(sheetContainer)
-    sheetRoot = createRoot(sheetContainer)
-    void act(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    sheetRoot = mountRoot(sheetContainer)
+    void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
     const item = [...sheetContainer.querySelectorAll<HTMLElement>('.menu-item')].find(
       (el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Add burst',
     )
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
 
     expect(requiredTestValue(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].clusters)[0].restSec).toBe(7)
   })
@@ -224,7 +223,7 @@ describe('Focus view cardio speed', () => {
   const stored = () => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].speed
   const type = (value: string) => {
     const input = requiredTestValue(cell()).querySelector('input')
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -234,7 +233,7 @@ describe('Focus view cardio speed', () => {
     mount(bike())
     expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (mph)')
     expect(requiredTestValue(requiredTestValue(cell()).querySelector('input')).value).toBe('4.97') // 8 km/h
-    void act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
     expect(stored()).toBe(8.8)
     type('6')
     expect(stored()).toBe(9.66)
@@ -243,12 +242,12 @@ describe('Focus view cardio speed', () => {
   it('follows a chosen unit over the weight unit, and leaves km/h as it was', () => {
     mount(bike(), { unit: 'kg', speedUnit: 'mph' })
     expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (mph)')
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
     mount(bike(), { speedUnit: 'kmh' })
     expect(requiredTestValue(requiredTestValue(cell()).querySelector<HTMLElement>('.stp-l')).textContent).toBe('Speed (km/h)')
     expect(requiredTestValue(requiredTestValue(cell()).querySelector('input')).value).toBe('8')
-    void act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Increase speed"]')).click())
     expect(stored()).toBe(8.5)
   })
 })

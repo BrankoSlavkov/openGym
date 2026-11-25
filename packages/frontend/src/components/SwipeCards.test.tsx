@@ -1,21 +1,20 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import SwipeCards, { cardAxis, cardCommits, type SwipeCardsProps } from './SwipeCards.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let props: React.JSX.IntrinsicAttributes&SwipeCardsProps
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.useFakeTimers()
   host = document.createElement('div')
   document.body.append(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   props = {
     children: null,
     index: 0,
@@ -27,13 +26,13 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
 
 const render = () =>
-  act(() =>
+  interact(() =>
     root.render(
       <SwipeCards {...props}>
         <div>
@@ -54,7 +53,7 @@ function pointer(
   const event = new Event(type, { bubbles: true })
   Object.assign(event, { pointerId: 1, pointerType, clientX: x, clientY: y })
   if (timeStamp != null) Object.defineProperty(event, 'timeStamp', { value: timeStamp })
-  void act(() => requiredTestValue(target).dispatchEvent(event))
+  void interact(() => requiredTestValue(target).dispatchEvent(event))
 }
 
 describe('SwipeCards', () => {
@@ -71,7 +70,7 @@ describe('SwipeCards', () => {
 
     pointer('pointerup', 100)
     expect(props.onNavigate).not.toHaveBeenCalled()
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
     expect(host.querySelector<HTMLElement>('.workout-swipe-preview')).toBeNull()
   })
@@ -82,7 +81,7 @@ describe('SwipeCards', () => {
     pointer('pointerdown', 200)
     pointer('pointermove', 170)
     pointer('pointerup', 170)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
 
     pointer('pointerdown', 200)
     pointer('pointermove', 170, 100)
@@ -91,14 +90,14 @@ describe('SwipeCards', () => {
     pointer('pointerdown', 250)
     pointer('pointermove', 100)
     pointer('pointercancel', 100)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
 
     pointer('pointerdown', 250)
     pointer('pointermove', 100)
     pointer('pointerup', 100)
     props = { ...props, revision: { id: 'changed' } }
     void render()
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
 
     expect(props.onNavigate).not.toHaveBeenCalled()
     expect(host.querySelector<HTMLElement>('.workout-swipe-preview')).toBeNull()
@@ -111,7 +110,7 @@ describe('SwipeCards', () => {
     pointer('pointermove', 240)
     expect(host.querySelector<HTMLElement>('.workout-swipe-preview')).toBeNull()
     pointer('pointerup', 240)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
 
     pointer('pointerdown', 250, 20, undefined, 'mouse')
     pointer('pointermove', 100, 20, undefined, 'mouse')
@@ -125,7 +124,7 @@ describe('SwipeCards', () => {
   // started on any of them did nothing. It turns the card now, and the control does not act.
   it('turns the card from a swipe that starts on a control, and swallows the click it leaves', () => {
     const clicked = vi.fn()
-    void act(() =>
+    void interact(() =>
       root.render(
         <SwipeCards {...props}>
           <div>
@@ -138,20 +137,20 @@ describe('SwipeCards', () => {
     pointer('pointerdown', 250, 20, button)
     pointer('pointermove', 100, 20, button)
     pointer('pointerup', 100, 20, button)
-    void act(() => requiredTestValue(button).click())
+    void interact(() => requiredTestValue(button).click())
     expect(clicked).not.toHaveBeenCalled()
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
 
     // A plain tap is still a tap.
     pointer('pointerdown', 250, 20, button)
     pointer('pointerup', 250, 20, button)
-    void act(() => requiredTestValue(button).click())
+    void interact(() => requiredTestValue(button).click())
     expect(clicked).toHaveBeenCalledTimes(1)
   })
 
   it('leaves sliders, chip rows, set rows and a field being typed in alone', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <SwipeCards {...props}>
           <div>
@@ -178,7 +177,7 @@ describe('SwipeCards', () => {
       pointer('pointerdown', 250, 20, target)
       pointer('pointermove', 100, 20, target)
       pointer('pointerup', 100, 20, target)
-      void act(() => vi.advanceTimersByTime(201))
+      void interact(() => vi.advanceTimersByTime(201))
     }
     expect(props.onNavigate).not.toHaveBeenCalled()
   })
@@ -190,7 +189,7 @@ describe('SwipeCards', () => {
     pointer('pointerdown', 250)
     pointer('pointermove', 100)
     pointer('pointerup', 100)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
   })
 
@@ -200,7 +199,7 @@ describe('SwipeCards', () => {
     pointer('pointermove', 235, 20, undefined, 'touch', 16)
     pointer('pointermove', 210, 20, undefined, 'touch', 32)
     pointer('pointerup', 205, 20, undefined, 'touch', 48)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
 
     vi.mocked(props.onNavigate).mockClear()
@@ -208,7 +207,7 @@ describe('SwipeCards', () => {
     pointer('pointermove', 235, 20, undefined, 'touch', 1200)
     pointer('pointermove', 210, 20, undefined, 'touch', 1400)
     pointer('pointerup', 205, 20, undefined, 'touch', 1600)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).not.toHaveBeenCalled()
   })
 
@@ -220,7 +219,7 @@ describe('SwipeCards', () => {
     pointer('pointermove', 200, 50)
     expect(host.querySelector<HTMLElement>('.workout-swipe-preview')).toBeTruthy()
     pointer('pointerup', 150, 60)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
   })
 
@@ -232,7 +231,7 @@ describe('SwipeCards', () => {
     pointer('pointerup', 100)
     props = { ...props, timerKey: 'rest:1' }
     void render()
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).not.toHaveBeenCalled()
 
     pointer('pointerdown', 250)
@@ -240,7 +239,7 @@ describe('SwipeCards', () => {
     pointer('pointerup', 100)
     props = { ...props, workKey: 'work:0' }
     void render()
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).not.toHaveBeenCalled()
   })
 
@@ -251,7 +250,7 @@ describe('SwipeCards', () => {
     pointer('lostpointercapture', 100, 20, host.querySelector<HTMLElement>('.workout-swipe-card > div'))
     expect(host.querySelector<HTMLElement>('.workout-swipe-preview')).toBeTruthy()
     pointer('pointerup', 100)
-    void act(() => vi.advanceTimersByTime(201))
+    void interact(() => vi.advanceTimersByTime(201))
     expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
   })
 
@@ -274,7 +273,7 @@ describe('SwipeCards', () => {
       expect(requiredTestValue(preview).textContent).toContain('Adjacent 1')
       expect(requiredTestValue(preview).style.transform).toContain('-100%')
       pointer('pointerup', 250)
-      void act(() => vi.advanceTimersByTime(201))
+      void interact(() => vi.advanceTimersByTime(201))
       expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(1)
     })
 
@@ -285,7 +284,7 @@ describe('SwipeCards', () => {
       pointer('pointermove', 100)
       expect($(host, '.workout-swipe-preview').textContent).toContain('Adjacent -1')
       pointer('pointerup', 100)
-      void act(() => vi.advanceTimersByTime(201))
+      void interact(() => vi.advanceTimersByTime(201))
       expect(props.onNavigate).toHaveBeenCalledExactlyOnceWith(-1)
     })
   })

@@ -1,13 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { AvatarFace, AvatarSection } from './Avatar.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../lib/media-store.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: {} as import('../lib/domain-types.ts').AppState, user: null as null | { id: string; name: string; }, config: null as null | { media: { imageMB: number; }; } | { media: { imageMB: number; avatar: boolean; }; } ,
@@ -35,15 +34,15 @@ const HASH = 'c'.repeat(64)
 const photo: import('../lib/domain-types.ts').AppState = {
   avatar: { m: { kind: 'image', hash: HASH, mime: 'image/webp', size: 9000, width: 256, height: 256, at: 1 } },
 }
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, media: ReturnType<typeof createMediaStore>
+let host: HTMLElementTagNameMap['div'], root: TestRoot, media: ReturnType<typeof createMediaStore>
 const settle = async () => {
   for (let i = 0; i < 6; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
 }
 const mount = async (el: React.JSX.Element) => {
-  void act(() => root.render(el))
+  void interact(() => root.render(el))
   await settle()
 }
 const face = () => host.querySelector<HTMLElement>('[data-avatar]')
@@ -59,10 +58,10 @@ describe('the profile picture', () => {
     _setMediaStore(media)
     host = document.createElement('div')
     document.body.appendChild(host)
-    root = createRoot(host)
+    root = mountRoot(host)
   })
   afterEach(() => {
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
     _setMediaStore(null)
   })
@@ -90,7 +89,7 @@ describe('the profile picture', () => {
     mocks.S = photo
     await media.put(HASH, new Blob(['x'], { type: 'image/webp' }), { mime: 'image/webp' })
     await mount(<AvatarFace name="Ana" />)
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(face()).querySelector('img')).dispatchEvent(new Event('error'))
     })
     expect(requiredTestValue(face()).dataset.avatar).toBe('letter')
@@ -105,7 +104,7 @@ describe('the profile picture', () => {
     expect(host.textContent).toContain('stays on this device')
     expect($<HTMLInputElement>(host, 'input[type=file]').getAttribute('accept')).toBe('image/*')
     const remove = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Remove picture'))
-    void act(() => requiredTestValue(remove).click())
+    void interact(() => requiredTestValue(remove).click())
     expect(mocks.S.avatar).toBeUndefined()
   })
 

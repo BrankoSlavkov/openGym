@@ -1,22 +1,22 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/format.ts'
 import { calendarSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -24,14 +24,13 @@ describe('Calendar canonical workout days', () => {
   let original: ProfileState
 
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     original = useStore.getState().S
     useUI.setState({ sheets: [] })
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     useStore.setState({ S: original })
@@ -64,7 +63,7 @@ describe('Calendar canonical workout days', () => {
     const trainedDay = host.querySelector<HTMLElement>('button.cal-d.has')
     expect(trainedDay).toBeTruthy()
 
-    void act(() => requiredTestValue(trainedDay).click())
+    void interact(() => requiredTestValue(trainedDay).click())
     const sessions = renderTop()
     expect(sessions.textContent).toContain('Legacy A')
     expect(sessions.textContent).toContain('Legacy B')

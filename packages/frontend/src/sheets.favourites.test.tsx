@@ -2,15 +2,15 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Favourites (issue #6): the detail sheet's star writes S.favEx, and the picker floats
 // favourites to the top of its list without disturbing the order of everything else.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet, exerciseDetailSheet, exercisePicker } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 
 // Renders whatever sheet is on top and returns its host element.
@@ -18,9 +18,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -28,14 +28,13 @@ const names = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('
 const starOf = (host: HTMLDivElement) => host.querySelector<HTMLElement>('.fav-btn')
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -46,12 +45,12 @@ describe('exercise detail star', () => {
     exerciseDetailSheet(ex)
     const host = renderTop()
     expect(requiredTestValue(starOf(host)).getAttribute('aria-label')).toBe('Add to favourites')
-    void act(() => requiredTestValue(starOf(host)).click())
+    void interact(() => requiredTestValue(starOf(host)).click())
     expect(S().favEx).toEqual([ex.id])
     expect(useUI.getState().toastMsg).toBe('Added to favourites')
     expect(requiredTestValue(starOf(host)).getAttribute('aria-label')).toBe('Remove from favourites')
     expect(requiredTestValue(starOf(host)).getAttribute('aria-pressed')).toBe('true')
-    void act(() => requiredTestValue(starOf(host)).click())
+    void interact(() => requiredTestValue(starOf(host)).click())
     expect(S().favEx).toEqual([])
     expect(useUI.getState().toastMsg).toBe('Removed from favourites')
   })
@@ -64,7 +63,7 @@ describe('exercise detail star', () => {
     })
     exerciseDetailSheet(EXDB[0])
     const host = renderTop()
-    void act(() => requiredTestValue(starOf(host)).click())
+    void interact(() => requiredTestValue(starOf(host)).click())
     expect(S().favEx).toEqual([EXDB[0].id])
   })
 })
@@ -77,7 +76,7 @@ describe('config sheet star', () => {
     exConfigSheet(ex, null, vi.fn())
     const host = renderTop()
     expect(requiredTestValue(starOf(host)).getAttribute('aria-label')).toBe('Add to favourites')
-    void act(() => requiredTestValue(starOf(host)).click())
+    void interact(() => requiredTestValue(starOf(host)).click())
     expect(S().favEx).toEqual([ex.id])
     expect(requiredTestValue(starOf(host)).getAttribute('aria-pressed')).toBe('true')
     useUI.setState({ sheets: [] })
@@ -115,7 +114,7 @@ describe('exercise picker', () => {
     exercisePicker(vi.fn())
     host = renderTop()
     expect(requiredTestValue(chip(host)).textContent).toBe('Favourites (2)')
-    void act(() => requiredTestValue(chip(host)).click())
+    void interact(() => requiredTestValue(chip(host)).click())
     expect(names(host)).toEqual([EXDB[5].n, EXDB[9].n])
   })
 })

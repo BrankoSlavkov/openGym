@@ -2,10 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Stats in four parts with a sticky index (redesign 1.4.5, P5): one page, each part with its
 // heading, an index that jumps there and writes the part into the address.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ S: null as null | { body: string; effort: string; unit: string; targetW: null; bodyweight: never[]; routines: never[]; exWeights: {}; workouts: { id: string; d: string; start: number; end: number; name: string; entries: { id: string; target: { id: string; sets: number; reps: number; }; sets: { w: number; r: number; done: boolean; }[]; }[]; }[]; } }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -23,7 +23,6 @@ vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const start = Date.now() - 2 * 86400000
 const workout = {
   id: 'w1',
@@ -33,9 +32,9 @@ const workout = {
   name: 'Push',
   entries: [{ id: '0025', target: { id: '0025', sets: 1, reps: 5 }, sets: [{ w: 60, r: 5, done: true }] }],
 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   window.history.replaceState(null, '', '#/')
 })
@@ -52,8 +51,8 @@ function mount() {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
 }
 const index = () => [...host.querySelectorAll<HTMLElement>('.stats-index .seg button')]
 
@@ -74,11 +73,11 @@ describe('Stats sections (P5)', () => {
     mount()
     const into = vi.fn()
     requiredTestValue(host.querySelector('#stats-lifts')).scrollIntoView = into
-    void act(() => index()[2].click())
+    void interact(() => index()[2].click())
     expect(index()[2].getAttribute('aria-pressed')).toBe('true')
     expect(into).toHaveBeenCalled()
     expect(window.location.hash).toBe('#/stats?section=lifts')
-    void act(() => index()[0].click())
+    void interact(() => index()[0].click())
     expect(window.location.hash).toBe('#/stats')
   })
   it('opens on the part the address names', () => {
@@ -90,13 +89,13 @@ describe('Stats sections (P5)', () => {
     window.history.replaceState(null, '', '#/stats')
     mount()
     document.body.style.position = 'fixed'
-    await act(async () => {
+    await interactAsync(async () => {
       window.dispatchEvent(new Event('scroll'))
       await new Promise((r) => setTimeout(r, 60))
     })
     expect(index()[0].getAttribute('aria-pressed')).toBe('true')
     document.body.style.position = ''
-    await act(async () => {
+    await interactAsync(async () => {
       window.dispatchEvent(new Event('scroll'))
       await new Promise((r) => setTimeout(r, 60))
     })

@@ -2,19 +2,18 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #887: a cardio exercise logged by distance. The heading switches Speed and Distance, the row
 // takes km (or miles), and the speed is worked out from the distance and the minutes.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BIKE = '2138'
-let root: import('react-dom/client').Root, container: HTMLElementTagNameMap['div']
+let root: TestRoot, container: HTMLElementTagNameMap['div']
 
 function mount(settings = {}) {
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
@@ -30,8 +29,8 @@ function mount(settings = {}) {
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     root.render(
       <TestRouter>
         <Workout />
@@ -40,13 +39,13 @@ function mount(settings = {}) {
   )
 }
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   container.remove()
 })
 const cellAt = (n: number) => requiredTestValue(container.querySelector<HTMLElement>('.setrow')).querySelectorAll<HTMLElement>('.stp')[n]
 const type = (n: number, value: string) => {
   const input = cellAt(n).querySelector('input')
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -58,7 +57,7 @@ describe('cardio by distance (#887)', () => {
     mount()
     const swap = () => container.querySelector<HTMLElement>('.sethead .hd-swap')
     expect(requiredTestValue(swap()).textContent).toBe('Speed (km/h)')
-    void act(() => requiredTestValue(swap()).click())
+    void interact(() => requiredTestValue(swap()).click())
     expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'distance' })
     expect(requiredTestValue(swap()).textContent).toBe('Distance (km)')
     expect(requiredTestValue(cellAt(1).querySelector('input')).value).toBe('4') // 8 km/h for 30 min
@@ -66,7 +65,7 @@ describe('cardio by distance (#887)', () => {
     expect(row()).toMatchObject({ km: 5, speed: 10 })
     type(0, '25')
     expect(row()).toMatchObject({ min: 25, km: 5, speed: 12 })
-    void act(() => requiredTestValue(swap()).click())
+    void interact(() => requiredTestValue(swap()).click())
     expect(useStore.getState().S.cardioBy).toEqual({})
     expect(requiredTestValue(cellAt(1).querySelector('input')).value).toBe('12')
   })

@@ -2,22 +2,22 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Strength level per lift: the exercise-details block, the Stats card, hidden without a weigh-in,
 // and the About you sheet that the levels read.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { StrengthLevelBlock, StrengthLevelsCard, aboutYouSheet } from './StrengthLevel.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const BENCH = '0025'
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const render = (el: React.ReactNode) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const seed = (extra: Partial<ProfileState> = {}) =>
@@ -38,12 +38,11 @@ const seed = (extra: Partial<ProfileState> = {}) =>
     user: null,
   })
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   seed()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -69,7 +68,7 @@ describe('strength level per lift', () => {
     aboutYouSheet()
     const sheet = useUI.getState().sheets.at(-1)
     const host = render(requiredTestValue(sheet).render(() => {}))
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Female')).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Female')).click())
     expect(useStore.getState().S.sex).toBe('female')
     expect(requiredTestValue(render(<StrengthLevelBlock exId={BENCH} />).querySelector<HTMLElement>('.slevel-name')).textContent).toBe(
       'Advanced lifter',

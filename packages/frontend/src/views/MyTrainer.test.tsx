@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Trainer & gym: what each trainer and the gym lead see, the consent screen a code
 // opens, changing a level, and the sharing log.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import MyTrainerPage from './MyTrainer.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ answers: {} as Record<string, unknown> & { '/api/sharing'?: { connections: { status?: string; [field: string]: unknown }[]; [field: string]: unknown } }, posts: [] as [string, { consent: unknown; scopes: Record<string, string>; leadScopes?: unknown }][], sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], toasts: [] as string[], search: '' }))
 vi.mock('../lib/api.ts', () => ({
@@ -36,16 +35,16 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('../router/hooks.tsx', () => ({ useLocation: () => ({ search: mocks.search }) }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const consent = { kind: 'trainer', v: 1, hash: 'h1', text: 'x' }
 const scopes = {
   metrics: 'view',
@@ -104,7 +103,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -128,17 +127,17 @@ describe('Trainer & gym page', () => {
     const input = page.querySelector<HTMLElement>('#trainer-code')
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(setter).call(input, 'tr-abcde-fghjk')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
-    act(() => requiredTestValue([...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Check code')).click())
+    interact(() => requiredTestValue([...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Check code')).click())
     await settle()
     expect(mocks.posts[0]).toEqual(['/api/sharing/code', { code: 'tr-abcde-fghjk' }])
     const sheet = render(mocks.sheets[0](() => {}))
     expect(sheet.textContent).toContain('Connect with Sara?')
     expect(sheet.textContent).not.toContain('Gym lead')
-    act(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Connect')).click())
+    interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Connect')).click())
     await settle()
     const [path, body] = mocks.posts[1]
     expect(path).toBe('/api/sharing/connect')

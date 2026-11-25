@@ -2,23 +2,23 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Plan → Routine from a past workout (#1010): an imported history, or training without routines,
 // turns into a routine from the list of what you did.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { routineFromWorkoutSheet } from './RoutineFromWorkout.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const workout = (id: string, name: string, d: string) => ({
@@ -37,7 +37,6 @@ const workout = (id: string, name: string, d: string) => ({
 })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({
     S: {
@@ -53,7 +52,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
   document.body.innerHTML = ''
@@ -67,7 +66,7 @@ describe('routine from a past workout', () => {
     const rows = [...host.querySelectorAll<HTMLElement>('.rfw-list .item')]
     expect(rows.map((r) => $(r, '.tt').textContent)).toEqual(['Push day', 'Legs'])
     expect(requiredTestValue(rows[0].querySelector<HTMLElement>('.ss')).textContent).toContain('1 exercise')
-    void act(() => rows[0].click())
+    void interact(() => rows[0].click())
     const S = useStore.getState().S
     expect(S.routines).toHaveLength(1)
     expect(S.routines[0]).toMatchObject({ name: 'Push day' })

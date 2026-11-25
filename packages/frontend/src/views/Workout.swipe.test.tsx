@@ -1,7 +1,6 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 import Workout, {
@@ -15,6 +14,7 @@ import Workout, {
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // Swipe on sets (v1.3.11): swipe toward the start removes a set with an Undo, toward the end
 // copies it. These cover the store paths the swipe, the set menu and the Undo share, the guards
@@ -29,12 +29,11 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const row = (w: number, done = false, extra = {}) => ({ w, r: 8, done, ...extra })
 const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[], extra = {}) => ({ id, target: { sets: sets.length, reps: 8 }, sets, ...extra })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function setActive(entries: import('../lib/domain-types.ts').ActiveEntry[], { cur = 0, wc, hints = { swipeSets: true }, editing = false }: { cur?: number; wc?: import('../lib/domain-types.ts').AppState['wc']; hints?: Record<string, boolean>; editing?: boolean } = {}) {
@@ -60,8 +59,8 @@ const toast = () => useUI.getState().toastMsg
 function render() {
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -73,12 +72,12 @@ function render() {
 function pointer(target: { dispatchEvent: (arg0: Event) => void }, type: string, x: number, y = 300, pointerType = 'touch') {
   const event = new Event(type, { bubbles: true, cancelable: true })
   Object.assign(event, { pointerId: 7, pointerType, clientX: x, clientY: y })
-  act(() => {
+  interact(() => {
     target.dispatchEvent(event)
   })
 }
 const click = (target: { dispatchEvent: (arg0: MouseEvent) => void }) =>
-  act(() => {
+  interact(() => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   })
 // A swipe from x0 to x1 on `target`, ended with the click a browser may send after a touch.
@@ -125,7 +124,7 @@ beforeEach(() => {
 
 afterEach(() => {
   closeOpenRow(true)
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -145,7 +144,7 @@ describe('removing a set, and Undo', () => {
     expect(toast()).toBe('Set 2 gone.')
     expect(requiredTestValue(useUI.getState().toastAction).label).toBe('Undo')
 
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(sets()).toEqual([row(80, true), drop, row(80)])
     expect(useUI.getState().setFlash).toMatchObject({ idx: 0, i: 1 })
   })
@@ -173,7 +172,7 @@ describe('removing a set, and Undo', () => {
     deleteActiveSet(0, 1)
     expect(useUI.getState().timer).toBeNull()
     expect(toast()).toBe('Set 2 gone. Its timer stopped too.')
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(requiredTestValue(sets())[1].done).toBe(true)
     expect(useUI.getState().timer).toBeNull()
   })
@@ -184,7 +183,7 @@ describe('removing a set, and Undo', () => {
     deleteActiveSet(0, 0)
     expect(useUI.getState().timer?.forSet).toBe(0)
     expect(toast()).toBe('Set 1 gone.')
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(useUI.getState().timer?.forSet).toBe(1)
   })
 
@@ -233,15 +232,15 @@ describe('a hold running while rows move', () => {
     setActive([timed([30, 40, 50])])
     render()
     const play = () => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')]
-    void act(() => play()[2].click()) // hold on the 50 s row
+    void interact(() => play()[2].click()) // hold on the 50 s row
     expect(useUI.getState().work).not.toBeNull()
-    act(() => {
+    interact(() => {
       copyActiveSet(0, 0)
     }) // rows: 30 30 40 50, the hold's row is now 3
-    act(() => {
+    interact(() => {
       deleteActiveSet(0, 1)
     }) // rows: 30 40 50, back at 2
-    act(() => useUI.getState().finishWorkEarly())
+    interact(() => useUI.getState().finishWorkEarly())
     expect(requiredTestValue(sets())[2].done).toBe(true)
     expect(requiredTestValue(sets())[2].sec).toBeLessThanOrEqual(50)
     expect(requiredTestValue(sets())[0].done).toBe(false)
@@ -251,26 +250,26 @@ describe('a hold running while rows move', () => {
   it('stops when its own row is removed, and logs nothing anywhere', () => {
     setActive([timed([30, 40])])
     render()
-    void act(() => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')][1].click())
-    act(() => {
+    void interact(() => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')][1].click())
+    interact(() => {
       deleteActiveSet(0, 1)
     })
     expect(useUI.getState().work).toBeNull()
     expect(toast()).toBe('Set 2 gone. Its timer stopped too.')
-    void act(() => vi.advanceTimersByTime(60_000))
+    void interact(() => vi.advanceTimersByTime(60_000))
     expect(sets()).toEqual([{ sec: 30, w: 0, done: false }])
   })
 
   it('moves the saved owner along too, so a reload brings the hold back to its own row', () => {
     setActive([timed([30, 40, 50])])
     render()
-    void act(() => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')][2].click())
+    void interact(() => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')][2].click())
     expect(requiredTestValue(useUI.getState().work).owner).toMatchObject({ idx: 0, i: 2 })
-    act(() => {
+    interact(() => {
       copyActiveSet(0, 0)
     })
     expect(requiredTestValue(useUI.getState().work).owner).toMatchObject({ idx: 0, i: 3 })
-    act(() => {
+    interact(() => {
       deleteActiveSet(0, 0)
     })
     expect(requiredTestValue(useUI.getState().work).owner).toMatchObject({ idx: 0, i: 2 })
@@ -290,7 +289,7 @@ describe('a timed per-side hold (an L row and an R row)', () => {
     deleteActiveSet(0, 1)
     expect(sets()).toEqual(pair(40))
     expect(toast()).toBe('Set 1 gone.')
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(sets()).toEqual(rows)
   })
 
@@ -323,7 +322,7 @@ describe('the swipe on a rendered set row', () => {
       expect(pane.hasAttribute('inert')).toBe(true)
       expect(requiredTestValue(pane.querySelector('button')).tabIndex).toBe(-1)
     }
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
 
     setActive([entry('1001', [row(80), row(80)])], { wc: { swipeSets: false } })
@@ -350,7 +349,7 @@ describe('the swipe on a rendered set row', () => {
     setActive([entry('1001', [row(80, true), row(70)])])
     render()
     swipe(swrows()[0], 100, 330)
-    void act(() => vi.advanceTimersByTime(400))
+    void interact(() => vi.advanceTimersByTime(400))
     expect(requiredTestValue(sets()).map((s) => [s.w, s.done])).toEqual([
       [80, true],
       [80, false],
@@ -358,10 +357,10 @@ describe('the swipe on a rendered set row', () => {
     ])
 
     swipe(swrows()[2], 330, 60)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(requiredTestValue(sets()).map((s) => s.w)).toEqual([80, 80])
     expect(toast()).toBe('Set 3 gone.')
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(requiredTestValue(sets()).map((s) => s.w)).toEqual([80, 80, 70])
   })
 
@@ -370,7 +369,7 @@ describe('the swipe on a rendered set row', () => {
     setActive([entry('1001', [row(80), row(70)])])
     render()
     swipe(swrows()[1], 60, 330)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(requiredTestValue(sets()).map((s) => s.w)).toEqual([80])
   })
 
@@ -379,7 +378,7 @@ describe('the swipe on a rendered set row', () => {
     render()
     expect(requiredTestValue(swrows()[0].querySelector<HTMLElement>('.swpane.del')).classList.contains('dis')).toBe(true)
     swipe(swrows()[0], 330, 60)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(sets()).toHaveLength(1)
     expect(toast()).toBe('Keep at least one set, champ')
   })
@@ -390,7 +389,7 @@ describe('the swipe on a rendered set row', () => {
     swipe(swrows()[1], 200, 120, { dy: 200 }) // mostly down: a scroll
     swipe(swrows()[1], 330, 60, { pointerType: 'mouse' })
     swipe(swrows()[1], 10, 300) // from the left edge: iOS back
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(requiredTestValue(sets()).map((s) => s.w)).toEqual([80, 70])
   })
 
@@ -402,7 +401,7 @@ describe('the swipe on a rendered set row', () => {
     expect(requiredTestValue(del).hasAttribute('inert')).toBe(false)
     expect(requiredTestValue(requiredTestValue(del).querySelector('button')).tabIndex).toBe(0)
     click(requiredTestValue(requiredTestValue(del).querySelector('button')))
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(requiredTestValue(sets()).map((s) => s.w)).toEqual([80])
   })
 
@@ -410,7 +409,7 @@ describe('the swipe on a rendered set row', () => {
     setActive([entry('1001', [row(80), row(70)]), entry('1002', [row(50)])])
     render()
     swipe(swrows()[0], 300, 240)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(requiredTestValue(useStore.getState().S.active).cur).toBe(0)
   })
 })
@@ -436,7 +435,7 @@ describe('the swipe on a timed per-side pair', () => {
     for (const sw of swrows()) expect(requiredTestValue(sw.querySelector<HTMLElement>('.swfront')).querySelectorAll<HTMLElement>('.setrow')).toHaveLength(2)
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('.setrow')).toHaveLength(4)
     swipe(swrows()[0].querySelector<HTMLElement>('.swfront'), 330, 60)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(sets()).toEqual(pair(40))
   })
 
@@ -445,9 +444,9 @@ describe('the swipe on a timed per-side pair', () => {
     render()
     const right = swrows()[0].querySelectorAll<HTMLElement>('.setrow')[1]
     swipe(right, 100, 330)
-    void act(() => vi.advanceTimersByTime(400))
+    void interact(() => vi.advanceTimersByTime(400))
     expect(sets()).toEqual([...pair(30), ...pair(30)])
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
 
     setActive([sided(pair(30))], { wc: { swipeSets: false } })
@@ -470,11 +469,11 @@ describe('the one-time hint', () => {
     setActive([entry('1001', [row(80, true), row(80)])], { hints: {} })
     render()
     expect(requiredTestValue(container).querySelector<HTMLElement>('.swhint')).toBeNull()
-    void act(() => vi.advanceTimersByTime(700))
+    void interact(() => vi.advanceTimersByTime(700))
     expect(useStore.getState().S.hints.swipeSets).toBe(true)
     expect(useUI.getState().swipeHint).toMatchObject({ idx: 0, i: 1 })
     expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.swhint')).textContent).toBe('Psst: swipe a set. Left deletes, right copies.')
-    void act(() => vi.advanceTimersByTime(6100))
+    void interact(() => vi.advanceTimersByTime(6100))
     expect(requiredTestValue(container).querySelector<HTMLElement>('.swhint')).toBeNull()
   })
 
@@ -483,12 +482,12 @@ describe('the one-time hint', () => {
     try {
       setActive([entry('1001', [row(80, true), row(70)])], { hints: {} })
       render()
-      void act(() => vi.advanceTimersByTime(700))
+      void interact(() => vi.advanceTimersByTime(700))
       expect(useUI.getState().swipeHint).toMatchObject({ idx: 0, i: 1 })
-      void act(() => vi.advanceTimersByTime(100)) // mid-nudge
+      void interact(() => vi.advanceTimersByTime(100)) // mid-nudge
       const hinted = requiredTestValue(container).querySelectorAll<HTMLElement>('.swrow')[1]
       swipe(hinted, 100, 330)
-      void act(() => vi.advanceTimersByTime(400))
+      void interact(() => vi.advanceTimersByTime(400))
       expect(requiredTestValue(sets()).map((s) => [s.w, s.done])).toEqual([
         [80, true],
         [70, false],
@@ -504,27 +503,27 @@ describe('the one-time hint', () => {
   it('waits for a quiet moment: not while the screen is being touched', () => {
     setActive([entry('1001', [row(80), row(80)])], { hints: {} })
     render()
-    void act(() => vi.advanceTimersByTime(300))
+    void interact(() => vi.advanceTimersByTime(300))
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-    void act(() => vi.advanceTimersByTime(700))
+    void interact(() => vi.advanceTimersByTime(700))
     expect(useUI.getState().swipeHint).toBeNull()
-    void act(() => vi.advanceTimersByTime(HINT_QUIET_MS - 700 - 50))
+    void interact(() => vi.advanceTimersByTime(HINT_QUIET_MS - 700 - 50))
     expect(useUI.getState().swipeHint).toBeNull()
-    void act(() => vi.advanceTimersByTime(100))
+    void interact(() => vi.advanceTimersByTime(100))
     expect(useUI.getState().swipeHint).toMatchObject({ idx: 0, i: 0 })
   })
 
   it('stays away with swiping off, or once seen', () => {
     setActive([entry('1001', [row(80)])], { hints: {}, wc: { swipeSets: false } })
     render()
-    void act(() => vi.advanceTimersByTime(700))
+    void interact(() => vi.advanceTimersByTime(700))
     expect(useStore.getState().S.hints.swipeSets).toBeUndefined()
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
 
     setActive([entry('1001', [row(80)])], { hints: { swipeSets: true } })
     render()
-    void act(() => vi.advanceTimersByTime(700))
+    void interact(() => vi.advanceTimersByTime(700))
     expect(useUI.getState().swipeHint).toBeNull()
   })
 })

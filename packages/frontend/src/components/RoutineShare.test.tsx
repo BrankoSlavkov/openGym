@@ -3,11 +3,9 @@ import { requiredTestValue } from '../test-required.ts'
 // "Share with a friend": the sheet builds the link and hands it to the share sheet (weights and
 // name only when switched on), a routine too big for a link goes as a plan file, and a link that
 // comes in opens a preview whose Add puts a new routine next to the ones already there.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const m = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, sheets: [] as ((close: () => void) => React.ReactNode)[], toasts: [] as string[], navs: [] as Parameters<typeof import('../lib/nav.ts').nav>[0][], user: null as null | { name: string; } ,
@@ -49,15 +47,16 @@ import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle 
 import { parsePlan } from '../lib/plan-share.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const BENCH = '0025'
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const flush = () =>
-  act(async () => {
+  interactAsync(async () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0))
   })
 const render = async (el: React.JSX.Element) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(el)
   })
   await flush()
@@ -67,7 +66,7 @@ const openSheet = async () => {
   await render(<>{requiredTestValue(r)(vi.fn())}</>)
 }
 const click = async (el: { click: () => void }) => {
-  await act(async () => {
+  await interactAsync(async () => {
     el.click()
   })
   await flush()
@@ -84,10 +83,10 @@ beforeEach(() => {
   _resetRoutineLinksForTests()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   Reflect.deleteProperty(navigator, 'share')
 })

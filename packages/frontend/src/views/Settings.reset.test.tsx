@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 // "Reset everything" is one dialog with two truths. A guest's data lives in this browser only.
 // A signed-in profile pushes the empty state to the server like any other change, so the wipe
@@ -75,7 +74,7 @@ vi.mock('../sheets.tsx', () => ({
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -97,17 +96,17 @@ beforeEach(() => {
   mocks.toast.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="data" />))
+const mount = () => interact(() => root.render(<Settings page="data" />))
 const resetRow = () => [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Reset everything'))
 const openDialog = () => {
-  act(() => {
+  interact(() => {
     requiredTestValue(resetRow()).click()
   })
   expect(mocks.confirmSheet).toHaveBeenCalledTimes(1)
@@ -123,7 +122,7 @@ describe('Settings — reset everything', () => {
     expect(dialog.message).toBe(
       'Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.',
     )
-    act(() => {
+    interact(() => {
       requiredTestValue(dialog.onConfirm)()
     })
     // the store's reset: the empty copy, stamped (useStore resetEverything)
@@ -140,7 +139,7 @@ describe('Settings — reset everything', () => {
     expect(dialog.message).toBe(
       'Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.',
     )
-    act(() => {
+    interact(() => {
       requiredTestValue(dialog.onConfirm)()
     })
     expect(serverForgetCalls()).toHaveLength(1)
@@ -155,7 +154,7 @@ describe('Settings — reset everything', () => {
     mocks.api.mockRejectedValueOnce(new Error('offline'))
     void mount()
     const dialog = openDialog()
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(dialog.onConfirm)()
       await Promise.resolve()
     })
@@ -167,7 +166,7 @@ describe('Settings — reset everything', () => {
 
 describe('Settings — footer', () => {
   it('links the source code to its home on GitHub, on About & updates', () => {
-    void act(() => root.render(<Settings page="about" />))
+    void interact(() => root.render(<Settings page="about" />))
     const link = [...host.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent === 'Source code')
     expect(requiredTestValue(link).getAttribute('href')).toBe('https://github.com/DuarteSantos8/openGym')
   })

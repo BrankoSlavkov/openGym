@@ -2,12 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Community (views/Community.jsx): the gate for guests and servers without a library, the cards
 // with their byline (always who and when), taking a copy, and the consent before sharing.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, user: null as null | { id: string; name: string; }, config: null as null | { shared: { types: string[]; review: boolean; consent: { kind: string; v: number; hash: string; }; }; } | {}, sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], toasts: [] as string[], calls: [] as [string, string, unknown][], items: [] as { id: string; payload: unknown; [field: string]: unknown }[],
@@ -63,6 +61,7 @@ vi.mock('../lib/api.ts', () => ({
 
 import Community from './Community.tsx'
 import { queryClient } from '../lib/query-client.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const H = 'a'.repeat(64)
 const sound = {
@@ -91,7 +90,7 @@ const CONFIG = {
   },
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = { unit: 'kg', sounds: [{ id: 'mine', name: 'My clap', m: { ...sound.payload.m, hash: 'b'.repeat(64) } }] }
   mocks.user = { id: 'u_ben', name: 'Ben' }
@@ -102,16 +101,16 @@ beforeEach(() => {
   mocks.calls = []
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   queryClient.clear()
 })
-const flush = () => act(() => new Promise((r) => setTimeout(r, 20)))
+const flush = () => interact(() => new Promise((r) => setTimeout(r, 20)))
 const mount = async () => {
-  await act(() =>
+  await interactAsync(() =>
     root.render(
       <TestRouter>
         <Community />
@@ -123,8 +122,8 @@ const mount = async () => {
 const sheet = async () => {
   const h = document.createElement('div')
   document.body.appendChild(h)
-  const r = createRoot(h)
-  await Promise.resolve(act(() => r.render(<TestRouter>{requiredTestValue(mocks.sheets.at(-1))(() => {})}</TestRouter>)))
+  const r = mountRoot(h)
+  await Promise.resolve(interact(() => r.render(<TestRouter>{requiredTestValue(mocks.sheets.at(-1))(() => {})}</TestRouter>)))
   await flush()
   return h
 }
@@ -152,7 +151,7 @@ describe('Community', () => {
   })
   it('Get copies it into the profile, with where it came from', async () => {
     await mount()
-    await act(() => requiredTestValue(btn(host, 'Get')).click())
+    await interactAsync(() => requiredTestValue(btn(host, 'Get')).click())
     await flush()
     expect(mocks.calls.some((c) => c[1] === `/api/shared/${sound.id}/import`)).toBe(true)
     expect(requiredTestValue(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).sounds).find((s) => s.origin?.id === sound.id)).origin).by).toBe('Anna')
@@ -173,19 +172,19 @@ describe('Community', () => {
     mocks.items = []
     await mount()
     expect(host.textContent).toContain('Nothing here yet. Be the first to share something.')
-    await act(() => requiredTestValue(btn(host, 'Share yours')).click())
+    await interactAsync(() => requiredTestValue(btn(host, 'Share yours')).click())
     const list = await sheet()
-    await act(() => requiredTestValue([...list.querySelectorAll<HTMLElement>('.chip')].find((b) => b.textContent === 'Sounds')).click())
+    await interactAsync(() => requiredTestValue([...list.querySelectorAll<HTMLElement>('.chip')].find((b) => b.textContent === 'Sounds')).click())
     await flush()
-    await act(() => requiredTestValue(btn(list, 'Share')).click())
+    await interactAsync(() => requiredTestValue(btn(list, 'Share')).click())
     const consent = await sheet()
     expect(consent.textContent).toContain('This is public to everyone on this server')
     expect(consent.textContent).toContain('licensed and can never be shared')
     const go = btn(consent, 'Share it')
     expect(requiredTestValue(go).disabled).toBe(true)
-    await act(() => requiredTestValue(consent.querySelector<HTMLElement>('[role="checkbox"]')).click())
+    await interactAsync(() => requiredTestValue(consent.querySelector<HTMLElement>('[role="checkbox"]')).click())
     expect(requiredTestValue(btn(consent, 'Share it')).disabled).toBe(false)
-    await act(() => requiredTestValue(btn(consent, 'Share it')).click())
+    await interactAsync(() => requiredTestValue(btn(consent, 'Share it')).click())
     await flush()
     const post = mocks.calls.find((c) => c[0] === 'POST' && c[1] === '/api/shared')
     expect(requiredTestValue(post)[2]).toMatchObject({

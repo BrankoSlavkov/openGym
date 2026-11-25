@@ -4,12 +4,10 @@ import { requiredTestValue } from '../test-required.ts'
 // Settings → Plan & schedule → How you train: the control's selection is DERIVED from the live queue (never stored),
 // Fixed Week clears the pass after confirming and keeps the rotation, and Rotation
 // either starts a pass from the saved sequence or sends you to Plan.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, nav: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)> ,
@@ -69,6 +67,7 @@ vi.mock('../sheets.tsx', () => ({
 
 import { confirmSheet } from '../sheets.tsx'
 import { todayISO } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const routines = [
   { id: 'a', name: 'A', emoji: legacyMissingEmoji, ex: [] },
@@ -105,27 +104,27 @@ const baseS = (over: Partial<import('../lib/domain-types.ts').AppState>): import
   ...over,
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   mocks.nav = vi.fn()
   vi.mocked(confirmSheet).mockClear()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const mount = (over: Partial<import('../lib/domain-types.ts').AppState> = {}) => {
   mocks.S = baseS(over)
-  void act(() => root.render(<Settings page="plan" />))
+  void interact(() => root.render(<Settings page="plan" />))
 }
 // the two-option Segmented rendered by the How you train row
 const seg = () => [...host.querySelectorAll<HTMLButtonElement>('button')].filter((b) => ['Fixed Week', 'Rotation'].includes(b.textContent))
 const pick = (label: string) =>
-  act(() =>
+  interact(() =>
     requiredTestValue(seg()
       .find((b) => b.textContent === label))
       .dispatchEvent(new MouseEvent('click', { bubbles: true })),
@@ -177,7 +176,7 @@ describe('Settings — How you train (Plan & schedule)', () => {
       title: 'Back to a fixed week?',
       confirmText: 'Use Fixed Week',
     }) // Plan's words
-    void act(() => requiredTestValue(vi.mocked(confirmSheet).mock.calls[0][0].onConfirm)())
+    void interact(() => requiredTestValue(vi.mocked(confirmSheet).mock.calls[0][0].onConfirm)())
     expect(requiredTestValue(mocks.S).queue).toBe(null)
     expect(requiredTestValue(mocks.S).scheduleMode).toBe('week')
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b'])
@@ -209,8 +208,8 @@ describe('Settings — How you train (Plan & schedule)', () => {
     expect(requiredTestValue(mocks.S).queue).toBe(null)
     expect(requiredTestValue(mocks.S).scheduleMode).toBe('rotation')
     expect(mocks.nav).not.toHaveBeenCalled()
-    void act(() => root.render(<Settings page="plan" key="again" />))
-    void act(() => requiredTestValue(buildRow()).click())
+    void interact(() => root.render(<Settings page="plan" key="again" />))
+    void interact(() => requiredTestValue(buildRow()).click())
     expect(mocks.nav).toHaveBeenCalledWith('/plan')
   })
 
@@ -219,7 +218,7 @@ describe('Settings — How you train (Plan & schedule)', () => {
     void pick('Rotation')
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['gone']) // untouched: Plan does the recovery
     expect(mocks.nav).not.toHaveBeenCalled()
-    void act(() => root.render(<Settings page="plan" key="again" />))
+    void interact(() => root.render(<Settings page="plan" key="again" />))
     expect(buildRow()).toBeTruthy()
   })
 

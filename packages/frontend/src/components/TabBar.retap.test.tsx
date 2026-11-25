@@ -3,21 +3,20 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The tab you are on, tapped again: to the top of its page (lib/scroll-top.js), and from the top of
 // Exercises into its search field. A tap on another tab still just switches.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter, createTestRouter } from '../router/testing.tsx'
 import { locationStoreFor } from '../router/hooks.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { cancelGlideCheck } from '../lib/scroll-top.ts'
 import TabBar from './TabBar.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, router: ReturnType<typeof createTestRouter>, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null, page: HTMLElementTagNameMap['div'], reduce: boolean
+let host: HTMLElementTagNameMap['div'], root: TestRoot, router: ReturnType<typeof createTestRouter>, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null, page: HTMLElementTagNameMap['div'], reduce: boolean
 const tap = async (label: string) => {
   const b = [...host.querySelectorAll<HTMLElement>('#tabbar button')].find((x) => x.textContent === label)
-  await act(async () => requiredTestValue(b).click())
+  await interactAsync(async () => requiredTestValue(b).click())
 }
 const at = (y: number) => Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
 
@@ -37,9 +36,9 @@ beforeEach(() => {
   document.body.appendChild(page)
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   router = createTestRouter(['/library'])
-  void act(() =>
+  void interact(() =>
     root.render(
       <TestRouter router={router}>
         <TabBar onStart={vi.fn()} />
@@ -49,7 +48,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cancelGlideCheck()
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   page.remove()
   document.body.style.position = ''
@@ -59,7 +58,7 @@ afterEach(() => {
 describe('tapping the tab you are on', () => {
   it.each(['Home', 'Plan', 'Stats', 'Exercises'])('%s scrolls its page to the top, smoothly', async (label) => {
     const path = { Home: '/home', Plan: '/plan', Stats: '/stats', Exercises: '/library' }[label]
-    await act(async () => locationStoreFor(router).navigate(requiredTestValue(path)))
+    await interactAsync(async () => locationStoreFor(router).navigate(requiredTestValue(path)))
     const key = locationStoreFor(router).getSnapshot().location.key
     at(3000)
     await tap(label)
@@ -81,7 +80,7 @@ describe('tapping the tab you are on', () => {
   })
 
   it('at the top of another tab does nothing', async () => {
-    await act(async () => locationStoreFor(router).navigate('/plan'))
+    await interactAsync(async () => locationStoreFor(router).navigate('/plan'))
     await tap('Plan')
     expect(window.scrollTo).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(page.querySelector<HTMLElement>('.search input'))
@@ -103,7 +102,7 @@ it('a tap on another tab switches as before and does not scroll', async () => {
 })
 
 it('History lights Stats, and a tap there goes to Stats rather than up History', async () => {
-  await act(async () => locationStoreFor(router).navigate('/history'))
+  await interactAsync(async () => locationStoreFor(router).navigate('/history'))
   at(3000)
   await tap('Stats')
   expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/stats')

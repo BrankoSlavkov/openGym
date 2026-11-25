@@ -1,7 +1,6 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import {
   passkeyError,
@@ -11,8 +10,8 @@ import {
   DeviceLinkRedeemSheet,
 } from './Passkeys.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* More passkeys and one-time codes for another device, on screen (#95): the Settings list and
    what editing, removing and adding send — removing and adding both behind the proof step; the
@@ -84,18 +83,18 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: mocks.askAddDeviceData }))
 const fail = (status: string|number, data: { error?: string; code?: string }) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 const named = (name: string|undefined, e = new Error(name)) => Object.assign(e, { name })
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 function type(el: HTMLElement|null, value: string) {
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -103,11 +102,11 @@ function type(el: HTMLElement|null, value: string) {
 const byPlaceholder = (host: HTMLDivElement, p: string) => host.querySelector<HTMLInputElement>(`input[placeholder="${p}"]`)
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 const click = async (host: HTMLDivElement, text: string) => {
-  void act(() => requiredTestValue(button(host, text)).click())
+  void interact(() => requiredTestValue(button(host, text)).click())
   await settle()
 }
 const submit = async (host: ParentNode) => {
-  act(() => {
+  interact(() => {
     $<HTMLFormElement>(host, 'form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
   await settle()
@@ -120,7 +119,7 @@ const openedSheet = (i = mocks.sheets.length - 1) => {
 }
 // The last sheet mounted goes away, as when it is closed.
 const unmountLast = () =>
-  act(() => {
+  interact(() => {
     const m = mounted.pop()
     requiredTestValue(m).root.unmount()
     requiredTestValue(m).host.remove()
@@ -173,7 +172,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -219,7 +218,7 @@ describe('Settings: the passkey list', () => {
     const host = mount(<PasskeysSheet close={() => {}} changed={() => {}} />)
     await settle()
     expect(host.textContent).toMatch(/only way in/)
-    void act(() => $(host, '.lrow').click())
+    void interact(() => $(host, '.lrow').click())
     const { host: edit } = openedSheet()
     expect(button(edit, 'Remove passkey')).toBeUndefined()
     expect(edit.textContent).toMatch(/only way in/)
@@ -230,7 +229,7 @@ describe('Settings: the passkey list', () => {
     const changed = vi.fn()
     const host = mount(<PasskeysSheet close={() => {}} changed={changed} />)
     await settle()
-    void act(() => $(host, '.lrow').click())
+    void interact(() => $(host, '.lrow').click())
     const { host: edit, close } = openedSheet()
     expect($(edit, 'h3').textContent).toBe('Laptop')
     mocks.answers['POST /api/account/passkeys/rename'] = {
@@ -258,9 +257,9 @@ describe('Settings: removing a passkey', () => {
     const changed = vi.fn()
     const host = mount(<PasskeysSheet close={() => {}} changed={changed} />)
     await settle()
-    void act(() => $(host, '.lrow').click())
+    void interact(() => $(host, '.lrow').click())
     const edit = openedSheet()
-    void act(() => requiredTestValue(button(edit.host, 'Remove passkey')).click())
+    void interact(() => requiredTestValue(button(edit.host, 'Remove passkey')).click())
     return { ...openedSheet(), edit, changed }
   }
   const deletes = () => mocks.calls.filter((c) => c.method === 'DELETE')
@@ -348,7 +347,7 @@ describe('Settings: removing a passkey', () => {
     unmountLast()
     expect(requiredTestValue(prompt.signal).aborted).toBe(true)
     // A browser that answers anyway: the answer is for a sheet that is gone.
-    await act(async () => {
+    await interactAsync(async () => {
       prompt.answer()
     })
     await settle()

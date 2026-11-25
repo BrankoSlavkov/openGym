@@ -1,20 +1,20 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // The exercise settings' number fields with a floor (a drop-set's drops and weight drop, a
 // rest-pause's reps and rest) or a range (the Epley deload) were clamped on every keystroke, like
 // the workout duration was: an emptied field snapped back to its minimum and the digits typed next
 // landed after it, so a weight drop retyped as 20 read 520 and a deload typed as 80 read 95.
 const ex = EXDB.find((e) => e.id === '0009') // a weighted machine exercise: Epley deload applies
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderConfig(cfg: EntryTarget|null|undefined) {
   const onSave = vi.fn()
@@ -22,9 +22,9 @@ function renderConfig(cfg: EntryTarget|null|undefined) {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return { host, onSave }
 }
 // The last field so labelled: "Rest (s)" is also the exercise's own rest, further up the sheet.
@@ -42,13 +42,12 @@ const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorA
 
 describe('exercise settings: typing into a field with a minimum', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -56,27 +55,27 @@ describe('exercise settings: typing into a field with a minimum', () => {
   it('lets a drop-set field be emptied and retyped, and saves what was typed', () => {
     const { host, onSave } = renderConfig({ intensifier: { type: 'dropset', count: 2, pct: 10 } })
     const pct = field(host, 'Weight drop (%)')
-    act(() => type(pct, ''))
+    interact(() => type(pct, ''))
     expect(requiredTestValue(pct).value).toBe('')
-    act(() => type(pct, '20'))
+    interact(() => type(pct, '20'))
     expect(requiredTestValue(pct).value).toBe('20')
     const drops = field(host, 'Drops')
-    act(() => type(drops, ''))
-    act(() => type(drops, '3'))
+    interact(() => type(drops, ''))
+    interact(() => type(drops, '3'))
     expect(requiredTestValue(drops).value).toBe('3')
-    void act(() => save(host))
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].intensifier).toEqual({ type: 'dropset', count: 3, pct: 20 })
   })
 
   it('holds a field left below its minimum to it, on leaving it or on saving straight from it', () => {
     const { host, onSave } = renderConfig({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })
     const rest = field(host, 'Rest (s)')
-    act(() => type(rest, '2'))
+    interact(() => type(rest, '2'))
     expect(requiredTestValue(rest).value).toBe('2')
-    void act(() => leave(rest))
+    void interact(() => leave(rest))
     expect(requiredTestValue(rest).value).toBe('5')
-    act(() => type(field(host, 'Rest-pause reps'), '')) // saved without leaving the field
-    void act(() => save(host))
+    interact(() => type(field(host, 'Rest-pause reps'), '')) // saved without leaving the field
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].intensifier).toEqual({ type: 'restpause', totalReps: 1, restSec: 5 })
   })
 
@@ -84,19 +83,19 @@ describe('exercise settings: typing into a field with a minimum', () => {
     const { host, onSave } = renderConfig({ prog: 'linear' })
     const deload = field(host, 'Deload 1RM (%)')
     expect(requiredTestValue(deload).value).toBe('90')
-    act(() => type(deload, ''))
+    interact(() => type(deload, ''))
     expect(requiredTestValue(deload).value).toBe('')
-    act(() => type(deload, '8'))
+    interact(() => type(deload, '8'))
     expect(requiredTestValue(deload).value).toBe('8')
-    act(() => type(deload, '80'))
+    interact(() => type(deload, '80'))
     expect(requiredTestValue(deload).value).toBe('80')
-    void act(() => leave(deload))
+    void interact(() => leave(deload))
     expect(requiredTestValue(deload).value).toBe('80')
-    act(() => type(deload, '99'))
-    void act(() => leave(deload))
+    interact(() => type(deload, '99'))
+    void interact(() => leave(deload))
     expect(requiredTestValue(deload).value).toBe('95')
-    act(() => type(deload, '85'))
-    void act(() => save(host))
+    interact(() => type(deload, '85'))
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].deloadFactor).toBe(0.85)
   })
 })
@@ -105,13 +104,12 @@ describe('exercise settings: typing into a field with a minimum', () => {
 // the same value, under a Bodyweight row that said to "just log the reps".
 describe('exercise settings: a timed bodyweight hold', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -134,19 +132,19 @@ describe('exercise settings: a timed bodyweight hold', () => {
   it('holds Sets to 1..50 and Reps to 1000: on leaving the field, and on saving straight from it', () => {
     const { host, onSave } = renderConfig({})
     const sets = field(host, 'Sets')
-    act(() => type(sets, '999'))
+    interact(() => type(sets, '999'))
     expect(requiredTestValue(sets).value).toBe('999')
-    void act(() => leave(sets))
+    void interact(() => leave(sets))
     expect(requiredTestValue(sets).value).toBe('50')
-    act(() => type(sets, '0'))
-    void act(() => leave(sets))
+    interact(() => type(sets, '0'))
+    void interact(() => leave(sets))
     expect(requiredTestValue(sets).value).toBe('1')
     const reps = field(host, 'Reps')
-    act(() => type(reps, '100000'))
-    void act(() => leave(reps))
+    interact(() => type(reps, '100000'))
+    void interact(() => leave(reps))
     expect(requiredTestValue(reps).value).toBe('1000')
-    act(() => type(sets, '777')) // saved without leaving the field
-    void act(() => save(host))
+    interact(() => type(sets, '777')) // saved without leaving the field
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].sets).toBe(50)
   })
 })

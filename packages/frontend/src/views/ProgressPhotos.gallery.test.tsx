@@ -1,16 +1,15 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import ProgressPhotos from './ProgressPhotos.tsx'
 import { isoOf } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* #949/#950: the gallery's line on top, the chart, the month grid with a date on every photo, and
    picking up to nine for a comparison. */
@@ -29,7 +28,7 @@ const ago = (n: number) => {
   return isoOf(d)
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   localStorage.clear()
   const dayPhotos: NonNullable<import('../lib/domain-types.ts').AppState['dayPhotos']> = {}
@@ -37,8 +36,8 @@ beforeEach(() => {
   useStore.setState({ S: legacyProfileFixture({ ...structuredClone(DEF), workouts: [], dayPhotos }), user: null, ready: true })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter>
         <ProgressPhotos />
@@ -47,7 +46,7 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useUI.getState().closeAll?.()
 })
@@ -65,15 +64,15 @@ describe('progress-photo gallery', () => {
     expect(btn('Add photos')).toBeTruthy()
   })
   it('picks up to nine to compare, numbered in tap order', () => {
-    void act(() => requiredTestValue(btn('Compare')).click())
+    void interact(() => requiredTestValue(btn('Compare')).click())
     const tiles = [...host.querySelectorAll<HTMLElement>('.pp-tile')]
-    void act(() => tiles[0].click())
+    void interact(() => tiles[0].click())
     expect(host.querySelector('.pp-cta')).toBeNull()
-    for (let i = 1; i < 10; i++) void act(() => tiles[i].click())
+    for (let i = 1; i < 10; i++) void interact(() => tiles[i].click())
     expect(host.querySelectorAll<HTMLElement>('.pp-selected')).toHaveLength(9)
     expect(requiredTestValue(tiles[0].querySelector('.pp-check')).textContent).toBe('1')
     expect(useUI.getState().toastMsg).toBe('Up to 9 photos at once.')
-    void act(() => requiredTestValue(btn('Compare 9 photos')).click())
+    void interact(() => requiredTestValue(btn('Compare 9 photos')).click())
     expect(requiredTestValue(useUI.getState().sheets.at(-1)).kind).toBe('viewer')
   })
 })

@@ -3,9 +3,8 @@ import { requiredTestValue } from './test-required.ts'
 // #261: "I want to write a note why I missed today, and see it in the heatmap." The day sheet
 // offers a note on today and past days with nothing logged, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -13,17 +12,18 @@ import { dayOverrideSheet, dayNoteSheet, calendarSheet } from './sheets.tsx'
 import Heatmap from './components/Heatmap.tsx'
 import History, { historyRows } from './views/History.tsx'
 import { withDayNote, dayNoteOf } from './lib/day-notes.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const mountTopSheet = () => {
@@ -57,14 +57,13 @@ beforeEach(() => {
   // Wednesday 16 September 2026, midday.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-09-16T12:00:00'))
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   document.body.innerHTML = ''
   install()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   vi.useRealTimers()
@@ -92,7 +91,7 @@ describe('the day sheet offers a note', () => {
     expect(host.textContent).toContain('Sick')
     expect(host.textContent).toContain('Flu')
     expect(host.textContent).not.toContain('Add a note for this day')
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLElement>('.day-note-row')).click()
     })
     expect(useUI.getState().sheets).toHaveLength(2)
@@ -106,13 +105,13 @@ describe('the note sheet', () => {
   it('saves a quick pick with a line of text, stamped, and excuses the day', () => {
     dayNoteSheet('2026-09-14')
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Travelling')).click()
     })
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), '  Lisbon, back Thursday ')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(dayNoteOf(S(), '2026-09-14')).toEqual({ tag: 'travel', text: 'Lisbon, back Thursday' })
@@ -123,16 +122,16 @@ describe('the note sheet', () => {
   it('a second tap on a pick takes it off again; text alone is a note', () => {
     dayNoteSheet('2026-09-14')
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Sick')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Sick')).click()
     })
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'Wedding')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(dayNoteOf(S(), '2026-09-14')).toEqual({ tag: null, text: 'Wedding' })
@@ -141,7 +140,7 @@ describe('the note sheet', () => {
   it('saving nothing on a day without a note writes nothing', () => {
     dayNoteSheet('2026-09-14')
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(S().dayNotes).toEqual({})
@@ -151,7 +150,7 @@ describe('the note sheet', () => {
     install({ dayNotes: withDayNote({}, '2026-09-14', { tag: 'injured' }, 5) })
     dayNoteSheet('2026-09-14')
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Remove note')).click()
     })
     expect(dayNoteOf(S(), '2026-09-14')).toBeNull()
@@ -185,7 +184,7 @@ describe('where a noted day shows', () => {
     const cell = [...host.querySelectorAll<HTMLElement>('.hm-c')].find((c) => c.getAttribute('title')?.startsWith('2026-09-14'))
     expect(requiredTestValue(cell).className).toContain('noted')
     expect(requiredTestValue(cell).getAttribute('title')).toBe('2026-09-14 · Sick · Flu')
-    act(() => {
+    interact(() => {
       requiredTestValue(cell).click()
     })
     expect(onDay).toHaveBeenCalledWith('2026-09-14')
@@ -214,7 +213,7 @@ describe('where a noted day shows', () => {
     const row = host.querySelector<HTMLElement>('.day-note-row')
     expect(requiredTestValue(row).textContent).toContain('Sick')
     expect(requiredTestValue(row).textContent).toContain('Flu')
-    act(() => {
+    interact(() => {
       requiredTestValue(row).click()
     })
     expect(useUI.getState().sheets).toHaveLength(1)

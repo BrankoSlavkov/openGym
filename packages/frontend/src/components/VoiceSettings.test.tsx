@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import { act, type JSX } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { type JSX } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, sheets: [] as ((close: () => void) => React.ReactNode)[] ,
@@ -40,7 +39,7 @@ vi.mock('../store/useUI.ts', () => {
 
 const { default: VoiceSettings, momentSummary, micErrorText, recordType } = await import('./VoiceSettings.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, spoken: SpeechSynthesisUtterance[]
+let host: HTMLElementTagNameMap['div'], root: TestRoot, spoken: SpeechSynthesisUtterance[]
 beforeEach(() => {
   spoken = []
   vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; constructor(text = '') { this.text = text } })
@@ -56,10 +55,10 @@ beforeEach(() => {
   mocks.sheets = []
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.unstubAllGlobals()
   vi.unstubAllGlobals()
@@ -71,10 +70,10 @@ afterEach(() => {
 })
 
 const render = async (el: React.ReactNode) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(el)
   })
-  await act(async () => {
+  await interactAsync(async () => {
     await new Promise((r) => setTimeout(r, 0))
   })
 }
@@ -109,7 +108,7 @@ describe('Settings → Timer alerts → Voice', () => {
   })
   it('picking a style says one of its lines and keeps it', async () => {
     await render(<VoiceSettings />)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(rowTitled('Hype man')).click()
     })
     expect(requiredTestValue(mocks.S).cueStyle).toBe('hype')
@@ -117,14 +116,14 @@ describe('Settings → Timer alerts → Voice', () => {
   })
   it('the voice sheet lists this language’s voices; a pick is kept on this device', async () => {
     await render(<VoiceSettings />)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(rowTitled('Voice')).click()
     })
     expect(mocks.sheets).toHaveLength(1)
     const { VoiceSheetForTest } = { VoiceSheetForTest: mocks.sheets[0] }
     await render(VoiceSheetForTest(() => {}))
     expect(titles()).toEqual(['Default voice', 'Anna'])
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(rowTitled('Anna')).click()
     })
     expect(localStorage.getItem('og_speech_voice')).toBe('anna')
@@ -139,12 +138,12 @@ describe('Settings → Timer alerts → Voice', () => {
   it('editing a pack’s lines makes them your own', async () => {
     requiredTestValue(mocks.S).cueStyle = 'drill'
     await render(<VoiceSettings />)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(rowTitled('New record')).click()
     })
     await render(mocks.sheets[0](() => {}))
     expect(titles()).toContain('New record. I am almost impressed.')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(rowTitled('Edit these lines')).click()
     })
     expect(requiredTestValue(mocks.S).cueStyle).toBe('own')

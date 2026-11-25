@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 // Back to the top, in the app itself: the floating button over a long page, the re-tapped tab,
 // neither of them on the workout screen, and the route's remembered scroll position untouched.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { cancelGlideCheck } from './lib/scroll-top.ts'
 import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./lib/sound.ts')>()),
@@ -20,25 +20,24 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let originalS: ProfileState
 let scrolls: (ScrollToOptions | [number | undefined, number?] | number | undefined)[]
 const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => {
+  await interactAsync(async () => {
     window.dispatchEvent(new Event('scroll'))
   })
 }
 const frame = () =>
-  act(async () => {
+  interactAsync(async () => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   })
 const tap = async (el: Element | null | undefined) => {
   if (!(el instanceof HTMLElement)) throw new Error('Expected a clickable element')
-  await act(async () => {
+  await interactAsync(async () => {
     el.click()
   })
   await frame()
@@ -46,7 +45,7 @@ const tap = async (el: Element | null | undefined) => {
 const appear = async (find: string | (() => Element | null | undefined)) => {
   const get = typeof find === 'string' ? () => document.querySelector<HTMLElement>(find) : find
   for (let i = 0; i < 500 && !get(); i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
   const el = get()
@@ -56,7 +55,7 @@ const appear = async (find: string | (() => Element | null | undefined)) => {
 const start = async (hash: string, S: ProfileState = structuredClone(DEF)) => {
   useStore.setState({ S })
   window.location.hash = hash
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<App />)
   })
 }
@@ -67,7 +66,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   scrolls = []
   // window.scrollTo(x, y) from the route restore, window.scrollTo({ top }) from the way back up.
   window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
@@ -78,7 +77,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cancelGlideCheck()
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useUI.getState().stopRest?.()
   useStore.setState({ S: originalS })

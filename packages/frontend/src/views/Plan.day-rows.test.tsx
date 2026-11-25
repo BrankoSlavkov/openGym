@@ -6,13 +6,12 @@ import { requiredTestValue } from '../test-required.ts'
 // all of it (one routine, several for a combined day, or a rest day), so every day is one
 // tappable row that opens it, planned or not. The Coach, once a banner over the week, is the
 // last entry of the Plan menu.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Plan from './Plan.tsx'
 import { dayAssignSheet, menuSheet } from '../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, coach: false, nav: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)> ,
@@ -47,7 +46,7 @@ vi.mock('../sheets.tsx', () => ({
   importPlanFile: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.removeItem('gym_plan_view')
@@ -66,14 +65,14 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(<Plan />))
 const day = (name: string) => host.querySelector<HTMLElement>(`.plan-day[aria-label="${name}"]`)
 
 describe('Plan — the weekday rows', () => {
@@ -82,7 +81,7 @@ describe('Plan — the weekday rows', () => {
     const monday = day('Monday')
     expect(requiredTestValue(requiredTestValue(monday).querySelector<HTMLElement>('.tt')).textContent).toBe('Push')
     expect(requiredTestValue(monday).querySelectorAll<HTMLButtonElement>('button').length).toBe(0)
-    void act(() => requiredTestValue(monday).click())
+    void interact(() => requiredTestValue(monday).click())
     expect(dayAssignSheet).toHaveBeenCalledWith(1)
   })
 
@@ -91,13 +90,13 @@ describe('Plan — the weekday rows', () => {
     const tuesday = day('Tuesday')
     expect(requiredTestValue(tuesday).textContent).toContain('Rest day')
     expect(requiredTestValue(tuesday).textContent).toContain('Tap to plan something')
-    void act(() => requiredTestValue(tuesday).click())
+    void interact(() => requiredTestValue(tuesday).click())
     expect(dayAssignSheet).toHaveBeenCalledWith(2)
   })
 
   it('opens on the keyboard too', () => {
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(day('Friday')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
     expect(dayAssignSheet).toHaveBeenCalledWith(5)
@@ -106,7 +105,7 @@ describe('Plan — the weekday rows', () => {
 
 describe('Plan — the menu', () => {
   const openMenu = () => {
-    void act(() => requiredTestValue(host.querySelector<HTMLButtonElement>('button[aria-label="Plan options"]')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLButtonElement>('button[aria-label="Plan options"]')).click())
     return requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]
   }
 
@@ -121,7 +120,7 @@ describe('Plan — the menu', () => {
         .items).filter((value) => !!value)
         .map((i) => requiredTestValue(i).label),
     ).not.toContain('Coach')
-    void act(() => requiredTestValue(coachButton()).click())
+    void interact(() => requiredTestValue(coachButton()).click())
     expect(mocks.nav).toHaveBeenCalledWith('/coach')
   })
 

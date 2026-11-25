@@ -2,24 +2,24 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // #907: a saved workout's detail marks each set against the same set last time, as the log stood
 // before that workout; Settings can switch the arrows off.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const lift = requiredTestValue(EXDB.find((e) => e.bp !== 'cardio' && e.eq === 'barbell')).id
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const done = (w: number, r: number, more = {}) => ({ w, r, done: true, ...more })
@@ -44,7 +44,6 @@ const today = workout('w1', '2026-09-15', [
 const later = workout('w2', '2026-09-20', [done(100, 8), done(100, 8), done(100, 8), done(100, 8)])
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toast: vi.fn() })
   const S = clone(DEF)
   Object.assign(S, { unit: 'kg', routines: [], workouts: [older, today, later], active: null })
@@ -52,7 +51,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })

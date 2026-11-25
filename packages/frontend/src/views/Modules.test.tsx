@@ -2,12 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Modules (lib/modules.js): the page, the preset row, the switches, the one question
 // before a connected module goes off, and the Settings root and search following the modules.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MODULES, isOn, presetOf } from '../lib/modules.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, user: null as null | { id: string; name: string; }, config: null as null | { shared: { types: string[]; }; }, confirms: [] as NonNullable<Parameters<typeof import('../sheets.tsx').confirmSheet>[0]>[], sheets: [] as Array<(close: () => void) => React.ReactNode> ,
@@ -35,8 +33,9 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ connections
 
 import ModulesPage, { connectionNotes } from './Modules.tsx'
 import { bindUI } from '../components/ui.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = { unit: 'kg', workouts: [] }
   mocks.user = null
@@ -53,14 +52,14 @@ beforeEach(() => {
   })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<ModulesPage />))
+const mount = () => interact(() => root.render(<ModulesPage />))
 const row = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 const sw = (title: string) => requiredTestValue(row(title)).querySelector<HTMLElement>('[role="switch"]')
@@ -89,27 +88,27 @@ describe('the Modules page', () => {
 
   it('a switch writes that one module, and the preset turns Custom', () => {
     void mount()
-    void act(() => requiredTestValue(sw('Motivation')).click())
+    void interact(() => requiredTestValue(sw('Motivation')).click())
     expect(requiredTestValue(mocks.S).modules).toEqual({ motivation: false })
     void mount()
     expect(requiredTestValue(sw('Motivation')).getAttribute('aria-checked')).toBe('false')
     expect(requiredTestValue(requiredTestValue(row('Start from')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Custom')
     expect(host.textContent).toContain('7 of 8 modules on.')
-    void act(() => requiredTestValue(sw('Motivation')).click())
+    void interact(() => requiredTestValue(sw('Motivation')).click())
     expect(isOn(mocks.S, 'motivation')).toBe(true)
   })
 
   it('the preset row picks a preset for every module at once', () => {
     void mount()
-    void act(() => requiredTestValue(row('Start from')).click())
+    void interact(() => requiredTestValue(row('Start from')).click())
     const sheet = mocks.sheets.at(-1)
     const box = document.createElement('div')
     document.body.appendChild(box)
-    const r2 = createRoot(box)
-    act(() => r2.render(requiredTestValue(sheet)(() => {})))
+    const r2 = mountRoot(box)
+    interact(() => r2.render(requiredTestValue(sheet)(() => {})))
     const opt = [...box.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Just training'))
-    act(() => requiredTestValue(opt).click())
-    act(() => r2.unmount())
+    interact(() => requiredTestValue(opt).click())
+    interact(() => r2.unmount())
     box.remove()
     expect(presetOf(mocks.S)).toBe('training')
     expect(isOn(mocks.S, 'body')).toBe(false)
@@ -119,15 +118,15 @@ describe('the Modules page', () => {
   it('asks once before switching off a module that is connected, and pauses on yes', () => {
     requiredTestValue(mocks.S).coach = { consent: { agreedAt: '2026-10-01T00:00:00Z' }, cadence: { everyWorkouts: 3 } }
     void mount()
-    void act(() => requiredTestValue(sw('AI Coach')).click())
+    void interact(() => requiredTestValue(sw('AI Coach')).click())
     expect(requiredTestValue(mocks.S).modules).toBeUndefined()
     expect(mocks.confirms).toHaveLength(1)
     expect(mocks.confirms[0].title).toBe('Switch off AI Coach?')
-    void act(() => requiredTestValue(mocks.confirms[0].onConfirm)())
+    void interact(() => requiredTestValue(mocks.confirms[0].onConfirm)())
     expect(isOn(mocks.S, 'coach')).toBe(false)
     // back on needs no question
     void mount()
-    void act(() => requiredTestValue(sw('AI Coach')).click())
+    void interact(() => requiredTestValue(sw('AI Coach')).click())
     expect(isOn(mocks.S, 'coach')).toBe(true)
     expect(mocks.confirms).toHaveLength(1)
   })

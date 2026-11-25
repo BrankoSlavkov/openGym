@@ -2,9 +2,9 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // "Ask the Coach" on an exercise mid-workout: the question goes out with the exercise and the
 // reason, and the answer comes back as cards that change only this workout when applied.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
   const m = { S: null as import('../lib/domain-types.ts').AppState | null, pending: null as null | { id: string; kind: string; activeId: string; summary: string; focus: { entry: number; exId: string; reason: string; }; changes: ({ id: string; type: string; entry: number; exId: string; sets: number; before: number; why: string; rest?: undefined; } | { id: string; type: string; entry: number; exId: string; rest: number; why: string; sets?: undefined; before?: undefined; })[]; }, job: null, last: null as null | { id: string; kind: string; outcome: string; reading: string; }, toast: vi.fn(), refresh: vi.fn() ,
@@ -104,15 +104,14 @@ const adapt = (extra = {}) => ({
   ...extra,
 })
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 const render = (el: React.JSX.Element) => {
-  void act(() => root.render(el))
+  void interact(() => root.render(el))
 }
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   mocks.S = state()
   mocks.pending = null
   mocks.job = null
@@ -120,7 +119,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -130,10 +129,10 @@ describe('Ask the Coach mid-workout', () => {
     expect(host.textContent).toContain('Dumbbell Biceps Curl')
     const send = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Ask the Coach'))
     expect(requiredTestValue(send).disabled).toBe(true)
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.adapt-reasons button')].find((b) => b.textContent.includes('Short on time'))).click()
     })
-    await act(async () => {
+    await interactAsync(async () => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes('Ask the Coach'))).click()
     })
     expect(api.requestAdapt).toHaveBeenCalledWith({ entry: 1, reason: 'short', text: '' })
@@ -145,10 +144,10 @@ describe('Ask the Coach mid-workout', () => {
     render(<WorkoutCoachSheet entryIdx={1} close={close} />)
     expect(host.querySelectorAll<HTMLElement>('.pcard-chg')).toHaveLength(2)
     // Untick the rest change, keep the sets one.
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelectorAll<HTMLElement>('.pcard-chg')[1].querySelector<HTMLInputElement>('input, button, [role="checkbox"]')).click()
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes('Apply 1 change'))).click()
     })
     expect(requiredTestValue(requiredTestValue(mocks.S).active).entries[1].sets).toHaveLength(1)
@@ -163,7 +162,7 @@ describe('Ask the Coach mid-workout', () => {
     render(<AdaptProposal p={adapt()} onDone={() => {}} />)
     expect(host.textContent).toContain('That workout is over')
     expect([...host.querySelectorAll('button')].some((b) => b.textContent.includes('Apply'))).toBe(false)
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes('Dismiss'))).click()
     })
     expect(api.resolvePending).toHaveBeenCalledWith({ dismissed: true })

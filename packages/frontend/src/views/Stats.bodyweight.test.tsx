@@ -1,11 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The Bodyweight view of Exercise progress: a lift measured against body weight at the time.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as Array<import("../components/LineChart.tsx").LineChartProps>, S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -28,7 +28,6 @@ vi.mock('../components/LineChart.tsx', () => ({
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BENCH = '0025'
 const DAY = 86400000
 // A bench session `ago` days back: two sets at weight w, logged at body weight bw (when given).
@@ -53,9 +52,9 @@ const session = (ago: number, w: number, bw?: number|undefined) => {
     ],
   }
 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   mocks.charts = []
 })
@@ -73,13 +72,13 @@ function mount(workouts: { entries: { id: string; target: { id: string; sets: nu
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
 }
 const exCard = () =>
   [...host.querySelectorAll<HTMLElement>('.card')].find((c) => c.querySelector<HTMLElement>('h2')?.textContent === 'Exercise progress')
 const press = (scope: HTMLElement|undefined, label: string) =>
-  act(() => requiredTestValue([...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)).click())
+  interact(() => requiredTestValue([...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)).click())
 // Since the stats redesign the chart is picked from a sheet (the Chart row), the body weight basis
 // as two entries of it ("Bodyweight · Est. 1RM", "Bodyweight · Top set") instead of a second toggle.
 const labels = (scope: ParentNode) => pickerOptions(scope, 'Chart')
@@ -91,7 +90,7 @@ describe('Stats: Bodyweight view of exercise progress', () => {
   it('is not offered without a body weight to compare with, or with a single workout', () => {
     mount([session(20, 80), session(10, 85)])
     expect(labels(requiredTestValue(exCard())).some((l) => l.startsWith('Bodyweight'))).toBe(false)
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
     mount([session(10, 80, 80)])
     expect(labels(requiredTestValue(exCard())).some((l) => l.startsWith('Bodyweight'))).toBe(false)

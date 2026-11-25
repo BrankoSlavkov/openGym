@@ -4,9 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // last time (#50), so its settings sheet must not promise "Follow the routine (Linear
 // progression)" or offer rules that are never applied, and a mid-session edit of it must not
 // apply a linear step nobody picked.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
@@ -17,16 +16,17 @@ import { buildCompletedWorkout } from './lib/finish-workout.ts'
 import { freestyleConfig, pickedExerciseConfig } from './lib/history.ts'
 import { isWarmupRow, type RowLike } from './lib/workout-model.ts'
 import type { ActiveEntry,WorkoutEntry,ExerciseId,SetRow } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const BENCH = '0025'
 const ex = EXDB.find((e) => e.id === BENCH)
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const open = (cfg: import('./lib/domain-types.ts').EntryTarget, opts: { backups?: boolean; freestyle?: (false|"add"|"edit")|null }|undefined) => {
@@ -46,14 +46,13 @@ const open = (cfg: import('./lib/domain-types.ts').EntryTarget, opts: { backups?
 
 describe('the exercise sheet in a freestyle workout', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()

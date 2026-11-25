@@ -2,11 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Everything ever lifted, a tile on Stats (Discord): imported sessions count, warm-ups only when
 // the profile counts them (#719), and a profile with nothing lifted gets no tile at all.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
 import { todayISO } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -24,7 +24,6 @@ vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BENCH = '0025'
 const session = (d: string, sets: import('../lib/domain-types.ts').SetRow[]) => ({
   id: d,
@@ -37,9 +36,9 @@ const session = (d: string, sets: import('../lib/domain-types.ts').SetRow[]) => 
 const warm = (w: number, r: number) => ({ w, r, done: true, phase: 'warmup', warmup: true })
 const work = (w: number, r: number) => ({ w, r, done: true })
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -57,8 +56,8 @@ function mount(settings: { volumeWarmups?: boolean; unit?: import('../lib/domain
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
   return host.querySelector<HTMLElement>('[data-lifetime-volume] .v')?.textContent ?? null
 }
 
@@ -104,7 +103,7 @@ describe('Stats: all-time sums and cardio (1.4.5)', () => {
   it('shows the cardio week only once there is cardio or a goal', () => {
     mount({}, history())
     expect(host.querySelector<HTMLElement>('[data-cardio-week]')).toBeNull()
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
     const today = todayISO()
     mount({ cardioGoal: 150 }, [

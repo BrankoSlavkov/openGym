@@ -2,20 +2,19 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Treadmill incline (Discord "Add incline level for treadmill"): a third column on the cardio
 // rows that have a grade, stepped and typed in half percents up to 40, and stored on the set.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const TREADMILL = '2259' // walking on treadmill
 const BIKE = '2138' // stationary bike, cardio
-let root: import('react-dom/client').Root, container: HTMLElementTagNameMap['div']
+let root: TestRoot, container: HTMLElementTagNameMap['div']
 
 function mount(id: string, sets: { min: number; speed: number; done: boolean }[]|{ min: number; speed: number; incline: number; done: boolean }[]|{ min: number; speed: number; level: number; done: boolean }[], more = {}) {
   if (root) unmount()
@@ -34,8 +33,8 @@ function mount(id: string, sets: { min: number; speed: number; done: boolean }[]
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     root.render(
       <TestRouter>
         <Workout />
@@ -44,7 +43,7 @@ function mount(id: string, sets: { min: number; speed: number; done: boolean }[]
   )
 }
 function unmount() {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   container.remove()
 
 }
@@ -57,7 +56,7 @@ const inclineCell = () => container.querySelector<HTMLElement>('.setrow .stp.inc
 const stored = () => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0]
 const heads = () => [...container.querySelectorAll<HTMLElement>('.sethead span')].map((s) => s.textContent).filter((value) => !!value)
 function type(input: HTMLInputElement|null, value: string) {
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     ;requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -71,14 +70,14 @@ describe('the incline column', () => {
     // No grade logged yet: the field is empty, not a 0 nobody typed.
     expect(requiredTestValue(requiredTestValue(inclineCell()).querySelector('input')).value).toBe('')
     expect('incline' in stored()).toBe(false)
-    void act(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label*=": Increase"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label*=": Increase"]')).click())
     expect(stored().incline).toBe(0.5)
     type(requiredTestValue(inclineCell()).querySelector('input'), '12')
     expect(stored().incline).toBe(12)
     // A typo past what any treadmill does lands on the top, never on a grade nobody can walk.
     type(requiredTestValue(inclineCell()).querySelector('input'), '60')
     expect(stored().incline).toBe(40)
-    void act(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label*=": Increase"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label*=": Increase"]')).click())
     expect(stored().incline).toBe(40)
     // Cleared, the key goes, and the set is a flat one again.
     type(requiredTestValue(inclineCell()).querySelector('input'), '')
@@ -91,7 +90,7 @@ describe('the incline column', () => {
     expect(cells()).toHaveLength(3)
     expect(requiredTestValue(container.querySelector<HTMLElement>('.sethead')).textContent).toContain('Level')
     expect(requiredTestValue(container.querySelector<HTMLElement>('.sethead')).textContent).not.toContain('Incline')
-    void act(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label^="Increase"], button:last-child')).click())
+    void interact(() => requiredTestValue(requiredTestValue(inclineCell()).querySelector<HTMLButtonElement>('button[aria-label^="Increase"], button:last-child')).click())
     expect(stored().level).toBe(1)
     mount(BIKE, [{ min: 20, speed: 25, incline: 3, done: false }])
     expect(requiredTestValue(requiredTestValue(inclineCell()).querySelector('input')).value).toBe('3')
@@ -101,14 +100,14 @@ describe('the incline column', () => {
   it('copies the level onto a set added below', () => {
     mount(BIKE, [{ min: 20, speed: 25, level: 9, done: true }])
     const add = [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Add set/.test(b.textContent))
-    void act(() => requiredTestValue(add).click())
+    void interact(() => requiredTestValue(add).click())
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[1]).toMatchObject({ min: 20, speed: 25, level: 9, done: false })
   })
 
   it('copies the grade onto a set added below', () => {
     mount(TREADMILL, [{ min: 20, speed: 5, incline: 8, done: true }])
     const add = [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Add set/.test(b.textContent))
-    void act(() => requiredTestValue(add).click())
+    void interact(() => requiredTestValue(add).click())
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[1]).toMatchObject({
       min: 20,
       speed: 5,
@@ -121,7 +120,7 @@ describe('the incline column', () => {
     mount(TREADMILL, [{ min: 20, speed: 5, incline: 4, done: false }], { workoutView: 'focus' })
     const inc = container.querySelector<HTMLButtonElement>('button[aria-label="Increase incline"]')
     expect(inc).not.toBe(null)
-    void act(() => requiredTestValue(inc).click())
+    void interact(() => requiredTestValue(inc).click())
     expect(stored().incline).toBe(4.5)
     mount(BIKE, [{ min: 20, speed: 25, done: false }], { workoutView: 'focus' })
     expect(container.querySelector<HTMLButtonElement>('button[aria-label="Increase incline"]')).toBe(null)

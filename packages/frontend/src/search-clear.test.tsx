@@ -3,9 +3,8 @@ import { requiredTestValue } from './test-required.ts'
 // The × in the exercise search (Library and the exercise picker), beside the live result
 // count (search-count.test.tsx). It shows while there is text, one tap empties the search, and it
 // clears only the text: a body-part filter that also narrows the list keeps its count.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -13,15 +12,15 @@ import { exercisePicker } from './sheets.tsx'
 import Library from './views/Library.tsx'
 import { EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mount(node: import('react').ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 const renderTopSheet = () => {
@@ -42,7 +41,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -70,10 +69,10 @@ describe('exercise search clear button', () => {
       const host = open()
       const input = host.querySelector<HTMLInputElement>('.search input')
       expect(clear(host)).toBeNull()
-      act(() => type(requiredTestValue(input), 'bench press'))
+      interact(() => type(requiredTestValue(input), 'bench press'))
       expect(requiredTestValue(clear(host)).getAttribute('aria-label')).toBe('Clear')
       expect($(host, '.search').classList.contains('has-clear')).toBe(true)
-      void act(() => requiredTestValue(clear(host)).click())
+      void interact(() => requiredTestValue(clear(host)).click())
       expect(requiredTestValue(input).value).toBe('')
       expect(clear(host)).toBeNull()
       expect(count(host)).toBeNull()
@@ -82,9 +81,9 @@ describe('exercise search clear button', () => {
 
     it(`${String(where as string | number | boolean | null | undefined)}: clears only the text; a body-part filter keeps its count`, () => {
       const host = open()
-      void act(() => requiredTestValue(chip(host, 'neck')).click())
-      act(() => type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), 'stretch'))
-      void act(() => requiredTestValue(clear(host)).click())
+      void interact(() => requiredTestValue(chip(host, 'neck')).click())
+      interact(() => type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), 'stretch'))
+      void interact(() => requiredTestValue(clear(host)).click())
       expect($<HTMLInputElement>(host, '.search input').value).toBe('')
       expect(Number(requiredTestValue(count(host)).textContent)).toBe(EXDB.filter((e) => e.bp === 'neck').length)
     })

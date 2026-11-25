@@ -2,11 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Connections → API tokens: the list, making a token (shown once), revoking, and the
 // MCP address, against a mocked API.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({
   config: { api_tokens: true },
@@ -54,12 +53,12 @@ vi.mock('../sheets.tsx', () => ({
 const { default: ApiTokensPage } = await import('./ApiTokens.tsx')
 const { tokenLine, mcpAddress } = await import('../lib/api-tokens.ts')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const render = async (el: React.JSX.Element) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(el)
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 }
 const openSheet = async () => {
   const el = requiredTestValue(mocks.sheets.at(-1))(() => {
@@ -67,17 +66,17 @@ const openSheet = async () => {
   })
   const h = document.createElement('div')
   document.body.appendChild(h)
-  const r = createRoot(h)
-  await act(async () => {
+  const r = mountRoot(h)
+  await interactAsync(async () => {
     r.render(el)
   })
   return h
 }
 const click = async (el: { click: () => void } | undefined) => {
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(el).click()
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 }
 const byText = (h: HTMLDivElement, txt: string) =>
   [...h.querySelectorAll<HTMLElement>('button, .lrow, [role=button]')].find((b) => b.textContent.includes(txt))
@@ -94,7 +93,7 @@ const TOK = {
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   mocks.sheets = []
   mocks.calls = []
   mocks.toasts = []
@@ -107,7 +106,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   document.body.innerHTML = ''
 })
 

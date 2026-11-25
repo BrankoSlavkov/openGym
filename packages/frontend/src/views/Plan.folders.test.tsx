@@ -3,11 +3,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Q11 (Discord, D#858): routines in folders. Loose ones on top, each folder a header that folds
 // its routines away, Archive folded to begin with, the choice remembered on the device.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import Plan from './Plan.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
@@ -22,14 +22,13 @@ vi.mock('../sheets.tsx', () => ({
 }))
 
 const routine = (id: string, name: string, folder?: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }], ...(folder ? { folder } : {}) })
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   localStorage.setItem('gym_plan_view', 'routines')
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   useStore.setState((s) => ({
     S: legacyProfileFixture({
       ...requiredTestValue(s.S),
@@ -46,15 +45,15 @@ beforeEach(() => {
   }))
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(<Plan />))
 const names = () => [...host.querySelectorAll<HTMLElement>('.plan-routines .plan-routine .tt')].map((e) => e.textContent)
 const folder = (name: string) => [...host.querySelectorAll<HTMLElement>('.plan-folder')].find((b) => b.textContent.includes(name))
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 
@@ -72,8 +71,8 @@ describe('routine folders in Plan', () => {
     expect(names()).toEqual(['Mobility'])
     click(requiredTestValue(folder('Archive')))
     expect(names()).toEqual(['Mobility', 'Old legs'])
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
     void mount()
     expect(names()).toEqual(['Mobility', 'Old legs'])
   })

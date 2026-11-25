@@ -2,28 +2,28 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Importing a one-routine plan file toasted "Added 1 routines to your plan" (QA copy): the
 // sheet's summary line already picked the singular, the toast after the merge did not.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { planImportSheet } from './sheets.tsx'
 import { parsePlan } from './lib/plan-share.ts'
 import { EXDB } from './lib/exercises.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: ProfileState) => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter((e) => e.bp !== 'cardio')
   .slice(0, 2)
   .map((e) => e.id)
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const buttonFor = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label)
@@ -31,7 +31,6 @@ const bundleOf = (routines: { id: string; name: string; emoji: null; ex: { id: s
 const routine = (id: string, name: string) => ({ id, name, emoji: null, ex: [{ id: ids[0], sets: 3, reps: 8, weight: 40 }] })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
   const S = clone(useStore.getState().S)
@@ -40,7 +39,7 @@ beforeEach(() => {
   useStore.setState({ S, user: null })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -49,7 +48,7 @@ describe('Plan import sheet — the toast counts what it added', () => {
   it('says "1 routine" for a single routine', () => {
     planImportSheet(bundleOf([routine('a', 'Push')]))
     const host = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(buttonFor(host, 'Add to my plan')).click()
     })
     expect(useStore.getState().S.routines).toHaveLength(1)
@@ -59,7 +58,7 @@ describe('Plan import sheet — the toast counts what it added', () => {
   it('keeps the plural for several', () => {
     planImportSheet(bundleOf([routine('a', 'Push'), routine('b', 'Pull')]))
     const host = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(buttonFor(host, 'Add to my plan')).click()
     })
     expect(useUI.getState().toastMsg).toBe('Added 2 routines to your plan')

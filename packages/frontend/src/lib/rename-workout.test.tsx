@@ -1,22 +1,22 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { renameWorkoutSheet, addRoutineToSessionSheet } from '../sheets.tsx'
 import { buildCompletedWorkout } from './finish-workout.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(open: () => unknown) {
   open()
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -26,13 +26,12 @@ const type = (el: HTMLInputElement|null, value: string) => {
 }
 
 const unmountAll = () =>
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 
 describe('rename workout', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     document.body.innerHTML = ''
   })
@@ -54,17 +53,17 @@ describe('rename workout', () => {
     expect(requiredTestValue(saveBtn).disabled).toBe(false)
 
     // Type blank whitespace
-    act(() => {
+    interact(() => {
       type(input, '   ')
     })
     expect(requiredTestValue(saveBtn).disabled).toBe(true)
 
     // Type a new title and save
-    act(() => {
+    interact(() => {
       type(input, 'Heavy Squats & Core')
     })
     expect(requiredTestValue(saveBtn).disabled).toBe(false)
-    act(() => {
+    interact(() => {
       requiredTestValue(saveBtn).click()
     })
 
@@ -88,10 +87,10 @@ describe('rename workout', () => {
     const host = render(() => renameWorkoutSheet())
     const input = host.querySelector('input')
 
-    act(() => {
+    interact(() => {
       type(input, 'Upper Power')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(input).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
 
@@ -124,7 +123,7 @@ describe('rename workout', () => {
     // Click on Routine 2
     const items = [...host.querySelectorAll<HTMLElement>('.item')].filter((el) => !el.classList.contains('disabled'))
     expect(items.length).toBeGreaterThan(0)
-    act(() => {
+    interact(() => {
       items[0].click()
     })
 

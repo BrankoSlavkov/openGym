@@ -1,13 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import { confirmSheet } from '../sheets.tsx'
 import { bindUI } from '../components/ui.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -78,7 +77,7 @@ bindUI({
   }),
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   sheet = null
   mocks.S = {
@@ -104,29 +103,29 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="units" />))
+const mount = () => interact(() => root.render(<Settings page="units" />))
 const rowOf = (text: string) => [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes(text))
 const choose = (label: string|undefined) => {
-  act(() => {
+  interact(() => {
     requiredTestValue(rowOf('Weight step')).click()
   })
   const box = document.createElement('div')
   document.body.appendChild(box)
-  const sheetRoot = createRoot(box)
-  act(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
+  const sheetRoot = mountRoot(box)
+  interact(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
   const option = [...box.querySelectorAll<HTMLButtonElement>('button.lrow')].find((b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === label)
   expect(option).toBeTruthy()
-  act(() => {
+  interact(() => {
     requiredTestValue(option).click()
   })
-  act(() => sheetRoot.unmount())
+  interact(() => sheetRoot.unmount())
   box.remove()
 }
 
@@ -144,13 +143,13 @@ describe('Settings: one weight step for every exercise', () => {
     void mount()
     const apply = rowOf('Apply to all exercises')
     expect(requiredTestValue(apply).textContent).toContain('2 exercises have a step of their own.')
-    act(() => {
+    interact(() => {
       requiredTestValue(apply).click()
     })
     const ask = requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0]
     expect(ask.title).toBe('Use 0.25 kg for every exercise?')
     expect(ask.message).toContain('2 exercises in your routines change to it.')
-    void act(() => requiredTestValue(ask.onConfirm)())
+    void interact(() => requiredTestValue(ask.onConfirm)())
     expect(requiredTestValue(requiredTestValue(mocks.S).routines)[0].ex.map((e) => e.inc)).toEqual([undefined, undefined, undefined])
     void mount()
     expect(rowOf('Apply to all exercises')).toBeUndefined()

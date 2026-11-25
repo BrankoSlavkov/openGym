@@ -3,25 +3,24 @@
 // Arbeitssätze" beside it left the title a column a word wide at 390 px. A worded value on a row
 // with a subtitle is marked .lrow-vlong, which index.css moves under the text on a phone.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { Row, VALUE_BESIDE_MAX } from './ui.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const cls = (el: React.JSX.Element) => {
-  void act(() => root.render(el))
+  void interact(() => root.render(el))
   return $(host, '.lrow').className
 }
 

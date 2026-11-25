@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Tempo (#572): the picker saves a clean tempo, and the guide walks a set through it with a tone
 // queued for every phase and a buzz at each one.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ S: {} as import('../lib/domain-types.ts').AppState, tones: [] as import('../lib/sound.ts').QueuedTone[], buzz: [] as Parameters<typeof import('../lib/sound.ts').vibrate>[0][], silenced: 0 }))
 vi.mock('../store/useStore.ts', () => {
@@ -40,8 +39,8 @@ vi.mock('../lib/sound.ts', () => ({
 
 const { TempoEditor, TempoGuide } = await import('./Tempo.tsx')
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
-const mount = (el: React.JSX.Element) => act(() => root.render(el))
+let root: TestRoot, host: HTMLElementTagNameMap['div']
+const mount = (el: React.JSX.Element) => interact(() => root.render(el))
 const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 beforeEach(() => {
@@ -52,10 +51,10 @@ beforeEach(() => {
   mocks.silenced = 0
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
@@ -64,17 +63,17 @@ describe('the tempo picker', () => {
   it('saves a preset in the dashed form', () => {
     const onDone = vi.fn()
     void mount(<TempoEditor value={null} onDone={onDone} close={() => {}} />)
-    void act(() => requiredTestValue(button('2-0-1-0')).click())
+    void interact(() => requiredTestValue(button('2-0-1-0')).click())
     expect($(host, '.tempo-big').textContent).toBe('2-0-1-0')
-    void act(() => requiredTestValue(button('Save')).click())
+    void interact(() => requiredTestValue(button('Save')).click())
     expect(onDone).toHaveBeenCalledWith('2-0-1-0')
   })
   it('an explosive lift is an X, and an existing tempo can be taken away', () => {
     const onDone = vi.fn()
     void mount(<TempoEditor value="3-1-1-0" onDone={onDone} close={() => {}} />)
-    void act(() => $(host, '[role="switch"]').click())
+    void interact(() => $(host, '[role="switch"]').click())
     expect($(host, '.tempo-big').textContent).toBe('3-1-X-0')
-    void act(() => requiredTestValue(button('No tempo')).click())
+    void interact(() => requiredTestValue(button('No tempo')).click())
     expect(onDone).toHaveBeenCalledWith(null)
   })
 })
@@ -84,37 +83,37 @@ describe('the tempo guide', () => {
     const onTick = vi.fn()
     void mount(<TempoGuide tempo="3-0-1-0" reps={2} close={() => {}} onTick={onTick} />)
     expect(host.textContent).toContain('8 s under tension')
-    void act(() => requiredTestValue(button('Start')).click())
+    void interact(() => requiredTestValue(button('Start')).click())
     // 3 count-in ticks, 4 phases, 1 finish
     expect(mocks.tones.length).toBe(8)
     expect(mocks.tones.slice(3).map((n) => n[2])).toEqual([3, 6, 7, 10, 11])
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(3200)
     })
     expect($(host, '.tempo-phase').textContent).toBe('Lower')
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(3000)
     })
     expect($(host, '.tempo-phase').textContent).toBe('Lift')
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(5000)
     })
     expect($(host, '.tempo-phase').textContent).toBe('Done')
     expect(mocks.buzz.length).toBe(4)
-    void act(() => requiredTestValue(button('Tick the set')).click())
+    void interact(() => requiredTestValue(button('Tick the set')).click())
     expect(onTick).toHaveBeenCalled()
   })
   it('Stop calls the queued tones off; the switches keep it quiet', () => {
     mocks.S = { tempoSound: false, tempoVibrate: false }
     void mount(<TempoGuide tempo="3-1-1-0" reps={3} close={() => {}} />)
-    void act(() => requiredTestValue(button('Start')).click())
+    void interact(() => requiredTestValue(button('Start')).click())
     expect(mocks.tones).toEqual([])
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(8000)
     })
     expect(mocks.buzz).toEqual([])
     const before = mocks.silenced
-    void act(() => requiredTestValue(button('Stop')).click())
+    void interact(() => requiredTestValue(button('Stop')).click())
     expect(mocks.silenced).toBeGreaterThan(before)
   })
 })

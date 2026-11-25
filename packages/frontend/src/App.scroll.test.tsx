@@ -3,11 +3,11 @@
 // remembered, and used to scroll to the top a frame later — on top of a scroll a view had made on
 // mount (the superset card centring its row, views/Workout.tsx), cutting a smooth scroll off. It
 // goes to the top now, in the same pass, so a view's own scroll runs after it and stands.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', () => ({ setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn() }))
 vi.mock('./lib/api.ts', async (importOriginal) => {
@@ -15,10 +15,9 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let originalS: ProfileState
 let scrolls: [number | ScrollToOptions | undefined, number?][]
 let frames: FrameRequestCallback[]
@@ -26,7 +25,7 @@ beforeEach(() => {
   originalS = useStore.getState().S
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   scrolls = []
   frames = []
   window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
@@ -40,7 +39,7 @@ beforeEach(() => {
   window.cancelAnimationFrame = vi.fn()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
 })
@@ -48,7 +47,7 @@ afterEach(() => {
 describe('the first load', () => {
   it('goes to the top now, not a frame later', async () => {
     useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
-    await act(async () => {
+    await interactAsync(async () => {
       root.render(<App />)
     })
     expect(scrolls).toContainEqual([0, 0])

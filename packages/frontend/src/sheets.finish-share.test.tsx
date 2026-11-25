@@ -2,28 +2,27 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // The finish summary's Share (v1.4.5): right next to the way out, which stays right under the
 // numbers, and it opens the same picture sheet as History's "Share as image".
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Container } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkoutNow } from './sheets.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot, type Container } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: import('react-dom/client').Root[] = []
+const mounted: TestRoot[] = []
 let host: HTMLElementTagNameMap['div']
 function renderTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
 }
-const settle = () => act(async () => {})
+const settle = () => interactAsync(async () => {})
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   useUI.setState({ sheets: [], timer: null, work: null })
   const st = clone(DEF)
@@ -42,13 +41,13 @@ beforeEach(() => {
   useStore.setState({ S: st, user: null })
 })
 afterEach(() => {
-  mounted.splice(0).forEach((r) => act(() => r.unmount()))
+  mounted.splice(0).forEach((r) => interact(() => r.unmount()))
   document.body.innerHTML = ''
 })
 
 describe('finish summary: Share', () => {
   it('sits beside the way out, which still comes right after the numbers', async () => {
-    act(() => finishWorkoutNow())
+    interact(() => finishWorkoutNow())
     renderTopSheet()
     await settle()
     const row = host.querySelector<HTMLElement>('.fin-actions')
@@ -66,11 +65,11 @@ describe('finish summary: Share', () => {
   })
 
   it('opens the picture sheet for the saved workout: four templates, three sizes, three looks', async () => {
-    act(() => finishWorkoutNow())
+    interact(() => finishWorkoutNow())
     renderTopSheet()
     await settle()
     const before = useUI.getState().sheets.length
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('[data-fin-share]')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('[data-fin-share]')).click())
     expect(useUI.getState().sheets.length).toBe(before + 1)
     renderTopSheet()
     await settle()

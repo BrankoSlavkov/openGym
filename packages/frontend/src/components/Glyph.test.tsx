@@ -4,20 +4,19 @@ import { requiredTestValue } from '../test-required.ts'
 // and ❄️ with custom icons that match the rest of the app?"): every picture the app uses as UI is
 // openGym's icon, and Settings → Icons → Emoji brings the emoji back for those who want them.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import React from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync, readdirSync, statSync, type PathLike } from 'node:fs'
 import { join, resolve } from 'node:path'
 import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
 import { Medal, StreakFlame, Freezes } from './Streak.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const render = (el: React.ReactNode) => {
   const host = document.createElement('div')
-  const root = createRoot(host)
-  act(() => root.render(el))
+  const root = mountRoot(host)
+  interact(() => root.render(el))
   return host
 }
 

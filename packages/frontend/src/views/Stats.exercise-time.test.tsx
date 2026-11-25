@@ -2,8 +2,7 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Time per exercise on Stats: each exercise's average time a session, from its ticks
 // (lib/exercise-time.js), longest first, over the picked range.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({ history: vi.fn<typeof import('../sheets.tsx').exerciseHistorySheet>() }))
@@ -23,6 +22,7 @@ vi.mock('../components/LineChart.tsx', () => ({ default: () => React.createEleme
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => React.createElement('div'), BodyMapLegend: () => null }))
 
 import { ExerciseTimeCard } from './Stats.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const MIN = 60000
 const DAY = 86400000
@@ -42,15 +42,14 @@ const S = {
   ],
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -58,17 +57,17 @@ const rows = () => [...host.querySelectorAll<HTMLElement>('.sbar-row')].map((el)
 
 describe('Stats — time per exercise', () => {
   it('lists each exercise’s average a session, longest first, over the last 3 months', () => {
-    void act(() => root.render(<ExerciseTimeCard S={S} />))
+    void interact(() => root.render(<ExerciseTimeCard S={S} />))
     expect(rows()).toHaveLength(2)
     expect(rows()[0]).toContain('8 min')
     expect(rows()[1]).toContain('2 min')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.sbar-row')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.sbar-row')).click())
     expect(mocks.history).toHaveBeenCalledWith('0025')
   })
 
   it('takes in older workouts on All', () => {
-    void act(() => root.render(<ExerciseTimeCard S={S} />))
-    void act(() => requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'All')).click())
+    void interact(() => root.render(<ExerciseTimeCard S={S} />))
+    void interact(() => requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'All')).click())
     expect(rows()[0]).toContain('12 min')
   })
 })

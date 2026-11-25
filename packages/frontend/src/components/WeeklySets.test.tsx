@@ -2,23 +2,23 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Weekly sets per muscle against a target range: the Home line and the ranges sheet (the Stats
 // bars are tested with the Muscles card, views/Stats.redesign.test.jsx).
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import { WeeklySetsHomeLine, muscleTargetsSheet } from './WeeklySets.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const BENCH = '0025'
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const render = (el: React.ReactNode) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const bench = (n: number) => ({
@@ -28,12 +28,11 @@ const bench = (n: number) => ({
   entries: [{ id: BENCH, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })) }],
 })
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [bench(12)] }, user: null })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -49,9 +48,9 @@ describe('weekly sets per muscle', () => {
     muscleTargetsSheet()
     const sheet = useUI.getState().sheets.at(-1)
     const host = render(requiredTestValue(sheet).render(() => {}))
-    void act(() => $(host, '[aria-label="Increase Chest: low end"]').click())
+    void interact(() => $(host, '[aria-label="Increase Chest: low end"]').click())
     expect(useStore.getState().S.muscleTargets).toEqual({ chest: [11, 20] })
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Back to the defaults')).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Back to the defaults')).click())
     expect(useStore.getState().S.muscleTargets).toBeUndefined()
   })
 

@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 // A big video is made smaller on the device before it is kept (lib/video-shrink.js): the picker
 // hands the ingest the smaller clip, shows how far it got, and says so when even that is too big.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const h = vi.hoisted(() => ({ toast: vi.fn<import('../store/useUI.ts').UIState['toast']>(), seen: [] as Blob[], tooBig: false, labels: [] }))
 vi.mock('../lib/media-ingest.ts', () => ({
@@ -36,7 +35,7 @@ const { useMediaPicker, mediaErrorText, busyText } = await import('./CustomMedia
 
 const video = (size: number) => new File([new Uint8Array(size)], 'a.mp4', { type: 'video/mp4' })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, picker: ReturnType<typeof useMediaPicker>
+let host: HTMLElementTagNameMap['div'], root: TestRoot, picker: ReturnType<typeof useMediaPicker>
 function Probe() {
   picker = useMediaPicker()
   return null
@@ -49,18 +48,18 @@ beforeEach(() => {
   h.labels = []
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Probe />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Probe />))
 })
 afterEach(() => {
-  void act(() => root.render(null))
+  void interact(() => root.render(null))
   host.remove()
 })
 
 describe('a big video', () => {
   it('goes to the ingest shrunk, with the percent on the busy button', async () => {
     let out: Awaited<ReturnType<typeof picker.pick>> | undefined
-    await act(async () => {
+    await interactAsync(async () => {
       out = await picker.pick(video(50))
     })
     expect(out).toEqual({ kind: 'video', hash: 'h' })
@@ -72,7 +71,7 @@ describe('a big video', () => {
 
   it('a small one is taken as it is', async () => {
     const f = video(5)
-    await act(async () => {
+    await interactAsync(async () => {
       await picker.pick(f)
     })
     expect(h.seen[0]).toBe(f)
@@ -80,7 +79,7 @@ describe('a big video', () => {
 
   it('still too big after shrinking: says a shorter clip will fit', async () => {
     h.tooBig = true
-    await act(async () => {
+    await interactAsync(async () => {
       await picker.pick(video(500))
     })
     expect(h.toast).toHaveBeenCalledWith(

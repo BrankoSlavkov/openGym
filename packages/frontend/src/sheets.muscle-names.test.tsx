@@ -4,34 +4,34 @@ import { requiredTestValue } from './test-required.ts'
 // picker row, the routine config sheet and the Muscles rows printed those ids ("gluteal",
 // "forearm", "hip-flexors") where the detail sheet already said Glutes / Forearms / Hip flexors —
 // and in German "forearm" stayed English, because only the display names have translations.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker, exConfigSheet } from './sheets.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 // Renders whatever sheet is on top and returns its host element.
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 function render(node: import('react').ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 function type(el: HTMLInputElement|null, value: string) {
@@ -59,7 +59,6 @@ function seed(ex: CustomExercise) {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   registerCustom([])
@@ -67,7 +66,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   registerCustom([])
@@ -78,7 +77,7 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     seed(custom())
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => type(host.querySelector<HTMLInputElement>('input.input'), 'QA Custom'))
+    interact(() => type(host.querySelector<HTMLInputElement>('input.input'), 'QA Custom'))
     expect(requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss')).textContent).toBe('Glutes · barbell')
   })
 
@@ -101,8 +100,8 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     seed(custom())
     const host = render(<MuscleExplorer onDetail={vi.fn()} onPlan={vi.fn()} />)
     const chip = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].find((e) => e.textContent.startsWith('Glutes'))
-    void act(() => requiredTestValue(chip).click())
-    act(() => type(host.querySelector<HTMLInputElement>('.search input'), 'QA Custom'))
+    void interact(() => requiredTestValue(chip).click())
+    interact(() => type(host.querySelector<HTMLInputElement>('.search input'), 'QA Custom'))
     expect(requiredTestValue(requiredTestValue(rowFor(host, 'QA Custom Thrust')).querySelector<HTMLElement>('.ss')).textContent).toBe('Primary target · Glutes · barbell')
   })
 })

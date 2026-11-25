@@ -1,6 +1,5 @@
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
@@ -8,6 +7,7 @@ import { CONSENT_VERSION } from '../lib/coach.ts' // the consent a fixture grant
 // Loaded up front: coach-api.ts imports it on first use, and a cold load (transform, file reads)
 // outlasted `flush` below on a fast runner (Node 22 on CI), so the first ask was not in yet.
 import '../lib/coach-demo.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // The demo Coach's failure state, end to end. Every other CoachChat test mocks lib/coach-api.ts;
 // this one runs the real thing with DEMO forced on, so the chain under test is exactly what the
@@ -55,7 +55,7 @@ vi.mock('../lib/api.ts', () => ({
 const DELAY = 2200 // coach-demo.ts's thinking time
 const POLL_MS = 3000 // coach-api.ts's cadence while a job is in flight
 
-let dom: (Window&typeof globalThis)|null, root: import('react-dom/client').Root | null, container: Container|null
+let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
 
 function installDom() {
   const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
@@ -64,15 +64,14 @@ function installDom() {
   Object.assign(globalThis, { ["document"]: dom.document })
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 const chip = (re: RegExp) => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.qchip')].find((b) => re.test(b.textContent || ''))
 async function click(el: HTMLElement|undefined) {
   expect(el).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(el).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
     await flush()
   })
@@ -82,12 +81,12 @@ const flush = async () => {
   for (let i = 0; i < 20; i++) await Promise.resolve()
 }
 const settle = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     await flush()
   })
 }
 const elapse = async (ms: number) => {
-  await act(async () => {
+  await interactAsync(async () => {
     await vi.advanceTimersByTimeAsync(ms)
     await flush()
   })
@@ -137,7 +136,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -152,7 +151,7 @@ describe('the demo Coach failing inside its timer', () => {
   it('ends as an error line in the thread, and the next request is taken', async () => {
     mocks.S = state()
     installDom()
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).render(React.createElement(CoachChat))
     })
     await settle()

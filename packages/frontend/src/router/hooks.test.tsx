@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
 // The router seam (router/hooks.tsx): what the shell relies on from react-router, kept on TanStack.
-import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createHashHistory, createMemoryHistory } from '@tanstack/react-router'
 import {
@@ -17,18 +15,18 @@ import {
 import { createAppRouter, matchPath } from './routes.ts'
 import { adoptLegacyEntry } from './app-router.ts'
 import { createTestRouter, TestRouter } from './testing.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
 })
 
@@ -97,7 +95,7 @@ describe('params', () => {
   }
 
   it("come from the address, matched against the app's routes", () => {
-    act(() =>
+    interact(() =>
       root.render(
         <TestRouter initialEntries={['/plan/r/r7']}>
           <Id />
@@ -108,7 +106,7 @@ describe('params', () => {
   })
 
   it("come from the page being drawn when it is not the address bar's (the edge swipe's preview)", () => {
-    act(() =>
+    interact(() =>
       root.render(
         <TestRouter initialEntries={['/plan/r/r7']}>
           <PageProvider pathname="/plan/prog/p2" params={{ id: 'p2' }}>
@@ -129,7 +127,7 @@ describe('search params and <Navigate>', () => {
       set = setParams
       return <p>{params.get('gym') ?? '-'}</p>
     }
-    act(() =>
+    interact(() =>
       root.render(
         <TestRouter initialEntries={['/trainer?gym=g1']}>
           <Q />
@@ -137,7 +135,7 @@ describe('search params and <Navigate>', () => {
       ),
     )
     expect(host.textContent).toBe('g1')
-    await act(async () => set({ gym: 'g2' }))
+    await interactAsync(async () => set({ gym: 'g2' }))
     expect(host.textContent).toBe('g2')
   })
 
@@ -146,7 +144,7 @@ describe('search params and <Navigate>', () => {
     function Where() {
       return <p>{useLocation().pathname}</p>
     }
-    await act(async () =>
+    await interactAsync(async () =>
       root.render(
         <AppRouterProvider router={router}>
           <Navigate to="/coach" replace />

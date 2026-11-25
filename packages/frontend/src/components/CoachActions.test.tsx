@@ -1,8 +1,7 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const sheets = vi.hoisted(() => ({
   confirmSheet: vi.fn(),
@@ -18,7 +17,7 @@ const { useUI } = await import('../store/useUI.ts')
 const { ActionCards, Sources, runAction } = await import('./CoachActions.tsx')
 const { CoachSeesSection } = await import('./CoachSees.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   Object.values(sheets).forEach((f) => f.mockReset())
   useStore.setState((s) => ({
@@ -32,10 +31,10 @@ beforeEach(() => {
   useUI.setState({ toast: vi.fn() })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -79,7 +78,7 @@ describe('what the Coach offers to do', () => {
   })
 
   it('cards render with titles, and sources as links, http(s) only', async () => {
-    await act(async () => {
+    await interactAsync(async () => {
       root.render(
         <>
           <ActionCards actions={[{ type: 'start', routineId: 'r1' }, { type: 'bogus' }]} />
@@ -98,13 +97,13 @@ describe('what the Coach offers to do', () => {
 describe('what the Coach sees', () => {
   it('health starts off, a switch writes S.coach.share, web needs the admin', async () => {
     useStore.setState({ config: { coach: { web: false } } })
-    await act(async () => {
+    await interactAsync(async () => {
       root.render(<CoachSeesSection />)
     })
     const sw = [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')]
     expect(sw.map((s) => s.getAttribute('aria-checked'))).toEqual(['true', 'true', 'false', 'false'])
     expect(sw[3].disabled).toBe(true)
-    await act(async () => {
+    await interactAsync(async () => {
       sw[2].click()
     })
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.coach).share).health).toBe(true)

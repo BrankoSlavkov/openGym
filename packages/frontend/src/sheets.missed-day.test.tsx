@@ -3,36 +3,36 @@ import { requiredTestValue } from './test-required.ts'
 // #284: "I forgot to check in, so it appears later in the history as a missed day." A planned day
 // in the past with nothing logged offers to log it, from the week strip and the calendar (both
 // open the day sheet), and what gets logged is built like any session of that plan.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { dayOverrideSheet, logPastWorkoutSheet, finishWorkout } from './sheets.tsx'
 import { markAllSetsDone } from './lib/backfill.ts'
 import { EXDB } from './lib/exercises-data.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const BENCH = '0025'
 const ROW = requiredTestValue(EXDB.find((e) => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell')).id
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-// Mounted before the click's own act(): a render nested inside it lands only once it is over.
+// Mounted before the click's own interact(): a render nested inside it lands only once it is over.
 function tapInTopSheet(text: string|undefined) {
   const target = button(mountTopSheet(), requiredTestValue(text))
   expect(target, text).toBeTruthy()
-  act(() => {
+  interact(() => {
     requiredTestValue(target).click()
   })
 }
@@ -62,14 +62,13 @@ beforeEach(() => {
   // Wednesday 16 September 2026, midday.
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-09-16T12:00:00'))
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   document.body.innerHTML = ''
   install()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   vi.useRealTimers()
@@ -101,7 +100,7 @@ describe('logging a missed planned day', () => {
     expect(requiredTestValue(host.querySelector<HTMLElement>('h3')).textContent).toBe('Log a past workout')
     expect(requiredTestValue(host.querySelector<HTMLInputElement>('[data-datefield]')).value).toBe('2026-09-14')
     expect(host.textContent).toContain('Push + Pull')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
 
@@ -130,12 +129,12 @@ describe('logging a missed planned day', () => {
     dayOverrideSheet('2026-09-14')
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries = markAllSetsDone(requiredTestValue(s.active).entries)
       })
     })
-    act(() => finishWorkout())
+    interact(() => finishWorkout())
     expect(S().active).toBeNull()
     const [w] = S().workouts
     expect(w).toMatchObject({ d: '2026-09-14', routineIds: ['A', 'B'] })
@@ -223,14 +222,14 @@ describe('badges on a workout logged into the past', () => {
     dayOverrideSheet('2026-09-14')
     tapInTopSheet('Log this workout')
     tapInTopSheet('Continue')
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries = markAllSetsDone(requiredTestValue(s.active).entries).map((e) =>
           e.id === BENCH ? { ...e, sets: requiredTestValue(e.sets).map((x) => (x.phase === 'warmup' ? x : { ...x, w: 60 })) } : e,
         )
       })
     })
-    act(() => finishWorkout())
+    interact(() => finishWorkout())
     const byDay = Object.fromEntries(S().workouts.map((w) => [w.d, w.prs]))
     expect(byDay['2026-09-14']).toContain(BENCH)
     expect(byDay['2026-09-15']).not.toContain(BENCH) // 52.5 no longer leads what came before it

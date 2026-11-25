@@ -4,9 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // goes through the same ingest as an exercise's picture (mocked here — lib/media-ingest.ts has its
 // own tests), lands in the local store as pending and on the saved record, stamped; the grid shows
 // posters and opens the full-screen viewer, where one can be removed; a seventh is refused.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 
 const h = vi.hoisted(() => ({ ingest: vi.fn<typeof import('./lib/media-ingest.ts').ingestMediaFile>() }))
 vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
@@ -19,10 +18,11 @@ import { workoutDetailSheet, WorkoutRow } from './sheets.tsx'
 import WorkoutMediaSection, { openWorkoutMediaViewer } from './components/WorkoutMedia.tsx'
 import { WORKOUT_MEDIA_MAX } from './lib/media-refs.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI)
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 const hex = (n: number) => n.toString(16).padStart(2, '0').repeat(32)
 const refOf = (n: number, kind = 'image'): import('./lib/domain-types.ts').MediaRef =>
@@ -53,9 +53,9 @@ const refOf = (n: number, kind = 'image'): import('./lib/domain-types.ts').Media
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 function renderTop() {
@@ -64,7 +64,7 @@ function renderTop() {
 }
 const settle = async () => {
   for (let i = 0; i < 6; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
 }
@@ -73,7 +73,7 @@ async function pick(host: HTMLDivElement&{ sheet: SheetEntry|undefined }, count 
   const files = Array.from({ length: count }, (_, i) => new File(['x' + i], `IMG_00${i}.HEIC`, { type: 'image/heic' }))
   Object.defineProperty(input, 'files', { value: files, configurable: true })
   const before = requiredTestValue(h.ingest).mock.calls.length
-  act(() => {
+  interact(() => {
     requiredTestValue(input).dispatchEvent(new Event('change', { bubbles: true }))
   })
   const end = Date.now() + 4000
@@ -81,7 +81,7 @@ async function pick(host: HTMLDivElement&{ sheet: SheetEntry|undefined }, count 
     requiredTestValue(h.ingest).mock.calls.length < before + ingested || host.textContent.includes('Loading…') &&
     Date.now() < end
   ) {
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
   }
@@ -103,7 +103,6 @@ const workout = (extra: Partial<import('./lib/domain-types.ts').Workout> = {}): 
 
 let media: ReturnType<typeof createMediaStore>, next: number
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [workout()] }, user: null, config: null })
   document.body.innerHTML = ''
@@ -128,7 +127,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   _setMediaStore(null)
@@ -168,13 +167,13 @@ describe("a workout's photos and videos", () => {
     const host = renderTop()
     await settle()
     expect(host.querySelector<HTMLImageElement>('.wmedia-item img.thumb')?.getAttribute('src')).toBe('blob:t/1')
-    void act(() => host.querySelectorAll<HTMLElement>('.wmedia-item')[1].click())
+    void interact(() => host.querySelectorAll<HTMLElement>('.wmedia-item')[1].click())
     const top = useUI.getState().sheets.at(-1)
     expect(requiredTestValue(top).kind).toBe('viewer')
     const viewer = renderTop()
     expect(requiredTestValue(viewer.querySelector<HTMLElement>('.mviewer-count')).textContent).toBe('2 / 2')
     expect(viewer.querySelector<HTMLElement>('.exmedia.viewer')).toBeTruthy()
-    void act(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Previous"]')).click())
+    void interact(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Previous"]')).click())
     expect(requiredTestValue(viewer.querySelector<HTMLElement>('.mviewer-count')).textContent).toBe('1 / 2')
   })
 
@@ -182,12 +181,12 @@ describe("a workout's photos and videos", () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [workout({ media: [refOf(1), refOf(3)] })] } }))
     workoutDetailSheet(S().workouts[0])
     const detail = renderTop()
-    void act(() => detail.querySelectorAll<HTMLElement>('.wmedia-item')[0].click())
+    void interact(() => detail.querySelectorAll<HTMLElement>('.wmedia-item')[0].click())
     const viewer = renderTop()
-    void act(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')).click())
+    void interact(() => requiredTestValue(viewer.querySelector<HTMLButtonElement>('button[aria-label="Remove"]')).click())
     expect(viewer.textContent).toContain('Remove this photo or video?')
     expect(S().workouts[0].media).toHaveLength(2)
-    void act(() =>
+    void interact(() =>
       requiredTestValue([...viewer.querySelectorAll<HTMLButtonElement>('.mviewer-ask button')].find((b) => b.textContent.trim() === 'Remove')).click(),
     )
     expect(requiredTestValue(S().workouts[0].media).map((m) => m.hash)).toEqual([hex(3)])
@@ -282,7 +281,7 @@ describe("a workout's photos and videos", () => {
     const count = () => requiredTestValue(host.querySelector<HTMLElement>('.mviewer-count')).textContent
     expect(document.activeElement).toBe(host.querySelector<HTMLButtonElement>('button[aria-label="Close"]'))
     const key = (k: string, extra = {}) =>
-      act(() => {
+      interact(() => {
         requiredTestValue(document.activeElement).dispatchEvent(
           new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra }),
         )
@@ -315,7 +314,7 @@ describe("a workout's photos and videos", () => {
     workoutDetailSheet(S().workouts[0])
     const host = renderTop()
     const option = workoutOption(host, 'Delete workout')
-    void act(() => requiredTestValue(option).click())
+    void interact(() => requiredTestValue(option).click())
     expect(renderTop().textContent).toContain(
       'This removes it from your history for good. Its photo or video is deleted with it.',
     )
@@ -327,7 +326,7 @@ describe("a workout's photos and videos", () => {
     workoutDetailSheet(S().workouts[0])
     const host = renderTop()
     const option = workoutOption(host, 'Delete workout')
-    void act(() => requiredTestValue(option).click())
+    void interact(() => requiredTestValue(option).click())
     expect(renderTop().textContent).not.toContain('deleted with it')
   })
 

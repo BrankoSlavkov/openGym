@@ -3,11 +3,10 @@ import { requiredTestValue } from '../test-required.ts'
 // Use your subscription (sub-connect-146): the address to paste, the three assistants, the live
 // "Connected via Claude" once the connector has used its token, disconnecting, and the honest
 // screen where no assistant could reach this openGym.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({
   user: { id: 'u1' } as { id: string } | null,
@@ -51,18 +50,18 @@ vi.mock('../sheets.tsx', () => ({
 const { default: Assistants } = await import('./Assistants.tsx')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const render = async (el: React.JSX.Element) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(el)
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 }
 const click = async (el: { click: () => void }) => {
-  await act(async () => {
+  await interactAsync(async () => {
     el.click()
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 }
 const byText = (h: HTMLDivElement, txt: string) => [...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes(txt))
 const CONN = (assistant: string, used: number|null) => ({
@@ -79,7 +78,7 @@ const CONN = (assistant: string, used: number|null) => ({
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   mocks.user = { id: 'u1' }
   mocks.config = { api_tokens: true, mcp: true }
   mocks.toasts = []
@@ -89,7 +88,7 @@ beforeEach(() => {
   mocks.answers = { '/api/tokens': { tokens: [] } }
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   document.body.innerHTML = ''
 })
 
@@ -133,7 +132,7 @@ describe('Use your subscription', () => {
     expect(requiredTestValue(host.querySelector<HTMLElement>('.as-status.ok')).textContent).toContain('Connected via Claude')
     await click(requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Disconnect'))))
     expect(requiredTestValue(mocks.confirm).title).toContain('Claude')
-    await act(async () => {
+    await interactAsync(async () => {
       await requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)()
     })
     expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])

@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act, useState } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React, { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import ChatInput, { composerHeight, MIN_HEIGHT } from './ChatInput.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The Coach's message box grows with the text up to 40% of the room above the keyboard, and opens
    into a tall editor and back. happy-dom lays nothing out, so scrollHeight is stubbed. */
@@ -29,7 +28,7 @@ describe('composerHeight', () => {
 })
 
 describe('ChatInput', () => {
-  let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, scroll: number
+  let host: HTMLElementTagNameMap['div'], root: TestRoot, scroll: number
   beforeEach(() => {
     scroll = 30
     vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scroll)
@@ -37,10 +36,10 @@ describe('ChatInput', () => {
     host = document.createElement('div')
     host.className = 'chat'
     document.body.appendChild(host)
-    root = createRoot(host)
+    root = mountRoot(host)
   })
   afterEach(() => {
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
     vi.restoreAllMocks()
   })
@@ -51,18 +50,18 @@ describe('ChatInput', () => {
     return <ChatInput value={v} onChange={setV} onSend={onSend} expanded={x} setExpanded={setX} />
   }
   const type = (el: { dispatchEvent: (arg0: Event) => void }, value: string) =>
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')).set).call(el, value)
       el.dispatchEvent(new Event('input', { bubbles: true }))
     })
   const key = (el: { dispatchEvent: (arg0: KeyboardEvent) => void }, k: string, shift = false) =>
-    act(() => {
+    interact(() => {
       el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: shift, bubbles: true, cancelable: true }))
     })
 
   it('grows with a long message, offers the tall editor, and Enter sends only from the small box', () => {
     const onSend = vi.fn()
-    void act(() => root.render(<Harness onSend={onSend} />))
+    void interact(() => root.render(<Harness onSend={onSend} />))
     const ta = host.querySelector('textarea')
     expect(requiredTestValue(ta).style.height).toBe('44px')
     expect(host.querySelector<HTMLElement>('.composer-grow')).toBeNull()
@@ -72,11 +71,11 @@ describe('ChatInput', () => {
     expect(host.style.getPropertyValue('--composer-extra')).toBe('156px')
     const grow = host.querySelector<HTMLElement>('.composer-grow')
     expect(requiredTestValue(grow).getAttribute('aria-label')).toBe('Make the box bigger')
-    void act(() => requiredTestValue(grow).click())
+    void interact(() => requiredTestValue(grow).click())
     expect(requiredTestValue(ta).style.height).toBe('560px')
     key(requiredTestValue(ta), 'Enter')
     expect(onSend).not.toHaveBeenCalled()
-    void act(() => $(host, '.composer-grow').click())
+    void interact(() => $(host, '.composer-grow').click())
     expect(requiredTestValue(ta).style.height).toBe('200px')
     key(requiredTestValue(ta), 'Enter', true)
     expect(onSend).not.toHaveBeenCalled()

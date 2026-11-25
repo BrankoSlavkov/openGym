@@ -5,8 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 // lists of sets per muscle (Completed / Planned, the target range, the plan as a tick); exercise
 // progress with a chart menu and a day a row; strength levels five at a time; effort with a calm
 // headline, harder up in words, and the RIR spread as one stacked bar.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.ts'
 import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.ts'
@@ -15,6 +14,7 @@ import { DEF, type ProfileState } from '../store/useStore.ts'
 import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.ts'
 import type { AppState } from '../lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ S: null as import('../lib/domain-types.ts').AppState | null, nav: vi.fn(), charts: [] as import('../components/LineChart.tsx').LineChartProps[], maps: [] as Parameters<typeof import('../components/BodyMap.tsx').default>[0][], history: vi.fn() }))
 vi.mock('../store/useStore.ts', async (importOriginal) => {
@@ -86,19 +86,18 @@ const small = (over: AppState|undefined): import('../lib/domain-types.ts').AppSt
   ...over,
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   mocks.nav.mockClear()
   mocks.history.mockClear()
   mocks.charts.length = 0
   mocks.maps.length = 0
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   window.location.hash = ''
   vi.useRealTimers()
@@ -106,14 +105,14 @@ afterEach(() => {
 
 const mount = (S: import('../lib/domain-types.ts').AppState | null) => {
   mocks.S = S
-  void act(() => root.render(<Stats />))
+  void interact(() => root.render(<Stats />))
 }
 const card = (sel: string) => host.querySelector<HTMLElement>(sel)
 const muscles = () => card('[data-muscles]')
 const rows = () => [...requiredTestValue(muscles()).querySelectorAll<HTMLElement>('[data-muscle-volume]')]
 const rowOf = (m: string) => requiredTestValue(muscles()).querySelector<HTMLElement>(`[data-muscle-volume="${m}"]`)
 const btn = (scope: HTMLElement|null, text: string) => [...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
-const click = (el: HTMLElement|null|undefined) => act(() => requiredTestValue(el).click())
+const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).click())
 
 describe('Stats redesign: Overview', () => {
   it('shows the streak once, folds Challenges, lists three recent workouts and History has the rest', () => {
@@ -214,8 +213,8 @@ describe('Stats redesign: Muscles', () => {
     expect(requiredTestValue(muscles()).textContent).toContain('Planned sets per week, from your plan.')
     // no period and no week arrows: a plan is a week
     expect(pickerOptions(requiredTestValue(muscles()), 'Period')).toEqual([])
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
     mount(small({ week: {}, queue: { ids: ['push'], since: Date.now(), startsOn: '2026-01-01', label: 'R' } }))
     void click(btn(muscles(), 'Planned'))
     expect(requiredTestValue(requiredTestValue(rowOf('chest')).querySelector<HTMLElement>('.sbar-v')).textContent).toBe(`${loadOfWeeklyPlan(mocks.S).chest} / 10–20`)
@@ -287,7 +286,7 @@ describe('Stats redesign: Muscles', () => {
     Element.prototype.scrollIntoView = scroll
     try {
       mount(small({}))
-      act(() => {
+      interact(() => {
         vi.advanceTimersByTime(50)
       })
       expect(requiredTestValue(requiredTestValue(muscles()).querySelector<HTMLElement>('[data-weekly-volume-comparison]')).dataset.mode).toBe('planned')
@@ -364,7 +363,7 @@ describe('Stats redesign: Lifts and Effort on the example profile', () => {
 describe('Stats: no control inside a control', () => {
   it('nothing interactive sits inside anything interactive, with every section shown', () => {
     mount(Object.assign(clone(DEF), buildDemoState()))
-    void act(() => host.querySelector<HTMLElement>('[data-challenge-shelf] .card-fold')?.click())
+    void interact(() => host.querySelector<HTMLElement>('[data-challenge-shelf] .card-fold')?.click())
     const sel =
       'button, a[href], input, select, textarea, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])'
     const nested = [...host.querySelectorAll<HTMLElement>(sel)]

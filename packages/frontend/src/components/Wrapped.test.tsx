@@ -1,9 +1,8 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Your year in openGym: the Home card's season, the Stats row, and the stories themselves.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.ts'
@@ -11,6 +10,7 @@ import { NOW_KEY } from '../lib/wrapped.ts'
 import { WrappedHomeCard } from './WrappedEntry.tsx'
 import Wrapped from './Wrapped.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({
   useNavigate: () => vi.fn(),
@@ -38,7 +38,7 @@ const W = (d: string, hh = '18:00') => {
     prs: d.endsWith('-10') ? ['0025'] : [],
   }
 }
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 function seed(over = {}) {
   const st = clone(DEF)
   st.workouts = ['2026-02-10', '2026-02-17', '2026-03-10', '2026-04-14', '2026-11-10'].map((d) => W(d))
@@ -50,23 +50,22 @@ function seed(over = {}) {
   useStore.setState({ S: st, user: null })
 }
 const S = () => useStore.getState().S
-const render = (el: React.JSX.Element) => act(() => root.render(el))
+const render = (el: React.JSX.Element) => interact(() => root.render(el))
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find(
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,
   )
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   useUI.setState({ sheets: [] })
   useWrappedUI.setState({ year: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   document.body.innerHTML = ''
 })
@@ -81,14 +80,14 @@ describe('Home: the December card', () => {
     localStorage.setItem(NOW_KEY, '2026-12-01')
     void render(<Card key="2" />)
     expect(host.textContent).toContain('Your 2026 in openGym is ready 🎉')
-    void act(() => requiredTestValue(button('Show me my year')).click())
+    void interact(() => requiredTestValue(button('Show me my year')).click())
     expect(useWrappedUI.getState().year).toBe(2026)
   })
   it('goes for the year once put away, and stays away', () => {
     seed()
     localStorage.setItem(NOW_KEY, '2027-01-20')
     void render(<Card />)
-    void act(() => requiredTestValue(button('Not now')).click())
+    void interact(() => requiredTestValue(button('Not now')).click())
     expect(requiredTestValue(S().wrapped).dismissed).toEqual([2026])
     expect(host.querySelector<HTMLElement>('[data-wrapped-home]')).toBeNull()
   })
@@ -99,7 +98,7 @@ describe('Home: the December card', () => {
 describe('the stories', () => {
   it('open as a labelled dialog, step through with buttons and keys, and close with Escape', async () => {
     seed()
-    void act(() => openWrapped(2026))
+    void interact(() => openWrapped(2026))
     void render(<Wrapped />)
     const dialog = host.querySelector('[role="dialog"]')
     expect(requiredTestValue(dialog).getAttribute('aria-label')).toBe('Your 2026 in openGym')
@@ -109,25 +108,25 @@ describe('the stories', () => {
     expect(total).toBeGreaterThanOrEqual(8)
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`1 of ${total}`)
     expect(requiredTestValue(button('Previous card')).disabled).toBe(true)
-    void act(() => requiredTestValue(button('Next card')).click())
+    void interact(() => requiredTestValue(button('Next card')).click())
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`2 of ${total}`)
-    void act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
+    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`3 of ${total}`)
-    void act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })))
+    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })))
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`2 of ${total}`)
-    void act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
     expect(useWrappedUI.getState().year).toBeNull()
   })
 
   it('ends on the summary with Share my year, and every card can be shared', () => {
     seed()
-    void act(() => openWrapped(2026))
+    void interact(() => openWrapped(2026))
     void render(<Wrapped />)
     const total = host.querySelectorAll<HTMLElement>('.wr-progress span').length
-    for (let i = 1; i < total; i++) void act(() => requiredTestValue(button('Next card')).click())
+    for (let i = 1; i < total; i++) void interact(() => requiredTestValue(button('Next card')).click())
     expect(host.querySelector<HTMLElement>('.wr-summary')).toBeTruthy()
     expect(button('Share my year')).toBeTruthy()
-    void act(() => requiredTestValue(button('Share my year')).click())
+    void interact(() => requiredTestValue(button('Share my year')).click())
     expect(useUI.getState().sheets).toHaveLength(1)
     // The glow holds still under the sheet, so the picture draws fast on phones (#1103).
     expect(host.querySelector<HTMLElement>('.wrapped.covered')).toBeTruthy()
@@ -135,10 +134,10 @@ describe('the stories', () => {
 
   it('leaves body weight out when asked, for good', () => {
     seed()
-    void act(() => openWrapped(2026))
+    void interact(() => openWrapped(2026))
     void render(<Wrapped />)
-    for (let i = 0; i < 20 && !host.querySelector<HTMLElement>('.wr-body .wr-hide'); i++) void act(() => requiredTestValue(button('Next card')).click())
-    void act(() => $(host, '.wr-hide').click())
+    for (let i = 0; i < 20 && !host.querySelector<HTMLElement>('.wr-body .wr-hide'); i++) void interact(() => requiredTestValue(button('Next card')).click())
+    void interact(() => $(host, '.wr-hide').click())
     expect(S().wrappedBody).toBe(false)
     expect(host.querySelector<HTMLElement>('.wr-hide')).toBeNull()
   })

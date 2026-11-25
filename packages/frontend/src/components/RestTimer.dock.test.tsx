@@ -1,18 +1,17 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import RestTimer, { applyRestLeft } from './RestTimer.tsx'
 import { useUI } from '../store/useUI.ts'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, originalS: ProfileState|undefined
+let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: ProfileState|undefined
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -21,11 +20,11 @@ beforeEach(() => {
   useUI.setState({ timer: null, work: null, timerFlashId: 0, sheets: [] })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 
 afterEach(() => {
-  void act(() => root.render(null))
+  void interact(() => root.render(null))
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   useUI.setState({ sheets: [] })
@@ -34,20 +33,20 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const mount = () => act(() => root.render(<RestTimer />))
+const mount = () => interact(() => root.render(<RestTimer />))
 const sheetHost = () => {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const r = createRoot(el)
+  const r = mountRoot(el)
   const sheet = useUI.getState().sheets.at(-1)
-  act(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return { el, r }
 }
 
 // v1.3.11: one docked row; the clock is a button that opens the wheel at the time left.
 describe('the docked rest bar', () => {
   it('is one row: the clock with its label, then −15, +15, pause and Skip', () => {
-    act(() => useUI.getState().startRest(90, 0))
+    interact(() => useUI.getState().startRest(90, 0))
     void mount()
     const bar = host.querySelector<HTMLElement>('#timer.rest')
     expect($(requiredTestValue(bar), 'button.tclock .t').textContent).toBe('1:30')
@@ -66,7 +65,7 @@ describe('the docked rest bar', () => {
   // in became −15. The slots stay put now: the pause slot is kept (inert, invisible) and Skip
   // carries Dismiss in the same cell, so its width does not change either.
   it('keeps every button in its slot when the rest turns Ready', () => {
-    act(() => useUI.getState().startRest(1, 0))
+    interact(() => useUI.getState().startRest(1, 0))
     void mount()
     const slots = () =>
       [...host.querySelectorAll<HTMLElement>('#timer .acts > button')].map((b) => requiredTestValue(b.className.match(/adj|pause-slot|pause|skip/))[0])
@@ -77,7 +76,7 @@ describe('the docked rest bar', () => {
         .map((s) => s.textContent)
         .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     expect(skipCell()).toEqual(['Dismiss', 'Skip'])
-    void act(() => vi.advanceTimersByTime(1000))
+    void interact(() => vi.advanceTimersByTime(1000))
     expect($(host, '#timer .t').textContent).toBe('Ready')
     expect(slots()).toEqual(['adj', 'adj', 'pause-slot', 'skip'])
     expect($(host, '#timer .t').dataset.alt).toBe('0:00')
@@ -98,16 +97,16 @@ describe('the docked rest bar', () => {
       return this.parentElement?.classList.contains('skip-probe') ? { ...Object.assign({}, r), width: 400 } : r
     }
     try {
-      act(() => useUI.getState().startRest(1, 0))
+      interact(() => useUI.getState().startRest(1, 0))
       void mount()
       const skip = host.querySelector<HTMLElement>('#timer .skip')
       expect(requiredTestValue(skip).classList.contains('icon-only')).toBe(true)
       expect(requiredTestValue(skip).getAttribute('aria-label')).toBe('Skip')
       expect(requiredTestValue(skip).querySelector<HTMLElement>('.on')).toBeNull()
       expect(requiredTestValue(skip).querySelector('svg')).toBeTruthy()
-      void act(() => vi.advanceTimersByTime(1000))
+      void interact(() => vi.advanceTimersByTime(1000))
       expect($(host, '#timer .skip').getAttribute('aria-label')).toBe('Dismiss')
-      void act(() => $(host, '#timer .skip').click())
+      void interact(() => $(host, '#timer .skip').click())
       expect(useUI.getState().timer).toBeNull()
     } finally {
       Element.prototype.getBoundingClientRect = rect
@@ -115,97 +114,97 @@ describe('the docked rest bar', () => {
   })
 
   it('says Paused under the clock while the rest is held', () => {
-    act(() => useUI.getState().startRest(90, 0))
+    interact(() => useUI.getState().startRest(90, 0))
     void mount()
-    void act(() => $(host, '#timer .pause').click())
+    void interact(() => $(host, '#timer .pause').click())
     expect($(host, '#timer .tclock .lbl').textContent).toBe('Paused')
   })
 
   it('opens the wheel at the time left, and Done sets the rest to what was picked', () => {
-    act(() => useUI.getState().startRest(90, 3))
+    interact(() => useUI.getState().startRest(90, 3))
     void mount()
-    void act(() => vi.advanceTimersByTime(10_000))
-    void act(() => $(host, '#timer .tclock').click())
+    void interact(() => vi.advanceTimersByTime(10_000))
+    void interact(() => $(host, '#timer .tclock').click())
     const { el, r } = sheetHost()
     expect($(el, 'h3').textContent).toBe('Time left')
     expect($(el, '.dw-read').textContent).toBe('1:20')
-    act(() => r.unmount())
+    interact(() => r.unmount())
     el.remove()
-    act(() => applyRestLeft(120))
+    interact(() => applyRestLeft(120))
     expect(useUI.getState().timer).toMatchObject({ left: 120, forIdx: 3 })
     expect($(host, '#timer .t').textContent).toBe('2:00')
   })
 
   it('ends the rest at 0:00, and starts a fresh one when the old one had run out', () => {
-    act(() => useUI.getState().startRest(30, 1))
-    act(() => applyRestLeft(0))
+    interact(() => useUI.getState().startRest(30, 1))
+    interact(() => applyRestLeft(0))
     expect(useUI.getState().timer).toBeNull()
 
-    act(() => useUI.getState().startRest(1, 2))
-    void act(() => vi.advanceTimersByTime(1000))
+    interact(() => useUI.getState().startRest(1, 2))
+    void interact(() => vi.advanceTimersByTime(1000))
     expect(requiredTestValue(useUI.getState().timer).ready).toBe(true)
-    act(() => applyRestLeft(45))
+    interact(() => applyRestLeft(45))
     expect(useUI.getState().timer).toMatchObject({ left: 45, total: 45, forIdx: 2 })
     expect(requiredTestValue(useUI.getState().timer).ready).toBeUndefined()
   })
 
   it('Done on an untouched wheel leaves the rest alone', () => {
     // still counting: the seconds that passed while the wheel was open are not given back
-    act(() => useUI.getState().startRest(60, 0))
+    interact(() => useUI.getState().startRest(60, 0))
     void mount()
-    void act(() => $(host, '#timer .tclock').click())
-    void act(() => vi.advanceTimersByTime(10_000))
+    void interact(() => $(host, '#timer .tclock').click())
+    void interact(() => vi.advanceTimersByTime(10_000))
     let { el, r } = sheetHost()
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
-    act(() => r.unmount())
+    interact(() => r.unmount())
     el.remove()
     expect(requiredTestValue(useUI.getState().timer).left).toBe(50)
 
     // ran out meanwhile: no fresh rest nobody asked for
-    act(() => useUI.getState().startRest(5, 2))
-    void act(() => $(host, '#timer .tclock').click())
-    void act(() => vi.advanceTimersByTime(5000))
+    interact(() => useUI.getState().startRest(5, 2))
+    void interact(() => $(host, '#timer .tclock').click())
+    void interact(() => vi.advanceTimersByTime(5000))
     expect(requiredTestValue(useUI.getState().timer).ready).toBe(true)
     ;({ el, r } = sheetHost())
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
-    act(() => r.unmount())
+    interact(() => r.unmount())
     el.remove()
     expect(useUI.getState().timer).toMatchObject({ ready: true, left: 0 })
 
     // a switch-sides pause that ended does not turn into a plain rest
-    act(() => useUI.getState().startRest(5, 1, { kind: 'switch' }))
-    void act(() => $(host, '#timer .tclock').click())
-    void act(() => vi.advanceTimersByTime(5000))
+    interact(() => useUI.getState().startRest(5, 1, { kind: 'switch' }))
+    void interact(() => $(host, '#timer .tclock').click())
+    void interact(() => vi.advanceTimersByTime(5000))
     expect(useUI.getState().timer).toBeNull()
     ;({ el, r } = sheetHost())
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
-    act(() => r.unmount())
+    interact(() => r.unmount())
     el.remove()
     expect(useUI.getState().timer).toBeNull()
   })
 
   it('+15 s stops at the wheel maximum of 15:00', () => {
-    act(() => useUI.getState().startRest(890, 0))
+    interact(() => useUI.getState().startRest(890, 0))
     void mount()
-    act(() => useUI.getState().addRest(15))
+    interact(() => useUI.getState().addRest(15))
     expect(useUI.getState().timer).toMatchObject({ left: 900, total: 900 })
-    act(() => useUI.getState().addRest(15))
+    interact(() => useUI.getState().addRest(15))
     expect(requiredTestValue(useUI.getState().timer).left).toBe(900)
     expect(host.querySelectorAll<HTMLButtonElement>('#timer .adj')[1].disabled).toBe(true)
-    act(() => useUI.getState().addRest(-15))
+    interact(() => useUI.getState().addRest(-15))
     expect(requiredTestValue(useUI.getState().timer).left).toBe(885)
   })
 
   it('keeps a paused rest paused at the new time', () => {
-    act(() => useUI.getState().startRest(90, 0))
-    act(() => useUI.getState().pauseRest())
-    act(() => applyRestLeft(60))
+    interact(() => useUI.getState().startRest(90, 0))
+    interact(() => useUI.getState().pauseRest())
+    interact(() => applyRestLeft(60))
     expect(useUI.getState().timer).toMatchObject({ left: 60, paused: true })
   })
 })

@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Data & backup → WebDAV backup (#582): connecting tries the folder before keeping
 // anything, keeps the password out of the settings, and the connected sheet backs up and restores.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const mocks = vi.hoisted(() => ({ confirm: vi.fn(), sheets: [] }))
 vi.mock('./backup-restore.ts', () => ({ confirmBackupImport: (...a: Parameters<NonNullable<typeof mocks.confirm>>) => mocks.confirm(...a) }))
 
@@ -17,16 +16,16 @@ const { useStore } = await import('../store/useStore.ts')
 const { loadConfig, saveConfig, basicAuth, CONFIG_KEY } = await import('../lib/webdav.ts')
 const { setPassword } = await import('../lib/webdav-run.ts')
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div'], files: Map<string, string>
+let root: TestRoot, host: HTMLElementTagNameMap['div'], files: Map<string, string>
 const typeInto = (input: HTMLElement|null, v: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, v)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
 const btn = (text: string) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const flush = async () => {
   for (let i = 0; i < 8; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await Promise.resolve()
     })
 }
@@ -56,20 +55,20 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 describe('WebDAV backup sheet', () => {
   it('a wrong password is said and nothing is kept', async () => {
-    void act(() => root.render(<WebDavSheet close={() => {}} />))
+    void interact(() => root.render(<WebDavSheet close={() => {}} />))
     typeInto(host.querySelector<HTMLElement>('#dav-url'), 'dav.example.com/me/openGym')
     typeInto(host.querySelector<HTMLElement>('#dav-user'), 'me')
     typeInto(host.querySelector<HTMLElement>('#dav-pass'), 'nope')
-    act(() => requiredTestValue(btn('Connect')).click())
+    interact(() => requiredTestValue(btn('Connect')).click())
     // On a busy CI runner the refusal can land after one flush, so wait for it.
     await vi.waitFor(
       () => expect(host.querySelector<HTMLElement>('[role="alert"]')?.textContent).toMatch(/did not take that name and password/),
@@ -78,11 +77,11 @@ describe('WebDAV backup sheet', () => {
     expect(loadConfig()).toBeNull()
   })
   it('connects, backs up at once, and keeps the password out of the settings', async () => {
-    void act(() => root.render(<WebDavSheet close={() => {}} />))
+    void interact(() => root.render(<WebDavSheet close={() => {}} />))
     typeInto(host.querySelector<HTMLElement>('#dav-url'), 'dav.example.com/me/openGym')
     typeInto(host.querySelector<HTMLElement>('#dav-user'), 'me')
     typeInto(host.querySelector<HTMLElement>('#dav-pass'), 'app-pw')
-    act(() => requiredTestValue(btn('Connect')).click())
+    interact(() => requiredTestValue(btn('Connect')).click())
     await vi.waitFor(() => expect(loadConfig()).toBeTruthy(), { timeout: 3000 })
     await vi.waitFor(() => expect(files.size).toBeGreaterThan(1), { timeout: 3000 })
     await flush()
@@ -99,30 +98,30 @@ describe('WebDAV backup sheet', () => {
       JSON.stringify({ backups: [{ name: 'opengym-backup-2026-11-05.json', at: 1, workouts: 3 }] }),
     )
     files.set('opengym-backup-2026-11-05.json', JSON.stringify({ workouts: [], routines: [], unit: 'kg' }))
-    void act(() => root.render(<WebDavSheet close={() => {}} />))
-    act(() => requiredTestValue(btn('Restore from a backup')).click())
+    void interact(() => root.render(<WebDavSheet close={() => {}} />))
+    interact(() => requiredTestValue(btn('Restore from a backup')).click())
     await vi.waitFor(() => expect(useUI.getState().sheets.length).toBe(1), { timeout: 3000 })
     const sheet = useUI.getState().sheets.at(-1)
     const h2 = document.createElement('div')
     document.body.appendChild(h2)
-    const r2 = createRoot(h2)
-    act(() => r2.render(requiredTestValue(sheet).render(() => {})))
+    const r2 = mountRoot(h2)
+    interact(() => r2.render(requiredTestValue(sheet).render(() => {})))
     expect(h2.textContent).toContain('2026-11-05')
     expect(h2.textContent).toContain('3 workouts')
-    void act(() => $(h2, '.lrow.tap').click())
+    void interact(() => $(h2, '.lrow.tap').click())
     await vi.waitFor(() => expect(mocks.confirm).toHaveBeenCalled(), { timeout: 3000 })
     expect(mocks.confirm).toHaveBeenCalled()
     expect(mocks.confirm.mock.calls[0][0].state).toMatchObject({ unit: 'kg' })
-    act(() => r2.unmount())
+    interact(() => r2.unmount())
     h2.remove()
   })
   it('connecting binds the folder to the account that set it up', async () => {
     useStore.setState({ user: { id: 'olga' } })
-    void act(() => root.render(<WebDavSheet close={() => {}} />))
+    void interact(() => root.render(<WebDavSheet close={() => {}} />))
     typeInto(host.querySelector<HTMLElement>('#dav-url'), 'dav.example.com/me/openGym')
     typeInto(host.querySelector<HTMLElement>('#dav-user'), 'me')
     typeInto(host.querySelector<HTMLElement>('#dav-pass'), 'app-pw')
-    act(() => requiredTestValue(btn('Connect')).click())
+    interact(() => requiredTestValue(btn('Connect')).click())
     await vi.waitFor(() => expect(loadConfig()).toMatchObject({ owner: 'u:olga' }), { timeout: 3000 })
     await flush()
     useStore.setState({ user: null })
@@ -131,14 +130,14 @@ describe('WebDAV backup sheet', () => {
     saveConfig({ url: 'https://dav.example.com/olga/openGym/', user: 'olga', daily: true, lastOk: 1, owner: 'u:olga' })
     await setPassword('app-pw')
     useStore.setState({ user: { id: 'boris' } })
-    void act(() => root.render(<WebDavSheet close={() => {}} />))
+    void interact(() => root.render(<WebDavSheet close={() => {}} />))
     await flush()
     expect(host.textContent).toContain('This backup belongs to another account')
     expect(host.textContent).not.toContain('Back up now')
     expect(host.textContent).not.toContain('Restore from a backup')
     expect(host.textContent).not.toContain('dav.example.com')
     expect(globalThis.fetch).not.toHaveBeenCalled()
-    act(() => requiredTestValue(btn('Disconnect')).click())
+    interact(() => requiredTestValue(btn('Disconnect')).click())
     const confirm = useUI.getState().sheets.at(-1)
     expect(confirm).toBeTruthy()
     useStore.setState({ user: null })

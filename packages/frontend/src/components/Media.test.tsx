@@ -1,15 +1,14 @@
 import { IntersectionObserverFixture, mediaQueryFixture, happyDOMControls } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Media, { Thumb, type ThumbExercise, type MediaProps } from './Media.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../lib/media-store.ts'
 import { $ } from '../test-dom.test-util.ts'
 import type { AppState, Exercise, CustomExercise, MediaRef } from '../lib/domain-types.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: { gifSize: 'full' } as AppState ,
@@ -33,20 +32,20 @@ vi.mock('../store/useStore.ts', () => {
 
 const EX = { id: 'bench', n: 'bench press', bp: 'chest', eq: 'barbell', gif: 'bench.gif', img: 'bench.jpg' }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   happyDOMControls().settings.disableIframePageLoading = true
   mocks.S = { gifSize: 'full' }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = (props: Partial<MediaProps>) => act(() => root.render(<Media ex={EX} {...props} />))
+const mount = (props: Partial<MediaProps>) => interact(() => root.render(<Media ex={EX} {...props} />))
 
 describe('inline YouTube', () => {
   const url = 'https://www.youtube.com/watch?v=99QhMQoxmOk'
@@ -55,14 +54,14 @@ describe('inline YouTube', () => {
     void mount({ notes: 'Exercise demo: ' + url })
     expect(host.querySelector('iframe')).toBeNull()
     expect(host.querySelector<HTMLImageElement>('img[src*="youtube"]')).toBeNull()
-    void act(() => $<HTMLButtonElement>(host, '.youtube-video button').click())
+    void interact(() => $<HTMLButtonElement>(host, '.youtube-video button').click())
     expect($(host, 'iframe').src).toBe(
       'https://www.youtube-nocookie.com/embed/99QhMQoxmOk?autoplay=1&playsinline=1',
     )
     expect($(host, 'iframe').title).toContain('YouTube')
-    void act(() => host.querySelectorAll<HTMLButtonElement>('.youtube-actions button')[1].click())
+    void interact(() => host.querySelectorAll<HTMLButtonElement>('.youtube-actions button')[1].click())
     expect(open).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer')
-    void act(() => $<HTMLButtonElement>(host, '.youtube-actions button').click())
+    void interact(() => $<HTMLButtonElement>(host, '.youtube-actions button').click())
     expect(host.querySelector('iframe')).toBeNull()
     open.mockRestore()
   })
@@ -78,7 +77,7 @@ describe('inline YouTube', () => {
   })
   it('unmounts players when media is switched off and resets when the video changes', () => {
     void mount({ notes: url, minimizable: true })
-    void act(() => $<HTMLButtonElement>(host, '.youtube-video button').click())
+    void interact(() => $<HTMLButtonElement>(host, '.youtube-video button').click())
     mocks.S.gifSize = 'off'
     void mount({ notes: url, minimizable: true })
     expect(host.querySelector('iframe')).toBeNull()
@@ -93,7 +92,7 @@ describe('Media gifSize', () => {
     void mount({ minimizable: true })
     expect(host.querySelector<HTMLImageElement>('.exmedia img')).toBeTruthy()
     expect(host.querySelector<HTMLElement>('.exmedia.mini')).toBeFalsy()
-    act(() => {
+    interact(() => {
       $(host, '.giftoggle').click()
     })
     expect(mocks.S.gifSize).toBe('mini')
@@ -150,12 +149,12 @@ const custom = (over: Partial<CustomExercise> & { img?: string; gif?: string } =
 let media: ReturnType<typeof createMediaStore>, made: string[]
 const settle = async () => {
   for (let i = 0; i < 6; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
 }
 const mountCustom = async (ex: Exercise, props = {}) => {
-  void act(() => root.render(<Media ex={ex} {...props} />))
+  void interact(() => root.render(<Media ex={ex} {...props} />))
   await settle()
 }
 async function holding(...hashes: string[]) {
@@ -203,12 +202,12 @@ describe('Media — a custom exercise', () => {
     const src = () => $<HTMLImageElement>(host, '.exmedia img').getAttribute('src')
     const animated = src()
     expect($(host, '.gifhint').textContent).toContain('tap to pause')
-    act(() => {
+    interact(() => {
       $(host, '.exmedia').click()
     })
     expect(src()).not.toBe(animated)
     expect($(host, '.gifhint').textContent).toContain('tap to play')
-    act(() => {
+    interact(() => {
       $(host, '.exmedia').click()
     })
     expect(src()).toBe(animated)
@@ -237,13 +236,13 @@ describe('Media — a custom exercise', () => {
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
     expect($(host, '.gifhint').textContent).toContain('tap to play')
-    void act(() => root.render(<div />))
+    void interact(() => root.render(<div />))
     mocks.S = { gifSize: 'full' }
     window.matchMedia = (q) => mediaQueryFixture(q.includes('reduce'), q)
     await mountCustom(custom({ media: clip(8) }))
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
-    act(() => {
+    interact(() => {
       $(host, '.exmedia').click()
     })
     await settle()
@@ -266,12 +265,12 @@ describe('Media — a custom exercise', () => {
       const plays = () => vi.mocked(HTMLMediaElement.prototype.play).mock.calls.length
       const before = plays()
       expect(before).toBeGreaterThan(0)
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(observers.at(-1)).cb([{ isIntersecting: false }])
       })
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled()
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(observers.at(-1)).cb([{ isIntersecting: true }])
       })
       expect(plays()).toBeGreaterThan(before)
@@ -308,7 +307,7 @@ describe('Media — a custom exercise', () => {
       await mountCustom(custom({ media: clip(10) }))
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(observers.at(-1)).cb([{ isIntersecting: false }])
       })
       await settle()
@@ -317,7 +316,7 @@ describe('Media — a custom exercise', () => {
       HTMLMediaElement.prototype.play = vi.fn(function () {
         return Promise.resolve()
       })
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(observers.at(-1)).cb([{ isIntersecting: true }])
       })
       await settle()
@@ -346,7 +345,7 @@ describe('Media — a custom exercise', () => {
       await mountCustom(custom({ media: clip(10) }))
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1)
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(observers.at(-1)).cb([{ isIntersecting: true }])
       })
       await settle()
@@ -356,7 +355,7 @@ describe('Media — a custom exercise', () => {
       HTMLMediaElement.prototype.play = vi.fn(function () {
         return Promise.resolve()
       })
-      act(() => {
+      interact(() => {
         $(host, '.exmedia').click()
       })
       await settle()
@@ -375,7 +374,7 @@ describe('Media — a custom exercise', () => {
     expect(requiredTestValue(v).loop).toBe(false)
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled()
-    act(() => {
+    interact(() => {
       $(host, '.exmedia').click()
     })
     await settle()
@@ -406,7 +405,7 @@ describe('Media — a custom exercise', () => {
     const card = host.querySelector<HTMLButtonElement>('button.exlink-card')
     expect(requiredTestValue(card).textContent).toContain('Watch video')
     expect(requiredTestValue(card).textContent).toContain('youtube.com')
-    act(() => {
+    interact(() => {
       requiredTestValue(card).click()
     })
     expect(open).toHaveBeenCalledWith('https://youtube.com/watch?v=abc', '_blank', 'noopener,noreferrer')
@@ -443,7 +442,7 @@ describe('Thumb — a custom exercise', () => {
   })
   afterEach(() => _setMediaStore(null))
   const mountThumb = async (ex: ThumbExercise) => {
-    void act(() => root.render(<Thumb ex={ex} />))
+    void interact(() => root.render(<Thumb ex={ex} />))
     await settle()
   }
 

@@ -2,13 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings v1.3.11: the root, the pages, the search and the rest wheels. Every row the search
 // knows has to be a row on its page, and every page and row title has a word in each pack.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH } from './settings-pages.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = {
@@ -97,10 +95,11 @@ import Settings from './Settings.tsx'
 import { FLOWS } from '../lib/tour.ts'
 import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -129,27 +128,27 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'vibrate', { value: () => true, configurable: true, writable: true })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   Reflect.deleteProperty(navigator, 'vibrate')
 })
 
 const mount = (page: Parameters<typeof Settings>[0]['page'] = null, find: string | null = null, via: string | null = null) =>
-  act(() => root.render(<Settings page={page} find={find} via={via} />))
+  interact(() => root.render(<Settings page={page} find={find} via={via} />))
 const rowTitled = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 const titles = () => [...host.querySelectorAll<HTMLElement>('.lrow .lrow-t')].map((e) => e.textContent)
 // A page that reads something first (the passkeys from the server, the gyms from the phone) until
 // it has: on a busy machine one tick is not always enough.
 const settle = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     await new Promise((r) => setTimeout(r, 0))
   })
   for (let i = 0; i < 50 && titles().includes('Checking…'); i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 20))
     })
 }
@@ -158,7 +157,7 @@ const settle = async () => {
 
 describe('the search query', () => {
   const type = (v: string) =>
-    act(() => {
+    interact(() => {
       const input = host.querySelector<HTMLInputElement>('.sp-search input')
       ;requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, v)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
@@ -168,11 +167,11 @@ describe('the search query', () => {
     window.history.replaceState({ key: 'root1', idx: 1 }, '')
     void mount()
     type('vib')
-    void act(() => root.render(null))
+    void interact(() => root.render(null))
     void mount() // Back from the hit: same entry
     expect(requiredTestValue(host.querySelector<HTMLInputElement>('.sp-search input')).value).toBe('vib')
     expect(titles()).toContain('Vibrate')
-    void act(() => root.render(null))
+    void interact(() => root.render(null))
     window.history.replaceState({ key: 'root2', idx: 3 }, '') // the gear, a tab, Android Back then the gear
     void mount()
     expect(requiredTestValue(host.querySelector<HTMLInputElement>('.sp-search input')).value).toBe('')
@@ -242,17 +241,17 @@ describe('the pages', () => {
     bindUI(useUI) // SelectRow opens its sheet through the bound store (the mock above)
     void mount('advanced')
     expect(requiredTestValue(requiredTestValue(rowTitled('Default progression')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Linear progression')
-    void act(() => requiredTestValue(rowTitled('Default progression')).click())
+    void interact(() => requiredTestValue(rowTitled('Default progression')).click())
     const h = document.createElement('div')
     document.body.appendChild(h)
-    const r = createRoot(h)
-    act(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
+    const r = mountRoot(h)
+    interact(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
     const off = [...h.querySelectorAll<HTMLElement>('button, [role="button"], .lrow')].find((e) =>
       e.textContent.startsWith('No automatic progression'),
     )
-    void act(() => requiredTestValue(off).click())
+    void interact(() => requiredTestValue(off).click())
     expect(requiredTestValue(mocks.S).progDefault).toBe('off')
-    act(() => r.unmount())
+    interact(() => r.unmount())
     h.remove()
   })
 
@@ -261,24 +260,24 @@ describe('the pages', () => {
     requiredTestValue(mocks.S).active = { collapseCompleted: false, entries: [] }
     const sw = requiredTestValue(rowTitled('Collapse completed exercises')).querySelector<HTMLElement>('[role="switch"]')
     expect(requiredTestValue(sw).getAttribute('aria-checked')).toBe('false')
-    void act(() => requiredTestValue(sw).click())
+    void interact(() => requiredTestValue(sw).click())
     expect(requiredTestValue(mocks.S).collapseCompleted).toBe(true)
     expect('collapseCompleted' in requiredTestValue(requiredTestValue(mocks.S).active)).toBe(false)
   })
 
   it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', () => {
     void mount('advanced')
-    void act(() => requiredTestValue(requiredTestValue(rowTitled('Superset buttons in the exercise header')).querySelector<HTMLElement>('[role="switch"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(rowTitled('Superset buttons in the exercise header')).querySelector<HTMLElement>('[role="switch"]')).click())
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).pairButtons).toBe(true)
     // the chip row at the top of a workout (#323) is on by default; its switch turns it off
     const chips = requiredTestValue(rowTitled('Exercise chips at the top')).querySelector<HTMLElement>('[role="switch"]')
     expect(requiredTestValue(chips).getAttribute('aria-checked')).toBe('true')
-    void act(() => requiredTestValue(chips).click())
+    void interact(() => requiredTestValue(chips).click())
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).exerciseChips).toBe(false)
     // the header's muscle map (#670) is on by default too
     const map = requiredTestValue(rowTitled('Muscle map at the top')).querySelector<HTMLElement>('[role="switch"]')
     expect(requiredTestValue(map).getAttribute('aria-checked')).toBe('true')
-    void act(() => requiredTestValue(map).click())
+    void interact(() => requiredTestValue(map).click())
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).muscleMap).toBe(false)
   })
 
@@ -289,7 +288,7 @@ describe('the pages', () => {
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-title')).textContent).toBe('Timer alerts')
     void mount('advanced')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).textContent).toBe('Workout')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).click())
     expect(mocks.navs.at(-1)).toEqual(['/settings/workout', { replace: true }])
   })
 
@@ -326,29 +325,29 @@ describe('the rest wheels', () => {
     const close = vi.fn()
     const h = document.createElement('div')
     document.body.appendChild(h)
-    const r = createRoot(h)
-    act(() => r.render(sheet(close)))
+    const r = mountRoot(h)
+    interact(() => r.render(sheet(close)))
     return { h, r, close }
   }
   it('Rest timer opens the wheel and stores any value as seconds in restSec', () => {
     void mount('workout')
     expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:30')
-    void act(() => requiredTestValue(rowTitled('Rest timer')).click())
+    void interact(() => requiredTestValue(rowTitled('Rest timer')).click())
     const { h, r } = doneIn(requiredTestValue(mocks.sheets.at(-1)))
     expect(requiredTestValue(h.querySelector<HTMLElement>('h3')).textContent).toBe('Rest timer')
     const [min, sec] = h.querySelectorAll<HTMLElement>('[role="spinbutton"]')
     expect(min.getAttribute('aria-valuemax')).toBe('15')
-    act(() => {
+    interact(() => {
       sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
     })
-    act(() => {
+    interact(() => {
       sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(requiredTestValue(mocks.S).restSec).toBe(101)
-    act(() => r.unmount())
+    interact(() => r.unmount())
     h.remove()
     void mount('workout')
     expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:41')
@@ -362,18 +361,18 @@ describe('the rest wheels', () => {
 
   it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {
     void mount('workout')
-    void act(() => requiredTestValue(rowTitled('Rest-pause rest')).click())
+    void interact(() => requiredTestValue(rowTitled('Rest-pause rest')).click())
     const { h, r } = doneIn(requiredTestValue(mocks.sheets.at(-1)))
     const [min, sec] = h.querySelectorAll<HTMLElement>('[role="spinbutton"]')
     expect(min.getAttribute('aria-valuemax')).toBe('5')
-    act(() => {
+    interact(() => {
       sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(requiredTestValue(mocks.S).restPauseSec).toBe(5)
-    act(() => r.unmount())
+    interact(() => r.unmount())
     h.remove()
   })
 })
@@ -410,20 +409,20 @@ describe('the equipment page with two gyms', () => {
     expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
     expect(requiredTestValue(requiredTestValue(rowTitled('Active gym')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Home')
     expect([...host.querySelectorAll<HTMLElement>('.sect-h, h2, .sect-t')].map((e) => e.textContent)).toContain('Equipment at Home')
-    void act(() => requiredTestValue(rowTitled('Active gym')).click())
+    void interact(() => requiredTestValue(rowTitled('Active gym')).click())
     const h = document.createElement('div')
     document.body.appendChild(h)
-    const r = createRoot(h)
-    act(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
+    const r = mountRoot(h)
+    interact(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
     const big = [...h.querySelectorAll<HTMLElement>('button, [role="button"], .lrow')].find((e) =>
       e.textContent.startsWith('Big gym'),
     )
-    void act(() => requiredTestValue(big).click())
+    void interact(() => requiredTestValue(big).click())
     expect(requiredTestValue(mocks.S).activeEquipId).toBe('p2')
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).plates).kg)[25]).toBe(3)
     expect(requiredTestValue(requiredTestValue(mocks.S).equipProfiles)[0].plates).toEqual(homePlates)
     expect(mocks.toast).toHaveBeenCalledWith('Using Big gym equipment')
-    act(() => r.unmount())
+    interact(() => r.unmount())
     h.remove()
   })
 })

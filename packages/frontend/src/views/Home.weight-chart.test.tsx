@@ -4,11 +4,11 @@ import { requiredTestValue } from '../test-required.ts'
 // Issue #632 companion: the Home weight card draws the same bodyweight entries and must place
 // them by their own date too — the change stamp `t` (fresh for a whole imported history) is not
 // the day they were weighed.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as import('../components/LineChart.tsx').LineChartProps[] }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
@@ -29,15 +29,14 @@ vi.mock('../components/LineChart.tsx', () => ({
   },
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   mocks.charts = []
 })
@@ -48,7 +47,7 @@ const mountWith = (bodyweight: { d: string; w: number; t: number }[]) => {
     S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true }),
     user: null,
   }))
-  void act(() => root.render(<Home />))
+  void interact(() => root.render(<Home />))
 }
 
 describe('Home body-weight card points', () => {

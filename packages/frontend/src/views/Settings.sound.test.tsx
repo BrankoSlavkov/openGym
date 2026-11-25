@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings, { RestSoundSheet } from './Settings.tsx'
 import { chime, unlock } from '../lib/sound.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -70,7 +69,7 @@ vi.mock('../lib/sound.ts', async (importOriginal) => {
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const setAudioSession = (value: { type: string }|undefined) =>
   Object.defineProperty(navigator, 'audioSession', { value, configurable: true, writable: true })
 beforeEach(() => {
@@ -96,15 +95,15 @@ beforeEach(() => {
   vi.mocked(chime).mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   setAudioSession(undefined)
 })
 
-const mount = (page: React.ComponentProps<typeof Settings>['page'] = 'alerts') => act(() => root.render(<Settings page={page} />))
+const mount = (page: React.ComponentProps<typeof Settings>['page'] = 'alerts') => interact(() => root.render(<Settings page={page} />))
 const rowTitled = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 const switchIn = (row: HTMLElement|undefined) =>
@@ -149,7 +148,7 @@ describe('Settings — play sounds when the phone is on silent', () => {
     void mount()
     const sw = switchIn(rowTitled('Play even on silent'))
     expect(sw).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(sw).click()
     })
     expect(requiredTestValue(mocks.S).soundOnSilent).toBe(true)
@@ -160,14 +159,14 @@ describe('Settings — Play a sound unlocks audio from the tap', () => {
   it('turning Sounds on unlocks; turning it off does not', () => {
     requiredTestValue(mocks.S).sound = false
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(switchIn(rowTitled('Play a sound'))).click()
     })
     expect(requiredTestValue(mocks.S).sound).toBe(true)
     expect(unlock).toHaveBeenCalledWith(true)
     vi.mocked(unlock).mockClear()
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(switchIn(rowTitled('Play a sound'))).click()
     })
     expect(requiredTestValue(mocks.S).sound).toBe(false)
@@ -185,7 +184,7 @@ describe('Settings — optional timed-set overtime', () => {
     )
     const sw = switchIn(row)
     expect(requiredTestValue(sw).getAttribute('aria-label')).toBe('Keep timing after target')
-    act(() => {
+    interact(() => {
       requiredTestValue(sw).click()
     })
     expect(requiredTestValue(mocks.S).timedSetOvertime).toBe(true)
@@ -221,13 +220,13 @@ describe('Settings — vibrate', () => {
   it('writes vibrate to the store, off and back on', () => {
     setVibrateApi(() => true)
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(switchIn(rowTitled('Vibrate'))).click()
     })
     expect(requiredTestValue(mocks.S).vibrate).toBe(false)
     void mount()
     expect(requiredTestValue(switchIn(rowTitled('Vibrate'))).getAttribute('aria-checked')).toBe('false')
-    act(() => {
+    interact(() => {
       requiredTestValue(switchIn(rowTitled('Vibrate'))).click()
     })
     expect(requiredTestValue(mocks.S).vibrate).toBe(true)
@@ -283,7 +282,7 @@ describe('Settings — which sound', () => {
   it('the sheet lists every sound, ticks the current one, and plays and stores each one tapped', () => {
     const close = vi.fn()
     // the mocked store does not re-render on its own: render again to read the new tick
-    const render = () => act(() => root.render(<RestSoundSheet close={close} />))
+    const render = () => interact(() => root.render(<RestSoundSheet close={close} />))
     void render()
     expect([...host.querySelectorAll<HTMLElement>('.lrow-t')].map((e) => e.textContent)).toEqual([
       'Chime (louder)',
@@ -301,7 +300,7 @@ describe('Settings — which sound', () => {
     ])
     expect(requiredTestValue(rowTitled('Chime (louder)')).querySelector<HTMLElement>('.lrow-k')).toBeTruthy()
 
-    act(() => {
+    interact(() => {
       requiredTestValue(rowTitled('Bell')).click()
     })
     expect(mocks.S).toMatchObject({ restSound: 'bell', classicChime: false })
@@ -313,17 +312,17 @@ describe('Settings — which sound', () => {
     expect(close).not.toHaveBeenCalled()
 
     // Classic keeps the old switch in step, so an app from before #306 plays it too
-    act(() => {
+    interact(() => {
       requiredTestValue(rowTitled('Classic beeps')).click()
     })
     expect(mocks.S).toMatchObject({ restSound: 'classic', classicChime: true })
     expect(chime).toHaveBeenLastCalledWith(true, 'classic')
-    act(() => {
+    interact(() => {
       requiredTestValue(rowTitled('Soft')).click()
     })
     expect(mocks.S).toMatchObject({ restSound: 'soft', classicChime: false })
 
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(close).toHaveBeenCalled()
@@ -332,17 +331,17 @@ describe('Settings — which sound', () => {
   it('each kind of rest follows the rest until it gets a sound of its own (#165)', async () => {
     const { RestKindSheet } = await import('./Settings.tsx')
     const close = vi.fn()
-    const render = () => act(() => root.render(<RestKindSheet kind="exercise" close={close} />))
+    const render = () => interact(() => root.render(<RestKindSheet kind="exercise" close={close} />))
     void render()
     expect(requiredTestValue(rowTitled('Same as the rest (Chime (louder))')).querySelector<HTMLElement>('.lrow-k')).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(rowTitled('Whistle')).click()
     })
     expect(requiredTestValue(mocks.S).restSoundByKind).toEqual({ exercise: 'whistle' })
     expect(chime).toHaveBeenLastCalledWith(true, 'whistle')
     void render()
     expect(requiredTestValue(rowTitled('Whistle')).querySelector<HTMLElement>('.lrow-k')).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(rowTitled('Same as the rest (Chime (louder))')).click()
     })
     expect('restSoundByKind' in requiredTestValue(mocks.S)).toBe(false)

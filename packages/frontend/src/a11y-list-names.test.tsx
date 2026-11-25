@@ -3,23 +3,22 @@
 // "Move up" per exercise and a workout a "Decrease" per set, all with one name for a screen
 // reader. The pieces every screen shares are checked here; the screens check their own lists
 // (Workout.test.tsx, RoutineEdit.move.test.tsx, Plan.rotation.test.tsx, the weigh-in tests).
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { nameIn } from './lib/a11y-name.ts'
 import { Segmented, Stepper } from './components/ui.tsx'
 import SwipeRow from './components/SwipeRow.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const names = (sel: string) => [...host.querySelectorAll<HTMLElement>(sel)].map((el) => el.getAttribute('aria-label'))
@@ -37,7 +36,7 @@ describe('nameIn: the thing first, then the control', () => {
 
 describe('Stepper', () => {
   it('names its − and + after its label, so three steppers in a sheet are three pairs of names', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <>
           <Stepper label="Sets" value={3} onChange={() => {}} />
@@ -60,7 +59,7 @@ describe('Stepper', () => {
     expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual(['Sets', 'Reps', 'Weight (kg)'])
   })
   it('says the row it is in when a list repeats it (`of`)', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <>
           {[1, 2].map((n) => (
@@ -79,7 +78,7 @@ describe('Stepper', () => {
     expect([...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent)).toEqual(['Rest (s)', 'Rest (s)'])
   })
   it('keeps a plain Decrease and Increase when it has no label at all', () => {
-    void act(() => root.render(<Stepper value={3} onChange={() => {}} />))
+    void interact(() => root.render(<Stepper value={3} onChange={() => {}} />))
     expect(names('button')).toEqual(['Decrease', 'Increase'])
   })
 })
@@ -90,7 +89,7 @@ describe('Segmented', () => {
       { value: 30, label: '1M' },
       { value: 0, label: 'All' },
     ]
-    void act(() =>
+    void interact(() =>
       root.render(
         <>
           <Segmented of="Body weight" options={options} value={30} onChange={() => {}} />
@@ -113,7 +112,7 @@ describe('Segmented', () => {
 
 describe('SwipeRow', () => {
   it('gives the two actions the name the list hands it and keeps the words on the pane', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <>
           <SwipeRow

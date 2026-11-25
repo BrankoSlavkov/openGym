@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings → Account ID (#219): the signed-in account's id, small, one tap to copy. It is what
    an admin puts in ADMIN_UIDS and what names an account beyond doubt in a support request. A
@@ -80,17 +79,17 @@ vi.mock('../sheets.tsx', () => ({
 globalThis.__APP_VERSION__ ??= 'test'
 
 const ID = 'k3v9q0x2mz7a'
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 // The copy only calls the clipboard and a toast, no React state, so a plain tick lets the
-// clipboard promise settle; nothing here needs act() to flush.
+// clipboard promise settle; nothing here needs interact() to flush.
 const tick = () => new Promise((r) => setTimeout(r, 0))
 const section = (page: HTMLDivElement, title: string) =>
   [...page.querySelectorAll<HTMLElement>('.sect')].find((s) => s.querySelector<HTMLElement>('.sect-t')?.textContent === title)
@@ -116,7 +115,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -130,7 +129,7 @@ describe('Settings → Account ID', () => {
     const row = idRow(requiredTestValue(section(page, 'Account')))
     expect(row).toBeTruthy()
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.acct-id')).textContent).toBe(ID)
-    void act(() => requiredTestValue(row).click())
+    void interact(() => requiredTestValue(row).click())
     await tick()
     expect(writeText).toHaveBeenCalledWith(ID)
     expect(mocks.toast).toHaveBeenCalledWith('Account ID copied')
@@ -139,7 +138,7 @@ describe('Settings → Account ID', () => {
   it('a clipboard that refuses says nothing, and the id stays on screen', async () => {
     writeText.mockImplementation(() => Promise.reject(new Error('denied')))
     const page = mount(<Settings page="account" />)
-    void act(() => requiredTestValue(idRow(page)).click())
+    void interact(() => requiredTestValue(idRow(page)).click())
     await tick()
     expect(mocks.toast).not.toHaveBeenCalled()
     expect(requiredTestValue(idRow(page)).textContent).toContain(ID)
@@ -151,7 +150,7 @@ describe('Settings → Account ID', () => {
     Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true })
     try {
       const page = mount(<Settings page="account" />)
-      void act(() => requiredTestValue(idRow(page)).click())
+      void interact(() => requiredTestValue(idRow(page)).click())
       await tick()
       expect(execCommand).toHaveBeenCalledWith('copy')
       expect(mocks.toast).toHaveBeenCalledWith('Account ID copied')

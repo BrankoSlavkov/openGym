@@ -1,15 +1,15 @@
 // @vitest-environment happy-dom
 // The recovery card on Home: shown when it helps, put away for the day with the ×.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Container } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import RecoveryHint from './RecoveryHint.tsx'
 import { todayISO, isoOf } from '../lib/format.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 const ago = (n: number) => {
   const x = new Date()
   x.setDate(x.getDate() - n)
@@ -35,7 +35,7 @@ const upper = (n: number) => ({
 })
 
 function render() {
-  void act(() => root.render(<Card />))
+  void interact(() => root.render(<Card />))
   return host
 }
 function Card() {
@@ -44,10 +44,9 @@ function Card() {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   const S = clone(DEF)
   Object.assign(S, {
     unit: 'kg',
@@ -59,7 +58,7 @@ beforeEach(() => {
   useStore.setState({ S, user: null })
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -68,7 +67,7 @@ describe('RecoveryHint', () => {
     const el = render()
     expect(el.querySelector<HTMLElement>('.recovery-hint')).toBeTruthy()
     expect(el.textContent).toContain('Your legs are still recovering from yesterday.')
-    act(() => {
+    interact(() => {
       $(el, 'button[aria-label="Hide for today"]').click()
     })
     expect(useStore.getState().S.recoveryHintDay).toBe(todayISO())

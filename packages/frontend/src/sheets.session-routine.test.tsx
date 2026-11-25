@@ -1,15 +1,15 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDetailSheet } from './sheets.tsx'
 import { setNav } from './lib/nav.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const workout = () => ({
   id: 'w-routine',
   d: '2026-09-10',
@@ -34,9 +34,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -46,7 +46,6 @@ describe('WorkoutDetail — save as routine', () => {
   let navigated: string|number|null
 
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     navigated = null
     setNav((to) => {
       navigated = to
@@ -57,7 +56,7 @@ describe('WorkoutDetail — save as routine', () => {
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -70,14 +69,14 @@ describe('WorkoutDetail — save as routine', () => {
 
     const option = workoutOption(host, 'Save as routine')
 
-    act(() => {
+    interact(() => {
       requiredTestValue(option).click()
     })
     const confirm = renderTop()
     expect(confirm.textContent).toContain('Create an independent routine')
     expect(useStore.getState().S.routines).toHaveLength(0)
 
-    act(() => {
+    interact(() => {
       requiredTestValue(button(confirm, 'Save')).click()
     })
     const routine = useStore.getState().S.routines[0]

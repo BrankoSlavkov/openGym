@@ -1,10 +1,8 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings → Account → "Sign in with {provider}" (#130): linking asks the usual proof and then
    goes to the provider; unlinking is never offered when the provider is the last way in; a linked
@@ -52,19 +50,20 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 
 import { OidcRow, OidcSheet } from './OidcAccount.tsx'
 import { startWebSignIn } from '../lib/oidc.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 const flush = () =>
-  act(async () => {
+  interactAsync(async () => {
     for (let i = 0; i < 5; i++) await Promise.resolve()
   })
 beforeEach(() => {
@@ -76,7 +75,7 @@ beforeEach(() => {
   vi.mocked(startWebSignIn).mockClear()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -97,7 +96,7 @@ describe('OidcAccount', () => {
     const sheet = mount(
       <OidcSheet close={vi.fn()} linked={false} label="Authentik" state={{ passkeys: [{ id: 'k' }] }} />,
     )
-    await act(async () => requiredTestValue(button(sheet, 'Confirm with a passkey')).click())
+    await interactAsync(async () => requiredTestValue(button(sheet, 'Confirm with a passkey')).click())
     await flush()
     expect(mocks.api).toHaveBeenCalledWith('/api/oidc/link', expect.objectContaining({ method: 'POST' }))
     expect(JSON.parse(requiredTestValue(requiredTestValue(requiredTestValue(mocks.api).mock.calls[0][1]).body)).cid).toBe('c')
@@ -122,7 +121,7 @@ describe('OidcAccount', () => {
     const sheet = mount(
       <OidcSheet close={close} linked label="Authentik" state={{ passkeys: [{ id: 'k' }], password: false }} />,
     )
-    await act(async () => requiredTestValue(button(sheet, 'Confirm with Authentik')).click())
+    await interactAsync(async () => requiredTestValue(button(sheet, 'Confirm with Authentik')).click())
     await flush()
     expect(JSON.parse(requiredTestValue(requiredTestValue(requiredTestValue(mocks.api).mock.calls[0][1]).body))).toEqual({ provider: true })
     expect(startWebSignIn).toHaveBeenCalledWith('reauth')
@@ -131,7 +130,7 @@ describe('OidcAccount', () => {
     const again = mount(
       <OidcSheet close={close} linked label="Authentik" state={{ passkeys: [{ id: 'k' }] }} unlinked={unlinked} />,
     )
-    await act(async () => requiredTestValue(button(again, 'Confirm with Authentik')).click())
+    await interactAsync(async () => requiredTestValue(button(again, 'Confirm with Authentik')).click())
     await flush()
     expect(mocks.api).toHaveBeenCalledWith('/api/oidc/unlink', expect.anything())
     expect(unlinked).toHaveBeenCalled()

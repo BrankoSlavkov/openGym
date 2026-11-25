@@ -4,13 +4,13 @@ import { requiredTestValue } from '../test-required.ts'
 // Home and Plan both offer the starter plan to someone who has no routines yet. Both used to
 // wire the button straight to the loader, which quietly handed the click event in as the plan
 // id and loaded nothing at all — so both entry points are pinned here.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { starterPlanSheet } from '../sheets.tsx'
 import Home from './Home.tsx'
 import Plan from './Plan.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
@@ -26,17 +26,16 @@ vi.mock('../sheets.tsx', () => ({
   planToolsSheet: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.mocked(starterPlanSheet).mockClear()
   useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], week: {}, active: null }), user: null }))
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -47,11 +46,11 @@ describe.each([
   ['Plan', Plan],
 ])('%s empty state', (_name, View) => {
   it('opens the starter plan chooser instead of loading one plan blind', () => {
-    void act(() => root.render(<View />))
+    void interact(() => root.render(<View />))
     const button = starterButton()
     expect(button).toBeTruthy()
 
-    act(() => {
+    interact(() => {
       requiredTestValue(button).click()
     })
     expect(starterPlanSheet).toHaveBeenCalledTimes(1)
@@ -59,7 +58,7 @@ describe.each([
 
   it('drops the offer once the user has routines', () => {
     useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }] }) }))
-    void act(() => root.render(<View />))
+    void interact(() => root.render(<View />))
     expect(starterButton()).toBeFalsy()
   })
 })

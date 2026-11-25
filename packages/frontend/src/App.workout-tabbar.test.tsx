@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import App from './App.tsx'
 import { DEF, useStore, type StoreState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { useUI } from './store/useUI.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', () => ({
   setPlayOnSilent: vi.fn(),
@@ -22,9 +22,8 @@ vi.mock('./lib/api.ts', async (importOriginal) => ({
   api: vi.fn(() => Promise.resolve({})),
   beacon: vi.fn(),
 }))
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let original: StoreState
 
 beforeEach(() => {
@@ -54,11 +53,11 @@ beforeEach(() => {
   useUI.setState({ sheets: [], work: null, timer: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -69,17 +68,17 @@ afterEach(() => {
 // The owner, 2026-10-14: no extra bottom button to complete or finish during a workout (#563 is
 // undone). The running workout has the whole screen again; Finish lives in its header.
 it('a running workout has no tab bar and no bottom action; minimized, the tabs and Resume are back', async () => {
-  await act(async () => root.render(<App />))
+  await interactAsync(async () => root.render(<App />))
   expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
   expect(document.body.classList.contains('no-tabbar')).toBe(true)
   const minimize = host.querySelector<HTMLButtonElement>('.whdr button[aria-label="Minimize"]')
   ok(minimize)
-  await act(async () => minimize.click())
+  await interactAsync(async () => minimize.click())
   expect(host.querySelectorAll<HTMLButtonElement>('#tabbar button')).toHaveLength(5)
   const resume = host.querySelector<HTMLElement>('#tabbar .start')
   ok(resume)
   expect(resume.getAttribute('aria-label')).toBe('Resume')
-  await act(async () => resume.click())
+  await interactAsync(async () => resume.click())
   expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
   expect(useStore.getState().S.active?.entries[0].sets?.map((s) => s.done)).toEqual([false, false])
 })
@@ -91,7 +90,7 @@ it.each([{ editingWorkoutId: 'saved' }, { backfill: true }])(
       ok(s.active)
       Object.assign(s.active, flags)
     }, false)
-    await act(async () => root.render(<App />))
+    await interactAsync(async () => root.render(<App />))
     expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
     expect(document.body.classList.contains('no-tabbar')).toBe(true)
   },

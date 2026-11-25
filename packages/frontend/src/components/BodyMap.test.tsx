@@ -1,15 +1,14 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import BodyMap, { BodyMapLegend } from './BodyMap.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let container: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 
 // BodyMap fetches its ~90 KB of geometry with a dynamic import on first render, and the
 // waitFor below allows one second for it. That is ample once the module is in the ESM
@@ -22,16 +21,16 @@ beforeAll(() => import('../lib/body-paths.ts'))
 beforeEach(() => {
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
+  root = mountRoot(container)
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   container.remove()
 })
 
 async function renderMap(props = {}) {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<BodyMap load={{ chest: 2 }} {...props} />)
   })
   await vi.waitFor(() => expect(container.querySelectorAll<HTMLElement>('.bm-v')).toHaveLength(2))
@@ -58,7 +57,7 @@ describe('BodyMap interaction semantics', () => {
     const path = await renderMap({ onMuscle })
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
 
-    void act(() => requiredTestValue(path).dispatchEvent(event))
+    void interact(() => requiredTestValue(path).dispatchEvent(event))
 
     expect(onMuscle).toHaveBeenCalledTimes(1)
     expect(onMuscle).toHaveBeenCalledWith('chest')
@@ -79,12 +78,12 @@ describe('BodyMap interaction semantics', () => {
     const extra = shapes.find((p) => !p.hasAttribute('role'))
     expect(requiredTestValue(extra).getAttribute('aria-hidden')).toBe('true')
     expect(requiredTestValue(extra).hasAttribute('tabindex')).toBe(false)
-    void act(() => requiredTestValue(extra).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    void interact(() => requiredTestValue(extra).dispatchEvent(new MouseEvent('click', { bubbles: true })))
     expect(onMuscle).toHaveBeenCalledTimes(1)
   })
 
   it('labels the existing legend direction for assistive technology', () => {
-    void act(() => root.render(<BodyMapLegend />))
+    void interact(() => root.render(<BodyMapLegend />))
     expect($(container, '.hm-legend').getAttribute('aria-label')).toBe('Less More')
   })
 })

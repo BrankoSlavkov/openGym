@@ -1,16 +1,15 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter, createTestRouter } from '../router/testing.tsx'
 import { locationStoreFor } from '../router/hooks.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import TabBar from './TabBar.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, router: ReturnType<typeof createTestRouter>, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null, onStart: import('vite-plus/test').Mock<() => void>
+let host: HTMLElementTagNameMap['div'], root: TestRoot, router: ReturnType<typeof createTestRouter>, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null, onStart: import('vite-plus/test').Mock<() => void>
 beforeEach(() => {
   const store = useStore.getState()
   originalS = store.S
@@ -18,10 +17,10 @@ beforeEach(() => {
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: { id: 'test', name: 'test' } })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   onStart = vi.fn()
   router = createTestRouter(['/home'])
-  void act(() =>
+  void interact(() =>
     root.render(
       <TestRouter router={router}>
         <TabBar onStart={onStart} />
@@ -30,17 +29,17 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
 })
 const tap = async (label: string) => {
   const button = [...host.querySelectorAll('button')].find((b) => b.textContent === label)
   expect(button).toBeTruthy()
-  await act(async () => requiredTestValue(button).click())
+  await interactAsync(async () => requiredTestValue(button).click())
 }
 const go = async (to: string|number) => {
-  await act(async () => locationStoreFor(router).navigate(to))
+  await interactAsync(async () => locationStoreFor(router).navigate(to))
 }
 
 describe('root tab history', () => {

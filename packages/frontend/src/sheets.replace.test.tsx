@@ -2,34 +2,33 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // #110: an exercise's settings sheet in the routine editor offers Replace, and the picker it opens
 // says what the pick is for.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet, exercisePicker } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -49,7 +48,7 @@ describe('Replace exercise', () => {
     const host = renderTop()
     const replace = button(host, 'Replace exercise')
     expect(replace).toBeTruthy()
-    void act(() => requiredTestValue(replace).click())
+    void interact(() => requiredTestValue(replace).click())
     expect(onReplace).toHaveBeenCalledOnce()
     expect(useUI.getState().sheets).toHaveLength(0)
   })

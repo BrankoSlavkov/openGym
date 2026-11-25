@@ -1,8 +1,7 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Measurements, { manageMeasurementsSheet, measurementLogSheet } from './Measurements.tsx'
@@ -10,14 +9,15 @@ import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from '../components/ui.tsx'
 import { normalizeMeasurementsState } from '../lib/measurements.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 function render(node: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 function topSheet() {
@@ -30,7 +30,7 @@ const unitRows = (host: HTMLDivElement) => buttons(host).filter((el) => el.query
 const field = (host: HTMLDivElement, name: string) =>
   [...host.querySelectorAll<HTMLElement>('.measure-field')].find((el) => requiredTestValue(el.firstElementChild).textContent === name)
 const type = (input: Element|null, value: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -42,14 +42,13 @@ const install = (patch: Partial<import('../lib/domain-types.ts').AppState>) =>
 const custom = (id: string, unit: import('../lib/domain-types.ts').CustomMeasurement['unit'], enabled = true) => ({ id, name: id, unit, enabled })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00Z') })
   bindUI(useUI)
   useUI.setState({ sheets: [], toast: vi.fn() })
   install({})
 })
 afterEach(() => {
-  act(() =>
+  interact(() =>
     mounted.splice(0).forEach(([root, host]) => {
       root.unmount()
       host.remove()
@@ -62,11 +61,11 @@ describe('custom measurement units in the app (#699)', () => {
   it.each(['%', 'kg', 'lb', 'cm', 'in'])('creates a custom field with unit %s', (unit) => {
     manageMeasurementsSheet()
     const host = topSheet()
-    void act(() => requiredTestValue(unitRows(host).at(-1)).click())
+    void interact(() => requiredTestValue(unitRows(host).at(-1)).click())
     const picker = topSheet()
-    void act(() => requiredTestValue(button(picker, unit)).click())
+    void interact(() => requiredTestValue(button(picker, unit)).click())
     type(host.querySelector<HTMLInputElement>('input[placeholder="Custom measurement"]'), 'Muscle mass')
-    void act(() => requiredTestValue(button(host, 'Add')).click())
+    void interact(() => requiredTestValue(button(host, 'Add')).click())
     expect(useStore.getState().S.customMeasurements).toEqual([
       expect.objectContaining({ name: 'Muscle mass', unit, enabled: true }),
     ])
@@ -85,7 +84,7 @@ describe('custom measurement units in the app (#699)', () => {
     type(requiredTestValue(field(host, 'Muscle ratio')).querySelector('input'), '40.5')
     type(requiredTestValue(field(host, 'Lean mass')).querySelector('input'), '60')
     type(requiredTestValue(field(host, 'Knee')).querySelector('input'), '15')
-    void act(() => requiredTestValue(button(host, 'Save')).click())
+    void interact(() => requiredTestValue(button(host, 'Save')).click())
     expect(useStore.getState().S.measurements[0].other).toEqual([
       { id: 'Muscle ratio', name: 'Muscle ratio', value: 40.5, unit: '%' },
       { id: 'Lean mass', name: 'Lean mass', value: 60, unit: 'kg' },
@@ -104,7 +103,7 @@ describe('custom measurement units in the app (#699)', () => {
     const input = requiredTestValue(field(host, 'Muscle ratio')).querySelector('input')
     expect(requiredTestValue(input).value).toBe('40.5')
     type(input, '42')
-    void act(() => requiredTestValue(button(host, 'Save')).click())
+    void interact(() => requiredTestValue(button(host, 'Save')).click())
     expect(requiredTestValue(useStore.getState().S.measurements[0].other)[0]).toMatchObject({ value: 42, unit: '%' })
   })
 
@@ -125,7 +124,7 @@ describe('custom measurement units in the app (#699)', () => {
     expect(host.textContent).toContain('+0.5 % since previous')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.measure-preview b')).textContent).toBe('40.5 %')
     expect(host.querySelector('.chart svg')).toBeTruthy()
-    act(() => useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), unit: 'lb' }) })))
+    interact(() => useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), unit: 'lb' }) })))
     expect(requiredTestValue(host.querySelector<HTMLElement>('.big')).textContent).toBe('40.5 %')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.measure-preview b')).textContent).toBe('40.5 %')
   })
@@ -135,11 +134,11 @@ describe('custom measurement units in the app (#699)', () => {
     measurementLogSheet()
     const host = topSheet()
     type(requiredTestValue(field(host, 'Muscle ratio')).querySelector('input'), '101')
-    void act(() => requiredTestValue(button(host, 'Save')).click())
+    void interact(() => requiredTestValue(button(host, 'Save')).click())
     expect(useStore.getState().S.measurements).toEqual([])
     expect(useUI.getState().toast).toHaveBeenCalledWith('Muscle ratio must be between 0 and 100%.')
     type(requiredTestValue(field(host, 'Muscle ratio')).querySelector('input'), '0')
-    void act(() => requiredTestValue(button(host, 'Save')).click())
+    void interact(() => requiredTestValue(button(host, 'Save')).click())
     expect(requiredTestValue(useStore.getState().S.measurements[0].other)[0]).toMatchObject({ value: 0, unit: '%' })
   })
 
@@ -150,11 +149,11 @@ describe('custom measurement units in the app (#699)', () => {
     })
     manageMeasurementsSheet()
     const host = topSheet()
-    void act(() => unitRows(host)[0].click())
+    void interact(() => unitRows(host)[0].click())
     const picker = topSheet()
     expect(button(picker, '%')).toBeUndefined()
     expect(button(picker, 'kg')).toBeUndefined()
-    void act(() => requiredTestValue(button(picker, 'in')).click())
+    void interact(() => requiredTestValue(button(picker, 'in')).click())
     expect(useStore.getState().S.customMeasurements[0].unit).toBe('in')
     expect(requiredTestValue(useStore.getState().S.measurements[0].other)[0].value).toBe(38.1)
   })
@@ -169,12 +168,12 @@ describe('lengths in cm on a pounds profile (#932)', () => {
     manageMeasurementsSheet()
     let host = topSheet()
     expect(requiredTestValue(requiredTestValue(lengthRow(host)).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('in')
-    void act(() => requiredTestValue(lengthRow(host)).click())
+    void interact(() => requiredTestValue(lengthRow(host)).click())
     const picker = topSheet()
-    void act(() => requiredTestValue(button(picker, 'cm')).click())
+    void interact(() => requiredTestValue(button(picker, 'cm')).click())
     expect(useStore.getState().S.measureUnit).toBe('cm')
     expect(useStore.getState().S.unit).toBe('lb')
-    void act(() => requiredTestValue(button(host, 'Done')).click())
+    void interact(() => requiredTestValue(button(host, 'Done')).click())
     // Reopened: still cm, and so is the next custom field's unit.
     manageMeasurementsSheet()
     host = topSheet()
@@ -184,7 +183,7 @@ describe('lengths in cm on a pounds profile (#932)', () => {
     const log = topSheet()
     expect(requiredTestValue(requiredTestValue(field(log, 'Waist')).querySelector('i')).textContent).toBe('cm')
     type(requiredTestValue(field(log, 'Waist')).querySelector('input'), '80')
-    void act(() => requiredTestValue(button(log, 'Save')).click())
+    void interact(() => requiredTestValue(button(log, 'Save')).click())
     expect(useStore.getState().S.measurements[0].waist).toBe(80)
   })
 
@@ -204,13 +203,13 @@ describe('lengths in cm on a pounds profile (#932)', () => {
     })
     manageMeasurementsSheet()
     const host = topSheet()
-    void act(() =>
+    void interact(() =>
       requiredTestValue(buttons(host)
         .find((b) => b.getAttribute('aria-label') === 'Remove “Knee”'))
         .click(),
     )
     const confirm = topSheet()
-    void act(() => requiredTestValue(button(confirm, 'Delete')).click())
+    void interact(() => requiredTestValue(button(confirm, 'Delete')).click())
     const S = useStore.getState().S
     expect(S.customMeasurements.map((c) => c.id)).toEqual(['Neck'])
     expect(requiredTestValue(S.measurements[0].other).map((o) => o.id)).toEqual(['Neck'])
@@ -224,25 +223,25 @@ describe('lengths in cm on a pounds profile (#932)', () => {
     })
     manageMeasurementsSheet()
     const host = topSheet()
-    void act(() =>
+    void interact(() =>
       requiredTestValue(buttons(host)
         .find((b) => b.getAttribute('aria-label') === 'Rename “Knee”'))
         .click(),
     )
     let input = host.querySelector<HTMLInputElement>('input[aria-label="Rename “Knee”"]')
     type(input, 'Neck')
-    act(() => {
+    interact(() => {
       requiredTestValue(input).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     })
     expect(useStore.getState().S.customMeasurements.map((c) => c.name)).toEqual(['Knee', 'Neck'])
-    void act(() =>
+    void interact(() =>
       requiredTestValue(buttons(host)
         .find((b) => b.getAttribute('aria-label') === 'Rename “Knee”'))
         .click(),
     )
     input = host.querySelector<HTMLInputElement>('input[aria-label="Rename “Knee”"]')
     type(input, '  Left knee ')
-    act(() => {
+    interact(() => {
       requiredTestValue(input).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     })
     const S = useStore.getState().S

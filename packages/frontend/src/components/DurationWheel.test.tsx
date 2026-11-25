@@ -1,10 +1,8 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act, useState } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React, { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => React.ReactNode)[], vibrate: vi.fn() }))
 vi.mock('../store/useUI.ts', () => {
@@ -22,17 +20,18 @@ vi.mock('../lib/sound.ts', () => ({ vibrate: (...a: Parameters<NonNullable<typeo
 
 import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS } from './DurationWheel.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.sheets = []
   mocks.vibrate.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
@@ -53,12 +52,12 @@ function Harness({ start, onChange, ...rest }: Omit<React.ComponentProps<typeof 
 }
 const mount = (props: Omit<React.ComponentProps<typeof Harness>, 'onChange'>) => {
   const onChange = vi.fn()
-  void act(() => root.render(<Harness onChange={onChange} {...props} />))
+  void interact(() => root.render(<Harness onChange={onChange} {...props} />))
   const [min, sec] = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')
   return { onChange, min, sec }
 }
 const key = (el: { dispatchEvent: (arg0: KeyboardEvent) => void }, k: string) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
   })
 
@@ -106,8 +105,8 @@ describe('DurationWheel', () => {
     const { onChange, sec } = mount({ start: 900 })
     key(sec, 'ArrowUp') // 15:01 → still 15:00, nothing to report
     expect(onChange).not.toHaveBeenCalled()
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
     const b = mount({ start: 10, min: 5, max: 300 })
     expect(b.min.getAttribute('aria-valuemax')).toBe('5')
     key(b.sec, 'PageDown')
@@ -127,18 +126,18 @@ describe('DurationWheel', () => {
     vi.useFakeTimers()
     const { onChange, sec } = mount({ start: 60 })
     const scroller = sec.querySelector<HTMLElement>('.dw-scroll')
-    act(() => {
+    interact(() => {
       requiredTestValue(scroller).dispatchEvent(new Event('touchstart'))
       requiredTestValue(scroller).scrollTop = 30 * WHEEL_ITEM
       requiredTestValue(scroller).dispatchEvent(new Event('scroll'))
     })
     expect(mocks.vibrate).toHaveBeenCalledTimes(1)
     // still under the finger: nothing is picked yet
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(SETTLE_MS + 10)
     })
     expect(onChange).not.toHaveBeenCalled()
-    act(() => {
+    interact(() => {
       requiredTestValue(scroller).dispatchEvent(new Event('touchend'))
       vi.advanceTimersByTime(SETTLE_MS + 10)
     })
@@ -166,13 +165,13 @@ describe('durationSheet', () => {
     })
     expect(mocks.sheets).toHaveLength(1)
     const close = vi.fn()
-    void act(() => root.render(mocks.sheets[0](close)))
+    void interact(() => root.render(mocks.sheets[0](close)))
     expect($(host, 'h3').textContent).toBe('Rest timer')
     expect($(host, '.dw-read').textContent).toBe('1:45')
     const sec = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1]
     key(sec, 'ArrowUp')
     expect($(host, '.dw-read').textContent).toBe('1:46')
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(close).toHaveBeenCalled()
@@ -183,15 +182,15 @@ describe('durationSheet', () => {
     vi.useFakeTimers()
     const onDone = vi.fn()
     durationSheet({ title: 'Rest timer', value: 105, off: 'Off', onDone })
-    void act(() => root.render(mocks.sheets[0](vi.fn())))
+    void interact(() => root.render(mocks.sheets[0](vi.fn())))
     const [min] = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')
     const scroller = min.querySelector<HTMLElement>('.dw-scroll')
-    act(() => {
+    interact(() => {
       requiredTestValue(scroller).scrollTop = 3 * WHEEL_ITEM
       requiredTestValue(scroller).dispatchEvent(new Event('scroll'))
     })
     // still rolling: no settle yet, and Done is tapped right away
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(onDone).toHaveBeenCalledWith(3 * 60 + 45)
@@ -199,7 +198,7 @@ describe('durationSheet', () => {
 
   it('reads 0 as Off', () => {
     durationSheet({ title: 'Rest timer', value: 0, off: 'Off', onDone: vi.fn() })
-    void act(() => root.render(mocks.sheets[0](vi.fn())))
+    void interact(() => root.render(mocks.sheets[0](vi.fn())))
     expect($(host, '.dw-read').textContent).toBe('Off')
   })
 })

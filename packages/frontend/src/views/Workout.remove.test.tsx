@@ -1,18 +1,17 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout, { removeActiveExercise } from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ id: string; d: string; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[] }[]) => JSON.parse(JSON.stringify(value))
 const entry = (id: string, sg?: string|undefined) => ({
   id,
@@ -21,9 +20,9 @@ const entry = (id: string, sg?: string|undefined) => ({
   sets: [{ w: 0, r: 1, done: false }],
 })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
-let sheetRoot: import('react-dom/client').Root | null
+let sheetRoot: TestRoot | null
 let sheetContainer: HTMLElementTagNameMap['div'] | null
 
 function setActive(entries: { target: { sets: number; reps: number }; sets: { w: number; r: number; done: boolean }[]; sg?: string|undefined; id: string }[], cur = 0) {
@@ -46,8 +45,8 @@ function renderWorkout(entries: { target: { sets: number; reps: number }; sets: 
   setActive(entries)
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -61,14 +60,14 @@ function removeButton() {
 }
 
 function renderTopSheet() {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
-  sheetRoot = createRoot(sheetContainer)
-  void act(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  sheetRoot = mountRoot(sheetContainer)
+  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return sheetContainer
 }
 
@@ -88,9 +87,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -104,7 +103,7 @@ describe('active-session exercise removal', () => {
     expect(removeButton()).toBeTruthy()
     expect(requiredTestValue(removeButton()).disabled).toBe(false)
 
-    act(() => useUI.getState().startWork(30, 'Hold', vi.fn()))
+    interact(() => useUI.getState().startWork(30, 'Hold', vi.fn()))
 
     expect(requiredTestValue(removeButton()).disabled).toBe(true)
   })
@@ -136,7 +135,7 @@ describe('active-session exercise removal', () => {
     useUI.getState().startRest(90, 0)
     expect(useUI.getState().timer).not.toBeNull()
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
 
@@ -148,19 +147,19 @@ describe('active-session exercise removal', () => {
     setActive([entry('1001'), entry('1002'), entry('1003')], 1)
     useUI.getState().startRest(90, 1)
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
     expect(useUI.getState().timer?.forIdx).toBe(0)
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1002', '1003'])
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(1)
     })
     expect(useUI.getState().timer?.forIdx).toBe(0)
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1002'])
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
     expect(useUI.getState().timer).toBeNull()
@@ -170,7 +169,7 @@ describe('active-session exercise removal', () => {
     setActive([entry('1001'), entry('1002')], 0)
     useUI.getState().startRest(90)
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
     expect(useUI.getState().timer).not.toBeNull()
@@ -179,18 +178,18 @@ describe('active-session exercise removal', () => {
   it('does not mutate before confirmation, leaves state unchanged on Cancel, and removes on Confirm', () => {
     renderWorkout([entry('1001'), entry('1002')])
 
-    void act(() => requiredTestValue(removeButton()).click())
+    void interact(() => requiredTestValue(removeButton()).click())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1001', '1002'])
 
     let dialog = renderTopSheet()
     const cancel = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Cancel')
-    act(() => requiredTestValue(cancel).click())
+    interact(() => requiredTestValue(cancel).click())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1001', '1002'])
 
-    void act(() => requiredTestValue(removeButton()).click())
+    void interact(() => requiredTestValue(removeButton()).click())
     dialog = renderTopSheet()
     const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Remove')
-    act(() => requiredTestValue(confirm).click())
+    interact(() => requiredTestValue(confirm).click())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual(['1002'])
   })
 
@@ -201,15 +200,15 @@ describe('active-session exercise removal', () => {
       ;Object.assign(requiredTestValue(requiredTestValue(s.active).entries[1].target), { marker: 'remove-second' })
     }, false)
 
-    void act(() => requiredTestValue(removeButton()).click())
+    void interact(() => requiredTestValue(removeButton()).click())
     const chooser = renderTopSheet()
     const choices = [...chooser.querySelectorAll<HTMLElement>('.item')]
     expect(choices).toHaveLength(2)
-    void act(() => choices[1].click())
+    void interact(() => choices[1].click())
 
     const dialog = renderTopSheet()
     const confirm = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === 'Remove')
-    act(() => requiredTestValue(confirm).click())
+    interact(() => requiredTestValue(confirm).click())
 
     const active = useStore.getState().S.active
     expect(requiredTestValue(active).entries.map((e) => e.id)).toEqual(['1001', '1002'])
@@ -226,7 +225,7 @@ describe('active-session exercise removal', () => {
 describe('remove-exercise edge cases', () => {
   it('removing the last remaining exercise leaves an empty, coherent session', () => {
     setActive([entry('a')], 0)
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
     const A = useStore.getState().S.active
@@ -236,7 +235,7 @@ describe('remove-exercise edge cases', () => {
 
   it('removing one half of a two-member superset dissolves the group', () => {
     setActive([entry('a', 'g1'), entry('b', 'g1'), entry('c')], 0)
-    act(() => {
+    interact(() => {
       removeActiveExercise(1)
     })
     const A = useStore.getState().S.active
@@ -247,7 +246,7 @@ describe('remove-exercise edge cases', () => {
 
   it('removing an entry below the active one keeps cur on the same exercise', () => {
     setActive([entry('a'), entry('b'), entry('c')], 2)
-    act(() => {
+    interact(() => {
       removeActiveExercise(0)
     })
     const A = useStore.getState().S.active
@@ -266,7 +265,7 @@ describe('remove-exercise edge cases', () => {
     ]
     useStore.setState((state) => ({ S: legacyProfileFixture({ ...state.S, workouts: clone(workouts) }) }))
 
-    act(() => {
+    interact(() => {
       removeActiveExercise(1)
     })
 

@@ -1,18 +1,17 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
 import { requestReview, askCoach } from '../lib/coach-api.ts'
 import { CONSENT_VERSION } from '../lib/coach.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 // When the server refuses a Coach request at enqueue it answers in English, with the refusal's
 // class beside the words: { error: 'the Coach is already thinking about your training',
 // code: 'busy' }. The composer and the quick actions toasted e.message, those English words,
 // in the middle of a translated screen. The class now picks the app's own line (JOB_ERRORS,
 // translated); a class with no line of its own keeps the server's words.
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, nav: vi.fn(), toast: vi.fn(), openSheet: vi.fn(), refresh: vi.fn() ,
@@ -111,30 +110,30 @@ const state = (): import('../lib/domain-types.ts').AppState => ({
 // What api.js throws for a refusal: the server's words as the message, its body on `data`.
 const refusal = (error: string|undefined, code: string, status = 409) => Object.assign(new Error(error), { status, data: { error, code } })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.S = state()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     root.unmount()
   })
   host.remove()
 })
 
 const mount = () =>
-  act(() => {
+  interact(() => {
     root.render(<CoachChat />)
   })
 const send = async (text: string) => {
-  act(() => {
+  interact(() => {
     type(host.querySelector<HTMLTextAreaElement>('.composer textarea'), text)
   })
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(host.querySelector<HTMLElement>('.composer .send')).dispatchEvent(new Event('click', { bubbles: true }))
     await Promise.resolve()
   })
@@ -168,7 +167,7 @@ describe('a request the server refuses', () => {
   it("from a quick action, toasts the app's line for its class too", async () => {
     vi.mocked(requestReview).mockRejectedValueOnce(refusal('the Coach is already thinking about your training', 'busy'))
     mount()
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(chip(/Review my training/)).dispatchEvent(new Event('click', { bubbles: true }))
       await Promise.resolve()
     })

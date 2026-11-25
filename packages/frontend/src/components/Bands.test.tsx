@@ -2,25 +2,24 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Reddit band colours: the chips under a set pick and unpick bands, and with no bands yet the one
 // chip opens the editor, where the usual five can be added in one tap.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { BandChips, bandsSheet } from './Bands.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 const mount = (el: React.JSX.Element) => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(el))
+  root = mountRoot(host)
+  void interact(() => root.render(el))
 }
 afterEach(() => {
-  void act(() => root?.unmount())
+  void interact(() => root?.unmount())
   host?.remove()
 })
 
@@ -40,7 +39,7 @@ describe('BandChips', () => {
     const chips = [...host.querySelectorAll<HTMLButtonElement>('button.chip.band')]
     expect(chips.map((b) => b.textContent)).toEqual(['Red', 'Yellow'])
     expect(chips.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
-    void act(() => chips[0].click())
+    void interact(() => chips[0].click())
     expect(taps).toEqual(['r'])
   })
 
@@ -53,7 +52,7 @@ describe('BandChips', () => {
       mount(<BandChips value={[]} onToggle={() => {}} />)
       const add = host.querySelector<HTMLButtonElement>('button.chip.add')
       expect(requiredTestValue(add).textContent).toMatch(/Add your bands/)
-      void act(() => requiredTestValue(add).click())
+      void interact(() => requiredTestValue(add).click())
       expect(opened).toHaveLength(1)
     } finally {
       useUI.setState({ openSheet: was })
@@ -65,7 +64,7 @@ describe('BandChips', () => {
 // an emptied name snapped back to the old one.
 describe('the band editor', () => {
   const type = (input: { dispatchEvent: (arg0: Event) => void }, value: string) =>
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set).call(input, value)
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -82,7 +81,7 @@ describe('the band editor', () => {
     try {
       bandsSheet()
       mount(<>{requiredTestValue(sheet)(() => {})}</>)
-      void act(() => $(host, '.bandrow-main').click())
+      void interact(() => $(host, '.bandrow-main').click())
       const [name, level] = host.querySelectorAll<HTMLInputElement>('.bandedit input')
       type(name, 'Extra ')
       expect(name.value).toBe('Extra ')

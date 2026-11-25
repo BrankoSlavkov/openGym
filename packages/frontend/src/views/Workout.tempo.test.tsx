@@ -2,13 +2,13 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Tempo in the workout (#572): the exercise's tempo shows as a tag that opens the guide, and a
 // set can be given its own from its menu, which the tag then follows.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -19,19 +19,18 @@ vi.mock('../lib/sound.ts', () => ({
   queueTones: vi.fn(() => () => {}),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
-const mounted: import('react-dom/client').Root[] = []
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+const mounted: TestRoot[] = []
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
 })
 afterEach(() => {
-  act(() => {
-    mounted.splice(0).forEach((r: import('react-dom/client').Root) => r.unmount())
+  interact(() => {
+    mounted.splice(0).forEach((r: TestRoot) => r.unmount())
   })
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   container?.remove()
   container = null
   root = null
@@ -53,8 +52,8 @@ function mount(sets: { w: number; r: number; done: boolean }[]|{ w: number; r: n
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -66,9 +65,9 @@ const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const r = createRoot(host)
+  const r = mountRoot(host)
   mounted.push(r)
-  act(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -80,7 +79,7 @@ describe('tempo in the workout', () => {
     ])
     const tag = requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')
     expect(requiredTestValue(tag).textContent).toContain('Tempo 3-1-1-0')
-    void act(() => requiredTestValue(tag).click())
+    void interact(() => requiredTestValue(tag).click())
     const guide = renderTop()
     expect(guide.textContent).toContain('6 reps')
     expect(guide.textContent).toContain('30 s under tension')
@@ -96,7 +95,7 @@ describe('tempo in the workout', () => {
       side: true,
       tempo: '3-1-1-0',
     })
-    void act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).click())
+    void interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).click())
     expect(renderTop().textContent).toContain('5 reps')
   })
   it('no tempo, no tag', () => {
@@ -108,14 +107,14 @@ describe('tempo in the workout', () => {
       { w: 80, r: 8, done: true },
       { w: 80, r: 8, done: false },
     ])
-    void act(() => requiredTestValue(container).querySelectorAll<HTMLElement>('.setrow .n')[1].click())
+    void interact(() => requiredTestValue(container).querySelectorAll<HTMLElement>('.setrow .n')[1].click())
     const menu = renderTop()
-    void act(() => requiredTestValue(menu.querySelector<HTMLElement>('.menu-more')).click())
+    void interact(() => requiredTestValue(menu.querySelector<HTMLElement>('.menu-more')).click())
     const item = [...menu.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Tempo')
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
     const sheet = renderTop()
-    act(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === '5-0-X-0')).click())
-    act(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === '5-0-X-0')).click())
+    interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save')).click())
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[1].tempo).toBe('5-0-X-0')
     expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.tempo-tag')).textContent).toContain('5-0-X-0')
   })

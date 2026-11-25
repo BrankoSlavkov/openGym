@@ -3,8 +3,7 @@ import { requiredTestValue } from '../test-required.ts'
 // The drag handle on pointer devices (#277, #114): a visible grip with a grab cursor, and a mouse
 // press on it picks the row up at once. The long press everywhere else is unchanged.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -21,11 +20,11 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit, { ROUTINE_LONG_PRESS_MS } from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const configured = (id: string, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
-let root: import('react-dom/client').Root
+let root: TestRoot
 let host: HTMLElementTagNameMap['div']
 
 function stateFor(entries: { id: string; mode: string; sets: number; reps: number; weight: number }[]) {
@@ -59,8 +58,8 @@ function mount(entries: { id: string; mode: string; sets: number; reps: number; 
   useStore.setState({ S: stateFor(entries), user: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -81,7 +80,7 @@ function pointer(target: HTMLElement|null, type: string, { id = 7, kind = 'touch
   })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  void act(() => requiredTestValue(target).dispatchEvent(event))
+  void interact(() => requiredTestValue(target).dispatchEvent(event))
   return event
 }
 const exercises = () => useStore.getState().S.routines[0].ex
@@ -95,7 +94,7 @@ beforeEach(() => {
 
 })
 afterEach(() => {
-  if (root) void act(() => root.unmount())
+  if (root) void interact(() => root.unmount())
   host?.remove()
   vi.clearAllTimers()
   vi.restoreAllMocks()
@@ -138,7 +137,7 @@ describe('routine drag handle', () => {
     pointer(grip(0), 'pointerup', { kind: 'mouse', y: layout.centers[2] + 1 })
     expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a', 'd'])
     // The click that follows the drop does not open the exercise's settings.
-    void act(() => requiredTestValue(grip(2)).click())
+    void interact(() => requiredTestValue(grip(2)).click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
 
@@ -146,7 +145,7 @@ describe('routine drag handle', () => {
     const layout = mount([configured('a'), configured('b')])
     pointer(grip(1), 'pointerdown', { kind: 'mouse', y: layout.centers[1] })
     pointer(grip(1), 'pointerup', { kind: 'mouse', y: layout.centers[1] })
-    void act(() => requiredTestValue(grip(1)).click())
+    void interact(() => requiredTestValue(grip(1)).click())
     expect(exercises().map((e) => e.id)).toEqual(['a', 'b'])
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
@@ -156,15 +155,15 @@ describe('routine drag handle', () => {
     const item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(item, 'pointerdown', { kind: 'mouse', y: layout.centers[0] })
     expect(rows()[0].classList.contains('is-dragging')).toBe(false)
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(rows()[0].classList.contains('is-dragging')).toBe(true)
     pointer(item, 'pointercancel', { kind: 'mouse', y: layout.centers[0] })
 
-    void act(() => vi.advanceTimersByTime(200))
+    void interact(() => vi.advanceTimersByTime(200))
     const touch = pointer(grip(1), 'pointerdown', { kind: 'touch', y: layout.centers[1] })
     expect(touch.defaultPrevented).toBe(false)
     expect(rows()[1].classList.contains('is-dragging')).toBe(false)
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(rows()[1].classList.contains('is-dragging')).toBe(true)
   })
 

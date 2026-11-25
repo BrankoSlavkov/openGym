@@ -1,22 +1,21 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // gm-tools (1.4.5): Stats → More → Tools, filled in from the log.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Tools from './Tools.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { estimate1RM } from '../lib/onerm.ts'
 import { dots } from '../lib/calculators.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   container?.remove()
   container = null
   root = null
@@ -41,8 +40,8 @@ function mount(patch = {}) {
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Tools />
@@ -67,7 +66,7 @@ describe('Tools page', () => {
   it('asks for a height before the body numbers, and uses one when stored', () => {
     mount()
     expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('[aria-labelledby="tools-body"]')).textContent).toContain('Add your height once')
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
 
     mount({ heightCm: 180 })

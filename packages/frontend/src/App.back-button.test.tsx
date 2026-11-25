@@ -3,11 +3,11 @@
 // the edge swipe back (which presses that same button) and the system back already did. Its push
 // used to open the page at the top, so Stats scrolled down, then Structural balance and back,
 // started over.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./lib/sound.ts')>()),
@@ -20,14 +20,13 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let originalS: ProfileState
 let scrolls: [number | ScrollToOptions | undefined, number?][]
 const go = async (hash: string) => {
-  await act(async () => {
+  await interactAsync(async () => {
     window.location.hash = hash
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -35,17 +34,17 @@ const go = async (hash: string) => {
 }
 const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => {
+  await interactAsync(async () => {
     window.dispatchEvent(new Event('scroll'))
   })
 }
 const frame = () =>
-  act(async () => {
+  interactAsync(async () => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   })
 const tap = async (el: Element | null | undefined) => {
   if (!(el instanceof HTMLElement)) throw new Error('Expected a clickable element')
-  await act(async () => {
+  await interactAsync(async () => {
     el.click()
   })
   await frame()
@@ -54,7 +53,7 @@ const tap = async (el: Element | null | undefined) => {
 const appear = async (find: string | (() => Element | null | undefined)) => {
   const get = typeof find === 'string' ? () => document.querySelector<HTMLElement>(find) : find
   for (let i = 0; i < 500 && !get(); i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
   const el = get()
@@ -69,19 +68,19 @@ beforeEach(async () => {
   window.location.hash = '#/stats'
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   scrolls = []
   window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
     scrolls.push([x, y])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<App />)
   })
   await appear('#app .hdr button[aria-label="History"]') // Stats loads on demand too
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
   localStorage.removeItem('gym_guest')

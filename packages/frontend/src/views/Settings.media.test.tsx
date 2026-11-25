@@ -1,8 +1,7 @@
 import { menuItemsOf } from '../lib/menu-items.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../lib/media-store.ts'
@@ -10,8 +9,8 @@ import { _resetMediaOwed } from '../lib/media-owed.ts'
 import { readZip, zipStore } from '../lib/zip.ts'
 import { sha256Hex } from '../lib/sha256.ts'
 import { jpeg } from '../lib/media-samples.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings → Data with photos and videos: the JSON export says it leaves them out, the zip export
    carries them, Import takes either, and "Reset everything" takes the files too — on the server
@@ -103,10 +102,10 @@ vi.mock('../sheets.tsx', () => ({
 globalThis.__APP_VERSION__ ??= 'test'
 
 const PHOTO = jpeg()
-let HASH: string, media: ReturnType<typeof createMediaStore>, host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let HASH: string, media: ReturnType<typeof createMediaStore>, host: HTMLElementTagNameMap['div'], root: TestRoot
 const settle = async () => {
   for (let i = 0; i < 8; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
 }
@@ -115,7 +114,7 @@ const settle = async () => {
 const until = async (cond: () => unknown | Promise<unknown>, ms = 4000) => {
   const end = Date.now() + ms
   while (!(await cond()) && Date.now() < end)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
 }
@@ -164,15 +163,15 @@ beforeEach(async () => {
     f.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   _setMediaStore(null)
 })
 const mount = async () => {
-  void act(() => root.render(<Settings page="data" />))
+  void interact(() => root.render(<Settings page="data" />))
   await settle()
 }
 
@@ -223,7 +222,7 @@ describe('Settings — photos and videos', () => {
     })
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     await mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(row('Export with photos & videos (.zip)')).click()
     })
     await until(() => created.mock.calls.length > 0)
@@ -239,7 +238,7 @@ describe('Settings — photos and videos', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     try {
       await mount() // the photo is not on this device, and a guest has nowhere to fetch it from
-      act(() => {
+      interact(() => {
         requiredTestValue(row('Export with photos & videos (.zip)')).click()
       })
       await until(() => created.mock.calls.length > 0)
@@ -258,13 +257,13 @@ describe('Settings — photos and videos', () => {
     await mount()
     const input = host.querySelector<HTMLInputElement>('input[type="file"][accept^=".json"]')
     Object.defineProperty(input, 'files', { value: [new File([zip], 'backup.zip')], configurable: true })
-    act(() => {
+    interact(() => {
       requiredTestValue(input).dispatchEvent(new Event('change', { bubbles: true }))
     })
     await until(() => mocks.confirmSheet.mock.calls.length > 0)
     expect(mocks.confirmSheet).toHaveBeenCalledTimes(1)
     expect(await media.has(HASH)).toBe(false) // nothing before the confirm
-    await act(async () => {
+    await interactAsync(async () => {
       await mocks.confirmSheet.mock.calls[0][0].onConfirm()
     })
     expect(await media.get(HASH)).toMatchObject({ mime: 'image/jpeg', pending: true })
@@ -281,7 +280,7 @@ describe('Settings — photos and videos', () => {
     await mount()
     const input = host.querySelector<HTMLInputElement>('input[type="file"][accept^=".json"]')
     Object.defineProperty(input, 'files', { value: [new File([JSON.stringify(S)], 'backup.json')], configurable: true })
-    act(() => {
+    interact(() => {
       requiredTestValue(input).dispatchEvent(new Event('change', { bubbles: true }))
     })
     await until(() => mocks.menuSheet.mock.calls.length > 0)
@@ -292,12 +291,12 @@ describe('Settings — photos and videos', () => {
     )
     const items = menuItemsOf(sheet)
     expect(items.map((i) => i.label)).toEqual(['Replace anyway', 'Merge them in', 'Cancel'])
-    await act(async () => {
+    await interactAsync(async () => {
       await requiredTestValue(items[1].onClick)()
     })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)
     expect(mocks.importBackup.mock.calls[0][1]).toEqual({ mergeWith: mocks.conflict })
-    await act(async () => {
+    await interactAsync(async () => {
       await requiredTestValue(items[0].onClick)()
     })
     expect(mocks.importBackup.mock.calls[1][1]).toEqual({ mergeWith: null })
@@ -311,10 +310,10 @@ describe('Settings — photos and videos', () => {
     await media.put(other, new Blob(['x']), { mime: 'image/png', pending: true })
     mocks.stashed = new Set([other])
     await mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(row('Reset everything')).click()
     })
-    act(() => {
+    interact(() => {
       mocks.confirmSheet.mock.calls[0][0].onConfirm()
     })
     await until(async () => !(await media.has(HASH)))
@@ -329,27 +328,27 @@ describe('Settings — photos and videos', () => {
     mocks.config = { media: { imageMB: 2 } }
     mocks.sync = { status: 'offline' }
     await mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(row('Reset everything')).click()
     })
-    act(() => {
+    interact(() => {
       mocks.confirmSheet.mock.calls[0][0].onConfirm()
     })
     await until(() => mocks.pushState.mock.calls.length > 0)
     await settle()
     expect(mocks.api.mock.calls.map((c) => c[0])).not.toContain('/api/media/sweep')
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
     mocks.user = null
     mocks.sync = { status: 'ok' }
     mocks.confirmSheet.mockClear()
     mocks.api.mockClear()
     await media.put(HASH, new Blob([PHOTO]), { mime: 'image/jpeg', pending: true })
     await mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(row('Reset everything')).click()
     })
-    act(() => {
+    interact(() => {
       mocks.confirmSheet.mock.calls[0][0].onConfirm()
     })
     await until(async () => !(await media.has(HASH)))

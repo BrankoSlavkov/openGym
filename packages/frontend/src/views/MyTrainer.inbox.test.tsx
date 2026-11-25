@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Trainer & gym, the inbox half: a suggestion to take, the offer to stay with a trainer
 // privately, undoing a trainer change (asking first when it moved since), a gym join code.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import MyTrainerPage from './MyTrainer.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ answers: {} as Record<string, unknown> & { '/api/sharing'?: { connections: { status?: string; [field: string]: unknown }[]; [field: string]: unknown } }, posts: [] as [string, { consent: unknown; scopes: Record<string, string>; leadScopes?: unknown }][], sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], toasts: [] as string[], search: '' }))
 vi.mock('../lib/api.ts', () => ({
@@ -36,16 +35,16 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('../router/hooks.tsx', () => ({ useLocation: () => ({ search: mocks.search }) }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const consent = { kind: 'trainer', v: 1, hash: 'h1', text: 'x' }
 const scopes = {
   metrics: 'view',
@@ -137,13 +136,13 @@ beforeEach(() => {
   mocks.answers = { '/api/sharing': sharing, '/api/sharing/log': { log: [] }, '/api/sharing/inbox': inbox() }
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 

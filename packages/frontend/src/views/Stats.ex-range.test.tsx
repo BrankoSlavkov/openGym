@@ -3,11 +3,11 @@ import { requiredTestValue } from '../test-required.ts'
 // Issue #511: the Exercise progress card gets the Body weight card's 1M / 3M / 1Y / All range.
 // It cuts every chart mode to the range, starts on All, keeps "Best:" all-time, and says so when
 // the range holds fewer than two workouts instead of drawing a lone dot.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
 import { pickFrom } from './stats-pick.test-util.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as Array<import("../components/LineChart.tsx").LineChartProps>, S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -30,7 +30,6 @@ vi.mock('../components/LineChart.tsx', () => ({
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BENCH = '0025'
 const DAY = 86400000
 // A bench session `ago` days back, two working sets at weight w.
@@ -54,9 +53,9 @@ const session = (ago: number, w: number) => {
     ],
   }
 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   mocks.charts = []
 })
@@ -74,15 +73,15 @@ function mount(workouts: { id: string; d: string; start: number; end: number; na
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
 }
 // The exercise card's chart (150 tall) is the last one drawn; Body weight's is 160 and Effort's 140.
 const exChart = () => mocks.charts.filter((c) => c.h === 150).at(-1)
 const exCard = () =>
   [...host.querySelectorAll<HTMLElement>('.card')].find((c) => c.querySelector<HTMLElement>('h2')?.textContent === 'Exercise progress')
 const press = (scope: HTMLElement|undefined, label: string) =>
-  act(() => requiredTestValue([...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)).click())
+  interact(() => requiredTestValue([...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)).click())
 
 describe('Stats: exercise progress date range', () => {
   it('starts on All and cuts the top-set line to the picked range, Best staying all-time', () => {

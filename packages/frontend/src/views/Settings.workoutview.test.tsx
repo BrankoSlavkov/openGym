@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -65,7 +64,7 @@ vi.mock('../sheets.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -80,14 +79,14 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="workout" />))
+const mount = () => interact(() => root.render(<Settings page="workout" />))
 const segButton = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)
 
 describe('Settings — workout view', () => {
@@ -102,7 +101,7 @@ describe('Settings — workout view', () => {
       ['Focus', 'focus'],
       ['Cards', 'cards'],
     ]) {
-      act(() => {
+      interact(() => {
         requiredTestValue(segButton(label)).click()
       })
       expect(requiredTestValue(mocks.S).workoutView).toBe(value)
@@ -114,7 +113,7 @@ describe('Settings — workout view', () => {
   // The root's Workout row names the layout; Focus used to read "undefined" there.
   it('names the Focus layout in the root row', () => {
     requiredTestValue(mocks.S).workoutView = 'focus'
-    void act(() => root.render(<Settings page={null} />))
+    void interact(() => root.render(<Settings page={null} />))
     const row = [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Workout')
     expect(row?.textContent).toContain('Focus')
     expect(row?.textContent).not.toContain('undefined')

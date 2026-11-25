@@ -2,13 +2,13 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Issue #294: "Progression" (with its "No automatic progression" choice) and the switch below it
 // read like two settings for the same thing. They are not, and the screen now says how.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { POLICY_DESC } from '../lib/progression.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../sheets.tsx', () => ({
@@ -20,10 +20,9 @@ vi.mock('../sheets.tsx', () => ({
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function renderRoutine(routine: { prog?: string; excludeFromProgression?: boolean }) {
@@ -32,8 +31,8 @@ function renderRoutine(routine: { prog?: string; excludeFromProgression?: boolea
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -50,7 +49,7 @@ beforeEach(() => {
   localStorage.clear()
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
 
   container = null
@@ -72,7 +71,7 @@ describe('routine progression wording (#294)', () => {
   it('says under the section what the chosen progression does, "no automatic progression" included', () => {
     renderRoutine({ prog: 'off' })
     expect(note()).toBe(POLICY_DESC.off + ' Applies to every exercise in this routine that does not set its own rule.')
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
     requiredTestValue(container).remove()
     renderRoutine({})
     expect(note().startsWith(POLICY_DESC.linear)).toBe(true)
@@ -87,9 +86,9 @@ describe('routine progression wording (#294)', () => {
 
   it('the switch still writes the same routine flag the session builder reads', () => {
     renderRoutine({})
-    void act(() => requiredTestValue(requiredTestValue(rowTitled('Deload routine')).querySelector<HTMLElement>('[role="switch"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(rowTitled('Deload routine')).querySelector<HTMLElement>('[role="switch"]')).click())
     expect(useStore.getState().S.routines[0].excludeFromProgression).toBe(true)
-    void act(() => requiredTestValue(requiredTestValue(rowTitled('Deload routine')).querySelector<HTMLElement>('[role="switch"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(rowTitled('Deload routine')).querySelector<HTMLElement>('[role="switch"]')).click())
     expect(useStore.getState().S.routines[0].excludeFromProgression).toBeUndefined()
   })
 })

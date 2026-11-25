@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Admin from './Admin.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The admin's half of password sign-in (#118): "Reset password" in a user's drill-down, which
    asks first and then shows the one-time code exactly once, on a sheet that a stray tap cannot
@@ -35,16 +34,16 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation
 vi.mock('../sheets.tsx', () => ({ confirmSheet: (...a: Parameters<NonNullable<typeof mocks.confirm>>) => mocks.confirm(...a) }))
 vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)
 
 const detail = (extra?: { password: boolean; resetUntil: number|null; email?: string|null }|undefined): import('../lib/domain-types.ts').AppState => ({
@@ -58,7 +57,7 @@ const detail = (extra?: { password: boolean; resetUntil: number|null; email?: st
 async function openMallory() {
   const page = render(<Admin />)
   await settle()
-  void act(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Mallory'))).click())
+  void interact(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Mallory'))).click())
   const sheet = render(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
   await settle()
   return sheet
@@ -85,7 +84,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -102,7 +101,7 @@ describe('Admin → Reset password', () => {
     mocks.answers['/api/admin/user'] = detail({ password: true, resetUntil: null })
     const sheet = await openMallory()
     expect([...sheet.querySelectorAll<HTMLElement>('.adm-pill')].map((p) => p.textContent)).toContain('password')
-    void act(() => requiredTestValue(button(sheet, 'Reset password')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Reset password')).click())
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     const opts = mocks.confirm.mock.calls[0][0]
     expect(opts.confirmText).toBe('Create reset code')
@@ -110,7 +109,7 @@ describe('Admin → Reset password', () => {
     expect(mocks.posts).toEqual([]) // nothing happens before the confirm
 
     const before = mocks.sheets.length
-    await act(async () => {
+    await interactAsync(async () => {
       await opts.onConfirm()
     })
     await settle()
@@ -157,9 +156,9 @@ describe('Admin → sign-in e-mail', () => {
     )
     const sheet = await openMallory()
     expect([...sheet.querySelectorAll<HTMLElement>('.adm-pill')].map((p) => p.textContent)).toContain('mallory@example.com')
-    void act(() => requiredTestValue(button(sheet, 'Reset password')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Reset password')).click())
     const before = mocks.sheets.length
-    await act(async () => {
+    await interactAsync(async () => {
       await mocks.confirm.mock.calls[0][0].onConfirm()
     })
     await settle()

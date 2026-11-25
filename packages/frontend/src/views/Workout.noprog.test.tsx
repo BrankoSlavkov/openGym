@@ -4,8 +4,7 @@ import { requiredTestValue } from '../test-required.ts'
 // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day),
 // against the real store, sheets and progression engine: the toggle, the marker and its undo,
 // and what the next session is then built from.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
@@ -18,6 +17,7 @@ import { buildSessionEntries } from '../lib/session-start.ts'
 import { swapActiveWorkoutExercise } from '../sheets.tsx'
 import { EXDB } from '../lib/exercises.ts'
 import type { EntryTarget,SetRow } from '../lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -28,7 +28,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
 const ROW = '0027'
@@ -54,9 +53,9 @@ const entry = (id: string, rid: string, w: number, extra: { noProg?: boolean } =
   ...extra,
 })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
-let sheetRoot: import('react-dom/client').Root | null
+let sheetRoot: TestRoot | null
 let sheetContainer: HTMLElementTagNameMap['div'] | null
 
 function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], { withRoutines = routines, withHistory = history } = {}) {
@@ -77,8 +76,8 @@ function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -88,27 +87,27 @@ function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], 
 }
 
 function renderTopSheet() {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
-  sheetRoot = createRoot(sheetContainer)
-  void act(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  sheetRoot = mountRoot(sheetContainer)
+  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return sheetContainer
 }
 
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = (c: HTMLDivElement) => {
   const m = c.querySelector<HTMLElement>('.menu-more')
-  if (m) void act(() => m.click())
+  if (m) void interact(() => m.click())
   return c
 }
 const openMenu = () => {
   const more = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="More"]')
   expect(more).toBeTruthy()
-  void act(() => requiredTestValue(more).click())
+  void interact(() => requiredTestValue(more).click())
   return unfold(renderTopSheet())
 }
 const menuItem = (menu: HTMLDivElement, label: string) =>
@@ -129,9 +128,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   vi.clearAllTimers()
@@ -148,7 +147,7 @@ describe('don’t count this session for progression', () => {
     expect(item).toBeTruthy()
     expect(requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.ss')).textContent).toBe('This exercise, this session only')
     expect(requiredTestValue(item).querySelector<HTMLElement>('.menu-on.is-on')).toBeNull()
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
 
     expect(requiredTestValue(active()).entries[0].noProg).toBe(true)
     expect(requiredTestValue(marker()).textContent).toContain('Not counted for progression')
@@ -156,7 +155,7 @@ describe('don’t count this session for progression', () => {
     expect(requiredTestValue(useStore.getState().S.routines.find((r) => r.id === 'main')).excludeFromProgression).toBeUndefined()
 
     const undo = [...requiredTestValue(marker()).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Undo')
-    void act(() => requiredTestValue(undo).click())
+    void interact(() => requiredTestValue(undo).click())
     expect(requiredTestValue(active()).entries[0].noProg).toBeUndefined()
     expect(marker()).toBeNull()
   })
@@ -165,21 +164,21 @@ describe('don’t count this session for progression', () => {
     renderWorkout([entry(BENCH, 'main', 80, { noProg: true })])
     const item = menuItem(openMenu(), 'Don’t count for progression')
     expect(requiredTestValue(item).querySelector<HTMLElement>('.menu-on.is-on')).toBeTruthy()
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
     expect(requiredTestValue(active()).entries[0].noProg).toBeUndefined()
   })
 
   it('only that exercise: the others in the session still count', () => {
     renderWorkout([entry(BENCH, 'main', 80), entry(ROW, 'main', 50)])
     const item = menuItem(openMenu(), 'Don’t count for progression')
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
     expect(requiredTestValue(active()).entries.map((e) => e.noProg === true)).toEqual([true, false])
   })
 
   it('the saved workout keeps it, and the next session progresses from the last one that counted', () => {
     renderWorkout([entry(BENCH, 'main', 80)])
     const item = menuItem(openMenu(), 'Don’t count for progression')
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
     useStore.getState().update((s) => {
       requiredTestValue(requiredTestValue(s.active).entries[0].sets)[0].done = true
     })
@@ -227,12 +226,12 @@ describe('don’t count this session for progression', () => {
       renderWorkout([bench], { withRoutines: planned, withHistory: logged })
       expect(requiredTestValue(requiredTestValue(active()).entries[0].sets).map((set) => set.w)).toEqual([102.5])
       const keepOut = menuItem(openMenu(), 'Don’t count for progression')
-      void act(() => requiredTestValue(keepOut).click())
+      void interact(() => requiredTestValue(keepOut).click())
       expect(requiredTestValue(active()).entries[0].noProg).toBe(true)
     }
     const undoAndFinish = () => {
       const undo = [...requiredTestValue(marker()).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Undo')
-      void act(() => requiredTestValue(undo).click())
+      void interact(() => requiredTestValue(undo).click())
       expect(requiredTestValue(active()).entries[0].noProg).toBeUndefined()
       useStore.getState().update((s) => {
         requiredTestValue(requiredTestValue(s.active).entries[0].sets).forEach((set) => {
@@ -246,10 +245,10 @@ describe('don’t count this session for progression', () => {
     it('Exercise settings saved unchanged, then Undo: the session counts at 102.5 and the next one goes on from there', () => {
       start()
       const settings = menuItem(openMenu(), 'Exercise settings')
-      void act(() => requiredTestValue(settings).click())
+      void interact(() => requiredTestValue(settings).click())
       const sheet = renderTopSheet()
       const save = [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save')
-      act(() => requiredTestValue(save).click())
+      interact(() => requiredTestValue(save).click())
 
       const [bench] = requiredTestValue(active()).entries
       expect(bench.noProg).toBe(true)
@@ -265,9 +264,9 @@ describe('don’t count this session for progression', () => {
       start()
       swapActiveWorkoutExercise(0)
       const picker = useUI.getState().sheets.at(-1)
-      void act(() => sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(requiredTestValue(EXDB.find((e) => e.id === ROW))))
+      void interact(() => sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(requiredTestValue(EXDB.find((e) => e.id === ROW))))
       const config = useUI.getState().sheets.at(-1)
-      void act(() => sheetProps<{ onSave: (value: import('../lib/domain-types.ts').RoutineSlot) => void }>(requiredTestValue(config)).onSave({ ...planned[0].ex[1] }))
+      void interact(() => sheetProps<{ onSave: (value: import('../lib/domain-types.ts').RoutineSlot) => void }>(requiredTestValue(config)).onSave({ ...planned[0].ex[1] }))
 
       const [row] = requiredTestValue(active()).entries
       expect(row.id).toBe(ROW)
@@ -305,9 +304,9 @@ describe('don’t count this session for progression', () => {
       { withHistory: [...history, rowInMain] },
     )
     const settings = menuItem(openMenu(), 'Exercise settings')
-    void act(() => requiredTestValue(settings).click())
+    void interact(() => requiredTestValue(settings).click())
     const save = [...renderTopSheet().querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Save')
-    act(() => requiredTestValue(save).click())
+    interact(() => requiredTestValue(save).click())
     const [row] = requiredTestValue(active()).entries
     expect(row.noProg).toBe(true)
     expect(requiredTestValue(row.plan).kind).toBe('off')

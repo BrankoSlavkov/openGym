@@ -4,9 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // a mark per week, the frozen week washed, a tapped week's reason, the how-to once. And your own
 // flame and freeze (components/StreakIconPicker.jsx) replacing the defaults everywhere.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { calendarSheet } from '../sheets.tsx'
@@ -14,15 +13,16 @@ import { isoOf, todayISO, weekKey } from '../lib/format.ts'
 import { StreakFlame, Freezes } from './Streak.tsx'
 import { StreakIconPicker } from './StreakIconPicker.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const mount = (node: React.ReactNode) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 const renderTop = () => {
@@ -51,13 +51,12 @@ const seeded = () => ({
 })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useStore.setState({ S: seeded(), user: null, tourSandbox: false })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -74,12 +73,12 @@ describe('the calendar explains the streak', () => {
     expect(requiredTestValue(frozen).getAttribute('aria-label')).toMatch(/Frozen$/)
     expect(el.querySelectorAll<HTMLElement>('.cal-d.wk-frozen').length).toBeGreaterThan(0)
     expect($(el, '[data-wk-note]').textContent).toMatch(/Tap a week's mark/)
-    void act(() => requiredTestValue(frozen).click())
+    void interact(() => requiredTestValue(frozen).click())
     expect(requiredTestValue(frozen).getAttribute('aria-pressed')).toBe('true')
     expect($(el, '[data-wk-note]').textContent).toMatch(/a freeze covered it/)
     const open = el.querySelector<HTMLElement>(`.cal-wk[data-wk="${thisWeek}"]`)
     if (open) {
-      void act(() => open.click())
+      void interact(() => open.click())
       expect($(el, '[data-wk-note]').textContent).toMatch(/Still open/)
     }
     expect($(el, '[data-wk-legend]').textContent).toMatch(/Counted.*Frozen.*Missed.*Still open/)
@@ -90,17 +89,17 @@ describe('the calendar explains the streak', () => {
     let el = renderTop()
     const how = el.querySelector<HTMLElement>('[data-streak-howto]')
     expect(requiredTestValue(how).textContent).toMatch(/Every 4th week you train earns a freeze/)
-    act(() => $<HTMLButtonElement>(requiredTestValue(how), 'button').click())
+    interact(() => $<HTMLButtonElement>(requiredTestValue(how), 'button').click())
     expect(useStore.getState().S.streakHelpSeen).toBe(true)
     expect(el.querySelector<HTMLElement>('[data-streak-howto]')).toBe(null)
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((r) => r.unmount())
     })
     useUI.setState({ sheets: [] })
     calendarSheet()
     el = renderTop()
     expect(el.querySelector<HTMLElement>('[data-streak-howto]')).toBe(null)
-    void act(() => $(el, '.streak-sum-i').click())
+    void interact(() => $(el, '.streak-sum-i').click())
     expect(el.querySelector<HTMLElement>('[data-streak-howto]')).toBeTruthy()
     useUI.setState({ sheets: [] })
     calendarSheet(undefined, { help: true })
@@ -144,12 +143,12 @@ describe('missed and moved planned days', () => {
     expect($(requiredTestValue(wed), 'i').className).toBe('miss')
     expect(requiredTestValue(wed).getAttribute('aria-label')).toMatch(/Missed plan$/)
     expect($(el, '.cal-legend').textContent).toContain('Missed plan')
-    void act(() => requiredTestValue(wed).click())
+    void interact(() => requiredTestValue(wed).click())
     // It stays on the calendar: the line explains, and opens the day on request.
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(requiredTestValue(wed).getAttribute('aria-pressed')).toBe('true')
     expect($(el, '[data-wk-note]').textContent).toMatch(/Planned, not trained\. No harm done/)
-    void act(() => $(el, '.wk-note-a').click())
+    void interact(() => $(el, '.wk-note-a').click())
     expect(useUI.getState().sheets.length).toBeGreaterThan(0)
   })
 
@@ -177,7 +176,7 @@ describe('your own flame and freeze', () => {
       </>,
     )
     expect(el.querySelector<HTMLElement>('svg.flame')).toBeTruthy()
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.flameIcon = { k: 'icon', v: 'bolt', c: '#ffc93c' }
         s.freezeIcon = { k: 'emoji', v: '🧊', c: '#88ccee' }
@@ -188,7 +187,7 @@ describe('your own flame and freeze', () => {
     expect($(el, '.frz.on .frz-own .own-e').textContent).toBe('🧊')
     // A freeze still to earn stays the plain outline.
     expect(el.querySelector('.frz:not(.on) [data-icon="snowflake"]')).toBeTruthy()
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         delete s.flameIcon
         delete s.freezeIcon
@@ -200,19 +199,19 @@ describe('your own flame and freeze', () => {
   it('the picker stores an icon, an emoji with its colour, and resets', () => {
     const el = mount(<StreakIconPicker kind="flame" close={() => {}} />)
     const heart = el.querySelector<HTMLElement>('.sip-grid [aria-label="Heart"]')
-    void act(() => requiredTestValue(heart).click())
+    void interact(() => requiredTestValue(heart).click())
     expect(useStore.getState().S.flameIcon).toEqual({ k: 'icon', v: 'heart', c: '#ff375f' })
     expect(requiredTestValue(heart).getAttribute('aria-checked')).toBe('true')
     const input = el.querySelector<HTMLElement>('.sip-input')
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const set = requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(set).call(input, 'nope')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
     expect(el.querySelector<HTMLElement>('.sip-bad')).toBeTruthy()
     expect(requiredTestValue(useStore.getState().S.flameIcon).v).toBe('heart')
-    act(() => {
+    interact(() => {
       requiredTestValue(set).call(input, '🌶️')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -220,7 +219,7 @@ describe('your own flame and freeze', () => {
     expect(requiredTestValue(v).k).toBe('emoji')
     expect(requiredTestValue(v).v).toBe('🌶️')
     expect(requiredTestValue(v).c).toMatch(/^#[0-9a-f]{6}$/)
-    act(() => requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Reset to default')).click())
+    interact(() => requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Reset to default')).click())
     expect(useStore.getState().S.flameIcon).toBeUndefined()
   })
 })

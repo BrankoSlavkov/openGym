@@ -6,13 +6,13 @@ import { requiredTestValue } from '../test-required.ts'
 // screen when nothing is planned. So on any day with a routine, a freestyle session and the
 // "Other routines" list are unreachable — the only other way in, "Choose a different workout"
 // on the weigh-in sheet, does not exist with the weigh-in switched off. Home carries that door.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
 import { startPickerSheet } from '../components/StartSheets.tsx'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const nav = vi.fn()
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => nav }))
@@ -31,17 +31,16 @@ vi.mock('../components/StartSheets.tsx', () => ({ startPickerSheet: vi.fn(), sta
 
 const routines = [{ id: 'r1', name: 'Push', emoji: legacyMissingEmoji, ex: [{ id: '0025' }] }]
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   nav.mockClear()
   vi.mocked(startFlow).mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -61,7 +60,7 @@ const setS = (over = {}) =>
     }),
     user: null,
   }))
-const mount = () => act(() => root.render(<Home />))
+const mount = () => interact(() => root.render(<Home />))
 const door = () =>
   [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Choose a different workout'))
 
@@ -75,7 +74,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
   it('opens the start picker (#930) without starting anything', () => {
     setS()
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(door()).dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(startPickerSheet).toHaveBeenCalled()
@@ -100,7 +99,7 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     const row = host.querySelector<HTMLElement>('.today-row')
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.ttl')).textContent).toBe('Push')
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tag')).textContent).toBe('Edit')
-    act(() => {
+    interact(() => {
       requiredTestValue(row).dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
     expect(nav).toHaveBeenCalledWith('/workout')

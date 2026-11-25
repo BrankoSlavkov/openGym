@@ -3,31 +3,31 @@ import { requiredTestValue } from './test-required.ts'
 // #859 (Borgna02): several weigh-ins a day, each with its time. The log sheet has a time field,
 // the list shows every weigh-in of a day with its time under the day's value, and each one can
 // be edited or deleted (with Undo) on its own.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bwSheet, weighInsSheet } from './sheets.tsx'
 import { readingsOf, settleAll, timeOf } from './lib/weigh-ins.ts'
 import { todayISO } from './lib/format.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|({ d: string; w: number; t: number; ins?: undefined }|{ d: string; w: number; t: number; ins: { id: string; at: string; w: number; t: number }[] })[]) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const setValue = (input: Element|null, value: string) => {
   // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
   const set = requiredTestValue(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')).set
-  act(() => {
+  interact(() => {
     requiredTestValue(set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -49,7 +49,6 @@ const S = () => useStore.getState().S
 const dayOf = (d: string) => S().bodyweight.find((b) => b.d === d)
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   document.body.innerHTML = ''
   const st = clone(DEF)
@@ -57,7 +56,7 @@ beforeEach(() => {
   useStore.setState({ S: st, user: null })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -69,13 +68,13 @@ describe('the log sheet', () => {
     const time = log.querySelector<HTMLInputElement>('input[type="time"]')
     expect(requiredTestValue(time).value).toBe(timeOf(Date.now()))
     setValue(time, '06:30')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(log, 'Save')).click()
     })
     bwSheet()
     const again = mountTopSheet()
     setValue(again.querySelector<HTMLInputElement>('input[type="time"]'), '22:00')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(again, 'Save')).click()
     })
     expect(readingsOf(dayOf(todayISO())).map((r) => r.at)).toEqual(['06:30', '22:00'])
@@ -85,7 +84,7 @@ describe('the log sheet', () => {
     bwSheet({ required: true })
     const log = mountTopSheet()
     expect(log.querySelector<HTMLInputElement>('input[type="time"]')).toBeNull()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(log, 'Save & start workout')).click()
     })
     expect(readingsOf(dayOf(todayISO()))[0].at).toBe(timeOf(Date.now()))
@@ -120,17 +119,17 @@ describe('the weigh-ins list', () => {
   it('deletes one weigh-in of a day, and Undo brings it back', () => {
     weighInsSheet()
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLElement>('[data-reading="am"] button[aria-label^="Delete weigh-in, "]')).click()
     })
     const ask = mountTopSheet()
     expect(ask.textContent).toContain('07:10')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(ask, 'Delete')).click()
     })
     expect(readingsOf(dayOf(D)).map((r) => r.id)).toEqual(['pm'])
     expect(requiredTestValue(dayOf(D)).w).toBe(80.6)
-    act(() => {
+    interact(() => {
       useUI.getState().runToastAction()
     })
     expect(readingsOf(dayOf(D)).map((r) => r.id)).toEqual(['am', 'pm'])
@@ -140,17 +139,17 @@ describe('the weigh-ins list', () => {
   it('opens one weigh-in to change its weight and time', () => {
     weighInsSheet()
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLElement>('[data-reading="pm"] .bw-when-btn')).click()
     })
     const edit = mountTopSheet()
     expect(requiredTestValue(edit.querySelector('h3')).textContent).toBe('Edit weigh-in')
     expect(requiredTestValue(edit.querySelector<HTMLInputElement>('input[type="time"]')).value).toBe('21:30')
     setValue(edit.querySelector<HTMLInputElement>('input[type="time"]'), '20:45')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(edit, '+1')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(edit, 'Save')).click()
     })
     expect(readingsOf(dayOf(D)).map((r) => [r.id, r.at, r.w])).toEqual([

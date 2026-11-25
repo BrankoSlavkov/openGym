@@ -4,18 +4,18 @@ import { requiredTestValue } from './test-required.ts'
 // the catalogue, which used to lock them to Intervals, Minutes and Speed. Their settings now offer
 // Cardio, Reps and Time, Cardio still the default. (Jumping jacks were the example until #717 took
 // them out of cardio altogether.)
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB, EXIDX, type MissingExercise } from './lib/exercises.ts'
 import { modeOf } from './lib/history.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import type { CustomExercise,CatalogueExercise,EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const HIGH_KNEES = '3556'
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function open(ex: CustomExercise|CatalogueExercise|MissingExercise|undefined, existing?: EntryTarget) {
   useStore.setState({ S: structuredClone(DEF), user: null })
   const onSave = vi.fn()
@@ -23,26 +23,25 @@ function open(ex: CustomExercise|CatalogueExercise|MissingExercise|undefined, ex
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const modes = () => [...host.querySelectorAll<HTMLElement>('.seg-range button')].map((b) => b.textContent.trim())
   const picked = () => host.querySelector<HTMLElement>('.seg-range button.on')?.textContent.trim()
   const pick = (label: string) =>
-    act(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.seg-range button')].find((b) => b.textContent.trim() === label)).click())
+    interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.seg-range button')].find((b) => b.textContent.trim() === label)).click())
   const labels = () => [...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent.trim())
   const save = () =>
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
   return { modes, picked, pick, labels, save, onSave }
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })

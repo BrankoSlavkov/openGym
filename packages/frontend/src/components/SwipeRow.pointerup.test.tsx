@@ -3,13 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // QA round 2 (2026-10-06): on a busy phone the last moves of a fast swipe can be dropped, so the
 // row stopped where the last move left it (84 of 310 px) and only opened. The release now counts
 // where the finger lifted.
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import SwipeRow from './SwipeRow.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const pe = (type: string, x: number, t: number) => {
   const e = new Event(type, { bubbles: true, cancelable: true })
   Object.defineProperties(e, {
@@ -41,8 +40,8 @@ async function swipe(moves: number[], upX: number) {
   const onDelete = vi.fn()
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
-  await act(async () => {
+  const root = mountRoot(host)
+  await interactAsync(async () => {
     root.render(
       <SwipeRow onDelete={onDelete}>
         <span>row</span>
@@ -50,22 +49,22 @@ async function swipe(moves: number[], upX: number) {
     )
   })
   const row = host.querySelector<HTMLElement>('.swrow')
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(row).dispatchEvent(pe('pointerdown', 340, 0))
   })
   let t = 0
   for (const x of moves)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(row).dispatchEvent(pe('pointermove', x, (t += 20)))
     })
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(row).dispatchEvent(pe('pointerup', upX, 300))
   })
-  await act(async () => {
+  await interactAsync(async () => {
     await new Promise((r) => setTimeout(r, 900))
   })
   const out = { deleted: onDelete.mock.calls.length, transform: $(host, '.swfront').style.transform }
-  act(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   return out
 }

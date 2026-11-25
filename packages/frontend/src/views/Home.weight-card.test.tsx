@@ -1,11 +1,11 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
@@ -18,15 +18,14 @@ vi.mock('../sheets.tsx', () => ({
   bwDeltaColor: () => '',
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -35,7 +34,7 @@ const mountWith = (showWeightCard: boolean|undefined) => {
     S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, showWeightCard }),
     user: null,
   }))
-  void act(() => root.render(<Home />))
+  void interact(() => root.render(<Home />))
 }
 const weightHeading = () =>
   [...host.querySelectorAll<HTMLElement>('.card-head-title')].find((el) => el.textContent === 'Body weight')

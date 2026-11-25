@@ -1,24 +1,24 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // The warm-up line under "Warm-up sets" promised they stay out of volume, which stopped being true
 // for a profile with Settings > Units > "Count warm-ups in volume" (#719) switched on.
 const ex = EXDB.find((e) => e.id === '0009')
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const open = (volumeWarmups: boolean) => {
@@ -29,12 +29,11 @@ const open = (volumeWarmups: boolean) => {
 
 describe('exercise settings: what the warm-up line says about volume', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()

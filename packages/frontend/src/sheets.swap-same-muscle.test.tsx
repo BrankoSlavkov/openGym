@@ -4,24 +4,24 @@ import { requiredTestValue } from './test-required.ts'
 // routine editor (Replace exercise) the picker starts on the exercises sharing the swapped one's
 // target muscle, same equipment first, and "All" is one tap back to the whole list.
 // #674: suggested substitutes lead that list, and the gym chosen in a swap filters only the list.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { EXDB } from './lib/exercises.ts'
 import { exercisePicker, swapActiveWorkoutExercise } from './sheets.tsx'
 import { bindUI } from './components/ui.tsx'
 import { sameMuscleFirst } from './lib/similar-exercises.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const chips = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('.chips .chip')]
@@ -35,14 +35,13 @@ const rows = (host: HTMLDivElement) =>
 const CABLE_TRI = EXDB.find((e) => e.tg === 'triceps' && e.eq === 'cable')
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   bindUI(useUI)
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -102,11 +101,11 @@ describe('swap picker opens on the same muscle', () => {
     // The exercise being swapped away is not offered as its own replacement.
     expect([...host.querySelectorAll<HTMLElement>('.list .item .tt')].map((x) => x.textContent)).not.toContain(requiredTestValue(CABLE_TRI).n)
 
-    void act(() => requiredTestValue(chipByText(host, 'All')).click())
+    void interact(() => requiredTestValue(chipByText(host, 'All')).click())
     expect(isOn(requiredTestValue(chipByText(host, 'All')))).toBe(true)
     expect(rows(host).some((s) => !s.startsWith('Triceps'))).toBe(true)
     // …and back again.
-    void act(() => requiredTestValue(sameChip(host)).click())
+    void interact(() => requiredTestValue(sameChip(host)).click())
     expect(rows(host).every((s) => s.startsWith('Triceps'))).toBe(true)
   })
 
@@ -173,9 +172,9 @@ describe('gym selection in a swap', () => {
   const suggestedNames = (host: HTMLDivElement) =>
     [...host.querySelectorAll<HTMLElement>('section[aria-label="Suggested substitutes"] .tt')].map((e) => e.textContent)
   function chooseGym(host: HTMLDivElement, label: string) {
-    void act(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym'))).click())
+    void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym'))).click())
     const selector = renderTop()
-    act(() => requiredTestValue([...selector.querySelectorAll('button')].find((e) => e.textContent.trim() === label)).click())
+    interact(() => requiredTestValue([...selector.querySelectorAll('button')].find((e) => e.textContent.trim() === label)).click())
   }
   it('suggests available presses first without duplicates, and switching gym refreshes both lists', () => {
     const host = openSwap()
@@ -199,7 +198,7 @@ describe('gym selection in a swap', () => {
   it('opens the next swap on the gym from Settings again', () => {
     const host = openSwap()
     chooseGym(host, 'Travel')
-    act(() => useUI.setState({ sheets: [] }))
+    interact(() => useUI.setState({ sheets: [] }))
     exercisePicker(vi.fn(), { like: '0025', title: 'Swap exercise' })
     const again = renderTop()
     expect(requiredTestValue([...again.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes('Gym'))).textContent).toContain(
@@ -209,7 +208,7 @@ describe('gym selection in a swap', () => {
   it('searches the entire available library, not just suggested movements', () => {
     const host = openSwap()
     const input = host.querySelector<HTMLInputElement>('.search input')
-    act(() => {
+    interact(() => {
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const setter = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
       requiredTestValue(setter).call(input, 'dumbbell curl')

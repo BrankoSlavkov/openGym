@@ -3,36 +3,35 @@ import { requiredTestValue } from '../test-required.ts'
 // Picking the freeze rule (components/StreakRule.jsx): the Settings sheet says "From now on" before
 // it saves and saves from this week on; a new profile's Home card saves its first pick for every
 // week; the how-to and the calendar's week line follow the rule.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, freshState, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, weekKey } from '../lib/format.ts'
 import { StreakRuleSheet, StreakRuleWelcome } from './StreakRule.tsx'
 import { StreakHowTo, WeekNote } from './StreakCalendar.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const mount = (node: React.ReactNode) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 const thisWeek = weekKey(todayISO(), 1)
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useStore.setState({ S: { ...clone(DEF), weekStart: 1 }, user: null })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -51,11 +50,11 @@ describe('Settings: the rule sheet', () => {
     expect($(el, '[data-rule-note]').textContent).toBe('Your rule right now: Generous.')
     const save = [...el.querySelectorAll('button')].find((b) => b.textContent === 'Save')
     expect(requiredTestValue(save).disabled).toBe(true)
-    void act(() => $(el, '[data-rule="gentle"]').click())
+    void interact(() => $(el, '[data-rule="gentle"]').click())
     expect($(el, '[data-rule-note]').textContent).toBe(
       'From now on: Gentle. Weeks already counted stay as they are.',
     )
-    act(() => requiredTestValue(save).click())
+    interact(() => requiredTestValue(save).click())
     expect(useStore.getState().S.streakRule).toEqual({
       rule: 'gentle',
       since: thisWeek,
@@ -87,8 +86,8 @@ describe('a new profile picks once', () => {
     const el = mount(<StreakRuleWelcome />)
     expect($(el, '[data-rule="gentle"]').getAttribute('aria-checked')).toBe('true')
     expect(el.querySelectorAll<HTMLElement>('[role="radio"]')).toHaveLength(3)
-    void act(() => $(el, '[data-rule="off"]').click())
-    act(() => requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click())
+    void interact(() => $(el, '[data-rule="off"]').click())
+    interact(() => requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click())
     const S = useStore.getState().S
     expect(S.streakRule).toEqual({ rule: 'off', since: null, history: [] })
     expect(S.streakRuleAsk).toBeUndefined()

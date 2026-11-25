@@ -3,18 +3,17 @@ import { requiredTestValue } from '../test-required.ts'
 // The bar's controls for timed holds that run themselves (lib/auto-holds.js): the count-in with
 // Go now, Pause, Restart and Stop auto; a hold that runs itself trades Cancel for that row; the
 // rest before one names it and offers Stop auto; the polite announcement of 3, 2, 1, go.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import RestTimer from './RestTimer.tsx'
 import { useUI, type UIState } from '../store/useUI.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, saved: UIState|((state: UIState) => UIState)
+let host: HTMLElementTagNameMap['div'], root: TestRoot, saved: UIState|((state: UIState) => UIState)
 const spies = () => ({
   pauseAuto: vi.fn(),
   resumeAuto: vi.fn(),
@@ -29,16 +28,16 @@ const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
 const buttons = () =>
   [...host.querySelectorAll<HTMLElement>('#timer button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label'))
 const press = (label: string) =>
-  act(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('#timer button')].find((b) => b.textContent.trim() === label)).click())
+  interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('#timer button')].find((b) => b.textContent.trim() === label)).click())
 
 beforeEach(() => {
   saved = useUI.getState()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.render(null))
+  void interact(() => root.render(null))
   useUI.setState(saved, true)
   host.remove()
 })
@@ -46,7 +45,7 @@ afterEach(() => {
 const show = (state: UIState|Partial<UIState>|((state: UIState) => UIState|Partial<UIState>)) => {
   const s = spies()
   useUI.setState({ timer: null, work: null, countIn: null, autoSay: '', ...s, ...state })
-  void act(() => root.render(<RestTimer />))
+  void interact(() => root.render(<RestTimer />))
   return s
 }
 
@@ -103,7 +102,7 @@ describe('the rest before a hold that starts by itself', () => {
     expect($(host, '#timer .autorow .up').textContent).toBe('Up next: Plank, starts by itself')
     void press('Stop auto')
     expect(s.stopAuto).toHaveBeenCalledOnce()
-    void act(() => $(host, '#timer .skip').click())
+    void interact(() => $(host, '#timer .skip').click())
     expect(s.skipRest).toHaveBeenCalledOnce()
   })
   it('shows no such row for an ordinary rest', () => {
@@ -117,7 +116,7 @@ describe('for a screen reader', () => {
     show({ countIn: { owner, left: 1, total: 3, endsAt: Date.now() + 1000 }, autoSay: '1' })
     const region = host.querySelector('[aria-live="polite"]')
     expect(requiredTestValue(region).textContent).toBe('1')
-    act(() =>
+    interact(() =>
       useUI.setState({
         countIn: null,
         work: { left: 30, total: 30, endsAt: Date.now() + 30_000, label: 'Plank', owner, auto: true },
@@ -126,7 +125,7 @@ describe('for a screen reader', () => {
     )
     expect(host.querySelector('[aria-live="polite"]')).toBe(region)
     expect(requiredTestValue(region).textContent).toBe('Go!')
-    act(() => useUI.setState({ work: null, autoSay: '' }))
+    interact(() => useUI.setState({ work: null, autoSay: '' }))
     expect(host.querySelector('[aria-live="polite"]')).toBe(region)
   })
 })

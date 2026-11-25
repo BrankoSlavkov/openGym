@@ -1,26 +1,26 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import { bindUI } from './components/ui.tsx'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // Triple progression (issue #179) on the exercise's settings: picked like any rule, with the set
 // ceiling next to the rep range.
 const ex = EXDB.find((e) => e.id === '0009')
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const open = (cfg: EntryTarget|null|undefined, onSave: import("vite-plus/test").Mock<((...args: unknown[]) => unknown)> = vi.fn()) => {
@@ -35,26 +35,25 @@ const stepperValue = (host: HTMLDivElement, label: string) =>
     .find((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
     ?.querySelector('input')?.value
 const save = (host: HTMLDivElement) =>
-  act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
 const pickRule = (host: HTMLDivElement, name: string|undefined) => {
-  void act(() => requiredTestValue(rowNamed(host, 'Rule')).click())
+  void interact(() => requiredTestValue(rowNamed(host, 'Rule')).click())
   const picker = render(useUI.getState().sheets.at(-1))
   const options = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].map((el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent)
   const el = [...picker.querySelectorAll<HTMLButtonElement>('button.lrow')].find((b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === name)
-  if (el) void act(() => el.click())
+  if (el) void interact(() => el.click())
   return options
 }
 
 describe('exercise settings: triple progression', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()

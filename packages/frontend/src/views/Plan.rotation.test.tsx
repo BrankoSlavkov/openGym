@@ -9,11 +9,9 @@ import { requiredTestValue } from '../test-required.ts'
 // with the weekdays that still hold a routine beside it. An externally written queue is read-only
 // until adopted, and a malformed one offers recovery.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, nav: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)> ,
@@ -53,6 +51,7 @@ vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => false }))
 import Plan from './Plan.tsx'
 import { menuSheet, confirmSheet } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const routines = [
   { id: 'a', name: 'A', emoji: legacyMissingEmoji, ex: [{ id: '0025' }] },
@@ -78,30 +77,30 @@ const baseS = (over: Partial<import('../lib/domain-types.ts').AppState>) => ({
   ...over,
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   localStorage.removeItem('gym_plan_view')
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   vi.mocked(menuSheet).mockClear()
   vi.mocked(confirmSheet).mockClear()
   mocks.nav = vi.fn()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 // the mocked store is not reactive: re-mount to see a write render
 const mount = (over: Partial<import('../lib/domain-types.ts').AppState> = {}) => {
   mocks.S = baseS(over)
-  void act(() => root.render(<Plan />))
+  void interact(() => root.render(<Plan />))
 }
-const remount = () => act(() => root.render(<Plan key={Math.random()} />))
+const remount = () => interact(() => root.render(<Plan key={Math.random()} />))
 const rows = () => [...host.querySelectorAll<HTMLElement>('.rotation-row')]
 const names = () => rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.tt')).textContent)
-const click = (el: HTMLElement|null|undefined) => act(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
 const byLabel = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('button')].find(
     (b) => b.getAttribute('aria-label') === label || b.textContent.trim() === label,
@@ -169,7 +168,7 @@ describe('Plan — How you train', () => {
     void pickMode('Fixed Week')
     expect(requiredTestValue(mocks.S).queue).not.toBe(null)
     expect(confirmSheet).toHaveBeenCalledTimes(1)
-    void act(() => requiredTestValue(vi.mocked(confirmSheet).mock.calls[0][0].onConfirm)())
+    void interact(() => requiredTestValue(vi.mocked(confirmSheet).mock.calls[0][0].onConfirm)())
     expect(requiredTestValue(mocks.S).queue).toBe(null)
     expect(requiredTestValue(mocks.S).scheduleMode).toBe('week')
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b'])
@@ -230,7 +229,7 @@ describe('Plan — the loop', () => {
     expect(requiredTestValue(items).map((i) => requiredTestValue(i).label)).toEqual(['Rest day', 'A', 'B', 'C'])
     expect(requiredTestValue(requiredTestValue(items)[1]).sub).toMatch(/adds it again/)
     expect(requiredTestValue(requiredTestValue(items)[3]).sub).toBeUndefined()
-    void act(() => requiredTestValue(items[3].onClick)())
+    void interact(() => requiredTestValue(items[3].onClick)())
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['a', 'b', 'c'])
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b', 'c'])
   })
@@ -241,7 +240,7 @@ describe('Plan — the loop', () => {
     expect(host.querySelector<HTMLElement>('[data-reorder-handle]')).toBe(null)
     void click(byLabel('Edit'))
     const handle = rows()[0].querySelector<HTMLElement>('[data-reorder-handle]')
-    act(() => {
+    interact(() => {
       requiredTestValue(handle).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     })
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['b', 'a'])
@@ -267,7 +266,7 @@ describe('Plan — the loop', () => {
     })
     const h = rows()[2].querySelector<HTMLElement>('[data-reorder-handle]')
     const fire = (type: string, y: number) =>
-      act(() => {
+      interact(() => {
         requiredTestValue(h).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientY: y }))
       })
     fire('pointerdown', 166)
@@ -292,7 +291,7 @@ describe('Plan — the loop', () => {
     expect(host.textContent).toContain('No rotation yet.')
     // swapping the only routine: add another one back in, same rotation id
     void click(byLabel('Add routine to the rotation'))
-    void act(() =>
+    void interact(() =>
       requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'B')).onClick)(),
     )
     expect(requiredTestValue(mocks.S).rotation).toMatchObject({ id: 'r1', sequence: ['b'] })
@@ -302,7 +301,7 @@ describe('Plan — the loop', () => {
   it('a loop built here saves no name of its own, so it follows the language on screen', () => {
     mount({ scheduleMode: 'rotation' })
     void click(byLabel('Add routine to the rotation'))
-    void act(() =>
+    void interact(() =>
       requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'A')).onClick)(),
     )
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a'])
@@ -353,7 +352,7 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(headings()).toContain('Also on fixed days')
     void click(byLabel('Use this rotation'))
     expect(requiredTestValue(mocks.S).rotation).toBe(null) // not adopted yet — waiting on the confirm
-    void act(() => requiredTestValue(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].onConfirm)())
+    void interact(() => requiredTestValue(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].onConfirm)())
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b'])
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).rotationId).toBe(requiredTestValue(requiredTestValue(mocks.S).rotation).id)
     // Adopting drops the planner's name ("My split"): refillAfter would otherwise repeat it on
@@ -434,9 +433,9 @@ describe('Plan — Schedule extras', () => {
     expect(localStorage.getItem('gym_plan_view')).toBe('routines')
     expect(host.querySelector<HTMLElement>('.plan-mode')).toBe(null)
     expect(host.querySelector<HTMLElement>('.plan-routines')).toBeTruthy()
-    void act(() => root.unmount())
-    root = createRoot(host)
-    void act(() => root.render(<Plan />))
+    void interact(() => root.unmount())
+    root = mountRoot(host)
+    void interact(() => root.render(<Plan />))
     expect(requiredTestValue(seg('Routines')).className).toContain('on')
     void click(seg('Schedule'))
     expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
@@ -466,7 +465,7 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
   it('a routine already in the loop goes in again, and the loop runs as segments', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     void click(byLabel('Add routine to the rotation'))
-    void act(() => requiredTestValue(requiredTestValue(menuItemsOf(vi.mocked(menuSheet).mock.calls[0][0]).find((item) => item.label === 'A')).onClick)())
+    void interact(() => requiredTestValue(requiredTestValue(menuItemsOf(vi.mocked(menuSheet).mock.calls[0][0]).find((item) => item.label === 'A')).onClick)())
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b', 'a'])
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['a', 'b'])
     void remount()

@@ -1,10 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* "Lost access?" on the sign-in screen (#584): what to try when no device signs you in, in order,
    and "I have a code", which redeems a recovery code like a device link. */
@@ -67,13 +66,13 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn
 const { default: Login } = await import('./Login.tsx')
 const { LostAccessSheet } = await import('../components/LostAccess.tsx')
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
@@ -85,7 +84,7 @@ beforeEach(() => {
   mocks.redeem = null
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -98,7 +97,7 @@ describe('Login: Lost access?', () => {
     const page = mount(<Login />)
     const all = [...page.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent.trim())
     expect(all.indexOf('Lost access?')).toBe(all.indexOf('Use a code from your other device') + 1)
-    void act(() => requiredTestValue(button(page, 'Lost access?')).click())
+    void interact(() => requiredTestValue(button(page, 'Lost access?')).click())
     expect(mocks.sheets).toHaveLength(1)
   })
   it('is there on a password-only browser too', () => {
@@ -128,7 +127,7 @@ describe('LostAccessSheet', () => {
   it('"I have a code" opens the redemption a device link has', () => {
     const close = vi.fn()
     const host = mount(<LostAccessSheet close={close} />)
-    void act(() => requiredTestValue(button(host, 'I have a code')).click())
+    void interact(() => requiredTestValue(button(host, 'I have a code')).click())
     expect(close).toHaveBeenCalled()
     expect(mocks.redeem).toBe(true)
   })

@@ -1,9 +1,8 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { TestRouter } from '../router/testing.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const calls: { path: string; body: unknown }[] = []
 vi.mock('../lib/api.ts', () => ({
@@ -25,26 +24,26 @@ vi.mock('../lib/api.ts', () => ({
 }))
 const { default: Connect } = await import('./Connect.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   calls.length = 0
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const mount = async (id: string) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(
       <TestRouter initialEntries={['/connect/' + id]}>
         <Connect />
       </TestRouter>,
     )
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 }
 const btn = (text: string) => [...host.querySelectorAll<HTMLElement>('.btn')].find((b) => b.textContent.trim() === text)
 
@@ -59,7 +58,7 @@ describe('the connector consent screen', () => {
     await mount('r1')
     expect(host.textContent).toContain('Claude wants to use your openGym')
     expect(host.textContent).toContain('claude.ai')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(btn('Allow')).click()
     })
     const approve = calls.find((c) => c.path === '/api/oauth/approve')

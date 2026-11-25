@@ -3,19 +3,19 @@ import { requiredTestValue } from './test-required.ts'
 // The run/walk ladder (lib/circuit.ts): a finished session that earns the next level used to move
 // the routine the moment the run ended, before the workout was saved, so a run that was then
 // discarded still counted. The step is now taken with the save, and the end screen says it.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { useCircuit } from './store/useCircuit.ts'
 import { finishWorkoutNow } from './sheets.tsx'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 // The third session on level 1: finishing it as planned earns level 2.
 function intervalCircuit(value: Parameters<typeof cleanCircuit>[0]) {
@@ -71,7 +71,6 @@ function runToTheEnd() {
 const level = () => S().routines[0].ex[0].sgCircuit
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.useFakeTimers()
   vi.setSystemTime(1_000_000)
   localStorage.clear()
@@ -80,7 +79,7 @@ beforeEach(() => {
   install()
 })
 afterEach(() => {
-  mounted.splice(0).forEach((r) => act(() => r.unmount()))
+  mounted.splice(0).forEach((r) => interact(() => r.unmount()))
   document.body.innerHTML = ''
   useCircuit.getState().reset()
   vi.useRealTimers()
@@ -94,7 +93,7 @@ describe('run/walk: the next level comes with the save', () => {
     // noted on the session, not taken yet
     expect(level()).toMatchObject({ level: 1, n: 2 })
     expect(requiredTestValue(requiredTestValue(S().active).circuits)[0].advance).toMatchObject({ rid: 'rw', sg: 'g', to: { level: 2, n: 0 } })
-    act(() => finishWorkoutNow())
+    interact(() => finishWorkoutNow())
     expect(level()).toMatchObject({ level: 2, n: 0 })
     // the saved workout keeps its result without the step
     const saved = S().workouts.at(-1)
@@ -106,7 +105,7 @@ describe('run/walk: the next level comes with the save', () => {
     runToTheEnd()
     expect(requiredTestValue(useCircuit.getState().result).ended).toBe('done')
     // Discard (views/Workout.tsx discardNow): the session goes, nothing is saved.
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.active = null
       }),
@@ -124,7 +123,7 @@ describe('run/walk: the next level comes with the save', () => {
     useCircuit.getState().stop()
     if (useCircuit.getState().ask) useCircuit.getState().finish(0)
     expect(requiredTestValue(requiredTestValue(S().active).circuits)[0].advance).toBeUndefined()
-    act(() => finishWorkoutNow())
+    interact(() => finishWorkoutNow())
     expect(level()).toMatchObject({ level: 1, n: 2 })
   })
 
@@ -133,9 +132,9 @@ describe('run/walk: the next level comes with the save', () => {
     useCircuit.setState({ open: true })
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push(root)
-    act(() => root.render(<CircuitPlayer />))
+    interact(() => root.render(<CircuitPlayer />))
     const line = host.querySelector<HTMLElement>('[data-level-up]')
     expect(line).toBeTruthy()
     expect(requiredTestValue(line).textContent).toContain('Level 2 next time')
@@ -151,13 +150,13 @@ describe('run/walk: the next level comes with the save', () => {
     useCircuit.setState({ open: true })
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push(root)
-    act(() => root.render(<CircuitPlayer />))
+    interact(() => root.render(<CircuitPlayer />))
     expect(host.querySelector<HTMLElement>('[data-level-up]')).toBe(null)
     // the session still counts on the level once saved: 2 of 3
     expect(level()).toMatchObject({ level: 1, n: 1 })
-    act(() => finishWorkoutNow())
+    interact(() => finishWorkoutNow())
     expect(level()).toMatchObject({ level: 1, n: 2 })
   })
 })

@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Admin from './Admin.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* "Recovery code" in a user's drill-down (#584): on every instance, for a profile that is not an
    admin; for an admin only when the viewer is the owner; never for the owner (whose way back is
@@ -40,16 +39,16 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation
 vi.mock('../sheets.tsx', () => ({ confirmSheet: (...a: Parameters<NonNullable<typeof mocks.confirm>>) => mocks.confirm(...a) }))
 vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)
 
 const detail = (extra?: { recoveryUntil?: number; admin?: boolean; owner?: boolean; disabled?: boolean }|undefined): import('../lib/domain-types.ts').AppState => ({
@@ -63,7 +62,7 @@ const detail = (extra?: { recoveryUntil?: number; admin?: boolean; owner?: boole
 async function openMallory() {
   const page = render(<Admin />)
   await settle()
-  void act(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Mallory'))).click())
+  void interact(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Mallory'))).click())
   const sheet = render(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
   await settle()
   return sheet
@@ -86,7 +85,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -95,12 +94,12 @@ describe('Admin → Recovery code', () => {
   it('is there for a plain profile on an instance without password sign-in, asks, then shows the code once, locked', async () => {
     mocks.answers['/api/admin/user'] = detail()
     const sheet = await openMallory()
-    void act(() => requiredTestValue(button(sheet, 'Recovery code')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Recovery code')).click())
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     const ask = mocks.confirm.mock.calls[0][0]
     expect(ask.title).toBe('Recovery code for Mallory?')
     expect(ask.message).not.toMatch(/—/)
-    await act(async () => {
+    await interactAsync(async () => {
       await ask.onConfirm()
     })
     expect(mocks.posts).toEqual([{ path: '/api/admin/user/recovery', body: { id: 'u1' } }])

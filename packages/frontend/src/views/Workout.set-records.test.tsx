@@ -2,14 +2,14 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // gm-live (1.4.5): a set that beats a record wears a trophy line the moment it is ticked, with a
 // buzz and two notes; the next open set says how close it is. Both have their own switch.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { beep, vibrate } from '../lib/sound.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -19,18 +19,17 @@ vi.mock('../lib/sound.ts', () => ({
   restOver: vi.fn(),
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
   vi.mocked(beep).mockClear()
   vi.mocked(vibrate).mockClear()
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   container?.remove()
   container = null
   root = null
@@ -81,8 +80,8 @@ function mount(patch = {}) {
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -104,7 +103,7 @@ describe('records on the set in the workout', () => {
     const tick = requiredTestValue(container)
       .querySelectorAll<HTMLElement>('.setrow')[1]
       .querySelector<HTMLInputElement>('[role="checkbox"], input[type="checkbox"], button.ck, .ck')
-    act(() => {
+    interact(() => {
       requiredTestValue(tick).click()
     })
     const rec = requiredTestValue(container).querySelector<HTMLElement>('.setrec')
@@ -122,7 +121,7 @@ describe('records on the set in the workout', () => {
     const tick = requiredTestValue(container)
       .querySelectorAll<HTMLElement>('.setrow')[1]
       .querySelector<HTMLInputElement>('[role="checkbox"], input[type="checkbox"], button.ck, .ck')
-    act(() => {
+    interact(() => {
       requiredTestValue(tick).click()
     })
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('.setrec, .setrec-hint')).toHaveLength(0)

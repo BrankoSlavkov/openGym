@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DeleteAccountSheet, DeleteAccountRow, deleteAccountError } from './DeleteAccount.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* "Delete my account" on screen: the backup export is offered first, nothing goes on until the
    account's name is typed back, then the owner's proof (ProveOwner, the same step the other
@@ -63,25 +62,25 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 
 const fail = (status: string|number, data: { error?: string; code?: string }) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 function type(el: HTMLInputElement|null, value: string) {
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === text)
 const submit = async (host: ParentNode) => {
-  act(() => {
+  interact(() => {
     $<HTMLFormElement>(host, 'form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   })
   await settle()
@@ -124,7 +123,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   for (const { root, host } of mounted.splice(0)) {
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
   }
 })
@@ -132,12 +131,12 @@ afterEach(() => {
 describe('DeleteAccountSheet', () => {
   it('offers the backup export first: the JSON one, or the zip when there are photos and videos', () => {
     const plain = sheet()
-    void act(() => requiredTestValue(button(plain.host, 'Export backup (JSON)')).click())
+    void interact(() => requiredTestValue(button(plain.host, 'Export backup (JSON)')).click())
     expect(plain.p.exportBackup).toHaveBeenCalledTimes(1)
     expect(button(plain.host, 'Export with photos & videos (.zip)')).toBeUndefined()
 
     const media = sheet({ hasMedia: true })
-    void act(() => requiredTestValue(button(media.host, 'Export with photos & videos (.zip)')).click())
+    void interact(() => requiredTestValue(button(media.host, 'Export with photos & videos (.zip)')).click())
     expect(media.p.exportBackupZip).toHaveBeenCalledTimes(1)
   })
 
@@ -160,7 +159,7 @@ describe('DeleteAccountSheet', () => {
   it('the passkey proves it and carries the delete; then it closes, says goodbye and hands over', async () => {
     const { p, host } = sheet()
     await toProof(host, ' Mallory')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(button(host, 'Confirm with a passkey')).click()
     })
     await settle()
@@ -209,7 +208,7 @@ describe('DeleteAccountSheet', () => {
   it('the last admin hears why before typing the name or answering a prompt (QA v1.4.2)', async () => {
     mocks.proofs = { passkeys: [{ id: 'k1' }], password: true, deleteBlocked: 'last-admin' }
     const { p, host } = sheet()
-    await act(async () => {
+    await interactAsync(async () => {
       await Promise.resolve()
       await Promise.resolve()
     })
@@ -243,10 +242,10 @@ describe('DeleteAccountRow', () => {
   it('opens the sheet with what Settings hands it', () => {
     const exportBackup = vi.fn()
     const host = mount(<DeleteAccountRow exportBackup={exportBackup} hasMedia={false} />)
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes('Delete my account'))).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes('Delete my account'))).click())
     expect(mocks.sheets).toHaveLength(1)
     const inner = mount(mocks.sheets[0].render(() => {}))
-    void act(() => requiredTestValue(button(inner, 'Export backup (JSON)')).click())
+    void interact(() => requiredTestValue(button(inner, 'Export backup (JSON)')).click())
     expect(exportBackup).toHaveBeenCalled()
   })
 })

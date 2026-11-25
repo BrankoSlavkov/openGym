@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 // "Export as spreadsheet (CSV)" (#647): the range picker says what the file will hold, and each
 // button downloads its own file.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { AppState, Workout } from '../lib/domain-types.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => {
   const S: AppState = { unit: 'kg' }
@@ -22,7 +22,7 @@ vi.mock('../store/useUI.ts', () => {
 const { CsvExportSheet } = await import('./CsvExportSheet.tsx')
 const { todayISO } = await import('../lib/format.ts')
 
-let root: import('react-dom/client').Root
+let root: TestRoot
 let host: HTMLElementTagNameMap['div']
 let close: () => void
 const iso = (n: number) => {
@@ -53,11 +53,11 @@ beforeEach(() => {
   close = vi.fn()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<CsvExportSheet close={close} />))
+  root = mountRoot(host)
+  void interact(() => root.render(<CsvExportSheet close={close} />))
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -71,7 +71,7 @@ const button = (text: string) => {
 const summary = () => host.querySelector<HTMLElement>('[data-csv-summary]')?.textContent
 const count = (kind: string) => host.querySelector<HTMLElement>(`[data-csv-count="${kind}"]`)?.textContent
 const flush = () =>
-  act(async () => {
+  interactAsync(async () => {
     await Promise.resolve()
   })
 
@@ -80,7 +80,7 @@ describe('CsvExportSheet', () => {
     expect(button('All').getAttribute('aria-pressed')).toBe('true')
     expect(summary()).toBe('All')
     expect(count('workouts')).toBe('2 workouts · 4 sets')
-    void act(() => button('4 weeks').click())
+    void interact(() => button('4 weeks').click())
     expect(count('workouts')).toContain('1 workout')
   })
 
@@ -93,10 +93,10 @@ describe('CsvExportSheet', () => {
       ],
       measurements: [{ d: iso(3), t: Date.now(), waist: 80 }],
     }
-    void act(() => root.render(<CsvExportSheet close={close} />))
+    void interact(() => root.render(<CsvExportSheet close={close} />))
     expect(count('body')).toBe('2 weigh-ins · 1 measurement')
     expect(count('body')).not.toContain('set')
-    void act(() => button('4 weeks').click())
+    void interact(() => button('4 weeks').click())
     expect(count('body')).toBe('1 weigh-in · 1 measurement')
   })
 
@@ -110,7 +110,7 @@ describe('CsvExportSheet', () => {
       filename = this.download
     })
     const objectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv')
-    void act(() => button('Body weight & measurements (CSV)').click())
+    void interact(() => button('Body weight & measurements (CSV)').click())
     await flush()
     expect(filename).toBe('opengym-body-' + todayISO() + '.csv')
     const blob = objectURL.mock.calls[0]?.[0]

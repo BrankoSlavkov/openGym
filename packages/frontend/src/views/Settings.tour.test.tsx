@@ -3,14 +3,13 @@ import { requiredTestValue } from '../test-required.ts'
 // Settings → About & updates → Tutorials: the app tour from the top (Show the tour again) and the
 // four tutorials, from anywhere, but not over a running workout (the tour's practice session and
 // the tutorials' copies would stand in for the real one).
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import { tourState, closeTour, markTourDone, markTutorialDone } from '../lib/tour.ts'
 import { searchSettings } from './settings-pages.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { toast: vi.fn(), S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -71,16 +70,16 @@ vi.mock('../sheets.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = { unit: 'kg', restSec: 90, workouts: [], routines: [], exWeights: {}, active: null }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   closeTour()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   closeTour()
   localStorage.clear()
@@ -92,14 +91,14 @@ const row = (title = 'Show the tour again') =>
 describe('Settings: Show the tour again', () => {
   it('starts the tour from the top, also after it was seen', () => {
     markTourDone()
-    void act(() => root.render(<Settings page="about" />))
-    void act(() => requiredTestValue(row()).click())
+    void interact(() => root.render(<Settings page="about" />))
+    void interact(() => requiredTestValue(row()).click())
     expect(tourState()).toEqual({ kind: 'run', at: null })
   })
   it('waits for a running workout to end', () => {
     requiredTestValue(mocks.S).active = { id: 'a', entries: [] }
-    void act(() => root.render(<Settings page="about" />))
-    void act(() => requiredTestValue(row()).click())
+    void interact(() => root.render(<Settings page="about" />))
+    void interact(() => requiredTestValue(row()).click())
     expect(tourState()).toBe(null)
     expect(mocks.toast).toHaveBeenCalledWith('Finish your workout first, then the tour is all yours.')
   })
@@ -107,7 +106,7 @@ describe('Settings: Show the tour again', () => {
 
 describe('Settings: Tutorials', () => {
   it('lists the tour and the four tutorials together, under one heading', () => {
-    void act(() => root.render(<Settings page="about" />))
+    void interact(() => root.render(<Settings page="about" />))
     const sect = [...host.querySelectorAll<HTMLElement>('.sect')].find((x) => x.textContent.includes('Tutorials'))
     expect([...requiredTestValue(sect).querySelectorAll<HTMLElement>('.lrow-t')].map((x) => x.textContent)).toEqual([
       'Show the tour again',
@@ -119,19 +118,19 @@ describe('Settings: Tutorials', () => {
   })
   it('each runs its own tutorial, and one seen to the end says Done', () => {
     markTutorialDone('edit')
-    void act(() => root.render(<Settings page="about" />))
+    void interact(() => root.render(<Settings page="about" />))
     expect(requiredTestValue(row('Edit your data')).textContent).toContain('Done')
     expect(requiredTestValue(row('Build your first plan')).textContent).not.toContain('Done')
-    void act(() => requiredTestValue(row('Build your first plan')).click())
+    void interact(() => requiredTestValue(row('Build your first plan')).click())
     expect(tourState()).toEqual({ kind: 'run', at: null, flow: 'plan' })
     closeTour()
-    void act(() => requiredTestValue(row('Export & import')).click())
+    void interact(() => requiredTestValue(row('Export & import')).click())
     expect(tourState()).toEqual({ kind: 'run', at: null, flow: 'backup' })
   })
   it('a tutorial waits for a running workout too', () => {
     requiredTestValue(mocks.S).active = { id: 'a', entries: [] }
-    void act(() => root.render(<Settings page="about" />))
-    void act(() => requiredTestValue(row('Create your own exercise')).click())
+    void interact(() => root.render(<Settings page="about" />))
+    void interact(() => requiredTestValue(row('Create your own exercise')).click())
     expect(tourState()).toBe(null)
   })
   it('the search still finds the tour by its old name, and the tutorials by theirs', () => {

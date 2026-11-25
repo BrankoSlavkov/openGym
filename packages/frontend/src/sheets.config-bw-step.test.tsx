@@ -1,35 +1,34 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 /* #583: a bodyweight exercise with nothing added has no weight to step up, so the progression
    asks for no Step there; it climbs in reps, then sets. A weighted one keeps its Step. */
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const save = (host: HTMLDivElement) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')
 const hasStep = (host: HTMLDivElement) => host.textContent.includes('Step (kg)')
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(([root, host]) => {
       root.unmount()
       host.remove()
@@ -45,7 +44,7 @@ describe('the progression step on bodyweight work (#583)', () => {
     expect(hasStep(host)).toBe(false)
     expect(host.textContent).toContain('it goes up in reps, then sets')
     expect(requiredTestValue(save(host)).disabled).toBe(false)
-    void act(() => requiredTestValue(save(host)).click())
+    void interact(() => requiredTestValue(save(host)).click())
     // what was stored stays as it was
     expect(onSave.mock.calls[0][0]).toMatchObject({ prog: 'linear' })
   })

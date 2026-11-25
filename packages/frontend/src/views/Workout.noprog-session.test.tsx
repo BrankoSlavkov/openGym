@@ -5,8 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
 // "exclude the current workout" on an injury day), against the real store, sheets and editor:
 // every exercise gets the marker, it switches off again, what joins the session later follows it,
 // and the #203 editor opens, changes and saves it.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
@@ -15,6 +14,7 @@ import { useUI } from '../store/useUI.ts'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { lastEntryFor } from '../lib/history.ts'
 import { EXDB } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -25,7 +25,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const BENCH = '0025'
 const ROW = '0027'
@@ -51,17 +50,17 @@ const entry = (id: string, rid: string, w: number, extra = {}) => ({
 })
 const HEADER_SUB = 'Every exercise in this workout'
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
-let sheetRoot: import('react-dom/client').Root | null
+let sheetRoot: TestRoot | null
 let sheetContainer: HTMLElementTagNameMap['div'] | null
 
 function mount(S: import('../store/useStore.ts').ProfileState) {
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -98,26 +97,26 @@ function renderEditor(saved: import('../lib/domain-types.ts').Workout) {
 }
 
 function renderTopSheet() {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
-  sheetRoot = createRoot(sheetContainer)
-  void act(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  sheetRoot = mountRoot(sheetContainer)
+  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return sheetContainer
 }
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = (c: HTMLDivElement) => {
   const m = c.querySelector<HTMLElement>('.menu-more')
-  if (m) void act(() => m.click())
+  if (m) void interact(() => m.click())
   return c
 }
 const openHeaderMenu = () => {
   const more = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Workout options"]')
   expect(more).toBeTruthy()
-  void act(() => requiredTestValue(more).click())
+  void interact(() => requiredTestValue(more).click())
   return unfold(renderTopSheet())
 }
 const headerItem = () =>
@@ -126,12 +125,12 @@ const headerItem = () =>
       it.querySelector<HTMLElement>('.tt')?.textContent === 'Don’t count for progression' &&
       it.querySelector<HTMLElement>('.ss')?.textContent === HEADER_SUB,
   )
-// Opened outside act(): the menu is rendered by nested act() calls, which an outer one would
+// Opened outside interact(): the menu is rendered by nested interact() calls, which an outer one would
 // batch until it ends, so the item would not be there yet to tap.
 const tapHeaderItem = () => {
   const item = headerItem()
   expect(item).toBeTruthy()
-  void act(() => requiredTestValue(item).click())
+  void interact(() => requiredTestValue(item).click())
 }
 const isOn = (item: HTMLElement|undefined) => !!requiredTestValue(item).querySelector<HTMLElement>('.menu-on.is-on')
 const markers = () => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.noprog')]
@@ -150,9 +149,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (sheetRoot) void act(() => requiredTestValue(sheetRoot).unmount())
+  if (sheetRoot) void interact(() => requiredTestValue(sheetRoot).unmount())
   if (sheetContainer) sheetContainer.remove()
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   vi.clearAllTimers()
@@ -165,7 +164,7 @@ describe('don’t count the whole workout for progression', () => {
     const item = headerItem()
     expect(item).toBeTruthy()
     expect(isOn(item)).toBe(false)
-    void act(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(item).click())
 
     expect(requiredTestValue(active()).noProg).toBe(true)
     expect(requiredTestValue(active()).entries.map((e) => e.noProg)).toEqual([true, true])
@@ -176,7 +175,7 @@ describe('don’t count the whole workout for progression', () => {
 
     const again = headerItem()
     expect(isOn(again)).toBe(true)
-    void act(() => requiredTestValue(again).click())
+    void interact(() => requiredTestValue(again).click())
     expect(requiredTestValue(active()).noProg).toBeUndefined()
     expect(requiredTestValue(active()).entries.map((e) => e.noProg)).toEqual([undefined, undefined])
     expect(markers()).toHaveLength(0)
@@ -198,7 +197,7 @@ describe('don’t count the whole workout for progression', () => {
     renderWorkout([entry(BENCH, 'main', 100), entry(ROW, 'main', 60)])
     tapHeaderItem()
     const undo = [...markers()[1].querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Undo')
-    void act(() => requiredTestValue(undo).click())
+    void interact(() => requiredTestValue(undo).click())
     expect(requiredTestValue(active()).entries.map((e) => e.noProg)).toEqual([true, undefined])
     expect(requiredTestValue(active()).noProg).toBeUndefined()
     expect(isOn(headerItem())).toBe(false)
@@ -208,9 +207,9 @@ describe('don’t count the whole workout for progression', () => {
     renderWorkout([entry(BENCH, 'main', 100)])
     tapHeaderItem()
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
-    void act(() => requiredTestValue(add).click())
+    void interact(() => requiredTestValue(add).click())
     const picker = useUI.getState().sheets.at(-1)
-    void act(() =>
+    void interact(() =>
       sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
         EXDB.find((e) => e.id === SQUAT),
         true,
@@ -226,9 +225,9 @@ describe('don’t count the whole workout for progression', () => {
   it('an exercise added to a routine session is marked as added there', () => {
     renderWorkout([entry(BENCH, 'main', 100)])
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
-    void act(() => requiredTestValue(add).click())
+    void interact(() => requiredTestValue(add).click())
     const picker = useUI.getState().sheets.at(-1)
-    void act(() =>
+    void interact(() =>
       sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
         EXDB.find((e) => e.id === SQUAT),
         true,
@@ -246,10 +245,10 @@ describe('don’t count the whole workout for progression', () => {
     const addRoutine = [...openHeaderMenu().querySelectorAll<HTMLElement>('.menu-item')].find(
       (it) => it.querySelector<HTMLElement>('.tt')?.textContent === 'Add routine',
     )
-    void act(() => requiredTestValue(addRoutine).click())
+    void interact(() => requiredTestValue(addRoutine).click())
     const legs = [...renderTopSheet().querySelectorAll<HTMLElement>('.item')].find((it) => it.textContent.includes('Legs'))
     expect(legs).toBeTruthy()
-    void act(() => requiredTestValue(legs).click())
+    void interact(() => requiredTestValue(legs).click())
     const squat = requiredTestValue(active()).entries.find((e) => e.id === SQUAT)
     expect(requiredTestValue(squat).noProg).toBe(true)
     expect(requiredTestValue(squat).plan?.kind).not.toBe('off')
@@ -259,9 +258,9 @@ describe('don’t count the whole workout for progression', () => {
     renderWorkout([entry(BENCH, 'main', 100, { noProg: true })])
     expect(isOn(headerItem())).toBe(false)
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
-    void act(() => requiredTestValue(add).click())
+    void interact(() => requiredTestValue(add).click())
     const picker = useUI.getState().sheets.at(-1)
-    void act(() =>
+    void interact(() =>
       sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
         EXDB.find((e) => e.id === SQUAT),
         true,
@@ -311,8 +310,8 @@ describe('the whole-workout switch in the saved-workout editor', () => {
     expect(markers()).toHaveLength(2)
     const item = headerItem()
     expect(isOn(item)).toBe(true)
-    void act(() => requiredTestValue(item).click())
-    void act(() => requiredTestValue(saveButton()).click())
+    void interact(() => requiredTestValue(item).click())
+    void interact(() => requiredTestValue(saveButton()).click())
 
     expect(active()).toBeNull()
     expect(saved()).not.toHaveProperty('excludeFromProgression')
@@ -322,14 +321,14 @@ describe('the whole-workout switch in the saved-workout editor', () => {
 
   it('switched on in the editor and saved, the workout is kept out like one finished that way', () => {
     renderEditor(counting)
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.workouts.push(clone(earlier))
       }),
     )
     tapHeaderItem()
     expect(markers()).toHaveLength(2)
-    void act(() => requiredTestValue(saveButton()).click())
+    void interact(() => requiredTestValue(saveButton()).click())
 
     expect(requiredTestValue(saved()).excludeFromProgression).toBe(true)
     expect(requiredTestValue(requiredTestValue(saved()).entries).every((e) => e.noProg === true)).toBe(true)

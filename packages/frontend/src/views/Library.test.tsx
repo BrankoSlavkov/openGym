@@ -3,13 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // Favourites (issue #6): the Library floats starred exercises to the top of the current
 // result list — after the search and body-part filters, without reordering the rest.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Library from './Library.tsx'
 import { EXDB } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -34,13 +33,13 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({ exerciseDetailSheet: vi.fn(), addToRoutineSheet: vi.fn(), customExSheet: vi.fn() }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render() {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<Library />))
+  interact(() => root.render(<Library />))
   return host
 }
 const names = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('.item .tt')].map((el) => el.textContent).slice(1) // drop "Create your own"
@@ -61,7 +60,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -69,7 +68,7 @@ afterEach(() => {
 describe('Library favourites', () => {
   it('puts favourites first, marked with a star, and leaves the rest in catalogue order', () => {
     const plain = names(render())
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     const fav = [plain[6], plain[2]]
@@ -106,7 +105,7 @@ describe('Library favourites', () => {
     requiredTestValue(mocks.S).favEx = [chest[4].id, requiredTestValue(legs).id]
     const host = render()
     const chip = [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent === 'chest')
-    void act(() => requiredTestValue(chip).click())
+    void interact(() => requiredTestValue(chip).click())
     const shown = names(host)
     expect(shown[0]).toBe(chest[4].n)
     expect(shown).not.toContain(requiredTestValue(legs).n)
@@ -157,7 +156,7 @@ describe('Library similar exercises', () => {
     const input = host.querySelector<HTMLInputElement>('.search input')
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(setter).call(input, text)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -190,7 +189,7 @@ describe('Library gym filter while searching', () => {
     const input = host.querySelector<HTMLInputElement>('.search input')
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(setter).call(input, text)
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -209,7 +208,7 @@ describe('Library gym filter while searching', () => {
     const kept = names(host).length
     expect(requiredTestValue(line(host)).textContent).toMatch(/^Not in "Home": \d+ more$/)
     expect(Number(requiredTestValue(requiredTestValue(line(host)).textContent.match(/(\d+) more/))[1])).toBeGreaterThan(0)
-    void act(() => requiredTestValue(requiredTestValue(line(host)).nextElementSibling).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    void interact(() => requiredTestValue(requiredTestValue(line(host)).nextElementSibling).dispatchEvent(new MouseEvent('click', { bubbles: true })))
     expect(line(host)).toBeUndefined()
     expect(names(host).length).toBeGreaterThan(kept)
   })

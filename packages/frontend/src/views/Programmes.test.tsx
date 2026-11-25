@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Plan → Programmes (#159): the list, a starter added, a programme started and ended, the week sheet.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], navs: [] as string[], confirm: null as Parameters<typeof import('../sheets.tsx').confirmSheet>[0] | null, toasts: [] as string[], params: {} ,
@@ -60,7 +59,7 @@ afterAll(() => {
   vi.useRealTimers()
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -80,16 +79,16 @@ beforeEach(() => {
   mocks.params = {}
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const render = (el: React.ReactNode) => act(() => root.render(el))
+const render = (el: React.ReactNode) => interact(() => root.render(el))
 const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes(text))
-const click = (el: HTMLElement|null|undefined) => act(() => requiredTestValue(el).click())
+const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).click())
 
 describe('the programme list', () => {
   it('adds a starter programme with its own routines and opens it', () => {
@@ -128,7 +127,7 @@ describe('a programme', () => {
     expect(requiredTestValue(field).value).toBe('Reach 97 kg')
     expect(requiredTestValue(button('Save goal')).disabled).toBe(true)
     const typeGoal = (value: string) =>
-      act(() => {
+      interact(() => {
         requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')).set).call(field, value)
         requiredTestValue(field).dispatchEvent(new Event('input', { bubbles: true }))
       })
@@ -147,12 +146,12 @@ describe('a programme', () => {
     void render(<ProgrammeEdit />)
     expect(host.textContent).toContain('We Legs')
     void click(button('Start programme'))
-    void act(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
+    void interact(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
     expect(requiredTestValue(mocks.S).week).toEqual({ 3: ['r2'] })
     void render(<ProgrammeEdit />)
     expect(host.textContent).toContain('Week 1 of 2')
     void click(button('End programme'))
-    void act(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
+    void interact(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
     expect(requiredTestValue(mocks.S).week).toEqual({ 1: ['r1'] })
     expect(requiredTestValue(mocks.S).programme).toBeNull()
   })
@@ -195,7 +194,7 @@ describe('a programme', () => {
     }
     void render(<ProgrammeEdit />)
     void click(button('Delete programme'))
-    void act(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
+    void interact(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
     expect(requiredTestValue(mocks.S).programmes).toEqual({})
     expect(requiredTestValue(mocks.S).programme).toBeNull()
     expect(requiredTestValue(mocks.S).week).toEqual({ 1: ['r1'] })

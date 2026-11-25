@@ -1,10 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The sheet a sign-out shows when the server is missing something names the photos and videos
    that have not reached it, offers the backup that carries them, and its "Try again" sends them
@@ -33,7 +32,7 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 
 const { OwedSheet } = await import('./ServerSync.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.sync = { status: 'offline', lastError: { status: 0, code: 'network' } }
   mocks.syncNow = vi.fn(async () => mocks.sync)
@@ -41,10 +40,10 @@ beforeEach(() => {
   mocks.signOut = vi.fn(async () => ({ owed: true, count: 0, media: 1 }))
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -54,7 +53,7 @@ describe('OwedSheet with photos and videos waiting', () => {
   it('names them, and exports the backup that carries them', () => {
     const zip = vi.fn(),
       json = vi.fn()
-    void act(() =>
+    void interact(() =>
       root.render(
         <OwedSheet
           kind="signout"
@@ -69,7 +68,7 @@ describe('OwedSheet with photos and videos waiting', () => {
     )
     expect(host.textContent).toContain('2 photos or videos have not reached your server yet.')
     expect(host.textContent).not.toContain('Some changes on this device')
-    act(() => {
+    interact(() => {
       requiredTestValue(button('Export with photos & videos (.zip)')).click()
     })
     expect(zip).toHaveBeenCalledTimes(1)
@@ -77,7 +76,7 @@ describe('OwedSheet with photos and videos waiting', () => {
   })
 
   it('names the changes and the media when both are waiting', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <OwedSheet
           kind="signout"
@@ -96,7 +95,7 @@ describe('OwedSheet with photos and videos waiting', () => {
 
   // QA, v1.3.9: "1 photos or videos have not reached your server yet."
   it('one file is named in the singular', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <OwedSheet
           kind="signout"
@@ -114,7 +113,7 @@ describe('OwedSheet with photos and videos waiting', () => {
   })
 
   it('Try again sends them too — the refused ones included — and the sheet follows the new count', async () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <OwedSheet
           kind="signout"
@@ -129,7 +128,7 @@ describe('OwedSheet with photos and videos waiting', () => {
     )
     mocks.signOut = vi.fn(async () => ({ owed: true, count: 0, media: 1 }))
     mocks.sync = { status: 'pending' }
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(button('Try again')).click()
       await new Promise((r) => setTimeout(r, 0))
     })
@@ -139,11 +138,11 @@ describe('OwedSheet with photos and videos waiting', () => {
 
   it('without media, it is the sheet it always was', () => {
     const json = vi.fn()
-    void act(() =>
+    void interact(() =>
       root.render(<OwedSheet kind="signout" count={2} exportBackup={json} done={vi.fn()} close={vi.fn()} />),
     )
     expect(host.textContent).not.toContain('photos or videos')
-    act(() => {
+    interact(() => {
       requiredTestValue(button('Export backup (JSON)')).click()
     })
     expect(json).toHaveBeenCalled()
@@ -151,7 +150,7 @@ describe('OwedSheet with photos and videos waiting', () => {
 
   it('refused browser with photos or videos waiting: Sign in again, and the backup that carries them', () => {
     mocks.sync = { status: 'auth', auth: true, lastError: { status: 401, code: 'auth' } }
-    void act(() =>
+    void interact(() =>
       root.render(
         <OwedSheet
           kind="signout"

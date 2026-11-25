@@ -3,14 +3,14 @@ import { requiredTestValue } from '../test-required.ts'
 // The end of a hold, against the real store and work timer: it sounds once. The chime and its
 // buzz pattern belong to the timer (store/useUI.js); the set it ticks adds neither its own beep,
 // which clipped the chime's first note, nor its short buzz, which cut the pattern off.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -21,7 +21,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const plank = () => ({
   id: '1001',
@@ -32,7 +31,7 @@ const plank = () => ({
   ],
 })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function renderWorkout(entries: { id: string; target: { mode: string; sets: number; sec: number }; sets: { sec: number; w: number; done: boolean }[] }[]) {
@@ -51,8 +50,8 @@ function renderWorkout(entries: { id: string; target: { mode: string; sets: numb
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -64,7 +63,7 @@ function renderWorkout(entries: { id: string; target: { mode: string; sets: numb
 const startHold = () => {
   const go = requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label*=": Start set"]')
   expect(go).toBeTruthy()
-  void act(() => requiredTestValue(go).click())
+  void interact(() => requiredTestValue(go).click())
   expect(useUI.getState().work).not.toBeNull()
 }
 const tickBeeps = () => vi.mocked(beep).mock.calls.filter((call) => call[1] === 1040)
@@ -85,7 +84,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -97,7 +96,7 @@ describe('the end of a hold', () => {
   it('ran out on its own: the chime and its buzz pattern, and no tick beep or short buzz after them', () => {
     renderWorkout([plank()])
     startHold()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(11_000)
     })
     expect(doneOf()).toEqual([true, false])
@@ -111,10 +110,10 @@ describe('the end of a hold', () => {
   it('finished early with Done: the set ticks the way a tap does, beep and buzz', () => {
     renderWorkout([plank()])
     startHold()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(4_000)
     })
-    act(() => useUI.getState().finishWorkEarly())
+    interact(() => useUI.getState().finishWorkEarly())
     expect(doneOf()).toEqual([true, false])
     expect(chime).not.toHaveBeenCalled()
     expect(tickBeeps()).toHaveLength(1)
@@ -137,8 +136,8 @@ describe('a per-side hold', () => {
   })
   const holdRow = (n: number) => {
     const go = requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button[aria-label*=": Start set"]')[n]
-    void act(() => go.click())
-    act(() => {
+    void interact(() => go.click())
+    interact(() => {
       vi.advanceTimersByTime(11_000)
     })
   }
@@ -150,7 +149,7 @@ describe('a per-side hold', () => {
     const tm = useUI.getState().timer
     expect(tm).toMatchObject({ kind: 'switch', total: 10 })
     expect(chime).toHaveBeenCalledTimes(1)
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(10_000)
     })
     expect(useUI.getState().timer).toBeNull()

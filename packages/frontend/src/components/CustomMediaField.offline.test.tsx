@@ -2,11 +2,10 @@
 // The photo and video ingest is split off and loads on first use. Offline, before the worker had
 // ever cached it, that load failed and the toast said "This browser cannot read that file." about
 // a perfectly good photo; the next pick, back online, has to try the load again.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const h = vi.hoisted(() => ({ offline: true, toast: vi.fn<import('../store/useUI.ts').UIState['toast']>() }))
 vi.mock('../lib/media-ingest.ts', () => {
@@ -24,7 +23,7 @@ vi.mock('../store/useUI.ts', () => {
 
 const { useMediaPicker, mediaErrorText } = await import('./CustomMediaField.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, picker: ReturnType<typeof useMediaPicker>
+let host: HTMLElementTagNameMap['div'], root: TestRoot, picker: ReturnType<typeof useMediaPicker>
 function Probe() {
   picker = useMediaPicker()
   return null
@@ -35,11 +34,11 @@ beforeEach(() => {
   h.toast.mockReset()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Probe />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Probe />))
 })
 afterEach(() => {
-  void act(() => root.render(null))
+  void interact(() => root.render(null))
   host.remove()
 })
 
@@ -47,7 +46,7 @@ afterEach(() => {
 describe('picking a photo with the ingest not loaded', { shuffle: false }, () => {
   it('says the device is offline, not that the file is bad', async () => {
     let out: Awaited<ReturnType<typeof picker.pick>> | undefined
-    await act(async () => {
+    await interactAsync(async () => {
       out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
     })
     expect(out).toBeNull()
@@ -56,12 +55,12 @@ describe('picking a photo with the ingest not loaded', { shuffle: false }, () =>
   })
 
   it('loads it on the next pick once the network is back', async () => {
-    await act(async () => {
+    await interactAsync(async () => {
       await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
     })
     h.offline = false
     let out: Awaited<ReturnType<typeof picker.pick>> | undefined
-    await act(async () => {
+    await interactAsync(async () => {
       out = await picker.pick(new Blob(['x'], { type: 'image/jpeg' }))
     })
     expect(out).toEqual({ kind: 'image', hash: 'h' })

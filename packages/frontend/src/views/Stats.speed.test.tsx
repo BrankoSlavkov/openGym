@@ -2,10 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Stats charts cardio at its top speed per workout — in mph for a profile that reads mph
 // (Discord "miles per hour"), from the km/h the sets are stored in.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as Array<import("../components/LineChart.tsx").LineChartProps>, S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -28,7 +28,6 @@ vi.mock('../components/LineChart.tsx', () => ({
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BIKE = '2138'
 const session = (d: string, speeds: number[]) => ({
   id: d,
@@ -44,9 +43,9 @@ const session = (d: string, speeds: number[]) => ({
     },
   ],
 })
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   mocks.charts = []
 })
@@ -64,8 +63,8 @@ function mount(settings: { unit: import('../lib/domain-types.ts').WeightUnit } |
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
   // the exercise chart: the one not in the profile's weight unit (that is Body weight's)
   return mocks.charts.filter((c) => c.unit !== requiredTestValue(mocks.S).unit).at(-1)
 }

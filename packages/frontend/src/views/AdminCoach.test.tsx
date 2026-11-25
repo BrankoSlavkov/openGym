@@ -11,17 +11,16 @@ import { requiredTestValue } from '../test-required.ts'
 // cannot be undone come first: the master switch, "Remove" (disconnect) and the caps.
 //
 // Traps this file is written around, all of them already paid for elsewhere in this repo:
-//   · globalThis.IS_REACT_ACT_ENVIRONMENT = true is required or every act() warns and state
+//   · globalThis.IS_REACT_ACT_ENVIRONMENT = true is required or every interact() warns and state
 //     updates are not flushed.
 //   · el.value = x does NOT reach React. Every value goes through the native prototype setter
 //     (the repo's `type()` pattern) before the event is dispatched.
 //   · React's onBlur is the native `focusout` event, not `blur` (which does not bubble).
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import AdminCoach from './AdminCoach.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 type JsonRequestOptions = Omit<import('../lib/api.ts').ApiOptions, 'body'> & { body?: string }
 interface ApiCall { path: string; method: string; body: Record<string, unknown> | undefined }
@@ -165,7 +164,7 @@ const status = (over: Partial<CoachStatus> = {}): CoachStatus => ({
 
 /* ------------------------------- harness ------------------------------- */
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, sheetHost: HTMLElementTagNameMap['div'], sheetRoot: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot, sheetHost: HTMLElementTagNameMap['div'], sheetRoot: TestRoot
 
 beforeEach(() => {
   mocks.calls.length = 0
@@ -182,30 +181,30 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   sheetHost = document.createElement('div')
   document.body.appendChild(sheetHost)
-  sheetRoot = createRoot(sheetHost)
+  sheetRoot = mountRoot(sheetHost)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
-  void act(() => sheetRoot.unmount())
+  void interact(() => sheetRoot.unmount())
   sheetHost.remove()
 })
 
 const settle = () =>
-  act(async () => {
+  interactAsync(async () => {
     await new Promise((r) => setTimeout(r, 0))
   })
 const mount = async () => {
-  act(() => {
+  interact(() => {
     root.render(<AdminCoach />)
   })
   await settle()
 }
 const tap = async (el: HTMLElement | null | undefined) => {
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(el).click()
     await new Promise((r) => setTimeout(r, 0))
   })
@@ -217,7 +216,7 @@ const removeConfirmed = async () => {
   await tap(btn('Remove'))
   const ask = requiredTestValue(mocks.confirmSheet.mock.calls.at(-1))?.[0]
   expect(ask, 'Remove should have opened a confirm').toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     await requiredTestValue(requiredTestValue(ask).onConfirm)()
   })
 }
@@ -228,7 +227,7 @@ const sent = (path: string) => mocks.calls.filter((c) => c.path === path)
 // React's onBlur is `focusout`. The value goes in through the native prototype setter so React's
 // value tracker sees it, exactly as the repo's other input tests do.
 const blurWith = async (el: HTMLInputElement, value: string) => {
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value')).set).call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
     el.dispatchEvent(new Event('focusout', { bubbles: true }))
@@ -236,7 +235,7 @@ const blurWith = async (el: HTMLInputElement, value: string) => {
   })
 }
 const pick = async (el: HTMLSelectElement | null, value: string) => {
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     requiredTestValue(el).dispatchEvent(new Event('change', { bubbles: true }))
     await new Promise((r) => setTimeout(r, 0))
@@ -247,7 +246,7 @@ const pick = async (el: HTMLSelectElement | null, value: string) => {
 const openLastSheet = async () => {
   expect(mocks.sheets.length).toBeGreaterThan(0)
   const close = vi.fn()
-  act(() => {
+  interact(() => {
     sheetRoot.render(requiredTestValue(mocks.sheets.at(-1))(close))
   })
   await settle()
@@ -361,7 +360,7 @@ describe('AdminCoach — removing the stored credential (irreversible: the key i
     expect(ask.danger).toBe(true)
     expect(ask.confirmText).toBe('Remove')
     expect(ask.message).toContain('cannot be recovered')
-    await act(async () => {
+    await interactAsync(async () => {
       await requiredTestValue(requiredTestValue(ask).onConfirm)()
     })
     expect(sent('/api/admin/coach/disconnect')).toHaveLength(before + 1)
@@ -405,11 +404,11 @@ describe('AdminCoach — the connection test', () => {
         release = () => r({ ok: true, version: 'claude-sonnet-4' })
       })
     await mount()
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(btn('Test the Coach')).click()
     })
     expect(host.textContent).toContain('Asking the provider…')
-    await act(async () => {
+    await interactAsync(async () => {
       release()
       await new Promise((r) => setTimeout(r, 0))
     })
@@ -835,7 +834,7 @@ describe('AdminCoach — what the card refuses to show', () => {
     expect(rows[1]).not.toContain(' s') // ms: 0 must not print "0 s"
 
     mocks.routes['/api/admin/coach'] = status({ lastSuccess: null })
-    act(() => {
+    interact(() => {
       root.render(<AdminCoach key="again" />)
     })
     await settle()
@@ -943,7 +942,7 @@ describe('AdminCoach — readiness and the step count', () => {
       lastSuccess: null,
       runtime: { ok: true, version: 'fixture', error: null, needsKey: false },
     })
-    act(() => {
+    interact(() => {
       root.render(<AdminCoach key="second" />)
     })
     await settle()

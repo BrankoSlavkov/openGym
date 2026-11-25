@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import { bindUI } from '../components/ui.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -77,7 +76,7 @@ bindUI({
   }),
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   sheet = null
   mocks.S = {
@@ -93,30 +92,30 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="workout" />))
+const mount = () => interact(() => root.render(<Settings page="workout" />))
 const row = () => [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Shown under each exercise'))
 const choose = (label: string|undefined) => {
-  act(() => {
+  interact(() => {
     requiredTestValue(row()).click()
   })
   expect(sheet).toBeTypeOf('function')
   const box = document.createElement('div')
   document.body.appendChild(box)
-  const sheetRoot = createRoot(box)
-  act(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
+  const sheetRoot = mountRoot(box)
+  interact(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
   const option = [...box.querySelectorAll<HTMLButtonElement>('button.lrow')].find((b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === label)
   expect(option).toBeTruthy()
-  act(() => {
+  interact(() => {
     requiredTestValue(option).click()
   })
-  act(() => sheetRoot.unmount())
+  interact(() => sheetRoot.unmount())
   box.remove()
 }
 

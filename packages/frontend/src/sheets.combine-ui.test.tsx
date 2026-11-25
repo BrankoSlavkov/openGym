@@ -1,38 +1,37 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { addRoutineToSessionSheet, workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: ProfileState) => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter((e) => e.bp !== 'cardio')
   .slice(0, 4)
   .map((e) => e.id)
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const rowFor = (host: HTMLDivElement, name: string) =>
   [...host.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -78,7 +77,7 @@ describe('Add routine mid-session sheet', () => {
     setup()
     addRoutineToSessionSheet()
     const host = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(rowFor(host, 'Core')).click()
     })
 

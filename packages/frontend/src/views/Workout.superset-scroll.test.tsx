@@ -1,13 +1,13 @@
 import { rectFixture } from './dom.test-util.ts'
 import type { ActiveEntry, ActiveSession, WorkoutView } from '../lib/domain-types.ts'
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { effortPickerSheet } from '../sheets.tsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // A menu's actions in order, whether it came as one list or in groups (menuSheet `sections`).
 
@@ -109,7 +109,7 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null, root: import('react-dom/client').Root | null, container: Container|null
+let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
 
 // The ids are real library ones so the card has names to show.
 const lifted = (id: string, sg?: string|undefined) => ({
@@ -129,9 +129,8 @@ function installDom() {
   dom.Element.prototype.scrollIntoView = vi.fn()
   dom.requestAnimationFrame = () => 0
   dom.cancelAnimationFrame = () => {}
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 async function mount(entries: ActiveEntry[], cur = 0, active: Partial<ActiveSession> = {}, prep: (() => void) | null = null) {
@@ -148,14 +147,14 @@ async function mount(entries: ActiveEntry[], cur = 0, active: Partial<ActiveSess
   }
   installDom()
   prep?.() // anything the first render must already find on the DOM: the screen's geometry
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Workout))
   })
 }
 
 async function press(button: HTMLElement|null) {
   expect(button).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
   })
 }
@@ -163,7 +162,7 @@ async function press(button: HTMLElement|null) {
 // The mocked store is a plain snapshot with nothing subscribed to it, so a change reaches the
 // DOM only on the next render. Tests that read the screen ask for one.
 const rerender = () =>
-  act(async () => {
+  interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Workout))
   })
 
@@ -187,7 +186,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -242,7 +241,7 @@ describe('the superset card after a rating', () => {
         return () => {}
       })
       const rating = kind === 'rpe' ? 8 : 2
-      await act(async () => {
+      await interactAsync(async () => {
         pick(rating)
       })
       await rerender()
@@ -257,7 +256,7 @@ describe('the superset card after a rating', () => {
         requiredTestValue(requiredTestValue(s.active).entries[2].sets)[0].w = 62.5
       })
       await rerender()
-      await act(async () => {
+      await interactAsync(async () => {
         queued[0]()
       })
       expect(seen).toEqual([partnerFirstRow()])
@@ -286,7 +285,7 @@ describe('the superset card after a rating', () => {
       queued.push(fn)
       return cancel
     })
-    await act(async () => {
+    await interactAsync(async () => {
       pick(2)
     })
     await rerender()
@@ -391,7 +390,7 @@ describe('the superset card after a rating', () => {
     // index itself, which is what tells it apart from a real move.
     await press(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label^="More, "]'))
     const items = menuItemsOf(requiredTestValue(mocks.menuSheet.mock.calls.at(-1))[0])
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(requiredTestValue(items.find((i) => i.label === 'Move up')).onClick)()
     })
     await rerender()
@@ -420,13 +419,13 @@ describe('the superset card after a rating', () => {
       queued.push(fn)
       return () => {}
     })
-    await act(async () => {
+    await interactAsync(async () => {
       pick(2)
     })
     await rerender()
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
     expect(queued).toHaveLength(1)
-    await act(async () => {
+    await interactAsync(async () => {
       queued[0]()
     })
     expect(seen).toEqual([partnerFirstRow()])

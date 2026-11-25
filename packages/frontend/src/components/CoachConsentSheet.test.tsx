@@ -3,11 +3,10 @@ import { requiredTestValue } from '../test-required.ts'
 // The sheet itself: it names the provider, says what goes there and which way, and every way of
 // leaving it settles the question. A sheet swiped away must count as "not now"; a promise that
 // never settles is a Coach button that spins forever.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ toast: vi.fn(), S: null as import('../lib/domain-types.ts').AppState | null, update: null as null | ((fn: (state: import('../lib/domain-types.ts').AppState) => void) => void) }))
 vi.mock('../store/useUI.ts', async () => {
@@ -57,7 +56,7 @@ function Sheets() {
   )
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   localStorage.clear()
   _resetAiConsent()
@@ -67,17 +66,17 @@ beforeEach(() => {
   useUI.setState({ sheets: [] })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Sheets />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Sheets />))
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const click = async (el: { dispatchEvent: (arg0: MouseEvent) => void }) => {
-  await act(async () => {
+  await interactAsync(async () => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 }
@@ -87,7 +86,7 @@ const device = consentTarget({ provider: 'compatible', host: 'openrouter.ai' }, 
 describe('asking', () => {
   it("names the provider, the data and the route through the user's server", async () => {
     let p!: ReturnType<typeof askAiConsent>
-    await act(async () => {
+    await interactAsync(async () => {
       p = askAiConsent(requiredTestValue(server))
     })
     const text = host.textContent
@@ -111,7 +110,7 @@ describe('asking', () => {
 
   it('says it goes straight from this device for the phone\'s own key, and "Not now" answers false', async () => {
     let p!: ReturnType<typeof askAiConsent>
-    await act(async () => {
+    await interactAsync(async () => {
       p = askAiConsent(requiredTestValue(device))
     })
     expect(host.textContent).toContain('this device sends this straight to openrouter.ai')
@@ -121,10 +120,10 @@ describe('asking', () => {
 
   it('a sheet closed any other way (swiped down, the backdrop) is a "not now", not a hang', async () => {
     let p!: ReturnType<typeof askAiConsent>
-    await act(async () => {
+    await interactAsync(async () => {
       p = askAiConsent(requiredTestValue(server))
     })
-    await act(async () => {
+    await interactAsync(async () => {
       useUI.getState().closeSheet(useUI.getState().sheets[0].id)
     })
     await expect(p).resolves.toBe(false)
@@ -133,7 +132,7 @@ describe('asking', () => {
 
 describe('the AI data sharing list', () => {
   const mountList = async () => {
-    await act(async () => {
+    await interactAsync(async () => {
       root.render(
         <>
           <Sheets />
@@ -146,7 +145,7 @@ describe('the AI data sharing list', () => {
   it('says nothing is allowed yet, then shows what was', async () => {
     await mountList()
     expect(host.textContent).toContain('Nothing allowed yet')
-    await act(async () => {
+    await interactAsync(async () => {
       await allowAi(requiredTestValue(device))
     })
     expect(host.textContent).toContain('openrouter.ai')

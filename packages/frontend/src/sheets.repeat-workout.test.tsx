@@ -2,17 +2,17 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // "Repeat today" in a saved workout's sheet (#58): a new freestyle session dated today, seeded
 // from this workout; the record itself is left as it is.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDetailSheet } from './sheets.tsx'
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
 import { todayISO } from './lib/format.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const [A, B] = EXDB.filter((e) => e.bp !== 'cardio')
   .slice(0, 2)
   .map((e) => e.id)
@@ -43,9 +43,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
@@ -54,7 +54,6 @@ describe('WorkoutDetail — repeat today', () => {
   let navigated: string|number|null
 
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     navigated = null
     setNav((to) => {
       navigated = to
@@ -64,7 +63,7 @@ describe('WorkoutDetail — repeat today', () => {
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -73,7 +72,7 @@ describe('WorkoutDetail — repeat today', () => {
     const saved = workout()
     useStore.setState((s) => ({ S: { ...s.S, workouts: [saved] } }))
     const host = (workoutDetailSheet(saved), renderTop())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Repeat today')).click()
     })
     const active = useStore.getState().S.active
@@ -93,7 +92,7 @@ describe('WorkoutDetail — repeat today', () => {
     const saved = workout()
     useStore.setState((s) => ({ S: { ...s.S, workouts: [saved], weighIn: true } }))
     const host = (workoutDetailSheet(saved), renderTop())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Repeat today')).click()
     })
     expect(useStore.getState().S.active).toBeNull()

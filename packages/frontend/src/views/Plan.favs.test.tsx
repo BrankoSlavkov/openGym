@@ -2,12 +2,11 @@ import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Favourite routines (#327): the starred ones lead Plan's routine list under Favourites, once each.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Plan, { PLAN_VIEW_KEY as KEY } from './Plan.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -35,7 +34,7 @@ vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -51,16 +50,16 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const mount = () => {
   localStorage.setItem(KEY, 'routines')
-  void act(() => root.render(<Plan />))
+  void interact(() => root.render(<Plan />))
 }
 
 describe('Plan: favourite routines', () => {

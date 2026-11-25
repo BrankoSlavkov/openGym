@@ -1,7 +1,6 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -19,11 +18,11 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 import RoutineEdit, { ROUTINE_DRAG_SLOP, ROUTINE_LONG_PRESS_MS, reorderRoutineUnit } from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import type { RoutineSlot } from '../lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|RoutineSlot[]) => JSON.parse(JSON.stringify(value))
 const configured = (id: string, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
-let root: import('react-dom/client').Root
+let root: TestRoot
 let host: HTMLElementTagNameMap['div']
 
 function stateFor(entries: { id: string; mode: string; sets: number; reps: number; weight: number }[]) {
@@ -57,8 +56,8 @@ function mount(entries: { id: string; mode: string; sets: number; reps: number; 
   useStore.setState({ S: stateFor(entries), user: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -70,8 +69,8 @@ function mount(entries: { id: string; mode: string; sets: number; reps: number; 
 function remountCurrentState() {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -92,12 +91,12 @@ function pointer(target: HTMLElement|Document, type: string, { id = 7, kind = 't
   })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  void act(() => target.dispatchEvent(event))
+  void interact(() => target.dispatchEvent(event))
   return event
 }
 function lift(row: HTMLElement, y: number, x = 120) {
   pointer(requiredTestValue(row.querySelector<HTMLElement>('.item')), 'pointerdown', { x, y })
-  void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+  void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
 }
 const exercises = () => useStore.getState().S.routines[0].ex
 
@@ -110,7 +109,7 @@ beforeEach(() => {
 
 })
 afterEach(() => {
-  if (root) void act(() => root.unmount())
+  if (root) void interact(() => root.unmount())
   host?.remove()
   vi.clearAllTimers()
   vi.restoreAllMocks()
@@ -124,10 +123,10 @@ describe('routine long-press reorder', () => {
     const layout = mount([configured('1001'), configured('1002')])
     const item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { y: layout.centers[0] })
-    void act(() => vi.advanceTimersByTime(379))
+    void interact(() => vi.advanceTimersByTime(379))
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
     pointer(requiredTestValue(item), 'pointerup', { y: layout.centers[0] })
-    void act(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
     expect(sheets.exConfigSheet).toHaveBeenCalledOnce()
     expect(exercises().map((e) => e.id)).toEqual(['1001', '1002'])
   })
@@ -138,18 +137,18 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointerdown', { x: 100, y: layout.centers[0] })
     const atEight = pointer(requiredTestValue(item), 'pointermove', { x: 108, y: layout.centers[0] })
     expect(atEight.defaultPrevented).toBe(false)
-    void act(() => vi.advanceTimersByTime(380))
+    void interact(() => vi.advanceTimersByTime(380))
     expect(rows()[0].classList.contains('is-dragging')).toBe(true)
     pointer(requiredTestValue(item), 'pointercancel', { x: 108, y: layout.centers[0] })
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     layout = mount([configured('1001'), configured('1002')])
     item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { x: 100, y: layout.centers[0] })
     const atNine = pointer(requiredTestValue(item), 'pointermove', { x: 109, y: layout.centers[0] })
-    void act(() => vi.advanceTimersByTime(380))
+    void interact(() => vi.advanceTimersByTime(380))
     expect(atNine.defaultPrevented).toBe(false)
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
   })
@@ -170,7 +169,7 @@ describe('routine long-press reorder', () => {
     expect(move.defaultPrevented).toBe(true)
     pointer(requiredTestValue(item), 'pointercancel', { y: layout.centers[2] })
     expect(release).toHaveBeenCalledWith(7)
-    void act(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
     expect(exercises().map((e) => e.id)).toEqual(['1001', '1002', '1003'])
   })
@@ -205,7 +204,7 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointerup', { y: layout.centers[2] + 1 })
     expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a'])
 
-    void act(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(item).querySelector<HTMLElement>('.tap-main')).click())
     expect(sheets.exConfigSheet).not.toHaveBeenCalled()
   })
 
@@ -217,11 +216,11 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointerup', { y: layout.centers[2] + 1 })
     expect(exercises().map((e) => e.id)).toEqual(['b', 'c', 'a'])
 
-    void act(() => vi.advanceTimersByTime(200))
+    void interact(() => vi.advanceTimersByTime(200))
     const target = rows()[1].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(target), 'pointerdown', { y: layout.centers[1] })
     pointer(requiredTestValue(target), 'pointerup', { y: layout.centers[1] })
-    void act(() => requiredTestValue(requiredTestValue(target).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(target).querySelector<HTMLElement>('.tap-main')).click())
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(1)
   })
 
@@ -235,7 +234,7 @@ describe('routine long-press reorder', () => {
     const target = rows()[1].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(target), 'pointerdown', { y: layout.centers[1] })
     pointer(requiredTestValue(target), 'pointerup', { y: layout.centers[1] })
-    void act(() => requiredTestValue(requiredTestValue(target).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(target).querySelector<HTMLElement>('.tap-main')).click())
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(1)
   })
 
@@ -255,7 +254,7 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointerup', { y: layout.listRect.bottom - 1 })
     expect(exercises()).toEqual([configured('c'), configured('d'), pairA, pairB])
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     const splitLayout = mount([
@@ -289,7 +288,7 @@ describe('routine long-press reorder', () => {
     const cancelCases = ['outside', 'lost', 'escape', 'blur', 'hidden', 'second']
     for (const cancel of cancelCases) {
       if (root) {
-        void act(() => root.unmount())
+        void interact(() => root.unmount())
         requiredTestValue(host).remove()
 
       }
@@ -302,13 +301,13 @@ describe('routine long-press reorder', () => {
       if (cancel === 'outside') pointer(requiredTestValue(item), 'pointerup', { x: layout.listRect.right + 20, y: layout.centers[2] })
       if (cancel === 'lost') pointer(requiredTestValue(item), 'lostpointercapture', { y: layout.centers[2] })
       if (cancel === 'escape')
-        void act(() =>
+        void interact(() =>
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
         )
-      if (cancel === 'blur') void act(() => window.dispatchEvent(new Event('blur')))
+      if (cancel === 'blur') void interact(() => window.dispatchEvent(new Event('blur')))
       if (cancel === 'hidden') {
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
-        void act(() => document.dispatchEvent(new Event('visibilitychange')))
+        void interact(() => document.dispatchEvent(new Event('visibilitychange')))
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
       }
       if (cancel === 'second') pointer(requiredTestValue(rows()[1].querySelector<HTMLElement>('.item')), 'pointerdown', { id: 8, y: layout.centers[1] })
@@ -325,13 +324,13 @@ describe('routine long-press reorder', () => {
     const layout = mount([configured('a'), configured('b')])
     const down = requiredTestValue(host).querySelector<HTMLButtonElement>('button.re-down')
     pointer(requiredTestValue(down), 'pointerdown', { y: layout.centers[0] })
-    void act(() => vi.advanceTimersByTime(380))
+    void interact(() => vi.advanceTimersByTime(380))
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
-    void act(() => requiredTestValue(down).click())
+    void interact(() => requiredTestValue(down).click())
     expect(exercises().map((e) => e.id)).toEqual(['b', 'a'])
     const item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { primary: false, y: layout.centers[0] })
-    void act(() => vi.advanceTimersByTime(380))
+    void interact(() => vi.advanceTimersByTime(380))
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
   })
 
@@ -345,13 +344,13 @@ describe('routine long-press reorder', () => {
     const row = rows()[2],
       item = row.querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { y: 310 })
-    void act(() => vi.advanceTimersByTime(16))
+    void interact(() => vi.advanceTimersByTime(16))
     expect(requiredTestValue(host).scrollTop).toBe(100)
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS - 16 + 16))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS - 16 + 16))
     expect(requiredTestValue(host).scrollTop).toBeGreaterThan(100)
     pointer(requiredTestValue(item), 'pointercancel', { y: 310 })
     const stopped = requiredTestValue(host).scrollTop
-    void act(() => vi.advanceTimersByTime(64))
+    void interact(() => vi.advanceTimersByTime(64))
     expect(requiredTestValue(host).scrollTop).toBe(stopped)
   })
 
@@ -375,9 +374,9 @@ describe('routine long-press reorder', () => {
     const item = rows()[0].querySelector<HTMLElement>('.item')
     const before = localStorage.getItem('gym_state_v1')
     pointer(requiredTestValue(item), 'pointerdown', { y: layout.centers[0] })
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
 
-    void act(() => vi.advanceTimersByTime(1000))
+    void interact(() => vi.advanceTimersByTime(1000))
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
 
     const activeLayout = mount([configured('a'), configured('b')])
@@ -385,9 +384,9 @@ describe('routine long-press reorder', () => {
     const release = vi.fn()
     requiredTestValue(activeItem).releasePointerCapture = release
     lift(rows()[0], activeLayout.centers[0])
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
 
-    void act(() => vi.advanceTimersByTime(1000))
+    void interact(() => vi.advanceTimersByTime(1000))
     expect(release).toHaveBeenCalledWith(7)
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
   })
@@ -400,7 +399,7 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointerup', { y: layout.tops[1] + 1 })
     expect(exercises().map((e) => e.id)).toEqual(['a', 'd', 'b', 'c'])
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     layout = mount([configured('a'), configured('b'), configured('c')])
@@ -420,7 +419,7 @@ describe('routine long-press reorder', () => {
     pointer(requiredTestValue(item), 'pointermove', { y: layout.centers[2] + 1 })
     pointer(requiredTestValue(item), 'pointerup', { y: layout.centers[2] + 1 })
     const saved = JSON.parse(requiredTestValue(localStorage.getItem('gym_state_v1')))
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     useStore.setState({ S: saved, user: null })
@@ -440,14 +439,14 @@ describe('routine long-press reorder', () => {
     expect(localStorage.getItem('gym_state_v1')).toBe(before)
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     layout = mount([configured('a'), configured('b')])
     item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { y: layout.centers[0] })
     pointer(requiredTestValue(item), 'lostpointercapture', { y: layout.centers[0] })
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
   })
 
@@ -456,7 +455,7 @@ describe('routine long-press reorder', () => {
     let item = rows()[0].querySelector<HTMLElement>('.item')
     lift(rows()[0], layout.centers[0])
     pointer(requiredTestValue(item), 'pointermove', { y: layout.centers[2] })
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         const current = s.routines[0]
         s.routines[0] = { ...current, ex: clone(current.ex) }
@@ -466,19 +465,19 @@ describe('routine long-press reorder', () => {
     expect(exercises().map((e) => e.id)).toEqual(['a', 'b', 'c'])
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     requiredTestValue(host).remove()
 
     layout = mount([configured('a'), configured('b')])
     item = rows()[0].querySelector<HTMLElement>('.item')
     pointer(requiredTestValue(item), 'pointerdown', { y: layout.centers[0] })
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         const current = s.routines[0]
         s.routines[0] = { ...current, ex: clone(current.ex) }
       }),
     )
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
   })
 
@@ -491,7 +490,7 @@ describe('routine long-press reorder', () => {
     ]
     for (const control of controls) {
       pointer(requiredTestValue(control), 'pointerdown', { y: layout.centers[1] })
-      void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+      void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
       expect(requiredTestValue(host).querySelector<HTMLElement>('.is-dragging')).toBeNull()
       pointer(requiredTestValue(control), 'pointerup', { y: layout.centers[1] })
     }
@@ -510,7 +509,7 @@ describe('routine long-press reorder', () => {
     })
     const item = rows()[2].querySelector<HTMLElement>('.item')
     lift(rows()[2], 295)
-    void act(() => vi.advanceTimersByTime(16))
+    void interact(() => vi.advanceTimersByTime(16))
     expect(scrollBy).toHaveBeenCalled()
     expect(window.scrollY).toBeGreaterThan(100)
     pointer(requiredTestValue(item), 'pointercancel', { y: 295 })
@@ -524,7 +523,7 @@ describe('routine long-press reorder', () => {
     )
     requiredTestValue(item).releasePointerCapture = release
     lift(rows()[0], layout.centers[0])
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
 
     expect(release).toHaveBeenCalledTimes(1)
   })

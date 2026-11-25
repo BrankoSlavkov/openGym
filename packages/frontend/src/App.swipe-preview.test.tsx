@@ -4,13 +4,13 @@
 // route table, inert and hidden from assistive tech, at the scroll position it was left at; when
 // the swipe lands it IS the page (the same element, not a second mount), and the window is back
 // at that position in the same pass. A cancelled swipe takes it away again.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./lib/sound.ts')>()),
@@ -23,20 +23,19 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let host: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 let originalS: ProfileState
 let scrolls: [number | ScrollToOptions | undefined, number?][]
 const pages = () => [...document.querySelectorAll<HTMLElement>('#app > .page')]
 const under = () => document.querySelector<HTMLElement>('#app > .page.under')
 const send = (detail: { path?: string | null; commit?: string }) =>
-  act(() => {
+  interact(() => {
     window.dispatchEvent(new CustomEvent(BACK_PREVIEW_EVENT, { detail }))
   })
 const go = async (hash: string) => {
-  await act(async () => {
+  await interactAsync(async () => {
     window.location.hash = hash
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     window.dispatchEvent(new PopStateEvent('popstate'))
@@ -44,7 +43,7 @@ const go = async (hash: string) => {
 }
 const scrolledTo = async (y: number) => {
   Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
-  await act(async () => {
+  await interactAsync(async () => {
     window.dispatchEvent(new Event('scroll'))
   })
 }
@@ -56,13 +55,13 @@ beforeEach(async () => {
   window.location.hash = '#/settings'
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   scrolls = []
   window.scrollTo = vi.fn((x?: number | ScrollToOptions, y?: number) => {
     scrolls.push([x, y])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<App />)
   })
   // Settings is its own chunk (App.tsx lazyView); the app fetches it right after the start. On a
@@ -70,10 +69,10 @@ beforeEach(async () => {
   await vi.waitFor(() => expect(document.querySelector<HTMLElement>('#app [data-back], #app .page-in > *')).not.toBeNull(), {
     timeout: 8000,
   })
-  await act(async () => {})
+  await interactAsync(async () => {})
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS })
   localStorage.removeItem('gym_guest')
@@ -107,7 +106,7 @@ describe('the page underneath an edge swipe back', () => {
     ok(u)
     const marker = u.querySelector<HTMLElement>('.page-in > *')
     send({ commit: '/settings' })
-    await act(async () => {
+    await interactAsync(async () => {
       const button = document.querySelector<HTMLElement>('#app > .page:not(.under) [data-back]')
       ok(button)
       button.click()

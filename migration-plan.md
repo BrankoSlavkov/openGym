@@ -112,7 +112,7 @@ interactions under 50 ms.
 |---|---|---|
 | S0 | Commit `migrate/ts-strict`, branch `migrate/solid`. Baseline: bundle per chunk, startup, tap responsiveness in Workout and the picker. Bundle budget. | done |
 | S1 | Solid deps (pinned), both Vite plugins split by file name, StyleX + `@solidjs/vite-plugin` + Vite+ in dev/build/test, `scripts/solid-check.ts`. **Go/no-go: stop if the plugin fails.** | done (go) |
-| S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM. | |
+| S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM (moved to the track B batches, see "Carried into batches"). | |
 | S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | |
 | S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | |
 | S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | |
@@ -144,6 +144,14 @@ as debt in the tracker.
 | Batch | Files | Owner | Status |
 |---|---|---|---|
 | (filled in at S8) | | | |
+
+**Carried into batches** (must be done by the batch that converts the named code):
+
+- ExercisePicker, ExerciseConfig and the confirm sheet (track B): `sheets.swap.test.tsx`,
+  `views/Workout.noprog.test.tsx`, `views/Workout.noprog-session.test.tsx` and
+  `views/StructuralBalance.test.tsx` call those sheets' `onPick` / `onSave` / `onConfirm` props
+  through `sheetProps()` (`views/dom.test-util.ts`, React elements only). Rewrite them to drive the
+  sheet through the DOM (search, tap the row, tap Save), then delete `sheetProps`.
 
 ### ReactIsland debt
 

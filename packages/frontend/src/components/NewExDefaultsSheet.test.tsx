@@ -1,10 +1,8 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const mocks = vi.hoisted(() => ({ S: {} as import('../lib/domain-types.ts').AppState }))
 vi.mock('../store/useStore.ts', () => {
   const update = (fn: (state: import('../lib/domain-types.ts').AppState) => void) => {
@@ -17,16 +15,17 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 import NewExDefaultsSheet, { newExLine } from './NewExDefaultsSheet.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {}
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const btn = (label: string) =>
@@ -35,25 +34,25 @@ const btn = (label: string) =>
 describe('New exercises start with', () => {
   it('steps the sets down and saves them; back to 3 × 10 saves nothing at all', async () => {
     const close = vi.fn()
-    void act(() => root.render(<NewExDefaultsSheet close={close} />))
+    void interact(() => root.render(<NewExDefaultsSheet close={close} />))
     expect(newExLine(mocks.S)).toBe('3 × 10 · 3 × 0:45')
     const minus = [...host.querySelectorAll('button')].filter((b) =>
       /Decrease|−|-/.test(b.getAttribute('aria-label') || b.textContent),
     )
-    await act(async () => {
+    await interactAsync(async () => {
       minus[0].click()
     })
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(btn('Save')).click()
     })
     expect(mocks.S.newExDefaults).toEqual({ sets: 2, reps: 10, sec: 45 })
     expect(newExLine(mocks.S)).toBe('2 × 10 · 2 × 0:45')
     expect(close).toHaveBeenCalled()
-    void act(() => root.render(<NewExDefaultsSheet close={close} key="2" />))
-    await act(async () => {
+    void interact(() => root.render(<NewExDefaultsSheet close={close} key="2" />))
+    await interactAsync(async () => {
       requiredTestValue(btn('Back to 3 × 10')).click()
     })
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(btn('Save')).click()
     })
     expect('newExDefaults' in mocks.S).toBe(false)

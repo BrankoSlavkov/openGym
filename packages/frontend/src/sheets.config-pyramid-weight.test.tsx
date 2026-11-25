@@ -1,18 +1,18 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // #445: with Pyramid sets on, the exercise settings had no weight field at all. Each set now has
 // its own, next to its reps and rest.
 const ex = EXDB.find((e) => e.id === '0009') // a weighted machine exercise
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderConfig(cfg: EntryTarget = {}, exercise = ex) {
   const onSave = vi.fn()
@@ -20,9 +20,9 @@ function renderConfig(cfg: EntryTarget = {}, exercise = ex) {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return { host, onSave }
 }
 const weightFields = (host: HTMLDivElement) =>
@@ -38,13 +38,12 @@ const save = (host: HTMLDivElement) => requiredTestValue([...host.querySelectorA
 
 describe('exercise settings: weight per pyramid set (#445)', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -53,15 +52,15 @@ describe('exercise settings: weight per pyramid set (#445)', () => {
     const { host, onSave } = renderConfig()
     const fields = weightFields(host)
     expect(fields).toHaveLength(3)
-    act(() => {
+    interact(() => {
       type(fields[0], '40')
       leave(fields[0])
     })
-    act(() => {
+    interact(() => {
       type(fields[2], '60')
       leave(fields[2])
     })
-    void act(() => save(host))
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].pyramid).toEqual([12, 10, 8])
     expect(onSave.mock.calls[0][0].pyramidWeight).toEqual([40, 0, 60])
   })
@@ -70,16 +69,16 @@ describe('exercise settings: weight per pyramid set (#445)', () => {
     const { host, onSave } = renderConfig({ pyramidWeight: [40, 50, 60] })
     expect(weightFields(host).map((f) => requiredTestValue(f).value)).toEqual(['40', '50', '60'])
     const blank = renderConfig()
-    void act(() => save(blank.host))
+    void interact(() => save(blank.host))
     expect(blank.onSave.mock.calls[0][0]).not.toHaveProperty('pyramidWeight')
-    void act(() => save(host))
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0].pyramidWeight).toEqual([40, 50, 60])
   })
 
   it('keeps bodyweight work on its one Added load', () => {
     const { host, onSave } = renderConfig({ bodyweight: true, pyramidWeight: [40, 50, 60] })
     expect(weightFields(host)).toHaveLength(0)
-    void act(() => save(host))
+    void interact(() => save(host))
     expect(onSave.mock.calls[0][0]).not.toHaveProperty('pyramidWeight')
   })
 })

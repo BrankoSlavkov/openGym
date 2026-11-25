@@ -4,27 +4,27 @@ import { requiredTestValue } from '../test-required.ts'
 // away, months and years reachable, the profile's first weekday, and the labels a screen reader
 // reads out.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
-import React, { act, useState } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React, { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import DateField from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 // The picker the field opened, mounted like Modals would.
 function openPicker(host: HTMLDivElement, i = 0) {
-  act(() => {
+  interact(() => {
     host.querySelectorAll<HTMLElement>('[data-datefield]')[i].click()
   })
   const sheet = useUI.getState().sheets.at(-1)
@@ -49,13 +49,12 @@ const title = (p: ParentNode) => $(p, '[data-datep-title] .datep-t').textContent
 
 describe('DateField', () => {
   beforeEach(async () => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [], toast: vi.fn() })
     useStore.setState((s) => ({ S: { ...s.S, weekStart: 1 } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((r) => r.unmount())
     })
     vi.useRealTimers()
@@ -80,7 +79,7 @@ describe('DateField', () => {
     expect(days(p)).toHaveLength(31)
     expect($<HTMLButtonElement>(p, '[data-iso="2026-08-25"]').getAttribute('aria-pressed')).toBe('true')
     expect($<HTMLButtonElement>(p, '[data-iso="2026-08-25"]').getAttribute('aria-label')).toMatch(/25 Aug 2026/)
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[data-iso="2026-08-03"]').click()
     })
     expect(onChange).toHaveBeenCalledWith('2026-08-03')
@@ -97,7 +96,7 @@ describe('DateField', () => {
     expect($<HTMLButtonElement>(p, '[data-iso="2026-08-21"]').disabled).toBe(true)
     expect($<HTMLButtonElement>(p, '[aria-label="Previous month"]').disabled).toBe(true)
     expect($<HTMLButtonElement>(p, '[aria-label="Next month"]').disabled).toBe(true)
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[data-iso="2026-08-25"]').click()
     })
     expect(dateValue(host)).toBe('2026-08-10')
@@ -109,7 +108,7 @@ describe('DateField', () => {
     expect(pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2099-01-01')).toBe(false)
     expect(dateValue(host)).toBe('2020-01-02')
     const p = openPicker(host)
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...p.querySelectorAll('button')].find((b) => b.textContent === 'Today')).click()
     })
     expect(dateValue(host)).toBe(today)
@@ -128,15 +127,15 @@ describe('DateField', () => {
   it('steps months with the arrows, across the year', () => {
     const host = mount(<Harness initial="2026-01-15" />)
     const p = openPicker(host)
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[aria-label="Previous month"]').click()
     })
     expect(title(p)).toBe('December 2025')
     expect(days(p)).toHaveLength(31)
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[aria-label="Next month"]').click()
     })
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[aria-label="Next month"]').click()
     })
     expect(title(p)).toBe('February 2026')
@@ -149,14 +148,14 @@ describe('DateField', () => {
     expect(dateValue(host)).toBe('2019-03-07')
     // A month after max is not offered.
     const p = openPicker(host)
-    act(() => {
+    interact(() => {
       $(p, '[data-datep-title]').click()
     })
-    act(() => {
+    interact(() => {
       $<HTMLButtonElement>(p, '[aria-label="Next year"]').click()
     })
     for (let i = 0; i < 7; i++)
-      act(() => {
+      interact(() => {
         $<HTMLButtonElement>(p, '[aria-label="Next year"]').click()
       })
     expect($(p, '[data-year]').dataset.year).toBe('2026')
@@ -174,10 +173,10 @@ describe('DateField', () => {
       [...requiredTestValue(p.querySelector<HTMLElement>('.cal-grid')).children].filter((c) => !c.classList.contains('cal-h') && !c.getAttribute('data-iso')).length
     expect(heads()[0]).toBe('Mo')
     expect(blanks()).toBe(1)
-    act(() => {
+    interact(() => {
       useUI.getState().closeAll()
     })
-    act(() => {
+    interact(() => {
       useStore.setState((s) => ({ S: { ...s.S, weekStart: 0 } }))
     })
     p = openPicker(host)
@@ -190,7 +189,7 @@ describe('DateField', () => {
     const p = openPicker(host)
     const grid = p.querySelector<HTMLElement>('.cal-grid')
     const key = (k: string) =>
-      act(() => {
+      interact(() => {
         requiredTestValue(grid).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
       })
     const focused = () => $(p, '[data-iso][tabindex="0"]').dataset.iso

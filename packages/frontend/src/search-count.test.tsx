@@ -3,9 +3,8 @@ import { requiredTestValue } from './test-required.ts'
 // The live result count in the exercise search (idea: GitLab !31, sagnikpatra301): the Library
 // and the exercise picker show how many exercises are left once a search or a filter narrows
 // the list, and say it in words to a screen reader.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -14,15 +13,15 @@ import Library from './views/Library.tsx'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { EXDB, searchExercises } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mount(node: import('react').ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 const renderTopSheet = () => {
@@ -46,7 +45,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -76,7 +75,7 @@ describe('exercise search result count', () => {
     it(`${String(where as string | number | boolean | null | undefined)}: finds aliases, follows edits and clears, and keeps filters`, () => {
       const host = open()
       const input = host.querySelector<HTMLInputElement>('.search input')
-      const update = (fn: (state: ProfileState) => void) => act(() => useStore.getState().update(fn))
+      const update = (fn: (state: ProfileState) => void) => interact(() => useStore.getState().update(fn))
       update((s) => {
         s.exAliases = { '1162': ['Zentara lift'] }
         s.customEx = [
@@ -91,29 +90,29 @@ describe('exercise search result count', () => {
         ]
       })
       for (const query of ['Zentara lift', 'ZENTARA LIFT', 'zentara', 'lift zentara', 'zentara barbell']) {
-        act(() => type(requiredTestValue(input), query))
+        interact(() => type(requiredTestValue(input), query))
         expect(requiredTestValue(count(host)).textContent).toBe('1')
         expect(host.textContent.toLowerCase()).toContain('barbell standing military press')
       }
-      act(() => type(requiredTestValue(input), 'Harbour lift'))
+      interact(() => type(requiredTestValue(input), 'Harbour lift'))
       expect(requiredTestValue(count(host)).textContent).toBe('1')
       expect(host.textContent).toContain('Custom shoulder press')
-      act(() => type(requiredTestValue(input), 'Zentara lift'))
-      void act(() => requiredTestValue(chip(host, 'neck')).click())
+      interact(() => type(requiredTestValue(input), 'Zentara lift'))
+      void interact(() => requiredTestValue(chip(host, 'neck')).click())
       expect(requiredTestValue(count(host)).textContent).toBe('0')
-      void act(() => requiredTestValue(allParts(host)).click())
+      void interact(() => requiredTestValue(allParts(host)).click())
       expect(requiredTestValue(count(host)).textContent).toBe('1')
       update((s) => {
         s.exAliases['1162'] = ['Summit lift']
       })
       expect(requiredTestValue(count(host)).textContent).toBe('0')
-      act(() => type(requiredTestValue(input), 'Summit lift'))
+      interact(() => type(requiredTestValue(input), 'Summit lift'))
       expect(requiredTestValue(count(host)).textContent).toBe('1')
       update((s) => {
         s.exAliases['1162'] = []
       })
       expect(requiredTestValue(count(host)).textContent).toBe('0')
-      act(() => type(requiredTestValue(input), 'barbell standing military press'))
+      interact(() => type(requiredTestValue(input), 'barbell standing military press'))
       expect(Number(requiredTestValue(count(host)).textContent)).toBeGreaterThan(0)
     })
 
@@ -123,28 +122,28 @@ describe('exercise search result count', () => {
       expect(count(host)).toBeNull()
       expect($(host, '.search').classList.contains('has-count')).toBe(false)
 
-      act(() => type(requiredTestValue(input), 'bench press'))
+      interact(() => type(requiredTestValue(input), 'bench press'))
       const n = matches('bench press')
       expect(n).toBeGreaterThan(1)
       expect(requiredTestValue(count(host)).textContent).toBe(String(n))
       expect(requiredTestValue(count(host)).getAttribute('aria-label')).toBe(`${n} exercises`)
       expect($(host, '.search').classList.contains('has-count')).toBe(true)
 
-      act(() => type(requiredTestValue(input), 'bench press dumbbell incline'))
+      interact(() => type(requiredTestValue(input), 'bench press dumbbell incline'))
       expect(Number(requiredTestValue(count(host)).textContent)).toBe(matches('bench press dumbbell incline'))
 
-      act(() => type(requiredTestValue(input), ''))
+      interact(() => type(requiredTestValue(input), ''))
       expect(count(host)).toBeNull()
     })
 
     it(`${String(where as string | number | boolean | null | undefined)}: counts a body-part filter too, and reads "1 exercise" for one`, () => {
       const host = open()
-      void act(() => requiredTestValue(chip(host, 'neck')).click())
+      void interact(() => requiredTestValue(chip(host, 'neck')).click())
       const neck = EXDB.filter((e) => e.bp === 'neck').length
       expect(Number(requiredTestValue(count(host)).textContent)).toBe(neck)
       const one = EXDB.find((e) => searchExercises([...EXDB], e.n).length === 1)
-      void act(() => requiredTestValue(allParts(host)).click())
-      act(() => type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), requiredTestValue(one).n))
+      void interact(() => requiredTestValue(allParts(host)).click())
+      interact(() => type(requiredTestValue(host.querySelector<HTMLInputElement>('.search input')), requiredTestValue(one).n))
       expect(requiredTestValue(count(host)).textContent).toBe('1')
       expect(requiredTestValue(count(host)).getAttribute('aria-label')).toBe('1 exercise')
     })

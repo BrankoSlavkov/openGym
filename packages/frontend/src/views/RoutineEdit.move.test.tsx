@@ -1,14 +1,14 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { registerCustom } from '../lib/exercises.ts'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const cssSource = appCss
 
@@ -23,7 +23,6 @@ vi.mock('../sheets.tsx', () => ({
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const custom = (id: string) => ({ id, n: id, bp: 'chest', eq: 'body weight', tg: 'chest', custom: true as const })
 const entry = (id: string, setup: number, sg?: string) => ({
@@ -35,7 +34,7 @@ const entry = (id: string, setup: number, sg?: string) => ({
   ...(sg ? { sg } : {}),
 })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function setRoutine(ex: { sg?: string|undefined; id: string; sets: number; reps: number; weight: number; note: string }[]) {
@@ -49,8 +48,8 @@ function setRoutine(ex: { sg?: string|undefined; id: string; sets: number; reps:
 function renderRoutine() {
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -74,7 +73,7 @@ function pointerActivateArea(button: HTMLElement|null) {
   // from the target chain, exposing the clickable routine row underneath.
   const disabledRule = cssSource.match(/\.iconbtn:disabled\s*\{[^}]*\}/)?.[0] || ''
   const target = /pointer-events\s*:\s*none/.test(disabledRule) ? requiredTestValue(button).closest('.item') : button
-  act(() => {
+  interact(() => {
     requiredTestValue(target).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
     requiredTestValue(target).dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
     if (!(target instanceof HTMLButtonElement && target.disabled)) {
@@ -93,7 +92,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
 })
 
@@ -103,7 +102,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
     renderRoutine()
 
-    void act(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     const moved = useStore.getState().S.routines[0].ex
     expect(moved).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
@@ -116,7 +115,7 @@ describe('routine move controls', () => {
     expect(requiredTestValue(moveButton('setup-30', 'Move down')).title).toBe('Move out of the superset')
     expect(requiredTestValue(moveButton('setup-20', 'Move down')).title).toBe('Move down')
 
-    void act(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
@@ -124,7 +123,7 @@ describe('routine move controls', () => {
       entry('c4', 40),
     ])
 
-    void act(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
@@ -140,7 +139,7 @@ describe('routine move controls', () => {
     expect(requiredTestValue(up).disabled).toBe(false)
     expect(requiredTestValue(up).title).toBe('Move out of the superset')
 
-    void act(() => requiredTestValue(up).click())
+    void interact(() => requiredTestValue(up).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c2', 20), entry('c3', 30)])
     expect(requiredTestValue(moveButton('setup-10', 'Move up')).disabled).toBe(true)
   })
@@ -149,7 +148,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c3', 30), entry('c1', 10, 'g'), entry('c2', 20, 'g')])
     renderRoutine()
 
-    void act(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
   })
 
@@ -157,7 +156,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c1', 10), entry('c2', 20), entry('c1', 30)])
     renderRoutine()
 
-    void act(() => requiredTestValue(moveButton('setup-30', 'Move up')).click())
+    void interact(() => requiredTestValue(moveButton('setup-30', 'Move up')).click())
 
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c1', 30), entry('c2', 20)])
   })
@@ -176,7 +175,7 @@ describe('routine move controls', () => {
     setRoutine([selected, entry('c2', 20), entry('c3', 30)])
     renderRoutine()
 
-    void act(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c2', 20), selected, entry('c3', 30)])
   })
@@ -188,7 +187,7 @@ describe('routine move controls', () => {
 
     expect(requiredTestValue(moveButton('c1', 'Move up')).disabled).toBe(true)
     expect(requiredTestValue(moveButton('c2', 'Move down')).disabled).toBe(true)
-    void act(() => requiredTestValue(moveButton('c1', 'Move up')).click())
+    void interact(() => requiredTestValue(moveButton('c1', 'Move up')).click())
 
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
@@ -216,7 +215,7 @@ describe('routine move controls', () => {
   it('retains reordered occurrence order and grouping through plan export and import', () => {
     setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
     renderRoutine()
-    void act(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(useStore.getState().S, 'Move test')))
     expect(parsed.routines[0].ex).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30)])

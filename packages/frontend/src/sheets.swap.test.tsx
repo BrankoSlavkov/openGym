@@ -1,17 +1,17 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import { act, type ReactElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { type ReactElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { swapActiveWorkoutExercise } from './sheets.tsx'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import type { CatalogueExercise } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const ids = EXDB.slice(0, 3).map((exercise) => exercise.id)
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 type SwapView = ReactElement<{ onPick: (exercise: CatalogueExercise) => void; onSave: (config: import('./lib/domain-types.ts').EntryTarget) => void; onConfirm: () => void; title?: string; saveLabel?: string }>
 const view = (value: React.ReactNode) => value as SwapView
 
@@ -19,9 +19,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -52,14 +52,13 @@ function submitSwap(index: number, exercise: CatalogueExercise, config: { mode: 
   swapActiveWorkoutExercise(index)
   const picker = useUI.getState().sheets.at(-1)
   const pickerView = requiredTestValue(picker).render(() => useUI.getState().closeSheet(requiredTestValue(picker).id))
-  void act(() => view(pickerView).props.onPick(exercise))
+  void interact(() => view(pickerView).props.onPick(exercise))
   const configSheet = useUI.getState().sheets.at(-1)
   const configView = requiredTestValue(configSheet).render(() => useUI.getState().closeSheet(requiredTestValue(configSheet).id))
-  void act(() => view(configView).props.onSave(config))
+  void interact(() => view(configView).props.onSave(config))
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.useFakeTimers()
   localStorage.clear()
   useUI.getState().stopRest()
@@ -69,7 +68,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -114,7 +113,7 @@ describe('a rest running through a swap', () => {
     useUI.getState().startRest(90, 1, { forSet: 0 })
     submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 8, weight: 30 })
     const confirm = useUI.getState().sheets.at(-1)
-    void act(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
+    void interact(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual([ids[0], ids[2], ids[1], ids[2]])
     const rest = useUI.getState().timer
     expect(rest).not.toBeNull()
@@ -154,7 +153,7 @@ describe('swapping an exercise kept out of progression', () => {
     install(true)
     submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
     const confirm = useUI.getState().sheets.at(-1)
-    void act(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
+    void interact(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
     const entries = requiredTestValue(useStore.getState().S.active).entries
     expect(entries.map((e) => e.id)).toEqual([ids[0], ids[2]])
     expect(entries[1]).toMatchObject({ rid: 'rehab', noProg: true })
@@ -170,7 +169,7 @@ describe('swap wording', () => {
     const picker = useUI.getState().sheets.at(-1)
     const pickerView = requiredTestValue(picker).render(() => useUI.getState().closeSheet(requiredTestValue(picker).id))
     expect(view(pickerView).props.title).toBe('Swap exercise')
-    void act(() => view(pickerView).props.onPick(EXDB[2]))
+    void interact(() => view(pickerView).props.onPick(EXDB[2]))
     const configSheet = useUI.getState().sheets.at(-1)
     const configView = requiredTestValue(configSheet).render(() => useUI.getState().closeSheet(requiredTestValue(configSheet).id))
     expect(view(configView).props.saveLabel).toBe('Use in this workout')

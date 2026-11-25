@@ -7,13 +7,13 @@ import { requiredTestValue } from '../test-required.ts'
 // states, the today row still answering through the same helper, and a session pinned to a day
 // (S.dayPlan[iso] = queue routine id) wearing its day on the chip and yielding the light.
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
@@ -61,16 +61,15 @@ const logged = (id: string) => {
   }
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.mocked(startFlow).mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -90,7 +89,7 @@ const setS = (over = {}) =>
     }),
     user: null,
   }))
-const mount = () => act(() => root.render(<Home />))
+const mount = () => interact(() => root.render(<Home />))
 const chips = () => [...host.querySelectorAll<HTMLButtonElement>('.queue .chip')]
 const chipTexts = () => chips().map((c) => c.textContent)
 const status = () => host.querySelector<HTMLElement>('.queue .queue-status')?.textContent
@@ -134,12 +133,12 @@ describe('Home — coach week progress row', () => {
   it('tapping an undone chip starts that routine alone, in any order; a done chip does nothing', () => {
     setS({ workouts: [logged('d1')] })
     void mount()
-    act(() => {
+    interact(() => {
       chips()[2].click()
     })
     expect(startFlow).toHaveBeenCalledTimes(1)
     expect(startFlow).toHaveBeenCalledWith(['d3'])
-    act(() => {
+    interact(() => {
       chips()[0].click()
     })
     expect(startFlow).toHaveBeenCalledTimes(1)
@@ -148,7 +147,7 @@ describe('Home — coach week progress row', () => {
   it('a session in progress wins over a chip tap, as on the today row', () => {
     setS({ active: { id: 'a', name: 'US W1 D1', start: Date.now(), cur: 0, entries: [], routineIds: ['d1'] } })
     void mount()
-    act(() => {
+    interact(() => {
       chips()[1].click()
     })
     expect(startFlow).not.toHaveBeenCalled()
@@ -350,14 +349,14 @@ describe('Home — a session pinned to a day', () => {
     expect(status()).toBe('Next: US W1 D1 · ' + fmtDate(d1, true))
     expect(todayTitle()).toBe('Rest day')
     // Soonest by date, not first in slot order.
-    act(() => setS({ dayPlan: { [daysFromToday(3)]: 'd1', [daysFromToday(1)]: 'd2', [daysFromToday(2)]: 'd3' } }))
+    interact(() => setS({ dayPlan: { [daysFromToday(3)]: 'd1', [daysFromToday(1)]: 'd2', [daysFromToday(2)]: 'd3' } }))
     expect(status()).toBe('Next: US W1 D2 · ' + fmtDate(daysFromToday(1), true))
   })
 
   it('tapping a pinned chip starts that routine alone, today', () => {
     setS({ dayPlan: { [daysFromToday(2)]: 'd1' } })
     void mount()
-    act(() => {
+    interact(() => {
       chips()[0].click()
     })
     expect(startFlow).toHaveBeenCalledTimes(1)

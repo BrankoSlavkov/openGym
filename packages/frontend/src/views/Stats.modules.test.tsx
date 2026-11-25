@@ -1,11 +1,11 @@
 // @vitest-environment happy-dom
 // Settings → Modules on Stats: Body, Effort, Motivation and Strength levels each take their parts
 // (and their place in the index) with them when off, and bring them back when on.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { presetModules } from '../lib/modules.ts'
 import Stats from './Stats.tsx'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -24,7 +24,6 @@ vi.mock('../components/LineChart.tsx', () => ({ default: () => null }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const day = (n: number) => {
   const t = Date.now() - n * 86400000
   return { t, d: new Date(t).toISOString().slice(0, 10) }
@@ -40,9 +39,9 @@ const workout = (n: number, rir: number) => {
     entries: [{ id: '0025', target: { id: '0025', sets: 1, reps: 5 }, sets: [{ w: 60 + n, r: 5, rir, done: true }] }],
   }
 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   window.history.replaceState(null, '', '#/')
 })
@@ -60,8 +59,8 @@ function mount(modules: Partial<Record<"body"|"effort"|"plates"|"coach"|"strengt
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
 }
 const parts = () => [...host.querySelectorAll<HTMLButtonElement>('.stats-index .seg button')].map((b) => b.textContent)
 const kpis = () => [...host.querySelectorAll<HTMLElement>('.kpis .tile .l')].map((e) => e.textContent)

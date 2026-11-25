@@ -1,12 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
 import { CONSENT_VERSION } from '../lib/coach.ts' // the consent a fixture grants is the current one, whatever its number
 import { effectiveRoutine } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // The chat is where a plan is imported. These pin that the Import button applies the pending
 // plan through the store, writes the decision into the thread, and leaves today startable.
@@ -78,7 +78,7 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null, root: import('react-dom/client').Root | null, container: Container|null
+let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
 const TODAY_WD = new Date(todayISO() + 'T12:00:00').getDay()
 
 const bundle = (week: Record<string, string | undefined>) => ({
@@ -134,9 +134,8 @@ function installDom() {
   Object.assign(globalThis, { ["document"]: dom.document })
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 async function mount(pending: import('../../../shared/src/coach/pending.ts').PendingProposal | null, job: { id: string; kind: string; state: string; startedAt: number; } | null = null, { community = false, S = state() } = {}) {
@@ -145,7 +144,7 @@ async function mount(pending: import('../../../shared/src/coach/pending.ts').Pen
   mocks.job = job
   mocks.community = community
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(CoachChat))
   })
 }
@@ -153,7 +152,7 @@ async function mount(pending: import('../../../shared/src/coach/pending.ts').Pen
 const byText = (re: RegExp) => [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => re.test(b.textContent || ''))
 async function click(el: HTMLElement|null|undefined) {
   expect(el).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(el).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
   })
 }
@@ -163,7 +162,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -298,7 +297,7 @@ describe('the Coach chat', () => {
     await click(byText(/Apply 1 change/))
     // The decision is in the store; re-render with the proposal gone, as the poll would.
     mocks.pending = null
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).render(React.createElement(CoachChat))
     })
     const recap = requiredTestValue(container).querySelector<HTMLElement>('.recap')

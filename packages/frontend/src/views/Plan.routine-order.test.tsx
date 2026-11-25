@@ -6,8 +6,7 @@ import { requiredTestValue } from '../test-required.ts'
 // here moves it everywhere. Since v1.3.11 the order changes in the Routines view's Edit mode,
 // like on an iPhone: a handle to drag (or to move with the arrow keys) and a red minus that
 // deletes behind a confirmation. No ▲▼ on every row any more.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -27,17 +26,17 @@ vi.mock('../sheets.tsx', () => ({
 }))
 
 import { confirmSheet } from '../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const routine = (id: string, name: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }] })
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.setItem('gym_plan_view', 'routines')
   vi.mocked(confirmSheet).mockClear()
   nav.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   useStore.setState((s) => ({
     S: legacyProfileFixture({
       ...requiredTestValue(s.S),
@@ -49,18 +48,18 @@ beforeEach(() => {
   }))
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   localStorage.removeItem('gym_plan_view')
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(<Plan />))
 const rows = () => [...host.querySelectorAll<HTMLElement>('.plan-routines .plan-routine')]
 const names = () => rows().map((e) => requiredTestValue(e.querySelector('.tt')).textContent)
 const stored = () => useStore.getState().S.routines.map((r) => r.name)
 const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 const handles = () => [...host.querySelectorAll<HTMLElement>('[data-reorder-handle]')]
@@ -79,7 +78,7 @@ const layOut = () =>
     })
   })
 const pointer = (el: { dispatchEvent: (arg0: PointerEvent) => void }, type: string, y: number) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, clientY: y }))
   })
 
@@ -114,16 +113,16 @@ describe('routine order', () => {
   it('moves a routine with the arrow keys on its handle, and the stored order follows', () => {
     void mount()
     edit()
-    act(() => {
+    interact(() => {
       handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     })
     expect(stored()).toEqual(['Pull A', 'Push A', 'Legs A'])
     expect(names()).toEqual(['Pull A', 'Push A', 'Legs A'])
     // the ends cannot go further
-    act(() => {
+    interact(() => {
       handles()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     })
-    act(() => {
+    interact(() => {
       handles()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
     })
     expect(stored()).toEqual(['Pull A', 'Push A', 'Legs A'])
@@ -170,7 +169,7 @@ describe('routine order', () => {
     expect(stored()).toEqual(['Push A', 'Legs A'])
     expect(useStore.getState().S.week).toEqual({})
     expect(useUI.getState().toastMsg).toBe('“Pull A” gone.')
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(stored()).toEqual(['Push A', 'Pull A', 'Legs A'])
     expect(useStore.getState().S.week).toEqual(week)
   })

@@ -2,20 +2,20 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The week streak's pieces (components/Streak.jsx): the drawn flame, the freezes, the tiered
 // medals, the Stats card with its next-badge bar, and Home's party with its burst and buzz.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Container } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { StreakFlame, Freezes, StreakCard, StreakParty, Medal } from './Streak.tsx'
 import { streakInfo } from '../lib/streak.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-let root: import('react-dom/client').Root,
+let root: TestRoot,
   host: HTMLElementTagNameMap['div'],
   matches = false
 const render = (node: React.JSX.Element) => {
-  void act(() => root.render(node))
+  void interact(() => root.render(node))
   return host
 }
 const info = (over: Partial<ReturnType<typeof streakInfo>> = {}): ReturnType<typeof streakInfo> => ({
@@ -33,16 +33,15 @@ const info = (over: Partial<ReturnType<typeof streakInfo>> = {}): ReturnType<typ
 })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   matches = false
   vi.stubGlobal('matchMedia', () => ({ matches, addEventListener() {}, removeEventListener() {} }))
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   useStore.setState({ S: clone(DEF), user: null, tourSandbox: false })
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.unstubAllGlobals()
   Reflect.deleteProperty(navigator, 'vibrate')
@@ -167,7 +166,7 @@ describe('Home party', () => {
     expect(requiredTestValue(party).querySelectorAll<HTMLElement>('.burst i')).toHaveLength(12)
     expect(buzz).toHaveBeenCalledTimes(1)
     expect(useStore.getState().S.streakSeen).toEqual({ badge: 12, wk: '2026-10-26' })
-    void act(() => requiredTestValue(party).click())
+    void interact(() => requiredTestValue(party).click())
     expect(el.querySelector<HTMLElement>('.streak-party')).toBeNull()
   })
 

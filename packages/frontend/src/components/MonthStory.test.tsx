@@ -1,15 +1,15 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Your month in openGym (v1.4.5): the year's stories for one month, and the Daily form card.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openMonthStory } from '../lib/wrapped-ui.ts'
 import Wrapped from './Wrapped.tsx'
 import DailyFormCard from './DailyFormCard.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({
   useNavigate: () => vi.fn(),
@@ -38,29 +38,28 @@ const W = (d: string, w = 60) => {
     prs: [],
   }
 }
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const seed = (over: { workouts: { id: string; d: string; start: number; end: number; name: string; routineIds: string[]; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[]; prs: never[] }[]|{ id: string; d: string; start: number; end: number; name: string; routineIds: string[]; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[]; prs: never[] }[]; dailyForm?: boolean; dayForm?: { [k: string]: { energy: number; _ts: number } }|{ '2026-10-02': { energy: number; _ts: number } } }) => {
   const st = clone(DEF)
   Object.assign(st, over)
   useStore.setState({ S: st, user: null })
 }
 const S = () => useStore.getState().S
-const render = (el: React.JSX.Element) => act(() => root.render(el))
+const render = (el: React.JSX.Element) => interact(() => root.render(el))
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find(
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,
   )
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   useWrappedUI.setState({ year: null, month: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   document.body.innerHTML = ''
 })
@@ -68,18 +67,18 @@ afterEach(() => {
 describe('the month as stories', () => {
   it('opens on the month, steps through its cards and closes, without marking the year as seen', () => {
     seed({ workouts: ['2026-10-02', '2026-10-09', '2026-10-16'].map((d) => W(d)) })
-    void act(() => openMonthStory('2026-10'))
+    void interact(() => openMonthStory('2026-10'))
     void render(<Wrapped />)
     expect($(host, '.wr-year').textContent).toBe('October 2026')
     expect(host.textContent).toContain('Your month in openGym')
-    void act(() => requiredTestValue(button('Next card')).click())
+    void interact(() => requiredTestValue(button('Next card')).click())
     expect(host.textContent).toContain('Workouts this month')
     expect(S().wrapped?.opened || []).toEqual([])
-    void act(() => requiredTestValue(button('Close')).click())
+    void interact(() => requiredTestValue(button('Close')).click())
     expect(useWrappedUI.getState().month).toBeNull()
   })
   it('ignores a month that is not one', () => {
-    void act(() => openMonthStory('october'))
+    void interact(() => openMonthStory('october'))
     expect(useWrappedUI.getState().month).toBeNull()
   })
 })
@@ -90,7 +89,7 @@ describe('Stats: the Daily form card', () => {
     seed({ workouts: ['2026-10-02', '2026-10-09', '2026-10-16'].map((d) => W(d)) })
     void render(<Card />)
     expect(host.textContent).toContain('Check in before workouts?')
-    void act(() => requiredTestValue(button('Not for me')).click())
+    void interact(() => requiredTestValue(button('Not for me')).click())
     expect(S().dailyForm).toBe(false)
     void render(<Card key="2" />)
     expect(host.querySelector<HTMLElement>('[data-daily-form]')).toBeNull()

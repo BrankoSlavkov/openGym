@@ -3,8 +3,7 @@ import { requiredTestValue } from '../test-required.ts'
 // v1.3.11: "Add exercise" heads the routine's exercise list. Under the last exercise it had to be
 // scrolled to on every long routine before anything could be added. Both ways of adding still
 // work: "+" on a picker row adds at the routine's defaults, a tap opens the settings first.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -22,9 +21,9 @@ import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { exercisePicker, exConfigSheet } from '../sheets.tsx'
 import { EXIDX } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 
 function mount(ex: { id: string; sets: number; mode: string; reps: number; weight: number }[]) {
   const S = JSON.parse(JSON.stringify(DEF))
@@ -32,8 +31,8 @@ function mount(ex: { id: string; sets: number; mode: string; reps: number; weigh
   useStore.setState({ S, user: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -48,7 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -74,15 +73,15 @@ describe('RoutineEdit — Add exercise at the top', () => {
 
   it('adds at the defaults from "+", and through the settings from a tap', () => {
     mount([])
-    void act(() => requiredTestValue(addButton()).click())
+    void interact(() => requiredTestValue(addButton()).click())
     const onPick = vi.mocked(exercisePicker).mock.calls[0][0]
     const ex = EXIDX['0025']
-    void act(() => onPick(ex, true))
+    void interact(() => onPick(ex, true))
     expect(stored().map((e) => e.id)).toEqual(['0025'])
-    void act(() => onPick(ex, false))
+    void interact(() => onPick(ex, false))
     expect(exConfigSheet).toHaveBeenCalledOnce()
     const save = vi.mocked(exConfigSheet).mock.calls[0][2]
-    void act(() => save({ sets: 4, reps: 6, mode: 'reps', weight: 50 }))
+    void interact(() => save({ sets: 4, reps: 6, mode: 'reps', weight: 50 }))
     expect(stored()).toHaveLength(2)
     expect(stored()[1]).toMatchObject({ id: '0025', sets: 4, reps: 6 })
   })

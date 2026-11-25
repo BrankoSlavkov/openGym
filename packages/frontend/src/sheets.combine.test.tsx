@@ -1,11 +1,11 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { beginWorkout } from './sheets.tsx'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
+import { interact } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter((e) => e.bp !== 'cardio')
@@ -48,7 +48,7 @@ beforeEach(() => {
 
 describe('beginWorkout with a routine-id list', () => {
   it('concatenates the routines’ entries in order, stamps rid, derives the name', () => {
-    act(() => beginWorkout(['strength', 'core'], null))
+    interact(() => beginWorkout(['strength', 'core'], null))
     const a = useStore.getState().S.active
     expect(requiredTestValue(a).routineIds).toEqual(['strength', 'core'])
     expect(requiredTestValue(a).name).toBe('Strength + Core')
@@ -58,7 +58,7 @@ describe('beginWorkout with a routine-id list', () => {
   })
 
   it('a single-element list is an ordinary single-routine session', () => {
-    act(() => beginWorkout(['strength'], null))
+    interact(() => beginWorkout(['strength'], null))
     const a = useStore.getState().S.active
     expect(requiredTestValue(a).routineIds).toEqual(['strength'])
     expect(requiredTestValue(a).name).toBe('Strength')
@@ -66,7 +66,7 @@ describe('beginWorkout with a routine-id list', () => {
   })
 
   it('an empty list is a freestyle session — no entries, no rid', () => {
-    act(() => beginWorkout([], null))
+    interact(() => beginWorkout([], null))
     const a = useStore.getState().S.active
     expect(requiredTestValue(a).routineIds).toEqual([])
     expect(requiredTestValue(a).name).toBe('Freestyle')
@@ -74,14 +74,14 @@ describe('beginWorkout with a routine-id list', () => {
   })
 
   it('carries a merged excluded routine’s per-entry noProg', () => {
-    act(() => beginWorkout(['strength', 'rehab'], null))
+    interact(() => beginWorkout(['strength', 'rehab'], null))
     const a = useStore.getState().S.active
     expect(requiredTestValue(requiredTestValue(a).entries.find((e) => e.rid === 'rehab')).noProg).toBe(true)
     expect(requiredTestValue(requiredTestValue(a).entries.find((e) => e.rid === 'strength')).noProg).toBeUndefined()
   })
 
   it('drops an unknown id and de-dupes a repeat (first wins)', () => {
-    act(() => beginWorkout(['core', 'gone', 'core'], null))
+    interact(() => beginWorkout(['core', 'gone', 'core'], null))
     expect(requiredTestValue(useStore.getState().S.active).routineIds).toEqual(['core'])
   })
 })
@@ -94,7 +94,7 @@ describe('beginWorkout with leftovers first (#985)', () => {
       routines: [{ id: 'core', name: 'Core' }],
       ex: [{ rid: 'core', id: ids[2] }],
     }
-    act(() => beginWorkout(['strength'], null, { lead }))
+    interact(() => beginWorkout(['strength'], null, { lead }))
     const a = useStore.getState().S.active
     expect(requiredTestValue(a).entries.map((e) => [e.id, e.rid])).toEqual([
       [ids[2], 'core'],
@@ -110,7 +110,7 @@ describe('beginWorkout with leftovers first (#985)', () => {
       routines: [{ id: 'core', name: 'Core' }],
       ex: [{ rid: 'core', id: ids[1] }],
     }
-    act(() => beginWorkout([], null, { lead }))
+    interact(() => beginWorkout([], null, { lead }))
     const a = useStore.getState().S.active
     expect(requiredTestValue(a).name).toBe('Core')
     expect(requiredTestValue(a).routineIds).toEqual([])

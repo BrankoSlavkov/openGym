@@ -1,38 +1,37 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { EXIDX } from './lib/exercises.ts'
 import { exConfigSheet } from './sheets.tsx'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 function open(existing?: EntryTarget) {
   const onSave = vi.fn()
   exConfigSheet(EXIDX['3094'], existing, onSave)
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const labels = [...host.querySelectorAll<HTMLElement>('.stp-l')].map((el) => el.textContent)
   const save = () =>
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
   return { host, labels, save, onSave }
 }
 
 describe('jumping-jack exercise settings', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
   })
   afterEach(() =>
-    act(() =>
+    interact(() =>
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()

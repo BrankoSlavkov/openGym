@@ -2,14 +2,14 @@ import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The monthly challenges on Home and Stats (components/Challenges.jsx, lib/challenges.js).
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Container } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { ChallengesCard, ChallengesStatsCard } from './Challenges.tsx'
 import { monthKeyOf, shiftMonth } from '../lib/challenges.ts'
 import { searchSettings } from '../views/settings-pages.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 // Mid-month, so the "new month" line stays out of it unless a test wants it.
@@ -29,7 +29,7 @@ const PICKED = [
   { id: 'muscles', n: 6 },
 ]
 
-let root: import('react-dom/client').Root,
+let root: TestRoot,
   host: HTMLElementTagNameMap['div'],
   matches = false
 function Home() {
@@ -41,25 +41,24 @@ function Stats() {
   return <ChallengesStatsCard S={S} now={NOW} />
 }
 const render = (C: () => React.JSX.Element = Home) => {
-  void act(() => root.render(<C />))
+  void interact(() => root.render(<C />))
   return host
 }
 const setS = (patch: Partial<ProfileState>) => useStore.setState({ S: { ...useStore.getState().S, ...patch } })
 const S = () => useStore.getState().S
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   matches = false
   globalThis["matchMedia"] = () => mediaQueryFixture(matches)
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   const s = clone(DEF)
   Object.assign(s, { unit: 'kg', workouts: [wo(2), wo(4)], routines: [], week: {}, dayPlan: {} })
   useStore.setState({ S: s, user: null, tourSandbox: false })
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   Reflect.deleteProperty(globalThis, 'matchMedia')
 })
@@ -80,7 +79,7 @@ describe('Home card', () => {
     const row = () => el.querySelector<HTMLElement>('[data-challenge="workouts"]')
     expect(requiredTestValue(row()).textContent).toContain('2 / 3')
     expect(el.querySelector<HTMLElement>('.streak-party')).toBeNull()
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         s.workouts.push(wo(9))
       })
@@ -97,7 +96,7 @@ describe('Home card', () => {
     // the bar carries its true ratio, done in full
     expect(requiredTestValue(requiredTestValue(row()).querySelector<HTMLElement>('.pbar i')).style.getPropertyValue('--p')).toBe('1')
     expect(requiredTestValue(row()).querySelector<HTMLElement>('.ch-ok')).toBeTruthy()
-    void act(() => requiredTestValue(party).click())
+    void interact(() => requiredTestValue(party).click())
     expect(el.querySelector<HTMLElement>('.streak-party')).toBeNull()
   })
 
@@ -117,7 +116,7 @@ describe('Home card', () => {
       },
     })
     const el = render()
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         s.workouts.push(wo(9))
       })
@@ -131,11 +130,11 @@ describe('Home card', () => {
 
   it('folds to a line, and the × hides it until next month', () => {
     const el = render()
-    void act(() => $(el, '.card-head-toggle').click())
+    void interact(() => $(el, '.card-head-toggle').click())
     expect(S().challengesFold).toBe(true)
     expect(el.querySelector<HTMLElement>('.ch-list')).toBeNull()
     expect(el.querySelectorAll<HTMLElement>('.ch-mini span')).toHaveLength(3)
-    void act(() => $(el, 'button[aria-label="Hide until next month"]').click())
+    void interact(() => $(el, 'button[aria-label="Hide until next month"]').click())
     expect(S().challengesHidden).toBe(KEY)
     expect(el.querySelector<HTMLElement>('[data-challenges]')).toBeNull()
     setS({ challengesHidden: shiftMonth(KEY, -1) })
@@ -177,7 +176,7 @@ describe('Home card', () => {
 // On Stats the card is folded to one line (stats redesign); a tap opens the rows and the shelf.
 const unfold = (el: HTMLDivElement) => {
   const fold = el.querySelector<HTMLElement>('.card-fold')
-  if (requiredTestValue(fold).getAttribute('aria-expanded') !== 'true') void act(() => requiredTestValue(fold).click())
+  if (requiredTestValue(fold).getAttribute('aria-expanded') !== 'true') void interact(() => requiredTestValue(fold).click())
   return el
 }
 

@@ -1,27 +1,27 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // A weighted machine exercise: double progression adds the two rep steppers and the
 // Epley deload stepper, four in one row (QA C6).
 const ex = EXDB.find((e) => e.id === '0009')
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderConfig(cfg: EntryTarget|null|undefined) {
   exConfigSheet(requiredTestValue(ex), { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, vi.fn())
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const row = [...host.querySelectorAll<HTMLElement>('.cfgrow')].find((r) =>
     r.querySelector<HTMLElement>('.stp-l')?.textContent.startsWith('Step'),
   )
@@ -30,14 +30,13 @@ function renderConfig(cfg: EntryTarget|null|undefined) {
 
 describe('exercise configuration progression row', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })

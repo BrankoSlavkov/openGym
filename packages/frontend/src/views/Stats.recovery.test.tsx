@@ -1,8 +1,7 @@
 import { rectFixture } from './dom.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { Window } from 'happy-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { EXIDX } from '../lib/exercises.ts'
@@ -19,6 +18,7 @@ import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
 import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const DAY = 86400000
 
@@ -95,7 +95,7 @@ vi.mock('../components/BodyMap.tsx', () => ({
 bindUI(useUI)
 
 let dom: (globalThis.Window&typeof globalThis)|Window|null
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function iso(timestamp: string|number|Date) {
@@ -216,22 +216,21 @@ function installDom() {
   for (const key of ['HTMLElement', 'HTMLIFrameElement', 'Node', 'Element', 'Event', 'MouseEvent']) {
     Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
   }
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.createElement('div')
   document.body.append(container)
-  root = createRoot(container)
+  root = mountRoot(container)
 }
 
 async function mountStats() {
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(React.Fragment, null, React.createElement(Stats), React.createElement(Modals)))
   })
 }
 
 async function unmountStats() {
   if (!root) return
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).unmount()
   })
 
@@ -274,13 +273,13 @@ const expectPeriod = (text: string) => expect(periodButton()?.getAttribute('aria
 
 async function click(button: Element | null | undefined) {
   expect(button, `expected a button named ${button?.textContent || 'unknown'}`).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(button).dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 }
 
 async function tick(milliseconds: number) {
-  await act(async () => {
+  await interactAsync(async () => {
     await vi.advanceTimersByTimeAsync(milliseconds)
   })
 }
@@ -586,7 +585,7 @@ describe('Stats strength exercise rows', () => {
     expect(mocks.exerciseHistorySheet).toHaveBeenCalledWith('0025')
 
     // The keyboard path of tappable() must land in the same place.
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(row).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     })
     expect(thrown).toEqual([])
@@ -730,7 +729,7 @@ describe('Stats exercise progress picker', () => {
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const setter = requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set
     const setSearch = async (value: string) =>
-      act(async () => {
+      interactAsync(async () => {
         requiredTestValue(setter).call(input, value)
         requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
         requiredTestValue(input).dispatchEvent(new Event('change', { bubbles: true }))

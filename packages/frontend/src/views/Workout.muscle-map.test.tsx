@@ -1,7 +1,6 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
@@ -10,6 +9,7 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { musclesOf } from '../lib/muscles.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // #670: the workout header carries a tiny body of what the session hits, brighter where sets are
 // already ticked, in every layout, behind a switch that is on by default.
@@ -31,7 +31,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BENCH = '0289'
 const SQUAT = '0043'
 const top = (id: string) => Object.entries(musclesOf(EXIDX[id])).sort((a, b) => b[1] - a[1])[0][0]
@@ -40,7 +39,7 @@ const QUADS = top(SQUAT)
 const row = (done = false) => ({ w: 20, r: 8, done })
 const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[]) => ({ id, target: { sets: sets.length, reps: 8 }, sets })
 
-let root: import('react-dom/client').Root, container: HTMLElementTagNameMap['div']
+let root: TestRoot, container: HTMLElementTagNameMap['div']
 function setActive(entries: import('../lib/domain-types.ts').ActiveEntry[], { wc, workoutView }: Pick<import('../lib/domain-types.ts').AppState, 'wc' | 'workoutView'> = {}) {
   const S = JSON.parse(JSON.stringify(DEF))
   if (wc) S.wc = { ...S.wc, ...wc }
@@ -67,15 +66,15 @@ function render(
 ) {
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() => root.render(node))
+  root = mountRoot(container)
+  void interact(() => root.render(node))
 }
 const headerMap = () => container.querySelector<HTMLElement>('[data-session-map]')
 const lastHeaderLevels = () => maps.filter((p) => /bm-mini/.test(p.className ?? '')).at(-1)?.levels
-const edit = (fn: (s: ProfileState) => void) => act(() => useStore.getState().update(fn))
+const edit = (fn: (s: ProfileState) => void) => interact(() => useStore.getState().update(fn))
 
 afterEach(() => {
-  void act(() => root?.unmount())
+  void interact(() => root?.unmount())
   container?.remove()
 
   maps.length = 0
@@ -128,7 +127,7 @@ describe('Workout muscle map (#670)', () => {
     setActive([entry(BENCH, [row()])], { wc: { muscleMap: false } })
     render()
     expect(headerMap()).toBeNull()
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     container.remove()
     setActive([])
     render()
@@ -138,7 +137,7 @@ describe('Workout muscle map (#670)', () => {
   it('opens the session sheet on a tap', () => {
     setActive([entry(BENCH, [row()])])
     render()
-    void act(() => requiredTestValue(headerMap()).click())
+    void interact(() => requiredTestValue(headerMap()).click())
     expect(useUI.getState().sheets).toHaveLength(1)
   })
 })

@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings with password sign-in (#118): the Password row in a signed-in browser's account
    section, the ways in for a guest — including one in a browser that cannot make a passkey —
@@ -90,16 +89,16 @@ vi.mock('../sheets.tsx', () => ({
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const section = (page: HTMLDivElement, title: string) =>
   [...page.querySelectorAll<HTMLElement>('.sect')].find((s) => s.querySelector<HTMLElement>('.sect-t')?.textContent === title)
 const titles = (el: HTMLElement|undefined) => [...requiredTestValue(el).querySelectorAll<HTMLElement>('.lrow-t')].map((t) => t.textContent)
@@ -134,7 +133,7 @@ beforeEach(() => {
   mocks.passkeyLogin.mockClear()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -165,7 +164,7 @@ describe('Settings with password sign-in', () => {
     const page = mount(<Settings page="account" />)
     const account = section(page, 'Account')
     expect(titles(account)).toEqual(['Create new profile', 'Sign in with password'])
-    void act(() => requiredTestValue(rowByTitle(account, 'Sign in with password')).click())
+    void interact(() => requiredTestValue(rowByTitle(account, 'Sign in with password')).click())
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Sign in with password')
 
@@ -188,11 +187,11 @@ describe('Settings with password sign-in', () => {
       'Sign in with password',
       'Use a code from your other device',
     ])
-    void act(() => requiredTestValue(rowByTitle(account, 'Create profile with a password')).click())
+    void interact(() => requiredTestValue(rowByTitle(account, 'Create profile with a password')).click())
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Create your profile')
     expect(sheet.querySelector<HTMLInputElement>('input[name="new-password"]')).toBeTruthy()
-    void act(() => requiredTestValue(rowByTitle(account, 'Use a code from your other device')).click())
+    void interact(() => requiredTestValue(rowByTitle(account, 'Use a code from your other device')).click())
     const code = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     expect(requiredTestValue(code.querySelector<HTMLElement>('h3')).textContent).toBe('Add this device')
 
@@ -218,11 +217,11 @@ describe('Settings with password sign-in', () => {
     const page = mount(<Settings page="account" />)
     const row = rowByTitle(section(page, 'Server & sync'), 'Sign in')
     expect(row).toBeTruthy()
-    void act(() => requiredTestValue(row).click())
+    void interact(() => requiredTestValue(row).click())
     expect(mocks.passkeyLogin).not.toHaveBeenCalled()
     const sheet = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     const passkey = [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Sign in with passkey')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(passkey).click()
     })
     expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)

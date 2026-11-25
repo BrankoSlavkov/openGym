@@ -4,13 +4,13 @@ import { requiredTestValue } from '../test-required.ts'
 // tap on the first hold, and the rest of the exercise runs by itself; the other side of a per-side
 // hold after its switch pause; the chain moving on to a timed exercise after it and stopping at a
 // reps one; Stop auto; and a phone that was locked through a whole hold.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -21,7 +21,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const REST = 30
 const plank = (n = 3, extra = {}) => ({
@@ -30,7 +29,7 @@ const plank = (n = 3, extra = {}) => ({
   sets: Array.from({ length: n }, () => ({ sec: 10, w: 0, done: false })),
 })
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 
 function renderWorkout(entries: ({ id: string; target: { mode: string; sets: number; sec: number; restSec: number }; sets: { sec: number; w: number; done: boolean }[] }|{ id: string; target: { mode: string; sets: number; reps: number }; sets: { w: number; r: number; done: boolean }[] })[], over = {}) {
   const S = clone(DEF)
@@ -50,8 +49,8 @@ function renderWorkout(entries: ({ id: string; target: { mode: string; sets: num
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -61,9 +60,9 @@ function renderWorkout(entries: ({ id: string; target: { mode: string; sets: num
 }
 const entriesNow = () => requiredTestValue(useStore.getState().S.active).entries
 const doneOf = (idx = 0) => requiredTestValue(entriesNow()[idx].sets).map((s) => s.done)
-const tapStart = () => act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label*=": Start set"]')).click())
+const tapStart = () => interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label*=": Start set"]')).click())
 const wait = (ms: number) =>
-  act(() => {
+  interact(() => {
     vi.advanceTimersByTime(ms)
   })
 
@@ -77,7 +76,7 @@ beforeEach(() => {
   root = null
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopCountIn()
   useUI.getState().stopRest()
@@ -163,7 +162,7 @@ describe('holds that start by themselves', () => {
     renderWorkout([plank(3)])
     void tapStart()
     wait(10_000)
-    act(() => useUI.getState().stopAuto())
+    interact(() => useUI.getState().stopAuto())
     expect(requiredTestValue(useStore.getState().S.active).autoHoldsOff).toBe(true)
     wait(REST * 1000)
     expect(useUI.getState().timer).toMatchObject({ ready: true })
@@ -175,7 +174,7 @@ describe('holds that start by themselves', () => {
     void tapStart()
     const t0 = Date.now()
     // Locked: the clock moves on past the hold (10) and 12 s of its rest, with no tick run.
-    act(() => {
+    interact(() => {
       vi.setSystemTime(t0 + 22_000)
       document.dispatchEvent(new Event('visibilitychange'))
     })
@@ -187,13 +186,13 @@ describe('holds that start by themselves', () => {
     renderWorkout([plank(2)])
     void tapStart()
     wait(10_000)
-    act(() => {
+    interact(() => {
       useUI.getState().openSheet(() => null)
     })
     wait(REST * 1000 + 5000)
     expect(useUI.getState().countIn).toMatchObject({ waiting: true })
     expect(useUI.getState().work).toBeNull()
-    act(() => useUI.getState().closeAll())
+    interact(() => useUI.getState().closeAll())
     wait(3000)
     expect(useUI.getState().work).not.toBeNull()
   })

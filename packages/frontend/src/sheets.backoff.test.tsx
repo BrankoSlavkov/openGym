@@ -1,26 +1,26 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import { exLine } from './lib/history.ts'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // Back-off sets (lib/backoff.ts): a switch under the progression Step, saved as `backoff: true`.
 const ex = EXDB.find((e) => e.id === '0025') // barbell bench press
 const assisted = EXDB.find((e) => e.id === '0009') // assisted chest dip: less load is harder
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const backoffRow = (host: HTMLDivElement) =>
@@ -34,13 +34,12 @@ const open = (cfg: EntryTarget|null|undefined, onSave: Parameters<typeof exConfi
 
 describe('exercise settings: back-off sets', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()
@@ -53,16 +52,16 @@ describe('exercise settings: back-off sets', () => {
     const host = open({}, onSave)
     expect(backoffRow(host)).toBeTruthy()
     expect(host.textContent).toContain('All sets at the same weight.')
-    void act(() => save(host))
+    void interact(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 
   it('switched on, previews the sets and saves the flag', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    void act(() => toggle(host))
+    void interact(() => toggle(host))
     expect(host.textContent).toContain('Sets open at 26 → 24 → 22 kg.')
-    void act(() => save(host))
+    void interact(() => save(host))
     const saved = onSave.mock.calls[0][0]
     expect(saved.backoff).toBe(true)
     expect(saved.inc).toBe(2)
@@ -72,8 +71,8 @@ describe('exercise settings: back-off sets', () => {
   it('switched off again, drops the flag', () => {
     const onSave = vi.fn()
     const host = open({ backoff: true }, onSave)
-    void act(() => toggle(host))
-    void act(() => save(host))
+    void interact(() => toggle(host))
+    void interact(() => save(host))
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 

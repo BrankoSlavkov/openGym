@@ -1,9 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.tsx'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 interface TestSheet { id: string | number; locked?: boolean; kind?: 'sheet' | 'center' | 'viewer'; wide?: boolean; render: (close: () => void) => React.ReactNode }
 const mocks = vi.hoisted(() => {
@@ -41,7 +41,7 @@ vi.mock('../store/useUI.ts', async () => {
 })
 
 let dom: (Window&typeof globalThis)|null
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElement | null
 let historyMock: { pushState: ReturnType<typeof vi.fn>; go: ReturnType<typeof vi.fn> }
 let locationMock: { href: string }
@@ -62,7 +62,6 @@ function installDom() {
   Object.assign(globalThis, { ["document"]: dom.document })
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
   locationMock = { href: 'https://opengym.test/#/workout' }
   historyMock = { pushState: vi.fn(), go: vi.fn() }
@@ -70,17 +69,17 @@ function installDom() {
   Object.defineProperty(globalThis, 'history', { configurable: true, value: historyMock })
 
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 async function setSheets(sheets: TestSheet[]) {
-  await act(async () => {
+  await interactAsync(async () => {
     mocks.setSheets(sheets)
   })
 }
 
 async function popstate() {
-  await act(async () => {
+  await interactAsync(async () => {
     window.dispatchEvent(new (requiredTestValue(dom)).Event('popstate'))
   })
 }
@@ -98,14 +97,14 @@ function mouse(target: HTMLElement|null, type: string, clientY: number, clientX 
 beforeEach(async () => {
   mocks.state.sheets = []
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Modals))
   })
 })
 
 afterEach(async () => {
   if (root)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
   root = null
@@ -128,7 +127,7 @@ describe('Modals sheet history accounting', () => {
     await popstate()
     expect(mocks.state.sheets).toEqual([summary])
 
-    await act(async () => {
+    await interactAsync(async () => {
       mocks.state.closeSheet('summary')
     })
     expect(historyMock.go).not.toHaveBeenCalled()
@@ -196,7 +195,7 @@ describe('Modals scroll restoration', () => {
       await setSheets([])
       vi.mocked(window.scrollTo).mockClear()
       window.dispatchEvent(new (requiredTestValue(dom)).Event('workout-scroll-anchor'))
-      await act(async () => {
+      await interactAsync(async () => {
         vi.advanceTimersByTime(350)
       })
       expect(window.scrollTo).not.toHaveBeenCalled()
@@ -217,7 +216,7 @@ describe('Modals mouse dragging', () => {
     const slider = requiredTestValue(container).querySelector<HTMLInputElement>('input[type="range"]')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(slider, 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 150)
       window.dispatchEvent(new (requiredTestValue(dom)).Event('mouseup'))
@@ -235,19 +234,19 @@ describe('Modals mouse dragging', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousedown', 10)
       now = 300
       mouse(sheetEl, 'mousemove', 60)
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('translateY(50px)')
 
-    await act(async () => {
+    await interactAsync(async () => {
       window.dispatchEvent(new (requiredTestValue(dom)).Event('mouseup'))
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('')
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousemove', 120)
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('')
@@ -261,7 +260,7 @@ describe('Modals drag axis lock and dismiss', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousedown', 10, 10)
       mouse(sheetEl, 'mousemove', 20, 60)
       // once locked to x, even a clearly downward move stays with the horizontal gesture
@@ -282,7 +281,7 @@ describe('Modals drag axis lock and dismiss', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(requiredTestValue(container).querySelector<HTMLElement>('.chip'), 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 150)
       window.dispatchEvent(new (requiredTestValue(dom)).Event('mouseup'))
@@ -296,18 +295,18 @@ describe('Modals drag axis lock and dismiss', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousedown', 10)
       mouse(sheetEl, 'mousemove', 110)
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('translateY(100px)')
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousemove', 5)
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('translateY(0px)')
 
-    await act(async () => {
+    await interactAsync(async () => {
       window.dispatchEvent(new (requiredTestValue(dom)).Event('mouseup'))
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('')
@@ -322,7 +321,7 @@ describe('Modals drag axis lock and dismiss', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousedown', 10)
       now = 20
       mouse(sheetEl, 'mousemove', 40)
@@ -331,7 +330,7 @@ describe('Modals drag axis lock and dismiss', () => {
       window.dispatchEvent(new (requiredTestValue(dom)).Event('mouseup'))
     })
     expect(requiredTestValue(sheetEl).style.transform).toBe('translateY(110%)')
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(200)
     })
     expect(mocks.state.sheets).toHaveLength(0)
@@ -345,7 +344,7 @@ describe('Modals drag axis lock and dismiss', () => {
     const sheetEl = requiredTestValue(container).querySelector<HTMLElement>('.sheet')
     requiredTestValue(sheetEl).scrollTop = 0
 
-    await act(async () => {
+    await interactAsync(async () => {
       mouse(sheetEl, 'mousedown', 10)
       now = 400
       mouse(sheetEl, 'mousemove', 80)
@@ -376,7 +375,7 @@ describe('Modals scroll restore on close', () => {
     await openAndClose()
     expect(requiredTestValue(dom).scrollTo).toHaveBeenCalledTimes(1)
     expect(requiredTestValue(dom).scrollTo).toHaveBeenCalledWith(0, 320)
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(400)
     })
     expect(requiredTestValue(dom).scrollTo).toHaveBeenCalledTimes(1)
@@ -389,7 +388,7 @@ describe('Modals scroll restore on close', () => {
     requiredTestValue(dom).visualViewport = viewport(460)
     await openAndClose()
     expect(requiredTestValue(dom).scrollTo).toHaveBeenCalledTimes(1)
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(400)
     })
     expect(requiredTestValue(dom).scrollTo).toHaveBeenCalledTimes(2)
@@ -554,10 +553,10 @@ describe('the restore window under StrictMode', () => {
   it('is not armed by a sheet opening, and still is by one closing', async () => {
     vi.useFakeTimers()
     vi.advanceTimersByTime(1000) // whatever ran earlier is long done
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
-    root = createRoot(requiredTestValue(container))
+    root = mountRoot(requiredTestValue(container))
     const rafs: Array<FrameRequestCallback> = []
     requiredTestValue(dom).requestAnimationFrame = (fn) => {
       rafs.push(fn)
@@ -567,7 +566,7 @@ describe('the restore window under StrictMode', () => {
     // Mounting with a sheet already up is the path StrictMode double-invokes: effect, cleanup,
     // effect, all in the one commit, with the sheet open throughout.
     mocks.state.sheets = [sheet('already-open')]
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).render(React.createElement(React.StrictMode, null, React.createElement(Modals)))
     })
     expect(document.body.style.position).toBe('fixed') // the page is pinned, not restoring

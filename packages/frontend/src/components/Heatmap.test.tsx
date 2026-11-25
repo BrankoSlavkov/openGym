@@ -1,17 +1,16 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Heatmap from './Heatmap.tsx'
 import { isoOf } from '../lib/format.ts'
 import { workoutDay } from '../lib/history.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let root: import('react-dom/client').Root | undefined, host: HTMLElementTagNameMap['div'] | undefined
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
+let root: TestRoot | undefined, host: HTMLElementTagNameMap['div'] | undefined
 afterEach(() => {
-  void act(() => root?.unmount())
+  void interact(() => root?.unmount())
   host?.remove()
   root = undefined
   host = undefined
@@ -30,15 +29,15 @@ it('changes shading and legend by metric while retaining day actions and history
     onMetricChange = vi.fn()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => requiredTestValue(root).render(<Heatmap S={S} onDay={onDay} onMetricChange={onMetricChange} />))
+  root = mountRoot(host)
+  void interact(() => requiredTestValue(root).render(<Heatmap S={S} onDay={onDay} onMetricChange={onMetricChange} />))
   const first = () => [...requiredTestValue(host).querySelectorAll<HTMLElement>('.hm-c[title]')].find((e) => e.title.startsWith(workouts[0].d))
   expect(requiredTestValue(first()).classList.contains('l1')).toBe(true)
-  void act(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
+  void interact(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
   expect(requiredTestValue(first()).classList.contains('l4')).toBe(true)
   expect(requiredTestValue(host).textContent).toContain('More volume')
   expect(onMetricChange).toHaveBeenCalledWith('vol')
-  void act(() => requiredTestValue(first()).click())
+  void interact(() => requiredTestValue(first()).click())
   expect(onDay).toHaveBeenCalledWith(workouts[0].d)
   expect(S).toEqual(before)
 })
@@ -73,11 +72,11 @@ it('uses the local session day and canonical completed volume', () => {
   expect(workoutDay(workout)).toBe(day)
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => requiredTestValue(root).render(<Heatmap S={{ workouts: [workout], unit: 'lb' }} />))
+  root = mountRoot(host)
+  void interact(() => requiredTestValue(root).render(<Heatmap S={{ workouts: [workout], unit: 'lb' }} />))
   const cell = () => [...requiredTestValue(host).querySelectorAll<HTMLElement>('.hm-c[title]')].find((e) => e.title.startsWith(day))
   expect(requiredTestValue(cell()).title).toContain('15 min · 215 lb')
-  void act(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
+  void interact(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
   expect(requiredTestValue(cell()).classList.contains('l4')).toBe(true)
 })
 
@@ -92,8 +91,8 @@ it('keeps a valid saved day ahead of a mismatched timestamp', () => {
 it('leaves malformed history out of the activity map', () => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     requiredTestValue(root).render(<Heatmap S={{ workouts: [{ d: 'not-a-day', start: NaN, end: NaN, vol: 100 }], unit: 'kg' }} />),
   )
   expect(requiredTestValue(host).querySelectorAll<HTMLElement>('.hm-grid .hm-c:not(.l0)')).toHaveLength(0)
@@ -102,8 +101,8 @@ it('leaves malformed history out of the activity map', () => {
 it('honors a saved volume preference on the next render', () => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => requiredTestValue(root).render(<Heatmap S={{ workouts: [], unit: 'kg', heatmapMetric: 'vol' }} />))
+  root = mountRoot(host)
+  void interact(() => requiredTestValue(root).render(<Heatmap S={{ workouts: [], unit: 'kg', heatmapMetric: 'vol' }} />))
   expect(requiredTestValue(host).textContent).toContain('More volume')
   expect(
     requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).getAttribute('aria-pressed'),
@@ -115,9 +114,9 @@ const render = (weekStart: number|undefined) => {
   if (!host) {
     host = document.createElement('div')
     document.body.appendChild(host)
-    root = createRoot(host)
+    root = mountRoot(host)
   }
-  void act(() => requiredTestValue(root).render(<Heatmap S={{ ...baseS, weekStart }} onDay={() => {}} />))
+  void interact(() => requiredTestValue(root).render(<Heatmap S={{ ...baseS, weekStart }} onDay={() => {}} />))
 }
 const dayLabels = () => [...requiredTestValue(host).querySelectorAll<HTMLElement>('.hm-days span')].map((s) => s.textContent)
 const lastColumn = () => {
@@ -153,7 +152,7 @@ it.each([0, 1])('retains week start %i when switching the activity metric', (wee
   render(weekStart)
   const firstDay = lastColumn()[0].title.slice(0, 10)
   const labels = dayLabels()
-  void act(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
+  void interact(() => requiredTestValue([...requiredTestValue(host).querySelectorAll('button')].find((e) => e.textContent === 'Volume')).click())
   expect(lastColumn()[0].title.slice(0, 10)).toBe(firstDay)
   expect(new Date(firstDay + 'T12:00:00').getDay()).toBe(weekStart)
   expect(dayLabels()).toEqual(labels)
@@ -172,8 +171,8 @@ it('draws given counts per day, with the caller legend and no metric switch', ()
   const onDay = vi.fn()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     requiredTestValue(root).render(
       <Heatmap
         S={{ workouts: [{ d: day(5), start: 1, end: 60001 }], dayNotes: {} }}
@@ -191,6 +190,6 @@ it('draws given counts per day, with the caller legend and no metric switch', ()
   expect(requiredTestValue(cell(day(2))).classList.contains('l4')).toBe(true)
   expect(requiredTestValue(cell(day(3))).classList.contains('l0')).toBe(true)
   expect(requiredTestValue(cell(day(5))).classList.contains('l0')).toBe(true) // a workout is not a photo
-  void act(() => requiredTestValue(cell(day(1))).click())
+  void interact(() => requiredTestValue(cell(day(1))).click())
   expect(onDay).toHaveBeenCalledWith(day(1))
 })

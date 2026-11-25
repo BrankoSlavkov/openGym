@@ -8,11 +8,11 @@ import { requiredTestValue } from '../test-required.ts'
 // must place a weigh-in by its own date `d`, which the import leaves intact — verified end to
 // end: parseBodyweight writes historical `t` values and the store's stampChange (useStore.ts)
 // overwrites them at Date.now() on the save that follows mergeImport.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Stats from './Stats.tsx'
 import { fmtNum } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as import('../components/LineChart.tsx').LineChartProps[], S: null as import('../lib/domain-types.ts').AppState | null }))
 vi.mock('../store/useStore.ts', () => ({ useStore: <T,>(selector: (state: { S: typeof mocks.S }) => T) => selector({ S: mocks.S }) }))
@@ -36,7 +36,6 @@ vi.mock('../components/LineChart.tsx', () => ({
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null, BodyMapLegend: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const noonOf = (d: string) => new Date(d + 'T12:00:00').getTime()
 const ago = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10)
 const stamp = Date.now() // what stampChange leaves on every entry of a fresh import
@@ -51,9 +50,9 @@ const imported = [
   { d: '2022-05-05', w: 87, t: stamp },
   { d: '2022-12-01', w: 76.3, t: stamp },
 ]
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   mocks.charts = []
 })
@@ -71,8 +70,8 @@ function mount(bodyweight: { d: string; w: number; t: number }[]) {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<Stats />))
+  root = mountRoot(host)
+  void interact(() => root.render(<Stats />))
 }
 const tile = () => [...host.querySelectorAll<HTMLElement>('.tile')].find((c) => c.textContent.includes('Weight 30d'))
 

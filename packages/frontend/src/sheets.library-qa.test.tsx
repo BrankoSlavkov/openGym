@@ -3,9 +3,8 @@ import { requiredTestValue } from './test-required.ts'
 // QA 1.3.11, Library: an imported custom exercise named like a catalogue one could not be saved
 // unchanged, the detail sheet tagged muscles the catalogue credits with nothing (#359), and a long
 // name could push the favourite star off a 320 px screen.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -13,18 +12,19 @@ import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI)
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const renderTop = () => {
@@ -34,10 +34,10 @@ const renderTop = () => {
 const click = (host: HTMLDivElement, sel: string, text: string) => {
   const el = [...host.querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent.trim() === text)
   if (!el) throw new Error(`nothing with text "${text}"`)
-  void act(() => el.click())
+  void interact(() => el.click())
 }
 const type = (input: HTMLTextAreaElement | HTMLInputElement | null, value: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -47,14 +47,13 @@ function seed(ex: CustomExercise) {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   registerCustom([])
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   registerCustom([])

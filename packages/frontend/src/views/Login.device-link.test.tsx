@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Login from './Login.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The sign-in screen's way in for a device whose person already has a profile elsewhere (#95):
    a code from the signed-in device gives this one a passkey of its own, instead of "Create new
@@ -61,13 +60,13 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const buttons = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent)
@@ -79,7 +78,7 @@ beforeEach(() => {
   mocks.sheets.length = 0
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -93,7 +92,7 @@ describe('Login: a code from another device', () => {
     const page = mount(<Login />)
     const all = buttons(page)
     expect(all.indexOf('Use a code from your other device')).toBe(all.indexOf('Create new profile') + 1)
-    void act(() => requiredTestValue(button(page, 'Use a code from your other device')).click())
+    void interact(() => requiredTestValue(button(page, 'Use a code from your other device')).click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Add this device')
     expect(sheet.querySelector<HTMLInputElement>('input[placeholder="Code from your other device"]')).toBeTruthy()

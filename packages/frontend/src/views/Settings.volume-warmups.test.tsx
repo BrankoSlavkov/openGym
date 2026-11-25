@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Units → "Count warm-ups in volume" (#719): off until switched on, and the switch
 // stores the choice and nothing else (saved workouts keep their work-set volume).
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -67,7 +66,7 @@ vi.mock('../sheets.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -82,14 +81,14 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="units" />))
+const mount = () => interact(() => root.render(<Settings page="units" />))
 const toggle = () => host.querySelector<HTMLElement>('[aria-label="Count warm-ups in volume"]')
 
 describe('Settings: count warm-ups in volume', () => {
@@ -118,13 +117,13 @@ describe('Settings: count warm-ups in volume', () => {
     ]
     const before = structuredClone(mocks.S)
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(toggle()).click()
     })
     expect(requiredTestValue(mocks.S).volumeWarmups).toBe(true)
     expect({ ...mocks.S, volumeWarmups: undefined }).toEqual({ ...before, volumeWarmups: undefined })
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(toggle()).click()
     })
     expect(requiredTestValue(mocks.S).volumeWarmups).toBe(false)
@@ -147,14 +146,14 @@ describe('Settings: count body weight in bodyweight lifts', () => {
     requiredTestValue(mocks.S).bodyweight = [{ d: '2026-10-01', w: 80 }]
     const before = structuredClone(mocks.S)
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(bwToggle()).click()
     })
     expect(requiredTestValue(mocks.S).volumeBodyweight).toBe(true)
     expect(requiredTestValue(mocks.S).volumeWarmups).toBeUndefined()
     expect({ ...mocks.S, volumeBodyweight: undefined }).toEqual({ ...before, volumeBodyweight: undefined })
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(bwToggle()).click()
     })
     expect(requiredTestValue(mocks.S).volumeBodyweight).toBe(false)

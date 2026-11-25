@@ -3,13 +3,13 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Hardware keys on the workout screen (issue #133), against the real store and timers: what a
 // key press does to the session, not only what lib/workout-keys.js decides.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -20,7 +20,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/', webauthnOK: () => false }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 const entry = (id: string, done: boolean[], extra: { sg?: string } = {}) => ({
   id,
@@ -29,7 +28,7 @@ const entry = (id: string, done: boolean[], extra: { sg?: string } = {}) => ({
   ...extra,
 })
 
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
 function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], cur: number = 0, extra: { workoutView?: import('../lib/domain-types.ts').WorkoutView } = {}) {
@@ -48,8 +47,8 @@ function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter initialEntries={['/workout']}>
         <Workout />
@@ -60,7 +59,7 @@ function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], 
 
 const press = (key: string, target: HTMLElement | null = document.body) => {
   const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-  act(() => {
+  interact(() => {
     requiredTestValue(target).dispatchEvent(event)
   })
   return event
@@ -79,7 +78,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -138,14 +137,14 @@ describe('workout keys (issue #133)', () => {
       )
       const chips = () => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.wchip')]
       expect(chips()[0].getAttribute('aria-current')).toBe('step')
-      void act(() => chips()[1].click())
+      void interact(() => chips()[1].click())
       // Cards and Focus show the tapped unit, so it becomes Current; the list scrolls to it and
       // lights its chip, and Current stays where it was (#323).
       const listy = workoutView === 'compact' || workoutView === 'list'
       expect(requiredTestValue(active()).cur).toBe(listy ? 0 : 1)
       expect(chips()[1].getAttribute('aria-current')).toBe('step')
       expect(chips()[0].hasAttribute('aria-current')).toBe(false)
-      void act(() => chips()[0].click())
+      void interact(() => chips()[0].click())
       expect(requiredTestValue(active()).cur).toBe(0)
       expect(chips()[0].classList.contains('cur')).toBe(true)
       expect(doneOf(0).concat(doneOf(1), doneOf(2))).toEqual([false, false, false])
@@ -163,13 +162,13 @@ describe('workout keys (issue #133)', () => {
       rows.forEach((row, i) => {
         row.getBoundingClientRect = () => rect(tops[i], tops[i] + 300)
       })
-      act(() => {
+      interact(() => {
         window.dispatchEvent(new Event('scroll'))
         vi.advanceTimersByTime(50)
       })
       expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.wchip[aria-current]')).dataset.unitKey).toBe('1')
       tops = [-550, -240, 110]
-      act(() => {
+      interact(() => {
         window.dispatchEvent(new Event('scroll'))
         vi.advanceTimersByTime(50)
       })
@@ -177,7 +176,7 @@ describe('workout keys (issue #133)', () => {
       expect(requiredTestValue(active()).cur).toBe(0)
       expect(doneOf(0).concat(doneOf(1), doneOf(2))).toEqual([false, false, false])
       tops = [110, 450, 790]
-      act(() => {
+      interact(() => {
         window.dispatchEvent(new Event('scroll'))
         vi.advanceTimersByTime(50)
       })
@@ -194,12 +193,12 @@ describe('workout keys (issue #133)', () => {
     }
     try {
       renderWorkout([entry('1001', [false]), entry('1002', [false])], 0, { workoutView: 'list' })
-      act(() => {
+      interact(() => {
         vi.advanceTimersByTime(100)
       })
       scrolled.length = 0
       press('ArrowRight')
-      act(() => {
+      interact(() => {
         vi.advanceTimersByTime(100)
       })
       expect(requiredTestValue(active()).cur).toBe(1)
@@ -236,7 +235,7 @@ describe('workout keys (issue #133)', () => {
     press(' ')
     expect(useUI.getState().work).not.toBeNull()
     expect(doneOf(0)).toEqual([false])
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(10_000)
     })
     press(' ')
@@ -250,14 +249,14 @@ describe('workout keys (issue #133)', () => {
     const plank = { id: '1001', target: { mode: 'time' as const, sets: 1, sec: 45 }, sets: [{ sec: 45, w: 0, done: false }] }
     renderWorkout([plank])
     press(' ')
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(200)
     })
     const second = press(' ')
     expect(second.defaultPrevented).toBe(true) // still the workout's key, it just does nothing
     expect(useUI.getState().work).not.toBeNull()
     expect(doneOf(0)).toEqual([false])
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(2_000)
     })
     press(' ')
@@ -268,7 +267,7 @@ describe('workout keys (issue #133)', () => {
 
   it('stops listening when the workout screen goes away', () => {
     renderWorkout([entry('1001', [false])])
-    void act(() => requiredTestValue(root).unmount())
+    void interact(() => requiredTestValue(root).unmount())
 
     press(' ')
     expect(doneOf(0)).toEqual([false])

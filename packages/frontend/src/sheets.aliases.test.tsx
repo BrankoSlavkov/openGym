@@ -1,7 +1,6 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, expect, it } from 'vite-plus/test'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -9,27 +8,27 @@ import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.ts'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI)
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   useUI.setState({ sheets: [], toastMsg: '' })
   registerCustom([])
   registerExerciseAliases({}, {})
   host = document.createElement('div')
   document.body.append(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   registerCustom([])
   registerExerciseAliases({}, {})
 })
 const render = () =>
-  act(() =>
+  interact(() =>
     root.render(
       requiredTestValue(useUI
         .getState()
@@ -38,16 +37,16 @@ const render = () =>
     ),
   )
 const type = (el: { dispatchEvent: (arg0: Event) => void }, value: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(el, value)
     el.dispatchEvent(new Event('input', { bubbles: true }))
   })
 const field = () => host.querySelector<HTMLInputElement>('input[aria-describedby]')
 const click = (text: string) =>
-  act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)).click())
+  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)).click())
 
 const link = () => host.querySelector<HTMLElement>('.exalias-link')
-const openNames = () => act(() => requiredTestValue(link()).click())
+const openNames = () => interact(() => requiredTestValue(link()).click())
 
 it('stays one quiet line until asked: no field on the detail sheet, "Add another name" opens it (#624)', () => {
   exerciseDetailSheet(requiredTestValue(CATALOGUE.find((e) => e.id === '1162')))

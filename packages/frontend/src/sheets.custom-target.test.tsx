@@ -5,19 +5,19 @@ import { requiredTestValue } from './test-required.ts'
 // extra primary became a "Traps" exercise in the library, the picker and the Muscles view, and
 // tap order no longer let the user correct it. The target is the primary picked first; an edit
 // keeps the old target while it is still a primary.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI) // the multi-select rows open their sheet through the shared controls
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 
 // Renders whatever sheet is on top and returns its host element.
@@ -25,9 +25,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 function type(el: HTMLInputElement|null, value: string) {
@@ -38,12 +38,12 @@ const byText = (host: HTMLDivElement, sel: string, text: string) => [...host.que
 const click = (host: HTMLDivElement, sel: string, text: string) => {
   const el = byText(host, sel, text)
   if (!el) throw new Error(`nothing with text "${text}"`)
-  void act(() => el.click())
+  void interact(() => el.click())
 }
 // The form's multi-select rows open a nested sheet; tap the given labels there, in order, then Done.
 function pickMuscles(form: HTMLDivElement, rowTitle: string, labels: string[]) {
   const row = [...form.querySelectorAll<HTMLElement>('.lrow')].find((e) => e.textContent.includes(rowTitle))
-  void act(() => requiredTestValue(row).click())
+  void interact(() => requiredTestValue(row).click())
   const sub = renderTop()
   for (const l of labels) click(sub, 'button', l)
   click(sub, 'button', 'Done')
@@ -68,7 +68,6 @@ function seed(ex: CustomExercise) {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   registerCustom([])
@@ -76,7 +75,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   registerCustom([])
@@ -86,7 +85,7 @@ describe('custom exercise target (QA C10)', () => {
   it('is the primary tapped first, while the stored list keeps the map order', () => {
     customExSheet(null)
     const form = renderTop()
-    act(() => type(form.querySelector<HTMLInputElement>('input.input'), 'QA Hip Thrust Pull'))
+    interact(() => type(form.querySelector<HTMLInputElement>('input.input'), 'QA Hip Thrust Pull'))
     click(form, '.chip', 'upper legs')
     click(form, '.chip', 'barbell')
     pickMuscles(form, 'Primary muscle groups', ['Hamstrings', 'Glutes', 'Traps'])

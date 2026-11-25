@@ -6,13 +6,10 @@ import { requiredTestValue } from '../test-required.ts'
    the spotlight that follows its element, and the tutorials (a plan built in a copy until Save,
    the data tutorial's pretend copy, the exercise form). The screens are stand-ins carrying the
    anchors. */
-import { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
 import { TestRouter } from '../router/testing.tsx'
 import { useLocation, useNavigate } from '../router/hooks.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 vi.mock('../sheets.tsx', async () => {
   const { useStore } = await import('../store/useStore.ts')
@@ -47,6 +44,7 @@ import {
 } from '../lib/tour.ts'
 import Tour, { _setAnchorWait } from './Tour.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const clone = (o: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(o))
 const ANCHORS = [
@@ -79,7 +77,7 @@ const TABS: Record<string, string> = {
   'tab-library': '/library',
   'settings-gear': '/settings',
 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div'], where: string, tapped: string|null, made: number
+let root: TestRoot, host: HTMLElementTagNameMap['div'], where: string, tapped: string|null, made: number
 function Screens({ skip = [] }: { skip?: string[] }) {
   const nav = useNavigate()
   where = useLocation().pathname
@@ -171,7 +169,7 @@ function Sheets() {
   )
 }
 const render = async (props = {}, at = '/home') => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(
       <TestRouter initialEntries={[at]}>
         <Screens {...props} />
@@ -183,7 +181,7 @@ const render = async (props = {}, at = '/home') => {
   await settle()
 }
 const settle = async (ms = 150) => {
-  await act(async () => {
+  await interactAsync(async () => {
     await new Promise((r) => setTimeout(r, ms))
   })
 }
@@ -192,19 +190,19 @@ const step = () => document.querySelector<HTMLElement>('.tour')?.getAttribute('d
 const btn = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('.tour-card button')].find((b) => b.textContent === label)
 const anchor = (name: string) => document.querySelector<HTMLElement>(`[data-tour="${name}"]`)
 const click = async (el: HTMLElement|null|undefined) => {
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(el).click()
   })
   await settle()
 }
 const key = async (k: string, opts = {}) => {
-  await act(async () => {
+  await interactAsync(async () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...opts }))
   })
   await settle(30)
 }
 const run = async (at: string | null, flow?: import('../lib/tour.ts').Tutorial | null, path?: string|undefined) => {
-  await act(async () => {
+  await interactAsync(async () => {
     openTour(flow ? { kind: 'run', at, flow } : { kind: 'run', at })
   })
   await render({}, path)
@@ -223,15 +221,15 @@ beforeEach(() => {
   })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   tapped = null
   made = 0
 })
 afterEach(async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     closeTour()
   })
-  await act(async () => root.unmount())
+  await interactAsync(async () => root.unmount())
   host.remove()
   useStore.getState().leaveTourSandbox()
   useUI.getState().closeAll()
@@ -242,7 +240,7 @@ afterEach(async () => {
 
 describe('the first-run question', () => {
   it('asks once: the card takes focus, Skip closes it and it is never asked again', async () => {
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'offer' })
     })
     await render()
@@ -255,7 +253,7 @@ describe('the first-run question', () => {
   })
   it('also asks how much app this profile wants (Settings → Modules): Everything until a tap, a tap applies it', async () => {
     useStore.setState((st) => ({ S: { ...st.S, modules: undefined } }))
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'offer' })
     })
     await render()
@@ -278,21 +276,21 @@ describe('the first-run question', () => {
   })
   it('the halfway card does not ask about modules again', async () => {
     noteStep('lib-search')
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'resume', at: 'lib-search' })
     })
     await render()
     expect(requiredTestValue(card()).querySelector<HTMLElement>('[role="radiogroup"]')).toBe(null)
   })
   it('Show me starts the tour on Home, and Escape is a no as well', async () => {
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'offer' })
     })
     await render()
     await click(btn('Show me'))
     expect(step()).toBe('today')
     expect(where).toBe('/home')
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'offer' })
     })
     await settle()
@@ -301,7 +299,7 @@ describe('the first-run question', () => {
   })
   it('a tour closed halfway is picked up where it was, once', async () => {
     noteStep('lib-search')
-    await act(async () => {
+    await interactAsync(async () => {
       openTour({ kind: 'resume', at: 'lib-search' })
     })
     await render()
@@ -349,12 +347,12 @@ describe('the stops', () => {
     // four panes around the hole plus one over it
     expect(document.querySelectorAll<HTMLElement>('.tour-block').length).toBe(5)
     const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120 })
-    await act(async () => {
+    await interactAsync(async () => {
       $(document, '.tour-block').dispatchEvent(wheel)
     })
     expect(wheel.defaultPrevented).toBe(true)
     const touch = new Event('touchmove', { bubbles: true, cancelable: true })
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(card()).dispatchEvent(touch)
     })
     expect(touch.defaultPrevented).toBe(true)
@@ -493,7 +491,7 @@ describe('the spotlight follows its element', () => {
       top = 200
     })
     for (let k = 0; k < 6; k++) {
-      await act(async () => {
+      await interactAsync(async () => {
         document.dispatchEvent(new Event('scroll'))
       })
       await settle(100)
@@ -532,7 +530,7 @@ describe('the practice workout', () => {
   it('tapping the tick goes on, and skipping mid-workout drops the sample and leaves the workout', async () => {
     await run('tick')
     expect(useStore.getState().tourSandbox).toBe(true)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(anchor('tick')).click()
     })
     expect(tapped).toBe('tick')
@@ -576,7 +574,7 @@ describe('Build your first plan', () => {
     // the picker is the user's: no dimmer, a bar
     expect(document.querySelector<HTMLElement>('.tour-block')).toBe(null)
     expect(document.querySelector<HTMLElement>('.tour-bar')).toBeTruthy()
-    await act(async () => {
+    await interactAsync(async () => {
       useStore.getState().update((s) => {
         requiredTestValue(s.routines.find((r) => r.id === 'r1')).ex.push({ id: '0025', sets: 3, reps: 8, weight: 20 })
       })
@@ -636,7 +634,7 @@ describe('Build your first plan', () => {
     await click(anchor('routine-add'))
     await settle(300)
     expect(step()).toBe('p-pick')
-    await act(async () => {
+    await interactAsync(async () => {
       useUI.getState().closeAll()
     })
     await settle(500)
@@ -658,7 +656,7 @@ describe('Edit your data', () => {
     expect(st.S.workouts.map((w) => w.id)).toEqual(['w-real', SAMPLE_WORKOUT_ID])
     expect(st.S.bodyweight).toHaveLength(1)
     // poking at the copy
-    await act(async () => {
+    await interactAsync(async () => {
       useStore.getState().update((s) => {
         s.workouts = []
       })
@@ -724,7 +722,7 @@ describe('Create your own exercise', () => {
   })
   it('closing the form goes back to the row that opens it', async () => {
     await toForm()
-    await act(async () => {
+    await interactAsync(async () => {
       useUI.getState().closeAll()
     })
     await settle(500)

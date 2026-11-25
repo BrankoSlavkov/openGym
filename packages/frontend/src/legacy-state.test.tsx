@@ -10,10 +10,10 @@ import { requiredTestValue } from './test-required.ts'
  * would notice: the history is there and readable, the numbers are the same, the plan still
  * starts the right routine, and the next save, a sync and a backup keep all of it.
  */
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from './router/testing.tsx'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -99,13 +99,13 @@ let useStore: typeof import('./store/useStore.ts').useStore
 let DEF: typeof import('./store/useStore.ts').DEF
 let H: typeof import('./lib/history.ts')
 let views: Record<'History' | 'Stats' | 'Plan', React.ComponentType>
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const render = (el: React.JSX.Element) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<TestRouter>{el}</TestRouter>))
+  interact(() => root.render(<TestRouter>{el}</TestRouter>))
   return host
 }
 // The store reads the saved copy when it is first imported, as on an app start: once, for all.
@@ -121,11 +121,10 @@ beforeAll(async () => {
   }
 }, 120000)
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -173,7 +172,7 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
   // Last: it saves a change.
   it('keeps all of it through the next save, a sync with a server and a backup', async () => {
     const { mergeStates } = await import('./lib/sync-merge.ts')
-    void act(() =>
+    void interact(() =>
       useStore.getState().update((s: { restSec: number }) => {
         s.restSec = 90
       }),

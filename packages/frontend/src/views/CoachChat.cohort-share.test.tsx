@@ -2,16 +2,15 @@ import { requiredTestValue } from '../test-required.ts'
 // Compare with others: the cohort share switch is the server's (POST /api/coach/cohort/share).
 // It used to write its boolean into S.coach.share too, the map of what the Coach may read
 // (CoachSees.tsx), so a tap reset those choices.
-import { act, createElement } from 'react'
+import { createElement } from 'react'
 import type { ReactNode } from 'react'
-import { createRoot } from 'react-dom/client'
-import type { Root } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vite-plus/test';
 import CoachChat from './CoachChat.tsx'
 import { setCohortShare } from '../lib/coach-api.ts'
 import { CONSENT_VERSION } from '../lib/coach.ts'
 import type { AppState } from '../lib/domain-types.ts'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 type SheetRender = (close: () => void) => ReactNode
 
@@ -64,9 +63,9 @@ vi.mock('../lib/coach-api.ts', () => ({
 }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
-const roots: Root[] = []
+const roots: TestRoot[] = []
 afterEach(async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     for (const r of roots.splice(0)) r.unmount()
   })
 })
@@ -89,9 +88,9 @@ function installDom() {
 async function render(node: ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   roots.push(root)
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(node)
   })
   return host
@@ -99,7 +98,7 @@ async function render(node: ReactNode) {
 
 async function click(el: Element | null | undefined) {
   if (!el) throw new Error('nothing to click')
-  await act(async () => {
+  await interactAsync(async () => {
     el.dispatchEvent(new Event('click', { bubbles: true }))
   })
 }

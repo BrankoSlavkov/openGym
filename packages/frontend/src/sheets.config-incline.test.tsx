@@ -3,18 +3,18 @@ import { requiredTestValue } from './test-required.ts'
 // Discord: "the incline can only be modified while a workout is actively in progress". A
 // treadmill's settings (the routine editor's exercise sheet) take an incline next to its minutes
 // and speed, the same Stepper the workout rows use, and save it on the slot.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXIDX, type MissingExercise } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.tsx'
 import type { CustomExercise,CatalogueExercise,EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const TREADMILL = '2259' // walking on treadmill
 const BIKE = '2138' // stationary bike run v. 3
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function open(ex: CustomExercise|CatalogueExercise|MissingExercise, existing?: EntryTarget) {
   useStore.setState({ S: structuredClone(DEF), user: null })
   const onSave = vi.fn()
@@ -22,31 +22,30 @@ function open(ex: CustomExercise|CatalogueExercise|MissingExercise, existing?: E
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const labels = () => [...host.querySelectorAll<HTMLElement>('.stp-l')].map((l) => l.textContent.trim())
   const field = (label: string|undefined) =>
     [...host.querySelectorAll<HTMLElement>('.stp-w')]
       .find((w) => w.querySelector<HTMLElement>('.stp-l')?.textContent === label)
       ?.querySelector<HTMLInputElement>('input.num')
   const type = (el: HTMLInputElement | null | undefined, value: string) =>
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
       requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
     })
   const save = () =>
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
   return { labels, field, type, save, onSave }
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })

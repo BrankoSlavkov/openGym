@@ -1,24 +1,23 @@
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import LineChart from './LineChart.tsx'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 let container: HTMLElementTagNameMap['div']
-let root: import('react-dom/client').Root
+let root: TestRoot
 
 beforeEach(() => {
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
+  root = mountRoot(container)
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   container.remove()
 })
 
@@ -38,11 +37,11 @@ const nextPoints = [
 ]
 
 function renderChart(points: { t: number; y: number }[]|null|undefined) {
-  void act(() => root.render(<LineChart points={points} axes={false} unit="kg" />))
+  void interact(() => root.render(<LineChart points={points} axes={false} unit="kg" />))
 }
 
 function hoverAt(clientX: number) {
-  act(() => {
+  interact(() => {
     $(container, '.chart-i').dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX }))
   })
   return $(container, '.ctip').textContent
@@ -109,7 +108,7 @@ describe('LineChart hover state', () => {
 
 describe('LineChart y axis', () => {
   it('labels the zero line 0, never -0, when the range dips just below zero', () => {
-    void act(() => root.render(<LineChart points={[point(2026, 1, 1, 70), point(2026, 1, 8, 9999)]} axes unit="kg" />))
+    void interact(() => root.render(<LineChart points={[point(2026, 1, 1, 70), point(2026, 1, 8, 9999)]} axes unit="kg" />))
     const labels = [...container.querySelectorAll<HTMLElement>('text')].map((n) => n.textContent)
     expect(labels).toContain('0')
     expect(labels.some((l) => /^[-\u2212]0$/.test(l))).toBe(false)
@@ -119,7 +118,7 @@ describe('LineChart y axis', () => {
 describe('LineChart x axis', () => {
   // The date labels under the plot, left to right (the y labels sit at the left edge, end-anchored).
   const xLabels = (points: { t: number; y: number }[]|null|undefined, h = 150) => {
-    void act(() => root.render(<LineChart points={points} h={h} axes unit="kg" />))
+    void interact(() => root.render(<LineChart points={points} h={h} axes unit="kg" />))
     return [...container.querySelectorAll<HTMLElement>('text')]
       .filter((n) => n.getAttribute('y') === String(h - 7))
       .map((n) => n.textContent)

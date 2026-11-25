@@ -4,22 +4,22 @@ import { requiredTestValue } from '../test-required.ts'
 // nothing in the app ever wrote it, so the only way to get one was after the fact — and that
 // path threw the text away unless you happened to tab out of the field first.
 import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetHandle } from '../store/useUI.ts'
 import { sessionNoteSheet, workoutDetailSheet } from '../sheets.tsx'
 import { buildCompletedWorkout } from './finish-workout.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(open: { (): SheetHandle; (): void }) {
   open()
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const type = (el: HTMLTextAreaElement|null, value: string) => {
@@ -27,7 +27,7 @@ const type = (el: HTMLTextAreaElement|null, value: string) => {
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
 const unmountAll = () =>
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 
@@ -44,7 +44,6 @@ const workout = () => ({
 
 describe('session note', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     document.body.innerHTML = ''
   })
@@ -58,10 +57,10 @@ describe('session note', () => {
       },
     }))
     const host = render(() => sessionNoteSheet())
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'slept badly, still hit it')
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => /save/i.test(b.textContent))).click()
     })
 
@@ -74,7 +73,7 @@ describe('session note', () => {
   it('is kept when the history sheet is dismissed without blurring the field', () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [workout()] } }))
     const host = render(() => workoutDetailSheet(useStore.getState().S.workouts[0]))
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'good session')
     })
     // Escape / Android back / swipe all unmount without a blur.
@@ -85,7 +84,7 @@ describe('session note', () => {
   it('clearing it removes the note rather than storing an empty string', () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [{ ...workout(), note: 'old' }] } }))
     const host = render(() => workoutDetailSheet(useStore.getState().S.workouts[0]))
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), '   ')
     })
     unmountAll()

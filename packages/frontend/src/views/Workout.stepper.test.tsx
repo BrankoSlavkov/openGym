@@ -1,9 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // This suite pins down the superset stepper regression: one tap on a +/- button must move the
 // value by exactly one step. The bug was a stale closure — in a superset both ExerciseBlock
@@ -80,7 +80,7 @@ vi.mock('../lib/api.ts', () => ({
 }))
 
 let dom: (Window&typeof globalThis)|null
-let root: import('react-dom/client').Root | null
+let root: TestRoot | null
 let container: Container|null
 
 function exercise(id: string, sets: boolean[], extra = {}) {
@@ -114,22 +114,21 @@ function installDom() {
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
   dom.Element.prototype.scrollIntoView = vi.fn()
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 async function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], cur = 0) {
   mocks.S = workout(entries, cur)
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Workout))
   })
 }
 
 async function unmount() {
   if (!root) return
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).unmount()
   })
 
@@ -154,7 +153,7 @@ function stepperButton(exidx: number, setRow: number, col: number, direction: st
 
 async function tap(button: HTMLElement|null) {
   expect(button).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
   })
 }

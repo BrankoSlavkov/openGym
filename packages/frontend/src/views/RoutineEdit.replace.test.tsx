@@ -2,8 +2,7 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Replace exercise in the routine editor (#110): the exercise's settings sheet offers Replace,
 // the picker chooses the new exercise, and the slot keeps its place and its numbers.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -22,8 +21,8 @@ import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const BENCH = '0025',
   DB_BENCH = '0289',
@@ -41,7 +40,7 @@ const benchSlot = {
   restSec: 180,
 }
 const rowSlot = { id: ROW, sg: 'g1', sets: 3, mode: 'reps' as const, reps: 10, weight: 50 }
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div'], picker: { close: ReturnType<typeof vi.fn> }
+let root: TestRoot, host: HTMLElementTagNameMap['div'], picker: { close: ReturnType<typeof vi.fn> }
 
 function mount(workouts: ProfileState['workouts'] = [], routines: ProfileState['routines'] = []) {
   const S = clone(DEF)
@@ -50,8 +49,8 @@ function mount(workouts: ProfileState['workouts'] = [], routines: ProfileState['
   useStore.setState({ S, user: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -62,10 +61,10 @@ function mount(workouts: ProfileState['workouts'] = [], routines: ProfileState['
 const slots = () => useStore.getState().S.routines[0].ex
 // Tap the first row, then Replace on its settings sheet: the picker it opens is returned.
 function openReplace() {
-  void act(() => requiredTestValue(host.querySelector<HTMLElement>('[data-routine-row] .item .tap-main')).click())
+  void interact(() => requiredTestValue(host.querySelector<HTMLElement>('[data-routine-row] .item .tap-main')).click())
   const onReplace = sheets.exConfigSheet.mock.calls[0][6]
   expect(onReplace).toBeTypeOf('function')
-  void act(() => onReplace())
+  void interact(() => onReplace())
   expect(sheets.exercisePicker).toHaveBeenCalledOnce()
   const [onPick, opts] = sheets.exercisePicker.mock.calls[0]
   // #473: the picker is told what it replaces, so it opens on the same muscle.
@@ -81,7 +80,7 @@ beforeEach(() => {
   useUI.setState({ toastMsg: '' })
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -89,7 +88,7 @@ describe('RoutineEdit — Replace exercise', () => {
   it('"+" on a picker row swaps the exercise in place and keeps the slot\'s numbers', () => {
     mount()
     const onPick = openReplace()
-    void act(() => onPick(EXIDX[DB_BENCH], true))
+    void interact(() => onPick(EXIDX[DB_BENCH], true))
     expect(slots()).toEqual([{ ...benchSlot, id: DB_BENCH }, rowSlot])
     expect(picker.close).toHaveBeenCalledOnce()
     expect(useUI.getState().toastMsg).toBe('Replaced with “Dumbbell Bench Press”')
@@ -98,7 +97,7 @@ describe('RoutineEdit — Replace exercise', () => {
   it("a tapped picker row opens the new exercise's settings at the slot's numbers first", () => {
     mount()
     const onPick = openReplace()
-    void act(() => onPick(EXIDX[DB_BENCH], false))
+    void interact(() => onPick(EXIDX[DB_BENCH], false))
     // No replace yet: the settings sheet for the new exercise is open, seeded with the slot.
     expect(slots()[0].id).toBe(BENCH)
     const [ex, seeded, onSave, onDelete, , , , saveLabel] = sheets.exConfigSheet.mock.calls[1]
@@ -107,7 +106,7 @@ describe('RoutineEdit — Replace exercise', () => {
     expect(onDelete).toBeNull()
     // Saving there puts the exercise into the slot, and the button says so.
     expect(saveLabel).toBe('Replace')
-    void act(() => onSave({ sets: 3, mode: 'reps' as const, reps: 8, weight: 30 }))
+    void interact(() => onSave({ sets: 3, mode: 'reps' as const, reps: 8, weight: 30 }))
     // Saved as the sheet left it, in the same place and the same superset.
     expect(slots()[0]).toEqual({ id: DB_BENCH, sg: 'g1', sets: 3, mode: 'reps' as const, reps: 8, weight: 30 })
     expect(slots()[1]).toEqual(rowSlot)
@@ -117,7 +116,7 @@ describe('RoutineEdit — Replace exercise', () => {
   it('"+" on the exercise already in the slot changes nothing and says nothing', () => {
     mount()
     const onPick = openReplace()
-    void act(() => onPick(EXIDX[BENCH], true))
+    void interact(() => onPick(EXIDX[BENCH], true))
     expect(slots()).toEqual([benchSlot, rowSlot])
     expect(picker.close).toHaveBeenCalledOnce()
     expect(useUI.getState().toastMsg).toBe('')
@@ -151,7 +150,7 @@ describe('RoutineEdit — Replace exercise', () => {
     }
     mount([workout], [upper])
     const onPick = openReplace()
-    void act(() => onPick(EXIDX[DB_BENCH], true))
+    void interact(() => onPick(EXIDX[DB_BENCH], true))
     expect(slots()[0]).toEqual({ ...benchSlot, id: DB_BENCH, weight: 30 })
   })
 
@@ -159,12 +158,12 @@ describe('RoutineEdit — Replace exercise', () => {
     mount()
     const onPick = openReplace()
     // Another device raises the bench while the picker is open.
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.routines[0].ex[0].sets = 5
       }),
     )
-    void act(() => onPick(EXIDX[DB_BENCH], false))
+    void interact(() => onPick(EXIDX[DB_BENCH], false))
     expect(sheets.exConfigSheet.mock.calls[1][1]).toEqual({ ...benchSlot, id: DB_BENCH, sets: 5 })
   })
 
@@ -172,12 +171,12 @@ describe('RoutineEdit — Replace exercise', () => {
     mount()
     const onPick = openReplace()
     // Another device's routine arrives while the picker is open: the rows moved.
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.routines[0].ex.reverse()
       }),
     )
-    void act(() => onPick(EXIDX[DB_BENCH], true))
+    void interact(() => onPick(EXIDX[DB_BENCH], true))
     expect(slots().map((e) => e.id)).toEqual([ROW, BENCH])
     expect(useUI.getState().toastMsg).toBe('')
   })

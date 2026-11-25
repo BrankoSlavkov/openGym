@@ -5,8 +5,7 @@ import { requiredTestValue } from '../test-required.ts'
  * test report 2026-10-15) while lib/measurements.js was well covered, so a broken save button or
  * a cm/in mix-up on the form would have shipped green.
  */
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
@@ -20,15 +19,16 @@ import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 import Measurements, { measurementLogSheet } from './Measurements.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<TestRouter>{el}</TestRouter>))
+  interact(() => root.render(<TestRouter>{el}</TestRouter>))
   return host
 }
 const topSheet = () => {
@@ -36,14 +36,14 @@ const topSheet = () => {
   return s ? render(s.render(() => useUI.getState().closeSheet(s.id))) : null
 }
 const setValue = (input: { dispatchEvent: (arg0: Event) => void }, v: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, v)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 const field = (host: HTMLDivElement|null, label: string) =>
   requiredTestValue([...requiredTestValue(host).querySelectorAll<HTMLElement>('.measure-field')].find((l) => l.textContent.startsWith(label))).querySelector('input')
 const click = (host: HTMLDivElement|null, text: string) =>
-  act(() => {
+  interact(() => {
     ;requiredTestValue([...requiredTestValue(host).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)).click()
   })
 const toast = () => useUI.getState().toastMsg
@@ -61,13 +61,12 @@ function seed(extra = {}) {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   localStorage.clear()
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -77,7 +76,7 @@ describe('logging body measurements', () => {
     seed()
     const screen = render(<Measurements />)
     expect(screen.textContent).toContain('No measurements yet')
-    void act(() => measurementLogSheet())
+    void interact(() => measurementLogSheet())
     const form = topSheet()
     setValue(requiredTestValue(field(form, 'Waist')), '84.5')
     setValue(requiredTestValue(field(form, 'Body fat')), '18')
@@ -90,7 +89,7 @@ describe('logging body measurements', () => {
 
   it('in lb a waist typed in inches is stored in cm and read back in inches', () => {
     seed({ unit: 'lb' })
-    void act(() => measurementLogSheet())
+    void interact(() => measurementLogSheet())
     const form = topSheet()
     setValue(requiredTestValue(field(form, 'Waist')), '34')
     click(form, 'Save')
@@ -101,7 +100,7 @@ describe('logging body measurements', () => {
 
   it('refuses an empty check-in and a body fat over 100 %, and saves nothing', () => {
     seed()
-    void act(() => measurementLogSheet())
+    void interact(() => measurementLogSheet())
     const form = topSheet()
     click(form, 'Save')
     expect(toast()).toMatch(/at least one measurement/)
@@ -114,14 +113,14 @@ describe('logging body measurements', () => {
   it('a second check-in on the same day is refused: the day is edited instead, and stays one entry', () => {
     const day = todayISO()
     seed({ measurements: [{ d: day, t: 1, waist: 90, chest: null, bodyFat: null, other: [] }] })
-    void act(() => measurementLogSheet())
+    void interact(() => measurementLogSheet())
     let form = topSheet()
     setValue(requiredTestValue(field(form, 'Waist')), '88')
     click(form, 'Save')
     expect(entries()).toHaveLength(1)
     expect(entries()[0].waist).toBe(90)
     // Editing the day: the form opens with what was logged, and the change replaces it.
-    void act(() => measurementLogSheet(day))
+    void interact(() => measurementLogSheet(day))
     form = topSheet()
     expect(requiredTestValue(field(form, 'Waist')).value).toBe('90')
     setValue(requiredTestValue(field(form, 'Waist')), '88')
@@ -142,7 +141,7 @@ describe('logging body measurements', () => {
     const del = screen.querySelectorAll<HTMLButtonElement>('button[aria-label$=": Delete"]')
     expect(del).toHaveLength(2)
     expect(new Set([...del].map((b) => b.getAttribute('aria-label'))).size).toBe(2)
-    void act(() => del[0].click()) // newest first: 2026-09-15
+    void interact(() => del[0].click()) // newest first: 2026-09-15
     expect(entries()).toHaveLength(2) // nothing gone before the answer
     click(topSheet(), 'Delete')
     expect(entries().map((e) => e.d)).toEqual(['2026-09-01'])

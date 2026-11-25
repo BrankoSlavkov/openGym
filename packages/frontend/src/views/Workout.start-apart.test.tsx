@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 // The Workout tab's start screen on a weekday trained separately (#908): it offers the next
 // session not done yet, not every routine of the day as one combined workout.
-import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { todayISO } from '../lib/format.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
@@ -17,7 +16,7 @@ const ex = { id: '0025', sets: 3, reps: 8 }
 const morning = { id: 'r-morning', name: 'Morning walk', emoji: '', ex: [ex] }
 const gym = { id: 'r-gym', name: 'Chest and back', emoji: '', ex: [ex] }
 
-let root: Root | null = null
+let root: TestRoot | null = null
 let box: HTMLDivElement | null = null
 
 function render(over: Record<string, unknown>) {
@@ -27,8 +26,8 @@ function render(over: Record<string, unknown>) {
   useStore.setState({ S, user: null })
   box = document.createElement('div')
   document.body.appendChild(box)
-  root = createRoot(box)
-  act(() =>
+  root = mountRoot(box)
+  interact(() =>
     root!.render(
       <TestRouter>
         <Workout />
@@ -42,7 +41,7 @@ const weekday = () => new Date(todayISO() + 'T12:00:00').getDay()
 const planCard = (el: HTMLElement) => el.querySelector('.card')?.textContent || ''
 
 afterEach(() => {
-  act(() => root?.unmount())
+  interact(() => root?.unmount())
   box?.remove()
   root = null
   box = null

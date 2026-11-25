@@ -2,12 +2,12 @@ import { rectFixture } from './dom.test-util.ts'
 import type { ActiveEntry, ActiveSession, WorkoutView } from '../lib/domain-types.ts'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { makeSideSet, type SideRow } from '../lib/workout-model.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // In list and compact view a superset is one `.wl-unit`, so moving the marker from one member to
 // the next does not change which unit is "current": scrolling to `.wl-unit.cur` is a no-op. The
@@ -105,7 +105,7 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 
-let dom: (Window&typeof globalThis)|null, root: import('react-dom/client').Root | null, container: Container|null
+let dom: (Window&typeof globalThis)|null, root: TestRoot | null, container: Container|null
 
 const normal = (id: string, sg?: string|undefined) => ({
   id,
@@ -134,9 +134,8 @@ function installDom() {
   }
   dom.cancelAnimationFrame = () => {}
   window.matchMedia = () => mediaQueryFixture(false)
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 
 // The partner member's rows sit below the first member's in the one superset card. We watch the
@@ -158,17 +157,17 @@ async function mount(entries: ActiveEntry[], cur = 0, view: WorkoutView = 'list'
   requiredTestValue(dom).innerHeight = 659
   // Everything on screen by default; a test overrides geometry where it matters.
   requiredTestValue(dom).Element.prototype.getBoundingClientRect = () => rectFixture({ top: 400, left: 0, width: 390, height: 44 })
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Workout))
   })
 }
 const rerender = () =>
-  act(async () => {
+  interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(Workout))
   })
 async function press(button: HTMLElement|null|undefined) {
   expect(button).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(button).dispatchEvent(new (requiredTestValue(dom)).Event('click', { bubbles: true }))
   })
 }
@@ -195,7 +194,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -274,7 +273,7 @@ for (const view of ['list', 'compact'] as const) {
         requiredTestValue(requiredTestValue(s.active).entries[1].sets)[0].w = 62.5
       })
       await rerender()
-      await act(async () => {
+      await interactAsync(async () => {
         queued[0]()
       })
       const partnerBlock = requiredTestValue(container).querySelector<HTMLElement>('.ss-ex[data-exidx="1"]')

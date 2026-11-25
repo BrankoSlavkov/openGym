@@ -1,10 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The Plan tab's Coach card hangs off /api/config, which the app reads once per boot. An admin
    who switched the Coach on and connected it used to find no Coach anywhere until a reload
@@ -63,9 +62,9 @@ vi.mock('../store/useUI.ts', () => {
 
 const { default: AdminCoach } = await import('./AdminCoach.tsx')
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -73,7 +72,7 @@ afterEach(() => {
   })
 })
 const flush = () =>
-  act(async () => {
+  interactAsync(async () => {
     for (let i = 0; i < 5; i++) await Promise.resolve()
   })
 
@@ -81,15 +80,15 @@ describe("AdminCoach keeps the app's own config current", () => {
   it('re-reads /api/config after loading and after switching the Coach on', async () => {
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push({ root, host })
-    act(() => root.render(<AdminCoach />))
+    interact(() => root.render(<AdminCoach />))
     await flush()
     expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
 
     const setUp = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Set up the Coach'))
     expect(setUp).toBeTruthy()
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(setUp).click()
     })
     await flush()

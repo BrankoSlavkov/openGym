@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings → Account with more than one passkey (#95): the Passkeys row and the code for another
    device in a signed-in browser, nothing of it for a guest or against a server that has no such
@@ -102,16 +101,16 @@ vi.mock('../sheets.tsx', () => ({
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-const mounted: Array<{ root: import("react-dom/client").Root; host: HTMLDivElement; }> = []
+const mounted: Array<{ root: TestRoot; host: HTMLDivElement; }> = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const section = (page: HTMLDivElement, title: string) =>
   requiredTestValue([...page.querySelectorAll<HTMLElement>('.sect')].find((s) => s.querySelector<HTMLElement>('.sect-t')?.textContent === title))
 const titles = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('.lrow-t')].map((t) => t.textContent)
@@ -146,7 +145,7 @@ beforeEach(() => {
   mocks.api.mockClear()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -207,7 +206,7 @@ describe('Settings: passkeys and another device', () => {
 
     mocks.api.mockImplementation(requiredTestValue(answer))
     mocks.sync = { ...requiredTestValue(mocks.sync), lastSynced: requiredTestValue(mocks.sync).lastSynced + 30000 } // a check that found both sides in step
-    void act(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
+    void interact(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
     await settle()
     expect(titles(section(page, 'Account'))).toEqual(
       expect.arrayContaining(['Passkeys', 'Add another device', 'Password']),
@@ -216,7 +215,7 @@ describe('Settings: passkeys and another device', () => {
     expect(asked('/api/account/password')).toBe(2)
 
     mocks.sync = { ...requiredTestValue(mocks.sync), lastSynced: requiredTestValue(mocks.sync).lastSynced + 30000 }
-    void act(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
+    void interact(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
     await settle()
     expect(asked('/api/account/passkeys')).toBe(2)
     expect(asked('/api/account/password')).toBe(2)
@@ -232,7 +231,7 @@ describe('Settings: passkeys and another device', () => {
       const page = mount(<Settings page="account" />)
       await settle()
       mocks.sync = { ...requiredTestValue(mocks.sync), lastSynced: requiredTestValue(mocks.sync).lastSynced + 30000 }
-      void act(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
+      void interact(() => requiredTestValue(mounted.at(-1)).root.render(<Settings page="account" />))
       await settle()
       expect(titles(page)).not.toContain('Passkeys')
       expect(asked('/api/account/passkeys')).toBe(1)
@@ -246,12 +245,12 @@ describe('Settings: passkeys and another device', () => {
     await settle()
     expect(asked('/api/account/passkeys')).toBe(1)
     expect(asked('/api/account/password')).toBe(1)
-    void act(() => requiredTestValue(rowByTitle(section(page, 'Account'), 'Passkeys')).click())
+    void interact(() => requiredTestValue(rowByTitle(section(page, 'Account'), 'Passkeys')).click())
     const list = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
     await settle()
-    void act(() => requiredTestValue(rowByTitle(list, 'Laptop')).click())
+    void interact(() => requiredTestValue(rowByTitle(list, 'Laptop')).click())
     const edit = mount(requiredTestValue(mocks.sheets.at(-1)).render(() => {}))
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(edit.querySelector('form')).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     await settle()

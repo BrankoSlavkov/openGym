@@ -4,23 +4,23 @@ import { requiredTestValue } from './test-required.ts'
 // on this last time, and the time before" — worth pinning that it reads the log newest
 // first, labels sets the way the rest of the app does, and does not pretend an exercise
 // with no sessions has a curve.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exerciseHistorySheet, exerciseDetailSheet } from './sheets.tsx'
 import { EXIDX } from './lib/exercises.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -39,14 +39,13 @@ const session = (i: number, rows: ({ w: number; r: number; done: boolean; phase:
 })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState((s) => ({ S: { ...s.S, unit: 'kg', workouts: [], active: null } }))
   document.body.innerHTML = ''
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -111,7 +110,7 @@ describe('exercise history sheet', () => {
     const host = renderTop()
     const btn = [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')
     expect(btn).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(btn).click()
     })
     expect(host.textContent).toMatch(/Best:\s*\d+(\.\d+)? % BW/)
@@ -128,7 +127,7 @@ describe('exercise history sheet', () => {
     exerciseHistorySheet(requiredTestValue(EX))
     const host = renderTop()
     expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual(['Max reps', 'Bodyweight'])
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
     })
     // 80 kg moved for 10 reps estimates above body weight, so the best is over 100 % BW.
@@ -146,7 +145,7 @@ describe('exercise history sheet', () => {
     useStore.setState((s) => ({ S: { ...s.S, bodyweight: [], workouts: [at(0, 30), at(2, 10)] } }))
     exerciseHistorySheet(AS)
     const host = renderTop()
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
     })
     const best = Number(host.textContent.match(/Best:\s*([\d.]+) % BW/)?.[1])
@@ -162,7 +161,7 @@ describe('exercise history sheet', () => {
     exerciseHistorySheet(requiredTestValue(EX))
     const host = renderTop()
     expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual(['Top set', 'Bodyweight'])
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
     })
     expect(Number(host.textContent.match(/Best:\s*([\d.]+) % BW/)?.[1])).toBeCloseTo(150, 1)
@@ -180,7 +179,7 @@ describe('exercise history sheet', () => {
     const host = renderTop()
     const btn = [...host.querySelectorAll('button')].find((b) => b.textContent === 'History')
     expect(btn).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(btn).click()
     })
     expect(useUI.getState().sheets).toHaveLength(2)

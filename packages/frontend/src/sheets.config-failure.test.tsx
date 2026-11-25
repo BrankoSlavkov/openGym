@@ -1,25 +1,25 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
 import { exConfigSheet, setsLine } from './sheets.tsx'
 import { bindUI } from './components/ui.tsx'
 import type { EntryTarget } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // Sets to failure: "Last set to failure" on the exercise's settings, written only when on.
 const ex = EXDB.find((e) => e.id === '0009')
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 
 function render(sheet: SheetEntry|undefined) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const open = (cfg: EntryTarget|null|undefined, onSave: Parameters<typeof exConfigSheet>[2] = () => {}) => {
@@ -29,18 +29,17 @@ const open = (cfg: EntryTarget|null|undefined, onSave: Parameters<typeof exConfi
 const rowNamed = (host: HTMLDivElement, title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 const save = (host: HTMLDivElement) =>
-  act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
+  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save')).click())
 
 describe('exercise settings: last set to failure', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach(([root, host]) => {
         root.unmount()
         host.remove()
@@ -61,7 +60,7 @@ describe('exercise settings: last set to failure', () => {
   it('switched on, it saves the flag and says what it does', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    void act(() => requiredTestValue(requiredTestValue(rowNamed(host, 'Last set to failure')).querySelector<HTMLElement>('[role="switch"]')).click())
+    void interact(() => requiredTestValue(requiredTestValue(rowNamed(host, 'Last set to failure')).querySelector<HTMLElement>('[role="switch"]')).click())
     expect(host.textContent).toContain('counts as all-out effort unless you rate it')
     void save(host)
     expect(onSave.mock.calls[0][0].lastToFailure).toBe(true)
@@ -70,9 +69,9 @@ describe('exercise settings: last set to failure', () => {
   it('comes on with Greyskull, whose last set is an AMRAP, unless it was already decided', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    void act(() => requiredTestValue(rowNamed(host, 'Rule')).click())
+    void interact(() => requiredTestValue(rowNamed(host, 'Rule')).click())
     const picker = render(useUI.getState().sheets.at(-1))
-    void act(() =>
+    void interact(() =>
       requiredTestValue([...picker.querySelectorAll<HTMLButtonElement>('button.lrow')]
         .find((el) => el.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Greyskull LP'))
         .click(),

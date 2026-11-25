@@ -2,14 +2,14 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // An exercise in a weight unit of its own on the workout screen (#657): the rows, the steppers,
 // the plates and the warm-up speak its unit, and every change is stored in the profile's.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { withExUnit, shownWeight } from '../lib/ex-unit.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -20,7 +20,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 
 const BENCH = '0025' // barbell bench press
@@ -30,12 +29,12 @@ const CURL = '0294' // dumbbell curl
 const work = (w: number) => ({ w, r: 5, done: false })
 const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[], target = {}) => ({ id, target: { sets: sets.length, reps: 5, mode: 'reps', ...target }, sets })
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   container = null
   root = null
@@ -60,8 +59,8 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -76,7 +75,7 @@ const weights = () =>
   )
 const stored = (e = 0, i = 0) => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[e].sets)[i].w
 const tapIn = (unit: number, label: string) =>
-  act(() =>
+  interact(() =>
     requiredTestValue(requiredTestValue(container)
       .querySelectorAll<HTMLElement>('.wl-unit')
       [unit].querySelector<HTMLElement>('.stp [aria-label*=": ' + label + '"]'))
@@ -105,7 +104,7 @@ describe('a pinned exercise in a running session', () => {
   it('a weight typed in lb is stored in kg and cascades to the rows after it', () => {
     mount([entry(BENCH, [work(61.235), work(61.235), work(61.235)])], LB)
     const input = requiredTestValue(container).querySelector<HTMLInputElement>('.stp input')
-    act(() => {
+    interact(() => {
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const set = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
       requiredTestValue(set).call(input, '225')
@@ -139,7 +138,7 @@ describe('a pinned exercise in a running session', () => {
     // must not move it.
     mount([entry(BENCH, [work(61.3), work(61.3)])], LB)
     const reps = requiredTestValue(container).querySelectorAll<HTMLInputElement>('.stp input')[1]
-    act(() => {
+    interact(() => {
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const set = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
       requiredTestValue(set).call(reps, '7')

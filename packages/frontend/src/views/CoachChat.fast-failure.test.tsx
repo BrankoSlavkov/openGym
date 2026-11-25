@@ -1,11 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
 import { CONSENT_VERSION } from '../lib/coach.ts' // the consent a fixture grants is the current one, whatever its number
 import { requestPlan, settleAwaited } from '../lib/coach-api.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // A run that fails before the first status poll. A provider that refuses the connection fails
 // the job in milliseconds, so by the time the chat asks for the status the job is already gone
@@ -74,33 +74,32 @@ vi.mock('../lib/api.ts', () => ({
 }))
 
 const FAILED = 'The Coach couldn’t run. The instance owner needs to check its setup.'
-let root: import('react-dom/client').Root | null, container: Container|null
+let root: TestRoot | null, container: Container|null
 
 function installDom() {
   document.body.innerHTML = '<div id="root"></div>'
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve()
 }
 const settle = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     await flush()
   })
 }
 const chip = (re: RegExp) => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.qchip')].find((b) => re.test(b.textContent || ''))
 async function click(el: { dispatchEvent: (arg0: MouseEvent) => void }) {
   expect(el).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flush()
   })
 }
 async function mount() {
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(CoachChat))
   })
   await settle()
@@ -155,7 +154,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -187,7 +186,7 @@ describe('a Coach run that fails before the first poll', () => {
     mocks.S = state([]) // no routines: a message asks for a plan
     await mount()
     const ta = requiredTestValue(container).querySelector<HTMLTextAreaElement>('.composer textarea')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(ta).constructor.prototype, 'value')).set).call(ta, 'Add more legs please')
       requiredTestValue(ta).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -216,7 +215,7 @@ describe('a Coach run that fails before the first poll', () => {
     await mount()
     await click(requiredTestValue(chip(/Review my training/)))
     expect(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.composer-cap')).textContent).toBe('5 of 10 Coach runs used today')
-    await act(async () => {
+    await interactAsync(async () => {
       release()
       await flush()
     })

@@ -3,8 +3,7 @@ import { requiredTestValue } from '../test-required.ts'
 // Swipe actions in the routine editor (v1.3.11): toward the start takes an exercise out, with an
 // Undo, and there is nothing on the other side. The long press still reorders, and a row it has
 // picked up does not swipe. The exercise's sheet keeps Remove, with the same Undo.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 
@@ -30,11 +29,11 @@ import RoutineEdit, { ROUTINE_LONG_PRESS_MS, removeRoutineExercise } from './Rou
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const configured = (id: string, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div'], widthSpy: Mock<() => number>
+let root: TestRoot, host: HTMLElementTagNameMap['div'], widthSpy: Mock<() => number>
 
 function mount(entries: { id: string; mode: string; sets: number; reps: number; weight: number }[], wc?: { swipeSets: boolean }|undefined) {
   const S = clone(DEF)
@@ -43,8 +42,8 @@ function mount(entries: { id: string; mode: string; sets: number; reps: number; 
   useStore.setState({ S, user: null })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() =>
+  root = mountRoot(host)
+  void interact(() =>
     root.render(
       <TestRouter initialEntries={['/plan/r/r1']}>
         <RoutineEdit />
@@ -66,12 +65,12 @@ function pointer(target: { dispatchEvent: (arg0: Event) => void }, type: string,
   })) {
     Object.defineProperty(event, key, { configurable: true, value })
   }
-  act(() => {
+  interact(() => {
     target.dispatchEvent(event)
   })
 }
 const click = (target: { dispatchEvent: (arg0: MouseEvent) => void }) =>
-  act(() => {
+  interact(() => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   })
 function swipe(target: HTMLElement|null, x0: number, x1: number) {
@@ -80,9 +79,9 @@ function swipe(target: HTMLElement|null, x0: number, x1: number) {
   pointer(requiredTestValue(target), 'pointermove', x1)
   pointer(requiredTestValue(target), 'pointerup', x1)
   click(requiredTestValue(target))
-  void act(() => vi.advanceTimersByTime(800))
+  void interact(() => vi.advanceTimersByTime(800))
 }
-const undo = () => act(() => useUI.getState().runToastAction())
+const undo = () => interact(() => useUI.getState().runToastAction())
 
 // happy-dom 20.12+ runs Element.animate on its own clock, which fake timers do not move, so the
 // row's collapse never finished: end each animation on the faked clock instead.
@@ -103,7 +102,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   closeOpenRow(true)
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   widthSpy.mockRestore()
   vi.clearAllTimers()
@@ -139,16 +138,16 @@ describe('swiping an exercise out of a routine', () => {
 
   it('Undo after another edit puts the exercise back at its old place', () => {
     mount([configured('1001'), configured('1002'), configured('1003')])
-    act(() => {
+    interact(() => {
       removeRoutineExercise('r1', 1)
     })
     const pending = useUI.getState().toastAction
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.routines[0].ex.push(configured('1004'))
       }),
     )
-    act(() => requiredTestValue(pending).run())
+    interact(() => requiredTestValue(pending).run())
     expect(ex().map((e) => e.id)).toEqual(['1001', '1002', '1003', '1004'])
   })
 
@@ -175,7 +174,7 @@ describe('swiping an exercise out of a routine', () => {
     click(requiredTestValue(open))
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
     const onDelete = sheets.exConfigSheet.mock.calls[0][3]
-    void act(() => onDelete())
+    void interact(() => onDelete())
     expect(ex().map((e) => e.id)).toEqual(['1001'])
     undo()
     expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
@@ -187,12 +186,12 @@ describe('swiping an exercise out of a routine', () => {
     mount([configured('1001'), configured('1002')])
     const item = swrows()[0].querySelector<HTMLElement>('.item-open')
     pointer(requiredTestValue(item), 'pointerdown', 200)
-    void act(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(host.querySelector<HTMLElement>('.is-dragging')).toBeTruthy()
     pointer(requiredTestValue(item), 'pointermove', 60)
     expect(swrows()[0].classList.contains('go-del')).toBe(false)
     pointer(requiredTestValue(item), 'pointerup', 60)
-    void act(() => vi.advanceTimersByTime(800))
+    void interact(() => vi.advanceTimersByTime(800))
     expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
   })
 

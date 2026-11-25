@@ -2,14 +2,14 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // The chooser is where a starter plan can quietly do the wrong thing: overwrite a weekday
 // without asking, ask when there was nothing to overwrite, or apply a plan the user cancelled.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { loadStarterPlan, starterPlanSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 const S = () => useStore.getState().S
 // S.week[day] is a routine-id list now; the starter plan writes a one-element list per day.
@@ -20,9 +20,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -34,13 +34,12 @@ const buttonFor = (host: HTMLDivElement, label: string) => [...host.querySelecto
 function choose(name: string) {
   starterPlanSheet()
   const host = renderTop()
-  act(() => {
+  interact(() => {
     requiredTestValue(rowFor(host, name)).click()
   })
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState((s) => ({
     S: {
@@ -57,7 +56,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -117,7 +116,7 @@ describe('starter plan chooser', () => {
     expect(S().week[3]).toEqual(['mine']) // nothing applied yet
     expect(S().routines).toHaveLength(1)
 
-    act(() => {
+    interact(() => {
       requiredTestValue(buttonFor(confirm, 'Load plan')).click()
     })
     expect(nameOn(1)).toBe('Full Body A')
@@ -131,7 +130,7 @@ describe('starter plan chooser', () => {
     choose('5×5')
 
     const confirm = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(buttonFor(confirm, 'Cancel')).click()
     })
     expect(S()).toEqual(before)
@@ -166,7 +165,7 @@ describe('starter plan chooser, fitted to equipment', () => {
     starterPlanSheet()
     const host = renderTop()
     expect(requiredTestValue(chip(host, 'As written')).className).toContain('on')
-    act(() => {
+    interact(() => {
       requiredTestValue(rowFor(host, 'Push / Pull / Legs')).click()
     })
     expect(exIds()).toContain('0025') // the barbell bench press
@@ -177,7 +176,7 @@ describe('starter plan chooser, fitted to equipment', () => {
     starterPlanSheet()
     const host = renderTop()
     expect(requiredTestValue(chip(host, 'Home')).className).toContain('on')
-    act(() => {
+    interact(() => {
       requiredTestValue(rowFor(host, 'Push / Pull / Legs')).click()
     })
     expect(exIds()).not.toContain('0025')
@@ -188,10 +187,10 @@ describe('starter plan chooser, fitted to equipment', () => {
     useStore.setState((s) => ({ S: { ...s.S, equipProfiles: [home], activeEquipId: '', equipFilterOn: false } }))
     starterPlanSheet()
     const host = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(chip(host, 'Home')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(rowFor(host, '5×5')).click()
     })
     expect(exIds()).not.toContain('0043') // no barbell squat on a dumbbell-only profile

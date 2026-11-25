@@ -2,23 +2,23 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // #756: deleting a weigh-in could not be taken back. The log sheet deletes in one tap on purpose
 // (a typo just typed), so the safety is an Undo in the toast, the way Plan does it for a routine.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { mergeStates } from './lib/sync-merge.ts'
 import { bwSheet, weighInsSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ d: string; w: number; t: number }[]) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
@@ -32,7 +32,6 @@ const LOG = [
   { d: '2026-09-13', w: 79, t: 5 },
 ]
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   document.body.innerHTML = ''
   const S = clone(DEF)
@@ -40,7 +39,7 @@ beforeEach(() => {
   useStore.setState({ S, user: null })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -49,14 +48,14 @@ describe('deleting a weigh-in can be undone (#756)', () => {
   it("the log sheet's one-tap delete offers Undo, and Undo puts the weigh-in back", () => {
     bwSheet()
     const log = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(log.querySelector<HTMLElement>('button[aria-label^="Delete weigh-in, "]')).click()
     })
     expect(days()).not.toContain('2026-09-13')
     const ui = useUI.getState()
     expect(ui.toastMsg).toBe('Weigh-in deleted')
     expect(ui.toastAction?.label).toBe('Undo')
-    act(() => {
+    interact(() => {
       useUI.getState().runToastAction()
     })
     expect(days()).toEqual(LOG.map((b) => b.d))
@@ -66,16 +65,16 @@ describe('deleting a weigh-in can be undone (#756)', () => {
   it('the full list asks first, then offers Undo too', () => {
     weighInsSheet()
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
     })
     const ask = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(ask, 'Delete')).click()
     })
     expect(days()).not.toContain('2026-09-03')
     expect(useUI.getState().toastAction?.label).toBe('Undo')
-    act(() => {
+    interact(() => {
       useUI.getState().runToastAction()
     })
     expect(days()).toContain('2026-09-03')
@@ -86,12 +85,12 @@ describe('deleting a weigh-in can be undone (#756)', () => {
   it('survives a merge with a copy that only saw the removal', () => {
     bwSheet()
     const log = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(log.querySelector<HTMLElement>('button[aria-label^="Delete weigh-in, "]')).click()
     })
     const server = clone(useStore.getState().S)
     expect(server.deleted.bodyweight['2026-09-13']).toBeGreaterThan(0)
-    act(() => {
+    interact(() => {
       useUI.getState().runToastAction()
     })
     const local = useStore.getState().S
@@ -103,14 +102,14 @@ describe('deleting a weigh-in can be undone (#756)', () => {
   it('does not overwrite a weigh-in logged for that day since', () => {
     bwSheet()
     const log = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(log.querySelector<HTMLElement>('button[aria-label^="Delete weigh-in, "]')).click()
     })
     const run = requiredTestValue(useUI.getState().toastAction).run
     useStore.getState().update((s) => {
       s.bodyweight.push({ d: '2026-09-13', w: 78.4, t: Date.now() })
     })
-    act(() => {
+    interact(() => {
       run()
     })
     expect(

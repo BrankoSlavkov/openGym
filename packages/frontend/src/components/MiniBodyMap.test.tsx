@@ -1,28 +1,27 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The routine thumbnail: shaded like the big map, hidden from screen readers, nothing for an empty routine.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import MiniBodyMap from './MiniBodyMap.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const render = async (el: React.JSX.Element) => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(el)
   })
   for (let i = 0; i < 100 && host.querySelector<HTMLElement>('.bm-ph'); i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 20))
     })
 }

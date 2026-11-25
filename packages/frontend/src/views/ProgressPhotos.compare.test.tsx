@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { useUI } from '../store/useUI.ts'
 import { openProgressCompare } from './ProgressPhotos.tsx'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const photo = (d: string, n: string|number): import('./ProgressPhotos.tsx').ProgressPhotoEntry => ({
   d,
@@ -17,9 +16,9 @@ const photo = (d: string, n: string|number): import('./ProgressPhotos.tsx').Prog
 })
 
 describe('before/after compare in a right-to-left language', () => {
-  let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+  let root: TestRoot, host: HTMLElementTagNameMap['div']
   afterEach(() => {
-    void act(() => root?.unmount())
+    void interact(() => root?.unmount())
     host?.remove()
     document.documentElement.removeAttribute('dir')
     useUI.getState().closeAll()
@@ -31,8 +30,8 @@ describe('before/after compare in a right-to-left language', () => {
     const sheet = useUI.getState().sheets.at(-1)
     host = document.createElement('div')
     document.body.appendChild(host)
-    root = createRoot(host)
-    void act(() => root.render(requiredTestValue(sheet).render(() => {})))
+    root = mountRoot(host)
+    void interact(() => root.render(requiredTestValue(sheet).render(() => {})))
     const stage = host.querySelector('.pcmp-stage')
     expect(stage).not.toBeNull()
     expect(requiredTestValue(stage).getAttribute('dir')).toBe('ltr')
@@ -40,9 +39,9 @@ describe('before/after compare in a right-to-left language', () => {
 })
 
 describe('comparing more than two (#950)', () => {
-  let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+  let root: TestRoot, host: HTMLElementTagNameMap['div']
   afterEach(() => {
-    void act(() => root?.unmount())
+    void interact(() => root?.unmount())
     host?.remove()
     useUI.getState().closeAll()
   })
@@ -50,8 +49,8 @@ describe('comparing more than two (#950)', () => {
     const sheet = useUI.getState().sheets.at(-1)
     host = document.createElement('div')
     document.body.appendChild(host)
-    root = createRoot(host)
-    void act(() => root.render(requiredTestValue(sheet).render(() => {})))
+    root = mountRoot(host)
+    void interact(() => root.render(requiredTestValue(sheet).render(() => {})))
   }
   it('takes up to nine, oldest first, with no slider choice past two', () => {
     const list = Array.from({ length: 11 }, (_, i) => photo('2026-0' + (9 - (i % 9)) + '-01', i + 1))

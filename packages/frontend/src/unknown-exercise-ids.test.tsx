@@ -6,8 +6,7 @@ import { requiredTestValue } from './test-required.ts'
 // the history, favourites, PRs and per-exercise settings can all name one. Every view has to draw
 // such an entry (exOr's "Unknown exercise" placeholder, or the bare id) instead of throwing, and
 // nothing may drop or rewrite it: once the app updates, the same id is a real exercise again.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from './router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, restoredStateFor, type ProfileState } from './store/useStore.ts'
@@ -31,6 +30,7 @@ import Stats from './views/Stats.tsx'
 import Library from './views/Library.tsx'
 import StructuralBalance from './views/StructuralBalance.tsx'
 import type { AppState } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -137,13 +137,13 @@ function expectKept(S: AppState|null, { active = true } = {}) {
   if (active) expect(requiredTestValue(requiredTestValue(S).active).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
 }
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode, path: string = '/') {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
+  interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
   return host
 }
 function mountTopSheet() {
@@ -152,12 +152,11 @@ function mountTopSheet() {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null, timer: null, work: null })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -222,11 +221,11 @@ describe('exercise ids this build does not know', () => {
 
   it('starting the routine and finishing the session keep it, in the new workout too', () => {
     seed('cards', { active: null })
-    act(() => beginWorkout(['r1'], null))
+    interact(() => beginWorkout(['r1'], null))
     const A = useStore.getState().S.active
     expect(requiredTestValue(A).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
     render(<Workout />)
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries.forEach((e) =>
           requiredTestValue(e.sets).forEach((set) => {
@@ -235,7 +234,7 @@ describe('exercise ids this build does not know', () => {
         )
       }),
     )
-    act(() => finishWorkout())
+    interact(() => finishWorkout())
     const S = useStore.getState().S
     expect(S.active).toBeNull()
     expect(requiredTestValue(requiredTestValue(S.workouts.find((w) => w.id === requiredTestValue(A).id)).entries).map((e) => e.id)).toEqual([UNK, SQUAT])
@@ -244,7 +243,7 @@ describe('exercise ids this build does not know', () => {
 
   it('a save, a sync merge and an adopted server copy carry it through untouched', () => {
     seed()
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.restSec = 120
       }),

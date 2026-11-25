@@ -5,13 +5,13 @@ import { requiredTestValue } from '../test-required.ts'
 // the set in one tap, so the sheet's restore and the card's "bring the partner's row into view"
 // are asked for in the same commit. Each half is tested alone elsewhere with the other mocked;
 // only both together show the order they land in, and the order is the bug.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import Modals from '../components/Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/sound.ts')>()),
@@ -29,9 +29,8 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, originalS: ProfileState, scrolls: (string | Element)[], rafs: FrameRequestCallback[]
+let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: ProfileState, scrolls: (string | Element)[], rafs: FrameRequestCallback[]
 
 const row = () => ({ w: 60, r: 5, done: false })
 const entry = (id: string, sg?: string) => ({
@@ -79,11 +78,11 @@ beforeEach(() => {
 
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
@@ -94,7 +93,7 @@ afterEach(() => {
 })
 
 const mount = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(
       <>
         <Workout />
@@ -105,14 +104,14 @@ const mount = async () => {
 }
 const click = async (el: { dispatchEvent: (arg0: Event) => void }) => {
   expect(el).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     el.dispatchEvent(new window.Event('click', { bubbles: true }))
   })
 }
 const runFrames = async () => {
   const queued = rafs
   rafs = []
-  await act(async () => {
+  await interactAsync(async () => {
     queued.forEach((fn) => fn(0))
   })
 }
@@ -139,11 +138,11 @@ describe('rating a superset set closes a sheet and moves the marker in one tap',
     await runFrames()
     expect(scrolls).toEqual(['scrollTo', 'scrollTo']) // the next-frame re-assert
 
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(349)
     })
     expect(scrolls).toEqual(['scrollTo', 'scrollTo']) // still nothing of the card's
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(3)
     })
 
@@ -152,7 +151,7 @@ describe('rating a superset set closes a sheet and moves the marker in one tap',
 
     // And nothing undoes it afterwards.
     await runFrames()
-    await act(async () => {
+    await interactAsync(async () => {
       vi.advanceTimersByTime(1000)
     })
     expect(scrolls.filter((s) => s === 'scrollTo')).toHaveLength(2)

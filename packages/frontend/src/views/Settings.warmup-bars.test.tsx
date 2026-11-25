@@ -1,12 +1,11 @@
 import { menuItemsOf } from '../lib/menu-items.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { menu: null as import('../sheets.tsx').MenuOptions | null, wheel: null as Parameters<typeof import('../components/DurationWheel.tsx').durationSheet>[0] | null, S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -75,7 +74,7 @@ vi.mock('../components/DurationWheel.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.menu = null
   mocks.wheel = null
@@ -92,17 +91,17 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = (page?: React.ComponentProps<typeof Settings>['page']) => act(() => root.render(<Settings page={page} />))
+const mount = (page?: React.ComponentProps<typeof Settings>['page']) => interact(() => root.render(<Settings page={page} />))
 const row = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
-const pick = (label: string) => act(() => requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menu)).find((i) => i.label === label)).onClick)())
+const pick = (label: string) => interact(() => requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menu)).find((i) => i.label === label)).onClick)())
 
 // Discord (seals187): one warm-up rest for every exercise without its own.
 describe('Settings: rest between warm-ups', () => {
@@ -114,18 +113,18 @@ describe('Settings: rest between warm-ups', () => {
 
   it('no timer is a 0, a picked time its seconds, and like the work sets takes the key away', () => {
     void mount('workout')
-    void act(() => requiredTestValue(row('Rest between warm-ups')).click())
+    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
     void pick('No timer')
     expect(requiredTestValue(mocks.S).warmupRestSec).toBe(0)
     void mount('workout')
     expect(requiredTestValue(requiredTestValue(row('Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
-    void act(() => requiredTestValue(row('Rest between warm-ups')).click())
+    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
     void pick('Pick a time')
-    void act(() => requiredTestValue(mocks.wheel).onDone(30))
+    void interact(() => requiredTestValue(mocks.wheel).onDone(30))
     expect(requiredTestValue(mocks.S).warmupRestSec).toBe(30)
     void mount('workout')
     expect(requiredTestValue(requiredTestValue(row('Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('30s')
-    void act(() => requiredTestValue(row('Rest between warm-ups')).click())
+    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
     void pick('Like the work sets')
     expect('warmupRestSec' in requiredTestValue(mocks.S)).toBe(false)
   })

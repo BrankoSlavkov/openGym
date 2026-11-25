@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Login from './Login.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The sign-in screen with password sign-in (#118). Only an instance that advertises
    `password_login` shows any of it; there, a browser without passkey support finally has a way
@@ -58,13 +57,13 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const buttons = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent)
@@ -76,7 +75,7 @@ beforeEach(() => {
   mocks.sheets.length = 0
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -102,7 +101,7 @@ describe('Login with password sign-in', () => {
     const page = mount(<Login />)
     expect(buttons(page).slice(0, 3)).toEqual(['Sign in with passkey', 'Sign in with password', 'Create new profile'])
     expect(page.textContent).toContain('Passkeys use your fingerprint. A password works too, where passkeys do not.')
-    void act(() => requiredTestValue(button(page, 'Sign in with password')).click())
+    void interact(() => requiredTestValue(button(page, 'Sign in with password')).click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(requiredTestValue(sheet.querySelector<HTMLElement>('h3')).textContent).toBe('Sign in with password')
     expect(sheet.querySelector<HTMLInputElement>('input[autocomplete="current-password"]')).toBeTruthy()
@@ -118,7 +117,7 @@ describe('Login with password sign-in', () => {
     expect(page.textContent).not.toContain('Try a browser or device with passkey support.')
     expect(buttons(page)).toEqual(['Sign in with password', 'Create new profile', 'Lost access?'])
     // Creating a profile here can only mean a password: no passkey/password choice to make.
-    void act(() => requiredTestValue(button(page, 'Create new profile')).click())
+    void interact(() => requiredTestValue(button(page, 'Create new profile')).click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(sheet.querySelector<HTMLElement>('.seg')).toBeNull()
     expect(sheet.querySelector<HTMLInputElement>('input[placeholder="Repeat the password"]')).toBeTruthy()
@@ -128,10 +127,10 @@ describe('Login with password sign-in', () => {
   it('where both work, creating a profile starts on the passkey and switches to a password', () => {
     mocks.config = { password_login: true, invite_only: true }
     const page = mount(<Login />)
-    void act(() => requiredTestValue(button(page, 'Create new profile')).click())
+    void interact(() => requiredTestValue(button(page, 'Create new profile')).click())
     const sheet = mount(mocks.sheets[0](() => {}))
     expect(buttons(sheet)).toContain('Create passkey')
-    void act(() => requiredTestValue(button(sheet, 'Password')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Password')).click())
     expect(buttons(sheet)).toContain('Create profile')
     expect(sheet.querySelector<HTMLInputElement>('input[placeholder="Invite code"]')).toBeTruthy()
     expect(sheet.querySelector<HTMLInputElement>('input[autocomplete="new-password"]')).toBeTruthy()

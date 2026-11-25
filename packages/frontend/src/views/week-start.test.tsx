@@ -3,13 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The setting is only worth anything if the screens actually follow it: the toggle has to
 // write the field, and the Plan list has to draw the week in that order.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import Plan from './Plan.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -70,7 +69,7 @@ vi.mock('../sheets.tsx', () => ({
 
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -87,28 +86,28 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const segButton = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)
 
 describe('Settings — week starts on', () => {
-  const mount = () => act(() => root.render(<Settings page="plan" />))
+  const mount = () => interact(() => root.render(<Settings page="plan" />))
 
   it('offers Monday and Sunday and writes the getDay() index', () => {
     void mount()
     expect(requiredTestValue(segButton('Monday')).getAttribute('aria-pressed')).toBe('true')
-    act(() => {
+    interact(() => {
       requiredTestValue(segButton('Sunday')).click()
     })
     expect(requiredTestValue(mocks.S).weekStart).toBe(0)
     void mount()
     expect(requiredTestValue(segButton('Sunday')).getAttribute('aria-pressed')).toBe('true')
-    act(() => {
+    interact(() => {
       requiredTestValue(segButton('Monday')).click()
     })
     expect(requiredTestValue(mocks.S).weekStart).toBe(1)
@@ -123,7 +122,7 @@ describe('Settings — week starts on', () => {
 })
 
 describe('Plan — the week schedule follows the setting', () => {
-  const mount = () => act(() => root.render(<Plan />))
+  const mount = () => interact(() => root.render(<Plan />))
   const planDays = () => [...host.querySelectorAll<HTMLElement>('.plan-day')].map((e) => e.getAttribute('aria-label'))
 
   it('runs Monday to Sunday by default', () => {
@@ -150,7 +149,7 @@ describe('Plan — the week schedule follows the setting', () => {
 })
 
 describe('Plan — a combined day (combine routines)', () => {
-  const mount = () => act(() => root.render(<Plan />))
+  const mount = () => interact(() => root.render(<Plan />))
   const day = (name: string) => [...host.querySelectorAll<HTMLElement>('.plan-day')].find((el) => el.getAttribute('aria-label') === name)
 
   beforeEach(() => {

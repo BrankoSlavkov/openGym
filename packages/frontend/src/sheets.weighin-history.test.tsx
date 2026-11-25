@@ -1,24 +1,24 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Discord 'Weight': "click on the body weight log to see the weight history and weekly average".
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bwSheet, weighInsSheet } from './sheets.tsx'
 import { pickDate } from './components/DateField.test-util.ts'
 import { todayISO } from './lib/format.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ d: string; w: number; t: number }[]) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
@@ -38,13 +38,12 @@ function install(extra = {}) {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
   install()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -85,7 +84,7 @@ describe('weigh-ins sheet', () => {
   it('deletes a weigh-in from the list once that is confirmed', () => {
     weighInsSheet()
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
     })
     expect(useStore.getState().S.bodyweight).toHaveLength(5)
@@ -93,7 +92,7 @@ describe('weigh-ins sheet', () => {
     const ask = mountTopSheet()
     expect(requiredTestValue(ask.querySelector<HTMLElement>('h3')).textContent).toBe('Delete weigh-in?')
     expect(ask.textContent).toContain('80 kg')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(ask, 'Delete')).click()
     })
     expect(useStore.getState().S.bodyweight.map((b) => b.d)).toEqual([
@@ -108,11 +107,11 @@ describe('weigh-ins sheet', () => {
   it('keeps the weigh-in when the question is cancelled', () => {
     weighInsSheet()
     const host = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLButtonElement>('[data-week="2026-08-31"] button[aria-label^="Delete weigh-in, "]')).click()
     })
     const ask = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(ask, 'Cancel')).click()
     })
     expect(useUI.getState().sheets).toHaveLength(1)
@@ -123,7 +122,7 @@ describe('weigh-ins sheet', () => {
   it("still deletes one of the log sheet's recent weigh-ins in one tap", () => {
     bwSheet()
     const log = mountTopSheet()
-    act(() => {
+    interact(() => {
       requiredTestValue(log.querySelector<HTMLButtonElement>('button[aria-label^="Delete weigh-in, "]')).click()
     })
     expect(useUI.getState().sheets).toHaveLength(1)
@@ -144,7 +143,7 @@ describe('weigh-ins sheet', () => {
     expect(log.querySelectorAll<HTMLButtonElement>('button[aria-label^="Delete weigh-in, "]')).toHaveLength(3)
     const all = button(log, 'All weigh-ins')
     expect(all).toBeTruthy()
-    act(() => {
+    interact(() => {
       requiredTestValue(all).click()
     })
     expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>('h3')).textContent).toBe('Weigh-ins')
@@ -164,7 +163,7 @@ describe('log sheet date', () => {
     bwSheet()
     const log = mountTopSheet()
     setDate(log, '2026-09-05')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(log, 'Save')).click()
     })
     const bw = useStore.getState().S.bodyweight
@@ -186,7 +185,7 @@ describe('log sheet date', () => {
     const log = mountTopSheet()
     setDate(log, '2026-09-03')
     expect(requiredTestValue(log.querySelector<HTMLInputElement>('input[type="time"]')).value).toBe('08:00')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(log, 'Save')).click()
     })
     const day = useStore.getState().S.bodyweight.find((b) => b.d === '2026-09-03')

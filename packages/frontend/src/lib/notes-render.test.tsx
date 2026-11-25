@@ -4,26 +4,26 @@ import { requiredTestValue } from '../test-required.ts'
 // a wrong store path would only surface on a real device. Render it through the real sheet stack
 // and drive a save, so the wiring is checked and not just the shape of the module.
 import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetEntry } from '../store/useUI.ts'
 import { exerciseNoteSheet, setNoteSheet } from '../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const activeWith = (entry: { id: string; sets: import('./domain-types.ts').SetRow[]; note?: string; notePin?: boolean }) => ({ id: 'w1', d: '2026-08-25', start: 1, routineId: 'r1', name: 'Push', entries: [entry] })
 
 // Roots have to be torn down between tests: the sheet subscribes to the store, so a root left
-// mounted reacts to the next test's setState — outside act(), which React rightly complains about.
-const mounted: Root[] = []
+// mounted reacts to the next test's setState — outside interact(), which React rightly complains about.
+const mounted: TestRoot[] = []
 
 function renderSheet() {
   exerciseNoteSheet(0)
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(sheet_close(sheet))))
+  interact(() => root.render(requiredTestValue(sheet).render(sheet_close(sheet))))
   return host
 }
 function renderSetNoteSheet(entryIdx = 0, setIdx = 0) {
@@ -31,9 +31,9 @@ function renderSetNoteSheet(entryIdx = 0, setIdx = 0) {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(sheet_close(sheet))))
+  interact(() => root.render(requiredTestValue(sheet).render(sheet_close(sheet))))
   return host
 }
 const sheet_close = (sheet: SheetEntry|undefined) => () => useUI.getState().closeSheet(requiredTestValue(sheet).id)
@@ -47,9 +47,8 @@ const type = (el: HTMLTextAreaElement|null, value: string) => {
 
 describe('exercise note sheet', () => {
   beforeEach(() => {
-    // React only treats act() as real when told it is in a test environment, and vitest shares
+    // React only treats interact() as real when told it is in a test environment, and vitest shares
     // a worker across files — so set it per test rather than once at module scope.
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({
       S: { ...s.S, exNotes: {}, active: activeWith({ id: 'bench', sets: [] as import('./domain-types.ts').SetRow[] }) },
@@ -58,7 +57,7 @@ describe('exercise note sheet', () => {
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((r) => r.unmount())
     })
   })
@@ -74,15 +73,15 @@ describe('exercise note sheet', () => {
   it('saves the session note with its pin and the standing note separately', () => {
     const host = renderSheet()
     const [today, always] = host.querySelectorAll('textarea')
-    act(() => {
+    interact(() => {
       type(today, 'shoulder twinged')
       type(always, 'seat at 4')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLButtonElement>('[role="switch"]')).click()
     })
     const save = [...host.querySelectorAll('button')].find((b) => /save/i.test(b.textContent))
-    act(() => {
+    interact(() => {
       requiredTestValue(save).click()
     })
 
@@ -100,11 +99,11 @@ describe('exercise note sheet', () => {
     }))
     const host = renderSheet()
     const [today] = host.querySelectorAll('textarea')
-    act(() => {
+    interact(() => {
       type(today, '')
     })
     const save = [...host.querySelectorAll('button')].find((b) => /save/i.test(b.textContent))
-    act(() => {
+    interact(() => {
       requiredTestValue(save).click()
     })
     const e = requiredTestValue(useStore.getState().S.active).entries[0]
@@ -118,19 +117,19 @@ describe('exercise note sheet', () => {
     }))
 
     let host = renderSetNoteSheet()
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'Paused at the bottom')
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click()
     })
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].note).toBe('Paused at the bottom')
 
     host = renderSetNoteSheet()
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), '')
     })
-    act(() => {
+    interact(() => {
       ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click()
     })
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].note).toBeUndefined()

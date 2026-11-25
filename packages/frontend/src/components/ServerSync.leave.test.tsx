@@ -1,10 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot } from 'react-dom/client'
+import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, interactAsync, mountRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* When Disconnect, Sign out or Sign out everywhere fails, the toast says what that action was and
    what still stands: "Sign out everywhere" was the only wording, whichever one had failed. */
@@ -63,8 +62,8 @@ describe('the sheet that offers going ahead anyway, when that fails', () => {
     async (kind, method, label, line) => {
       const host = document.createElement('div')
       document.body.appendChild(host)
-      const root = createRoot(host)
-      act(() =>
+      const root = mountRoot(host)
+      interact(() =>
         root.render(
           <OwedSheet
             kind={kind}
@@ -77,12 +76,12 @@ describe('the sheet that offers going ahead anyway, when that fails', () => {
         ),
       )
       const btn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))
-      await act(async () => {
+      await interactAsync(async () => {
         requiredTestValue(btn).click()
       })
       expect(mocks[method]).toHaveBeenCalledWith({ force: true })
       expect(mocks.toast).toHaveBeenCalledWith(line)
-      act(() => root.unmount())
+      interact(() => root.unmount())
       host.remove()
     },
   )

@@ -2,17 +2,17 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Closing the editor of a saved workout: a save prompt still open after the editor already
 // closed (a route exit racing the first Save) must not offer to delete the workout it saved.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exitWorkoutEdit, saveWorkoutEdits } from './sheets.tsx'
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
 import { editCompletedSession } from './lib/session-edit.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const [A] = EXDB.filter((e) => e.bp !== 'cardio')
   .slice(0, 1)
   .map((e) => e.id)
@@ -30,9 +30,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)
@@ -40,7 +40,6 @@ const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAl
 describe('closing the saved-workout editor', () => {
   let navigated: (string|number)[]
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     navigated = []
     setNav((to) => {
       navigated.push(to)
@@ -54,7 +53,7 @@ describe('closing the saved-workout editor', () => {
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -64,7 +63,7 @@ describe('closing the saved-workout editor', () => {
     exitWorkoutEdit(() => navigated.push('/stats')) // the route exit that raced the X
     expect(useUI.getState().sheets.length).toBe(1)
     const host = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save changes')).click()
     })
     expect(useStore.getState().S.active).toBeNull()
@@ -79,11 +78,11 @@ describe('closing the saved-workout editor', () => {
     exitWorkoutEdit()
     const stale = renderTop()
     // The editor closes some other way (a save from the bottom button) while the prompt is up.
-    act(() => {
+    interact(() => {
       saveWorkoutEdits(() => navigated.push('/history'))
     })
     expect(useUI.getState().toastMsg).toBe('Workout updated')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(stale, 'Save changes')).click()
     })
     expect(useUI.getState().sheets.length).toBe(0)
@@ -95,7 +94,7 @@ describe('closing the saved-workout editor', () => {
   it('after a prompt was answered, the next close asks afresh', () => {
     exitWorkoutEdit()
     const h = renderTop()
-    act(() => {
+    interact(() => {
       requiredTestValue(button(h, 'Keep editing')).click()
     })
     expect(useUI.getState().sheets.length).toBe(0)

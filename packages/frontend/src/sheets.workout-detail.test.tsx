@@ -3,28 +3,28 @@ import { requiredTestValue } from './test-required.ts'
 // A past workout's detail sheet. Discord (rubik_97): drop-set weights were counted in the volume
 // but never listed, and supersets were not shown at all. Discord 'Improvement ideas': an exercise
 // opens its own history from here, and the workout can be copied as text.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises-data.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 const lifts = EXDB.filter((e) => e.bp !== 'cardio' && e.eq === 'barbell')
   .slice(0, 3)
   .map((e) => e.id)
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 
@@ -44,7 +44,6 @@ const done = (w: number, r: number, more = {}) => ({ w, r, done: true, ...more }
 
 let toast: import('vite-plus/test').Mock<ReturnType<typeof useUI.getState>['toast']>
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   toast = vi.fn()
   useUI.setState({ sheets: [], toast })
   const S = clone(DEF)
@@ -53,7 +52,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   vi.unstubAllGlobals()
@@ -134,7 +133,7 @@ describe('workout detail', () => {
     const row = mountTopSheet().querySelector<HTMLElement>('.wd-ex')
     // the row is no button (it holds the picture's own button): its text is, stretched over it
     expect(requiredTestValue(row).getAttribute('role')).toBeNull()
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tap-main')).click()
     })
     expect(useUI.getState().sheets).toHaveLength(2)
@@ -149,7 +148,7 @@ describe('workout detail', () => {
     workoutDetailSheet(w)
     const thumb = mountTopSheet().querySelector<HTMLElement>('.wd-ex .wd-thumb')
     expect(requiredTestValue(thumb).tagName).toBe('BUTTON')
-    act(() => {
+    interact(() => {
       requiredTestValue(thumb).click()
     })
     expect(useUI.getState().sheets).toHaveLength(2)
@@ -169,12 +168,12 @@ describe('workout detail', () => {
     workoutDetailSheet(w)
     const host = mountTopSheet()
     const note = host.querySelector('textarea')
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(note).constructor.prototype, 'value')).set).call(note, 'Good day')
       requiredTestValue(note).dispatchEvent(new Event('input', { bubbles: true }))
     })
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(option).click()
     })
     expect(writeText).toHaveBeenCalledTimes(1)
@@ -206,7 +205,7 @@ describe('workout detail', () => {
     expect(host.querySelector<HTMLElement>('.wd-ss')).toBeNull()
     expect(host.querySelectorAll<HTMLElement>('.wd-ex')).toHaveLength(3)
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(option).click()
     })
     expect(writeText.mock.calls[0][0]).not.toContain('Superset')
@@ -222,7 +221,7 @@ describe('workout detail', () => {
     workoutDetailSheet(workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }]))
     const host = mountTopSheet()
     const option = workoutOption(host, 'Copy as text')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(option).click()
     })
     expect(toast).toHaveBeenCalledWith('Could not copy')
@@ -248,7 +247,7 @@ describe('export as .fit', () => {
     workoutDetailSheet(w)
     const host = mountTopSheet()
     const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(option).click()
     })
     expect(clicked).toHaveLength(1)
@@ -263,7 +262,7 @@ describe('export as .fit', () => {
     workoutDetailSheet({ id: 'x', name: 'Nowhen', entries: [], prs: [] })
     const host = mountTopSheet()
     const option = workoutOption(host, 'Export as .fit file')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(option).click()
     })
     expect(toast).toHaveBeenCalledWith('Could not create the file')
@@ -327,7 +326,7 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('[data-tour="wd-options"]')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('[data-tour="wd-options"]')).click())
     expect(useUI.getState().sheets.length).toBe(2)
     const menu = mountTopSheet()
     const groups = [...menu.querySelectorAll<HTMLElement>('.menu-group')].map((g) =>

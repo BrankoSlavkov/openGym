@@ -4,8 +4,7 @@ import { requiredTestValue } from './test-required.ts'
 // what moves is where the session sits in history — which is also what the PR badges and the
 // legacy sync key depend on, so both are checked from the sheet, not just from the helper.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetHandle } from './store/useUI.ts'
 import { workoutDateSheet, workoutDetailSheet, workoutDurationSheet } from './sheets.tsx'
@@ -14,16 +13,17 @@ import { startTimeOf } from './lib/workout-date.ts'
 import { pickDate } from './components/DateField.test-util.ts'
 import { workoutOption } from './lib/workout-options.test-util.ts'
 import type { Workout } from './lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(open: () => unknown) {
   open()
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const type = (el: Element|null, value: string) => {
@@ -32,7 +32,7 @@ const type = (el: Element|null, value: string) => {
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const unmountAll = () =>
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 
@@ -46,7 +46,6 @@ const setHistory = (workouts: { id: string; d: string; start: number; end: numbe
 
 describe('changing the date of a saved workout', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null, toast: vi.fn() })
     document.body.innerHTML = ''
     setHistory([
@@ -69,10 +68,10 @@ describe('changing the date of a saved workout', () => {
   it('moves the session, keeps the length it had and re-files it in date order', () => {
     const host = render(() => workoutDateSheet(history()[1]))
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-18')
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input[type=time]'), '06:15')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
 
@@ -90,7 +89,7 @@ describe('changing the date of a saved workout', () => {
     // is no longer a record and the 90 kg one is.
     const host = render(() => workoutDateSheet(history()[1]))
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-18')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history().map((w) => [w.id, w.prs])).toEqual([
@@ -105,7 +104,7 @@ describe('changing the date of a saved workout', () => {
     // The picker greys out every day after today, so the future cannot even be picked (#809).
     expect(pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2099-01-01')).toBe(false)
     expect(requiredTestValue(host.querySelector<HTMLInputElement>('[data-datefield]')).value).toBe('2026-08-25')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history()).toEqual(before)
@@ -120,19 +119,19 @@ describe('changing the date of a saved workout', () => {
       const host = render(() => workoutDateSheet(before[1])) // 47 minutes long
       pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-26')
       for (const time of ['23:30', '01:00']) {
-        act(() => {
+        interact(() => {
           type(host.querySelector<HTMLInputElement>('input[type=time]'), time)
         })
-        act(() => {
+        interact(() => {
           requiredTestValue(button(host, 'Save')).click()
         })
         expect(history(), time).toEqual(before)
         expect(useUI.getState().toast).toHaveBeenLastCalledWith('That’s still in the future. Try an earlier start.')
       }
-      act(() => {
+      interact(() => {
         type(host.querySelector<HTMLInputElement>('input[type=time]'), '00:50')
       })
-      act(() => {
+      interact(() => {
         requiredTestValue(button(host, 'Save')).click()
       })
       expect(requiredTestValue(history().find((w) => w.id === 'late')).d).toBe('2026-08-26')
@@ -144,7 +143,7 @@ describe('changing the date of a saved workout', () => {
   it('saving without changing anything closes and touches nothing', () => {
     const before = history()
     const host = render(() => workoutDateSheet(before[1]))
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history()).toEqual(before)
@@ -155,10 +154,10 @@ describe('changing the date of a saved workout', () => {
   it('leaves a second workout on the same day in start-time order', () => {
     const host = render(() => workoutDateSheet(history()[1]))
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-20')
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input[type=time]'), '21:00')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history().map((w) => w.id)).toEqual(['early', 'late'])
@@ -169,12 +168,12 @@ describe('changing the date of a saved workout', () => {
   // typed and left focused has to be flushed before the move, not after it.
   it('keeps a note typed but never blurred', () => {
     const host = render(() => workoutDetailSheet(history()[1]))
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'felt strong')
     })
     const edit = render(() => requiredTestValue(workoutOption(host, 'Change date & time')).click())
     pickDate(edit.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-18')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(edit, 'Save')).click()
     })
     unmountAll()
@@ -194,7 +193,7 @@ describe('changing the date of a saved workout', () => {
     setHistory([legacy])
     const host = render(() => workoutDateSheet(legacy))
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-18')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history()).toHaveLength(1)
@@ -218,10 +217,10 @@ describe('changing the date of a saved workout', () => {
     setHistory([legacy])
     const host = render(() => workoutDetailSheet(legacy))
     setHistory([{ ...legacy, id: '2026-08-25|1767636000000', d: '2026-08-24', _ts: 5 }])
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'felt strong')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector('textarea')).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     })
     expect(history()).toHaveLength(1)
@@ -234,7 +233,7 @@ describe('changing the date of a saved workout', () => {
     setHistory([a, b, history()[1]])
     const host = render(() => workoutDetailSheet(b))
     const confirm = render(() => requiredTestValue(workoutOption(host, 'Delete workout')).click())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(confirm, 'Delete')).click()
     })
     expect(history().map((w) => w.name)).toEqual(['A', 'late'])
@@ -244,7 +243,7 @@ describe('changing the date of a saved workout', () => {
     const host = render(() => workoutDateSheet(history()[1]))
     setHistory([history()[0]])
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-18')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history().map((w) => w.id)).toEqual(['early'])
@@ -256,7 +255,6 @@ describe('changing the date of a saved workout', () => {
 // sheet corrects the length; the start, the day, the sets and the badges stay.
 describe('changing the duration of a saved workout', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null, toast: vi.fn() })
     document.body.innerHTML = ''
     setHistory([
@@ -278,13 +276,13 @@ describe('changing the duration of a saved workout', () => {
   it('shortens the session from its start and leaves everything else as it was', () => {
     const before = history()[1]
     const host = render(() => workoutDurationSheet(before))
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input.num'), '50')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(host.querySelector<HTMLButtonElement>('button[aria-label*=": Decrease"]')).click()
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
 
@@ -304,18 +302,18 @@ describe('changing the duration of a saved workout', () => {
   it('lets the field be emptied to type a new length, and saves what was typed', () => {
     const host = render(() => workoutDurationSheet(history()[1]))
     const field = host.querySelector<HTMLInputElement>('input.num')
-    act(() => {
+    interact(() => {
       type(field, '3')
     })
-    act(() => {
+    interact(() => {
       type(field, '')
     })
     expect(requiredTestValue(field).value).toBe('')
-    act(() => {
+    interact(() => {
       type(field, '75')
     })
     expect(requiredTestValue(field).value).toBe('75')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     const after = history()[1]
@@ -329,25 +327,25 @@ describe('changing the duration of a saved workout', () => {
     const host = render(() => workoutDurationSheet(before))
     const field = host.querySelector<HTMLInputElement>('input.num')
     for (const typed of ['', '0']) {
-      act(() => {
+      interact(() => {
         type(field, typed)
       })
-      act(() => {
+      interact(() => {
         requiredTestValue(field).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
       })
       expect(requiredTestValue(field).value === '' || requiredTestValue(field).value === '0', typed).toBe(true)
       expect(host.textContent).toContain('Enter how long it took (at least 1 minute).')
-      act(() => {
+      interact(() => {
         requiredTestValue(button(host, 'Save')).click()
       })
       expect(history()[1]).toEqual(before)
       expect(useUI.getState().toast).toHaveBeenLastCalledWith('Enter how long it took (at least 1 minute).')
     }
-    act(() => {
+    interact(() => {
       type(field, '40')
     })
     expect(host.textContent).not.toContain('at least 1 minute')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(requiredTestValue(history()[1].end) - requiredTestValue(history()[1].start)).toBe(40 * 60000)
@@ -358,20 +356,20 @@ describe('changing the duration of a saved workout', () => {
     const before = history()[1]
     const host = render(() => workoutDurationSheet(before))
     const field = host.querySelector<HTMLInputElement>('input.num')
-    act(() => {
+    interact(() => {
       type(field, '99999')
     })
     expect(host.textContent).toContain('That’s more than a day. Keep it to 24 hours or less.')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history()[1]).toEqual(before)
     expect(useUI.getState().toast).toHaveBeenLastCalledWith('That’s more than a day. Keep it to 24 hours or less.')
-    act(() => {
+    interact(() => {
       type(field, '1440')
     })
     expect(host.textContent).not.toContain('more than a day')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(requiredTestValue(history()[1].end) - requiredTestValue(history()[1].start)).toBe(1440 * 60000)
@@ -380,7 +378,7 @@ describe('changing the duration of a saved workout', () => {
   it('saving the same length closes and touches nothing', () => {
     const before = history()
     const host = render(() => workoutDurationSheet(before[1]))
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Save')).click()
     })
     expect(history()).toEqual(before)
@@ -390,14 +388,14 @@ describe('changing the duration of a saved workout', () => {
 
   it('keeps a note typed in the detail sheet but never blurred', () => {
     const host = render(() => workoutDetailSheet(history()[1]))
-    act(() => {
+    interact(() => {
       type(host.querySelector('textarea'), 'forgot to stop')
     })
     const edit = render(() => requiredTestValue(workoutOption(host, 'Change duration')).click())
-    act(() => {
+    interact(() => {
       type(edit.querySelector<HTMLInputElement>('input.num'), '60')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(edit, 'Save')).click()
     })
     unmountAll()

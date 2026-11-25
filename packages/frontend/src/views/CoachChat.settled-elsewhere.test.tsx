@@ -1,11 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
 import { CONSENT_VERSION } from '../lib/coach.ts' // the consent a fixture grants is the current one, whatever its number
 import { settleAwaited } from '../lib/coach-api.ts'
+import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // A run that fails before the first status poll. A provider that refuses the connection fails
 // the job in milliseconds, so by the time the chat asks for the status the job is already gone
@@ -73,33 +73,32 @@ vi.mock('../lib/api.ts', () => ({
   }),
 }))
 
-let root: import('react-dom/client').Root | null, container: Container|null
+let root: TestRoot | null, container: Container|null
 
 function installDom() {
   document.body.innerHTML = '<div id="root"></div>'
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   container = document.getElementById('root')
-  root = createRoot(requiredTestValue(container))
+  root = mountRoot(requiredTestValue(container))
 }
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve()
 }
 const settle = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     await flush()
   })
 }
 const chip = (re: RegExp) => [...requiredTestValue(container).querySelectorAll<HTMLElement>('.qchip')].find((b) => re.test(b.textContent || ''))
 async function click(el: { dispatchEvent: (arg0: MouseEvent) => void }) {
   expect(el).toBeTruthy()
-  await act(async () => {
+  await interactAsync(async () => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flush()
   })
 }
 async function mount() {
   installDom()
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(CoachChat))
   })
   await settle()
@@ -149,7 +148,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 

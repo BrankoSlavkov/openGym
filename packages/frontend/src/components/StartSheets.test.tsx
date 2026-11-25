@@ -2,8 +2,7 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #930: Start can pick which workout, today's first; #976: a planned session can open on a preview
 // with Start at its foot. Neither starts anything on its own.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -19,12 +18,12 @@ vi.mock('../sheets.tsx', () => ({
 import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.tsx'
 import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 
 bindUI(useUI)
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const wd = new Date(todayISO() + 'T12:00:00').getDay()
 beforeEach(() => {
   started.length = 0
@@ -41,19 +40,19 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   host = document.createElement('div')
   document.body.append(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const renderTop = () => {
   const sh = useUI.getState().sheets.at(-1)
-  void act(() => root.render(requiredTestValue(sh).render(() => useUI.getState().closeSheet(requiredTestValue(sh).id))))
+  void interact(() => root.render(requiredTestValue(sh).render(() => useUI.getState().closeSheet(requiredTestValue(sh).id))))
 }
 const rowTitles = (sel: string) => [...host.querySelectorAll<HTMLElement>(sel + ' .lrow-t')].map((e) => e.textContent)
 const click = (text: string) =>
-  act(() =>
+  interact(() =>
     requiredTestValue([...host.querySelectorAll('button')]
       .find((b) => b.textContent.trim() === text || b.querySelector<HTMLElement>('.lrow-t')?.textContent === text))
       .click(),
@@ -76,21 +75,21 @@ describe('the start picker (#930)', () => {
       const onStart = vi.fn(),
         onPick = vi.fn()
       const btn = () => host.querySelector<HTMLElement>('[data-tour="start"]')
-      void act(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
-      void act(() => requiredTestValue(btn()).click())
+      void interact(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
+      void interact(() => requiredTestValue(btn()).click())
       expect(onStart).toHaveBeenCalledWith(['push'])
-      void act(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
-      void act(() => vi.advanceTimersByTime(START_HOLD_MS + 10))
+      void interact(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+      void interact(() => vi.advanceTimersByTime(START_HOLD_MS + 10))
       expect(onPick).toHaveBeenCalledTimes(1)
-      void act(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerup', { bubbles: true })))
-      void act(() => requiredTestValue(btn()).click()) // the release of the hold starts nothing
+      void interact(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerup', { bubbles: true })))
+      void interact(() => requiredTestValue(btn()).click()) // the release of the hold starts nothing
       expect(onStart).toHaveBeenCalledTimes(1)
-      act(() =>
+      interact(() =>
         useStore.getState().update((s) => {
           s.startPick = 'ask'
         }),
       )
-      void act(() => requiredTestValue(btn()).click())
+      void interact(() => requiredTestValue(btn()).click())
       expect(onPick).toHaveBeenCalledTimes(2)
       expect(onStart).toHaveBeenCalledTimes(1)
     } finally {
@@ -103,7 +102,7 @@ describe('the preview (#976)', () => {
   it('starts at once with the setting off, and previews with it on', () => {
     startOrPreview(['push'])
     expect(started).toEqual([['push']])
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.previewStart = true
       }),

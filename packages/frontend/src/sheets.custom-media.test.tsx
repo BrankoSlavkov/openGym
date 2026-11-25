@@ -5,9 +5,8 @@ import { requiredTestValue } from './test-required.ts'
 // its parts have their own tests), Save writes the ref and the cleaned link, Remove takes the
 // ref off, a link that is not a web address stops the save, and an edit that leaves the media
 // alone keeps it.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 
 const h = vi.hoisted(() => ({ ingest: null as null | import('vite-plus/test').Mock<() => Promise<{ media: { kind: string; hash: string; mime: string; size: number; width: number; height: number; poster: { hash: string; mime: string; size: number; width: number; height: number; }; at: number; }; blobs: { hash: string; blob: Blob; mime: string; }[]; warnings: never[]; }>> }))
 vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
@@ -19,10 +18,11 @@ import { bindUI } from './components/ui.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from './lib/media-store.ts'
 import { customExSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI)
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 const HASH = 'a'.repeat(64)
 const POSTER = 'b'.repeat(64)
@@ -41,9 +41,9 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 function type(el: HTMLInputElement|null, value: string) {
@@ -53,11 +53,11 @@ function type(el: HTMLInputElement|null, value: string) {
 const click = (host: HTMLDivElement, sel: string, text: string) => {
   const el = [...host.querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent.trim() === text)
   if (!el) throw new Error(`nothing with text "${text}"`)
-  void act(() => el.click())
+  void interact(() => el.click())
 }
 const settle = async () => {
   for (let i = 0; i < 6; i++)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
 }
@@ -66,13 +66,13 @@ const settle = async () => {
 async function pick(form: HTMLDivElement, file = new File(['x'], 'IMG_0042.HEIC', { type: 'image/heic' })) {
   const input = form.querySelector<HTMLInputElement>('input[type="file"]')
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
-  act(() => {
+  interact(() => {
     requiredTestValue(input).dispatchEvent(new Event('change', { bubbles: true }))
   })
   const end = Date.now() + 4000
   const busy = () => form.textContent.includes('Loading…') || !requiredTestValue(h.ingest).mock.calls.length
   while (busy() && Date.now() < end)
-    await act(async () => {
+    await interactAsync(async () => {
       await new Promise((r) => setTimeout(r, 10))
     })
   await settle()
@@ -98,7 +98,6 @@ function seed(ex: CustomExercise) {
 
 let media: ReturnType<typeof createMediaStore>
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   registerCustom([])
@@ -118,7 +117,7 @@ beforeEach(() => {
   }))
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   _setMediaStore(null)
@@ -135,7 +134,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
   it('a picked file shows in the form, and Create saves its ref and the cleaned link — never the file name', async () => {
     customExSheet(null)
     const form = renderTop()
-    act(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry'))
+    interact(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry'))
     click(form, '.chip', 'back')
     click(form, '.chip', 'barbell')
     await pick(form)
@@ -147,7 +146,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     expect(
       [...media.pendingNow()].sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0)),
     ).toEqual([HASH, POSTER])
-    act(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), '  youtu.be/dQw4w9WgXcQ '))
+    interact(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), '  youtu.be/dQw4w9WgXcQ '))
     click(form, 'button', 'Create exercise')
     const c = S().customEx.find((x) => x.n === 'Sandbag carry')
     expect(requiredTestValue(c).media).toEqual(REF)
@@ -161,7 +160,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     await pick(form)
     expect(media.isHeld(HASH)).toBe(true)
     expect(media.isHeld(POSTER)).toBe(true)
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     expect(media.isHeld(HASH)).toBe(false)
@@ -173,7 +172,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     customExSheet(S().customEx[0])
     const form = renderTop()
     await settle()
-    act(() => {
+    interact(() => {
       requiredTestValue(form.querySelector<HTMLButtonElement>('button[aria-label$=": Remove"]')).click()
     })
     expect(form.querySelector<HTMLElement>('.cmf-thumb')).toBeNull()
@@ -185,7 +184,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     seed(custom({ url: 'https://exrx.net/a' }))
     customExSheet(S().customEx[0])
     const form = renderTop()
-    act(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), 'javascript:alert(1)'))
+    interact(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), 'javascript:alert(1)'))
     click(form, 'button', 'Save')
     expect(useUI.getState().toastMsg).toBe('That link is not a web address')
     expect(S().customEx[0].url).toBe('https://exrx.net/a')
@@ -196,8 +195,8 @@ describe('custom exercise photo, GIF or video, and link', () => {
     seed(custom({ media: REF, url: 'https://exrx.net/a' }))
     customExSheet(S().customEx[0])
     const form = renderTop()
-    act(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry, heavy'))
-    act(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), ''))
+    interact(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry, heavy'))
+    interact(() => type(form.querySelector<HTMLInputElement>('input[type="url"]'), ''))
     click(form, 'button', 'Save')
     expect(S().customEx[0]).toMatchObject({ n: 'Sandbag carry, heavy', media: REF })
     expect(S().customEx[0].url).toBeUndefined()
@@ -208,7 +207,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     seed(custom({ media: future }))
     customExSheet(S().customEx[0])
     const form = renderTop()
-    act(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry, renamed'))
+    interact(() => type(form.querySelector<HTMLInputElement>('input.input'), 'Sandbag carry, renamed'))
     click(form, 'button', 'Save')
     expect(S().customEx[0]).toMatchObject({ n: 'Sandbag carry, renamed', media: future })
   })
@@ -240,7 +239,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     let form = renderTop()
     await settle()
     expect(form.textContent).toContain('Kept on this device only')
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     useUI.setState({ sheets: [] })
@@ -252,7 +251,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
     expect([...form.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Add')).toBe(false)
     expect(form.querySelector<HTMLInputElement>('input[type="url"]')).toBeTruthy() // the link still works
     // A guest in the browser is on that same server: what it picked would never reach it either.
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     useUI.setState({ sheets: [] })

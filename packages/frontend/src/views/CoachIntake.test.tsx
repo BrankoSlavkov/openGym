@@ -11,8 +11,7 @@ import { requiredTestValue } from '../test-required.ts'
 // coach.ts is deliberately NOT mocked: `hasConsent`, `emptyCoach`, `appendChat` and
 // `coachAvailable` are the contract this screen is written against, so the tests run the real
 // ones. DEMO is false in a test build, which is the web gate.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachIntake from './CoachIntake.tsx'
 import { requestPlan, disclosure } from '../lib/coach-api.ts'
@@ -20,8 +19,8 @@ import { CONSENT_VERSION } from '../lib/coach.ts'
 import { consentTarget, hasAiConsent, aiConsents, _resetAiConsent } from '../lib/coach-consent.ts'
 import type { PostCoachPlan202 } from '../generated/models/postCoachPlan202.ts'
 import type { DemoJob } from '../lib/coach-demo.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 // Older or unreachable servers can omit the disclosure or return only part of it.
 const disclosureMock = vi.mocked(disclosure as () => Promise<{
@@ -70,7 +69,7 @@ vi.mock('../lib/coach-api.ts', () => ({
   isDeclined: (e: { code: string }) => e?.code === 'declined',
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 const fresh = (): import('../lib/domain-types.ts').AppState => ({
   unit: 'kg',
   lang: 'en',
@@ -94,16 +93,16 @@ beforeEach(() => {
   disclosureMock.mockReset().mockResolvedValue(null)
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<CoachIntake />))
+const mount = () => interact(() => root.render(<CoachIntake />))
 const settle = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     await Promise.resolve()
     await Promise.resolve()
   })
@@ -115,19 +114,19 @@ const find = (sel: string, text: string) => all(sel).find((el) => el.textContent
 const tap = (sel: string, text: string) => {
   const el = find(sel, text)
   expect(el, `no ${sel} starting with "${text}"`).toBeTruthy()
-  void act(() => requiredTestValue(el).click())
+  void interact(() => requiredTestValue(el).click())
 }
 const footBtn = () => host.querySelector<HTMLButtonElement>('.ob-foot .btn')
-const cont = () => act(() => requiredTestValue(footBtn()).click())
+const cont = () => interact(() => requiredTestValue(footBtn()).click())
 // A wheel is driven by its keys, the spinbutton every wheel in the app is for a screen reader.
 const spin = (el: { dispatchEvent: (arg0: KeyboardEvent) => void }, key: string) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
   })
 // An <input> is driven through the prototype setter: React tracks the value there, so a bare
 // el.value never reaches onChange.
 const typeIn = (el: HTMLElement|null, value: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     ;requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -225,8 +224,8 @@ describe('CoachIntake — the consent screen', () => {
     void mount()
     await settle()
     expect(host.textContent).toContain('Sent to llm.example.org')
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
 
     disclosureMock.mockResolvedValue({
       provider: 'compatible',
@@ -239,8 +238,8 @@ describe('CoachIntake — the consent screen', () => {
     await settle()
     tap('button', 'I understand')
     await settle()
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
 
     mocks.S = fresh()
     disclosureMock.mockResolvedValue(null)
@@ -320,9 +319,9 @@ describe('CoachIntake — the consent screen', () => {
     expect(host.textContent).toContain('Sent to Claude Agent SDK, running on this server')
     expect(all('.ob-consent-row')).toHaveLength(5) // and the built-in list stands in
 
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     mocks.config = { coach: { enabled: true } }
-    root = createRoot(host)
+    root = mountRoot(host)
     void mount()
     await settle()
     expect(host.textContent).toContain('Sent to the configured AI provider, running on this server')
@@ -395,13 +394,13 @@ describe('CoachIntake — moving around', () => {
   it('Back walks the steps and then leaves for the plan', () => {
     void mount()
     walkTo('Schedule')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(eyebrow()).toBe('Experience')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(eyebrow()).toBe('Your goal')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(eyebrow()).toBe('Before we start')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(mocks.nav).toHaveBeenCalledWith('/plan')
   })
 
@@ -409,7 +408,7 @@ describe('CoachIntake — moving around', () => {
     mocks.search = 'edit=1'
     void mount()
     expect(eyebrow()).toBe('Your goal')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(mocks.nav).toHaveBeenCalledWith('/coach')
   })
 
@@ -419,10 +418,10 @@ describe('CoachIntake — moving around', () => {
     expect(host.querySelector<HTMLElement>('.ob-skip')).toBe(null)
     walkTo('Equipment')
     expect(host.querySelector<HTMLElement>('.ob-skip')).toBeTruthy()
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.ob-skip')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.ob-skip')).click())
     expect(eyebrow()).toBe('Limits')
     expect(host.querySelector<HTMLElement>('.ob-skip')).toBeTruthy()
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.ob-skip')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.ob-skip')).click())
     expect(eyebrow()).toBe('Almost there')
     expect(host.querySelector<HTMLElement>('.ob-skip')).toBe(null)
     expect(requiredTestValue(footBtn()).textContent).toContain('Build my plan')
@@ -505,9 +504,9 @@ describe('CoachIntake — the answers themselves', () => {
     walkTo('Equipment')
     const chips = all('.ob-chips .chip')
     expect(chips.length).toBeGreaterThan(2)
-    void act(() => chips[0].click())
-    void act(() => chips[2].click())
-    void act(() => chips[0].click())
+    void interact(() => chips[0].click())
+    void interact(() => chips[2].click())
+    void interact(() => chips[0].click())
     walkTo('Almost there')
     void cont()
     expect(requiredTestValue(requiredTestValue(requiredTestValue(mocks.S).coach).profile).equipment).toEqual([chips[2].textContent])
@@ -575,7 +574,7 @@ describe('CoachIntake — building the plan', () => {
     expect(requiredTestValue(footBtn()).disabled).toBe(true) // no second request while one is in flight
     expect(mocks.nav).not.toHaveBeenCalled()
 
-    await act(async () => {
+    await interactAsync(async () => {
       resolve({})
       await Promise.resolve()
     })

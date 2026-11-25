@@ -2,12 +2,12 @@ import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #753: Home counts the week's plan down, "2 of 4 left this week", and cheers when it is done.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { todayISO, isoOf } from '../lib/format.ts'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
@@ -21,15 +21,14 @@ vi.mock('../sheets.tsx', () => ({
   weighInsSheet: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -55,7 +54,7 @@ const mountWith = (patch: Partial<ProfileState> = {}) => {
     }),
     user: null,
   }))
-  void act(() => root.render(<Home />))
+  void interact(() => root.render(<Home />))
 }
 const line = () => host.querySelector<HTMLElement>('.wkleft')?.textContent
 

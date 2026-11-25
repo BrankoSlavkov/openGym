@@ -1,22 +1,22 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #759: the weekly rate on the body-weight card, and the corridor it is held against.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { isoOf } from '../lib/format.ts'
 import WeightRate, { rateGoalSheet } from './WeightRate.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mounted: [Root, HTMLDivElement][] = []
+const mounted: [TestRoot, HTMLDivElement][] = []
 function render(node: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push([root, host])
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 const topSheet = () => {
@@ -25,7 +25,7 @@ const topSheet = () => {
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const type = (input: HTMLInputElement|null, value: string) =>
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -52,12 +52,11 @@ const Card = () => {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toast: vi.fn() })
   install({})
 })
 afterEach(() => {
-  act(() =>
+  interact(() =>
     mounted.splice(0).forEach(([root, host]) => {
       root.unmount()
       host.remove()
@@ -92,29 +91,29 @@ describe('weekly rate on the body-weight card', () => {
 
   it('sets a corridor from the sheet, and removes it again', () => {
     const host = render(<Card />)
-    void act(() => $(host, '.bw-rate').click())
+    void interact(() => $(host, '.bw-rate').click())
     const sheet = topSheet()
-    void act(() => requiredTestValue(button(sheet, 'Gain')).click())
-    void act(() => requiredTestValue(button(sheet, 'kg')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Gain')).click())
+    void interact(() => requiredTestValue(button(sheet, 'kg')).click())
     type(sheet.querySelector<HTMLInputElement>('input[aria-label="From"]'), '0.1')
     type(sheet.querySelector<HTMLInputElement>('input[aria-label="To"]'), '0.25')
-    void act(() => requiredTestValue(button(sheet, 'Save')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Save')).click())
     expect(useStore.getState().S.rateGoal).toEqual({ dir: 'gain', by: 'w', lo: 0.1, hi: 0.25 })
     expect($(host, '.bw-rate b').textContent).toBe('Slower than planned')
 
     rateGoalSheet()
     const again = topSheet()
     expect($<HTMLInputElement>(again, 'input[aria-label="From"]').value).toBe('0.1')
-    void act(() => requiredTestValue(button(again, 'Remove range')).click())
+    void interact(() => requiredTestValue(button(again, 'Remove range')).click())
     expect(useStore.getState().S.rateGoal).toBeNull()
   })
 
   it('a hold keeps within plus or minus one number', () => {
     rateGoalSheet()
     const sheet = topSheet()
-    void act(() => requiredTestValue(button(sheet, 'Hold')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Hold')).click())
     type(sheet.querySelector<HTMLInputElement>('input[aria-label="Within ±"]'), '0.25')
-    void act(() => requiredTestValue(button(sheet, 'Save')).click())
+    void interact(() => requiredTestValue(button(sheet, 'Save')).click())
     expect(useStore.getState().S.rateGoal).toEqual({ dir: 'hold', by: '%', lo: 0, hi: 0.25 })
   })
 })

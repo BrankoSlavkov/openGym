@@ -3,12 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // The tab bar is fixed on screen and re-renders on every store write — once a second for the
 // whole of a rest. Its buttons must survive that: a component declared inside the render body is
 // a new function each time, which React reads as a different type and rebuilds from scratch.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import TabBar from './TabBar.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const where = vi.hoisted(() => ({ loc: { pathname: '/home' } as { pathname: string; state?: unknown } }))
 vi.mock('../router/hooks.tsx', () => ({
@@ -16,9 +16,8 @@ vi.mock('../router/hooks.tsx', () => ({
   useLocation: () => where.loc,
 }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null
+let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null
 
 beforeEach(() => {
   const store = useStore.getState()
@@ -27,11 +26,11 @@ beforeEach(() => {
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: { id: '1', name: 'test' } })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
   where.loc = { pathname: '/home' }
@@ -41,14 +40,14 @@ const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('#tabbar button'
 
 describe('the tab bar across a store write', () => {
   it('keeps the very same buttons instead of rebuilding them every tick', () => {
-    act(() => {
+    interact(() => {
       root.render(<TabBar onStart={() => {}} />)
     })
     const before = tabs()
     expect(before).toHaveLength(5)
 
     // What a rest does once a second: S is replaced, so everything reading it re-renders.
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         s.restSec = 91
       }, false)
@@ -60,14 +59,14 @@ describe('the tab bar across a store write', () => {
   })
 
   it('still lights the tab for the route it is on, and follows a change of state', () => {
-    act(() => {
+    interact(() => {
       root.render(<TabBar onStart={() => {}} />)
     })
     expect(tabs()[0].className).toBe('on')
     expect(tabs()[1].className).toBe('')
     expect(tabs()[2].className).toBe('start')
 
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         s.active = { id: 'a', entries: [], cur: 0 }
       }, false)
@@ -85,18 +84,18 @@ describe('the connection dot on Home', () => {
     const original = useStore.getState().sync
     try {
       useStore.setState({ sync: { ...useStore.getState().sync, status: 'error', lastError: { status: 502, code: 'server' }, pending: true } })
-      act(() => {
+      interact(() => {
         root.render(<TabBar onStart={() => {}} />)
       })
       expect(home().querySelector<HTMLElement>('.tab-dot')).toBeNull()
-      act(() => {
+      interact(() => {
         useStore.getState().update((s) => {
           s.connStatus = false
         }, false)
       })
       expect(home().querySelector<HTMLElement>('.tab-dot')).not.toBeNull()
       expect(home().getAttribute('aria-label')).toBe('Home, Connection problem')
-      act(() => {
+      interact(() => {
         useStore.setState({ sync: { ...useStore.getState().sync, status: 'ok', lastError: null, pending: false } })
       })
       expect(home().querySelector<HTMLElement>('.tab-dot')).toBeNull()
@@ -113,13 +112,13 @@ describe('the tab icons and labels', () => {
   const icon = (el: HTMLElement) => el.querySelector('svg')?.getAttribute('data-icon')
   const label = (el: ParentNode) => $(el, 'span:last-child').textContent
   it('labels every tab and uses one icon per concept', () => {
-    act(() => {
+    interact(() => {
       root.render(<TabBar onStart={() => {}} />)
     })
     expect(tabs().map(icon)).toEqual(['house', 'calendar', 'play', 'chart', 'dumbbell'])
     expect(tabs().map(label)).toEqual(['Home', 'Plan', 'Start', 'Stats', 'Exercises'])
 
-    act(() => {
+    interact(() => {
       useStore.getState().update((s) => {
         s.active = { id: 'a', entries: [], cur: 0 }
       }, false)
@@ -132,25 +131,25 @@ describe('the tab icons and labels', () => {
     vi.useFakeTimers()
     try {
       vi.setSystemTime(new Date(2026, 9, 5, 18, 0, 0))
-      act(() => {
+      interact(() => {
         useStore.getState().update((s) => {
           s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 754_000 }
         }, false)
       })
-      act(() => {
+      interact(() => {
         root.render(<TabBar onStart={() => {}} />)
       })
       const start = tabs()[2]
       expect(label(start)).toBe('12:34')
       expect(start.getAttribute('aria-label')).toBe('Resume')
-      act(() => {
+      interact(() => {
         vi.advanceTimersByTime(2000)
       })
       expect(label(start)).toBe('12:36')
       expect(tabs()[2]).toBe(start) // the same button, only its text ticks
 
       // a past workout being edited has no clock running
-      act(() => {
+      interact(() => {
         useStore.getState().update((s) => {
           requiredTestValue(s.active).editingWorkoutId = 'w1'
         }, false)
@@ -179,7 +178,7 @@ describe('the tab a screen without its own lights', () => {
     ['/muscles', 'Exercises'],
   ])('%s lights %s', (pathname, tab) => {
     where.loc = { pathname }
-    act(() => {
+    interact(() => {
       root.render(<TabBar onStart={() => {}} />)
     })
     expect(lit()).toEqual([tab])
@@ -187,7 +186,7 @@ describe('the tab a screen without its own lights', () => {
 
   it('Muscles opened from Stats lights Stats, the way its back button goes', () => {
     where.loc = { pathname: '/muscles', state: { from: '/stats' } }
-    act(() => {
+    interact(() => {
       root.render(<TabBar onStart={() => {}} />)
     })
     expect(lit()).toEqual(['Stats'])

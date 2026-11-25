@@ -2,8 +2,7 @@ import { legacyProfileFixture } from './profile.test-util.ts'
 import { sheetProps } from './dom.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -11,20 +10,20 @@ import StructuralBalance from './StructuralBalance.tsx'
 import Stats from './Stats.tsx'
 import { buildDemoState } from '../lib/demoSeed.ts'
 import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const navSpy = vi.fn()
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => navSpy }))
 
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(View = StructuralBalance) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(<View />))
+  interact(() => root.render(<View />))
   return host
 }
 
@@ -46,7 +45,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -64,7 +63,7 @@ describe('StructuralBalance view', () => {
     const host = render()
     const atgButton = [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'ATG')
     expect(atgButton).toBeTruthy()
-    void act(() => requiredTestValue(atgButton).click())
+    void interact(() => requiredTestValue(atgButton).click())
 
     expect(useStore.getState().S.balanceTemplate).toBe('atg')
     const rows = host.querySelectorAll<HTMLElement>('[data-role-id]')
@@ -84,7 +83,7 @@ describe('StructuralBalance view', () => {
     const host = render()
     for (const tpl of TEMPLATE_LIST) {
       const button = [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === tpl.label)
-      void act(() => requiredTestValue(button).click())
+      void interact(() => requiredTestValue(button).click())
       for (const row of host.querySelectorAll<HTMLElement>('[data-role-id]')) {
         const name = row.querySelector<HTMLElement>('.nm')
         expect(requiredTestValue(name).style.whiteSpace, row.dataset.roleId).toBe('normal')
@@ -100,7 +99,7 @@ describe('StructuralBalance view', () => {
       const host = render()
       expect(host.querySelectorAll<HTMLElement>('[data-role-id]').length, String(id)).toBe(9)
       expect(requiredTestValue(host.querySelector<HTMLButtonElement>('.seg button[aria-pressed="true"]')).textContent).toBe('Poliquin')
-      act(() => {
+      interact(() => {
         mounted.splice(0).forEach((root) => root.unmount())
       })
       document.body.innerHTML = ''
@@ -135,9 +134,9 @@ describe('StructuralBalance view', () => {
   it("picking a role's own default exercise does not mark it custom", () => {
     const host = render()
     const row = host.querySelector<HTMLElement>('[data-role-id="inclineBench"]')
-    act(() => requiredTestValue([...requiredTestValue(row).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Change exercise'))).click())
+    interact(() => requiredTestValue([...requiredTestValue(row).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Change exercise'))).click())
     const picker = useUI.getState().sheets.at(-1)
-    void act(() => sheetProps<{ onPick: (value: { id: string }) => void }>(requiredTestValue(picker)).onPick({ id: '0047' })) // barbell incline bench press, the role's default
+    void interact(() => sheetProps<{ onPick: (value: { id: string }) => void }>(requiredTestValue(picker)).onPick({ id: '0047' })) // barbell incline bench press, the role's default
     const after = host.querySelector<HTMLElement>('[data-role-id="inclineBench"]')
     expect(requiredTestValue(after).textContent).not.toContain('Custom')
     expect([...requiredTestValue(after).querySelectorAll<HTMLButtonElement>('button')].some((b) => b.textContent.includes('Use default exercise'))).toBe(
@@ -159,10 +158,10 @@ describe('StructuralBalance view', () => {
     // Two buttons side by side squeeze each other's labels onto two lines at 360 px (Hungarian):
     // the row wraps them instead.
     expect(requiredTestValue(requiredTestValue(log).parentElement).style.flexWrap).toBe('wrap')
-    act(() => requiredTestValue(log).click())
+    interact(() => requiredTestValue(log).click())
     expect(useUI.getState().sheets.length).toBe(1)
 
-    act(() =>
+    interact(() =>
       useStore.getState().update((s) => {
         s.bodyweight.push({ d: '2026-01-01', w: 80, t: 1 })
       }),
@@ -191,7 +190,7 @@ describe('StructuralBalance view', () => {
 
   it('the back chevron navigates to /stats', () => {
     const host = render()
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.iconbtn')).click())
     expect(navSpy).toHaveBeenCalledWith('/stats')
   })
 
@@ -199,13 +198,13 @@ describe('StructuralBalance view', () => {
     const host = render()
     const row = host.querySelector<HTMLElement>('[data-role-id="inclineBench"]')
     const changeBtn = [...requiredTestValue(row).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Change exercise'))
-    act(() => requiredTestValue(changeBtn).click())
+    interact(() => requiredTestValue(changeBtn).click())
 
     const picker = useUI.getState().sheets.at(-1)
     expect(picker).toBeTruthy()
     const pickerView = sheetProps<{ title: string; onPick: (value: { id: string }) => void }>(requiredTestValue(picker))
     expect(pickerView.title).toBe('Change exercise') // not the picker's own "Add exercise"
-    void act(() => pickerView.onPick({ id: '0043' })) // barbell full squat — deliberately not in inclineBench's whitelist
+    void interact(() => pickerView.onPick({ id: '0043' })) // barbell full squat — deliberately not in inclineBench's whitelist
 
     const chosen = useStore.getState().S.balanceOverrides['poliquin:inclineBench']
     expect(chosen.id).toBe('0043')
@@ -218,7 +217,7 @@ describe('StructuralBalance view', () => {
       b.textContent.includes('Use default exercise'),
     )
     expect(resetBtn).toBeTruthy()
-    act(() => requiredTestValue(resetBtn).click())
+    interact(() => requiredTestValue(resetBtn).click())
     // Cleared as a stamped entry, so the clear can win a sync against the other device's choice.
     const cleared = useStore.getState().S.balanceOverrides['poliquin:inclineBench']
     expect(cleared.id).toBe(null)
@@ -239,7 +238,7 @@ describe('the way in from Stats', () => {
     )
     expect(row).toBeTruthy()
     expect(requiredTestValue(row).textContent).toContain('See which lift is holding back the rest.')
-    void act(() => requiredTestValue(row).click())
+    void interact(() => requiredTestValue(row).click())
     expect(navSpy).toHaveBeenCalledWith('/structural-balance')
   })
 
@@ -259,7 +258,7 @@ describe('on the demo profile', () => {
     const scored: Record<string, (string | undefined)[] | undefined> = {}
     for (const tpl of TEMPLATE_LIST) {
       const button = [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === tpl.label)
-      void act(() => requiredTestValue(button).click())
+      void interact(() => requiredTestValue(button).click())
       const rows = [...host.querySelectorAll<HTMLElement>('[data-role-id]')]
       expect(rows.map((r) => r.dataset.roleId)).toEqual(tpl.roles.map((r) => r.id))
       scored[tpl.id] = rows.filter((r) => r.dataset.status !== 'no-data').map((r) => r.dataset.roleId)

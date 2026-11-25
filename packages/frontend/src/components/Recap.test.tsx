@@ -1,24 +1,24 @@
 // @vitest-environment happy-dom
 // Your week / Your month: the Home card on the first day of a week, its sheet, and the ×.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { RecapHomeCard } from './Recap.tsx'
 import type { Workout } from '../lib/domain-types.ts'
 import { $, must } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../lib/report-print.ts', () => ({ printReport: vi.fn() }))
 const { printReport } = await import('../lib/report-print.ts')
 const BENCH = '0025'
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const render = (el: React.ReactNode) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const wk = (d: string): Workout => ({
@@ -30,7 +30,6 @@ const wk = (d: string): Workout => ({
   entries: [{ id: BENCH, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true }] }],
 })
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-26T09:00:00')) // a Monday
   useUI.setState({ sheets: [] })
@@ -40,7 +39,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
   vi.useRealTimers()
@@ -51,16 +50,16 @@ describe('Your week on Home', () => {
     const host = render(<RecapHomeCard S={useStore.getState().S} />)
     expect($(host, '.card-head-title').textContent).toBe('Your week')
     expect($(host, '.card-head-sub').textContent).toBe('2 workouts · 1,000 kg · 2 new bests')
-    void act(() => $(host, '.recap-card .tap-main').click())
+    void interact(() => $(host, '.recap-card .tap-main').click())
     const sheet = must(useUI.getState().sheets.at(-1), 'the recap sheet')
     const sh = render(sheet.render(() => {}))
     expect([...sh.querySelectorAll<HTMLElement>('.recap-v')].map((e) => e.textContent)).toEqual(['2', '1,000 kg', '2', '1'])
-    act(() => must([...sh.querySelectorAll('button')].find((b) => b.textContent.includes('Save as PDF'))).click())
+    interact(() => must([...sh.querySelectorAll('button')].find((b) => b.textContent.includes('Save as PDF'))).click())
     expect(printReport).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ range: 'custom', from: '2026-10-19', to: '2026-10-25' }),
     )
-    void act(() => $(host, '[aria-label="Put it away"]').click())
+    void interact(() => $(host, '[aria-label="Put it away"]').click())
     expect(useStore.getState().S.recapSeen).toBe('w:2026-10-19')
   })
   it('switched off, no card', () => {

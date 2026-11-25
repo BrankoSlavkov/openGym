@@ -1,11 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import CoachChat from './CoachChat.tsx'
 import { CONSENT_VERSION } from '../lib/coach.ts'
 import { api } from '../lib/api.ts'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 // Console noise on a server without a Coach (round 1.4.5, P5). The chat is routed whenever the
 // Coach module is on, and it started its status poll on mount, before it knew whether this server
@@ -56,18 +56,17 @@ vi.mock('../lib/api.ts', () => ({
   api: vi.fn(async (path) => (path === '/api/coach/status' ? requiredTestValue(mocks.status)() : {})),
 }))
 
-let root: import('react-dom/client').Root
+let root: TestRoot
 const flush = async () => {
   for (let i = 0; i < 30; i++) await Promise.resolve()
 }
 async function mount() {
   document.body.innerHTML = '<div id="root"></div>'
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-  root = createRoot(requiredTestValue(document.getElementById('root')))
-  await act(async () => {
+  root = mountRoot(requiredTestValue(document.getElementById('root')))
+  await interactAsync(async () => {
     requiredTestValue(root).render(React.createElement(CoachChat))
   })
-  await act(async () => {
+  await interactAsync(async () => {
     await flush()
   })
 }
@@ -114,7 +113,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   if (root) {
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).unmount()
     })
 
@@ -176,7 +175,7 @@ describe('the chat on a server with a Coach', () => {
     await mount()
     expect(asked().filter((p: string) => p === '/api/coach/status')).toHaveLength(1)
     expect(mocks.refreshConfig).toHaveBeenCalledTimes(1)
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(root).render(React.createElement(CoachChat))
       await flush()
     }) // the store's new config reaches the screen

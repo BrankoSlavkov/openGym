@@ -3,12 +3,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // A weekday with one routine read "1 routines" (QA copy): the header formatted the count
 // with the plural key only, although both forms have been in every pack for a long time.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Plan from './Plan.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -36,7 +35,7 @@ vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -51,14 +50,14 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(<Plan />))
 // a single routine says how many exercises it has; a combined day says how many routines
 const countOn = (day: string) => host.querySelector<HTMLElement>(`.plan-day[aria-label="${day}"] .ss`)?.textContent
 

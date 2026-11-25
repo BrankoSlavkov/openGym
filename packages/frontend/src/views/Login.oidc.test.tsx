@@ -1,11 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Login from './Login.tsx'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The sign-in screen with an identity provider (OIDC, #130): the provider button comes first
    where the server offers it, OIDC_ONLY leaves it alone (passkeys tucked away for admins), and a
@@ -59,13 +57,13 @@ vi.mock('../lib/oidc.ts', async (orig) => ({ ...(await orig<typeof import('../li
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn(), confirmSheet: vi.fn() }))
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
 const buttons = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].map((b) => b.textContent)
@@ -77,7 +75,7 @@ beforeEach(() => {
   mocks.sheets.length = 0
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -86,6 +84,7 @@ afterEach(() => {
 })
 
 import { startWebSignIn, takeOidcReturn } from '../lib/oidc.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 describe('Login with an identity provider', () => {
   it('no oidc in the config: no provider button', () => {
@@ -100,7 +99,7 @@ describe('Login with an identity provider', () => {
     expect(all[0]).toBe('Sign in with Authentik')
     expect(all).toContain('Sign in with passkey')
     expect(all).toContain('Create new profile')
-    void act(() => requiredTestValue(button(page, 'Sign in with Authentik')).click())
+    void interact(() => requiredTestValue(button(page, 'Sign in with Authentik')).click())
     expect(startWebSignIn).toHaveBeenCalled()
     expect(buttons(page)[0]).toBe('Off to Authentik…')
   })
@@ -109,7 +108,7 @@ describe('Login with an identity provider', () => {
     mocks.config = { oidc: { label: 'VoidAuth', only: true }, allow_guest: false }
     const page = mount(<Login />)
     expect(buttons(page)).toEqual(['Sign in with VoidAuth', 'Admin? Use your passkey'])
-    void act(() => requiredTestValue(button(page, 'Admin? Use your passkey')).click())
+    void interact(() => requiredTestValue(button(page, 'Admin? Use your passkey')).click())
     expect(buttons(page)).toContain('Sign in with passkey')
     expect(page.textContent).not.toContain('Create new profile')
   })

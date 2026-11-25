@@ -1,13 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Deload weeks on Home (lib/deload-cycle.js): this week's, next week's, and the suggestion.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
 import type { AppState } from '../lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
 snapshot: () => ({
@@ -30,22 +29,22 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../lib/format.ts', async (orig) => ({ ...(await orig<typeof import('../lib/format.ts')>()), todayISO: () => '2026-11-04' }))
 const { DeloadCard } = await import('./DeloadCard.tsx')
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 const mount = (S: AppState|null) => {
   mocks.S = S
-  void act(() => root.render(<DeloadCard S={requiredTestValue(S)} />))
+  void interact(() => root.render(<DeloadCard S={requiredTestValue(S)} />))
 }
 const press = (label: string) =>
-  act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))).click())
+  interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))).click())
 
 describe('DeloadCard', () => {
   it('says nothing without a deload or a reason for one', () => {

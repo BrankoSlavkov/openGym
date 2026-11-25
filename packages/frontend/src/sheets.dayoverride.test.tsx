@@ -5,13 +5,13 @@ import { requiredTestValue } from './test-required.ts'
 // same answer the Home row gives — not the weekday list alone. The list itself puts the
 // week's remaining sessions first under 'Coach week': picking one pins it to the day (the
 // same per-date override), and one already pinned to another day shows that day.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { dayOverrideSheet } from './sheets.tsx'
 import { todayISO, isoOf, fmtDate, exCount } from './lib/format.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const routines: import('./lib/domain-types.ts').Routine[] = [
   { id: 'd1', name: 'US W1 D1', emoji: '', ex: [{ id: '0025' }] },
@@ -39,15 +39,15 @@ const logged = (id: string) => {
     entries: [],
   }
 }
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const header = (host: HTMLDivElement) => requiredTestValue(host.querySelector<HTMLElement>('.muted.small')).textContent
@@ -63,12 +63,11 @@ const setS = (over: Partial<import('./store/useStore.ts').ProfileState> = {}) =>
   }))
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
 })
@@ -152,7 +151,7 @@ describe('Day sheet list in a coach week', () => {
     setS()
     dayOverrideSheet(friday)
     const host = renderTop()
-    void act(() => requiredTestValue(rowOf(host, 'US W1 D2')).click())
+    void interact(() => requiredTestValue(rowOf(host, 'US W1 D2')).click())
     expect(useStore.getState().S.dayPlan[friday]).toBe('d2')
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(useUI.getState().toastMsg).toBe(`US W1 D2 planned for ${fmtDate(friday)}`)

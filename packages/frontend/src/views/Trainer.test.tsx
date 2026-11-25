@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The trainer dashboard: the list with its flags and week dots, the detail with only what was
 // shared, assigning to several at once, the gym lead's view, and nobody else getting in.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 let TrainerPage: typeof import('./Trainer.tsx').default // imported fresh per test: the page keeps the last list for 15 s, and the gym lead's is empty
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({
   answers: {} as Record<string, unknown> & { '/api/trainer/member'?: { workouts: { list: Record<string, unknown>[]; next: string | null }; [field: string]: unknown } },
@@ -61,18 +60,18 @@ vi.mock('../router/hooks.tsx', () => ({
 }))
 vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 const click = (el: Element) =>
-  act(() => {
+  interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
   })
 const byText = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
@@ -194,7 +193,7 @@ beforeEach(async () => {
   }
 })
 afterEach(() => {
-  for (const r of mounted.splice(0)) void act(() => r.unmount())
+  for (const r of mounted.splice(0)) void interact(() => r.unmount())
 })
 
 describe('the trainer list', () => {
@@ -225,7 +224,7 @@ describe('the trainer list', () => {
     const field = host.querySelector<HTMLElement>('[aria-label="Search members"]')
     // oxlint-disable-next-line typescript/unbound-method -- The setter is called with its receiver below.
     const set = requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(set).call(field, 'tim')
       requiredTestValue(field).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -317,7 +316,7 @@ describe('one member', () => {
     const reps = sheet.querySelector<HTMLElement>('[aria-label="Set 2: reps"]')
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
     const set = requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set
-    act(() => {
+    interact(() => {
       requiredTestValue(set).call(reps, '5')
       requiredTestValue(reps).dispatchEvent(new Event('input', { bubbles: true }))
     })
@@ -336,7 +335,7 @@ describe('one member', () => {
     await Promise.resolve(click(requiredTestValue(byText(host, 'Suggest a check-in'))))
     const ms = render(requiredTestValue(mocks.sheets.at(-1))(() => {}))
     const waist = ms.querySelector<HTMLElement>('[aria-label="Waist"]')
-    act(() => {
+    interact(() => {
       requiredTestValue(set).call(waist, '80')
       requiredTestValue(waist).dispatchEvent(new Event('input', { bubbles: true }))
     })

@@ -1,30 +1,29 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useUI } from './store/useUI.ts'
 import { menuSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // menuSheet's `sections` (v1.3.11): a long menu in groups with small headers; a group with
 // nothing left in it after the falsy items are dropped goes, header and all.
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [] })
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   useUI.setState({ sheets: [] })
 })
 
 const show = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  void act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
 }
 
 describe('menuSheet sections', () => {
@@ -49,7 +48,7 @@ describe('menuSheet sections', () => {
     ])
     expect(host.querySelector<HTMLElement>('.menu-item.accent .menu-chev')).toBeTruthy()
     expect(requiredTestValue(host.querySelector<HTMLElement>('.menu-item.danger .tt')).textContent).toBe('Remove exercise')
-    void act(() => requiredTestValue(host.querySelector<HTMLElement>('.menu-item')).click())
+    void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.menu-item')).click())
     expect(swap).toHaveBeenCalledOnce()
     expect(useUI.getState().sheets).toEqual([])
   })
@@ -84,7 +83,7 @@ describe('menuSheet sections', () => {
       expect(requiredTestValue(more).getAttribute('role')).toBe('button')
       expect(requiredTestValue(more).getAttribute('aria-expanded')).toBe('false')
       expect(requiredTestValue(requiredTestValue(more).querySelector<HTMLElement>('.ss')).textContent).toBe('Exercise settings, How to do it, Move up')
-      void act(() => requiredTestValue(more).click())
+      void interact(() => requiredTestValue(more).click())
       // Opening it is not a pick: the sheet stays.
       expect(useUI.getState().sheets.length).toBe(1)
       expect(host.querySelector<HTMLElement>('.menu-more')).toBeNull()
@@ -102,7 +101,7 @@ describe('menuSheet sections', () => {
       ])
       // Focus lands on the first row it revealed, for the keyboard and the screen reader.
       expect(document.activeElement?.querySelector<HTMLElement>('.tt')?.textContent).toBe('Exercise settings')
-      void act(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.menu-item')].find((e) => e.textContent.includes('Move up'))).click())
+      void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.menu-item')].find((e) => e.textContent.includes('Move up'))).click())
       expect(moveUp).toHaveBeenCalledOnce()
       expect(useUI.getState().sheets).toEqual([])
     })
@@ -110,7 +109,7 @@ describe('menuSheet sections', () => {
     it('opens from the keyboard too', () => {
       fold([{ items: [{ label: 'One' }, { label: 'Two' }] }])
       show()
-      void act(() =>
+      void interact(() =>
         requiredTestValue(host.querySelector<HTMLElement>('.menu-more')).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
       )
       expect(labels()).toEqual(['Add note', 'Swap exercise', 'One', 'Two', 'Remove exercise'])
@@ -121,7 +120,7 @@ describe('menuSheet sections', () => {
       show()
       expect(host.querySelector<HTMLElement>('.menu-more')).toBeNull()
       expect(labels()).toEqual(['Add note', 'Swap exercise', 'Rename workout', 'Remove exercise'])
-      void act(() => root.render(null))
+      void interact(() => root.render(null))
       useUI.setState({ sheets: [] })
       fold([{ items: [null] }])
       show()

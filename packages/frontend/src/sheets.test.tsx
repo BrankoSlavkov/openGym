@@ -1,15 +1,15 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet, menuSheet, type MenuOptions } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const ex = EXDB.find((e) => e.id === '0009')
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function type(el: HTMLInputElement|null, value: string) {
   requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
@@ -21,9 +21,9 @@ function renderConfig(onSave = vi.fn()) {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const stepper = [...host.querySelectorAll<HTMLElement>('.stp-w')].find((el) =>
     el.querySelector<HTMLElement>('.stp-l')?.textContent.startsWith('Step'),
   )
@@ -32,14 +32,13 @@ function renderConfig(onSave = vi.fn()) {
 
 describe('exercise configuration progression step', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -48,12 +47,12 @@ describe('exercise configuration progression step', () => {
     const { step } = renderConfig()
     expect(requiredTestValue(step).value).toBe('2.5')
 
-    act(() => {
+    interact(() => {
       type(step, '')
     })
     expect(requiredTestValue(step).value).toBe('')
 
-    act(() => {
+    interact(() => {
       type(step, '0,5')
     })
     expect(requiredTestValue(step).value).toBe('0.5')
@@ -65,7 +64,7 @@ describe('exercise configuration progression step', () => {
       /^(save|add to routine)$/i.test(b.textContent.trim()),
     )
 
-    act(() => {
+    interact(() => {
       type(config.step, '')
     })
     expect(requiredTestValue(config.step).value).toBe('')
@@ -73,25 +72,25 @@ describe('exercise configuration progression step', () => {
     expect(requiredTestValue(save).disabled).toBe(true)
     expect(config.host.textContent).toContain('Enter a positive step to use this progression rule.')
 
-    act(() => {
+    interact(() => {
       requiredTestValue(save).click()
     })
     expect(config.onSave).not.toHaveBeenCalled()
     expect(useUI.getState().sheets).toHaveLength(1)
 
-    act(() => {
+    interact(() => {
       type(config.step, '0')
     })
     expect(requiredTestValue(save).disabled).toBe(true)
 
-    act(() => {
+    interact(() => {
       type(config.step, '0,5')
     })
     expect(requiredTestValue(config.step).value).toBe('0.5')
     expect(requiredTestValue(config.step).getAttribute('aria-invalid')).not.toBe('true')
     expect(requiredTestValue(save).disabled).toBe(false)
 
-    act(() => {
+    interact(() => {
       requiredTestValue(save).click()
     })
     expect(config.onSave).toHaveBeenCalledWith(expect.objectContaining({ inc: 0.5 }))
@@ -102,7 +101,7 @@ describe('exercise configuration progression step', () => {
 // QA 1.3.9: "Convert To Lb?" — the menu title was title-cased whatever it said.
 describe('menu sheet title', () => {
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -112,9 +111,9 @@ describe('menu sheet title', () => {
     const sheet = useUI.getState().sheets.at(-1)
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push(root)
-    act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
     return host.querySelector<HTMLElement>('h3')
   }
   it('shows a sentence as written', () => {

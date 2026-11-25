@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // "Performance report (PDF)": the range picker says what it will cover and hands that range to
 // the printout, the four-week default included.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ S: null as null | { unit: string; workouts: { id: string; d: string; entries: never[]; }[]; bodyweight: never[]; }, printReport: vi.fn() }))
 vi.mock('../store/useStore.ts', () => {
@@ -22,7 +21,7 @@ const { ReportSheet } = await import('./ReportSheet.tsx')
 const { todayISO } = await import('../lib/format.ts')
 const { reportRange } = await import('../lib/report.ts')
 
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div'], close: () => void
+let root: TestRoot, host: HTMLElementTagNameMap['div'], close: () => void
 const iso = (n: number) => {
   const d = new Date()
   d.setHours(12)
@@ -44,11 +43,11 @@ beforeEach(() => {
   close = vi.fn()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(<ReportSheet close={close} />))
+  root = mountRoot(host)
+  void interact(() => root.render(<ReportSheet close={close} />))
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -62,9 +61,9 @@ describe('ReportSheet', () => {
   })
 
   it('switches range and prints exactly that range for the signed-in person', () => {
-    void act(() => requiredTestValue(button('7 days')).click())
+    void interact(() => requiredTestValue(button('7 days')).click())
     expect(summary()).toContain('1 workout')
-    void act(() => requiredTestValue(button('Create PDF')).click())
+    void interact(() => requiredTestValue(button('Create PDF')).click())
     expect(close).toHaveBeenCalled()
     const [S, opts] = mocks.printReport.mock.calls[0]
     expect(S).toBe(mocks.S)
@@ -77,9 +76,9 @@ describe('ReportSheet', () => {
   })
 
   it('custom shows two dates', () => {
-    void act(() => requiredTestValue(button('Custom')).click())
+    void interact(() => requiredTestValue(button('Custom')).click())
     expect(host.querySelectorAll<HTMLElement>('[data-datefield]')).toHaveLength(2)
-    void act(() => requiredTestValue(button('3 months')).click())
+    void interact(() => requiredTestValue(button('3 months')).click())
     expect(summary()).toContain('3 workouts')
   })
 })

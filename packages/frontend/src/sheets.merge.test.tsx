@@ -2,26 +2,26 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // #656: an exercise's details offer Merge into…, which picks the target, says what moves, merges,
 // and the toast's Undo puts it all back.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { registerCustom, EXIDX } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { exerciseDetailSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 bindUI(useUI)
 const BENCH = '0025'
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
@@ -36,7 +36,6 @@ const workout = {
 }
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   useStore.setState({
     S: {
@@ -51,7 +50,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((r) => r.unmount())
   })
   registerCustom([])
@@ -61,27 +60,27 @@ describe('Merge into… (#656)', () => {
   it('moves the history after a preview, and Undo brings it back', () => {
     exerciseDetailSheet(custom)
     const detail = renderTop()
-    void act(() => requiredTestValue(button(detail, 'Merge into…')).click())
+    void interact(() => requiredTestValue(button(detail, 'Merge into…')).click())
     // the picker: find the catalogue bench press and pick it
     const picker = renderTop()
     const input = picker.querySelector('input')
-    act(() => {
+    interact(() => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, 'barbell bench press')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
     const row = [...picker.querySelectorAll<HTMLElement>('.item')].find((el) =>
       el.textContent.toLowerCase().includes(EXIDX[BENCH].n.toLowerCase()),
     )
-    void act(() => requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tap-main')).click())
+    void interact(() => requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tap-main')).click())
     const confirm = renderTop()
     expect(confirm.textContent).toContain('1 workout, 1 routine move to')
     expect(confirm.textContent).toContain('Then “Bench Press (Barbell)” is deleted.')
-    void act(() => requiredTestValue(button(confirm, 'Merge')).click())
+    void interact(() => requiredTestValue(button(confirm, 'Merge')).click())
     expect(requiredTestValue(S().workouts[0].entries)[0].id).toBe(BENCH)
     expect(S().routines[0].ex[0].id).toBe(BENCH)
     expect(S().customEx).toEqual([])
     expect(useUI.getState().toastMsg).toMatch(/^Merged into/)
-    act(() => useUI.getState().runToastAction())
+    interact(() => useUI.getState().runToastAction())
     expect(requiredTestValue(S().workouts[0].entries)[0].id).toBe('cfn')
     expect(S().customEx.map((c) => c.id)).toEqual(['cfn'])
     expect(requiredTestValue(S().exMerged).cfn.into).toBe(null)

@@ -2,14 +2,14 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The workout share sheet (1.4.5): templates, the element switches kept with the profile, and
 // the photo picker that only ever offers the workout's own pictures.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createRoot, type Container } from 'react-dom/client'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import ShareWorkout, { hiddenOf, workoutPhotos, readSharePref } from './ShareWorkout.tsx'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 const hash = (c: string) => c.repeat(64)
 const w = {
   id: 'w1',
@@ -34,7 +34,6 @@ const w = {
 } satisfies Parameters<typeof workoutPhotos>[0]
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   try {
     localStorage.clear()
   } catch {
@@ -42,18 +41,18 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
   const S = clone(DEF)
   Object.assign(S, { unit: 'kg', workouts: [w], routines: [] })
   useStore.setState({ S, user: null })
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const render = () => {
-  void act(() => root.render(<ShareWorkout w={w} close={() => {}} />))
+  void interact(() => root.render(<ShareWorkout w={w} close={() => {}} />))
   return host
 }
 const button = (el: HTMLDivElement, text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
@@ -62,7 +61,7 @@ describe('ShareWorkout', () => {
   it('offers the four templates and remembers the one picked', () => {
     const el = render()
     for (const name of ['Classic', 'Photo', 'Lifts', 'Sticker']) expect(button(el, name)).toBeTruthy()
-    void act(() => requiredTestValue(button(el, 'Sticker')).click())
+    void interact(() => requiredTestValue(button(el, 'Sticker')).click())
     expect(readSharePref().template).toBe('sticker')
     // A sticker has no size and no page: those controls go.
     expect(button(el, 'Story 9:16')).toBeFalsy()
@@ -70,16 +69,16 @@ describe('ShareWorkout', () => {
 
   it('keeps the element switches with the profile', () => {
     const el = render()
-    void act(() => requiredTestValue(button(el, 'Volume')).click())
+    void interact(() => requiredTestValue(button(el, 'Volume')).click())
     expect(useStore.getState().S.shareHide).toEqual(['volume'])
-    void act(() => requiredTestValue(button(el, 'Volume')).click())
+    void interact(() => requiredTestValue(button(el, 'Volume')).click())
     expect(useStore.getState().S.shareHide).toEqual([])
     expect(button(el, 'Heart rate')).toBeFalsy() // nothing measured, nothing to switch
   })
 
   it('offers the workout photos and the gallery, nothing else', () => {
     const el = render()
-    void act(() => requiredTestValue(button(el, 'Photo')).click())
+    void interact(() => requiredTestValue(button(el, 'Photo')).click())
     expect(el.querySelectorAll<HTMLElement>('.sharew-thumb')).toHaveLength(2)
     expect(button(el, 'Choose photo')).toBeTruthy()
     expect(button(el, 'Take photo')).toBeTruthy()

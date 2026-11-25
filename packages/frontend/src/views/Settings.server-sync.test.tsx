@@ -1,11 +1,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* Settings → "Server & sync": which server, which account, how things stand, when this device
    last held what the server holds, how much is still waiting, and "Sync now" with its outcome.
@@ -110,16 +109,16 @@ const sync = (status: string, extra = {}) => ({
   ...extra,
 })
 
-const mounted: { root: Root; host: HTMLDivElement }[] = []
+const mounted: { root: TestRoot; host: HTMLDivElement }[] = []
 function mount(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -142,7 +141,7 @@ beforeEach(() => {
     f.mockClear()
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach(({ root, host }) => {
       root.unmount()
       host.remove()
@@ -191,8 +190,8 @@ describe('leaving the server', () => {
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     mocks.signOut.mockResolvedValueOnce({ owed: true, count: 2 })
     const page = mount(<Settings page="account" />)
-    void act(() => requiredTestValue(rowByTitle(page, 'Sign out')).click())
-    await act(async () => {
+    void interact(() => requiredTestValue(rowByTitle(page, 'Sign out')).click())
+    await interactAsync(async () => {
       await confirm().onConfirm()
     })
     const sheet = openSheet()

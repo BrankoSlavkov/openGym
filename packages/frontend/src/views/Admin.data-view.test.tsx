@@ -3,12 +3,11 @@ import { requiredTestValue } from '../test-required.ts'
 // ADMIN_DATA_VIEW off (the default since 1.4.5): the drill-down shows counts and says honestly
 // where the data is, with no workout history and no "Download their data". And the Gyms card,
 // which shows only on a server with TRAINERS on.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Admin from './Admin.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => ({ answers: {} as import('./admin.test-util.ts').AdminAnswerFixtures, sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], posts: [] as [string, unknown][] }))
 vi.mock('../lib/api.ts', () => ({
@@ -37,16 +36,16 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation
 vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 vi.mock('./AdminCoach.tsx', () => ({ default: () => null }))
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(el))
+  interact(() => root.render(el))
   return host
 }
-const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
+const settle = () => interact(() => new Promise((r) => setTimeout(r, 0)))
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -87,7 +86,7 @@ beforeEach(() => {
   }
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
 })
@@ -104,7 +103,7 @@ describe('Admin without ADMIN_DATA_VIEW', () => {
   it('the drill-down is counts, storage and roles, no history, no download', async () => {
     const page = render(<Admin />)
     await settle()
-    void act(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Lea'))).click())
+    void interact(() => requiredTestValue([...page.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Lea'))).click())
     const sheet = render(mocks.sheets[0](() => {}))
     await settle()
     const text = sheet.textContent
@@ -116,7 +115,7 @@ describe('Admin without ADMIN_DATA_VIEW', () => {
     expect(text).toContain('readable on disk, not in the app')
     expect(text).toContain('member of 1 gym')
     const allow = [...sheet.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Allow as free trainer')
-    act(() => requiredTestValue(allow).click())
+    interact(() => requiredTestValue(allow).click())
     await settle()
     expect(mocks.posts).toContainEqual(['/api/admin/user/trainer', { id: 'u1', free: true }])
   })
@@ -129,9 +128,9 @@ describe('Gyms card', () => {
     expect(page.textContent).toContain('FitBox')
     expect(page.textContent).toContain('4 members')
     expect(page.textContent).toContain('Marco · trainer')
-    act(() => requiredTestValue([...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Add trainer')).click())
+    interact(() => requiredTestValue([...page.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Add trainer')).click())
     const sheet = render(mocks.sheets[mocks.sheets.length - 1](() => {}))
-    void act(() => requiredTestValue([...sheet.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Lea'))).click())
+    void interact(() => requiredTestValue([...sheet.querySelectorAll<HTMLElement>('.item')].find((el) => el.textContent.includes('Lea'))).click())
     await settle()
     expect(mocks.posts).toContainEqual(['/api/admin/gyms/staff', { gymId: 'g1', userId: 'u1', role: 'trainer' }])
   })

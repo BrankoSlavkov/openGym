@@ -1,16 +1,16 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import appCss from 'virtual:opengym-selector-css'
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { logPastWorkoutSheet } from './sheets.tsx'
 import { todayISO } from './lib/format.ts'
 import { pickDate } from './components/DateField.test-util.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function type(el: Element|null, value: string) {
   requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
@@ -19,9 +19,9 @@ function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
@@ -29,7 +29,6 @@ const cssSource = appCss
 
 describe('log a past workout', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     // Late in the evening, so the default 18:00 start on today's date is already over: a past
     // session has to have ended before now.
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -46,7 +45,7 @@ describe('log a past workout', () => {
     document.body.innerHTML = ''
   })
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
     vi.useRealTimers()
@@ -66,7 +65,7 @@ describe('log a past workout', () => {
     const host = mountTopSheet()
     expect(requiredTestValue(host.querySelector<HTMLElement>('h3')).textContent).toBe('Log a past workout')
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), todayISO())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     const prompt = mountTopSheet()
@@ -88,7 +87,7 @@ describe('log a past workout', () => {
     logPastWorkoutSheet()
     let host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), todayISO())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(mountTopSheet().textContent).not.toContain('new workout.')
@@ -96,7 +95,7 @@ describe('log a past workout', () => {
     logPastWorkoutSheet()
     host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), todayISO())
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(mountTopSheet().textContent).toContain('Its 2 photos or videos move to the new workout.')
@@ -127,7 +126,7 @@ describe('log a past workout', () => {
     logPastWorkoutSheet()
     const host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2020-01-02')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     const A = useStore.getState().S.active
@@ -142,14 +141,14 @@ describe('log a past workout', () => {
     const host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2020-01-02')
     const field = host.querySelector<HTMLInputElement>('input.num')
-    act(() => {
+    interact(() => {
       type(field, '')
     })
     expect(requiredTestValue(field).value).toBe('')
-    act(() => {
+    interact(() => {
       type(field, '45')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).backfill).durationMin).toBe(45)
@@ -161,18 +160,18 @@ describe('log a past workout', () => {
     logPastWorkoutSheet()
     const host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2020-01-02')
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input.num'), '')
     })
     expect(host.textContent).toContain('Enter how long it took (at least 1 minute).')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(useStore.getState().S.active).toBeFalsy()
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input.num'), '1')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).backfill).durationMin).toBe(1)
@@ -184,27 +183,27 @@ describe('log a past workout', () => {
     logPastWorkoutSheet()
     const host = mountTopSheet()
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-26')
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input[type=time]'), '23:30')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(useStore.getState().S.active).toBeFalsy()
     expect(useUI.getState().toast).toHaveBeenLastCalledWith('That’s still in the future. Try an earlier start.')
     pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2026-08-20')
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input.num'), '99999')
     })
     expect(host.textContent).toContain('That’s more than a day. Keep it to 24 hours or less.')
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(useStore.getState().S.active).toBeFalsy()
-    act(() => {
+    interact(() => {
       type(host.querySelector<HTMLInputElement>('input.num'), '90')
     })
-    act(() => {
+    interact(() => {
       requiredTestValue(button(host, 'Continue')).click()
     })
     expect(requiredTestValue(useStore.getState().S.active).d).toBe('2026-08-20')

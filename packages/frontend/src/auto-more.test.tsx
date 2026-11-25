@@ -5,9 +5,8 @@ import { requiredTestValue } from './test-required.ts'
 // their next page by themselves once the "Show more" button at their foot comes near the screen
 // (lib/use-auto-more.ts). The button stays, and without IntersectionObserver it is the way on.
 // happy-dom has no IntersectionObserver, so a fake one stands in and is fired by hand.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
@@ -15,6 +14,7 @@ import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { BODYPARTS, EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 
@@ -27,17 +27,17 @@ class FakeIntersectionObserver extends IntersectionObserverFixture {
 }
 // The button scrolls into the observed band: every live observer reports what it watches.
 const comeIntoView = () =>
-  act(() =>
+  interact(() =>
     observers.forEach((o) => o.els.size && o.cb([...o.els].map((target) => ({ target, isIntersecting: true })))),
   )
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 function render(node: import('react').ReactNode) {
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(node))
+  interact(() => root.render(node))
   return host
 }
 function renderTop() {
@@ -48,7 +48,6 @@ const rows = (host: HTMLDivElement) => host.querySelectorAll<HTMLElement>('.list
 const showMore = (host: HTMLDivElement) => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show more')
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver)
   observers.length = 0
   useUI.setState({ sheets: [], toastMsg: '' })
@@ -56,7 +55,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  act(() => {
+  interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
   })
   vi.unstubAllGlobals()
@@ -87,7 +86,7 @@ describe('lists load their next page as you scroll', () => {
     const biggest = chips.reduce((a, b) =>
       +$(b, '.dim').textContent > +$(a, '.dim').textContent ? b : a,
     )
-    void act(() => biggest.click())
+    void interact(() => biggest.click())
     const before = host.querySelectorAll<HTMLElement>('.list > .item').length
     expect(before).toBe(40)
     comeIntoView()
@@ -99,7 +98,7 @@ describe('lists load their next page as you scroll', () => {
     const count = (bp: string) => EXDB.filter((e) => e.bp === bp).length
     const bp = BODYPARTS.filter((b) => count(b) > 40).sort((a, b) => count(a) - count(b))[0]
     const host = render(<Library />)
-    void act(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.chips .chip')].find((c) => c.textContent === bp)).click())
+    void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.chips .chip')].find((c) => c.textContent === bp)).click())
     for (let i = 0; i < 10 && showMore(host); i++) comeIntoView()
     expect(rows(host)).toBe(count(bp))
     expect(showMore(host)).toBeUndefined()
@@ -110,7 +109,7 @@ describe('lists load their next page as you scroll', () => {
     vi.stubGlobal('IntersectionObserver', undefined)
     const host = render(<Library />)
     expect(rows(host)).toBe(40)
-    void act(() => requiredTestValue(showMore(host)).click())
+    void interact(() => requiredTestValue(showMore(host)).click())
     expect(rows(host)).toBe(80)
   })
 })

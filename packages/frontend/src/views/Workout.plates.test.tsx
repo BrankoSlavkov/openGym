@@ -3,14 +3,14 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The plate line under a set row (lib/plates.js via Workout.tsx loadLine): which plates make
 // this row's weight, shown where the stack changes and once for a run of equal weights.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -21,11 +21,10 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = (c: HTMLDivElement) => {
   const m = c.querySelector<HTMLElement>('.menu-more')
-  if (m) void act(() => m.click())
+  if (m) void interact(() => m.click())
   return c
 }
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
@@ -42,13 +41,13 @@ const warm = (w: number) => ({ w, r: 6, done: false, phase: 'warmup' })
 const work = (w: number) => ({ w, r: 6, done: false })
 const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[], target = {}) => ({ id, target: { sets: sets.length, reps: 6, ...target }, sets })
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   container = null
   root = null
@@ -74,8 +73,8 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -204,18 +203,18 @@ describe('plate line under set rows', () => {
       (b) => /^More(, |$)/.test(b.getAttribute('aria-label') || b.title || '') && !b.classList.contains('n'),
     )
     expect(more).toBeTruthy()
-    void act(() => requiredTestValue(more).click())
+    void interact(() => requiredTestValue(more).click())
     const sheet = useUI.getState().sheets.at(-1)
     expect(sheet).toBeTruthy()
     const sc = document.createElement('div')
     document.body.appendChild(sc)
-    const sr = createRoot(sc)
-    act(() => sr.render(requiredTestValue(sheet).render(() => {})))
+    const sr = mountRoot(sc)
+    interact(() => sr.render(requiredTestValue(sheet).render(() => {})))
     unfold(sc)
     const item = [...sc.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('Plate loading'))
     expect(item).toBeTruthy()
     expect(requiredTestValue(item).textContent).toContain('Bar 45 lb')
-    act(() => sr.unmount())
+    interact(() => sr.unmount())
     sc.remove()
   })
 
@@ -229,11 +228,11 @@ describe('plate line under set rows', () => {
     const more = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => /^More(, |$)/.test(b.getAttribute('aria-label') || b.title || '') && !b.classList.contains('n'),
     )
-    void act(() => requiredTestValue(more).click())
+    void interact(() => requiredTestValue(more).click())
     const sc = document.createElement('div')
     document.body.appendChild(sc)
-    const sr = createRoot(sc)
-    act(() =>
+    const sr = mountRoot(sc)
+    interact(() =>
       sr.render(
         requiredTestValue(useUI
           .getState()
@@ -245,24 +244,24 @@ describe('plate line under set rows', () => {
     const item = [...sc.querySelectorAll<HTMLElement>('.menu-item')].find((b) => b.textContent.includes('Plate loading'))
     expect(requiredTestValue(item).textContent).toContain('Per side')
     expect(requiredTestValue(item).textContent).not.toContain('Bar')
-    act(() => sr.unmount())
+    interact(() => sr.unmount())
     sc.remove()
   })
 
   it('a saved workout being corrected (#203) has no plate line and no Plate loading in its menu', () => {
     mount([entry(SQUAT, [warm(95), work(145)], { w: 145 })])
     expect(lines().length).toBe(2)
-    act(() => useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), active: { ...requiredTestValue(requiredTestValue(s.S).active), editingWorkoutId: 'saved' } }) })))
+    interact(() => useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), active: { ...requiredTestValue(requiredTestValue(s.S).active), editingWorkoutId: 'saved' } }) })))
     expect(requiredTestValue(container).textContent).toContain('Editing a saved workout')
     expect(lines()).toEqual([])
     const more = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => /^More(, |$)/.test(b.getAttribute('aria-label') || b.title || '') && !b.classList.contains('n'),
     )
-    void act(() => requiredTestValue(more).click())
+    void interact(() => requiredTestValue(more).click())
     const sc = document.createElement('div')
     document.body.appendChild(sc)
-    const sr = createRoot(sc)
-    act(() =>
+    const sr = mountRoot(sc)
+    interact(() =>
       sr.render(
         requiredTestValue(useUI
           .getState()
@@ -273,7 +272,7 @@ describe('plate line under set rows', () => {
     unfold(sc)
     expect(sc.textContent).toContain('How to do it')
     expect(sc.textContent).not.toContain('Plate loading')
-    act(() => sr.unmount())
+    interact(() => sr.unmount())
     sc.remove()
   })
 })

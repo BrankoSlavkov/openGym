@@ -1,22 +1,21 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act, useState } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React, { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { Slider, Stepper, NumberField, Switch, Row, numWidthCh, SLIDER_GRAB_PX } from './ui.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   vi.useFakeTimers()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
@@ -33,14 +32,14 @@ function pointer(target: EventTarget | null | undefined, type: string, { x = 0, 
   })) {
     Object.defineProperty(event, k, { configurable: true, value: v })
   }
-  void act(() => requiredTestValue(target).dispatchEvent(event))
+  void interact(() => requiredTestValue(target).dispatchEvent(event))
   return event
 }
 
 describe('Slider', () => {
   // 300px track from x=100 to x=400 over 0..300 so 1px == 1 unit
   const mountSlider = (value: number, onChange: (value: number) => void) => {
-    void act(() => root.render(<Slider value={value} min={0} max={300} step={1} onChange={onChange} />))
+    void interact(() => root.render(<Slider value={value} min={0} max={300} step={1} onChange={onChange} />))
     const el = requiredTestValue(host.querySelector<HTMLElement>('.sld'))
     vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
       left: 100,
@@ -90,7 +89,7 @@ describe('Slider under dir=rtl', () => {
   })
 
   const mountSlider = (value: number, onChange: (value: number) => void) => {
-    void act(() => root.render(<Slider value={value} min={0} max={300} step={1} onChange={onChange} />))
+    void interact(() => root.render(<Slider value={value} min={0} max={300} step={1} onChange={onChange} />))
     const el = requiredTestValue(host.querySelector<HTMLElement>('.sld'))
     vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
       left: 100,
@@ -129,7 +128,7 @@ describe('Slider under dir=rtl', () => {
     const onChange = vi.fn()
     const el = mountSlider(50, onChange)
     // The arrow toward the inline-end (max) still increases — that is Left in RTL.
-    const key = (k: string) => act(() => requiredTestValue(el).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })))
+    const key = (k: string) => interact(() => requiredTestValue(el).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })))
     void key('ArrowLeft')
     expect(onChange).toHaveBeenLastCalledWith(51)
     void key('ArrowRight')
@@ -158,7 +157,7 @@ describe('Stepper', () => {
     )
   }
   const mountStepper = (value: number, onChange: (value: number) => void, step = 1) => {
-    void act(() => root.render(<Host initial={value} step={step} onChange={onChange} />))
+    void interact(() => root.render(<Host initial={value} step={step} onChange={onChange} />))
     return host.querySelector<HTMLButtonElement>('button[aria-label="Increase"]')
   }
 
@@ -167,7 +166,7 @@ describe('Stepper', () => {
     const plus = mountStepper(10, onChange)
     pointer(plus, 'pointerdown')
     pointer(plus, 'pointerup')
-    void act(() => requiredTestValue(plus).click())
+    void interact(() => requiredTestValue(plus).click())
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith(11)
   })
@@ -179,19 +178,19 @@ describe('Stepper', () => {
     })
     const plus = mountStepper(value, onChange)
     pointer(plus, 'pointerdown')
-    void act(() => vi.advanceTimersByTime(399))
+    void interact(() => vi.advanceTimersByTime(399))
     expect(onChange).not.toHaveBeenCalled()
     // one act per tick: in the browser every interval callback is its own task
-    void act(() => vi.advanceTimersByTime(1 + 80))
-    void act(() => vi.advanceTimersByTime(80))
-    void act(() => vi.advanceTimersByTime(80))
+    void interact(() => vi.advanceTimersByTime(1 + 80))
+    void interact(() => vi.advanceTimersByTime(80))
+    void interact(() => vi.advanceTimersByTime(80))
     expect(onChange).toHaveBeenCalledTimes(3)
     // each repeat builds on the latest value, not the one the hold started with
     expect(onChange).toHaveBeenLastCalledWith(13)
     pointer(plus, 'pointerup')
-    void act(() => requiredTestValue(plus).click())
+    void interact(() => requiredTestValue(plus).click())
     expect(onChange).toHaveBeenCalledTimes(3)
-    void act(() => vi.advanceTimersByTime(1000))
+    void interact(() => vi.advanceTimersByTime(1000))
     expect(onChange).toHaveBeenCalledTimes(3) // nothing keeps ticking after release
   })
 
@@ -214,21 +213,21 @@ describe('Stepper', () => {
         />
       )
     }
-    void act(() => root.render(<MinHost />))
+    void interact(() => root.render(<MinHost />))
     const minus = host.querySelector<HTMLButtonElement>('button[aria-label="Decrease"]')
     const field = host.querySelector<HTMLInputElement>('input.num')
-    void act(() => requiredTestValue(minus).click())
+    void interact(() => requiredTestValue(minus).click())
     expect(onChange).toHaveBeenLastCalledWith(1)
     const type = (value: string) => {
       requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(field).constructor.prototype, 'value')).set).call(field, value)
       requiredTestValue(field).dispatchEvent(new Event('input', { bubbles: true }))
     }
-    act(() => type(''))
+    interact(() => type(''))
     expect(requiredTestValue(field).value).toBe('')
-    act(() => type('7'))
+    interact(() => type('7'))
     expect(requiredTestValue(field).value).toBe('7')
-    act(() => type(''))
-    void act(() => requiredTestValue(field).dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+    interact(() => type(''))
+    void interact(() => requiredTestValue(field).dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
     expect(onChange).toHaveBeenLastCalledWith(1)
     expect(requiredTestValue(field).value).toBe('1')
   })
@@ -236,20 +235,20 @@ describe('Stepper', () => {
   it('keeps working from the keyboard (click without a pointer)', () => {
     const onChange = vi.fn()
     const plus = mountStepper(10, onChange)
-    void act(() => requiredTestValue(plus).click())
+    void interact(() => requiredTestValue(plus).click())
     expect(onChange).toHaveBeenCalledWith(11)
   })
 
   it('names controls for their field when requested', () => {
     const onChange = vi.fn()
-    void act(() => root.render(<Host initial={10} step={1} onChange={onChange} ariaLabel="load" />))
+    void interact(() => root.render(<Host initial={10} step={1} onChange={onChange} ariaLabel="load" />))
     expect(host.querySelector<HTMLButtonElement>('button[aria-label="Decrease load"]')).toBeTruthy()
     expect(host.querySelector<HTMLButtonElement>('button[aria-label="Increase load"]')).toBeTruthy()
   })
 
   it('uses the caller step rule', () => {
     const onChange = vi.fn()
-    void act(() =>
+    void interact(() =>
       root.render(
         <Host
           initial={61.3}
@@ -259,18 +258,18 @@ describe('Stepper', () => {
         />,
       ),
     )
-    void act(() => $<HTMLButtonElement>(host, 'button[aria-label="Increase"]').click())
+    void interact(() => $<HTMLButtonElement>(host, 'button[aria-label="Increase"]').click())
     expect(onChange).toHaveBeenCalledWith(87.3)
   })
 
   it('disables all editing controls', () => {
     const onChange = vi.fn()
-    void act(() => root.render(<Host initial={61.3} step={2.5} onChange={onChange} disabled />))
+    void interact(() => root.render(<Host initial={61.3} step={2.5} onChange={onChange} disabled />))
     const [minus, plus] = host.querySelectorAll('button')
     expect(minus.disabled).toBe(true)
     expect(plus.disabled).toBe(true)
     expect($<HTMLInputElement>(host, 'input').disabled).toBe(true)
-    void act(() => plus.click())
+    void interact(() => plus.click())
     expect(onChange).not.toHaveBeenCalled()
   })
 })
@@ -296,19 +295,19 @@ describe('NumberField fit', () => {
       const [v, setV] = useState(70)
       return <NumberField fit={fit} value={v} onChange={setV} />
     }
-    void act(() => root.render(<Harness fit />))
+    void interact(() => root.render(<Harness fit />))
     const input = host.querySelector('input')
     expect(requiredTestValue(input).style.width).toBe('2ch')
 
-    act(() => type(input, ''))
+    interact(() => type(input, ''))
     expect(requiredTestValue(input).value).toBe('')
     expect(requiredTestValue(input).style.width).toBe('1ch')
 
-    act(() => type(input, '82,5'))
+    interact(() => type(input, '82,5'))
     expect(requiredTestValue(input).value).toBe('82.5')
     expect(requiredTestValue(input).style.width).toBe('3.5ch')
 
-    void act(() => root.render(<Harness fit={false} />))
+    void interact(() => root.render(<Harness fit={false} />))
     expect($<HTMLInputElement>(host, 'input').style.width).toBe('')
   })
 })
@@ -331,10 +330,10 @@ describe('NumberField whole numbers', () => {
         />
       )
     }
-    void act(() => root.render(<Harness />))
+    void interact(() => root.render(<Harness />))
     const input = host.querySelector('input')
     const type = (value: string) =>
-      act(() => {
+      interact(() => {
         requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
         requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
       })
@@ -343,7 +342,7 @@ describe('NumberField whole numbers', () => {
     type(requiredTestValue(input).value + '5')
     expect(changes).toEqual([8, 8, 8])
     expect(requiredTestValue(input).value).toBe('8.5')
-    void act(() => requiredTestValue(input).dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+    void interact(() => requiredTestValue(input).dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
     expect(requiredTestValue(input).value).toBe('8')
     type('8,5')
     expect(changes.at(-1)).toBe(8)
@@ -356,17 +355,17 @@ describe('NumberField select on tap', () => {
   // what it can show is that the release of that first tap is kept from doing so.
   const mouseup = (el: HTMLInputElement|null) => {
     const e = new MouseEvent('mouseup', { bubbles: true, cancelable: true })
-    void act(() => requiredTestValue(el).dispatchEvent(e))
+    void interact(() => requiredTestValue(el).dispatchEvent(e))
     return e
   }
   const mount = () => {
-    void act(() => root.render(<NumberField value={62.5} onChange={() => {}} />))
+    void interact(() => root.render(<NumberField value={62.5} onChange={() => {}} />))
     return host.querySelector('input')
   }
 
   it('keeps the selection through the release of the tap that focused it', () => {
     const input = mount()
-    void act(() => requiredTestValue(input).focus())
+    void interact(() => requiredTestValue(input).focus())
     expect(requiredTestValue(input).selectionStart).toBe(0)
     expect(requiredTestValue(input).selectionEnd).toBe(4)
     expect(mouseup(input).defaultPrevented).toBe(true)
@@ -374,35 +373,34 @@ describe('NumberField select on tap', () => {
 
   it('lets a later tap on the focused field place the caret', () => {
     const input = mount()
-    void act(() => requiredTestValue(input).focus())
+    void interact(() => requiredTestValue(input).focus())
     mouseup(input)
     expect(mouseup(input).defaultPrevented).toBe(false)
   })
 
   it('forgets the focus once the field is left', () => {
     const input = mount()
-    void act(() => requiredTestValue(input).focus())
-    void act(() => requiredTestValue(input).blur())
+    void interact(() => requiredTestValue(input).focus())
+    void interact(() => requiredTestValue(input).blur())
     expect(mouseup(input).defaultPrevented).toBe(false)
   })
 })
 
 describe('Stepper display word', () => {
   it('shows a word instead of the number at a special value, and the + still steps from it', () => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     const seen: number[] = []
-    act(() => root.render(<Stepper value={0} step={5} unit="%" display="Bar" onChange={(v) => seen.push(v)} />))
+    interact(() => root.render(<Stepper value={0} step={5} unit="%" display="Bar" onChange={(v) => seen.push(v)} />))
     expect($(host, '.stp-word').textContent).toBe('Bar')
     expect(host.querySelector('input')).toBeNull()
     expect(host.textContent).not.toContain('%')
-    act(() => {
+    interact(() => {
       host.querySelectorAll('button')[1].click()
     })
     expect(seen.at(-1)).toBe(5)
-    act(() => root.unmount())
+    interact(() => root.unmount())
     host.remove()
   })
 })
@@ -411,7 +409,7 @@ describe('Stepper display word', () => {
 // number field of a labelled stepper had no name at all.
 describe('names for a screen reader', () => {
   it('a switch in a row takes the row title as its name', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <Row title="Keep screen awake" subtitle="Stays on while you train.">
           <Switch checked onChange={() => {}} />
@@ -421,14 +419,14 @@ describe('names for a screen reader', () => {
     expect($(host, '[role="switch"]').getAttribute('aria-label')).toBe('Keep screen awake')
   })
   it('follows the title when the row is re-rendered in another language', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <Row title="Keep screen awake">
           <Switch checked onChange={() => {}} />
         </Row>,
       ),
     )
-    void act(() =>
+    void interact(() =>
       root.render(
         <Row title="Bildschirm anlassen">
           <Switch checked onChange={() => {}} />
@@ -438,7 +436,7 @@ describe('names for a screen reader', () => {
     expect($(host, '[role="switch"]').getAttribute('aria-label')).toBe('Bildschirm anlassen')
   })
   it('keeps the name its caller gave it', () => {
-    void act(() =>
+    void interact(() =>
       root.render(
         <Row title="Sound">
           <Switch aria-label="Rest timer sound" checked onChange={() => {}} />
@@ -448,9 +446,9 @@ describe('names for a screen reader', () => {
     expect($(host, '[role="switch"]').getAttribute('aria-label')).toBe('Rest timer sound')
   })
   it('a stepper names its number field after its label', () => {
-    void act(() => root.render(<Stepper label="Reps" value={5} onChange={() => {}} />))
+    void interact(() => root.render(<Stepper label="Reps" value={5} onChange={() => {}} />))
     expect($<HTMLInputElement>(host, 'input.num').getAttribute('aria-label')).toBe('Reps')
-    void act(() => root.render(<Stepper ariaLabel="Weight" value={5} onChange={() => {}} />))
+    void interact(() => root.render(<Stepper ariaLabel="Weight" value={5} onChange={() => {}} />))
     expect($<HTMLInputElement>(host, 'input.num').getAttribute('aria-label')).toBe('Weight')
   })
 })

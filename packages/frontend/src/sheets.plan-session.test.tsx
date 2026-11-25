@@ -4,17 +4,17 @@ import { requiredTestValue } from './test-required.ts'
 // real store: beginWorkout → tick the rows → finishWorkout → edit the routine the way the routine
 // editor saves it → beginWorkout again. Nothing here calls the prescription directly: the rows are
 // what the workout screen would render.
-import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { beginWorkout, finishWorkout } from './sheets.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { isWarmupRow, type RowLike } from './lib/workout-model.ts'
+import { interact } from './test-mount.ts'
 
 const BENCH = '0025'
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
-const upd = (fn: (state: ProfileState) => void) => act(() => useStore.getState().update(fn))
+const upd = (fn: (state: ProfileState) => void) => interact(() => useStore.getState().update(fn))
 const rowsOf = (rid: string|undefined) =>
   requiredTestValue(S()
     .active).entries.filter((e) => e.rid === rid && e.id === BENCH)
@@ -28,7 +28,7 @@ function install(routines: { id: string; name: string; emoji: string; ex: { id: 
 
 function startOn(day: string, rids: string|readonly string[]|null|undefined) {
   vi.setSystemTime(new Date(day + 'T17:00:00'))
-  act(() => beginWorkout(rids, null))
+  interact(() => beginWorkout(rids, null))
 }
 
 // Tick every row, optionally typing a rep count first (what the stepper would write), and finish.
@@ -42,7 +42,7 @@ function trainActive(day: string, typedReps?: number|null|undefined) {
       }),
     ),
   )
-  act(() => finishWorkout())
+  interact(() => finishWorkout())
   useUI.setState({ sheets: [] })
 }
 

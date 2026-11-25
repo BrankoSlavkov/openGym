@@ -3,14 +3,14 @@ import { requiredTestValue } from '../test-required.ts'
 // Dumbbells on the workout screen: the weight column says what the number means when the exercise
 // said (issue #474), and stays "Weight" for one-arm work and for everything as entered. With the
 // dumbbells you own listed (#376), + and − walk from bell to bell.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -21,7 +21,6 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 
 const BENCH = '0289' // dumbbell bench press
@@ -30,12 +29,12 @@ const ROW = '0292' // dumbbell one arm bent-over row
 const work = (w: number) => ({ w, r: 8, done: false })
 const entry = (id: string, sets: import('../lib/domain-types.ts').SetRow[], target = {}) => ({ id, target: { sets: sets.length, reps: 8, mode: 'reps', ...target }, sets })
 
-let root: import('react-dom/client').Root | null, container: HTMLElementTagNameMap['div'] | null
+let root: TestRoot | null, container: HTMLElementTagNameMap['div'] | null
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', timer: null, work: null })
 })
 afterEach(() => {
-  if (root) void act(() => requiredTestValue(root).unmount())
+  if (root) void interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
   container = null
   root = null
@@ -60,8 +59,8 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     requiredTestValue(root).render(
       <TestRouter>
         <Workout />
@@ -91,7 +90,7 @@ describe('dumbbell weight column', () => {
 describe('stepper over owned dumbbells', () => {
   const RACK = [3, 6, 8, 9, 11, 13, 15, 17, 18, 19, 21, 24]
   const weightOf = () => requiredTestValue(requiredTestValue(container).querySelector<HTMLInputElement>('.stp input')).value
-  const tap = (label: string) => act(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.stp [aria-label*=": ' + label + '"]')).click())
+  const tap = (label: string) => interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.stp [aria-label*=": ' + label + '"]')).click())
 
   it('walks the bells you own', () => {
     mount([entry('0294', [work(9)], { inc: 2 })], { dumbbells: { kg: { weights: RACK, _ts: 1 } } })
@@ -115,7 +114,7 @@ describe('stepper over owned dumbbells', () => {
     void tap('Decrease')
     expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].w).toBe(11)
     // From an even weight the grid takes over again: 10 + 2 = 12, which no rack above holds.
-    act(() =>
+    interact(() =>
       useStore.setState((st) => {
         const S = clone(st.S)
         S.active.entries[0].sets[0].w = 10

@@ -1,11 +1,11 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bwSheet, goalSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // The big weight read-out (body weight, goal, top weight after an exercise) used to be text:
 // the only ways to a number were the slider, ±0.1 and the ±0.5/±1 chips, so 72.3 → 85.7 was a
@@ -13,7 +13,7 @@ import { bwSheet, goalSheet } from './sheets.tsx'
 // typing into it usable — a half-typed value is not clamped back at you, and the controls
 // around it carry on from what you typed — plus the ceiling: the slider stops at 300 kg, a
 // typed weight does not.
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 function type(el: Element|null, value: string) {
   requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
@@ -25,9 +25,9 @@ function renderBw() {
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
-  act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   const input = host.querySelector<HTMLInputElement>('.bw-read input')
   const slider = host.querySelector<HTMLElement>('.sld')
   const button = (label: string) =>
@@ -37,14 +37,13 @@ function renderBw() {
 
 describe('weight read-out is a typable field', () => {
   beforeEach(() => {
-    globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, unit: 'kg', bodyweight: [], targetW: null } }))
     document.body.innerHTML = ''
   })
 
   afterEach(() => {
-    act(() => {
+    interact(() => {
       mounted.splice(0).forEach((root) => root.unmount())
     })
   })
@@ -60,24 +59,24 @@ describe('weight read-out is a typable field', () => {
 
   it('keeps a half-typed value on screen instead of clamping it, and moves the slider with it', () => {
     const { input, slider } = renderBw()
-    act(() => type(input, ''))
+    interact(() => type(input, ''))
     expect(requiredTestValue(input).value).toBe('')
 
-    act(() => type(input, '8'))
+    interact(() => type(input, '8'))
     expect(requiredTestValue(input).value).toBe('8')
 
-    act(() => type(input, '82,5'))
+    interact(() => type(input, '82,5'))
     expect(requiredTestValue(input).value).toBe('82.5')
     expect(requiredTestValue(slider).getAttribute('aria-valuenow')).toBe('82.5')
   })
 
   it('steps on from the typed value and saves what ends up on screen', () => {
     const { input, button } = renderBw()
-    act(() => type(input, '82.5'))
-    act(() => requiredTestValue(button('Increase by 0.1')).click())
+    interact(() => type(input, '82.5'))
+    interact(() => requiredTestValue(button('Increase by 0.1')).click())
     expect(requiredTestValue(input).value).toBe('82.6')
 
-    act(() => requiredTestValue(button('Save')).click())
+    interact(() => requiredTestValue(button('Save')).click())
     const bw = useStore.getState().S.bodyweight
     expect(bw).toHaveLength(1)
     expect(bw[0].w).toBe(82.6)
@@ -86,11 +85,11 @@ describe('weight read-out is a typable field', () => {
 
   it('lets a typed weight sit past the slider ceiling rather than cutting it off', () => {
     const { input, slider, button } = renderBw()
-    act(() => type(input, '320'))
+    interact(() => type(input, '320'))
     expect(requiredTestValue(input).value).toBe('320')
     expect(requiredTestValue(slider).getAttribute('aria-valuenow')).toBe('300')
 
-    act(() => requiredTestValue(button('Save')).click())
+    interact(() => requiredTestValue(button('Save')).click())
     expect(useStore.getState().S.bodyweight[0].w).toBe(320)
   })
 
@@ -99,8 +98,8 @@ describe('weight read-out is a typable field', () => {
     const toast = vi.fn()
     useUI.setState({ toast })
     const { input, button } = renderBw()
-    act(() => type(input, '9999'))
-    act(() => requiredTestValue(button('Save')).click())
+    interact(() => type(input, '9999'))
+    interact(() => requiredTestValue(button('Save')).click())
     expect(useStore.getState().S.bodyweight).toHaveLength(0)
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
@@ -113,19 +112,19 @@ describe('weight read-out is a typable field', () => {
     const sheet = useUI.getState().sheets.at(-1)
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push(root)
-    act(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-    act(() => type(host.querySelector<HTMLInputElement>('.bw-read input'), '9999'))
-    act(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save goal')).click())
+    interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    interact(() => type(host.querySelector<HTMLInputElement>('.bw-read input'), '9999'))
+    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save goal')).click())
     expect(useStore.getState().S.targetW ?? null).toBe(null)
     expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
   })
 
   it('still refuses to save an empty field', () => {
     const { input, button } = renderBw()
-    act(() => type(input, ''))
-    act(() => requiredTestValue(button('Save')).click())
+    interact(() => type(input, ''))
+    interact(() => requiredTestValue(button('Save')).click())
     expect(useStore.getState().S.bodyweight).toHaveLength(0)
     expect(useUI.getState().sheets).toHaveLength(1)
   })

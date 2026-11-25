@@ -6,13 +6,13 @@ import { requiredTestValue } from './test-required.ts'
 // sheet you were still typing into — and on the last set of the last exercise, stacked the
 // workout-complete dialog on top of it. Every earlier test mocked the sheet away and called
 // onPick directly, so nothing rendered the real component. This does.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useUI } from './store/useUI.ts'
 import { effortPickerSheet } from './sheets.tsx'
+import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const mounted: Root[] = []
+const mounted: TestRoot[] = []
 
 // Renders the real EffortPicker the way Modals does, and hands back the ways it can go away.
 const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number|null|undefined, onPick: Parameters<typeof effortPickerSheet>[2]) => {
@@ -20,10 +20,10 @@ const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
-  const root = createRoot(host)
+  const root = mountRoot(host)
   mounted.push(root)
   let closedByComponent = false
-  act(() =>
+  interact(() =>
     root.render(
       requiredTestValue(sheet).render(() => {
         closedByComponent = true
@@ -34,31 +34,30 @@ const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number
     host,
     closed: () => closedByComponent,
     // Backdrop, swipe and Escape all end the same way: the sheet unmounts.
-    dismiss: () => act(() => root.unmount()),
+    dismiss: () => interact(() => root.unmount()),
   }
 }
 const presetRows = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('.menu-item')].filter((r) => !r.classList.contains('effpick-free'))
 const buttonSaying = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const field = (host: HTMLDivElement) => host.querySelector('input')
-const tap = (el: HTMLElement|null|undefined) => act(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const tap = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
 // React tracks the input's value through the prototype setter, so a bare el.value never reaches
 // onChange. Same helper the weight-input and custom-target sheet tests use.
 const type = (host: HTMLDivElement, value: string) =>
-  act(() => {
+  interact(() => {
     const el = field(host)
     ;requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
     requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
   })
 
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 })
 
 afterEach(() => {
   mounted.forEach((r) => {
     try {
-      void act(() => r.unmount())
+      void interact(() => r.unmount())
     } catch {
       /* already unmounted */
     }
@@ -152,9 +151,9 @@ describe('the effort picker for cardio', () => {
     const sheet = useUI.getState().sheets.at(-1)
     const host = document.createElement('div')
     document.body.appendChild(host)
-    const root = createRoot(host)
+    const root = mountRoot(host)
     mounted.push(root)
-    act(() => root.render(requiredTestValue(sheet).render(() => {})))
+    interact(() => root.render(requiredTestValue(sheet).render(() => {})))
     expect(host.textContent).toContain('How hard did that feel?')
     expect(host.textContent).toContain('All out, nothing left')
     expect(host.textContent).toContain('Easy, you could chat the whole way')

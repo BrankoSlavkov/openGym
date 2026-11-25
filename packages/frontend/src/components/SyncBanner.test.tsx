@@ -1,13 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.tsx'
 import { connectionView } from './ServerSync.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 /* The connection indicator: every way the app can be without its server gets a line that stays
    while the condition lasts — offline, an error with its HTTP code, a server that refuses this
@@ -96,7 +95,7 @@ const network = (on: boolean) => {
   window.dispatchEvent(new Event(on ? 'online' : 'offline'))
 }
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   network(true)
   Object.assign(mocks, {
@@ -115,15 +114,15 @@ beforeEach(() => {
   mocks.update.mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
 
-const render = () => act(() => root.render(<SyncBanner />))
+const render = () => interact(() => root.render(<SyncBanner />))
 const bar = () => host.querySelector<HTMLElement>('.conn-bar')
 const text = () => host.querySelector<HTMLElement>('.conn-t')?.textContent || null
 const button = () => host.querySelector<HTMLButtonElement>('button.conn')
@@ -133,10 +132,10 @@ const openedConnect = () => {
   const s = mocks.sheets.at(-1)
   const r = document.createElement('div')
   document.body.appendChild(r)
-  const rr = createRoot(r)
-  act(() => rr.render(requiredTestValue(s).render(() => {})))
+  const rr = mountRoot(r)
+  interact(() => rr.render(requiredTestValue(s).render(() => {})))
   const el = r.querySelector<HTMLElement>('.connect')
-  act(() => rr.unmount())
+  interact(() => rr.unmount())
   r.remove()
   return el
 }
@@ -153,12 +152,12 @@ describe('connected and in step', () => {
   it('the device going offline is said at once, not at the next sync attempt, and goes when it is back', async () => {
     void render()
     expect(bar()).toBeNull()
-    act(() => network(false))
+    interact(() => network(false))
     expect(text()).toBe('Offline. Showing the last copy synced with the server.')
     expect(requiredTestValue(bar()).className).toContain('off')
     expect(label()).toBe('Try again')
     expect(requiredTestValue(connectionView(sync('ok'), { online: false })).line).toBe('Offline. The server can’t be reached')
-    act(() => network(true))
+    interact(() => network(true))
     expect(bar()).toBeNull()
   })
 
@@ -168,7 +167,7 @@ describe('connected and in step', () => {
     mocks.sync = sync('pending', { pending: true })
     void render()
     expect(bar()).toBeNull()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(PENDING_GRACE_MS)
     })
     expect(text()).toBe('Offline. Your changes are saved on this device and sync when you’re back online.')
@@ -185,7 +184,7 @@ describe('not connected — it says so, and what to do', () => {
     expect(label()).toBe('Try again')
     // Its row's height is what the page and the pinned headers leave free.
     expect(conn()).not.toBe('')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(button()).click()
     })
     expect(mocks.syncNow).toHaveBeenCalledTimes(1)
@@ -209,7 +208,7 @@ describe('not connected — it says so, and what to do', () => {
     )
     expect(requiredTestValue(bar()).className).toContain('off')
     expect(label()).toBe('Try again')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(button()).click()
     })
     expect(mocks.toast).toHaveBeenCalledWith('The server cannot be reached')
@@ -219,9 +218,9 @@ describe('not connected — it says so, and what to do', () => {
     mocks.sync = sync('offline', { offline: true, lastError: { status: 0, code: 'network' } })
     void render()
     expect(text()).toBe('Your server can’t be reached. Showing the last copy synced with it.')
-    act(() => network(false))
+    interact(() => network(false))
     expect(text()).toBe('Offline. Showing the last copy synced with the server.')
-    act(() => network(true))
+    interact(() => network(true))
     expect(text()).toBe('Your server can’t be reached. Showing the last copy synced with it.')
   })
 
@@ -245,7 +244,7 @@ describe('not connected — it says so, and what to do', () => {
     void render()
     expect(text()).toBe('Your server no longer accepts this browser. Your changes are kept here.')
     expect(label()).toBe('Sign in')
-    await act(async () => {
+    await interactAsync(async () => {
       requiredTestValue(button()).click()
     })
     expect(mocks.passkeyLogin).toHaveBeenCalledTimes(1)
@@ -269,7 +268,7 @@ describe('hiding the no-server line', () => {
     mocks.guest = true
     mocks.sync = sync('local')
     void render()
-    void act(() => requiredTestValue(close()).click())
+    void interact(() => requiredTestValue(close()).click())
     expect(mocks.navs).toEqual([])
     void render()
     expect(bar()).toBeNull()
@@ -306,7 +305,7 @@ describe('a sign-in waiting for its question', () => {
       'Nothing syncs until you say whether this device’s workouts go into your profile. Tap to answer.',
     )
     expect(requiredTestValue(connectionView(sync('held'))).line).toBe('Waiting for your answer about this device’s workouts')
-    act(() => {
+    interact(() => {
       requiredTestValue(button()).click()
     })
     expect(mocks.syncNow).toHaveBeenCalled()
@@ -330,11 +329,11 @@ describe('a change waiting while the server is reachable', () => {
     mocks.sync = sync('pending', { pending: true })
     void render()
     expect(bar()).toBeNull()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(PENDING_GRACE_MS - 100)
     })
     expect(bar()).toBeNull()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(200)
     })
     expect(text()).toBe('Not synced yet. Tap to retry.')
@@ -345,12 +344,12 @@ describe('a change waiting while the server is reachable', () => {
     vi.useFakeTimers()
     mocks.sync = sync('pending', { pending: true })
     void render()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(PENDING_GRACE_MS / 2)
     })
     mocks.sync = sync('ok', { lastSynced: Date.now() })
     void render()
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(PENDING_GRACE_MS)
     })
     expect(bar()).toBeNull()
@@ -363,7 +362,7 @@ describe('a change waiting while the server is reachable', () => {
 describe('with the connection status switched off', () => {
   const Probe = () => <i className="probe" data-trouble={String(useConnectionTrouble())} />
   const both = () =>
-    act(() =>
+    interact(() =>
       root.render(
         <>
           <SyncBanner />
@@ -421,7 +420,7 @@ describe('with the connection status switched off', () => {
     mocks.sync = sync('pending', { pending: true })
     void both()
     expect(trouble()).toBe(false)
-    act(() => {
+    interact(() => {
       vi.advanceTimersByTime(PENDING_GRACE_MS + 100)
     })
     expect(trouble()).toBe(true)

@@ -2,24 +2,23 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The one bar system of Stats: a BarRow (fill, target band, plan tick, value), a StackBar (one
 // 100% bar, its key carrying every figure) and the legend whose swatches are the marks.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { BarRow, StackBar, ChartLegend } from './StatBars.tsx'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
-const render = (el: React.JSX.Element) => act(() => root.render(el))
+const render = (el: React.JSX.Element) => interact(() => root.render(el))
 
 describe('BarRow', () => {
   it('places the fill, the band and the tick on the row scale, from the inline start', () => {
@@ -58,8 +57,8 @@ describe('BarRow', () => {
     expect(requiredTestValue(row).getAttribute('role')).toBe('button')
     expect(requiredTestValue(row).tabIndex).toBe(0)
     expect(requiredTestValue(row).classList.contains('tap')).toBe(true)
-    void act(() => requiredTestValue(row).click())
-    void act(() => requiredTestValue(row).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
+    void interact(() => requiredTestValue(row).click())
+    void interact(() => requiredTestValue(row).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
     expect(open).toHaveBeenCalledTimes(2)
   })
 })

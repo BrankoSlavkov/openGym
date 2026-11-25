@@ -2,19 +2,18 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Cardio speed in mph (Discord "miles per hour"): the set row shows, steps and takes typing in
 // the profile's speed unit, and what it stores is always km/h.
-import React, { act } from 'react'
-import { createRoot, type Container } from 'react-dom/client'
+import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
+import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 const BIKE = '2138' // stationary bike, cardio
-let root: import('react-dom/client').Root, container: HTMLElementTagNameMap['div']
+let root: TestRoot, container: HTMLElementTagNameMap['div']
 
 function mount(settings = {}) {
   if (root) unmount()
@@ -32,8 +31,8 @@ function mount(settings = {}) {
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
-  root = createRoot(container)
-  void act(() =>
+  root = mountRoot(container)
+  void interact(() =>
     root.render(
       <TestRouter>
         <Workout />
@@ -42,7 +41,7 @@ function mount(settings = {}) {
   )
 }
 function unmount() {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   container.remove()
 
 }
@@ -55,10 +54,10 @@ const speedCell = () => requiredTestValue(container.querySelector<HTMLElement>('
 const shown = () => requiredTestValue(speedCell().querySelector('input')).value
 const header = () => requiredTestValue(container.querySelector<HTMLElement>('.sethead .r-sp')).textContent
 const stored = () => requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].speed
-const tap = (label: string) => act(() => requiredTestValue(speedCell().querySelector<HTMLButtonElement>(`button[aria-label*=": ${label}"]`)).click())
+const tap = (label: string) => interact(() => requiredTestValue(speedCell().querySelector<HTMLButtonElement>(`button[aria-label*=": ${label}"]`)).click())
 function type(value: string) {
   const input = speedCell().querySelector('input')
-  act(() => {
+  interact(() => {
     requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })

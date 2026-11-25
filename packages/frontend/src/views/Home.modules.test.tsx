@@ -3,12 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Modules on Home: a module switched off takes its cards with it, and brings them
 // back when it is on again. Visibility only; what the cards do is their own tests'.
-import React, { act } from 'react'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createRoot, type Root } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { presetModules } from '../lib/modules.ts'
 import Home from './Home.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
@@ -22,15 +22,14 @@ vi.mock('../sheets.tsx', () => ({
   weighInsSheet: vi.fn(),
 }))
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
-  globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
@@ -51,7 +50,7 @@ const mountWith = (modules: Partial<Record<"body"|"effort"|"plates"|"coach"|"str
     }),
     user: null,
   }))
-  void act(() => root.render(<Home />))
+  void interact(() => root.render(<Home />))
 }
 const heads = () => [...host.querySelectorAll<HTMLElement>('.card-head-title')].map((el) => el.textContent)
 

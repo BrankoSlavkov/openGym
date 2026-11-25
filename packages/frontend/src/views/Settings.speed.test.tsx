@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → General → Speed unit (Discord "miles per hour"): follows the weight unit until
 // chosen, and choosing converts nothing — speeds stay stored in km/h.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
@@ -67,7 +66,7 @@ vi.mock('../sheets.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
@@ -82,22 +81,22 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="units" />))
+const mount = () => interact(() => root.render(<Settings page="units" />))
 const segButton = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === label)
 
 describe('Settings — speed unit', () => {
   it('shows km/h for a kg profile and mph for a pound profile until one is chosen', () => {
     void mount()
     expect(requiredTestValue(segButton('km/h')).getAttribute('aria-pressed')).toBe('true')
-    void act(() => root.unmount())
-    root = createRoot(host)
+    void interact(() => root.unmount())
+    root = mountRoot(host)
     requiredTestValue(mocks.S).unit = 'lb'
     void mount()
     expect(requiredTestValue(segButton('mph')).getAttribute('aria-pressed')).toBe('true')
@@ -107,14 +106,14 @@ describe('Settings — speed unit', () => {
     requiredTestValue(mocks.S).routines = [{ id: 'c', name: 'Cardio', ex: [{ id: '2138', sets: 1, min: 20, speed: 8 }] }]
     const before = structuredClone(mocks.S)
     void mount()
-    act(() => {
+    interact(() => {
       requiredTestValue(segButton('mph')).click()
     })
     expect(requiredTestValue(mocks.S).speedUnit).toBe('mph')
     expect({ ...mocks.S, speedUnit: undefined }).toEqual({ ...before, speedUnit: undefined })
     void mount()
     expect(requiredTestValue(segButton('mph')).getAttribute('aria-pressed')).toBe('true')
-    act(() => {
+    interact(() => {
       requiredTestValue(segButton('km/h')).click()
     })
     expect(requiredTestValue(mocks.S).speedUnit).toBe('kmh')

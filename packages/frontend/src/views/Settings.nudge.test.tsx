@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
 import { bindUI } from '../components/ui.tsx'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
 
 // The missed-workout nudge lives under the workout-day reminder in Settings → Notifications: a
 // switch, and once it is on, a tone, only while the reminder itself is on.
@@ -82,7 +81,7 @@ bindUI({
   }),
 })
 
-let host: HTMLElementTagNameMap['div'], root: import('react-dom/client').Root
+let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   sheet = null
   mocks.user = { id: 'u1', name: 'One' }
@@ -100,15 +99,15 @@ beforeEach(() => {
   }
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
+  root = mountRoot(host)
 })
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 
 const mount = async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<Settings page="reminders" />)
   })
 }
@@ -117,26 +116,26 @@ const nudgeRow = () => row('Nudge me when I skip a planned workout')
 const toneRow = () => row('Nudge tone')
 const toggleNudge = async () => {
   const sw = requiredTestValue(nudgeRow()).querySelector<HTMLInputElement>('input[type=checkbox], button, [role=switch]')
-  await act(async () => {
+  await interactAsync(async () => {
     requiredTestValue(sw).click()
   })
   await mount()
 }
 const choose = async (label: string|undefined) => {
-  act(() => {
+  interact(() => {
     requiredTestValue(toneRow()).click()
   })
   expect(sheet).toBeTypeOf('function')
   const box = document.createElement('div')
   document.body.appendChild(box)
-  const sheetRoot = createRoot(box)
-  act(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
+  const sheetRoot = mountRoot(box)
+  interact(() => sheetRoot.render(requiredTestValue(sheet)(() => {})))
   const option = [...box.querySelectorAll<HTMLButtonElement>('button.lrow')].find((b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === label)
   expect(option).toBeTruthy()
-  act(() => {
+  interact(() => {
     requiredTestValue(option).click()
   })
-  act(() => sheetRoot.unmount())
+  interact(() => sheetRoot.unmount())
   box.remove()
   await mount()
 }

@@ -2,10 +2,10 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // A sheet is a dialog (1.4.5 QA): named, modal, focused on open, and the focus goes back to the
 // button that opened it. Before, the focus stayed on the page behind and ended on <body>.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Modals from './Modals.tsx'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 interface TestSheet { id: string | number; locked?: boolean; kind?: 'sheet' | 'center' | 'viewer'; wide?: boolean; render: (close: () => void) => React.ReactNode }
 const mocks = vi.hoisted(() => {
@@ -41,10 +41,9 @@ vi.mock('../store/useUI.ts', async () => {
   return { useUI }
 })
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let host: HTMLElement | null, root: import('react-dom/client').Root, opener: HTMLElement|null
+let host: HTMLElement | null, root: TestRoot, opener: HTMLElement|null
 const set = (sheets: TestSheet[]) =>
-  act(async () => {
+  interactAsync(async () => {
     mocks.setSheets(sheets)
   })
 const dialogs = () => [...document.querySelectorAll<HTMLElement>('#modal-root [role="dialog"]')]
@@ -56,14 +55,14 @@ beforeEach(async () => {
   document.body.innerHTML = '<button id="opener">Log</button><input id="field"><div id="host"></div>'
   opener = document.getElementById('opener')
   host = document.getElementById('host')
-  root = createRoot(requiredTestValue(host))
+  root = mountRoot(requiredTestValue(host))
   mocks.state.sheets = []
-  await act(async () => {
+  await interactAsync(async () => {
     root.render(<Modals />)
   })
 })
 afterEach(async () => {
-  await act(async () => {
+  await interactAsync(async () => {
     root.unmount()
   })
   vi.restoreAllMocks()
@@ -150,7 +149,7 @@ describe('a sheet as a dialog', () => {
     // happy-dom has no layout, so nothing counts as on screen: the sheet keeps the focus itself.
     requiredTestValue(opener).focus()
     const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
-    await act(async () => {
+    await interactAsync(async () => {
       window.dispatchEvent(ev)
     })
     expect(ev.defaultPrevented).toBe(true)

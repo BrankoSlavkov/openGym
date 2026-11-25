@@ -2,8 +2,7 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The cardio card with goals of your own (1.4.5): the first one big, the others as small rows, and
 // the sheet that adds, changes, moves and removes them.
-import React, { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({ S: null as import('../lib/domain-types.ts').AppState | null }))
@@ -23,18 +22,18 @@ vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () 
 import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
 import { cardioGoalsOf } from '../lib/cardio-goals.ts'
 import { $ } from '../test-dom.test-util.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-globalThis["IS_REACT_ACT_ENVIRONMENT"] = true
-let root: import('react-dom/client').Root, host: HTMLElementTagNameMap['div']
+let root: TestRoot, host: HTMLElementTagNameMap['div']
 afterEach(() => {
-  void act(() => root.unmount())
+  void interact(() => root.unmount())
   host.remove()
 })
 function render(el: React.JSX.Element) {
   host = document.createElement('div')
   document.body.appendChild(host)
-  root = createRoot(host)
-  void act(() => root.render(el))
+  root = mountRoot(host)
+  void interact(() => root.render(el))
 }
 const today = new Date().toISOString().slice(0, 10)
 const run = (min: number, km: number) => ({
@@ -44,7 +43,7 @@ const run = (min: number, km: number) => ({
   end: Date.now(),
   entries: [{ id: '0685', sets: [{ min, km, done: true }] }],
 })
-const click = (el: HTMLElement|null|undefined) => act(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
 const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 describe('the card', () => {
@@ -79,7 +78,7 @@ describe('the card', () => {
     mocks.S = { unit: 'kg', workouts: [] }
     render(<CardioWeekCard S={requiredTestValue(mocks.S)} />)
     expect(host.querySelector<HTMLElement>('[data-cardio-week]')).toBeNull()
-    void act(() => root.unmount())
+    void interact(() => root.unmount())
     host.remove()
     mocks.S = { unit: 'kg', cardioGoals: [{ kind: 'swim', unit: 'km', v: 2 }], workouts: [] }
     render(<CardioWeekCard S={requiredTestValue(mocks.S)} />)
@@ -95,7 +94,7 @@ describe('the sheet', () => {
     void click(button('Add a goal'))
     const input = host.querySelector<HTMLInputElement>('.stp input')
     expect(requiredTestValue(input).value).toBe('150')
-    act(() => {
+    interact(() => {
       // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
       const set = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
       requiredTestValue(set).call(input, '170')
