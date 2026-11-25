@@ -295,7 +295,7 @@ describe('Card dismiss pass', () => {
       'views/Library.tsx',
       'components/MuscleExplorer.tsx',
       'components/sheets/ExercisePicker.tsx',
-      'views/RoutineEdit.tsx',
+      'views/routine-edit/RoutineExerciseRow.tsx',
     ])
       expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
     expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)

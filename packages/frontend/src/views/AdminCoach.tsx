@@ -1,20 +1,20 @@
-import { useEffect, useState, type FocusEvent, type ReactNode } from 'react'
-import type {
-  AdminCoach as AdminCoachStatus,
-  AdminCoachAuth,
-  AdminCoachProvidersItem,
-  AdminCoachRuntime,
-} from '../generated/models/index.ts'
-import { errorInfo } from '../lib/error-info.ts'
+import { useEffect, useState, type FocusEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import { api } from '../lib/api.ts'
-import Icon from '../components/Icon.tsx'
-import { Button, Switch, TextArea, TextField } from '../components/ui.tsx'
-import { confirmSheet } from '../sheets.tsx'
-import * as stylex from '@stylexjs/stylex'
+import { Switch } from '../components/ui.tsx'
 import { sx } from '../lib/sx.ts'
 import { styles as adm, pill } from './Admin.styles.ts'
+import { message } from './admin-coach/coach-text.ts'
+import type { CapKey, CoachAdmin, CoachProvider, FoundServer, TestResult } from './admin-coach/types.ts'
+import CoachHero from './admin-coach/CoachHero.tsx'
+import ProviderStep from './admin-coach/ProviderStep.tsx'
+import EndpointStep from './admin-coach/EndpointStep.tsx'
+import CredentialStep from './admin-coach/CredentialStep.tsx'
+import ModelStep from './admin-coach/ModelStep.tsx'
+import TestStep from './admin-coach/TestStep.tsx'
+import AdvancedFold from './admin-coach/AdvancedFold.tsx'
+import ActivityFold from './admin-coach/ActivityFold.tsx'
 
 /* The operator's side of the Coach, laid out as a guided setup: one master switch, numbered
    steps that each say what they are for, and everything an owner rarely needs folded away
@@ -28,127 +28,11 @@ import { styles as adm, pill } from './Admin.styles.ts'
    consent screen for themselves, but they cannot disable the feature — that is an operator
    decision, so it lives with the operator. */
 
-const rel = (ts: string | number | null | undefined) => {
-  if (!ts) return 'never'
-  const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return Math.floor(s / 60) + ' min ago'
-  if (s < 86400) return Math.floor(s / 3600) + ' h ago'
-  return Math.floor(s / 86400) + ' d ago'
-}
-
-// Extra static headers for the endpoint, one `Name: value` per line — e.g. a gateway's
-// routing/session header (opencode Go's `x-opencode-session`). Parsed client-side so a
-// typo reads as a message on the card, not a 400 the admin has to decode. Empty clears.
-export const headersToText = (h: unknown) =>
-  h && typeof h === 'object'
-    ? Object.entries(h)
-        .map(([k, v]) => `${k}: ${String(v as string | number | boolean | null | undefined)}`)
-        .join('\n')
-    : ''
-export function parseHeadersText(
-  text: string | null | undefined,
-): { headers: Record<string, string> | null; error?: undefined } | { error: string; headers?: undefined } {
-  const lines = String(text || '')
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-  if (!lines.length) return { headers: null }
-  const out: Record<string, string> = {}
-  for (const line of lines) {
-    const i = line.indexOf(':')
-    if (i < 1) return { error: `not a Name: value line: ${line.slice(0, 40)}` }
-    const name = line.slice(0, i).trim()
-    const value = line.slice(i + 1).trim()
-    if (!name || !value) return { error: `not a Name: value line: ${line.slice(0, 40)}` }
-    out[name] = value
-  }
-  return { headers: out }
-}
-
-// Which chips go under which heading. Runtime-backed providers are the ones that need the
-// bigger `coach` image; the fixture exists so the whole loop can be walked without any account.
-const RUNTIME_IDS = ['claude', 'codex']
-
-// One line where the key is pasted, for the two providers where a key costs less than people think.
-// Claude Max, Ultra and Team include monthly API credits (support.claude.com/en/articles/17154008);
-// Gemini's key from AI Studio is free to start with.
-function ProviderHint({ id }: { id: string | undefined }) {
-  if (id === 'anthropic' || id === 'claude')
-    return (
-      <div {...sx(null, adm.hint, adm.tip)}>
-        <Icon name="lightbulb" {...sx(null, adm.tipIcon)} />
-        <span>
-          <b>Got Claude Max, Ultra or Team?</b> Your plan includes monthly API credits (link the Console organisation
-          once under Settings, Billing on claude.ai).{' '}
-          <a
-            {...sx(null, adm.tipLink)}
-            href="https://platform.claude.com/settings/keys"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Create a key here
-          </a>
-          .
-        </span>
-      </div>
-    )
-  if (id === 'gemini')
-    return (
-      <div {...sx(null, adm.hint, adm.tip)}>
-        <Icon name="lightbulb" {...sx(null, adm.tipIcon)} />
-        <span>
-          <b>A free key in a minute.</b>{' '}
-          <a
-            {...sx(null, adm.tipLink)}
-            href="https://aistudio.google.com/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open Google AI Studio
-          </a>
-          , press Create API key, copy it, then Add API key here and Test the Coach.
-        </span>
-      </div>
-    )
-  return null
-}
-const TESTING_IDS = ['fixture']
-
-/** A provider as the card reads it: the spec's fields, how it signs in, where its keys are made, whether it can search. */
-type CoachProvider = AdminCoachProvidersItem & { signIn?: string; keyUrl?: string; web?: boolean }
-/** GET /api/admin/coach as this card reads it (the fields the spec leaves loose are spelt out here). */
-type CoachAdmin = Omit<AdminCoachStatus, 'providers' | 'models' | 'runtime' | 'caps' | 'lastError'> & {
-  providers: CoachProvider[]
-  /** The model each provider was explicitly given. */
-  models?: Record<string, string>
-  runtime: AdminCoachRuntime
-  caps: { perProfileDaily?: number; instanceDaily?: number }
-  headers?: Record<string, string> | null
-  maxOutputTokens?: number
-  web?: boolean
-  routinesUrl?: string | null
-  lastError?: { errorClass?: string | null; detail?: string | null; at?: string } | null
-}
-type CapKey = keyof CoachAdmin['caps']
-/** The last "Test the Coach" outcome. */
-interface TestResult {
-  pending?: boolean
-  ok?: boolean
-  version?: string | null
-  error?: string | null
-}
-/** A model server found next to the api. */
-interface FoundServer {
-  base: string
-  kind: string
-  models: string[]
-}
-const message = (e: unknown) => errorInfo(e).message ?? ''
+// The steps, folds and sheets live in ./admin-coach/, one per file.
+export { headersToText, parseHeadersText } from './admin-coach/coach-text.ts'
 
 export default function AdminCoach() {
   const toast = useUI((s) => s.toast)
-  const openSheet = useUI((s) => s.openSheet)
   const [d, setD] = useState<CoachAdmin | null>(null)
   const [busy, setBusy] = useState(false)
   // The models the endpoint serves, fetched on demand. Seeded from the status call when the
@@ -295,30 +179,6 @@ export default function AdminCoach() {
     'On'
   )
 
-  // Chips, grouped.
-  const groups = [
-    {
-      title: 'Paste an API key',
-      hint: 'Plain HTTPS to the provider. Works on the default api image, nothing extra to install.',
-      items: d.providers.filter((p) => p.http),
-    },
-    {
-      title: 'Runs a local AI runtime',
-      hint: 'Needs the bigger api image built with --target coach.',
-      items: d.providers.filter((p) => !!p.id && RUNTIME_IDS.includes(p.id)),
-    },
-    {
-      title: 'Sign in with your plan (preview)',
-      hint: 'Your ChatGPT Plus or Pro plan pays for the Coach. Switched on with COACH_CHATGPT_PLAN=on; for your own instance (OpenAI asks hosted apps to apply first).',
-      items: d.providers.filter((p) => p.signIn === 'chatgpt'),
-    },
-    {
-      title: 'Testing',
-      hint: 'A built-in fake that answers instantly, so the whole loop can be tried without an account.',
-      items: d.providers.filter((p) => !!p.id && TESTING_IDS.includes(p.id)),
-    },
-  ]
-
   const hasCredentialStep = !!(meta.setupToken || meta.apiKey || meta.signIn === 'chatgpt')
   const lists = !!(meta.http || meta.signIn === 'chatgpt')
   // The model this provider was explicitly GIVEN — as opposed to `d.model`, which falls back to
@@ -353,55 +213,7 @@ export default function AdminCoach() {
   if (!d.enabled)
     return (
       <div className="card">
-        <div {...sx(null, adm.hero)}>
-          <div {...sx(null, adm.heroAvatar)}>
-            <Icon name="sparkles" />
-          </div>
-          <h2 {...sx(null, adm.heroTitle)}>AI Coach</h2>
-          <p {...sx(null, adm.heroText)}>
-            An optional coach that designs training plans and reviews what people actually log. Off right now, so nobody
-            sees it anywhere in the app.
-          </p>
-          <div {...sx(null, adm.heroFeats)}>
-            <div {...sx(null, adm.heroFeat)}>
-              <Icon name="key" {...sx(null, adm.heroFeatIcon)} />
-              <span {...sx(null, adm.heroFeatText)}>
-                <b {...sx(null, adm.heroFeatTitle)}>Bring any AI.</b> An API key from Anthropic, OpenAI or Gemini, or a
-                free local model via Ollama.
-              </span>
-            </div>
-            <div {...sx(null, adm.heroFeat)}>
-              <Icon name="chat" {...sx(null, adm.heroFeatIcon)} />
-              <span {...sx(null, adm.heroFeatText)}>
-                <b {...sx(null, adm.heroFeatTitle)}>Or skip the key.</b> With <code>MCP=on</code> everyone can add
-                openGym to the Claude, ChatGPT or Gemini they already pay for: Settings, Use your subscription.
-              </span>
-            </div>
-            <div {...sx(null, adm.heroFeat)}>
-              <Icon name="shield" {...sx(null, adm.heroFeatIcon)} />
-              <span {...sx(null, adm.heroFeatText)}>
-                <b {...sx(null, adm.heroFeatTitle)}>Private by design.</b> A strict allowlist decides what leaves; every
-                change needs the user's yes and can be undone.
-              </span>
-            </div>
-            <div {...sx(null, adm.heroFeat)}>
-              <Icon name="person" {...sx(null, adm.heroFeatIcon)} />
-              <span {...sx(null, adm.heroFeatText)}>
-                <b {...sx(null, adm.heroFeatTitle)}>Each user decides.</b> Turning it on only makes the Coach available;
-                every person consents for themselves.
-              </span>
-            </div>
-          </div>
-          <Button
-            {...sx(null, adm.heroBtn)}
-            variant="primary"
-            icon="sparkles"
-            disabled={busy}
-            onClick={() => patch({ enabled: true })}
-          >
-            Set up the Coach
-          </Button>
-        </div>
+        <CoachHero busy={busy} patch={patch} />
       </div>
     )
 
@@ -429,952 +241,83 @@ export default function AdminCoach() {
       {d.enabled && (
         <>
           {/* ---------- provider ---------- */}
-          <Step
+          <ProviderStep
             n={num()}
-            title="Provider"
-            hint={meta.label || 'Which AI answers the Coach'}
-            done={step1Done}
             {...stepAt()}
-          >
-            <div {...sx(null, adm.hint)}>
-              Pick who answers. A key or token you save stays with its provider, so you can switch back and forth
-              without pasting it again.
-            </div>
-            {groups.map(
-              (g) =>
-                !!g.items.length && (
-                  <div key={g.title} {...sx(null, adm.group)}>
-                    <div {...sx(null, adm.groupTitle)}>{g.title}</div>
-                    <div {...sx(null, adm.chips)}>
-                      {g.items.map((p) => (
-                        <button
-                          key={p.id}
-                          {...sx(['chip', p.id === d.provider && 'on'], adm.chip, p.id === d.provider && adm.chipOn)}
-                          disabled={busy}
-                          onClick={() => {
-                            setTestResult(null)
-                            void patch({ provider: p.id })
-                          }}
-                        >
-                          {p.label}
-                          {p.connected && (
-                            <span {...sx(null, adm.chipKey, p.id === d.provider && adm.chipKeyOn)}>key saved</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                    <div {...sx(null, adm.hint)} style={{ margin: '6px 0 0' }}>
-                      {g.hint}
-                    </div>
-                  </div>
-                ),
-            )}
-          </Step>
+            done={step1Done}
+            d={d}
+            meta={meta}
+            busy={busy}
+            patch={patch}
+            setTestResult={setTestResult}
+          />
 
           {/* ---------- endpoint (compatible only) ---------- */}
           {needsEndpoint && (
-            <Step n={num()} title="Endpoint" hint={d.baseUrl || 'Where the model runs'} done={step2Done} {...stepAt()}>
-              <div {...sx(null, adm.hint)}>
-                The address of any server that speaks OpenAI's chat API: <b>Ollama</b>, <b>LM Studio</b>, <b>vLLM</b>,{' '}
-                <b>OpenRouter</b>, or a gateway of your own. The base as your provider documents it, with or without its
-                version (<code {...sx(null, adm.code)}>/v1</code>, <code {...sx(null, adm.code)}>/v4</code>), and no key
-                in the URL.
-              </div>
-              <div {...sx(null, adm.field)}>
-                <label {...sx(null, adm.fieldLabel)}>Base URL</label>
-                <TextField
-                  {...sx(null, adm.input)}
-                  key={d.baseUrl || ''}
-                  defaultValue={d.baseUrl || ''}
-                  placeholder="http://ollama:11434  or  https://openrouter.ai/api"
-                  inputMode="url"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  onBlur={(e) => e.target.value !== (d.baseUrl || '') && patch({ baseUrl: e.target.value })}
-                />
-              </div>
-              <div {...sx(null, adm.actions)}>
-                <Button
-                  {...sx(null, adm.actionBtn)}
-                  size="sm"
-                  variant="tinted"
-                  icon="magnifier"
-                  disabled={busy}
-                  onClick={discover}
-                >
-                  Find Ollama or LM Studio
-                </Button>
-              </div>
-              {found &&
-                (found.length ? (
-                  found.map((f) => (
-                    <div key={f.base} {...sx(null, adm.kv)}>
-                      <span {...sx(null, adm.key)}>
-                        {f.kind} · {f.models.length} models
-                      </span>
-                      <span {...sx(null, adm.value)}>
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() =>
-                            patch({ baseUrl: f.base, ...(f.models[0] && !chosenModel ? { model: f.models[0] } : {}) })
-                          }
-                        >
-                          Use {f.base}
-                        </Button>
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <div {...sx(null, adm.hint)}>
-                    Nothing answered on the usual ports next to the server. Type the address instead.
-                  </div>
-                ))}
-              <div {...sx(null, adm.hint)} style={{ margin: 0 }}>
-                The host is written to the job log, so you can always see where requests went.
-              </div>
-              <div {...sx(null, adm.field)}>
-                <label {...sx(null, adm.fieldLabel)}>Extra headers (optional)</label>
-                <TextArea
-                  {...sx(null, adm.input)}
-                  key={headersToText(d.headers)}
-                  defaultValue={headersToText(d.headers)}
-                  placeholder={'x-opencode-session: 550e8400-…'}
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  rows={2}
-                  onBlur={(e) => {
-                    const cur = headersToText(d.headers)
-                    if (e.target.value === cur) return
-                    const p = parseHeadersText(e.target.value)
-                    if (p.error) {
-                      toast(p.error)
-                      e.target.value = cur
-                      return
-                    }
-                    void patch({ headers: p.headers })
-                  }}
-                />
-              </div>
-              <div {...sx(null, adm.hint)} style={{ margin: 0 }}>
-                One <code {...sx(null, adm.code)}>Name: value</code> per line, sent with every request to this endpoint.
-                For gateways that demand routing headers. Never <code {...sx(null, adm.code)}>Authorization</code> or{' '}
-                <code {...sx(null, adm.code)}>Content-Type</code> — those are refused.
-              </div>
-            </Step>
+            <EndpointStep
+              n={num()}
+              {...stepAt()}
+              done={step2Done}
+              d={d}
+              busy={busy}
+              patch={patch}
+              discover={discover}
+              found={found}
+              chosenModel={chosenModel}
+            />
           )}
 
           {/* ---------- credential ---------- */}
           {hasCredentialStep && (
-            <Step n={num()} title="Credential" hint={credentialHint(d.auth, meta)} done={step3Done} {...stepAt()}>
-              <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                <CredentialPill auth={d.auth} />
-              </div>
-              {authState === 'connected' ? (
-                <>
-                  <div {...sx(null, adm.hint)}>
-                    Connected{d.auth?.account ? ' as ' + d.auth.account : ''} via {credentialLabel(d.auth?.type)}
-                    {d.auth?.connectedAt ? ' · added ' + rel(d.auth.connectedAt) : ''}. The key is stored encrypted and
-                    is never shown again.
-                  </div>
-                  <div {...sx(null, adm.actions)}>
-                    {meta.apiKey && (
-                      <Button
-                        {...sx(null, adm.actionBtn)}
-                        size="sm"
-                        variant="tinted"
-                        icon="lock"
-                        disabled={busy}
-                        onClick={() =>
-                          openSheet((close) => (
-                            <ApiKeySheet
-                              close={close}
-                              onDone={load}
-                              label={meta.label}
-                              placeholder={meta.keyPlaceholder}
-                              optional={meta.keyOptional}
-                            />
-                          ))
-                        }
-                      >
-                        Replace key
-                      </Button>
-                    )}
-                    {/* The key is encrypted at rest and never shown again, so this is the one action on the
-                card that cannot be walked back. Every other irreversible action in the app asks first;
-                until 2026-09-22 this one did not. */}
-                    <Button
-                      {...sx(null, adm.actionBtn)}
-                      size="sm"
-                      variant="danger"
-                      disabled={busy}
-                      onClick={() =>
-                        confirmSheet({
-                          title: 'Remove this credential?',
-                          message:
-                            'The Coach stops working for everyone on this instance until a new key is added. The stored key cannot be recovered.',
-                          confirmText: 'Remove',
-                          danger: true,
-                          onConfirm: disconnect,
-                        })
-                      }
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {authState === 'unreadable' && (
-                    <div {...sx(null, adm.hint)} style={{ color: 'var(--red)' }}>
-                      The stored credential can't be decrypted. This usually means{' '}
-                      <code {...sx(null, adm.code)}>./data</code> was restored without its{' '}
-                      <code {...sx(null, adm.code)}>secret</code> file. Add the key again to fix it.
-                    </div>
-                  )}
-                  {authState === 'optional' && (
-                    <div {...sx(null, adm.hint)}>
-                      This endpoint works without a key. Add one only if your server asks for it (OpenRouter does; a
-                      model on your own network usually does not).
-                    </div>
-                  )}
-                  {authState === 'none' && meta.signIn !== 'chatgpt' && (
-                    <div {...sx(null, adm.hint)}>
-                      {meta.setupToken
-                        ? 'Paste either a Claude Code setup token (your subscription) or an Anthropic API key (pay per use).'
-                        : "Paste an API key from the provider's console. It is stored encrypted on this server and sent to the provider only while a job runs."}
-                    </div>
-                  )}
-                  {authState === 'none' && meta.setupToken && <SetupTokenRisk />}
-                  {authState === 'none' && <ProviderHint id={d.provider} />}
-                  <div {...sx(null, adm.actions)}>
-                    {meta.signIn === 'chatgpt' && <ChatGptSignIn onDone={load} />}
-                    {meta.signIn === 'pkce' && (
-                      <Button
-                        {...sx(null, adm.actionBtn)}
-                        size="sm"
-                        variant="primary"
-                        icon="person"
-                        disabled={busy}
-                        onClick={() =>
-                          import('../lib/openrouter-signin.ts').then((m) => m.startWebSignIn({ back: '#/admin' }))
-                        }
-                      >
-                        Sign in with OpenRouter
-                      </Button>
-                    )}
-                    {meta.setupToken && (
-                      <Button
-                        {...sx(null, adm.actionBtn)}
-                        size="sm"
-                        variant="primary"
-                        icon="key"
-                        disabled={busy}
-                        onClick={() =>
-                          openSheet((close) => <SetupTokenSheet close={close} onDone={load} label={meta.label} />)
-                        }
-                      >
-                        Add Claude Code token
-                      </Button>
-                    )}
-                    {meta.apiKey && (
-                      <Button
-                        {...sx(null, adm.actionBtn)}
-                        size="sm"
-                        variant={meta.setupToken || meta.signIn ? undefined : 'primary'}
-                        icon="lock"
-                        disabled={busy}
-                        onClick={() =>
-                          openSheet((close) => (
-                            <ApiKeySheet
-                              close={close}
-                              onDone={load}
-                              label={meta.label}
-                              placeholder={meta.keyPlaceholder}
-                              optional={meta.keyOptional}
-                            />
-                          ))
-                        }
-                      >
-                        {meta.keyOptional ? 'Add API key (optional)' : 'Add API key'}
-                      </Button>
-                    )}
-                    {meta.keyUrl && (
-                      <Button
-                        {...sx(null, adm.actionBtn)}
-                        size="sm"
-                        variant="tinted"
-                        icon="link"
-                        onClick={() => window.open(meta.keyUrl, '_blank', 'noopener')}
-                      >
-                        Get a key
-                      </Button>
-                    )}
-                  </div>
-                  {meta.signIn === 'pkce' && (
-                    <div {...sx(null, adm.hint)} style={{ margin: '6px 0 0' }}>
-                      OpenRouter's own sign-in (OAuth PKCE): you approve openGym on openrouter.ai and it hands back a
-                      key of your own, billed to your OpenRouter credits. One key for Claude, GPT, Gemini and the rest.
-                    </div>
-                  )}
-                </>
-              )}
-            </Step>
+            <CredentialStep
+              n={num()}
+              {...stepAt()}
+              done={step3Done}
+              d={d}
+              meta={meta}
+              authState={authState}
+              busy={busy}
+              load={load}
+              disconnect={disconnect}
+            />
           )}
 
           {/* ---------- model ---------- */}
-          <Step
+          <ModelStep
             n={num()}
-            title="Model"
-            hint={d.model || (meta.defaultModel ? 'default: ' + meta.defaultModel : 'not chosen yet')}
-            done={step4Done}
             {...stepAt()}
-          >
-            <div {...sx(null, adm.hint)}>
-              {meta.http
-                ? 'Which model the provider should use. "List models" asks the provider for its current list, so nothing here goes stale.'
-                : "Optional. Leave it empty to use the runtime's own default."}
-            </div>
-            <div {...sx(null, adm.field)}>
-              <label {...sx(null, adm.fieldLabel)}>Model</label>
-              {models && models.length ? (
-                <select
-                  {...sx('adm-select', adm.select)}
-                  value={chosenModel}
-                  disabled={busy}
-                  onChange={(e) => patch({ model: e.target.value })}
-                >
-                  <option value="">{meta.defaultModel ? `Default (${meta.defaultModel})` : 'Pick a model…'}</option>
-                  {chosenModel && !models.includes(chosenModel) && (
-                    <option value={chosenModel}>{chosenModel} (not in the list)</option>
-                  )}
-                  {models.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <TextField
-                  {...sx(null, adm.input)}
-                  key={d.provider}
-                  defaultValue={chosenModel}
-                  placeholder={
-                    meta.defaultModel
-                      ? `Default: ${meta.defaultModel}`
-                      : needsEndpoint
-                        ? 'e.g. qwen2.5:3b, or press "List models"'
-                        : '(runtime default)'
-                  }
-                  onBlur={(e) => e.target.value !== chosenModel && patch({ model: e.target.value })}
-                />
-              )}
-            </div>
-            {lists && (
-              <div {...sx(null, adm.actions)}>
-                <Button
-                  {...sx(null, adm.actionBtn)}
-                  size="sm"
-                  variant="tinted"
-                  icon="reset"
-                  disabled={busy}
-                  onClick={loadModels}
-                >
-                  {models ? 'Refresh list' : 'List models'}
-                </Button>
-                {models && models.length ? (
-                  <span className="dim small" style={{ alignSelf: 'center' }}>
-                    {models.length} served by the provider
-                  </span>
-                ) : null}
-              </div>
-            )}
-          </Step>
+            done={step4Done}
+            d={d}
+            meta={meta}
+            models={models}
+            chosenModel={chosenModel}
+            needsEndpoint={needsEndpoint}
+            lists={lists}
+            busy={busy}
+            patch={patch}
+            loadModels={loadModels}
+          />
 
           {/* ---------- test ---------- */}
-          <Step
+          <TestStep
             n={num()}
-            title="Test"
-            hint={step5Done ? 'passed' : 'one real round trip, no user data'}
-            done={step5Done}
             {...stepAt()}
-            forceOpen={!!testResult}
-          >
-            <div {...sx(null, adm.hint)}>
-              Sends one tiny question to the provider and checks the answer. No training data is involved. Do this after
-              every change above.
-            </div>
-            <div {...sx(null, adm.actions)}>
-              <Button
-                {...sx(null, adm.actionBtn)}
-                size="sm"
-                variant="primary"
-                icon="check"
-                disabled={busy || !authed || !hasEndpoint}
-                onClick={test}
-              >
-                Test the Coach
-              </Button>
-            </div>
-            {(!authed || !hasEndpoint) && (
-              <div {...sx(null, adm.hint)} style={{ margin: '6px 0 0' }}>
-                {!hasEndpoint ? 'Finish the Endpoint step first.' : 'Finish the Credential step first.'}
-              </div>
-            )}
-            {testResult && (
-              <div
-                {...sx(
-                  ['adm-result', !testResult.pending && (testResult.ok ? 'ok' : 'bad')],
-                  adm.result,
-                  !testResult.pending && (testResult.ok ? adm.resultOk : adm.resultBad),
-                )}
-              >
-                {testResult.pending ? (
-                  'Asking the provider…'
-                ) : testResult.ok ? (
-                  <>
-                    <b {...sx(null, adm.resultTitle)}>Passed</b>
-                    {testResult.version ? 'Provider: ' + testResult.version : 'The provider answered as expected.'}
-                  </>
-                ) : (
-                  <>
-                    <b {...sx(null, adm.resultTitle)}>Failed</b>
-                    {testResult.error || 'No answer from the provider.'}
-                  </>
-                )}
-              </div>
-            )}
-            <div {...sx(null, adm.kv)} style={{ marginTop: 10 }}>
-              <span {...sx(null, adm.key)}>Runtime</span>
-              <span {...sx(null, adm.value)}>
-                {d.runtime.ok ? (
-                  <span {...sx('adm-pill', ...pill('ok'))}>ready</span>
-                ) : (
-                  <span {...sx('adm-pill', ...pill('bad'))}>missing</span>
-                )}
-                {d.runtime.version ? <div className="dim small">{d.runtime.version}</div> : null}
-                {!d.runtime.ok && d.runtime.error ? (
-                  <div className="small" style={{ color: 'var(--red)' }}>
-                    {d.runtime.error}
-                  </div>
-                ) : null}
-              </span>
-            </div>
-          </Step>
+            done={step5Done}
+            d={d}
+            testResult={testResult}
+            busy={busy}
+            authed={authed}
+            hasEndpoint={hasEndpoint}
+            test={test}
+          />
 
           {/* ---------- advanced ---------- */}
-          <details {...sx(null, adm.fold, stylex.defaultMarker())}>
-            <summary {...sx(null, adm.foldSummary)}>
-              Advanced <Icon name="chevronRight" {...sx(null, adm.chev)} />
-            </summary>
-            <div {...sx(null, adm.foldBody)}>
-              <div {...sx(null, adm.groupTitle)}>Limits</div>
-              <div {...sx(null, adm.hint)}>
-                How many Coach runs are allowed per day. Every run is one request on the provider account above. 0 means
-                no limit.
-              </div>
-              <div {...sx(null, adm.kv)}>
-                <span {...sx(null, adm.key)}>Per user, per day</span>
-                <span {...sx(null, adm.value)}>
-                  <input
-                    {...sx('num', adm.kvInput)}
-                    type="number"
-                    min="0"
-                    max="200"
-                    defaultValue={d.caps.perProfileDaily}
-                    disabled={busy}
-                    onBlur={capBlur('perProfileDaily')}
-                  />
-                </span>
-              </div>
-              <div {...sx(null, adm.kv)}>
-                <span {...sx(null, adm.key)}>Whole instance, per day</span>
-                <span {...sx(null, adm.value)}>
-                  <input
-                    {...sx('num', adm.kvInput)}
-                    type="number"
-                    min="0"
-                    max="5000"
-                    defaultValue={d.caps.instanceDaily}
-                    disabled={busy}
-                    onBlur={capBlur('instanceDaily')}
-                  />
-                </span>
-              </div>
-              <div {...sx(null, adm.hint)} style={{ marginTop: 10 }}>
-                How long a chat message, refinement or review note can be. The chat composer and the server both enforce
-                this.
-              </div>
-              <div {...sx(null, adm.kv)}>
-                <span {...sx(null, adm.key)}>Max message length</span>
-                <span {...sx(null, adm.value)}>
-                  <input
-                    {...sx('num', adm.kvInput)}
-                    type="number"
-                    min="200"
-                    max="4000"
-                    defaultValue={d.maxMessageLen}
-                    disabled={busy}
-                    onBlur={(e) => +e.target.value !== d.maxMessageLen && patch({ maxMessageLen: +e.target.value })}
-                  />
-                </span>
-              </div>
-              <div {...sx(null, adm.hint)} style={{ marginTop: 10 }}>
-                The ceiling on a single provider answer. Reasoning models — DeepSeek-style endpoints, or a "thinking"
-                Gemini/OpenAI model — count their hidden reasoning against it, so a plan can fail with "the answer was
-                cut off at the output limit" even though the plan itself is short. Raise it if that happens; keep it
-                within the model's own output limit.
-              </div>
-              <div {...sx(null, adm.kv)}>
-                <span {...sx(null, adm.key)}>Max output tokens</span>
-                <span {...sx(null, adm.value)}>
-                  <input
-                    {...sx('num', adm.kvInput)}
-                    type="number"
-                    min="1024"
-                    max="65536"
-                    defaultValue={d.maxOutputTokens}
-                    disabled={busy}
-                    onBlur={(e) => +e.target.value !== d.maxOutputTokens && patch({ maxOutputTokens: +e.target.value })}
-                  />
-                </span>
-              </div>
-
-              <div {...sx(null, adm.groupTitle)} style={{ marginTop: 14 }}>
-                Compare with others
-              </div>
-              <div className="row between" style={{ gap: 12, alignItems: 'flex-start' }}>
-                <div {...sx(null, adm.hint)} style={{ margin: 0 }}>
-                  <b>Let people compare with each other.</b> Anonymous medians (estimated 1RM, sessions per week) across
-                  profiles that opt in; at least three must share before anyone sees a number. Each person switches
-                  themselves on in the Coach chat, and sees nothing unless they do.
-                </div>
-                <Switch checked={!!d.community} disabled={busy} onChange={(v) => patch({ community: v })} />
-              </div>
-
-              <div {...sx(null, adm.groupTitle)} style={{ marginTop: 14 }}>
-                Web research
-              </div>
-              <div className="row between" style={{ gap: 12, alignItems: 'flex-start' }}>
-                <div {...sx(null, adm.hint)} style={{ margin: 0 }}>
-                  <b>Let the Coach search the web for chat questions.</b> Uses the provider's own search tool (Anthropic
-                  web search, OpenAI web search, Google Search grounding, OpenRouter's web plugin), which most providers
-                  bill per search on top of tokens. Each person also switches it on for themselves, and the chat shows
-                  the pages it used.{meta.web === false ? ' The current provider has no search tool.' : ''}
-                </div>
-                <Switch checked={!!d.web} disabled={busy} onChange={(v) => patch({ web: v })} />
-              </div>
-
-              <div {...sx(null, adm.groupTitle)} style={{ marginTop: 14 }}>
-                Routines library
-              </div>
-              <div {...sx(null, adm.hint)}>
-                Where the app looks for community routines the Coach can suggest, next to the built-in starter plans
-                (docs/ROUTINES_LIBRARY.md). Empty is opengym.ch's; <code {...sx(null, adm.code)}>off</code> keeps to the
-                built-in ones. The app fetches it, not this server.
-              </div>
-              <TextField
-                key={d.routinesUrl || ''}
-                defaultValue={d.routinesUrl || ''}
-                placeholder="https://opengym.ch/routines/index.json"
-                inputMode="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                onBlur={(e) => e.target.value !== (d.routinesUrl || '') && patch({ routinesUrl: e.target.value })}
-              />
-
-              <div {...sx(null, adm.groupTitle)} style={{ marginTop: 14 }}>
-                Whose account pays
-              </div>
-              <div {...sx(null, adm.hint)}>
-                {d.authMode === 'profile'
-                  ? 'Each profile signs in with their own account.'
-                  : d.auth?.type === 'apikey' || meta.http
-                    ? 'One API key for the whole instance: every profile may use the Coach with it, and the daily limits above are what bound the spend.'
-                    : d.boundUid
-                      ? "One personal account, already in use by one profile. Every other profile is refused, so nobody spends somebody else's subscription."
-                      : 'One personal account. The first profile to use it becomes the only one allowed to; every other profile is then refused. Paste an API key instead if the whole instance should have the Coach.'}
-              </div>
-
-              <div {...sx(null, adm.groupTitle)} style={{ marginTop: 14 }}>
-                Isolation
-              </div>
-              <div {...sx(null, adm.hint)}>
-                {d.unprivileged && !d.unprivileged.ok ? (
-                  <span style={{ color: 'var(--red)' }}>
-                    Jobs are blocked: {d.unprivileged.why}. Nothing runs until this is fixed.
-                  </span>
-                ) : d.unprivileged?.dropped ? (
-                  'Jobs run as a separate unprivileged user that cannot read your data directory or secrets.'
-                ) : d.unprivileged?.why?.includes('no child process') ? (
-                  'Not needed for this provider. It makes an HTTPS request and starts no program on this server.'
-                ) : (
-                  "Jobs run with the server's own user on this host (no separate user to drop to)."
-                )}
-              </div>
-            </div>
-          </details>
+          <AdvancedFold d={d} meta={meta} busy={busy} patch={patch} capBlur={capBlur} />
 
           {/* ---------- activity ---------- */}
-          <details {...sx(null, adm.fold, stylex.defaultMarker())}>
-            <summary {...sx(null, adm.foldSummary)}>
-              Activity <Icon name="chevronRight" {...sx(null, adm.chev)} />
-            </summary>
-            <div {...sx(null, adm.foldBody)}>
-              <div className="tiles" style={{ textAlign: 'start', marginBottom: 10 }}>
-                <div className="tile">
-                  <div className="l">Jobs today</div>
-                  <div className="v v-sm">{d.jobsToday}</div>
-                </div>
-                <div className="tile">
-                  <div className="l">Last success</div>
-                  <div className="v" style={{ fontSize: 'var(--fs-footnote)' }}>
-                    {rel(d.lastSuccess?.at)}
-                  </div>
-                </div>
-              </div>
-              {d.lastError && (
-                <>
-                  <div {...sx(null, adm.groupTitle)}>Last failure</div>
-                  <div {...sx('adm-result bad', adm.result, adm.resultBad)} style={{ marginTop: 0, marginBottom: 10 }}>
-                    <b {...sx(null, adm.resultTitle)}>{failureTitle(d.lastError.errorClass)}</b>
-                    {d.lastError.detail ? <span className="small">{d.lastError.detail}</span> : null}
-                    <div className="dim" style={{ fontSize: 'var(--fs-caption2)', marginTop: 4 }}>
-                      {rel(d.lastError.at)}
-                    </div>
-                  </div>
-                </>
-              )}
-              <div {...sx(null, adm.groupTitle)}>Recent jobs</div>
-              {d.recent?.length ? (
-                <div {...sx('adm-log', adm.log)}>
-                  {d.recent.slice(0, 10).map((e, i) => (
-                    <div key={i} {...sx('adm-log-row', adm.logRow)}>
-                      <span>
-                        {e.kind === 'create' ? 'Plan' : 'Review'}
-                        {e.trigger === 'scheduled' ? ' · scheduled' : ''} ·{' '}
-                        <span
-                          style={{
-                            color:
-                              e.outcome === 'failed'
-                                ? 'var(--red)'
-                                : e.outcome === 'ready'
-                                  ? 'var(--acc-ink)'
-                                  : 'var(--label-2)',
-                          }}
-                        >
-                          {e.outcome}
-                        </span>
-                        {e.ms ? ' · ' + Math.round(e.ms / 1000) + ' s' : ''}
-                      </span>
-                      <span {...sx(null, adm.when)}>{rel(e.at)}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div {...sx(null, adm.empty)}>No jobs yet.</div>
-              )}
-              <div {...sx(null, adm.hint)} style={{ margin: '8px 0 0' }}>
-                Counts and outcomes only. What people asked the Coach, and what it answered, is never shown here.
-              </div>
-            </div>
-          </details>
+          <ActivityFold d={d} />
         </>
       )}
     </div>
-  )
-}
-
-/* ---------------------------------- pieces ---------------------------------- */
-
-interface StepProps {
-  n: number
-  title: string
-  hint: ReactNode
-  done: boolean
-  open: boolean
-  forceOpen?: boolean
-  stepKey: string
-  children: ReactNode
-}
-function Step({ n, title, hint, done, open, forceOpen, stepKey, children }: StepProps) {
-  // `stepKey` remounts the <details> when the wizard advances, so the next step unfolds itself.
-  // On the element itself: React wants a key written out, not spread in with the other props.
-  return (
-    <details
-      key={stepKey}
-      {...sx(['adm-step', done ? 'done' : 'todo'], adm.step, stylex.defaultMarker())}
-      open={open || forceOpen}
-    >
-      <summary {...sx(null, adm.stepSummary)}>
-        <span {...sx('adm-num', adm.num, done && adm.numDone)}>{done ? <Icon name="check" /> : n}</span>
-        <span {...sx('adm-step-t', adm.stepText)}>
-          <b {...sx(null, adm.stepTitle)}>{title}</b>
-          <span {...sx(null, adm.stepHint, done && adm.stepHintDone)}>{hint}</span>
-        </span>
-        <Icon name="chevronRight" {...sx(null, adm.chev)} />
-      </summary>
-      <div {...sx(null, adm.stepBody)}>{children}</div>
-    </details>
-  )
-}
-
-function CredentialPill({ auth }: { auth: AdminCoachAuth | undefined }) {
-  const s = auth?.state
-  if (s === 'connected')
-    return <span {...sx('adm-pill', ...pill('ok'))}>connected{auth?.account ? ' · ' + auth.account : ''}</span>
-  if (s === 'not-required') return <span {...sx('adm-pill', ...pill())}>not needed</span>
-  if (s === 'optional') return <span {...sx('adm-pill', ...pill())}>optional, none saved</span>
-  if (s === 'unreadable') return <span {...sx('adm-pill', ...pill('bad'))}>can't be read</span>
-  return <span {...sx('adm-pill', ...pill('warn'))}>needed</span>
-}
-
-const credentialHint = (auth: AdminCoachAuth | undefined, meta: CoachProvider) => {
-  const s = auth?.state
-  if (s === 'connected') return 'Connected' + (auth?.account ? ' as ' + auth.account : '')
-  if (s === 'not-required') return 'Not needed'
-  if (s === 'optional') return 'Optional for this endpoint'
-  if (s === 'unreadable') return "Stored key can't be read. Add it again"
-  return meta.signIn === 'chatgpt' ? 'Sign-in needed' : meta.setupToken ? 'Token or API key needed' : 'API key needed'
-}
-
-const CREDENTIAL_LABEL: Record<string, string> = {
-  'cli-token': 'Claude Code setup token',
-  'chatgpt-cli': 'ChatGPT CLI login',
-  oauth: 'sign-in',
-  apikey: 'API key',
-}
-const credentialLabel = (type: string | null | undefined) => (type && CREDENTIAL_LABEL[type]) || 'credential'
-
-// The failure classes jobs.js emits, in words an operator can act on.
-const FAILURE_TITLE: Record<string, string> = {
-  timeout: 'The provider took longer than the job budget (COACH_JOB_TIMEOUT_MS, default 10 minutes)',
-  missing: 'The provider runtime or key is missing',
-  auth: 'The provider rejected the credential',
-  // The four ways a provider call fails that used to be one line, "The provider returned an
-  // error", on this card and in the chat. Each has its own fix; naming it is the point.
-  quota: 'The provider is out of quota, or rate limiting this instance',
-  schema: 'The provider would not serve the request shape we send (try another model)',
-  outage: 'The provider was having an outage (5xx after its own retries)',
-  cutoff: 'The connection dropped while the model was thinking or answering (a NAT, proxy or CDN idle limit)',
-  unreachable: 'The provider could not be reached at all (network, DNS or the endpoint)',
-  provider: 'The provider returned an error',
-  unusable: 'The model answered, but not in a shape the app could use',
-  restart: 'The server restarted while a job was running',
-  nostate: "The user's training data could not be read",
-  off: 'The Coach was off when the job ran',
-  toolarge: "The user's training data made a request too large to send, so no provider was called",
-  internal: 'Something went wrong on the server',
-}
-const failureTitle = (cls: string | null | undefined) => (cls && FAILURE_TITLE[cls]) || cls || 'Failed'
-
-/* ------------------------------- setup token -------------------------------- */
-
-// The setup token stays on offer (owner decision, sub-connect-146), with the risk said plainly
-// where it is pasted: Anthropic's terms allow it in Claude Code only
-// (code.claude.com/docs/en/agent-sdk/overview, "Authentication").
-const SETUP_TOKEN_RISK =
-  "Anthropic's terms only allow this token in Claude Code; using it here can get your Claude account limited. An API key, or openGym as a connector inside Claude (Use your subscription), is the safe way."
-function SetupTokenRisk() {
-  return (
-    <div {...sx(null, adm.risk)} role="note">
-      <Icon name="warning" {...sx(null, adm.riskIcon)} />
-      <span>{SETUP_TOKEN_RISK}</span>
-    </div>
-  )
-}
-
-/* Sign in with ChatGPT for plan usage (api/coach/chatgpt-plan.js). OpenAI sends the browser back
-   to a loopback address on this computer, which no page answers: the address it shows is what
-   finishes the sign-in here. */
-function ChatGptSignIn({ onDone }: { onDone: () => unknown }) {
-  const toast = useUI((s) => s.toast)
-  const [started, setStarted] = useState(false)
-  const [cb, setCb] = useState('')
-  const [busy, setBusy] = useState(false)
-  const start = async () => {
-    setBusy(true)
-    try {
-      const r = await api<{ url?: string }>('/api/admin/coach/chatgpt/start', { method: 'POST', body: '{}' })
-      window.open(r.url, '_blank', 'noopener')
-      setStarted(true)
-    } catch (e) {
-      toast(message(e))
-    }
-    setBusy(false)
-  }
-  const finish = async () => {
-    setBusy(true)
-    try {
-      const r = await api<{ account?: string }>('/api/admin/coach/chatgpt/finish', {
-        method: 'POST',
-        body: JSON.stringify({ callback: cb.trim() }),
-      })
-      toast('Signed in' + (r.account ? ' as ' + r.account : ''))
-      setCb('')
-      setStarted(false)
-      onDone()
-    } catch (e) {
-      toast(message(e))
-    }
-    setBusy(false)
-  }
-  return (
-    <div style={{ flexBasis: '100%' }}>
-      <Button size="sm" variant="primary" icon="person" disabled={busy} onClick={start}>
-        Continue with ChatGPT
-      </Button>
-      {started && (
-        <>
-          <div {...sx(null, adm.hint)} style={{ margin: '10px 0 6px' }}>
-            Allow plan use on the ChatGPT page. It then sends you to <code {...sx(null, adm.code)}>127.0.0.1:1455</code>
-            , which shows an error page: that is expected. Copy that whole address from the address bar and paste it
-            here.
-          </div>
-          <TextField
-            value={cb}
-            placeholder="http://127.0.0.1:1455/auth/callback?code=…"
-            autoCapitalize="none"
-            autoCorrect="off"
-            onChange={(e) => setCb(e.target.value)}
-          />
-          <div {...sx(null, adm.actions)} style={{ marginTop: 8 }}>
-            <Button
-              {...sx(null, adm.actionBtn)}
-              size="sm"
-              variant="primary"
-              icon="check"
-              disabled={busy || !cb.trim()}
-              onClick={finish}
-            >
-              Finish sign-in
-            </Button>
-          </div>
-        </>
-      )}
-      <div {...sx(null, adm.hint)} style={{ margin: '6px 0 0' }}>
-        Uses your ChatGPT plan's limits, shared with ChatGPT itself.{' '}
-        <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">
-          Manage usage
-        </a>{' '}
-        there.
-      </div>
-    </div>
-  )
-}
-
-interface KeySheetProps {
-  close: () => void
-  onDone: () => unknown
-  label: string | undefined
-}
-function SetupTokenSheet({ close, onDone, label }: KeySheetProps) {
-  const toast = useUI((s) => s.toast)
-  const [token, setToken] = useState('')
-  // Which account this token belongs to. Optional, and stored as a plain label — it is what the
-  // admin card and the user's Coach screen both show when they name whose account is spent.
-  const [account, setAccount] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const save = async () => {
-    setBusy(true)
-    try {
-      const r = await api<ConnectAnswer>('/api/admin/coach/connect', {
-        method: 'POST',
-        body: JSON.stringify({ type: 'cli-token', token: token.trim(), account: account.trim() }),
-      })
-      setToken('')
-      toast(r.test?.ok ? 'Connected' : 'Token saved')
-      close()
-      onDone()
-    } catch (e) {
-      toast(message(e))
-      setBusy(false)
-    }
-  }
-
-  return (
-    <>
-      <h3>Connect {label}</h3>
-      <div className="muted small" style={{ lineHeight: 1.5, marginBottom: 12 }}>
-        On a trusted computer where you use Claude Code, run <code>claude setup-token</code>, complete its normal
-        browser sign-in, then paste the token it prints here. This app never opens or handles Claude's authorization
-        flow.
-      </div>
-      <SetupTokenRisk />
-      <TextField
-        value={token}
-        autoFocus
-        type="password"
-        placeholder="paste setup token"
-        onChange={(e) => setToken(e.target.value)}
-      />
-      <div style={{ height: 8 }} />
-      <TextField
-        value={account}
-        placeholder="whose account is this? (e.g. you@example.com)"
-        onChange={(e) => setAccount(e.target.value)}
-      />
-      <div style={{ height: 12 }} />
-      <Button variant="primary" disabled={busy || !token.trim()} onClick={save}>
-        Save token
-      </Button>
-      <div style={{ height: 8 }} />
-    </>
-  )
-}
-
-/** POST /api/admin/coach/connect: the credential, tested where the provider allows it. */
-interface ConnectAnswer {
-  test?: { ok?: boolean }
-}
-function ApiKeySheet({
-  close,
-  onDone,
-  label,
-  placeholder,
-  optional,
-}: KeySheetProps & { placeholder?: string | null; optional?: boolean }) {
-  const toast = useUI((s) => s.toast)
-  const [key, setKey] = useState('')
-  const [busy, setBusy] = useState(false)
-  const save = async () => {
-    setBusy(true)
-    try {
-      const r = await api<ConnectAnswer>('/api/admin/coach/connect', {
-        method: 'POST',
-        body: JSON.stringify({ type: 'apikey', token: key.trim() }),
-      })
-      toast(r.test?.ok ? 'Key saved and tested' : 'Key saved')
-      close()
-      onDone()
-    } catch (e) {
-      toast(message(e))
-      setBusy(false)
-    }
-  }
-  return (
-    <>
-      <h3>{label} API key</h3>
-      <div className="muted small" style={{ lineHeight: 1.5, marginBottom: 12 }}>
-        Stored encrypted on this server and sent to the provider only while a job runs. It is never shown again and
-        never leaves the server
-        {optional ? '. For an endpoint that takes no key, you can leave this empty and close the sheet.' : '.'}
-      </div>
-      <TextField
-        value={key}
-        autoFocus
-        type="password"
-        placeholder={placeholder || 'sk-…'}
-        autoCapitalize="none"
-        autoCorrect="off"
-        onChange={(e) => setKey(e.target.value)}
-      />
-      <div style={{ height: 12 }} />
-      <Button variant="primary" disabled={busy || !key.trim()} onClick={save}>
-        Save key
-      </Button>
-      <div style={{ height: 8 }} />
-    </>
   )
 }
