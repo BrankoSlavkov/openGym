@@ -1,18 +1,17 @@
 import { useMemo } from 'react'
 import { useNavigate } from '../../router/hooks.tsx'
 import { useStore } from '../../store/useStore.ts'
-import { lastBW, workoutDay, lifetimeVolume } from '../../lib/history.ts'
+import { workoutDay, lifetimeVolume } from '../../lib/history.ts'
 import { fmtNum, fmtVol, todayISO } from '../../lib/format.ts'
 import { lifetimeTotals, likenessOf } from '../../lib/lifetime.ts'
 import { LB_KG } from '../../lib/units.ts'
 import CardioWeekCard from '../../components/CardioWeek.tsx'
-import { calendarSheet, dayOverrideSheet, workoutDetailSheet, WorkoutRow, bwDeltaColor } from '../../sheets.tsx'
+import { calendarSheet, dayOverrideSheet, workoutDetailSheet, WorkoutRow } from '../../sheets.tsx'
 import Heatmap from '../../components/Heatmap.tsx'
 import { StreakCard } from '../../components/Streak.tsx'
 import { ChallengesStatsCard } from '../../components/Challenges.tsx'
 import DailyFormCard from '../../components/DailyFormCard.tsx'
 import { streakInfo } from '../../lib/streak.ts'
-import { weighInAt } from '../../lib/bodyweight.ts'
 import { Button } from '../../components/ui.tsx'
 import { isOn } from '../../lib/modules.ts'
 import { RECENT_ROWS } from './shared.ts'
@@ -22,20 +21,13 @@ import type { ModuleId } from '../../lib/modules.ts'
 // The Overview part of Stats: the headline numbers, the streak, the year of activity and the last workouts.
 export default function StatsOverview({
   S,
-  bodyOn,
   motivationOn,
 }: {
   S: ProfileState
-  bodyOn: boolean
   motivationOn: boolean
 }) {
   const nav = useNavigate()
-  const now = Date.now()
   const on = (id: ModuleId) => isOn(S, id)
-  const bw30 = S.bodyweight.filter((b) => weighInAt(b) > now - 30 * 86400000)
-  const bw30First = bw30[0],
-    bw30Last = bw30[bw30.length - 1]
-  const bwDelta30 = bw30.length > 1 && bw30First && bw30Last ? bw30Last.w - bw30First.w : null
   const workouts = S.workouts
   const monthW = workouts.filter((w) => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length
   const lifetime = lifetimeVolume(S)
@@ -47,10 +39,10 @@ export default function StatsOverview({
 
   return (
     <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label="Overview">
-      {/* The headline numbers as one divided card: three across, the lifetime total under them at
+      {/* The headline numbers as one divided card, with the lifetime total under them at
         full width (a few hundred sessions make a long number). The week streak is not a tile any
         more: it is the card right below, once. */}
-      <div className={'kpis' + (bodyOn ? '' : ' two')} data-tour="stats-tiles">
+      <div className="kpis two" data-tour="stats-tiles">
         <div className="tile">
           <div className="l">Workouts</div>
           <div className="v">{workouts.length}</div>
@@ -59,17 +51,6 @@ export default function StatsOverview({
           <div className="l">This month</div>
           <div className="v">{monthW}</div>
         </div>
-        {bodyOn && (
-          <div className="tile">
-            <div className="l">Weight 30d</div>
-            <div
-              className="v"
-              style={{ color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}
-            >
-              {bwDelta30 === null ? '–' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}
-            </div>
-          </div>
-        )}
         {/* Everything ever lifted (Discord): imports included, warm-ups only when the profile
           counts them (#719). */}
         {/* With the rest of the all-time sums under it (Discord, 10-22), and a size to picture. */}

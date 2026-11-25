@@ -82,7 +82,7 @@ export default function Stats() {
         scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
       <StatsIndex sections={sections} />
 
-      <StatsOverview S={S} bodyOn={bodyOn} motivationOn={motivationOn} />
+      <StatsOverview S={S} motivationOn={motivationOn} />
 
       {bodyOn && (
         <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">

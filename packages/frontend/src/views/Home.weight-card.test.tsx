@@ -1,9 +1,10 @@
-import { legacyProfileFixture } from './profile.test-util.ts'
-import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { legacyProfileFixture } from './profile.test-util.ts'
+import { requiredTestValue } from '../test-required.ts'
 import { useStore } from '../store/useStore.ts'
+import { isoOf } from '../lib/format.ts'
 import Home from './Home.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -11,6 +12,7 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
+  weighInsSheet: vi.fn(),
   goalSheet: vi.fn(),
   dayOverrideSheet: vi.fn(),
   calendarSheet: vi.fn(),
@@ -29,9 +31,19 @@ afterEach(() => {
   host.remove()
 })
 
-const mountWith = (showWeightCard: boolean|undefined) => {
+const mountWith = (showWeightCard: boolean | undefined, bodyweight: { d: string; w: number; t: number }[] = []) => {
   useStore.setState((s) => ({
-    S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, showWeightCard }),
+    S: legacyProfileFixture({
+      ...requiredTestValue(s.S),
+      routines: [],
+      workouts: [],
+      bodyweight,
+      dayPlan: {},
+      week: {},
+      active: null,
+      showWeightCard,
+      unit: 'kg',
+    }),
     user: null,
   }))
   void interact(() => root.render(<Home />))
@@ -53,5 +65,30 @@ describe('Home body-weight card preference', () => {
   it('hides only the Home card when disabled', () => {
     mountWith(false)
     expect(weightHeading()).toBeFalsy()
+  })
+})
+
+describe('Home 30-day weight change', () => {
+  // Importing or correcting an old weigh-in gives it a fresh change stamp (issue #632).
+  const stamp = Date.now()
+  const historical = [
+    { d: '2021-01-05', w: 90, t: stamp },
+    { d: '2022-12-01', w: 76.3, t: stamp },
+  ]
+  const change = () =>
+    [...host.querySelectorAll('b')].find((el) => el.parentElement?.textContent?.startsWith('30-day change'))
+
+  it('shows no change when all weigh-ins are outside the window', () => {
+    mountWith(true, historical)
+    expect(change()?.textContent).toBe('–')
+  })
+
+  it('uses the dates of recent weigh-ins regardless of their change stamps', () => {
+    mountWith(true, [
+      ...historical,
+      { d: isoOf(new Date(stamp - 5 * 86400000)), w: 77, t: stamp },
+      { d: isoOf(new Date(stamp)), w: 76.5, t: stamp },
+    ])
+    expect(change()?.textContent).toBe('-0.5 kg')
   })
 })

@@ -71,6 +71,11 @@ export default function Home() {
   const delta = bw && prevBW ? bw.w - prevBW.w : null
   // the mean of the last five weigh-in days, each day's first reading (lib/bodyweight.js)
   const bwAvg = recentAverage(S.bodyweight)
+  const monthCutoff = Date.now() - 30 * 86400000
+  const recentWeighIns = S.bodyweight.filter((b) => weighInAt(b) > monthCutoff)
+  const firstRecent = recentWeighIns[0]
+  const lastRecent = recentWeighIns.at(-1)
+  const monthDelta = firstRecent && lastRecent && recentWeighIns.length > 1 ? lastRecent.w - firstRecent.w : null
 
   const ws = weekStartOf(S)
   // The first day of the shown week. Named for the role, not for Monday — which day that is
@@ -485,6 +490,12 @@ export default function Home() {
                   </b>
                 </div>
               )}
+              <div className="small muted row" style={{ marginTop: 2, gap: 6 }}>
+                30-day change
+                <b style={{ color: monthDelta === null ? 'var(--label)' : bwDeltaColor(monthDelta, bw.w) }}>
+                  {monthDelta === null ? '–' : (monthDelta > 0 ? '+' : '') + fmtNum(monthDelta) + ' ' + S.unit}
+                </b>
+              </div>
               <div className="chart" style={{ marginTop: 8 }}>
                 <LineChart points={bwPoints} h={130} unit={S.unit} goal={S.targetW} overlay={bwAvgLine} />
               </div>

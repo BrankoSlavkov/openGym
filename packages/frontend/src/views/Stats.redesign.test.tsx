@@ -122,7 +122,6 @@ describe('Stats redesign: Overview', () => {
     expect([...requiredTestValue(kpis).querySelectorAll<HTMLElement>('.tile .l')].map((l) => l.textContent)).toEqual([
       'Workouts',
       'This month',
-      'Weight 30d',
       'Lifted in total',
     ])
     expect(host.textContent.match(/Week streak/g)).toHaveLength(1)
