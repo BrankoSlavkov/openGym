@@ -1,17 +1,18 @@
-// A router for tests: in-memory history at `initialEntries` (the last one is current), the app's
-// routes, rendered synchronously. Replaces react-router's <MemoryRouter>.
+// A router for React screens in tests: an in-memory history at `initialEntries` (the last one is
+// current). Replaces react-router's <MemoryRouter> and then TanStack's memory history.
 //
 //   root.render(<TestRouter initialEntries={['/plan/r/r1']}><RoutineEdit /></TestRouter>)
 //
-// useParams() reads the params from the address, matched against the app's routes, so a test no
-// longer declares <Routes><Route path=...> around the screen.
+// useParams() reads the params from the address, matched against the app's routes, so a test does
+// not declare <Routes><Route path=...> around the screen.
 import { useState, type ReactNode } from 'react'
-import { createMemoryHistory } from '@tanstack/react-router'
 import { AppRouterProvider } from './hooks.tsx'
-import { createAppRouter, type AppRouter } from './routes.ts'
+import { createMemoryLocationStore, type LocationStore } from './location-store.ts'
 
-export function createTestRouter(initialEntries: string[] = ['/']): AppRouter {
-  return createAppRouter(createMemoryHistory({ initialEntries, initialIndex: initialEntries.length - 1 }))
+export type TestRouterStore = ReturnType<typeof createMemoryLocationStore>
+
+export function createTestRouter(initialEntries: string[] = ['/']): TestRouterStore {
+  return createMemoryLocationStore(initialEntries)
 }
 
 export function TestRouter({
@@ -20,7 +21,7 @@ export function TestRouter({
   children,
 }: {
   initialEntries?: string[]
-  router?: AppRouter
+  router?: LocationStore
   children: ReactNode
 }) {
   const [r] = useState(() => router ?? createTestRouter(initialEntries))
