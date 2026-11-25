@@ -15,6 +15,7 @@
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.ts",
     "pdf:check": "node scripts/pdf/render-samples.ts --out pdf-samples --paper A4,Letter --check",
     "api:generate": "bun scripts/api-client.ts",
+    "bundle:check": "node scripts/bundle-report.ts dist --check",
     "typecheck:tests": "node scripts/api-client.ts && tsc -p tsconfig.test.json"
   },
   "dependencies": {
