@@ -8,13 +8,13 @@ reference: copy their shape.
 | Shared leaf (many React callers) | `components/Icon.solid.tsx`, `components/Button.solid.tsx` | a Solid version beside the React one, same classes and props |
 | Shell part (was an island) | `components/Toast.solid.tsx` | store slices with `.select`, a library (Sonner), the island removed |
 | Screen | `views/Muscles.solid.tsx` | `SOLID_VIEWS`, location and `nav()`, a React child in an island |
-| Sheet | `components/sheets/GlyphPicker.solid.tsx` | `openSolidSheet()` into the React sheet host |
+| Sheet | `components/sheets/GlyphPicker.solid.tsx`, `sheets/MenuSheet.solid.tsx` | `openSolidSheet()` into the Solid sheet host (`Modals.solid.tsx`) |
 | Error fallback | `shell/ScreenFailed.solid.tsx` | StyleX through `solid/sx.ts` |
 
 ## 1. Pick the order: top down
 
 Islands go one way cheaply: a Solid parent draws a React child with `<ReactIsland>`. The other way
-exists only for sheets (`openSolidSheet`, through `shell/SolidIsland.tsx`). So:
+exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sheet is drawn directly). So:
 
 - Convert a **screen or sheet**, and draw the React components it still uses through `<ReactIsland>`.
 - Convert a **shared leaf** (used by React and Solid code) by writing `X.solid.tsx` beside `X.tsx`.
@@ -38,6 +38,8 @@ exists only for sheets (`openSolidSheet`, through `shell/SolidIsland.tsx`). So:
   in `sheets.tsx` at the `.solid.tsx` file.
 - Icons: `<Icon name="..." />` from `components/Icon.solid.tsx` (Lucide, `@lucide/solid`, under the
   app's names; `components/icon-lucide.solid.ts`). A new icon: add its Lucide name to that map.
+- Menus and confirms from Solid code: `menuSheet` / `confirmSheet` from `sheets/MenuSheet.solid.tsx`
+  and `sheets/ConfirmSheet.solid.tsx` (labels are Solid elements; the React ones stay for React callers).
 - Toasts: `useUI.getState().toast(msg, { action, onAction })` as before; Sonner shows it.
 - Controls: `components/ui.solid.ts` (A1) has the Solid side of `ui.tsx`, the same names and classes:
   `NumberField`, `TextField`, `TextArea`, `SearchField`, `Switch`, `Segmented`, `Slider`, `Check`,

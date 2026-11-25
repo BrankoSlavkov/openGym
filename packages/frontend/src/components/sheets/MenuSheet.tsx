@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Icon from '../Icon.tsx'
 import { tappable } from '../../lib/use-sheet-keyboard.ts'
 import { ui } from './shared/store.ts'
+import { menuGroups, type MenuEntryOf, type MenuItemOf, type MenuSectionOf } from './menu-model.ts'
 
 /* ============================ menu sheet ============================ */
 // A list of actions, one per row, closing on tap. This is where the workout screen parks
@@ -22,43 +23,10 @@ import { ui } from './shared/store.ts'
 // and moves focus to the first of them. A fold with a single item left in it is not worth a
 // tap and shows that item as is; with none it is left out like any empty group.
 /** One row of a menu sheet. */
-export interface MenuItem {
-  icon?: string
-  /** Drawn in place of the icon (an emoji, a glyph). */
-  lead?: ReactNode
-  label: ReactNode
-  sub?: ReactNode
-  onClick?: () => void
-  danger?: boolean
-  disabled?: boolean
-  accent?: boolean
-  chevron?: boolean
-  /** Draws a check for a toggle. */
-  on?: boolean | null
-  fold?: boolean
-  expanded?: boolean
-}
-type MenuEntry = MenuItem | null | undefined | false | 0 | ''
+export type MenuItem = MenuItemOf<ReactNode>
+type MenuEntry = MenuEntryOf<ReactNode>
 /** A group of menu rows, or a fold of rarely used groups behind one "More" row. */
-export interface MenuSection {
-  title?: ReactNode
-  items?: MenuEntry[]
-  more?: MenuSection[]
-  label?: string
-}
-interface MenuGroup {
-  title?: ReactNode
-  items: MenuItem[]
-  first?: boolean
-}
-type MenuFold = MenuSection & { more: MenuSection[] }
-const isFold = (g: MenuSection): g is MenuFold => !!g.more
-const menuGroups = (list: MenuSection[] | null | undefined): (MenuGroup | MenuFold)[] =>
-  (list || [])
-    .map((g): MenuGroup | MenuFold =>
-      isFold(g) ? g : { title: g.title, items: (g.items || []).filter((x): x is MenuItem => !!x) },
-    )
-    .filter((g) => isFold(g) || g.items.length)
+export type MenuSection = MenuSectionOf<ReactNode>
 export interface MenuOptions {
   title?: ReactNode
   titleClass?: string
@@ -75,36 +43,7 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close }:
   useEffect(() => {
     if (open) firstMore.current?.focus()
   }, [open])
-  const groups: MenuGroup[] = []
-  for (const g of menuGroups(sections || [{ items }])) {
-    if (!isFold(g)) {
-      groups.push(g)
-      continue
-    }
-    const inner = menuGroups(g.more).filter((x): x is MenuGroup => !isFold(x))
-    const all = inner.flatMap((x) => x.items)
-    if (!all.length) continue
-    if (all.length === 1) {
-      groups.push({ items: all })
-      continue
-    }
-    if (open) {
-      inner.forEach((x, i) => groups.push({ ...x, first: i === 0 }))
-      continue
-    }
-    groups.push({
-      items: [
-        {
-          icon: 'more',
-          label: g.label || 'More',
-          sub: all.map((x) => x.label).join(', '),
-          fold: true,
-          expanded: false,
-          onClick: () => setOpen(true),
-        },
-      ],
-    })
-  }
+  const groups = menuGroups(sections, items, open, () => setOpen(true))
   return (
     <>
       {title && (

@@ -156,7 +156,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | Batch | Files (components/ unless noted) | ~Lines | Waits for | Owner | Status |
 |---|---|---|---|---|---|
 | A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | Claude | done 2026-11-25: `ui.solid.ts` + `ui/*.solid.tsx`, shared `ui-core.ts` |
-| A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | | |
+| A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | Claude | done 2026-11-25: `Modals.solid.tsx` + `modals/`; Confirm/Menu Solid beside; React `ErrorBoundary` stays for React pages until F1 |
 | A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | | |
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
@@ -315,6 +315,22 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `openSolidSheet`. Tests: `ui.solid.test.tsx`, `ui-lists.solid.test.tsx`, `Stepper.solid.test.tsx`
   (27); the React ones still pass. CONVERTING.md: the controls and two more pitfalls.
 
+- 2026-11-25, A2 (Claude): the sheet host in Solid. `components/Modals.solid.tsx` draws useUI's sheet
+  stack directly in the shell (no island); one sheet is `modals/Sheet.solid.tsx`, and the logic is in
+  framework-free `modals/sheet-history.ts`, `sheet-drag.ts`, `scroll-restore.ts` (`afterScrollRestore`,
+  `scrollRestorePending`, `pinPage`). `Modals.tsx` deleted. A sheet entry may carry `view` (Solid
+  content, set by `openSolidSheet`) beside `render` (React content, drawn in a `ReactNodeIsland`;
+  for Solid sheets `render` still wraps `view` in a SolidIsland, so tests that draw the top sheet as
+  React keep working). The page pin/un-pin follows `useUI.subscribe` synchronously, not a flush:
+  the un-pin must arm the restore window in the same tick the sheet closes, before React re-renders
+  the page (Workout.sheet-scroll.test caught it). `sheets/ConfirmSheet.solid.tsx` and
+  `MenuSheet.solid.tsx` beside the React ones (grouping shared in `sheets/menu-model.ts`), and
+  `solid/tappable.ts`. The React `ErrorBoundary` stays: React pages use it until F1. Tests: the old
+  Modals tests ported to five `Modals.*.solid.test.tsx` files (38, by a helper agent),
+  `sheets/menu-confirm.solid.test.tsx`; Workout.sheet-scroll and Stats.recovery mount the Solid host
+  beside the React view. Initial JS 796.5 KB gzip (+0.7 KB: the Solid host with its island helper
+  over the React one); `bundle-budget.json` initialJs 815000 → 816500 until F1.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
@@ -323,7 +339,7 @@ packages in "Now, in parallel" touch disjoint files.
 
 ### State
 
-- `migrate/solid` (HEAD `b3822927d`): S0 to S4 and S6 to S8 done. Open: WP-S5 and the Part 2 batches (tracker above; A1 and A2 first). Conversion recipe: `packages/frontend/CONVERTING.md`.
+- `migrate/solid` (HEAD `b3822927d`): S0 to S4 and S6 to S8 done. Open: WP-S5 and the Part 2 batches (tracker above; A1 and A2 done, the rest parallel). Conversion recipe: `packages/frontend/CONVERTING.md`.
   Full suite on the merged branch (after WP-S7): 695 files / 7,128 tests, all green.
 - `migrate/solid-s4`: merged (S4 done); can be deleted.
 - Every agent branch has landed; the `t3/*` worktrees under `~/.t3/worktrees/openGym/` can be removed.

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Element as SolidElement } from 'solid-js'
 import { create } from './create-store.ts'
 import type { StoreApi } from './create-store.ts'
 import { uid } from '../lib/format.ts'
@@ -96,7 +97,10 @@ export type WorkDone = (elapsed: number, info?: { chimed?: boolean; endedAt?: nu
 export type SheetKind = 'sheet' | 'center' | 'viewer'
 export interface SheetEntry {
   id: string
+  /** React content; for a Solid sheet a SolidIsland around `view` (shell/solid-sheet.ts). */
   render: (close: () => void) => ReactNode
+  /** Solid content, drawn by the Solid sheet host directly (components/Modals.solid.tsx). */
+  view?: (close: () => void) => SolidElement
   kind: SheetKind
   locked: boolean
   wide: boolean
@@ -105,6 +109,8 @@ export interface SheetOptions {
   kind?: SheetKind
   locked?: boolean
   wide?: boolean
+  /** Set by openSolidSheet: the sheet's Solid content. */
+  view?: (close: () => void) => SolidElement
 }
 export interface SheetHandle {
   id: string
@@ -193,8 +199,7 @@ type Interval = ReturnType<typeof setInterval>
 // The count-in as lib/auto-holds.ts reads a phase: its `left` is null until the first tick.
 const clockOf = (ci: CountIn): PhaseClock => ({ ...ci, left: ci.left ?? undefined })
 
-const isRestKind = (k: unknown): k is string =>
-  typeof k === 'string' && (REST_KINDS as readonly string[]).includes(k)
+const isRestKind = (k: unknown): k is string => typeof k === 'string' && (REST_KINDS as readonly string[]).includes(k)
 
 let autoHooks: AutoHooks | null = null
 export function bindAuto(h: AutoHooks): () => void {
@@ -424,22 +429,22 @@ const ownerDone = (wk: WorkTimer | null | undefined): WorkDone | null => {
   const owner = wk?.owner
   if (!wk || !owner) return null
   return (elapsed, { abandoned = false } = {}) => {
-        if (!ownerSet(owner)) return
-        const { idx, i } = owner
-        useStore.getState().update((s) => {
-          const st = s.active?.entries?.[idx]?.sets?.[i]
-          if (!st) return
-          st.sec = elapsed
-          if (abandoned) {
-            if (st.planSec == null) st.planSec = wk.total
-            return
-          }
-          delete st.planSec
-          if (st.sides) return // a per-side row is ticked side by side, on the workout screen
-          st.done = true
-          st.at = Date.now()
-        }, true)
+    if (!ownerSet(owner)) return
+    const { idx, i } = owner
+    useStore.getState().update((s) => {
+      const st = s.active?.entries?.[idx]?.sets?.[i]
+      if (!st) return
+      st.sec = elapsed
+      if (abandoned) {
+        if (st.planSec == null) st.planSec = wk.total
+        return
       }
+      delete st.planSec
+      if (st.sides) return // a per-side row is ticked side by side, on the workout screen
+      st.done = true
+      st.at = Date.now()
+    }, true)
+  }
 }
 const stopRestTicking = () => {
   if (timerInt) clearInterval(timerInt)
@@ -535,9 +540,9 @@ const initializeUI = (set: SetUI, get: GetUI): UIState => ({
     set((s) => ({ timerFlashId: s.timerFlashId + 1 }))
   },
 
-  openSheet(this: void, render, { kind = 'sheet', locked = false, wide = false } = {}) {
+  openSheet(this: void, render, { kind = 'sheet', locked = false, wide = false, view } = {}) {
     const id = uid()
-    set((s) => ({ sheets: [...s.sheets, { id, render, kind, locked, wide }] }))
+    set((s) => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, ...(view ? { view } : {}) }] }))
     const close = () => get().closeSheet(id)
     return {
       id,
@@ -1013,7 +1018,6 @@ const initializeUI = (set: SetUI, get: GetUI): UIState => ({
 
 export const useUI = create<UIState>()(initializeUI)
 
-
 // The count-in's tick: 3, 2, 1 with a beep and a short buzz each (the Timer alerts' sound and
 // vibration), then go, which starts the hold. Read from its end time, so one that ran out while
 // the app was away starts the hold from then, quietly: a number only sounds while it is on screen.
@@ -1136,7 +1140,16 @@ const saveRest = (tm: RestTimer | null) => {
   }
 }
 // What saveRest wrote (read back from storage, so any field may be missing or of another type).
-type SavedRest = { endsAt?: unknown; total?: unknown; forIdx?: unknown; forSet?: unknown; kind?: unknown; rk?: unknown; paused?: unknown; left?: unknown }
+type SavedRest = {
+  endsAt?: unknown
+  total?: unknown
+  forIdx?: unknown
+  forSet?: unknown
+  kind?: unknown
+  rk?: unknown
+  paused?: unknown
+  left?: unknown
+}
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 const numOrUndef = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined)
 export function restoreRest(now = Date.now()): boolean {

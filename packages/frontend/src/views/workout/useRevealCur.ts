@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
-import { afterScrollRestore } from '../../components/Modals.tsx'
+import { afterScrollRestore } from '../../components/modals/scroll-restore.ts'
 import { unitScroller } from './scroll-to-unit.ts'
 
 // After the finished exercise folded away (toggle, above): the new current one is the next thing

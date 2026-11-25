@@ -8,7 +8,7 @@ import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
-import Modals from '../components/Modals.tsx'
+import Modals from '../components/Modals.solid.tsx'
 import { useUI } from '../store/useUI.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -29,8 +29,13 @@ vi.mock('../lib/api.ts', () => ({
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 
-
-let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: ProfileState, scrolls: (string | Element)[], rafs: FrameRequestCallback[]
+let host: HTMLElementTagNameMap['div'],
+  root: TestRoot,
+  sheetHost: HTMLDivElement,
+  sheetRoot: TestRoot,
+  originalS: ProfileState,
+  scrolls: (string | Element)[],
+  rafs: FrameRequestCallback[]
 
 const row = () => ({ w: 60, r: 5, done: false })
 const entry = (id: string, sg?: string) => ({
@@ -40,7 +45,7 @@ const entry = (id: string, sg?: string) => ({
   sets: [row(), row()],
 })
 
-// The restore window is module state in Modals.tsx, kept as a time. Each test's fake clock starts
+// The restore window is module state in modals/scroll-restore.ts, kept as a time. Each test's fake clock starts
 // a minute past the previous one's, so a sheet an earlier test closed is long done.
 let clock = Date.now()
 
@@ -79,11 +84,17 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
+  // The sheet host is Solid: a root of its own beside the React view.
+  sheetHost = document.createElement('div')
+  document.body.appendChild(sheetHost)
+  sheetRoot = mountRoot(sheetHost)
 })
 
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
+  interact(() => sheetRoot.unmount())
   host.remove()
+  sheetHost.remove()
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   useUI.setState({ sheets: [] })
@@ -94,12 +105,8 @@ afterEach(() => {
 
 const mount = async () => {
   await interactAsync(async () => {
-    root.render(
-      <>
-        <Workout />
-        <Modals />
-      </>,
-    )
+    root.render(<Workout />)
+    sheetRoot.render(() => Modals())
   })
 }
 const click = async (el: { dispatchEvent: (arg0: Event) => void }) => {

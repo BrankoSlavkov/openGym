@@ -15,6 +15,7 @@ import { createAppRouter } from './router/app-routes.ts'
 import { appHashHistory } from './router/app-history.ts'
 import { createBridgeStore, parseTo, setAppLocationStore, type LocationSnapshot } from './router/location-store.ts'
 import { RouterBridge } from './router/RouterBridge.solid.tsx'
+import Modals from './components/Modals.solid.tsx'
 import { ReactIsland } from './solid/ReactIsland.solid.tsx'
 import { Page, RoutePage } from './shell/Page.solid.tsx'
 import { createAppPrefs } from './shell/create-app-prefs.solid.ts'
@@ -24,7 +25,6 @@ import {
   BrandMark,
   CircuitPlayer,
   Login,
-  Modals,
   RestTimer,
   ScrollTopButton,
   ShellHooks,
@@ -74,7 +74,10 @@ function Shell(props: { store: BridgeStore }) {
     },
   )
   onSettled(() => {
-    const idle = () => loadToast().then(() => setToastWanted(true)).catch(() => {})
+    const idle = () =>
+      loadToast()
+        .then(() => setToastWanted(true))
+        .catch(() => {})
     if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(idle, { timeout: 4000 })
     else setTimeout(idle, 1500)
   })
@@ -129,7 +132,7 @@ function Shell(props: { store: BridgeStore }) {
       </Show>
       <ReactIsland component={RestTimer} />
       <ReactIsland component={CircuitPlayer} />
-      <ReactIsland component={Modals} />
+      <Modals />
       {/* The toast (Sonner) loads with the first toast, or when the app goes idle: not in the first load. */}
       <Show when={toastWanted()}>
         <Toast />

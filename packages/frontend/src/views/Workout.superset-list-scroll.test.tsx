@@ -25,11 +25,11 @@ const mocks = vi.hoisted(() => {
     menuSheet: vi.fn<typeof import('../sheets.tsx').menuSheet>(),
     stopRest: null as null | import('vite-plus/test').Mock<() => void>,
     stopWork: null as null | import('vite-plus/test').Mock<() => void>,
-    afterScrollRestore: vi.fn<typeof import('../components/Modals.tsx').afterScrollRestore>((fn) => {
+    afterScrollRestore: vi.fn<typeof import('../components/modals/scroll-restore.ts').afterScrollRestore>((fn) => {
       fn()
       return () => {}
     }),
-    scrollRestorePending: vi.fn<typeof import('../components/Modals.tsx').scrollRestorePending>(() => false),
+    scrollRestorePending: vi.fn<typeof import('../components/modals/scroll-restore.ts').scrollRestorePending>(() => false),
 
 storeSnapshot: () => ({
     S: state.S,
@@ -94,7 +94,7 @@ vi.mock('../sheets.tsx', () => ({
   addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null, Thumb: () => null }))
-vi.mock('../components/Modals.tsx', () => ({
+vi.mock('../components/modals/scroll-restore.ts', () => ({
   afterScrollRestore: mocks.afterScrollRestore,
   scrollRestorePending: mocks.scrollRestorePending,
 }))

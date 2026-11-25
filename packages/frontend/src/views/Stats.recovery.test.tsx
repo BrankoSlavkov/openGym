@@ -15,7 +15,7 @@ import {
 } from '../lib/recovery.ts'
 import { fatigueStateOf } from '../lib/recovery-view.ts'
 import Stats from './Stats.tsx'
-import Modals from '../components/Modals.tsx'
+import Modals from '../components/Modals.solid.tsx'
 import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -26,8 +26,16 @@ const BASE_NOW = Date.UTC(2026, 0, 22, 12)
 const LEGACY_SNAPSHOT_ID = 'legacy-snapshot-only'
 
 const mocks = vi.hoisted(() => ({
-  maps: [] as Array<{ load?: Record<string, number>; thresholds?: readonly { at: number; level: number; exclusive?: boolean; }[]; levels?: Record<string, number>; body?: string; onMuscle?: (slug: string) => void; selected?: string | readonly string[] | null; className?: string; }>,
-  charts: [] as Array<import("../components/LineChart.tsx").LineChartProps>,
+  maps: [] as Array<{
+    load?: Record<string, number>
+    thresholds?: readonly { at: number; level: number; exclusive?: boolean }[]
+    levels?: Record<string, number>
+    body?: string
+    onMuscle?: (slug: string) => void
+    selected?: string | readonly string[] | null
+    className?: string
+  }>,
+  charts: [] as Array<import('../components/LineChart.tsx').LineChartProps>,
   mapMounts: 0,
   exerciseHistorySheet: vi.fn<typeof import('../sheets.tsx').exerciseHistorySheet>(),
   S: {
@@ -68,7 +76,10 @@ vi.mock('../components/LineChart.tsx', () => ({
   },
 }))
 vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement('div') }))
-vi.mock('../components/Icon.tsx', () => ({ default: (props: Parameters<typeof import('../components/Icon.tsx').default>[0]) => React.createElement('span', props) }))
+vi.mock('../components/Icon.tsx', () => ({
+  default: (props: Parameters<typeof import('../components/Icon.tsx').default>[0]) =>
+    React.createElement('span', props),
+}))
 vi.mock('../components/BodyMap.tsx', () => ({
   default: (props: Parameters<typeof import('../components/BodyMap.tsx').default>[0]) => {
     mocks.maps.push(props)
@@ -94,11 +105,12 @@ vi.mock('../components/BodyMap.tsx', () => ({
 
 bindUI(useUI)
 
-let dom: (globalThis.Window&typeof globalThis)|Window|null
+let dom: (globalThis.Window & typeof globalThis) | Window | null
 let root: TestRoot | null
+let sheetRoot: TestRoot | null = null
 let container: HTMLElementTagNameMap['div'] | null
 
-function iso(timestamp: string|number|Date) {
+function iso(timestamp: string | number | Date) {
   return new Date(timestamp).toISOString().slice(0, 10)
 }
 
@@ -106,11 +118,35 @@ function set(done: boolean, extra: { rir?: number; w?: number; r?: number; failu
   return { done, w: 80, r: 8, unit: 'kg', ...extra }
 }
 
-function workout(id: string, start: number, entries: { id: string; muscleSnapshot: { n: string; bp: string; primaries: string[]; secondaries: string[]; muscleGroups: string[]; }; sets: { done: boolean; w: number; r: number; unit: string; }[]; }[] | { id: string; muscleSnapshot: { n: string; muscleWeights: { chest: number; biceps: number; }; }; sets: { done: boolean; w: number; r: number; unit: string; }[]; }[] | ({ id: string; sets: { done: boolean; w: number; r: number; unit: string; }[] | { done: boolean; w: number; r: number; }[]; } | { id: string; target: { mode: string; }; topW: number; sets: never[]; })[]) {
+function workout(
+  id: string,
+  start: number,
+  entries:
+    | {
+        id: string
+        muscleSnapshot: { n: string; bp: string; primaries: string[]; secondaries: string[]; muscleGroups: string[] }
+        sets: { done: boolean; w: number; r: number; unit: string }[]
+      }[]
+    | {
+        id: string
+        muscleSnapshot: { n: string; muscleWeights: { chest: number; biceps: number } }
+        sets: { done: boolean; w: number; r: number; unit: string }[]
+      }[]
+    | (
+        | {
+            id: string
+            sets: { done: boolean; w: number; r: number; unit: string }[] | { done: boolean; w: number; r: number }[]
+          }
+        | { id: string; target: { mode: string }; topW: number; sets: never[] }
+      )[],
+) {
   return { id, d: iso(start), start, unit: 'kg', entries }
 }
 
-function entry(id: string, sets: { done: boolean; w: number; r: number; unit: string }[]|{ done: boolean; w: number; r: number }[]) {
+function entry(
+  id: string,
+  sets: { done: boolean; w: number; r: number; unit: string }[] | { done: boolean; w: number; r: number }[],
+) {
   return { id, sets }
 }
 
@@ -208,8 +244,8 @@ function resetFixture(workouts = lifecycleWorkouts()) {
 function installDom() {
   dom = new Window({ url: 'http://localhost/' })
   dom.scrollTo = vi.fn()
-  Object.assign(globalThis, { ["window"]: dom })
-  Object.assign(globalThis, { ["document"]: dom.document })
+  Object.assign(globalThis, { ['window']: dom })
+  Object.assign(globalThis, { ['document']: dom.document })
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
   Object.defineProperty(globalThis, 'location', { configurable: true, value: dom.location })
   Object.defineProperty(globalThis, 'history', { configurable: true, value: dom.history })
@@ -219,12 +255,17 @@ function installDom() {
   container = document.createElement('div')
   document.body.append(container)
   root = mountRoot(container)
+  // The sheet host is Solid: a root of its own beside the React screen.
+  const sheets = document.createElement('div')
+  document.body.append(sheets)
+  sheetRoot = mountRoot(sheets)
 }
 
 async function mountStats() {
   installDom()
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(React.Fragment, null, React.createElement(Stats), React.createElement(Modals)))
+    requiredTestValue(root).render(React.createElement(Stats))
+    requiredTestValue(sheetRoot).render(() => Modals())
   })
 }
 
@@ -232,7 +273,9 @@ async function unmountStats() {
   if (!root) return
   await interactAsync(async () => {
     requiredTestValue(root).unmount()
+    sheetRoot?.unmount()
   })
+  sheetRoot = null
 
   container = null
 
@@ -249,8 +292,10 @@ function muscleCard() {
   )
 }
 
-function buttonWithText(scope: HTMLElement|null|undefined, text: string) {
-  return [...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent.trim() === text)
+function buttonWithText(scope: HTMLElement | null | undefined, text: string) {
+  return [...requiredTestValue(scope).querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.textContent.trim() === text,
+  )
 }
 
 function viewButton(text: string) {
@@ -260,13 +305,17 @@ function viewButton(text: string) {
 // The period of the Sets view is a menu button since the stats redesign ("Period: Week"); it opens
 // the shared picker sheet, mounted here by Modals.
 const periodButton = () =>
-  [...requiredTestValue(muscleCard()).querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.getAttribute('aria-label') || '').startsWith('Period:'))
+  [...requiredTestValue(muscleCard()).querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+    (b.getAttribute('aria-label') || '').startsWith('Period:'),
+  )
 async function pickPeriod(text: string) {
   await click(periodButton())
   await click(
-    [...requiredTestValue(document.querySelector<HTMLElement>('#modal-root')).querySelectorAll<HTMLButtonElement>('.sect-b button')].find(
-      (b) => b.textContent.trim() === text,
-    ),
+    [
+      ...requiredTestValue(document.querySelector<HTMLElement>('#modal-root')).querySelectorAll<HTMLButtonElement>(
+        '.sect-b button',
+      ),
+    ].find((b) => b.textContent.trim() === text),
   )
 }
 const expectPeriod = (text: string) => expect(periodButton()?.getAttribute('aria-label')).toBe('Period: ' + text)
@@ -285,7 +334,8 @@ async function tick(milliseconds: number) {
 }
 
 const lastMap = () => mocks.maps.at(-1)
-const expectPressed = (button: HTMLButtonElement | undefined) => expect(button?.getAttribute('aria-pressed')).toBe('true')
+const expectPressed = (button: HTMLButtonElement | undefined) =>
+  expect(button?.getAttribute('aria-pressed')).toBe('true')
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -314,13 +364,17 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Fatigue'))
     expectPressed(viewButton('Fatigue'))
     expect(requiredTestValue(lastMap()).thresholds).toBeTruthy()
-    expect(requiredTestValue(container).textContent).toContain('Fatigue shows how recently each muscle was trained. High means rest.')
+    expect(requiredTestValue(container).textContent).toContain(
+      'Fatigue shows how recently each muscle was trained. High means rest.',
+    )
     expect(requiredTestValue(container).querySelector<HTMLElement>('[data-selected-muscle="chest"]')).toBeTruthy()
 
     await click(viewButton('Strength'))
     expectPressed(viewButton('Strength'))
     expect(requiredTestValue(requiredTestValue(lastMap()).thresholds).at(-1)).toEqual({ at: 1, level: 4 })
-    expect(requiredTestValue(container).textContent).toContain('Strength shows retained muscle strength. Train again to reset it.')
+    expect(requiredTestValue(container).textContent).toContain(
+      'Strength shows retained muscle strength. Train again to reset it.',
+    )
 
     await click(viewButton('Sets'))
     expectPeriod('30d')
@@ -367,7 +421,9 @@ describe('Stats muscle recovery view runtime', () => {
     // The bar carries the band, reads the same state the map does, and marks the value.
     expect(requiredTestValue(bar).getAttribute('aria-label')).toBe(`Fatigue: ${pct}% · Fatigued`)
     expect(requiredTestValue(bar).querySelector<HTMLElement>('.zone.fatigued')).toBeTruthy()
-    expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.knob')).getAttribute('style')).toContain(`${pct}%`)
+    expect(
+      requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.knob')).getAttribute('style'),
+    ).toContain(`${pct}%`)
     // The value rides above the marker; the scale runs 0–100 with each zone named.
     expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.fval')).textContent).toBe(`${pct}%`)
     const ends = [...requiredTestValue(card).querySelectorAll<HTMLElement>('.fends span')].map((el) => el.textContent)
@@ -388,7 +444,9 @@ describe('Stats muscle recovery view runtime', () => {
     expect(rows.map((r) => r.dataset.eta)).toContain('chest')
     expect(rows[0].getAttribute('aria-label')).toMatch(/ready in ~\d+/)
     await click(rows.find((r) => r.dataset.eta === 'chest'))
-    expect(requiredTestValue(requiredTestValue(muscleCard()).querySelector<HTMLElement>('.fdetail')).textContent).toContain('Chest')
+    expect(
+      requiredTestValue(requiredTestValue(muscleCard()).querySelector<HTMLElement>('.fdetail')).textContent,
+    ).toContain('Chest')
   })
 
   it('derives a pound-profile bodyweight in kg and passes it into the rendered Fatigue map', async () => {
@@ -418,8 +476,14 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Fatigue'))
     const fatigueMap = lastMap()
     expect(Object.keys(requiredTestValue(requiredTestValue(fatigueMap).load))).toEqual(MUSCLES)
-    expect(Object.values(requiredTestValue(requiredTestValue(fatigueMap).load)).every((value) => value > 0.5)).toBe(true)
-    expect(Object.values(levelsOf(requiredTestValue(requiredTestValue(fatigueMap).load), requiredTestValue(fatigueMap).thresholds)).every((level) => level === 4)).toBe(true)
+    expect(Object.values(requiredTestValue(requiredTestValue(fatigueMap).load)).every((value) => value > 0.5)).toBe(
+      true,
+    )
+    expect(
+      Object.values(
+        levelsOf(requiredTestValue(requiredTestValue(fatigueMap).load), requiredTestValue(fatigueMap).thresholds),
+      ).every((level) => level === 4),
+    ).toBe(true)
 
     await unmountStats()
     resetFixture([allSubfullWorkout()])
@@ -447,7 +511,9 @@ describe('Stats muscle recovery view runtime', () => {
     await click(viewButton('Fatigue'))
     expect(requiredTestValue(requiredTestValue(lastMap()).load).chest).toBeGreaterThan(0)
     expect(requiredTestValue(requiredTestValue(lastMap()).load).biceps).toBe(0)
-    expect(levelsOf(requiredTestValue(requiredTestValue(lastMap()).load), requiredTestValue(lastMap()).thresholds).biceps).toBe(0)
+    expect(
+      levelsOf(requiredTestValue(requiredTestValue(lastMap()).load), requiredTestValue(lastMap()).thresholds).biceps,
+    ).toBe(0)
 
     await click(viewButton('Strength'))
     expect(requiredTestValue(requiredTestValue(lastMap()).load).chest).toBe(1)
@@ -455,13 +521,17 @@ describe('Stats muscle recovery view runtime', () => {
     const bicepsRow = [...requiredTestValue(muscleCard()).querySelectorAll<HTMLElement>('.sbar-row')].find(
       (row) => row.querySelector<HTMLElement>('.sbar-n')?.textContent === 'Biceps',
     )
-    expect(requiredTestValue(requiredTestValue(bicepsRow).querySelector<HTMLElement>('.sbar-v')).textContent).toContain('not trained')
+    expect(requiredTestValue(requiredTestValue(bicepsRow).querySelector<HTMLElement>('.sbar-v')).textContent).toContain(
+      'not trained',
+    )
   })
 })
 
 describe('Stats estimated effort', () => {
   const effortHead = () =>
-    [...requiredTestValue(container).querySelectorAll<HTMLElement>('.card h2')].find((h) => h.textContent.trim().startsWith('Effort'))
+    [...requiredTestValue(container).querySelectorAll<HTMLElement>('.card h2')].find((h) =>
+      h.textContent.trim().startsWith('Effort'),
+    )
 
   it('badges estimated numbers on unrated import history', async () => {
     resetFixture([
@@ -543,7 +613,9 @@ describe('Stats estimated effort', () => {
     const avg = requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.stat-v')).textContent.trim()
     expect(avg).toMatch(/RIR$/)
     expect(parseFloat(avg)).toBeGreaterThan(0)
-    expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.effort-sub b')).textContent).not.toBe('100%')
+    expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.effort-sub b')).textContent).not.toBe(
+      '100%',
+    )
     // The failures stay a visible share at the hard end of the stacked bar's key.
     const zeroBin = [...requiredTestValue(card).querySelectorAll<HTMLElement>('.sstack-legend li')].find(
       (li) => li.querySelector<HTMLElement>('.slegend-l')?.textContent.trim() === 'RIR 0',
@@ -573,8 +645,8 @@ describe('Stats strength exercise rows', () => {
     await click(viewButton('Strength'))
     await click(requiredTestValue(requiredTestValue(muscleCard()).querySelector<HTMLElement>('[data-muscle="chest"]')))
     expect(requiredTestValue(muscleCard()).textContent).toContain('Exercises · Chest')
-    const row = [...requiredTestValue(muscleCard()).querySelectorAll<HTMLElement>('.sbar-row[role="button"]')].find((el) =>
-      el.textContent.includes('Est. 1RM'),
+    const row = [...requiredTestValue(muscleCard()).querySelectorAll<HTMLElement>('.sbar-row[role="button"]')].find(
+      (el) => el.textContent.includes('Est. 1RM'),
     )
     expect(row, 'expected a tappable exercise row for the chest').toBeTruthy()
     expect(requiredTestValue(row).textContent).toContain('barbell bench press')
@@ -599,11 +671,13 @@ describe('Stats strength exercise rows', () => {
     await mountStats()
     await click(viewButton('Strength'))
     await click(requiredTestValue(requiredTestValue(muscleCard()).querySelector<HTMLElement>('[data-muscle="chest"]')))
-    const row = [...requiredTestValue(muscleCard()).querySelectorAll<HTMLElement>('.sbar-row[role="button"]')].find((el) =>
-      el.textContent.includes('Est. 1RM'),
+    const row = [...requiredTestValue(muscleCard()).querySelectorAll<HTMLElement>('.sbar-row[role="button"]')].find(
+      (el) => el.textContent.includes('Est. 1RM'),
     )
     expect(row).toBeTruthy()
-    const pct = requiredTestValue(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.sbar-v')).textContent.match(/(\d+)%/))[1]
+    const pct = requiredTestValue(
+      requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.sbar-v')).textContent.match(/(\d+)%/),
+    )[1]
     expect(Number(pct)).toBeLessThan(100)
     const fill = requiredTestValue(row).querySelector<HTMLElement>('.sbar-f')
     expect(requiredTestValue(fill).style.width).toBe(pct + '%')
@@ -724,10 +798,15 @@ describe('Stats exercise progress picker', () => {
     const initialOptionCount = optionButtons().length
     expect(initialOptionCount).toBe(3)
     expect(requiredTestValue(modal).textContent).toContain('Legacy shoulder press')
-    expect(requiredTestValue(input).compareDocumentPosition(optionButtons()[0]) & globalThis.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(
+      requiredTestValue(input).compareDocumentPosition(optionButtons()[0]) &
+        globalThis.Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
 
     // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
-    const setter = requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set
+    const setter = requiredTestValue(
+      Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value'),
+    ).set
     const setSearch = async (value: string) =>
       interactAsync(async () => {
         requiredTestValue(setter).call(input, value)
@@ -748,7 +827,9 @@ describe('Stats exercise progress picker', () => {
     Object.defineProperty(window, 'visualViewport', { configurable: true, value: { height: 300 } })
     requiredTestValue(input).focus()
     expect(requiredTestValue(sheet).style.getPropertyValue('--picker-visual-height')).toBe('300px')
-    expect(requiredTestValue(sheet).style.getPropertyValue('--picker-keyboard-bottom')).toBe(`${Math.max(0, window.innerHeight - 300)}px`)
+    expect(requiredTestValue(sheet).style.getPropertyValue('--picker-keyboard-bottom')).toBe(
+      `${Math.max(0, window.innerHeight - 300)}px`,
+    )
     await setSearch('bench')
     await tick(100)
     expect(requiredTestValue(sheet).scrollTop).toBeGreaterThan(0)
@@ -757,7 +838,9 @@ describe('Stats exercise progress picker', () => {
     expect(requiredTestValue(modal).textContent).toContain('No match')
     expect(optionButtons()).toHaveLength(0)
 
-    await click(requiredTestValue(requiredTestValue(modal).querySelector<HTMLButtonElement>('button[aria-label="Clear"]')))
+    await click(
+      requiredTestValue(requiredTestValue(modal).querySelector<HTMLButtonElement>('button[aria-label="Clear"]')),
+    )
     expect(requiredTestValue(input).value).toBe('')
     expect(optionButtons()).toHaveLength(initialOptionCount)
     expect(requiredTestValue(modal).textContent).toContain('Legacy shoulder press')
@@ -766,7 +849,9 @@ describe('Stats exercise progress picker', () => {
     expect(optionButtons()).toHaveLength(1)
     expect(optionButtons()[0].textContent).toContain('Legacy shoulder press')
 
-    await click(requiredTestValue(requiredTestValue(modal).querySelector<HTMLButtonElement>('button[aria-label="Clear"]')))
+    await click(
+      requiredTestValue(requiredTestValue(modal).querySelector<HTMLButtonElement>('button[aria-label="Clear"]')),
+    )
     await setSearch('squat full bárbell')
 
     // A catalogue name is title-cased like it is in every list (exerciseNameText); the legacy
@@ -780,6 +865,8 @@ describe('Stats exercise progress picker', () => {
     await click(matching)
 
     expect(useUI.getState().sheets).toHaveLength(0)
-    expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.lrow-v')).textContent).toContain('Barbell Full Squat')
+    expect(requiredTestValue(requiredTestValue(card).querySelector<HTMLElement>('.lrow-v')).textContent).toContain(
+      'Barbell Full Squat',
+    )
   })
 })

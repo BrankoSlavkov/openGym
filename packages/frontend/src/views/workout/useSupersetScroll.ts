@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import type { ActiveEntry, ActiveSession } from '../../lib/domain-types.ts'
-import { afterScrollRestore, scrollRestorePending } from '../../components/Modals.tsx'
+import { afterScrollRestore, scrollRestorePending } from '../../components/modals/scroll-restore.ts'
 import { rowOnScreen } from './screen-geometry.ts'
 
 export function useSupersetScroll({

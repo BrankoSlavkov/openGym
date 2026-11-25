@@ -13,7 +13,7 @@ export const nav = (to: string | number, opts?: NavigateOptions) => (opts ? _nav
 // page underneath while the finger moves (lib/edge-swipe-back.js).
 const pathAt = new Map<number, { path: string; key: string | null }>()
 /** This history entry's number (0 for the first of the session), as the router numbers entries
- *  (TanStack Router's `__TSR_index`; a sheet's own entry carries one too, Modals.tsx). A page whose
+ *  (TanStack Router's `__TSR_index`; a sheet's own entry carries one too, Modals.solid.tsx). A page whose
  *  number is above 0 has a page to go back to. */
 export const historyIndex = () => {
   try {
@@ -34,7 +34,7 @@ export const keyBefore = (path: string) => {
   return e && e.path === path ? e.key : null
 }
 
-// Every open sheet sits on a history entry of its own (Modals.tsx), and closing it walks back
+// Every open sheet sits on a history entry of its own (Modals.solid.tsx), and closing it walks back
 // only while the page is still where the sheet opened. A sheet that closes and moves to another
 // page at once left that entry behind: back from the new page landed on it, the same page with
 // no sheet, and the next back seemed to do nothing. The new page takes the sheet's entry instead.

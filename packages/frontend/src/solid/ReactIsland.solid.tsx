@@ -42,3 +42,11 @@ export function ReactIsland<P extends object>(props: ReactIslandProps<P>) {
   })
   return <div ref={attach} style={{ display: 'contents' }} />
 }
+
+// A React element as a component, for ReactNodeIsland.
+const NodeOf = (p: { node: ReactNode }) => p.node
+
+/** Already-made React content (a React sheet's `render(close)`) in an island. */
+export function ReactNodeIsland(props: { node: ReactNode }) {
+  return <ReactIsland component={NodeOf} props={{ node: props.node }} />
+}
