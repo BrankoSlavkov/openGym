@@ -121,3 +121,13 @@ export function createMemoryLocationStore(entries: string[] = ['/']) {
   }
   return store
 }
+
+/** The app's store until the shell sets its own (a React tree drawn before the shell: a test). */
+let appStore: LocationStore = createBridgeStore({ pathname: '/', search: '', hash: '', state: null, key: 'default' })
+
+/** The shell's store: what every React island reads when no provider is above it. */
+export function setAppLocationStore(store: LocationStore) {
+  appStore = store
+}
+
+export const appLocationStore = (): LocationStore => appStore

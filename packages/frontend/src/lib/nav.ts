@@ -1,4 +1,4 @@
-import type { NavigateFn, NavigateOptions } from '../router/hooks.tsx'
+import type { NavigateFn, NavigateOptions } from '../router/location-store.ts'
 
 // Lets non-component modules (sheet flows) navigate. App registers the router's navigate.
 let _nav: NavigateFn = () => {}

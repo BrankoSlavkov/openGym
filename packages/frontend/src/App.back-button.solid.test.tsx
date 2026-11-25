@@ -1,11 +1,11 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A tap on a page's own back button brings the page it goes to back where it was scrolled to, as
 // the edge swipe back (which presses that same button) and the system back already did. Its push
 // used to open the page at the top, so Stats scrolled down, then Structural balance and back,
 // started over.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import App from './App.tsx'
+import App from './App.solid.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -19,7 +19,6 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
-
 
 let host: HTMLElementTagNameMap['div']
 let root: TestRoot
@@ -75,7 +74,7 @@ beforeEach(async () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
   await interactAsync(async () => {
-    root.render(<App />)
+    root.render(() => <App />)
   })
   await appear('#app .hdr button[aria-label="History"]') // Stats loads on demand too
 })

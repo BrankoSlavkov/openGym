@@ -53,7 +53,8 @@ const REMOVED: Record<string, string> = {
 
 export const isSolidFile = (rel: string) =>
   rel.endsWith('.solid.tsx') ||
-  rel.endsWith('.solid.ts') || (rel.endsWith('.ts') && SOLID_DIRS.some((d) => rel.startsWith(d)))
+  rel.endsWith('.solid.ts') ||
+  (rel.endsWith('.ts') && SOLID_DIRS.some((d) => rel.startsWith(d)))
 
 const isTest = (rel: string) => /\.test(?:-util)?\.tsx?$/.test(rel)
 

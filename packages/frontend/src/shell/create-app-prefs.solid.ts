@@ -2,7 +2,7 @@
 // streak tints, sound and vibration switches, the weight step, and the files of one's own sounds.
 // Each is a split effect on the slice it reads, so a change elsewhere in the profile runs none of
 // them. Called once, by the shell.
-import { createEffect, createMemo } from 'solid-js'
+import { createEffect, createMemo, untrack } from 'solid-js'
 import { useStore, type StoreState } from '../store/useStore.ts'
 import { setWeightDecimals } from '../lib/format.ts'
 import { accentValue, applyAccent } from '../lib/accent.ts'
@@ -48,30 +48,30 @@ export function createAppPrefs() {
   // The band names the set lines read (lib/bands.ts) and the profile's weight step
   // (lib/weight-step.ts): module-level values the screens read while they draw. A memo, so they are
   // in step before any screen reads them.
-  const steps = createMemo(() => {
+  // A step that needs two places (0.25) shows weights with two as well, or 52.25 would read 52.3.
+  const places = createMemo(() => {
     const s = S()
     setKnownBands(s.bands)
     applyProfileSteps(s)
-    return { own: profileStep(s), wdec: s.wdec }
+    const own = profileStep(s)
+    return own && stepPlaces(own) >= 2 ? 2 : s.wdec
   })
-  // A step that needs two places (0.25) shows weights with two as well, or 52.25 would read 52.3.
   createEffect(
-    () => {
-      const { own, wdec } = steps()
-      return own && stepPlaces(own) >= 2 ? 2 : wdec
-    },
-    (places) => setWeightDecimals(places),
+    () => places(),
+    (n) => setWeightDecimals(n),
   )
 
   const accentKey = createMemo(() => JSON.stringify(accentValue(S())))
+  const theme = createMemo(() => S().theme)
   createEffect(
-    () => ({ theme: S().theme, accent: accentKey() }),
-    ({ theme }) => {
-      applyPrefs(theme, accentValue(S()))
+    () => theme() + '\n' + accentKey(),
+    () => {
+      const t = untrack(theme)
+      applyPrefs(t, accentValue(useStore.getState().S))
       // 'system' follows the OS live while the app is open; a fixed choice does not consult it.
-      if (theme !== 'system' || !window.matchMedia) return
+      if (t !== 'system' || !window.matchMedia) return
       const mql = window.matchMedia('(prefers-color-scheme: dark)')
-      const onChange = () => applyPrefs(theme, accentValue(useStore.getState().S))
+      const onChange = () => applyPrefs(t, accentValue(useStore.getState().S))
       mql.addEventListener('change', onChange)
       return () => mql.removeEventListener('change', onChange)
     },

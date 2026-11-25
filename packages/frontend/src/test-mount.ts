@@ -82,7 +82,10 @@ export function interact<T>(fn: () => T | Promise<T>): T | Promise<T> {
     const r = fn()
     // Solid's queued updates run inside act: an island's effect renders React, which act applies.
     flush()
-    if (r instanceof Promise || (r !== null && typeof r === 'object' && typeof (r as { then?: unknown }).then === 'function')) {
+    if (
+      r instanceof Promise ||
+      (r !== null && typeof r === 'object' && typeof (r as { then?: unknown }).then === 'function')
+    ) {
       pending = true
       return Promise.resolve(r).then((v) => {
         flush()

@@ -40,6 +40,10 @@ ever goes one way: React inside Solid.
 - Derived values: `createMemo`. Local state seeded from a prop: `createSignal(() => props.initial)`.
 - Effects are split: `createEffect(compute, apply)`. Never write a signal or store inside a memo, an
   effect's compute or a component body. Cleanup is returned from `apply`.
+- An effect's `apply` runs again whenever `compute` returns a new value, and Solid does not compare
+  them: an object or array literal is new every time. Return a primitive, or read a `createMemo`
+  (which compares) in `compute`. (S4 found this the hard way: a scroll effect returning
+  `{ pathname, key }` re-ran, cancelled its own frame and skipped the scroll.)
 - DOM and layout setup: `onSettled` (it can return cleanup). No `onMount`.
 - No reactive reads at the top of a component body. Read in JSX, a memo or an effect compute.
 
@@ -114,7 +118,7 @@ interactions under 50 ms.
 | S1 | Solid deps (pinned), both Vite plugins split by file name, StyleX + `@solidjs/vite-plugin` + Vite+ in dev/build/test, `scripts/solid-check.ts`. **Go/no-go: stop if the plugin fails.** | done (go) |
 | S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM (moved to the track B batches, see "Carried into batches"). | done |
 | S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | done |
-| S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | in progress (WP-S4) |
+| S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | done |
 | S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | open (WP-S5) |
 | S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | done |
 | S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | done |
@@ -175,6 +179,19 @@ as debt in the tracker.
   root config, which flags 7,229 files for formatting and about 1,100 lint errors because it does
   not use the packages' own configs; fix the hook before relying on it). Branch `migrate/solid`.
   Baseline above; `scripts/bundle-report.ts`, `bundle-budget.json`, `e2e/perf.spec.ts`.
+- 2026-11-25: S4 done (WP-S4): the app boots as Solid. `main.solid.tsx` renders `App.solid.tsx`;
+  `@solidjs/router` on `appHashHistory()` owns the history; `RouterBridge` publishes each entry once
+  to the location store the React hooks read (navigate() publishes PUSH/REPLACE itself after its
+  flush, the effect publishes back/forward/typed as POP, keyed by path and entry key). The shell is
+  `App.solid.tsx` + `shell/` (Page, RoutePage, create-app-prefs, create-scroll-memory,
+  create-shell-effects); every screen and control still React is a `<ReactIsland>` listed in
+  `shell/react-parts.ts`, and `shell/ShellHooks.tsx` runs the remaining React hooks (WebDAV, wake
+  lock, routine links, tour). `App.tsx`, `router/routes.ts`, `router/app-router.ts` and
+  `@tanstack/react-router` are gone. App tests are `App.*.solid.test.tsx`; a page's React screen sits
+  one level down, under the island's element. Full suite 696 files / 7,132 tests green; both e2e
+  specs pass. Perf probe: startup 0.99 / 1.15 / 1.24 s (baseline 1.13 to 1.6), ticking sets p75 80 ms
+  (96 to 112), Library search p75 56 ms (88 to 120). Initial JS 773.9 KB gzip (+5.9 KB: Solid and
+  React both ship until F1); budget raised to 793,000 bytes for the coexistence, to be lowered in F1.
 - 2026-11-25: WP-S6c landed (`25610d8cb`, merge `d8a63fd10`): Settings.tsx (3,520 to 329 lines) into
   one file per page under `views/settings/`; pages get store values as props from Settings (so
   test mocks of `useStore` see the same calls). `usePasskeys` now runs in AccountPage. Settings.tsx

@@ -15,7 +15,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { matchPath } from './app-routes.ts'
 import {
-  createBridgeStore,
+  appLocationStore,
   type AppLocation,
   type LocationSnapshot,
   type LocationStore,
@@ -26,13 +26,7 @@ import {
 
 export type { AppLocation, LocationStore, NavigateFn, NavigateOptions, NavigationType }
 
-/** The app's store until the shell sets its own (a React tree drawn before the shell: a test). */
-let appStore: LocationStore = createBridgeStore({ pathname: '/', search: '', hash: '', state: null, key: 'default' })
-
-/** The shell's store: what every React island reads when no provider is above it. */
-export function setAppLocationStore(store: LocationStore) {
-  appStore = store
-}
+export { setAppLocationStore } from './location-store.ts'
 
 /** A store for a test, kept for the tests written against TanStack's router: it is the store. */
 export const locationStoreFor = (store: LocationStore): LocationStore => store
@@ -44,7 +38,7 @@ export function AppRouterProvider({ router, children }: { router: LocationStore;
   return <StoreContext.Provider value={router}>{children}</StoreContext.Provider>
 }
 
-const useStoreOf = (): LocationStore => useContext(StoreContext) ?? appStore
+const useStoreOf = (): LocationStore => useContext(StoreContext) ?? appLocationStore()
 
 function useSnapshot(): LocationSnapshot {
   const store = useStoreOf()
