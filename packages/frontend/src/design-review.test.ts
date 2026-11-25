@@ -291,7 +291,12 @@ describe('Card dismiss pass', () => {
       /className="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\)/,
     )
     expect(src('views/Home.tsx')).toMatch(/className="card tap-host streak-card"/)
-    for (const f of ['views/Library.tsx', 'components/MuscleExplorer.tsx', 'sheets.tsx', 'views/RoutineEdit.tsx'])
+    for (const f of [
+      'views/Library.tsx',
+      'components/MuscleExplorer.tsx',
+      'components/sheets/ExercisePicker.tsx',
+      'views/RoutineEdit.tsx',
+    ])
       expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
     expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
