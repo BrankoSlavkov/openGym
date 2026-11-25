@@ -4,12 +4,29 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import react from "@vitejs/plugin-react";
+import solid from "@solidjs/vite-plugin";
 import { selectorStylesPlugin } from "./scripts/compile-selector-styles.ts";
 import stylex from "@stylexjs/unplugin/vite";
 import type { Plugin } from "vite-plus";
 import { lazyAssets, stampSw } from "./scripts/sw-stamp.ts";
 import { compileWorker, workerSource } from "./scripts/compile-worker.ts";
 import { apiClient } from "./scripts/api-client.ts";
+
+const SOLID_FILES = /\.solid(?:\.test)?\.tsx$/;
+
+// In tests the Solid plugin adds the "browser" resolve condition to every environment, and Vitest
+// starts its Node workers with the same conditions. Solid itself is inlined through Vite (its DOM
+// build, from the client conditions), so Node only needs its own: without this, packages Node loads
+// directly pick their browser files (Babel's `#config/files`, used by compile-selector-styles.ts).
+const nodeConditionsInTests: Plugin = {
+  name: "opengym-node-conditions-in-tests",
+  enforce: "post",
+  apply: (_config, env) => env.mode === "test",
+  configEnvironment(name, config) {
+    if (name === "client" || !config.resolve?.conditions) return;
+    config.resolve.conditions = config.resolve.conditions.filter((c) => c !== "browser");
+  },
+};
 
 const backend = process.env.API_TARGET || "http://127.0.0.1:3000";
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -129,7 +146,11 @@ export default defineConfig({
       useCSSLayers: false,
       cssInjectionTarget: (fileName: string) => /(?:^|\/)index-[^/]+\.css$/.test(fileName),
     }),
-    react(),
+    // Solid migration (migration-plan.md): `*.solid.tsx` files are Solid 2, everything else React
+    // until its batch converts it. F2 renames the Solid files back and removes React.
+    nodeConditionsInTests,
+    solid({ include: SOLID_FILES }),
+    react({ exclude: SOLID_FILES }),
     umami,
     swStamp,
     catalogueMedia,
@@ -153,7 +174,10 @@ export default defineConfig({
     target: ["safari15", "chrome100", "firefox100", "edge100"],
   },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
-  test: { setupFiles: ["./src/test-setup.ts"], exclude: ["**/node_modules/**", "**/dist/**"] },
+  test: {
+    setupFiles: ["./src/test-setup.ts", "./src/solid/happy-dom-fixes.ts"],
+    exclude: ["**/node_modules/**", "**/dist/**"],
+  },
   fmt: {
     ignorePatterns: ["dist/**", "**/*.{js,jsx,mjs,cjs,json,css,md,html}"],
     singleQuote: true,

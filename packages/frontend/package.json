@@ -10,7 +10,8 @@
     "preview": "vp preview",
     "test": "vp test run",
     "test:watch": "vp test",
-    "check": "node scripts/api-client.ts && vp check",
+    "check": "node scripts/api-client.ts && vp check && node scripts/solid-check.ts",
+    "solid:check": "node scripts/solid-check.ts",
     "typecheck": "node scripts/api-client.ts && tsc -p .",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.ts",
     "pdf:check": "node scripts/pdf/render-samples.ts --out pdf-samples --paper A4,Letter --check",
@@ -19,16 +20,20 @@
     "typecheck:tests": "node scripts/api-client.ts && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@solidjs/router": "2.0.1",
+    "@solidjs/web": "2.0.4",
     "@stylexjs/stylex": "0.19.2",
     "@tanstack/react-query": "5.108.2",
     "@tanstack/react-router": "1.170.46",
     "orval": "8.49.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "solid-js": "2.0.4",
     "zustand": "5.1.0"
   },
   "devDependencies": {
     "@babel/core": "8.1.3",
+    "@solidjs/vite-plugin": "3.0.1",
     "@stylexjs/babel-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@types/react": "19.3.0",

@@ -13,7 +13,7 @@ Branch: `migrate/solid`. Every step ends with the whole suite green and one comm
 | UI | `react`, `react-dom` 19 | `solid-js` + `@solidjs/web` 2.0.4 |
 | Router | `@tanstack/react-router` | `@solidjs/router` 2.0.1: `createRouter({ routes, history: hashHistory() })`, typed `defineRoutes`, lazy route subtrees, `intentPreload()` |
 | Server data | `@tanstack/react-query` + Orval React Query hooks | Orval `client: 'fetch'` (typed fetch functions) + `@solidjs/router` `query(fn, key)` / `revalidate(key)` + Solid `action`, `createOptimistic`, `isPending`, `<Loading>`, `<Errored>` |
-| App state | `zustand` | Solid `createStore` behind a `getState` / `setState` / `subscribe` facade (persistence, live sync and the store tests keep their call shapes) |
+| App state | `zustand` | `src/store/create-store.ts`: the same `getState` / `setState` / `subscribe` contract over plain immutable state, no dependency, plus `useX.select(selector)`, a Solid accessor per slice (one signal each, so only readers of a changed slice re-run). Solid `createStore` / `createProjection` for component-local and derived state. (Revised in S3 prep: a proxy store as the source of truth would break the 1,383 `getState()` callers and sync-merge, which compare and persist plain snapshots by reference, and add a reconcile pass to every write.) |
 | Browser helpers | hand-written `lib/use-*.ts` hooks | Solid primitives in `src/primitives/`, using `@solid-primitives/*` where one replaces our code |
 | Build | `@vitejs/plugin-react` | `@solidjs/vite-plugin` 3.0.1 (stable, Vite 8/9, native compiler from `@solidjs/compiler`; `compiler: 'babel'` is the escape hatch) |
 | Tests | React `createRoot` + `act` | `src/test-mount.ts` (`render` + `flush()`), `memoryHistory()` for routes. No testing library. |
@@ -111,9 +111,9 @@ interactions under 50 ms.
 | Step | Work | Status |
 |---|---|---|
 | S0 | Commit `migrate/ts-strict`, branch `migrate/solid`. Baseline: bundle per chunk, startup, tap responsiveness in Workout and the picker. Bundle budget. | done |
-| S1 | Solid deps (pinned), both Vite plugins split by file name, StyleX + `@solidjs/vite-plugin` + Vite+ in dev/build/test, `tsconfig.solid.json` (strict), `scripts/solid-check.ts`. **Go/no-go: stop if the plugin fails.** | |
+| S1 | Solid deps (pinned), both Vite plugins split by file name, StyleX + `@solidjs/vite-plugin` + Vite+ in dev/build/test, `scripts/solid-check.ts`. **Go/no-go: stop if the plugin fails.** | done (go) |
 | S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM. | |
-| S3 | Solid stores as the source of truth for `useStore`, `useUI`, `useCircuit`, `wrapped-ui`, behind the facade. React reads through `useSyncExternalStore`. Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | |
+| S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | |
 | S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | |
 | S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | |
 | S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | |
@@ -167,3 +167,27 @@ as debt in the tracker.
   root config, which flags 7,229 files for formatting and about 1,100 lint errors because it does
   not use the packages' own configs; fix the hook before relying on it). Branch `migrate/solid`.
   Baseline above; `scripts/bundle-report.ts`, `bundle-budget.json`, `e2e/perf.spec.ts`.
+- 2026-11-25: S1 done, go. `solid-js` / `@solidjs/web` 2.0.4, `@solidjs/router` 2.0.1,
+  `@solidjs/vite-plugin` 3.0.1 (stable; the plan's prerelease `vite-plugin-solid` is not needed).
+  Findings that later steps rely on:
+  - `vite.config.ts`: `SOLID_FILES = /\.solid(?:\.test)?\.tsx$/` goes to the Solid plugin and is
+    excluded from the React one. Dev server, build and tests compile both.
+  - Types: no separate tsconfig. The `/** @jsxImportSource @solidjs/web */` pragma gives a Solid
+    file Solid's JSX types under the existing strict `tsconfig.json` (checked: `className` and a
+    numeric `class` are type errors there).
+  - Tests: the Solid plugin adds the `browser` condition to every environment, and Vitest starts
+    its Node workers with it, so Babel loaded its browser files. `nodeConditionsInTests` in
+    `vite.config.ts` drops `browser` everywhere but the client environment (Solid is inlined
+    through Vite and still gets its DOM build).
+  - happy-dom 21 writes nothing for `el.textContent = 0`; Solid sets a number child that way.
+    `src/solid/happy-dom-fixes.ts` (a setup file) passes numbers on as strings, like browsers.
+  - Solid tests: `render` from `@solidjs/web`, `flush()` from `solid-js` before reading the DOM.
+    A test that exercises Solid reactivity (effects, memos re-running) needs
+    `// @vitest-environment happy-dom`: in the Node environment `solid-js` resolves to its server
+    build, where effects do not run.
+  - StyleX in Solid: `src/solid/sx.ts` on `stylex.attrs()`, spread as `{...sx('legacy', styles.x)}`.
+  - `scripts/solid-check.ts` (`bun run solid:check`, also in `bun run check`) enforces the rules
+    above textually; `scripts/solid-check.test.ts` covers it.
+  - Formatting: `vp fmt` / `vp check --fix` currently use the repository root's `vite.config.ts`
+    (double quotes, semicolons) instead of the frontend's `fmt` block. Format frontend files with
+    `oxfmt -c` and `{"singleQuote":true,"semi":false,"printWidth":120}` until that is fixed.
