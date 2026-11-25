@@ -315,7 +315,7 @@ packages in "Now, in parallel" touch disjoint files.
 
 ### State
 
-- `migrate/solid` (HEAD `e915a5e6b`): S0 to S4, S6 and S7 done.
+- `migrate/solid` (HEAD `b3822927d`): S0 to S4 and S6 to S8 done. Open: WP-S5 and the Part 2 batches (tracker above; A1 and A2 first). Conversion recipe: `packages/frontend/CONVERTING.md`.
   Full suite on the merged branch (after WP-S7): 695 files / 7,128 tests, all green.
 - `migrate/solid-s4`: merged (S4 done); can be deleted.
 - Every agent branch has landed; the `t3/*` worktrees under `~/.t3/worktrees/openGym/` can be removed.
@@ -450,7 +450,7 @@ Inputs are accessors; store state through `useStore.select(...)` (exists since S
 keep working (shared logic in plain modules). Solid 2 rules apply (`node scripts/solid-check.ts`).
 When WP-S4 has landed, replace `shell/ShellHooks.tsx` with these primitives called from the shell.
 
-### WP-S8, then Part 2 (after S4, S6 and S7 land)
+### WP-S8 (done), then Part 2
 
 WP-S8 is serial: worked examples (`components/DateField`, the weigh-in sheet
 `components/sheets/BwSheet.tsx` or `WeighInsSheet.tsx`, one small view such as `Muscles`) converted
