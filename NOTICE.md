@@ -14,7 +14,7 @@ not otherwise limit the license.
 
 ## Body diagram geometry
 
-The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.js`) are derived
+The muscle outlines the body maps are drawn from (`packages/frontend/src/lib/body-paths.js`) are derived
 from [**MuscleMap**](https://github.com/melihcolpan/MuscleMap) by Melih Colpan, used under the
 **MIT License** and reproduced below. MuscleMap ships its path data as Swift source rather than
 `.svg` files; the paths were converted to a JSON module, its sub-group shapes were dropped, and
@@ -118,7 +118,7 @@ It is only in the builds that already carry other closed platform code: the GitH
 Google Play build (beside Google Play services' Wearable Data Layer) and the App Store build. The
 F-Droid build leaves it out (`app/build.gradle`, checked by `scripts/android/check-fdroid.sh`), and
 there the Garmin page says the link is not in that build. openGym's own Garmin code
-(`frontend/garmin`, `GarminLink`, `GarminMessages`) stays AGPL.
+(`packages/frontend/garmin`, `GarminLink`, `GarminMessages`) stays AGPL.
 
 As an additional permission under section 7 of the AGPL v3.0, the copyright holder permits
 conveying the openGym mobile application, and works based on it, combined or linked with the

@@ -1,0 +1,9 @@
+[Unit]
+Description=Verified openGym backup with retention
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/openGym
+ExecStart=/usr/bin/bash %h/Projects/openGym/scripts/scheduled-backup.sh %h/Backups/openGym/scheduled 14
+TimeoutStartSec=20min
+UMask=0077

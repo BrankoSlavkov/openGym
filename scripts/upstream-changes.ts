@@ -55,6 +55,7 @@ function locate(p: string): LocatedPath {
   const to = pathMap.get(p)
   if (to) return to === '-' ? ['dropped', null] : ['moved', to]
   if (isRemoved(p)) return ['removed', null]
+  if (p.startsWith('api/') || p.startsWith('frontend/')) p = 'packages/' + p
   if (here(p)) return ['same', p]
   const swaps = p.endsWith('.jsx') ? [p.replace(/\.jsx$/, '.tsx')]
     : p.endsWith('.js') ? [p.replace(/\.js$/, '.ts'), p.replace(/\.js$/, '.tsx')]

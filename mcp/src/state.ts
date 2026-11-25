@@ -1,4 +1,4 @@
-/* opengym-mcp state — reads ./data/state-<uid>.json + db.json (read-only). Cached with an
+/* opengym-mcp state — scoped API profile or offline legacy JSON snapshot. Cached with an
    fs.watch + mtime fallback so a session the api server just wrote is visible on the next
    tool call without a restart. */
 import fs from "node:fs";
@@ -13,7 +13,7 @@ interface UserDatabase {
   subs: unknown[];
   invites: unknown[];
 }
-import { applyExerciseMerges } from "../../frontend/src/lib/exercise-merge.ts";
+import { applyExerciseMerges } from "../../packages/frontend/src/lib/exercise-merge.ts";
 
 const DATA_DIR = process.env.OPENGYM_DATA || path.join(process.cwd(), "data");
 // Whether a data directory was asked for, as opposed to the ./data guess.
@@ -122,8 +122,7 @@ function ambiguousUid(ids: string[]) {
   return err;
 }
 
-/* A profile that is not on this disk (remote.ts): the HTTP server, and stdio without
-   OPENGYM_DATA, read it from the api with a token. Everything below asks this first, so the tools
+/* Profile context for API-backed stdio and HTTP requests. Everything below asks this first, so the tools
    run unchanged for whichever profile the request is for, and two requests at once never see
    each other's (AsyncLocalStorage follows each one through its awaits). */
 const profileCtx = new AsyncLocalStorage<ProfileContext>();

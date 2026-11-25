@@ -60,7 +60,7 @@ const alias = Object.fromEntries(exercises.filter(e => e.variantOf !== undefined
 // string about a third faster than the same data as code (V8: ~300 -> ~190 ms for EXDB on pve),
 // and EXDB is parsed on every start of the app.
 const jsonLiteral = (v: object) => "JSON.parse(\n  '" + JSON.stringify(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') + "',\n)"
-files['frontend/src/lib/exercises-data.ts'] = header + "import type { CatalogueExercise } from './domain-types.ts'\n" +
+files['packages/frontend/src/lib/exercises-data.ts'] = header + "import type { CatalogueExercise } from './domain-types.ts'\n" +
   'export const EXDB: readonly CatalogueExercise[] = ' + jsonLiteral(rows) + '\n' +
   'export const EXALIAS: Readonly<Record<string, string>> = ' + jsonLiteral(alias) + '\n'
 
@@ -75,7 +75,7 @@ for (const e of exercises) {
     ...(m.weights ? { muscleWeights: m.weights } : {}),
   }
 }
-files['frontend/src/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
+files['packages/frontend/src/lib/exercise-muscle-map.json'] = JSON.stringify(muscleMap, null, 1) + '\n'
 
 // catalogue/browse/: one page per body part, so contributors can find an exercise's id without
 // running the app. Text only, with a plain link to each still: thousands of pictures inline on a
@@ -86,8 +86,8 @@ const pack = (obj: object, field: 'string' | 'string[]') =>
   header + `const entries: Readonly<Record<string, ${field}>> = ` + jsonLiteral(obj) + '\nexport default entries\n'
 const byId = <T extends string | string[]>(pick: (exercise: (typeof visible)[number]) => T) =>
   Object.fromEntries(visible.map(e => [e.id, pick(e)] as const).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
-files['frontend/src/instr/en.ts'] = pack(byId(e => e.instructions), 'string[]')
-files['frontend/src/exercise-desc/en.ts'] = pack(byId(e => e.description), 'string')
+files['packages/frontend/src/instr/en.ts'] = pack(byId(e => e.instructions), 'string[]')
+files['packages/frontend/src/exercise-desc/en.ts'] = pack(byId(e => e.description), 'string')
 const parts = [...new Set(visible.map(e => e.bodyPart))].sort()
 const cell = (s: string) => String(s || '').replace(/\|/g, '\\|')
 files['catalogue/browse/README.md'] = '# Browse the catalogue\n\n' +

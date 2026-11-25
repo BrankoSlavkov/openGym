@@ -11,3 +11,12 @@ services:
   mcp:
     image: opengym-fork-mcp:local
     pull_policy: build
+
+# Podman: a fixed subnet so nginx's RESOLVER (.env) always points at this network's DNS
+# (Podman's aardvark-dns listens on the gateway, not Docker's 127.0.0.11).
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.89.42.0/24
+          gateway: 10.89.42.1

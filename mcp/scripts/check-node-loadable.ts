@@ -16,7 +16,7 @@
  * list being updated. The named list below only exists to point at the culprit instead of at a
  * stack trace ten frames deep.
  */
-const LIB = new URL('../../frontend/src/lib/', import.meta.url)
+const LIB = new URL('../../packages/frontend/src/lib/', import.meta.url)
 
 // Every frontend/src/lib module the server reaches today. Named individually so a failure says
 // which one, rather than which import chain.

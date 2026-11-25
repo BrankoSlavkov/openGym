@@ -1,0 +1,466 @@
+// Backend + WebAuthn helpers (ported from the vanilla app).
+
+import { appBase } from './app-base.ts'
+import { errorInfo } from './error-info.ts'
+
+/** JSON from compatibility endpoints until callers adopt generated operation types. */
+type ApiDocument = Record<string, any>
+export type ApiError = Error & { status?: number; code?: string; data?: ApiDocument; retryAfter?: number }
+type ResponseType = 'json' | 'blob' | 'text'
+export type ApiOptions = RequestInit & { timeout?: number; responseType?: ResponseType }
+
+type Timer = ReturnType<typeof setTimeout> | undefined
+
+const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+export const IS_ANDROID = /Android/.test(navigator.userAgent)
+export const BIO = IS_APPLE
+  ? 'Face ID / Touch ID'
+  : IS_ANDROID
+    ? 'fingerprint or face unlock'
+    : 'your fingerprint, face or PIN'
+// The same phrase, as a function for the callers that read it that way.
+export const bio = () =>
+  IS_APPLE ? 'Face ID / Touch ID' : IS_ANDROID ? 'fingerprint or face unlock' : 'your fingerprint, face or PIN'
+// PublicKeyCredential is the WebAuthn-specific capability signal. Do not also gate the UI on
+// navigator.credentials: some browsers expose WebAuthn while that generic Credential Management
+// API check produces a false negative (notably Chrome on iOS). The real create/get calls still run
+// only after the user chooses a passkey action and surface any genuine browser error there.
+export const webauthnOK = () => typeof window.PublicKeyCredential !== 'undefined'
+
+export { appBase }
+
+// How long one request may take before it counts as no answer at all. A black-holed connection
+// (captive portal, half-open socket, a phone between two networks) never settles on its own, and
+// the store runs one push and one pull at a time: a single hung request used to hold every later
+// sync behind it, silently, for as long as the socket hung. A GET is small; a PUT carries the
+// whole profile over what may be a slow uplink. A caller that knows its request is slow on
+// purpose (the admin's provider test) passes its own `timeout`; 0 means none.
+const TIMEOUT_GET_MS = 20000
+const TIMEOUT_MS = 60000
+
+const failure = (message: string, code: string, status?: number) => Object.assign(new Error(message), { code, status })
+// The message an error answer is shown with. The server's English `error`, except a write the
+// origin check refused (or a passkey made at another address): a self-hoster whose ORIGIN is not
+// the address they opened only ever saw "cross-origin request refused", and nobody could tell
+// what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.js).
+function refusal(status: number | undefined, body: ApiDocument | null) {
+  if (body && body.code === 'origin-mismatch')
+    return `This server only takes changes made at ${String(body.expected || '?')}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).`
+  return (body && body.error) || 'HTTP ' + status
+}
+
+export async function api<T = ApiDocument>(path: string, opts?: ApiOptions): Promise<T> {
+  const { timeout, responseType = 'json', ...init } = opts || {}
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers)
+  // Relative to where the app is served, so a subpath deployment reaches its own API instead of
+  // the proxy's root.
+  const url = appBase().replace(/\/$/, '') + path
+  const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
+  return request<T>(url, Object.assign({}, init, { headers }), ms, responseType)
+}
+
+// One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
+// the store both mean the server could not be reached, and the device says it is offline instead
+// of waiting forever.
+async function request<T = ApiDocument>(
+  url: string,
+  init: RequestInit,
+  ms: number,
+  responseType: ResponseType = 'json',
+): Promise<T> {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null
+  let timer: Timer
+  const expired = new Promise<never>((_, reject) => {
+    if (ms > 0)
+      timer = setTimeout(() => {
+        if (ctl) ctl.abort()
+        reject(failure('The server did not answer in time.', 'timeout'))
+      }, ms)
+  })
+  // The caller's signal is forwarded by hand: AbortSignal.any is newer than Safari 15.5.
+  const outer = init?.signal
+  const forward = () => ctl?.abort(outer?.reason)
+  if (ctl && outer) {
+    if (outer.aborted) forward()
+    else outer.addEventListener('abort', forward, { once: true })
+  }
+  const signal = ctl?.signal || outer || undefined
+  const answer = exchange<T>(url, signal ? Object.assign({}, init, { signal }) : init, responseType)
+  answer.catch(() => {}) // it may still settle after the timeout has answered; nobody is listening then
+  try {
+    return await Promise.race([answer, expired])
+  } finally {
+    clearTimeout(timer)
+    outer?.removeEventListener('abort', forward)
+  }
+}
+
+// Every route of the API answers JSON (api/server.js json()). A 2xx whose body is not JSON is
+// therefore someone else's answer: an auth proxy's login page, a proxy that sends /api/* to the app's index.html. Reading it as {}
+// made a push look accepted by a server "from before revisions" — the change was marked synced
+// and dropped from the queue. It is an error, with the status it came with.
+async function exchange<T>(url: string, init: RequestInit, responseType: ResponseType = 'json'): Promise<T> {
+  const r = await fetch(url, init)
+  if (r.ok && responseType === 'blob') {
+    return r.blob() as Promise<T>
+  }
+  if (r.ok && responseType === 'text') return r.text() as Promise<T>
+  let data
+  let parsed = true
+  try {
+    data = await r.json()
+  } catch {
+    parsed = false
+  }
+  const body = parsed && data && typeof data === 'object' ? data : null
+  // The body rides along on the error: a 409 from /api/data carries the server's document.
+  if (!r.ok) {
+    throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, data: body || {} })
+  }
+  if (!body) throw failure('The server answered with something other than openGym data.', 'bad-response', r.status)
+  return body
+}
+
+// A "left" signal sent as the page goes: sendBeacon outlives a closing tab, where fetch may not.
+// Sent to the app's own origin with its session cookie.
+export function beacon(path: string, body: unknown) {
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') return false
+    return !!navigator.sendBeacon(
+      appBase().replace(/\/$/, '') + path,
+      new Blob([JSON.stringify(body)], { type: 'application/json' }),
+    )
+  } catch {
+    return false
+  }
+}
+
+/* ------------------------------------------------ photos and videos of custom exercises ------
+   Two transports beside api(), for the one kind of body that is not JSON. Both go to the same
+   base api() uses. */
+
+const mediaUrl = (path: string) => appBase().replace(/\/$/, '') + path
+const timedOut = () => failure('The server did not answer in time.', 'timeout')
+
+/**
+ * GET a file as a Blob (lib/media-sync.js fetchToStore, which checks its hash before keeping it).
+ * An answer that announces more than `expectSize` (+1 KB) is refused before a byte is read, and
+ * one that turns out longer is cut off: a login page or a proxy's error is never read into
+ * memory. There is no total time limit — a video on a slow line takes what it takes — only an
+ * idle one: no bytes for `idleMs` and the download counts as offline (code 'timeout').
+ * Errors carry { status, code } like api()'s: the server's code on a refusal (media-missing).
+ */
+/** The streaming fetch surface consumed by a media download. */
+export interface MediaFetchResponse {
+  ok: boolean
+  status: number
+  headers?: Pick<Headers, 'get'>
+  json: () => Promise<Record<string, unknown> | null>
+  blob: () => Promise<Blob>
+  body?: { getReader: () => { read: () => Promise<ReadableStreamReadResult<Uint8Array<ArrayBuffer>>> } } | null
+}
+export type MediaFetch = (path: string, options: RequestInit) => Promise<MediaFetchResponse>
+
+export async function apiBlob(
+  path: string,
+  {
+    expectSize,
+    idleMs = 30000,
+    fetchImpl = globalThis.fetch,
+  }: { expectSize?: number; idleMs?: number; fetchImpl?: MediaFetch } = {},
+): Promise<Blob> {
+  const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null
+  let timer: Timer
+  let idle = false
+  // The stall is raced against every await, not left to the abort alone: a browser whose reader
+  // does not settle on abort would otherwise hang the download for good.
+  let stalled: (reason: unknown) => void = () => {}
+  const stall = new Promise<never>((_, reject) => {
+    stalled = reject
+  })
+  stall.catch(() => {})
+  const arm = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      idle = true
+      ctl?.abort()
+      stalled(timedOut())
+    }, idleMs)
+  }
+  const tooBig = (status: number) => failure('HTTP ' + status, 'too-large', status)
+  // What loses the race may still reject afterwards, with nobody left listening.
+  const orStall = <T>(p: Promise<T>): Promise<T> => {
+    p.catch(() => {})
+    return Promise.race([p, stall])
+  }
+  arm()
+  try {
+    const r = await orStall(fetchImpl(mediaUrl(path), { cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
+    if (!r.ok) {
+      let body = null
+      try {
+        body = await r.json()
+      } catch {
+        /* not JSON: a proxy's page */
+      }
+      throw Object.assign(new Error(refusal(r.status, body)), {
+        status: r.status,
+        code: (body && body.code) || 'http',
+        data: body || {},
+      })
+    }
+    const announced = Number(r.headers?.get?.('content-length'))
+    if (Number.isFinite(announced) && announced > max) {
+      ctl?.abort()
+      throw tooBig(r.status)
+    }
+    const reader = r.body && typeof r.body.getReader === 'function' ? r.body.getReader() : null
+    if (!reader) {
+      const b = await orStall(r.blob())
+      if (b.size > max) throw tooBig(r.status)
+      return b
+    }
+    const parts: BlobPart[] = []
+    let n = 0
+    for (;;) {
+      arm()
+      const { done, value } = await orStall(reader.read())
+      if (done) break
+      n += value.length
+      if (n > max) {
+        ctl?.abort()
+        throw tooBig(r.status)
+      }
+      parts.push(value)
+    }
+    return new Blob(parts)
+  } catch (e: unknown) {
+    if (idle) throw timedOut()
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * PUT a file (XMLHttpRequest, because only it reports upload progress). `mime` is the type the
+ * MediaRef records, sent explicitly — a Blob read back from a phone's file carries whatever the
+ * local server guessed. Resolves with the server's JSON answer. Rejects with { status, code }:
+ * the server's own code on a refusal, plus `retryAfter` on a 429; 'proxy-too-large' for a 413
+ * that is not the API's JSON (nginx's client_max_body_size, Cloudflare's 100 MB); 'timeout' after
+ * `idleMs` without progress; no status at all when the network failed.
+ */
+/** The XMLHttpRequest surface consumed by an upload; native XHR implements it. */
+export interface UploadTransport {
+  open: (method: string, url: string) => void
+  setRequestHeader: (name: string, value: string) => void
+  getResponseHeader?: (name: string) => string | null
+  abort: () => void
+  send: (body: Blob) => void
+  status: number
+  responseText: string
+  upload?: { onprogress: ((event: ProgressEvent<EventTarget>) => unknown) | null }
+  onprogress: ((event: ProgressEvent<EventTarget>) => unknown) | null
+  onload: ((event: ProgressEvent<EventTarget>) => unknown) | null
+  onerror: ((event: ProgressEvent<EventTarget>) => unknown) | null
+  onabort: ((event: ProgressEvent<EventTarget>) => unknown) | null
+}
+
+export function apiUpload(
+  path: string,
+  blob: Blob,
+  mime: string,
+  {
+    onProgress,
+    idleMs = 60000,
+    XHR = globalThis.XMLHttpRequest,
+    headers = null,
+  }: {
+    onProgress?: (loaded: number, total: number) => void
+    idleMs?: number
+    XHR?: new () => UploadTransport
+    headers?: Record<string, string> | null
+  } = {},
+): Promise<ApiDocument> {
+  return new Promise<ApiDocument>((resolve, reject) => {
+    const xhr = new XHR()
+    let timer: Timer
+    let idle = false
+    const arm = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        idle = true
+        xhr.abort()
+      }, idleMs)
+    }
+    xhr.open('PUT', mediaUrl(path))
+    xhr.setRequestHeader('Content-Type', mime)
+    // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
+    if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
+    if (xhr.upload)
+      xhr.upload.onprogress = (e) => {
+        arm()
+        if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total)
+      }
+    xhr.onprogress = arm
+    xhr.onload = () => {
+      clearTimeout(timer)
+      let body = null
+      try {
+        body = JSON.parse(xhr.responseText)
+      } catch {
+        /* not JSON */
+      }
+      if (body && typeof body !== 'object') body = null
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (body) resolve(body)
+        else reject(failure('The server answered with something other than openGym data.', 'bad-response', xhr.status))
+        return
+      }
+      if (xhr.status === 413 && !body) {
+        reject(failure('HTTP 413', 'proxy-too-large', 413))
+        return
+      }
+      const e: ApiError = Object.assign(new Error(refusal(xhr.status, body)), {
+        status: xhr.status,
+        code: (body && body.code) || 'http',
+        data: body || {},
+      })
+      if (xhr.status === 429) {
+        const header = Number(xhr.getResponseHeader && xhr.getResponseHeader('Retry-After'))
+        e.retryAfter = Number(body && body.retryAfter) || (Number.isFinite(header) && header > 0 ? header : 60)
+      }
+      reject(e)
+    }
+    xhr.onerror = () => {
+      clearTimeout(timer)
+      reject(Object.assign(new Error('network'), { code: 'network' }))
+    }
+    xhr.onabort = () => {
+      clearTimeout(timer)
+      reject(idle ? timedOut() : Object.assign(new Error('aborted'), { code: 'network' }))
+    }
+    arm()
+    xhr.send(blob)
+  })
+}
+
+const bufToB64u = (buf: ArrayBuffer) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+const b64uToBuf = (s: string) =>
+  Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)).buffer
+
+function toCreationOptions(o: ApiDocument): PublicKeyCredentialCreationOptions {
+  o.challenge = b64uToBuf(o.challenge)
+  o.user.id = b64uToBuf(o.user.id)
+  ;(o.excludeCredentials || []).forEach((c: ApiDocument) => {
+    c.id = b64uToBuf(c.id)
+  })
+  return o as unknown as PublicKeyCredentialCreationOptions
+}
+function toRequestOptions(o: ApiDocument): PublicKeyCredentialRequestOptions {
+  o.challenge = b64uToBuf(o.challenge)
+  ;(o.allowCredentials || []).forEach((c: ApiDocument) => {
+    c.id = b64uToBuf(c.id)
+  })
+  return o as unknown as PublicKeyCredentialRequestOptions
+}
+function credToJSON(cred: Credential | null) {
+  if (!cred || !('response' in cred)) throw new Error('No passkey credential returned')
+  const key = cred as PublicKeyCredential
+  const r = key.response as AuthenticatorAttestationResponse & AuthenticatorAssertionResponse
+  const out: ApiDocument = {
+    id: key.id,
+    rawId: bufToB64u(key.rawId),
+    type: key.type,
+    clientExtensionResults: key.getClientExtensionResults ? key.getClientExtensionResults() : {},
+    authenticatorAttachment: key.authenticatorAttachment || null,
+    response: { clientDataJSON: bufToB64u(r.clientDataJSON) },
+  }
+  if (r.attestationObject) {
+    out.response.attestationObject = bufToB64u(r.attestationObject)
+    out.response.transports = r.getTransports ? r.getTransports() : ['internal']
+  }
+  if (r.authenticatorData) {
+    out.response.authenticatorData = bufToB64u(r.authenticatorData)
+    out.response.signature = bufToB64u(r.signature)
+    out.response.userHandle = r.userHandle ? bufToB64u(r.userHandle) : null
+  }
+  return out
+}
+// A passkey sign-in or sign-up the server refused, in the UI language. The routes send a stable
+// `code` beside their English message; an answer without one (an older server, a verify error)
+// is shown as it came.
+export function passkeyError(e: unknown, fallback: string) {
+  const info = errorInfo(e)
+  switch (info.data?.code) {
+    case 'invite':
+      return 'That invite code is not valid.'
+    case 'unknown-credential':
+      return 'This server doesn’t know that passkey. Make a profile first.'
+    case 'disabled':
+      return 'This account has been disabled.'
+    case 'challenge-expired':
+      return 'That took a little too long. Give it another go.'
+    case 'origin-mismatch':
+      return refusal(info.status, info.data ?? null)
+  }
+  return info.message || fallback
+}
+export async function passkeyRegister(name: string, code?: string) {
+  const { cid, options } = await api('/api/register/options', {
+    method: 'POST',
+    body: JSON.stringify({ name, code: code || '' }),
+  })
+  const cred = await navigator.credentials.create({ publicKey: toCreationOptions(options) })
+  const res = await api('/api/register/verify', {
+    method: 'POST',
+    body: JSON.stringify({ cid, credential: credToJSON(cred) }),
+  })
+  return res.user
+}
+// One passkey ceremony, not yet sent anywhere: /api/login/verify turns it into a sign-in, and
+// the account routes take it as proof that the owner is here (#118, #95). `signal` calls the
+// prompt off — a sheet that asked for it and was closed meanwhile (components/PasswordAuth.jsx,
+// ProveOwner) — which then rejects with an AbortError.
+export async function passkeyAssertion({ signal }: { signal?: AbortSignal } = {}) {
+  const { cid, options } = await api('/api/login/options', { method: 'POST', body: '{}' })
+  const cred = await navigator.credentials.get({ publicKey: toRequestOptions(options), ...(signal ? { signal } : {}) })
+  return { cid, credential: credToJSON(cred) }
+}
+export async function passkeyLogin() {
+  const res = await api('/api/login/verify', { method: 'POST', body: JSON.stringify(await passkeyAssertion()) })
+  return res.user
+}
+// A creation ceremony on options the server has already handed out: another passkey for a
+// signed-in profile, or one made with a code from another device (#95, components/Passkeys.jsx).
+// The options come in an earlier step so the prompt opens straight from the tap that asks for it.
+// They are copied first — the conversion writes buffers into them, and a prompt dismissed by
+// mistake is tried again with the same ones.
+export async function createPasskey(options: ApiDocument) {
+  const cred = await navigator.credentials.create({ publicKey: toCreationOptions(JSON.parse(JSON.stringify(options))) })
+  return credToJSON(cred)
+}
+
+// Name-and-password sign-in, on an instance that offers it (config.password_login). Each of
+// these answers with the same session cookie a passkey sign-in sets, so callers treat the user
+// they return exactly alike.
+const post = (path: string, body: unknown) => api(path, { method: 'POST', body: JSON.stringify(body) })
+// `name` is whatever was typed in "Name or e-mail": it goes in the original `name` field, which
+// the server matches against the profile's sign-in e-mail when it holds an "@" and against the
+// name otherwise — so the app and a server a version apart still understand each other.
+export async function passwordLogin(name: string, password: string) {
+  return (await post('/api/login/password', { name, password })).user
+}
+// `email` is optional, and sent only when there is one: a server from before the field would
+// otherwise ignore it without a word, which is the same thing.
+export async function passwordRegister(name: string, password: string, code?: string, email?: string) {
+  return (await post('/api/register/password', { name, password, code: code || '', ...(email ? { email } : {}) })).user
+}
+export async function passwordResetRedeem(name: string, code: string, next: string) {
+  return (await post('/api/login/password-reset', { name, code, next })).user
+}

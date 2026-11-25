@@ -17,9 +17,9 @@ The full list is [.fork/removed-paths](.fork/removed-paths). In short:
 
 - the Android, iPhone, Apple Watch, Wear OS, Garmin and Zepp OS apps and their build scripts
 - the Zepp OS server relay (`/api/watch/*`) and its settings page
-- every translation: the 25 locale packs (`frontend/src/locales`) and their checks, the `t()` /
+- every translation: the 25 locale packs (`packages/frontend/src/locales`) and their checks, the `t()` /
   `tn()` helpers (`lib/i18n.ts`, `lib/i18n-core.ts`), the language setting, the exercise names,
-  steps and descriptions in other languages (`catalogue/i18n`, `frontend/src/exercise-names`,
+  steps and descriptions in other languages (`catalogue/i18n`, `packages/frontend/src/exercise-names`,
   `instr/` and `exercise-desc/` other than `en`), the right-to-left support (`lib/bidi.ts`), the
   api's translated pushes and `DEFAULT_LANG`
 - the website, `docs/`, Helm, Kubernetes, Nix, Cloudflare and upstream's GitHub workflows
@@ -42,14 +42,14 @@ The full list is [.fork/removed-paths](.fork/removed-paths). In short:
 - outside data: the owner logs everything by hand, so nothing brings data in from elsewhere.
   Imports from other apps (Strong, Hevy incl. its API, FitNotes, Liftosaur and others, the Apple
   Health export, the body CSV: `lib/import-*.ts`, the import sheets, `hevy-id-map`,
-  `scripts/build-hevy-id-map.mjs`), the integrations (`api/integrations/`: Strava, the outbound
+  `scripts/build-hevy-id-map.mjs`), the integrations (`packages/api/integrations/`: Strava, the outbound
   webhook and their outbox; the `INTEGRATIONS` env var; Settings → Integrations, now Settings →
   Connections with the calendar feed, API tokens and MCP), the sister-app nutrition link
-  (openNutrition: `lib/sister-nutrition.ts`, `components/SisterApps.tsx`, `api/sources/nutrition.ts`,
+  (openNutrition: `lib/sister-nutrition.ts`, `components/SisterApps.tsx`, `packages/api/sources/nutrition.ts`,
   the trainers' "nutrition" category) and health-store sources on activities and weigh-ins (an old
   `src` is read as a manual entry). The name matcher the MCP's `log_workout` needs moved to
-  `lib/exercise-match.ts`; the calendar feed to `api/calendar-feed.ts` and its sealing to
-  `api/sealed.ts`.
+  `lib/exercise-match.ts`; the calendar feed to `packages/api/calendar-feed.ts` and its sealing to
+  `packages/api/sealed.ts`.
 
 Kept: the `api` and `web` containers, the optional `mcp` container, the AI Coach, the calendar feed,
 API tokens, the app's own backups and exports (JSON, CSV, PDF, .fit), WebDAV backup, sharing a
@@ -82,7 +82,7 @@ Conventions that keep ports small:
   Exercise names come from `lib/exercise-name.ts` (`exerciseNameFor`), steps and descriptions
   from `lib/exercise-details.ts` (`instrFor`, `descFor`, `useExerciseDetails`).
 - Upstream changes to locale packs, `catalogue/i18n`, the language setting or right-to-left
-  layout are skipped. The api's push texts (`api/*-copy.ts`, `api/trainers/push-copy.ts`) hold
+  layout are skipped. The api's push texts (`packages/api/*-copy.ts`, `packages/api/trainers/push-copy.ts`) hold
   English only; a new upstream English line goes in by hand.
 - Upstream tests for removed mobile features and translations are pruned from this fork.
 - Put new fork-only code in new files where you can, rather than inside upstream files.
@@ -99,23 +99,23 @@ Phases, each ending with green tests and a working image (branch `migrate/vite-p
 4. TypeScript conversion by layer: `lib/`, `store/`, `components/`, `views/`, then `sheets.jsx`.
 5. The api on Bun and Hono, in TypeScript, with its OpenAPI 3.2 spec in code (below).
 
-`mcp/` runs TypeScript directly on Node. `api/` is TypeScript on Bun, routed by Hono; its
+`mcp/` runs TypeScript directly on Node. `packages/api/` is TypeScript on Bun, routed by Hono; its
 handlers keep upstream's shape so upstream's api commits stay portable.
 
 ### The api on Bun and Hono
 
 - **Runtime:** Bun (`oven/bun` Alpine image, `bun.lock`, `bun server.ts`). Tests are upstream's
-  `node:test` files run by Bun's runner: `cd api && bun run test` (`--parallel` gives each file its
+  `node:test` files run by Bun's runner: `cd packages/api && bun run test` (`--parallel` gives each file its
   own process, which the tests rely on for their `DATA_DIR`).
-- **TypeScript:** every file under `api/` is `.ts` and runs as is (Bun strips the types);
+- **TypeScript:** every file under `packages/api/` is `.ts` and runs as is (Bun strips the types);
   `bun run typecheck` (tsc 7) has to stay at 0 errors. The baseline is **not strict** yet
   (`"strict": false`): the JavaScript's own loose shapes were typed where they are (option bags
   get `{ key?: any; [key: string]: any }`, grown objects `Record<string, any>`, trailing
   parameters optional), so that tightening can go file by file. New code is written to strict
-  standards. The frontend imports `api/coach/core/` TypeScript modules by their source paths.
-  `api/scripts/ts-convert.ts` renames an upstream file that arrives as `.js` and rewrites the paths
+  standards. The frontend imports `packages/api/coach/core/` TypeScript modules by their source paths.
+  `packages/api/scripts/ts-convert.ts` renames an upstream file that arrives as `.js` and rewrites the paths
   that name it.
-- **Router:** `api/http-app.ts` turns the route table into a Hono app. The table and the modules
+- **Router:** `packages/api/http-app.ts` turns the route table into a Hono app. The table and the modules
   beside it keep upstream's shape, `'METHOD /path': async (req, res) => {}` with `{name}`
   parameters, and handlers still get node's `req`/`res` (through `@hono/node-server`). That is
   what keeps upstream's api commits portable: they touch handlers, and handlers did not change.
@@ -133,9 +133,9 @@ handlers keep upstream's shape so upstream's api commits stay portable.
   plain fetch with an abort budget; the coach target carries Alpine's `nodejs` only for the Codex
   launcher.
 
-### The OpenAPI spec (api/openapi/)
+### The OpenAPI spec (packages/api/openapi/)
 
-Upstream's hand-written `api/openapi.yaml` (3.1) was turned into code once and removed. The spec is
+Upstream's hand-written `packages/api/openapi.yaml` (3.1) was turned into code once and removed. The spec is
 now zod (via `@hono/zod-openapi`), and the document is generated from it as **OpenAPI 3.2**
 (`@asteasolutions/zod-to-openapi`'s 3.2 generator; `@hono/zod-openapi` writes 3.0/3.1 only).
 
@@ -146,9 +146,9 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
   403 origin refusal, 413, 415) and builds the document.
 - **Served:** `GET /api/openapi.json`, and Swagger UI at `GET /api/docs` (from `swagger-ui-dist`,
   served by the api: the web container's CSP allows only same-origin scripts, and a LAN-only
-  instance may have no internet). `bun run openapi` writes the same document to `api/openapi.json`;
+  instance may have no internet). `bun run openapi` writes the same document to `packages/api/openapi.json`;
   a test fails when that file is stale.
-- **Orval:** the frontend client is to be generated from `api/openapi.json` (a file, so the
+- **Orval:** the frontend client is to be generated from `packages/api/openapi.json` (a file, so the
   frontend build needs no running api). Checked with Orval 8.46: a fetch client and every model,
   0 errors under strict TypeScript. Orval names the error model `Error`; rename it in the Orval
   config (`override.components.schemas`) if that clashes in the frontend.
@@ -164,15 +164,13 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
   `OPENAPI_RESPONSES=check` and fails on any JSON answer its route does not describe (a status, a
   field, a type). It passes; keep it passing when a handler's answer changes. The bun-test stack
   runs with the check on and logs `openapi:` lines.
-- **Types:** `openapi/types.ts` (`Schemas['State']`, `JsonBody<typeof putData>`,
-  `JsonResponse<typeof getData, 200>`) for the api's own code.
-- **Porting:** a change upstream makes to `api/openapi.yaml` is made in `api/openapi/` instead
+- **Porting:** a change upstream makes to `packages/api/openapi.yaml` is made in `packages/api/openapi/` instead
   (then `bun run openapi`). A new upstream route needs a definition there, or
   `openapi-routes.test.ts` fails.
 
 ### Routing
 
-`frontend/src/router/`: TanStack Router (hash history, `#/home` as before).
+`packages/frontend/src/router/`: TanStack Router (hash history, `#/home` as before).
 
 - `routes.ts` is the route table: path, the screen it shows (`view`) and who may see it (`gate`:
   a module, signed in, admin). App.jsx maps each view to its lazily loaded screen (`VIEWS`).
@@ -193,16 +191,16 @@ now zod (via `@hono/zod-openapi`), and the document is generated from it as **Op
 ### Converting a file to TypeScript
 
 ```bash
-cd frontend
+cd packages/frontend
 node scripts/ts-convert.ts src/lib/foo.js src/lib/foo.test.js   # git mv + rewrite every import
 vp check                                                         # types (strict), lint, format
 vp fmt src/lib/foo.ts src/lib/foo.test.ts
 vp test run src/lib/foo
 ```
 
-- **Imports name the real file** (`./foo.ts`, not `./foo.js`). `api/` and `mcp/` load about 40
-  `frontend/src/lib` modules under plain Node, which strips types (Node 22.18+) but resolves
-  nothing; the codemod rewrites importers in `frontend/`, `api/` and `mcp/` for that reason.
+- **Imports name the real file** (`./foo.ts`, not `./foo.js`). `packages/api/` and `mcp/` load about 40
+  `packages/frontend/src/lib` modules under plain Node, which strips types (Node 22.18+) but resolves
+  nothing; the codemod rewrites importers in `packages/frontend/`, `packages/api/` and `mcp/` for that reason.
 - **Erasable syntax only** (`erasableSyntaxOnly`): no enums, namespaces or parameter properties.
   Use union types and `as const` objects. Type-only imports use `import type`.
 - Shared document shapes live in `src/lib/domain-types.ts` and grow as code is converted. Keep
@@ -226,4 +224,4 @@ swaps in upstream's prebuilt images, which lack this fork's changes.
 ## Dependencies
 
 Every `package.json` pins exact versions. To upgrade, set the new version and run `npm install`
-in that folder; in `frontend/` and `api/` use `bun add --exact <pkg>@<version>` (Bun, `bun.lock`). Read the package's migration guide before a major version bump.
+in that folder; in `packages/frontend/` and `packages/api/` use `bun add --exact <pkg>@<version>` (Bun, `bun.lock`). Read the package's migration guide before a major version bump.

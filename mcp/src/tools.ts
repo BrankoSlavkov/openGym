@@ -15,10 +15,10 @@ import type {
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
 import { z } from "zod";
-import { getState, getUser } from "./state.ts";
-import { setNoteOf } from "../../frontend/src/lib/set-notes.ts";
-import { setTagCell } from "../../frontend/src/lib/set-tags.ts";
-import { speedUnitOf } from "../../frontend/src/lib/speed.ts";
+import { getState } from "./state.ts";
+import { setNoteOf } from "../../packages/frontend/src/lib/set-notes.ts";
+import { setTagCell } from "../../packages/frontend/src/lib/set-tags.ts";
+import { speedUnitOf } from "../../packages/frontend/src/lib/speed.ts";
 import {
   fmt,
   setLabel,
@@ -38,33 +38,33 @@ import {
   effectiveRoutineIds,
   lastEntryFor,
   workoutAt,
-} from "../../frontend/src/lib/history.ts";
-import { queueView, queueNext, pinState } from "../../frontend/src/lib/queue.ts";
+} from "../../packages/frontend/src/lib/history.ts";
+import { queueView, queueNext, pinState } from "../../packages/frontend/src/lib/queue.ts";
 import {
   exOr,
   registerCustom,
   allExercises,
   searchScore,
   CATEGORIES,
-} from "../../frontend/src/lib/exercises.ts";
-import { isWarmupRow, isFailureSet } from "../../frontend/src/lib/workout-model.ts";
+} from "../../packages/frontend/src/lib/exercises.ts";
+import { isWarmupRow, isFailureSet } from "../../packages/frontend/src/lib/workout-model.ts";
 import {
   bestSetOf,
   best1RM,
   e1rmSeries,
   DEFAULT_FORMULA,
   REP_CAP,
-} from "../../frontend/src/lib/onerm.ts";
-import { loadOfWorkouts, rankOf, levelsOf } from "../../frontend/src/lib/muscles.ts";
-import { policyFor, profileRule } from "../../frontend/src/lib/progression.ts";
-import { buildSessionEntries, startsFromLast } from "../../frontend/src/lib/session-start.ts";
+} from "../../packages/frontend/src/lib/onerm.ts";
+import { loadOfWorkouts, rankOf, levelsOf } from "../../packages/frontend/src/lib/muscles.ts";
+import { policyFor, profileRule } from "../../packages/frontend/src/lib/progression.ts";
+import { buildSessionEntries, startsFromLast } from "../../packages/frontend/src/lib/session-start.ts";
 import {
   programmesOf,
   programmeStatus,
   programmeRoutineIds,
-} from "../../frontend/src/lib/programmes.ts";
-import { readingsOf, dailyModeOf } from "../../frontend/src/lib/weigh-ins.ts";
-import { setVideosOf, setVideoCount } from "../../frontend/src/lib/set-videos.ts";
+} from "../../packages/frontend/src/lib/programmes.ts";
+import { readingsOf, dailyModeOf } from "../../packages/frontend/src/lib/weigh-ins.ts";
+import { setVideosOf, setVideoCount } from "../../packages/frontend/src/lib/set-videos.ts";
 
 /* ---------- helpers ---------- */
 

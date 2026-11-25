@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily openGym backup at 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+Unit=opengym-backup.service
+
+[Install]
+WantedBy=timers.target

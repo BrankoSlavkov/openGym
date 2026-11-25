@@ -1,8 +1,7 @@
-import type { MuscleSource } from "../../frontend/src/lib/muscles.ts";
+import type { MuscleSource } from "../../packages/frontend/src/lib/muscles.ts";
 import type {
   AppState,
   CustomExercise as DomainCustomExercise,
-  DbLoadMode,
   Routine as DomainRoutine,
   RoutineSlot,
   Workout,
@@ -77,37 +76,7 @@ export function errorInfo(error: unknown): {
   };
 }
 
-export type CustomExercise = DomainCustomExercise;
-export interface LoggedSet extends StoredSet {
-  w?: number;
-  r?: number;
-  done?: boolean;
-  sec?: number;
-  min?: number;
-  speed?: number;
-  km?: number;
-  incline?: number;
-  rpe?: number;
-  rir?: number;
-  failure?: boolean;
-}
-export interface LoggedEntry extends StoredEntry {
-  id: string;
-  sets: LoggedSet[];
-  target?: { dbLoad?: DbLoadMode } | null;
-  note?: string;
-}
-export interface LoggedWorkout {
-  id: string;
-  d: string;
-  start: number;
-  end: number;
-  name?: string;
-  vol?: number;
-  prs?: string[];
-  entries: LoggedEntry[];
-  note?: string;
-}
+type CustomExercise = DomainCustomExercise;
 export interface ToolContext {
   env?: NodeJS.ProcessEnv;
   fetchImpl?: typeof fetch;

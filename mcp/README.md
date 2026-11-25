@@ -2,18 +2,14 @@
 
 A [Model Context Protocol](https://modelcontextprotocol.io) bridge that lets an external LLM
 application (Claude Desktop, Cursor, Cline, Continue, etc.) read your openGym profile —
-routines, workouts, body-weight log, estimated 1RMs, and muscle balance — directly from your
-self-hosted `./data` directory, and log a workout you describe to it.
+routines, workouts, body-weight log, estimated 1RMs, and muscle balance — through your
+openGym server, and log a workout you describe to it.
 
-It runs locally as a stdio process spawned by the LLM client and adds no new container (an
-optional container serves the same tools over HTTPS: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md)). The
-read tools need no authentication: they read the same `state-<uid>.json` files the openGym api
-already writes, and the LLM never sees passkeys, VAPID keys, or session secrets. The write
-tools, `log_workout` and the routine tools, are off until you give them an API token (see
-[Logging workouts](#logging-workouts)).
+It runs locally as a stdio process spawned by the LLM client. An optional container serves
+the same tools over HTTPS. Both use a scoped API token which determines the tools available.
 
 The numbers it answers with are computed by the **same pure functions the React UI uses**
-(`frontend/src/lib/*.js`) — `estimate1RM`, `loadOfWorkouts`, `effectiveRoutine`, etc. — so a
+(`packages/frontend/src/lib/*.js`) — `estimate1RM`, `loadOfWorkouts`, `effectiveRoutine`, etc. — so a
 "what's my bench 1RM?" answer matches the Stats screen exactly.
 
 > Phase 1 of a multi-phase plan, plus the first write tool. See **Roadmap** below.
@@ -34,15 +30,12 @@ helpers without treating them as checked MCP source.
 
 ### 2. Point it at your data
 
-The MCP server reads the same `./data` directory `docker compose up` creates. Pick the profile
-to answer for — its user id is in `./data/db.json` under `users[].id`:
+In openGym, go to **Settings → Connections → API tokens** and create a token with the
+categories you want the assistant to access. Use “Change directly” for categories you
+want it to write.
 
 ```bash
-# single-user instance (the common self-hosted case) — auto-detected:
-node src/index.ts
-
-# multi-user instance, or just to be explicit:
-OPENGYM_UID=<your-uid> OPENGYM_DATA=/path/to/openGym/data node src/index.ts
+OPENGYM_URL=https://gym.example.com OPENGYM_TOKEN=ogt_… node src/index.ts
 ```
 
 ### 3. Register with your LLM client
@@ -57,8 +50,8 @@ Add the server to your LLM client's MCP config. For Claude Desktop, edit
       "command": "node",
       "args": ["/absolute/path/to/openGym/mcp/src/index.ts"],
       "env": {
-        "OPENGYM_DATA": "/absolute/path/to/openGym/data",
-        "OPENGYM_UID": "<your-uid>"   // optional — auto-detected if you have one profile
+        "OPENGYM_URL": "https://gym.example.com",
+        "OPENGYM_TOKEN": "ogt_…"
       }
     }
   }
@@ -132,9 +125,8 @@ the server revision it landed at. Workouts it logged have ids starting with `mw`
 
 ### The API token
 
-Writes go through the api rather than straight into `./data`, because the api is what keeps
-another device's sync and this write from overwriting each other. So the MCP server needs your
-server's address and a scoped API token:
+Writes use the same revision checks as device sync. The MCP server needs your server's
+address and a scoped API token:
 
 1. In the app, signed in as the profile to log into: **Settings → Connections → API tokens**.
    Make a token with **Workouts** at "Change directly" (and **Plans** too for the routine tools).
@@ -142,7 +134,6 @@ server's address and a scoped API token:
 
    ```jsonc
    "env": {
-     "OPENGYM_DATA": "/absolute/path/to/openGym/data",
      "OPENGYM_URL": "https://gym.example.com",
      "OPENGYM_TOKEN": "ogt_…"
    }
@@ -155,9 +146,6 @@ Things to know about that token:
 - `OPENGYM_URL` has to be `https://` (plain `http://` only to `localhost`), so it never crosses a
   network in the clear.
 - Revoke it in Settings → API tokens; **Sign out everywhere** ends it too.
-- If the MCP server also reads a `./data` directory, the token has to belong to the same profile
-  (`OPENGYM_UID`); a token for another one is refused. The server can be remote: without
-  `OPENGYM_DATA` the read tools have nothing to read, but `log_workout` still works.
 
 ### What it does not do (yet)
 
@@ -167,16 +155,11 @@ Things to know about that token:
   1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
   no history of its own, but it does not tick off a planned day or a coach week's session.
 
-## Without the data folder: through your server (#880)
+## Legacy snapshots
 
-With `OPENGYM_URL` and `OPENGYM_TOKEN` set and no `OPENGYM_DATA`, every tool reads through the api
-the way a device does (the document once, then only the revision before each tool call), so the
-MCP server needs no access to `./data`, which holds every profile on the instance, and can run on
-another machine. `OPENGYM_SOURCE=api` or `=data` forces one or the other.
-
-The token is a **scoped token** (`ogt_…`, Settings → Connections → API tokens,
-[docs/API_TOKENS.md](../docs/API_TOKENS.md)): it sees only the categories you tick, only the tools
-it can use are listed, and it is revoked on its own without signing anything else out.
+To browse a pre-PostgreSQL JSON snapshot offline, set `OPENGYM_SOURCE=data` and
+`OPENGYM_DATA` to that snapshot's directory. Set `OPENGYM_UID` for a multi-profile snapshot.
+For current data, use the API mode above.
 
 ## Over HTTPS
 
@@ -185,13 +168,13 @@ as an optional container: [docs/MCP_REMOTE.md](../docs/MCP_REMOTE.md).
 
 ## How it reuses the training logic
 
-The MCP server imports the training helpers under `frontend/src/lib/` directly as Node ESM
+The MCP server imports the training helpers under `packages/frontend/src/lib/` directly as Node ESM
 and calls the same functions the React UI does (`history.js`, `onerm.js`, `muscles.js`,
 `exercises.js`). The numbers it returns match what the Stats screen shows, because they are
 the same code.
 
 `exercises.ts` has a one-line `import.meta.env || {}` guard so it loads under plain Node. No new
-dependencies landed in `frontend/`, no public exports changed.
+dependencies landed in `packages/frontend/`, no public exports changed.
 
 ## Design constraints honoured
 
@@ -212,18 +195,18 @@ bun run --cwd mcp typecheck
 bun run --cwd mcp test
 ```
 
-58 cases seeding state from `frontend/src/lib/demoSeed.js` (the same deterministic fixture
+58 cases seeding state from `packages/frontend/src/lib/demoSeed.js` (the same deterministic fixture
 the public demo runs on). Pins JSON shape and the user-facing edge cases: rest-day override,
 missing routine, zero-workout history, no synced state, superset links, three 1RM formulas.
 "Today" is pinned via `vi.useFakeTimers({ now: ..., toFake: ['Date'] })` so date-dependent
 tools see consistent values regardless of when the suite runs. The pure lib functions have
-their own 92 tests in `frontend/src/lib/*.test.js`.
+their own 92 tests in `packages/frontend/src/lib/*.test.js`.
 
 `log_workout` has two more files: `write-tools.test.js` against a stand-in api (conflicts,
 retries, a rejected token, dry runs, duplicates), and `log-workout.e2e.test.js` against the real
-`api/server.ts` on a temp data directory, which needs the root Bun workspace install (it skips without it on
+`packages/api/server.ts` on a temp data directory, which needs the root Bun workspace install (it skips without it on
 a laptop and fails under `CI`). The workout it builds is tested in
-`frontend/src/lib/log-workout.test.js`.
+`packages/frontend/src/lib/log-workout.test.js`.
 
 ## Roadmap
 

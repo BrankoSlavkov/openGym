@@ -12,7 +12,7 @@ also open a pull request with a file yourself.
 
 | Folder | What's in it |
 |---|---|
-| `starter/` | The plans built into the app. Words only; the days come from `api/coach/core/starter-plans.ts` (`"builtin": "<key>"`). Not in `index.json`, every app has them already |
+| `starter/` | The plans built into the app. Words only; the days come from `packages/api/coach/core/starter-plans.ts` (`"builtin": "<key>"`). Not in `index.json`, every app has them already |
 | `opengym/` | Classic programme shapes, written by us in our own words |
 | `community/` | Everyone else's. A cover photo sits next to its routine as `<name>.webp` |
 
@@ -70,13 +70,7 @@ Equipment, muscle volume and the "muscle focus" are read off the exercises, so t
 written here. Exercise pictures on the site are the licensed 180 px stills (`catalogue/media`,
 see NOTICE.md); never add pictures of exercises as covers.
 
-## Checking and building
+## This fork
 
-```bash
-node scripts/routines/validate.mjs                 # what CI runs on every pull request
-node scripts/routines/build.mjs --out /tmp/routines # the site, to look at
-node --test scripts/routines/routines.test.mjs
-```
-
-The submit service and the deploy are described in
-[`scripts/routines/service/README.md`](../scripts/routines/service/README.md).
+These routine files remain as source data. The upstream routines website build and
+submission service are removed in this web-app fork, along with `website/`.

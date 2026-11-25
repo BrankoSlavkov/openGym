@@ -429,3 +429,6 @@ frontend/src/views/Integrations.test.jsx
 scripts/build-hevy-id-map.mjs
 frontend/public/watch/rest-bar.png
 frontend/public/watch/rest-plain.png
+
+# Upstream routines website build and submission service (website is removed).
+scripts/routines

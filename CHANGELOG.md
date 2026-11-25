@@ -2498,8 +2498,8 @@ bar weights, the rest-day line and the rewritten admin dashboard are all new to 
 ## v1.2.16 (2026-09-03)
 
 - **The web image builds again.** v1.2.15's tag pipeline published the API image and the APK
-  but the web image failed to build: the frontend imports the Coach's core from `api/coach/core`,
-  and `web/Dockerfile` copied only `frontend/`. The image now carries that directory at the same
+  but the web image failed to build: the frontend imports the Coach's core from `packages/api/coach/core`,
+  and `web/Dockerfile` copied only `packages/frontend/`. The image now carries that directory at the same
   relative position it has in the repository, and a new `build:web-check` job builds the web
   image on every merge request that touches the frontend, the Dockerfile or the core — the API
   image had that check, the web image did not. Nothing else changed; v1.2.15's notes below are
@@ -2607,10 +2607,10 @@ rewritten in plain language — those three shipped to main earlier and are here
   Nothing AI-related is loaded until one of the two is chosen; a BYOK key lives in the
   platform's secure storage, never in the app's state; a local daily cap bounds what you spend.
 - The Coach's core — payload builder, validator, parser, prompts, plan fingerprint and the
-  invoke → parse → validate → repair loop — moved to `api/coach/core/`, runtime-neutral, so the
+  invoke → parse → validate → repair loop — moved to `packages/api/coach/core/`, runtime-neutral, so the
   phone imports the same code the server runs. The exercise catalogue and the prompts are
   generated ES modules (`scripts/build-coach-assets.mjs --check` in CI), and
-  `api/scripts/check-core-loadable.mjs` proves the core still loads under bare node.
+  `packages/api/scripts/check-core-loadable.mjs` proves the core still loads under bare node.
 - Validator hardening: the lifter's own custom exercises are now accepted when the model
   names them (they were offered to it and then refused, burning the one repair round); ids that
   are object keys downstream (`__proto__`, `constructor`) are refused; weight and speed have
@@ -2967,7 +2967,7 @@ since the GitHub account went.
 ### Housekeeping
 
 - The self-hosting docs, `SECURITY.md` and `.env.example` cover the activity log, and the
-  `api/server.js` line references in `SECURITY.md` are accurate again.
+  `packages/api/server.js` line references in `SECURITY.md` are accurate again.
 - Every repository link in the README, the docs, the app and the website points at GitLab, and
   the website's live star/release numbers come from GitLab's API.
 
@@ -3243,7 +3243,7 @@ release is invisible to you.
   the network. *"What did I bench last week?", "what's my estimated 1RM on deadlift?", "which
   muscles have I been neglecting?"*
 - **The answers match the Stats screen because they are the same numbers.** The server calls the
-  very functions in `frontend/src/lib/` the app already computes with, rather than reimplementing
+  very functions in `packages/frontend/src/lib/` the app already computes with, rather than reimplementing
   them. Eight tools: routines, the week plan, workouts, one session in detail, body weight,
   estimated 1RM and muscle balance.
 - **Read-only on purpose.** Logging a workout from an assistant needs a long-lived token the api
@@ -3256,7 +3256,7 @@ release is invisible to you.
 ### Under the hood
 
 - The pure half of `i18n.js` — the language state, the constants, the readers — moved into
-  `i18n-core.js`, so the helpers under `frontend/src/lib/` can be loaded by a plain Node process
+  `i18n-core.js`, so the helpers under `packages/frontend/src/lib/` can be loaded by a plain Node process
   and not only by Vite. `i18n.js` keeps the Vite-only parts (the locale-pack loader, the React
   hook) and re-exports the rest, so nothing that imports it had to change.
 - The shared lib modules that only need `t` now take it from the core directly. A Vite-only
@@ -3687,7 +3687,7 @@ Custom exercises, full localization, and input fixes.
   ~7 kB chunk and each instruction pack ~80–120 kB (gzipped), downloaded only when you switch —
   the initial bundle size is unchanged.
 - New `scripts/build-instructions.mjs` regenerates the instruction packs from the upstream
-  dataset; translations live in `frontend/src/locales/` (PRs welcome — it's one flat
+  dataset; translations live in `packages/frontend/src/locales/` (PRs welcome — it's one flat
   English-string → translation map per language).
 - Known gaps: push notification texts (sent by the server) and plural forms in some languages
   are approximated; happy to take corrections from native speakers.

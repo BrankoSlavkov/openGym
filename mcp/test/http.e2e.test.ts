@@ -2,7 +2,7 @@
 // client signs in with scoped tokens made through the api's own routes, and what it may list, read
 // and write is exactly what each token holds, for its own profile only, until it is revoked.
 // Needs api/'s dependencies, like log-workout.e2e.test.ts.
-import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { describe, test, expect, beforeAll, afterAll } from 'vite-plus/test'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
+const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
 if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
 
@@ -59,7 +59,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }))
     fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
     fs.writeFileSync(path.join(dataDir, `state-${B}.json`), JSON.stringify(DOC('Bo')))
-    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['server.ts'], {
+    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['test/file-server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', MCP: 'on' },
     })

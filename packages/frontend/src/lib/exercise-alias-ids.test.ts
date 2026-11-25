@@ -1,0 +1,96 @@
+import { requiredTestValue } from '../test-required.ts'
+/* The id of a drawing that is no exercise of its own (the female figure of a male exercise,
+   EXALIAS) looks up the exercise it draws, and a plan file or the Coach may carry one.
+   On the way in it becomes the exercise's own id, so the app goes on storing exercise ids only;
+   ids already in state are never rewritten. */
+import { describe, expect, it } from 'vite-plus/test'
+import { EXALIAS } from './exercises-data.ts'
+import { EXIDX, canonicalExId } from './exercises.ts'
+import { mergePlan, parsePlan } from './plan-share.ts'
+import { applyChangeSet, CONSENT_VERSION } from './coach.ts'
+
+const [ALIAS, TO] = requiredTestValue(Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id)))
+const state = (): import('./domain-types.ts').AppState => ({
+  unit: 'kg' as const,
+  lang: 'en',
+  customEx: [] as import('./domain-types.ts').CustomExercise[],
+  workouts: [] as import('./domain-types.ts').Workout[],
+  bodyweight: [] as import('./domain-types.ts').BodyweightDay[],
+  exWeights: {},
+  dayPlan: {},
+  week: {},
+  routines: [
+    {
+      id: 'r1',
+      name: 'Old',
+      ex: [
+        { id: ALIAS, sets: 3, reps: 10, mode: 'reps' as const },
+        { id: '0001', sets: 3, reps: 10, mode: 'reps' as const },
+      ],
+    },
+  ],
+  coach: {
+    consent: { agreedAt: '2026-07-01T00:00:00Z', version: CONSENT_VERSION },
+    log: [],
+    snapshots: [],
+    cadence: 'off',
+  },
+})
+const plan = (ex: unknown) =>
+  JSON.stringify({ opengym_plan: 1, unit: 'kg' as const, routines: [{ id: 'p1', name: 'Shared', ex }], customEx: [] as import('./domain-types.ts').CustomExercise[] })
+
+describe('canonicalExId', () => {
+  it('turns a drawing id into its exercise and leaves everything else alone', () => {
+    expect(EXIDX[ALIAS]).toBe(EXIDX[TO])
+    expect(canonicalExId(ALIAS)).toBe(TO)
+    expect(canonicalExId(TO)).toBe(TO)
+    expect(canonicalExId('k3x9custom')).toBe('k3x9custom')
+    expect(canonicalExId(undefined)).toBe(undefined)
+    expect(canonicalExId('constructor')).toBe('constructor')
+  })
+})
+
+describe('a drawing id on its way in', () => {
+  it('a plan file: parsed and merged as the exercise, the routines already there untouched', () => {
+    const s = state()
+    const bundle = parsePlan(plan([{ id: ALIAS, sets: 3, reps: 8, mode: 'reps' as const }]))
+    expect(bundle.routines[0].ex[0].id).toBe(TO)
+    mergePlan(s, { ...bundle, routines: [{ ...bundle.routines[0], ex: [{ id: ALIAS, sets: 3 }] }] })
+    expect(requiredTestValue(s.routines)[1].ex[0].id).toBe(TO)
+    expect(requiredTestValue(s.routines)[0].ex[0].id).toBe(ALIAS)
+  })
+
+  it('a plan file whose own custom exercise happens to carry such an id keeps it as a custom one', () => {
+    const raw = JSON.stringify({
+      opengym_plan: 1,
+      unit: 'kg' as const,
+      routines: [{ id: 'p1', name: 'Shared', ex: [{ id: ALIAS, sets: 3 }] }],
+      customEx: [{ id: ALIAS, n: 'my thing', bp: 'chest' }],
+    })
+    const bundle = parsePlan(raw)
+    expect(bundle.routines[0].ex[0].id).toBe(ALIAS)
+    const s = state()
+    mergePlan(s, bundle)
+    const added = requiredTestValue(s.routines)[1].ex[0].id
+    expect(requiredTestValue(s.customEx).map((c) => c.id)).toEqual([added])
+  })
+
+  it('the Coach: an added, swapped-in or new-routine exercise', () => {
+    const s = state()
+    applyChangeSet(
+      s,
+      {
+        id: 'p',
+        kind: 'review',
+        changes: [
+          { id: 'a', type: 'add-exercise', target: { routineId: 'r1' }, after: { id: ALIAS, sets: 3, reps: 8 } },
+          { id: 'b', type: 'swap-exercise', target: { routineId: 'r1', exId: '0001' }, after: { id: ALIAS } },
+          { id: 'c', type: 'add-routine', target: {}, after: { name: 'New', ex: [{ id: ALIAS, sets: 3, reps: 8 }] } },
+        ],
+      },
+      ['a', 'b', 'c'],
+    )
+    expect(requiredTestValue(s.routines)[0].ex.map((e) => e.id)).toEqual([ALIAS, TO, TO])
+    expect(requiredTestValue(s.routines)[1].ex[0].id).toBe(TO)
+  })
+})

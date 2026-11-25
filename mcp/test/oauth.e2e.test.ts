@@ -6,7 +6,7 @@
 //
 // One small proxy plays the web container: /mcp to the mcp handler, everything else to the real
 // api/server.js in a child process, all on one origin as in production.
-import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { describe, test, expect, beforeAll, afterAll } from 'vite-plus/test'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -18,7 +18,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { UnauthorizedError } from '@modelcontextprotocol/sdk/client/auth.js'
 
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
+const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
 if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
 
@@ -70,7 +70,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Ana', created: new Date().toISOString() }], creds: [], subs: [], invites: [] }))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['server.ts'], {
+    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['test/file-server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, RP_ID: 'localhost', MCP: 'on' },
     })

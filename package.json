@@ -2,29 +2,39 @@
   "name": "opengym",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
-    "api",
-    "frontend",
     "mcp",
     "packages/*"
   ],
   "scripts": {
-    "generate": "bun run --cwd api openapi && bun run --cwd frontend api:generate",
+    "generate": "bun run --cwd packages/api openapi && bun run --cwd packages/frontend api:generate",
     "start": "bun run scripts/start.ts",
     "dev": "bun run scripts/dev.ts",
-    "build": "bun run generate && bun run --cwd frontend build",
-    "typecheck": "bun run --cwd api typecheck && bun run --cwd frontend typecheck && bun run --cwd packages/shared typecheck && bun run --cwd mcp typecheck && tsc -p tsconfig.scripts.json",
-    "test:api": "bun run --cwd api test",
-    "test:web": "bun run --cwd frontend test --maxWorkers=2",
-    "test:mcp": "bun run --cwd mcp test"
+    "build": "bun run generate && bun run --cwd packages/frontend build",
+    "typecheck": "bun run --cwd packages/api typecheck && bun run --cwd packages/frontend typecheck && bun run --cwd packages/shared typecheck && bun run --cwd mcp typecheck && tsc -p tsconfig.scripts.json",
+    "test:api": "bun run --cwd packages/api test",
+    "test:web": "bun run --cwd packages/frontend test --maxWorkers=2",
+    "test:browser": "bun run build && playwright test",
+    "test:mcp": "bun run --cwd mcp test",
+    "prepare": "vp config"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
-    "vitest": "5.1.0"
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "1.4.4",
-    "typescript": "7.0.2"
+    "@playwright/test": "1.65.1",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.6",
+    "typescript": "7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8000",
+    "vitest": "5.1.0",
+    "vite-plus": "1.7.0",
+    "zod": "4.6.7"
   }
 }

@@ -1,10 +1,10 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
-import { MUSCLE_NAME, MUSCLES } from "../../frontend/src/lib/muscles.ts";
-import { modeOf, fmtSec, setLabel } from "../../frontend/src/lib/history.ts";
-import { POLICY_NAME } from "../../frontend/src/lib/progression.ts";
-import { isPyramid, pyramidLabel } from "../../frontend/src/lib/pyramid.ts";
-import { fmtDate, fmtNum, fmtDur } from "../../frontend/src/lib/format.ts";
+import { MUSCLE_NAME, MUSCLES } from "../../packages/frontend/src/lib/muscles.ts";
+import { modeOf, fmtSec, setLabel } from "../../packages/frontend/src/lib/history.ts";
+import { POLICY_NAME } from "../../packages/frontend/src/lib/progression.ts";
+import { isPyramid, pyramidLabel } from "../../packages/frontend/src/lib/pyramid.ts";
+import { fmtNum, fmtDur } from "../../packages/frontend/src/lib/format.ts";
 
 interface ExerciseConfig {
   id?: string;
@@ -54,11 +54,6 @@ export function muscleName(slug: string) {
 
 export function policyName(policy: string) {
   return (POLICY_NAME as Record<string, string>)[policy] || policy;
-}
-
-export function friendlyDate(iso?: string | null) {
-  if (!iso) return null;
-  return fmtDate(iso, false);
 }
 
 export function friendlyDuration(ms?: number | null) {

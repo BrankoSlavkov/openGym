@@ -1,0 +1,175 @@
+// Modules (v1.4.4, Settings → Modules): whole feature areas switched on and off, so the app can
+// be just a training log or the whole thing. Discord (seals187, Shadowbyte): "it's important not
+// to overload the app with 1000 functions and settings", "like a plugin system where you can
+// enable, disable plugins". These are built-in parts of the app, not third-party plugins.
+//
+// THE RULES
+//   - One source of truth: every view asks isOn(S, id), never S.modules directly.
+//   - S.modules is { [id]: boolean }, only the choices someone made. A missing key is on, so a
+//     profile from before 1.4.4 keeps every surface it had.
+//   - Off hides the module's surfaces (cards, Stats parts, Settings pages and rows, search hits,
+//     notifications) and pauses what it would send (scheduled Coach reviews). It never deletes anything: switched back on, it is all
+//     there, and the paused syncs catch up.
+//   - The Coach and the MCP server read the data whatever the modules say: hiding is about the
+//     screen, the data is the same (docs/MODULES.md).
+//   - S.modules syncs per key (lib/sync-merge.js PER_KEY and api/sync-stamps.js), so switching
+//     Body off on the phone and Motivation off on the laptop keeps both.
+//
+// The core (logging, plans, history, the exercise library, the basic stats) is not a module.
+// Pure: no imports, so lib/ helpers such as history.ts effortOf can use it without a cycle.
+
+/* `title` and `desc` are English keys, translated where they are shown. Order is the page's. */
+export const MODULES = [
+  {
+    id: 'effort',
+    group: 'training',
+    icon: 'gauge',
+    tint: 'var(--purple)',
+    title: 'Effort',
+    desc: 'Rate each set in RIR or RPE, and see in Stats how hard you really push.',
+  },
+  {
+    id: 'plates',
+    group: 'training',
+    icon: 'plate',
+    tint: 'var(--orange)',
+    title: 'Plates and warm-ups',
+    desc: 'The plates to load under every set, and warm-ups that build themselves.',
+  },
+  {
+    id: 'strength',
+    group: 'training',
+    icon: 'medal',
+    tint: 'var(--yellow)',
+    title: 'Strength levels',
+    desc: 'Beginner to Elite for your main lifts, measured against your body weight.',
+  },
+  {
+    id: 'videos',
+    group: 'training',
+    icon: 'camera',
+    tint: 'var(--teal)',
+    title: 'Form videos',
+    desc: 'Film a set and watch it back right under the row.',
+  },
+  {
+    id: 'body',
+    group: 'body',
+    icon: 'scale',
+    tint: 'var(--teal)',
+    title: 'Body',
+    desc: 'Weigh-ins, measurements, progress photos and your weight goal.',
+  },
+  {
+    id: 'health',
+    group: 'body',
+    icon: 'heart',
+    tint: 'var(--red)',
+    title: 'Health',
+    desc: 'Daily check-ins and recovery tips.',
+  },
+  {
+    id: 'motivation',
+    group: 'extras',
+    icon: 'flame',
+    tint: 'var(--orange)',
+    title: 'Motivation',
+    desc: 'Streaks, challenges, badges, recaps and your year in openGym.',
+  },
+  {
+    id: 'coach',
+    group: 'extras',
+    icon: 'sparkles',
+    tint: 'var(--green)',
+    title: 'AI Coach',
+    desc: 'Reviews your training and suggests changes. You still say yes or no.',
+  },
+  {
+    id: 'community',
+    group: 'extras',
+    icon: 'globe',
+    tint: 'var(--blue)',
+    title: 'Community',
+    desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.',
+  },
+] as const
+export type ModuleId = (typeof MODULES)[number]['id']
+export type ModuleState = { modules?: unknown }
+export type ModuleChoices = Partial<Record<ModuleId, boolean>>
+export const MODULE_IDS = MODULES.map((m) => m.id)
+const MODULE = Object.fromEntries(MODULES.map((m) => [m.id, m]))
+
+export const GROUPS = [
+  { id: 'training', title: 'Training' },
+  { id: 'body', title: 'Body and health' },
+  { id: 'extras', title: 'Extras' },
+] as const
+
+/* The presets, smallest first. Each names the modules it turns on; every other one is off. */
+const TRAINING: readonly ModuleId[] = ['effort', 'plates']
+export const PRESETS = [
+  { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
+  {
+    id: 'body',
+    title: 'Training and body',
+    desc: 'Plus weigh-ins, measurements, photos and daily check-ins.',
+    on: [...TRAINING, 'strength', 'body', 'health'],
+  },
+  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, and more.', on: MODULE_IDS },
+] as const
+export type PresetId = (typeof PRESETS)[number]['id']
+const PRESET = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
+
+const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** Whether module `id` is on for this profile. Unknown ids are on (a newer client's module). */
+export function isOn(S: ModuleState | null | undefined, id: string) {
+  const v = isMap(S?.modules) ? S.modules[id] : undefined
+  if (typeof v === 'boolean') return v
+  return true
+}
+
+/** { [id]: boolean } for every module, as this profile has them now. */
+function moduleStates(S?: ModuleState | null | undefined): ModuleChoices {
+  return Object.fromEntries(MODULE_IDS.map((id) => [id, isOn(S, id)]))
+}
+
+/** The full modules map a preset stands for. */
+export function presetModules(presetId: string): ModuleChoices | null {
+  const p = PRESET[presetId]
+  if (!p) return null
+  const on = new Set<ModuleId>(p.on)
+  return Object.fromEntries(MODULE_IDS.map((id) => [id, on.has(id)]))
+}
+
+/** 'training' | 'body' | 'all' when the modules match a preset exactly, else 'custom'. */
+export function presetOf(S?: ModuleState | null | undefined): PresetId | 'custom' {
+  const now = moduleStates(S)
+  for (const p of PRESETS) {
+    const want = presetModules(p.id)
+    if (want && MODULE_IDS.every((id) => now[id] === want[id])) return p.id
+  }
+  return 'custom'
+}
+
+/** How many modules are on. */
+export const onCount = (S?: ModuleState | null | undefined) => MODULE_IDS.filter((id) => isOn(S, id)).length
+
+/**
+ * Writes a preset or one module into a draft state (useStore update). Every key is written
+ * explicitly, so the choice syncs per module and an older default never decides later.
+ */
+export function applyPreset(s: ModuleState, presetId: string) {
+  const m = presetModules(presetId)
+  if (!m) return
+  s.modules = { ...(isMap(s.modules) ? s.modules : {}), ...m }
+}
+export function setModule(s: ModuleState, id: string, on: boolean) {
+  if (!MODULE[id]) return
+  s.modules = { ...(isMap(s.modules) ? s.modules : {}), [id]: !!on }
+}
+
+/** The modules a change from `S` to `next` (a modules map) switches off. */
+export function turnedOff(S: ModuleState | null | undefined, next: ModuleChoices) {
+  return MODULE_IDS.filter((id) => isOn(S, id) && next[id] === false)
+}

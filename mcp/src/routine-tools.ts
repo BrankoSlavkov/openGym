@@ -23,7 +23,7 @@ import {
   routineWeekdays,
   ROUTINE_LIMITS,
   WEEKDAYS,
-} from "../../frontend/src/lib/routine-write.ts";
+} from "../../packages/frontend/src/lib/routine-write.ts";
 
 const MAX_ATTEMPTS = 3;
 const fail = (code: string, message: string) => Object.assign(new Error(message), { code });
@@ -205,7 +205,7 @@ const exerciseSchema = z.object({
 });
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7);
 
-export const createRoutineTool = defineTool({
+const createRoutineTool = defineTool({
   name: "create_routine",
   description: [
     'Create a routine in the user\'s openGym plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
@@ -236,7 +236,7 @@ export const createRoutineTool = defineTool({
     }),
 });
 
-export const updateRoutineTool = defineTool({
+const updateRoutineTool = defineTool({
   name: "update_routine",
   description: [
     "Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.",
@@ -279,7 +279,7 @@ export const updateRoutineTool = defineTool({
   },
 });
 
-export const deleteRoutineTool = defineTool({
+const deleteRoutineTool = defineTool({
   name: "delete_routine",
   description:
     "Delete a routine from the plan, and from every weekday and date it was planned on. Logged workouts stay. Only after the user said yes to deleting that routine by name: pass confirm: true and expected_revision from get_routine or list_routines. If the profile changed since, nothing is deleted and you get a conflict to read again.",

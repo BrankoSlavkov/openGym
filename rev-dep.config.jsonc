@@ -1,0 +1,83 @@
+// rev-dep (https://rev-dep.com) dead-code checks: orphan files, unused exports, unused and
+// missing packages, circular imports. Run: bunx rev-dep@3.3.0 config run --list-all-issues
+//
+// Files and exports are checked over one graph of the whole repo (the frontend, api, mcp and
+// shared packages import each other by relative path). Packages are checked per package.json.
+{
+  "configVersion": "2.2",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/2.2.schema.json?raw=true",
+  "ignoreFiles": ["**/node_modules/**", "**/dist/**", "data/**", "packages/frontend/src/.generated-*/**"],
+  // The Orval client is gitignored but imported by the app.
+  "processIgnoredFiles": ["packages/frontend/src/generated/**"],
+  "workspaces": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true,
+      "tsConfigPath": "packages/frontend/tsconfig.json",
+      "prodEntryPoints": [
+        "packages/frontend/src/main.tsx",
+        // Built outside the import graph: the service worker and the selector styles.
+        "packages/frontend/src/sw.ts",
+        "packages/frontend/src/**/*.selectors.styles.ts",
+        "packages/frontend/orval.config.ts",
+        "packages/frontend/src/lib/api-client.ts",
+        "packages/api/server.ts",
+        "packages/shared/src/domain.ts",
+        "packages/shared/src/coach/*.ts",
+        "packages/shared/src/sharing-scopes.ts",
+        "mcp/src/index.ts",
+        "mcp/src/http.ts",
+        "scripts/**/*.ts"
+      ],
+      "devEntryPoints": [
+        "**/*.test.*",
+        "**/*.d.ts",
+        "**/vite.config.ts",
+        "**/vitest.config.ts",
+        "playwright.config.ts",
+        "e2e/**",
+        "packages/frontend/scripts/**",
+        "packages/frontend/src/test-setup.ts",
+        "packages/api/scripts/**",
+        "packages/api/test/**",
+        "packages/api/drizzle.config.ts",
+        "packages/api/coach/fixture-cli.ts",
+        // Run by hand: docker compose exec api node recover.js
+        "packages/api/recover.ts",
+        "packages/shared/src/domain.typetest.ts",
+        "mcp/scripts/**"
+      ],
+      "orphanFilesDetection": true,
+      "unusedExportsDetection": {
+        // --fix drops the `export` keyword; generated files are rewritten by their scripts instead.
+        "autofix": true,
+        "ignoreFiles": ["packages/frontend/src/generated/**", "packages/api/coach/core/library-data.ts"]
+      },
+      "circularImportsDetection": true
+    },
+    {
+      "path": "packages/frontend",
+      "prodEntryPoints": ["src/main.tsx", "src/sw.ts", "src/lib/api-client.ts"],
+      "devEntryPoints": ["vite.config.ts", "orval.config.ts", "scripts/**", "src/**/*.test.*", "src/test-setup.ts"],
+      // babel-plugin is loaded by path (compile-selector-styles.ts), vitest through tsconfig types.
+      "unusedNodeModulesDetection": { "excludeModules": ["@stylexjs/babel-plugin", "vitest"] },
+      // vite-plus is the root's dev dependency; the virtual module comes from vite.config.ts.
+      "missingNodeModulesDetection": { "excludeModules": ["vite-plus", "virtual:*"] }
+    },
+    {
+      "path": "packages/api",
+      "prodEntryPoints": ["server.ts"],
+      "devEntryPoints": ["scripts/**", "test/**", "drizzle.config.ts", "coach/fixture-cli.ts"],
+      // Swagger UI's files are found with require.resolve (openapi/serve.ts).
+      "unusedNodeModulesDetection": { "excludeModules": ["swagger-ui-dist"] },
+      "missingNodeModulesDetection": true
+    },
+    {
+      "path": "mcp",
+      "prodEntryPoints": ["src/index.ts", "src/http.ts"],
+      "devEntryPoints": ["scripts/**", "test/**", "vitest.config.ts"],
+      "unusedNodeModulesDetection": true,
+      "missingNodeModulesDetection": { "excludeModules": ["vite-plus"] }
+    }
+  ]
+}

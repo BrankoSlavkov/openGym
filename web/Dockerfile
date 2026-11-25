@@ -8,23 +8,23 @@
 # specific native binaries, which is what breaks `vite build` with unrelated-looking
 # module-resolution errors.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
-# The frontend sits at /app/frontend, not /app: the Coach's runtime-neutral core lives in
-# api/coach/core and is imported from frontend/src as ../../../api/coach/core/*, so the two
-# have to keep the same relative position they have in the repository. Copying frontend/ alone
+# The frontend sits at /app/packages/frontend, not /app: the Coach's runtime-neutral core lives in
+# packages/api/coach/core and is imported from packages/frontend/src as ../../../packages/api/coach/core/*, so the two
+# have to keep the same relative position they have in the repository. Copying packages/frontend/ alone
 # is exactly what made the v1.2.15 web image fail to build.
 WORKDIR /app
-COPY --from=oven/bun:1.4.4-alpine /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.4.5-alpine /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock tsconfig.base.json ./
-COPY api/package.json ./api/package.json
-COPY frontend/package.json ./frontend/package.json
+COPY packages/api/package.json ./packages/api/package.json
+COPY packages/frontend/package.json ./packages/frontend/package.json
 COPY mcp/package.json ./mcp/package.json
 COPY packages/ ./packages/
 RUN bun install --frozen-lockfile --ignore-scripts
-COPY api/ ./api/
-COPY frontend/ ./frontend/
+COPY packages/api/ ./packages/api/
+COPY packages/frontend/ ./packages/frontend/
 COPY scripts/ ./scripts/
 RUN bun run generate
-WORKDIR /app/frontend
+WORKDIR /app/packages/frontend
 # Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
 # image built between two releases calls itself the same thing, and "which build are you running?"
 # cannot be answered from the phone. Unset, the app reports package.json's version as before.
@@ -32,7 +32,7 @@ ARG APP_BUILD=""
 RUN APP_BUILD="$APP_BUILD" bun run build
 
 FROM nginxinc/nginx-unprivileged:1-alpine
-# Same reason as in api/Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
+# Same reason as in packages/api/Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
 # The base's last instruction is USER 101, and apk then exits 99 — it cannot open its log as
 # that user. Upgrade as root, then switch back. 101 has to be the last USER in this file so
 # the entrypoint and the nginx master both stay uid 101. It can bind port 80 under Docker,
@@ -85,7 +85,7 @@ USER root
 COPY --chmod=755 web/05-check-base-path.sh /docker-entrypoint.d/
 RUN sed -i 's/\r$//' /docker-entrypoint.d/05-check-base-path.sh
 USER 101
-COPY --from=build /app/frontend/dist /usr/share/nginx/html
+COPY --from=build /app/packages/frontend/dist /usr/share/nginx/html
 # The exercise stills and animations, 180 px, licensed from Gym visual for openGym only: see
 # catalogue/media/NOTICE.md. They ship inside the image; nothing is downloaded at start-up.
 COPY catalogue/media/ /usr/share/nginx/html/exercise-media/
@@ -116,7 +116,7 @@ ENV MEDIA_UPLOAD_MAX=112m
 ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
-# frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). The only frame
+# packages/frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). The only frame
 # allowed is the privacy-enhanced YouTube player (youtube-nocookie.com) an exercise's video link
 # plays in, and only after a tap (the print frame, lib/print-doc.js, has no address, so frame-src
 # never applies to it). connect-src stays open to any https: and http: address: the Coach on a

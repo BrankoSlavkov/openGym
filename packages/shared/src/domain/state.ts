@@ -293,7 +293,7 @@ export interface AppState extends SyncFields {
   challengesFold?: boolean
   recap?: boolean
   /** The recap card put away for good, by its key. */
-  recapSeen?: string
+  recapSeen?: string | null
   wrapped?: WrappedSeen
   wrappedNotify?: boolean
   wrappedBody?: boolean

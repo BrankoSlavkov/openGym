@@ -6,8 +6,8 @@ to keep it that way: easy to read, easy to self-host.
 ## Project layout
 
 ```
-frontend/  React, TypeScript and Vite web app (src/views, src/components, src/store, src/lib).
-api/       Bun and Hono API. coach/ is the optional AI coach. openapi.json describes the routes.
+packages/frontend/  React, TypeScript and Vite web app (src/views, src/components, src/store, src/lib).
+packages/api/       Bun and Hono API. coach/ is the optional AI coach. openapi.json describes the routes.
 web/       Docker build and nginx configuration for serving the frontend.
 mcp/       Optional MCP server for clients such as Claude Desktop and Cursor. See mcp/README.md.
 packages/shared/  Domain types and helpers shared by the workspaces.
@@ -43,14 +43,14 @@ bun run test:mcp
   not open to contributions (see [NOTICE.md](NOTICE.md)).
 - **Exercise fixes and translations go through `catalogue/`**, one JSON file per exercise and one
   per language. [catalogue/README.md](catalogue/README.md) explains the fields and how the app is
-  built from them; don't edit the generated `frontend/src/lib/exercises-data.ts` by hand.
+  built from them; don't edit the generated `packages/frontend/src/lib/exercises-data.ts` by hand.
 - **Click through what you touched**, including the workout flow, in a browser before opening a
   pull request.
 - **Training logic gets a unit test.** Anything that decides what you lift next, or reads a logged
   session back, belongs in a pure helper in `src/lib` with a test beside it. These rules are easy
   to get subtly wrong and nearly impossible to check by clicking; the progression engine has had
   real bugs that only a test caught.
-- **Some rules exist twice on purpose**, once in `frontend/src/lib/` and once in `api/` (sync,
+- **Some rules exist twice on purpose**, once in `packages/frontend/src/lib/` and once in `packages/api/` (sync,
   queue, nudge, routine icons), because the API image can't import the frontend. Change both in the
   same pull request; [the list is here](docs/ARCHITECTURE.md#code-that-exists-twice-on-purpose).
 - **Leave CHANGELOG.md alone.** Release notes are written at release time, from the merged pull

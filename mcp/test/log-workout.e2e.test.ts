@@ -2,7 +2,7 @@
 // the server stores when the MCP writes, read back off disk and through the server's own routes.
 // Needs api/'s dependencies (`npm ci` in api/). Without them it skips on a laptop and fails in CI,
 // so a green run there always means it ran.
-import { describe, test, expect, beforeAll, afterAll } from 'vitest'
+import { describe, test, expect, beforeAll, afterAll } from 'vite-plus/test'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -10,7 +10,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
-const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
+const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'packages', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
 if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: run `npm ci` in api/ before the MCP tests in CI')
 
@@ -52,7 +52,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [{ id: UID, name: 'Matt', created: new Date().toISOString() }], creds: [], subs: [], invites: [], apiTokens: [TOKEN_ROW] }))
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
-    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['server.ts'], {
+    child = spawn(process.env.BUN_EXEC_PATH || 'bun', ['test/file-server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' },
     })

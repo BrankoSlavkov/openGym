@@ -6,6 +6,8 @@ import type { CircuitConfig, Prescription, RoutineSlot } from './routine.ts'
 
 /** A row's phase. Legacy rows carry `warmup: true` instead (workout-model.ts phaseForSet). */
 export type SetPhase = 'warmup' | 'work'
+/** Stored phases also include legacy aliases and unknown strings normalized by phaseForSet. */
+export type StoredSetPhase = SetPhase | (string & {})
 /** A row's shape beyond warm-up/work (workout-model.ts setType). Absent is 'straight'. */
 export type SetType = 'straight' | 'dropset' | 'restpause'
 /** A stored row's `type`: anything unknown reads as 'straight' (workout-model.ts setType). */
@@ -23,7 +25,8 @@ export interface SetDrop {
 /** One short-rest burst of a rest-pause or cluster set (workout-model.ts addCluster). */
 export interface SetCluster {
   r: number
-  restSec: number
+  /** Older saved bursts may not record the rest duration. */
+  restSec?: number
 }
 
 /**
@@ -31,6 +34,8 @@ export interface SetCluster {
  * its own drop-set or rest-pause shape.
  */
 export interface SetSide {
+  /** Completion time of this side, when recorded independently. */
+  at?: EpochMs
   w?: number
   r?: number
   done?: boolean
@@ -77,7 +82,7 @@ export interface SetRow {
   rpe?: number
   /** Taken to failure; written only when on (workout-model.ts toggleFailure). */
   failure?: boolean
-  phase?: SetPhase
+  phase?: StoredSetPhase
   /** Legacy warm-up mark, older than `phase`. */
   warmup?: boolean
   /** A warm-up set up by hand, carried by "Your last session" (workout-model.ts markWarmupEdited). */

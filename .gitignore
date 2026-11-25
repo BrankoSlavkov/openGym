@@ -10,7 +10,7 @@ data/
 .env
 
 # Build output / deps
-frontend/dist/
+packages/frontend/dist/
 node_modules/
 *.log
 .DS_Store
@@ -31,7 +31,7 @@ test-results.json
 test-results.jsonl
 lcov.info
 /stats/
-frontend/bundle-size.json
+packages/frontend/bundle-size.json
 
 # Local planning notes
 docs/superpowers/plans/
@@ -48,15 +48,23 @@ assets/merch/
 assets/tee/
 assets/bmc-cover*
 # scripts/pdf/render-samples.ts output (npm run pdf:check)
-frontend/pdf-samples/
+packages/frontend/pdf-samples/
 
 # SwiftPM build output of the WatchCore package
-frontend/ios/App/WatchCore/.build/
+packages/frontend/ios/App/WatchCore/.build/
 
 # Cloudflare fallback build (cloudflare/build.sh)
 /dist/
 .wrangler/
 .taste-skill/
 
-# Orval client, generated from api/openapi.json (frontend/scripts/api-client.ts)
-frontend/src/generated/
+# Orval client, generated from api/openapi.json (packages/frontend/scripts/api-client.ts)
+packages/frontend/src/generated/
+
+# Playwright artifacts
+/test-results/
+/playwright-report/
+
+# Immutable API client generations and temporary publication links
+packages/frontend/src/.generated-*
+.vitest/

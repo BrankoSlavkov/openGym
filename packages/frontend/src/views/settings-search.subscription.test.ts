@@ -1,0 +1,17 @@
+import { requiredTestValue } from '../test-required.ts'
+import { describe, expect, it } from 'vite-plus/test'
+import { searchSettings } from './settings-pages.ts'
+
+// Night QA 146: "subscription" found nothing, though the row sits on the Settings root.
+describe('settings search finds Use your subscription', () => {
+  it('by its name and by the assistants it is about, as a route of its own', () => {
+    for (const q of ['subscription', 'chatgpt', 'claude']) {
+      const hit = searchSettings(q, {}).find((h) => h.title === 'Use your subscription')
+      expect(hit, q).toBeTruthy()
+      expect(requiredTestValue(hit).route).toBe('/assistants')
+    }
+  })
+  it('not in the demo, where the row is not there either', () => {
+    expect(searchSettings('subscription', { demo: true }).some((h) => h.route)).toBe(false)
+  })
+})

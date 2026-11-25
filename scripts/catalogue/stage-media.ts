@@ -10,7 +10,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const out = path.resolve(process.argv[2] || 'frontend/dist')
+const out = path.resolve(process.argv[2] || 'packages/frontend/dist')
 const media = path.join(ROOT, 'catalogue/media')
 
 const copyDir = (from: string, to: string, ext: string) => {

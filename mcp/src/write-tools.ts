@@ -21,11 +21,11 @@ import {
   findDuplicate,
   BODY_PARTS,
   LOG_LIMITS,
-} from "../../frontend/src/lib/log-workout.ts";
+} from "../../packages/frontend/src/lib/log-workout.ts";
 import { friendlyDuration } from "./labels.ts";
-import { toSpeed, speedUnitOf, KMH_PER_MPH } from "../../frontend/src/lib/speed.ts";
+import { toSpeed, speedUnitOf, KMH_PER_MPH } from "../../packages/frontend/src/lib/speed.ts";
 
-import type { BuiltLog } from "../../frontend/src/lib/log-workout.ts";
+import type { BuiltLog } from "../../packages/frontend/src/lib/log-workout.ts";
 
 const localIso = (d: Date) =>
   d.getFullYear() +

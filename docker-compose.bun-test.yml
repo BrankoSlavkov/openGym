@@ -9,18 +9,37 @@
 name: opengym-bun-test
 
 services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: opengym
+      POSTGRES_USER: opengym
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U opengym -d opengym"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   api:
     image: opengym-bun-test-api:local
     pull_policy: build
     build:
       context: .
-      dockerfile: api/Dockerfile
+      dockerfile: packages/api/Dockerfile
       target: ${API_TARGET:-coach}
     restart: "no"
     env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       - PORT=3000
       - DATA_DIR=/data
+      - DATABASE_URL=postgres://opengym:${POSTGRES_PASSWORD}@postgres:5432/opengym
       - TRUST_PROXY=1
       # Passkeys are bound to the ngrok host, so this copy is reached on localhost and signed into
       # with the profile name and password (PASSWORD_LOGIN in .env).
@@ -55,3 +74,6 @@ services:
       - PORT=3000
       - RESOLVER=127.0.0.11
       - CF_CONNECTING_IP=
+
+volumes:
+  postgres-data:

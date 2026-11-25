@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { AppState } from '../../packages/shared/src/domain/state.ts'
 import type { Exercise } from '../../packages/shared/src/domain/exercise.ts'
 
-const NEW = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend/src')
+const NEW = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages/frontend/src')
 const [oldTree, ...files] = process.argv.slice(2)
 if (!oldTree || !files.length) {
   console.error('Usage: node scripts/catalogue/migration-check.ts <old-tree> <state.json>...')
@@ -25,11 +25,11 @@ type Profile = AppState & { favourites?: string[]; favs?: string[] }
 type Snapshot = {
   ex: {
     EXIDX: Partial<Record<string, Exercise>>
-    registerCustom: typeof import('../../frontend/src/lib/exercises.ts').registerCustom
+    registerCustom: typeof import('../../packages/frontend/src/lib/exercises.ts').registerCustom
   }
-  hist: Pick<typeof import('../../frontend/src/lib/history.ts'), 'bestWeightFor'>
-  orm: Pick<typeof import('../../frontend/src/lib/onerm.ts'), 'best1RM'>
-  mus: Partial<Pick<typeof import('../../frontend/src/lib/muscles.ts'), 'muscleWeightsOf'>>
+  hist: Pick<typeof import('../../packages/frontend/src/lib/history.ts'), 'bestWeightFor'>
+  orm: Pick<typeof import('../../packages/frontend/src/lib/onerm.ts'), 'best1RM'>
+  mus: Partial<Pick<typeof import('../../packages/frontend/src/lib/muscles.ts'), 'muscleWeightsOf'>>
 }
 async function load(root: string): Promise<Snapshot> {
   const url = (name: string) => {

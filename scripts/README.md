@@ -7,7 +7,7 @@ want. Run them from the repository root with Node 22 unless noted.
 
 | Script | What it does |
 |---|---|
-| `build-coach-assets.ts` | `api/coach/core/library-data.ts` and `prompts.ts`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
+| `build-coach-assets.ts` | `packages/api/coach/core/library-data.ts` and `prompts.ts`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
 | `build-coach-library.ts` | Old name of the one above, only forwards to it |
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
@@ -21,7 +21,7 @@ want. Run them from the repository root with Node 22 unless noted.
 | `catalogue/migration-check.mjs` | Before a catalogue change ships: compares old and new catalogue on copies of real profiles |
 
 Frontend-only helpers (bundle size, the service worker stamp) live in
-`frontend/scripts/`, and the API's in `api/scripts/`.
+`packages/frontend/scripts/`, and the API's in `packages/api/scripts/`.
 
 ## Kept for the record
 

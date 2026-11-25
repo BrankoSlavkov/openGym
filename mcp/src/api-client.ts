@@ -65,7 +65,7 @@ export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   if (!url || !token) {
     throw fail(
       "ENOCONFIG",
-      'logging workouts writes through your openGym server: set OPENGYM_URL and OPENGYM_TOKEN in this MCP server\'s config (mcp/README.md, "Logging workouts")',
+      'set OPENGYM_URL and OPENGYM_TOKEN in this MCP server\'s config (mcp/README.md)',
     );
   }
   if (!isScoped(token)) {

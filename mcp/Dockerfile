@@ -1,6 +1,6 @@
 # The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md): mcp/src/http.ts on port 3100,
 # proxied at /mcp by the web container. Built from the repository root, because the tools run
-# the app's own training helpers (frontend/src/lib) the way the stdio server does:
+# the app's own training helpers (packages/frontend/src/lib) the way the stdio server does:
 #
 #   docker build -f mcp/Dockerfile .
 #   or through compose:  COMPOSE_PROFILES=mcp docker compose up -d --build
@@ -8,11 +8,11 @@
 # It holds no data and no secret: no ./data mount, no SECRET. Every request carries a scoped
 # token, and every read and write goes through the api with it.
 # Resolve only MCP production dependencies using the monorepo's canonical lockfile.
-FROM oven/bun:1.4.4-alpine AS dependencies
+FROM oven/bun:1.4.5-alpine AS dependencies
 WORKDIR /app
 COPY package.json bun.lock tsconfig.base.json ./
-COPY api/package.json ./api/package.json
-COPY frontend/package.json ./frontend/package.json
+COPY packages/api/package.json ./packages/api/package.json
+COPY packages/frontend/package.json ./packages/frontend/package.json
 COPY mcp/package.json ./mcp/package.json
 COPY packages/ ./packages/
 RUN bun install --filter opengym-mcp --production --frozen-lockfile --ignore-scripts
@@ -41,10 +41,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 # The helpers the tools import, and the one api module they reach (the streak rules), each
 # beside its package.json so node reads them as the ES modules they are.
 COPY packages/ /app/packages/
-COPY frontend/package.json /app/frontend/package.json
-COPY frontend/src/lib/ /app/frontend/src/lib/
-COPY api/package.json /app/api/package.json
-COPY api/coach/core/ /app/api/coach/core/
+COPY packages/frontend/package.json /app/packages/frontend/package.json
+COPY packages/frontend/src/lib/ /app/packages/frontend/src/lib/
+COPY packages/api/package.json /app/packages/api/package.json
+COPY packages/api/coach/core/ /app/packages/api/coach/core/
 COPY mcp/src/ ./src/
 
 ENV NODE_ENV=production

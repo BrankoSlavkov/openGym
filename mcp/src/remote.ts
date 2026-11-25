@@ -1,5 +1,5 @@
 /* The profile read through the api instead of the data folder (#880): with OPENGYM_URL and
-   OPENGYM_TOKEN and no OPENGYM_DATA on stdio, and always over HTTP (http.js). The MCP server then
+   OPENGYM_TOKEN on stdio, and always over HTTP (http.ts). The MCP server then
    needs no access to ./data, which holds every profile on the instance, and can run anywhere.
 
    The scoped token (ogt_…, Settings → API tokens) reads /api/token/*, which hands it only its

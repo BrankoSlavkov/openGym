@@ -9,6 +9,7 @@
 #
 # Not a file move, but worth knowing: upstream's <Routes> in frontend/src/App.jsx live in
 # frontend/src/router/routes.ts here (+ VIEWS in App.jsx); see FORK.md "Routing".
-frontend/public/sw.js	frontend/src/sw.ts
-api/integrations/calendar.js	api/calendar-feed.ts
-api/integrations/crypto.js	api/sealed.ts
+frontend/public/sw.js	packages/frontend/src/sw.ts
+api/integrations/calendar.js	packages/api/calendar-feed.ts
+api/integrations/crypto.js	packages/api/sealed.ts
+

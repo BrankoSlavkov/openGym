@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const MEDIA = path.join(ROOT, 'catalogue/media')
-const OUT = path.join(ROOT, 'api/library/catalogue-hashes.json')
+const OUT = path.join(ROOT, 'packages/api/library/catalogue-hashes.json')
 
 function* files(dir: string): Generator<string> {
   let entries: fs.Dirent[]
@@ -39,7 +39,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (process.argv.includes('--check')) {
     let have = ''
     try { have = fs.readFileSync(OUT, 'utf8') } catch { /* missing */ }
-    if (have !== text) { console.error('api/library/catalogue-hashes.json is out of date: run node scripts/catalogue/media-hashes.ts'); process.exit(1) }
+    if (have !== text) { console.error('packages/api/library/catalogue-hashes.json is out of date: run node scripts/catalogue/media-hashes.ts'); process.exit(1) }
     console.log(`catalogue hashes up to date (${hashes.length})`)
   } else {
     fs.writeFileSync(OUT, text)

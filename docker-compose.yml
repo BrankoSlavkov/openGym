@@ -1,7 +1,22 @@
 name: opengym
 
 services:
-  # Passkey auth + per-user data (Node, no framework).
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: opengym
+      POSTGRES_USER: opengym
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U opengym -d opengym"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Passkey auth and profile data (Bun and Hono).
   # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
   api:
     image: ghcr.io/duartesantos8/opengym-api:latest
@@ -12,24 +27,27 @@ services:
     # default rather than build the coach one.
     build:
       context: .
-      dockerfile: api/Dockerfile
+      dockerfile: packages/api/Dockerfile
       target: ${API_TARGET:-default}
     restart: unless-stopped
     env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
       # The port the API listens on. web proxies to this same value, so the two
       # cannot drift — change it in .env and both follow.
       - PORT=${PORT:-3000}
       - DATA_DIR=/data
+      - DATABASE_URL=${DATABASE_URL:-postgres://opengym:${POSTGRES_PASSWORD}@postgres:5432/opengym}
       # The API is reachable only through the web container here, and that container overwrites
       # X-Forwarded-For / X-Real-IP with the real peer — so the sign-in throttle may count
       # requests by those headers instead of lumping everyone in as "the web container".
       - TRUST_PROXY=${TRUST_PROXY:-1}
     volumes:
-      - ./data:/data         # users, passkeys, per-user state, session secret — BACK THIS UP
-                             # (and uploads/: the photos and videos of custom exercises)
+      - ./data:/data          # instance keys, uploads, and first-start migration input
       # Provider credential cache (Codex). A sibling of ./data on purpose: the documented backup
-      # is `tar czf … data/`, and a live refresh token must not end up inside it. Nothing here
+      # covers ./data, and a live refresh token must not end up inside it. Nothing here
       # needs backing up — if you lose it, sign the provider in again.
       - ./coach-auth:/coach-auth
 
@@ -93,3 +111,6 @@ services:
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.
       - BASE_PATH=${BASE_PATH:-}
+
+volumes:
+  postgres-data:

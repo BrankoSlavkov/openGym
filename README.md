@@ -133,8 +133,9 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 git clone https://github.com/DuarteSantos8/openGym
 cd openGym
 cp .env.example .env
-docker compose pull      # prebuilt images, amd64 + arm64 (skip this to build from source)
-docker compose up -d
+# Replace POSTGRES_PASSWORD in .env with the output of:
+openssl rand -hex 24
+docker compose up -d --build
 ```
 
 Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
@@ -162,6 +163,8 @@ Traefik and nginx, and there are separate guides for
 | `NGINX_PORT` | Port the web container listens on inside the container | `80` |
 | `BACKEND` | Name of the API service that `/api` is proxied to | `api` |
 | `PORT` | Port the API listens on; the web container proxies to the same value | `3000` |
+| `POSTGRES_PASSWORD` | Password for the PostgreSQL service bundled with Compose | *(required)* |
+| `DATABASE_URL` | PostgreSQL connection URL for the API | Constructed by Compose from `POSTGRES_PASSWORD` |
 | `RP_NAME` | Name shown in the passkey prompt | `openGym` |
 | `SESSION_DAYS` | How long a sign-in lasts, in days | `90` |
 | `ADMIN_UIDS` | User ids that get the admin dashboard, comma-separated | *(none)* |
@@ -202,8 +205,8 @@ webhooks) and the sister-app nutrition link. What the app knows is what you log 
 </picture>
 </p>
 
-- **`frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
-- **`api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
+- **`packages/frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
+- **`packages/api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
   `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
   stored as JSON under `./data`.
 - **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
@@ -213,9 +216,9 @@ The [architecture overview](docs/ARCHITECTURE.md) has the longer version, with d
 frontend, sync and the exercise media.
 
 The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
-functions under `frontend/src/lib/` with tests beside them. The HTTP API is documented as an
-OpenAPI 3.2 document generated from [`api/openapi/`](api/openapi/) (in this fork: served at
-`/api/openapi.json`, browsable at `/api/docs`, and written to [`api/openapi.json`](api/openapi.json)).
+functions under `packages/frontend/src/lib/` with tests beside them. The HTTP API is documented as an
+OpenAPI 3.2 document generated from [`packages/api/openapi/`](packages/api/openapi/) (in this fork: served at
+`/api/openapi.json`, browsable at `/api/docs`, and written to [`packages/api/openapi.json`](packages/api/openapi.json)).
 
 ### How sync works
 
@@ -237,18 +240,53 @@ banner whenever it's working offline.
 
 ### Your data
 
-Everything lives in `./data` on your host:
+PostgreSQL stores accounts, public passkey credentials, profile sync documents, live workouts,
+trainer permissions, sharing, Coach records, and audit history. The bundled Compose stack keeps
+the database in the `postgres-data` named volume. Run one API process per database.
 
-| File | Contents |
-|---|---|
-| `db.json` | Profiles and public passkey data |
-| `db.json.bak` | A copy of the last good `db.json`, used if the main file can't be read |
-| `state-<user>.json` | Each user's plan, workouts, body weight and settings |
-| `audit.log` | Admin activity log (no IP addresses unless you turn that on) |
-| `secret` | Session-cookie signing key |
+`./data` holds instance keys and uploaded media. Passkey private keys stay in your authenticator.
+Back up the PostgreSQL database and the matching `DATA_DIR`.
 
-Back up `./data` and you've backed up everything. Passkey private keys never reach the server; they
-stay in your phone's secure hardware or your password manager.
+#### Back up and verify the Compose instance
+
+Run from the Compose project directory on a Linux host with Docker and `flock`:
+
+```sh
+./scripts/instance-backup.sh backup /path/to/backup-storage
+./scripts/instance-backup.sh verify /path/to/backup-storage/opengym-<timestamp>-<id>
+```
+
+The backup command briefly stops the API while it dumps the bundled PostgreSQL database and
+archives `DATA_DIR`. It starts the API again before verifying the archive. Verification restores
+both parts in an isolated container and checks the database record counts, import marker, and
+instance key. Only a verified backup appears at the final path. Run the command from your
+scheduler during a maintenance window and retain copies away from the Docker host. Protect the
+backup files as private data.
+
+To recover after a failure, stop the API and restore `database.dump` into a fresh PostgreSQL
+database with `pg_restore --exit-on-error --single-transaction`. Extract `data.tar` into an empty
+`DATA_DIR` and configure the API to use both restored parts before starting it. Keep your Compose
+configuration separately. When using a separate PostgreSQL installation, use its backup tooling
+alongside a matching archive of `DATA_DIR`.
+
+#### Upgrading from JSON storage
+
+1. Stop the old API and back up `./data`.
+2. Set `POSTGRES_PASSWORD` in `.env`. Use a URL-safe password such as the output of
+   `openssl rand -hex 24` with the bundled service.
+3. Start the new API against a fresh PostgreSQL database with the existing `./data` mount.
+   With Compose, run `docker compose up -d --build`.
+
+The API applies the checked-in Drizzle migrations, then imports legacy JSON in a single
+transaction before it starts listening. A failed import leaves it safe to retry. Check the API
+logs and verify your profiles before removing the old JSON files from the live mount. Keep your
+pre-migration backup.
+New activity after cutover is recorded in PostgreSQL. To restore an instance, restore the database
+dump and the matching `./data` before starting the API.
+
+For a direct Bun run, set `DATABASE_URL` to a PostgreSQL database owned by the API user and
+`DATA_DIR` to the directory containing the keys and media. The API user must be able to apply the
+schema migrations. Use the writable primary when connecting to a managed database.
 
 ## Documentation
 

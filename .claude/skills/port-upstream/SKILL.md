@@ -49,11 +49,11 @@ reworked several times).
   TanStack Router instead of react-router-dom, and may carry fork-only changes (see
   `git log -- <our path>`); keep those. Don't paste upstream's file over ours.
 - **Routing:** upstream uses react-router-dom. Its `<Route>` lines in App.jsx map to
-  `frontend/src/router/routes.ts` + `VIEWS` in App.jsx; `react-router-dom` imports in views and
+  `packages/frontend/src/router/routes.ts` + `VIEWS` in App.jsx; `react-router-dom` imports in views and
   tests map to `router/hooks.tsx` / `router/testing.tsx` (FORK.md, "Routing").
 - **`new` files:** add them in our conventions (TypeScript `.ts/.tsx` once the folder is converted,
   our router, exact-pinned deps). Imports name the real file (`./foo.ts`) and TypeScript stays erasable
-  (FORK.md, "Converting a file to TypeScript"); `node frontend/scripts/ts-convert.ts` renames a JS file
+  (FORK.md, "Converting a file to TypeScript"); `node packages/frontend/scripts/ts-convert.ts` renames a JS file
   and its importers. If you place one somewhere other than its upstream path, add a
   `.fork/path-map` line.
 - **`missing` files:** find where the code lives now (`git log --diff-filter=R --summary`,
@@ -67,18 +67,18 @@ reworked several times).
   changed one side, both sides must match here too.
 - **mcp/** is still upstream-shaped JavaScript: its changes usually apply almost verbatim
   (`git show <sha> -- mcp/ | git apply -3` is fine when it applies cleanly; review it).
-- **api/** is TypeScript on Bun, routed by Hono (FORK.md, "The api on Bun and Hono" and "The
+- **packages/api/** is TypeScript on Bun, routed by Hono (FORK.md, "The api on Bun and Hono" and "The
   OpenAPI spec"), but its handlers keep upstream's shape, so a change usually ports line for line:
-  - upstream's `api/x.js` is `api/x.ts` here (`git show <sha> -- api/x.js` and apply it by hand, or
+  - upstream's `packages/api/x.js` is `packages/api/x.ts` here (`git show <sha> -- packages/api/x.js` and apply it by hand, or
     rewrite the paths: `git apply` will not find the renamed file). A new upstream file is renamed
-    with `bun api/scripts/ts-convert.ts api/new.js`. `bun run typecheck` stays at 0.
+    with `bun packages/api/scripts/ts-convert.ts packages/api/new.js`. `bun run typecheck` stays at 0.
   - a change to upstream's dispatcher at the bottom of `server.js` goes into `server.ts`'s `cors` /
-    `routePathOf` / `guard` / `fail`; a new `{param}` needs its pattern in `api/http-app.ts`
+    `routePathOf` / `guard` / `fail`; a new `{param}` needs its pattern in `packages/api/http-app.ts`
     `PARAMS`.
-  - `api/openapi.yaml` is gone: its changes go into `api/openapi/` (routes/<tag>.ts, schemas.ts),
+  - `packages/api/openapi.yaml` is gone: its changes go into `packages/api/openapi/` (routes/<tag>.ts, schemas.ts),
     then `bun run openapi`. A new route needs a definition there (openapi-routes.test.ts), and
     `bun run openapi:check` has to keep passing when an answer changes shape.
-  - `api/package.json` changes are made with `bun add --exact` (there is no package-lock.json);
+  - `packages/api/package.json` changes are made with `bun add --exact` (there is no package-lock.json);
     a Node-only trick in a test (V8 flags, undici) needs its Bun equivalent.
 - **A conflict with a fork feature** (FORK.md lists them, `git log upstream/main..main`): keep the
   fork's behaviour and adapt upstream's change around it; if they truly clash, ask the user.
@@ -98,8 +98,8 @@ Upstream-Commit: 9f8e7d6c5b4a...
 Run the checks before each commit (or at least before the last one):
 
 ```bash
-cd frontend && vp check && vp test && vp build    # format, lint, types, tests, build
-cd api && bun run typecheck && bun run test && bun run openapi:check
+cd packages/frontend && vp check && vp test && vp build    # format, lint, types, tests, build
+cd packages/api && bun run typecheck && bun run test && bun run openapi:check
 cd mcp && npm test
 ```
 

@@ -1,15 +1,9 @@
 #!/usr/bin/env node
 /* openGym MCP server — stdio transport. The LLM client (Claude Desktop, Cursor, …) spawns
    this process locally, talks JSON-RPC over stdin/stdout, tears it down when the session ends.
-   No extra container. Two ways to read the profile:
-
-   - the data folder (OPENGYM_DATA, or ./data): the read tools make no network call, and the write
-     tools, given an API token, talk to your own openGym server and nothing else;
-   - the api (#880): with OPENGYM_URL and OPENGYM_TOKEN and no OPENGYM_DATA, everything goes
-     through your server, so this process needs no access to ./data and can run on another
-     machine. The API token (Settings → API tokens) then also decides which tools are listed.
-
-   The same tools over HTTPS, for clients that cannot spawn a process: http.js. */
+   Set OPENGYM_URL and OPENGYM_TOKEN to read and write through the live API. Set
+   OPENGYM_SOURCE=data and OPENGYM_DATA to browse an explicit legacy JSON snapshot.
+   The same tools over HTTPS use http.ts. */
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { buildServer } from "./server.ts";
 import { init, getUser, withProfile } from "./state.ts";
@@ -19,9 +13,7 @@ import { errorInfo } from "./types.ts";
 import type { TokenScopes } from "./types.ts";
 
 const env = process.env;
-const viaApi =
-  env.OPENGYM_SOURCE === "api" ||
-  (env.OPENGYM_SOURCE !== "data" && !env.OPENGYM_DATA && !!env.OPENGYM_URL && !!env.OPENGYM_TOKEN);
+const viaApi = env.OPENGYM_SOURCE !== "data";
 
 let server;
 if (viaApi) {
@@ -51,13 +43,17 @@ if (viaApi) {
   // the no-state sentinel. Always register every tool so the LLM sees the full list at
   // handshake, even when state didn't resolve.
   try {
+    if (!env.OPENGYM_DATA) throw new Error("Set OPENGYM_DATA to a legacy JSON snapshot directory.");
     init();
     const u = getUser();
     console.error(`[opengym-mcp] serving profile ${u.name} (${u.id})`);
   } catch (e) {
     console.error(`[opengym-mcp] ${errorInfo(e).message}`);
   }
-  server = buildServer();
+  server = buildServer({ around: fn => {
+    if (!env.OPENGYM_DATA) throw new Error("Set OPENGYM_DATA to a legacy JSON snapshot directory.");
+    return fn();
+  } });
 }
 
 const transport = new StdioServerTransport();

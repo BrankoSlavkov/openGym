@@ -22,8 +22,8 @@ media are licensed separately (NOTICE.md).
 ## Project layout
 
 ```
-frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.tsx).
-api/        Backend: server.ts (fork: TypeScript on Bun, Hono router) plus small testable modules beside it.
+packages/frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.tsx).
+packages/api/        Backend: server.ts (fork: TypeScript on Bun, Hono router) plus small testable modules beside it.
             coach/ is the optional AI coach (core/: payload, prompts, validator, adapters).
             openapi/ defines every route (zod), the OpenAPI 3.2 document is built from it.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
@@ -46,17 +46,17 @@ cp .env.example .env
 docker compose up -d --build
 
 # Frontend (fork: Bun + Vite+, the `vp` CLI). Dev server with hot reload, proxies /api to :3000
-cd frontend && bun install && vp dev
+cd packages/frontend && bun install && vp dev
 
 # Tests
-cd frontend && vp test run                                  # the whole suite
-cd frontend && vp test run src/lib/progression.test.ts      # one file
-cd frontend && vp test run -t "some test name"              # one test by name
-cd frontend && vp check                                     # format (TS only), lint, types
-cd api && bun run test                           # fork: Bun's runner over the node:test files
-cd api && bun run typecheck                      # tsc, 0 errors (not strict yet)
-cd api && bun run openapi                        # rewrite api/openapi.json (OpenAPI 3.2, for Orval)
-cd api && bun run openapi:check                  # the suite with every JSON answer checked against the spec
+cd packages/frontend && vp test run                                  # the whole suite
+cd packages/frontend && vp test run src/lib/progression.test.ts      # one file
+cd packages/frontend && vp test run -t "some test name"              # one test by name
+cd packages/frontend && vp check                                     # format (TS only), lint, types
+cd packages/api && bun run test                           # fork: Bun's runner over the node:test files
+cd packages/api && bun run typecheck                      # tsc, 0 errors (not strict yet)
+cd packages/api && bun run openapi                        # rewrite packages/api/openapi.json (OpenAPI 3.2, for Orval)
+cd packages/api && bun run openapi:check                  # the suite with every JSON answer checked against the spec
 cd mcp && npm test
 
 # Checks besides the suites
@@ -64,10 +64,10 @@ node scripts/catalogue/build.ts --check
 node scripts/build-coach-assets.ts --check
 
 # Build
-cd frontend && vp build
+cd packages/frontend && vp build
 ```
 
-Frontend config is `frontend/vite.config.ts` (Vite+: `lint`, `fmt`, `test` blocks). Oxfmt formats
+Frontend config is `packages/frontend/vite.config.ts` (Vite+: `lint`, `fmt`, `test` blocks). Oxfmt formats
 TypeScript only; the JavaScript keeps upstream's hand-set style until each file is converted.
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
@@ -76,7 +76,7 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
 
 ## Architecture
 
-### Frontend (`frontend/src`)
+### Frontend (`packages/frontend/src`)
 
 - **`store/useStore.ts`**: a single Zustand store holding the client-side app state (`S`),
   persisted to `localStorage` (`gym_state_v1`) and debounce-pushed to the server when signed in
@@ -116,13 +116,13 @@ Pull requests are gated by `.github/workflows/test.yml` upstream (the fork has n
 - **`components/`**: shared UI (charts, modals, timers, media).
 - **Text** (fork): English only, written as plain strings. No `t()`, no locale packs (FORK.md).
 
-### API (`api/server.ts`)
+### API (`packages/api/server.ts`)
 
-Fork: TypeScript on Bun, routed by Hono (`api/http-app.ts`, FORK.md "The api on Bun and Hono");
-the handlers still take node's `req`/`res`. The OpenAPI 3.2 spec is code in `api/openapi/`
+Fork: TypeScript on Bun, routed by Hono (`packages/api/http-app.ts`, FORK.md "The api on Bun and Hono");
+the handlers still take node's `req`/`res`. The OpenAPI 3.2 spec is code in `packages/api/openapi/`
 (zod; validated requests, `/api/openapi.json`, `/api/docs`). Requests are dispatched through a `routes` object keyed by
 `'METHOD /path'` (e.g. `routes['GET /api/health']`); add an endpoint by adding a key and its definition
-in `api/openapi/routes/` (`openapi-routes.test.ts` compares them; `bun run openapi` rewrites `api/openapi.json`). State is JSON under `DATA_DIR`:
+in `packages/api/openapi/routes/` (`openapi-routes.test.ts` compares them; `bun run openapi` rewrites `packages/api/openapi.json`). State is JSON under `DATA_DIR`:
 `db.json` (users, credentials, push subscriptions, invites) and `state-<uid>.json` per user,
 written temp-then-rename (`durable.ts`). Custom-exercise photos and videos live in
 `DATA_DIR/uploads` (`media.ts`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
@@ -142,10 +142,10 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 ### Code that exists twice on purpose
 
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
-together: `lib/sync-merge.ts` and `api/sync-stamps.ts` (parity test), `lib/glyphs.ts` and
-`api/coach/core/glyphs.ts` (parity test), `lib/nudge.ts` and `api/nudge.ts`, `lib/queue.ts` and
-`api/queue.ts` (mirrored test cases only, nothing compares the code). The api's push texts
-(`api/*-copy.ts`, `api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
+together: `lib/sync-merge.ts` and `packages/api/sync-stamps.ts` (parity test), `lib/glyphs.ts` and
+`packages/api/coach/core/glyphs.ts` (parity test), `lib/nudge.ts` and `packages/api/nudge.ts`, `lib/queue.ts` and
+`packages/api/queue.ts` (mirrored test cases only, nothing compares the code). The api's push texts
+(`packages/api/*-copy.ts`, `packages/api/trainers/push-copy.ts`) hold the same English as the frontend's copy.
 
 ### MCP server (`mcp/src`)
 
@@ -153,7 +153,7 @@ Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straig
 `DATA_DIR`. `state.ts` loads and derives the data, `tools.ts` defines the read tools (zod schemas),
 `labels.ts` maps keys to readable labels, `index.ts` wires it together. The one write tool,
 `log_workout` (`write-tools.ts`), never writes the file: it builds the workout with
-`frontend/src/lib/log-workout.ts` and saves it with `PUT /api/token/data` over a scoped `ogt_`
+`packages/frontend/src/lib/log-workout.ts` and saves it with `PUT /api/token/data` over a scoped `ogt_`
 token (`api-client.ts`). See `mcp/README.md`.
 
 ### Passkeys and self-hosting constraints
@@ -166,7 +166,7 @@ depend on.
 
 ### Docker / deploy
 
-`docker-compose.yml` has two services, `api` and `web`. The web image builds `frontend/`, copies
+`docker-compose.yml` has two services, `api` and `web`. The web image builds `packages/frontend/`, copies
 `catalogue/media` into it as `/exercise-media/`, and nginx proxies `/api` to the api (one origin,
 which passkeys require). `web/nginx.conf.template` is rendered from env vars at start
 (`NGINX_PORT`, `BACKEND`, `PORT`), so remapping works against prebuilt images.
@@ -180,7 +180,7 @@ never feed the media to an AI tool.
 
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
-- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand. `api/`: four dependencies in this fork (`hono` and `@hono/node-server` in, undici out).
+- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand. `packages/api/`: four dependencies in this fork (`hono` and `@hono/node-server` in, undici out).
   New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`
