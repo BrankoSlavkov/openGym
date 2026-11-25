@@ -12,7 +12,9 @@ import { lazyAssets, stampSw } from "./scripts/sw-stamp.ts";
 import { compileWorker, workerSource } from "./scripts/compile-worker.ts";
 import { apiClient } from "./scripts/api-client.ts";
 
-const SOLID_FILES = /\.solid(?:\.test)?\.tsx$/;
+// Solid packages ship JSX under their "solid" export condition (@solidjs/router's dist/index.jsx),
+// for the app's Solid compiler: those are Solid too.
+const SOLID_FILES = [/\.solid(?:\.test)?\.tsx$/, /[\\/]node_modules[\\/].*\.jsx$/];
 
 // In tests the Solid plugin adds the "browser" resolve condition to every environment, and Vitest
 // starts its Node workers with the same conditions. Solid itself is inlined through Vite (its DOM

@@ -80,9 +80,15 @@ export function interact<T>(fn: () => T | Promise<T>): T | Promise<T> {
   let pending = false
   const done = act(() => {
     const r = fn()
-    if (r instanceof Promise || (r !== null && typeof r === 'object' && typeof (r as { then?: unknown }).then === 'function')) {
+    // Solid's queued updates run inside act: an island's effect renders React, which act applies.
+    flush()
+    if (
+      r instanceof Promise ||
+      (r !== null && typeof r === 'object' && typeof (r as { then?: unknown }).then === 'function')
+    ) {
       pending = true
       return Promise.resolve(r).then((v) => {
+        flush()
         result = v
       })
     }
@@ -106,6 +112,7 @@ export async function interactAsync<T>(fn: () => T | Promise<T>): Promise<T> {
   let result: T | undefined
   await act(async () => {
     result = await fn()
+    flush()
   })
   flush()
   return result as T

@@ -1,40 +1,50 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // A page opened from a sheet (#/workout ⋯ > Workout settings > All settings) takes over the
 // sheet's history entry (closeThenNav), and the router numbers the new page from that entry's
 // state. The sheet's entry carried no number, so Settings read index 0, and its back button went
 // up to the Settings root instead of back to the workout that Android's back returns to.
-import React from 'react'
-import { createHashHistory } from '@tanstack/react-router'
-import { AppRouterProvider, useNavigate, useLocation } from '../router/hooks.tsx'
-import { createAppRouter } from '../router/routes.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import Modals from './Modals.tsx'
 import { useUI } from '../store/useUI.ts'
 import { closeThenNav, nav, setNav } from '../lib/nav.ts'
+import { createAppRouter } from '../router/app-routes.ts'
+import { appHashHistory } from '../router/app-history.ts'
+import { createBridgeStore } from '../router/location-store.ts'
+import { setAppLocationStore } from '../router/location-store.ts'
+import { RouterBridge } from '../router/RouterBridge.solid.tsx'
+import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
-let root: TestRoot, router: ReturnType<typeof createAppRouter>
+// The app's router as the shell sets it up (App.solid.tsx): @solidjs/router on the app's hash
+// history, published to the store React reads, with the React Modals in an island.
+let root: TestRoot
 let here: string
-function Shell() {
-  setNav(useNavigate())
-  here = useLocation().pathname
-  return null
-}
+let stop: () => void
 
 beforeEach(async () => {
   history.replaceState(null, '', '#/home')
   const el = document.createElement('div')
   document.body.appendChild(el)
   root = mountRoot(el)
+  const store = createBridgeStore({ pathname: '/home', search: '', hash: '', state: null, key: 'default' })
+  setAppLocationStore(store)
+  setNav(store.navigate)
+  stop = store.subscribe(() => {
+    here = store.getSnapshot().location.pathname
+  })
+  const Router = createAppRouter(appHashHistory())
   await interactAsync(async () => {
-    router = createAppRouter(createHashHistory())
-    root.render(
-      <AppRouterProvider router={router}>
-        <Shell />
-        <Modals />
-      </AppRouterProvider>,
-    )
+    root.render(() => (
+      <Router>
+        {() => (
+          <>
+            <RouterBridge store={store} />
+            <ReactIsland component={Modals} />
+          </>
+        )}
+      </Router>
+    ))
   })
   await interactAsync(async () => {
     nav('/workout')
@@ -42,10 +52,10 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  stop()
   await interactAsync(async () => {
     root.unmount()
   })
-  router.history.destroy()
   useUI.setState({ sheets: [] })
 })
 

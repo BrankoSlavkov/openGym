@@ -1,22 +1,22 @@
 // @vitest-environment happy-dom
-// The router seam (router/hooks.tsx): what the shell relies on from react-router, kept on TanStack.
+// The React side of the router seam (router/hooks.tsx): the hooks the React views call, on a location
+// store. The Solid side (the router and the bridge that publishes into the store) is covered by
+// RouterBridge.solid.test.tsx.
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { createHashHistory, createMemoryHistory } from '@tanstack/react-router'
 import {
   AppRouterProvider,
   Navigate,
   PageProvider,
-  createLocationStore,
   locationStoreFor,
   useLocation,
   useParams,
   useSearchParams,
 } from './hooks.tsx'
-import { createAppRouter, matchPath } from './routes.ts'
-import { adoptLegacyEntry } from './app-router.ts'
+import { matchPath } from './app-routes.ts'
+import { adoptEntry } from './app-history.ts'
+import { createMemoryLocationStore } from './location-store.ts'
 import { createTestRouter, TestRouter } from './testing.tsx'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-
 
 let host: HTMLElementTagNameMap['div']
 let root: TestRoot
@@ -30,9 +30,9 @@ afterEach(() => {
   host.remove()
 })
 
-describe('the location store', () => {
+describe('the memory location store (tests)', () => {
   it('says how each navigation came about: PUSH, REPLACE, and POP for back', () => {
-    const store = createLocationStore(createMemoryHistory({ initialEntries: ['/home'] }))
+    const store = createMemoryLocationStore(['/home'])
     expect(store.getSnapshot()).toMatchObject({ location: { pathname: '/home' }, navType: 'POP' })
     store.navigate('/plan')
     expect(store.getSnapshot()).toMatchObject({ location: { pathname: '/plan' }, navType: 'PUSH' })
@@ -44,48 +44,22 @@ describe('the location store', () => {
     store.navigate(-1)
     expect(store.getSnapshot()).toMatchObject({ location: { pathname: '/home' }, navType: 'POP' })
   })
-
-  it('does not move for a raw history call (a sheet pushing its own entry), as react-router did not', () => {
-    window.history.replaceState(null, '', '#/workout')
-    const history = createHashHistory()
-    try {
-      const store = createLocationStore(history)
-      store.navigate('/stats')
-      const before = store.getSnapshot()
-      window.history.pushState({ openGymSheet: true, __TSR_index: 2 }, '')
-      window.history.replaceState(window.history.state, '', '#/stats?section=body')
-      expect(store.getSnapshot()).toBe(before)
-      // ...while TanStack's history still numbers the entries right: the next page is one past the sheet.
-      store.navigate('/settings')
-      expect(window.history.state.__TSR_index).toBe(3)
-    } finally {
-      history.destroy()
-    }
-  })
-
-  it('writes the entry at once, so location.href is the new page right after navigate()', () => {
-    window.history.replaceState(null, '', '#/home')
-    const history = createHashHistory()
-    try {
-      createLocationStore(history).navigate('/settings/workout')
-      expect(window.location.hash).toBe('#/settings/workout')
-    } finally {
-      history.destroy()
-    }
-  })
 })
 
-describe('an entry left by react-router (a tab open across the update)', () => {
-  it("keeps its number under TanStack's name", () => {
+describe('an entry left by an earlier router (a tab open across the update)', () => {
+  it("keeps react-router's number under the name the app reads", () => {
     window.history.replaceState({ usr: null, key: 'abc', idx: 4 }, '', '#/stats')
-    adoptLegacyEntry()
+    adoptEntry()
     expect(window.history.state).toMatchObject({ idx: 4, __TSR_index: 4, key: 'abc', __TSR_key: 'abc' })
   })
 
-  it('leaves a TanStack entry alone', () => {
+  it('leaves a numbered entry alone, and numbers a fresh one 0', () => {
     window.history.replaceState({ __TSR_index: 1, key: 'k', __TSR_key: 'k' }, '', '#/stats')
-    adoptLegacyEntry()
+    adoptEntry()
     expect(window.history.state).toEqual({ __TSR_index: 1, key: 'k', __TSR_key: 'k' })
+    window.history.replaceState(null, '', '#/stats')
+    adoptEntry()
+    expect(window.history.state).toMatchObject({ __TSR_index: 0 })
   })
 })
 
@@ -158,18 +132,16 @@ describe('search params and <Navigate>', () => {
 })
 
 describe('the route table', () => {
-  const router = createAppRouter(createMemoryHistory())
-
   it('names the screen, its gate and its params', () => {
-    expect(matchPath(router, '/plan/r/abc')).toMatchObject({ view: 'RoutineEdit', params: { id: 'abc' } })
-    expect(matchPath(router, '/settings/workout')).toMatchObject({ view: 'Settings', params: { page: 'workout' } })
-    expect(matchPath(router, '/community')).toMatchObject({ view: 'Community', gate: 'community' })
-    expect(matchPath(router, '/admin')).toMatchObject({ view: 'Admin', gate: 'admin' })
-    expect(matchPath(router, '/coach/proposal')).toMatchObject({ gate: 'coach', redirect: '/coach' })
+    expect(matchPath('/plan/r/abc')).toMatchObject({ view: 'RoutineEdit', params: { id: 'abc' } })
+    expect(matchPath('/settings/workout')).toMatchObject({ view: 'Settings', params: { page: 'workout' } })
+    expect(matchPath('/community')).toMatchObject({ view: 'Community', gate: 'community' })
+    expect(matchPath('/admin')).toMatchObject({ view: 'Admin', gate: 'admin' })
+    expect(matchPath('/coach/proposal')).toMatchObject({ gate: 'coach', redirect: '/coach' })
   })
 
   it('matches nothing for an unknown address (the shell sends it Home)', () => {
-    expect(matchPath(router, '/nope')).toBeNull()
-    expect(matchPath(router, '/')).toBeNull()
+    expect(matchPath('/nope')).toBeNull()
+    expect(matchPath('/')).toBeNull()
   })
 })

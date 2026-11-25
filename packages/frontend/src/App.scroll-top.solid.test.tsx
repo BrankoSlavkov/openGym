@@ -1,10 +1,10 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Back to the top, in the app itself: the floating button over a long page, the re-tapped tab,
 // neither of them on the workout screen, and the route's remembered scroll position untouched.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { cancelGlideCheck } from './lib/scroll-top.ts'
-import App from './App.tsx'
+import App from './App.solid.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
@@ -19,7 +19,6 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
-
 
 let host: HTMLElementTagNameMap['div']
 let root: TestRoot
@@ -56,7 +55,7 @@ const start = async (hash: string, S: ProfileState = structuredClone(DEF)) => {
   useStore.setState({ S })
   window.location.hash = hash
   await interactAsync(async () => {
-    root.render(<App />)
+    root.render(() => <App />)
   })
 }
 
@@ -117,7 +116,9 @@ describe('on a long page', () => {
     await start('#/stats')
     await appear('#app .hdr button[aria-label="History"]')
     await scrolledTo(1500)
-    await tap([...document.querySelectorAll<HTMLButtonElement>('#tabbar button')].find((b) => b.textContent === 'Stats'))
+    await tap(
+      [...document.querySelectorAll<HTMLButtonElement>('#tabbar button')].find((b) => b.textContent === 'Stats'),
+    )
     expect(window.location.hash).toBe('#/stats')
     expect(scrolls.at(-1)).toEqual({ top: 0, left: 0, behavior: 'smooth' })
   })

@@ -75,7 +75,7 @@ describe("startAppRefresh", () => {
   });
 
   it("does nothing on a dev server", async () => {
-    page("/src/main.tsx");
+    page("/src/main.solid.tsx");
     const fetchImpl = vi.fn();
     stop = startAppRefresh({ entry, fetchImpl });
     window.dispatchEvent(new Event("focus"));

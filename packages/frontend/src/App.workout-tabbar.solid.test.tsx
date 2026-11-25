@@ -1,7 +1,7 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
-import App from './App.tsx'
+import App from './App.solid.tsx'
 import { DEF, useStore, type StoreState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { useUI } from './store/useUI.ts'
@@ -68,7 +68,7 @@ afterEach(() => {
 // The owner, 2026-10-14: no extra bottom button to complete or finish during a workout (#563 is
 // undone). The running workout has the whole screen again; Finish lives in its header.
 it('a running workout has no tab bar and no bottom action; minimized, the tabs and Resume are back', async () => {
-  await interactAsync(async () => root.render(<App />))
+  await interactAsync(async () => root.render(() => <App />))
   expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
   expect(document.body.classList.contains('no-tabbar')).toBe(true)
   const minimize = host.querySelector<HTMLButtonElement>('.whdr button[aria-label="Minimize"]')
@@ -90,7 +90,7 @@ it.each([{ editingWorkoutId: 'saved' }, { backfill: true }])(
       ok(s.active)
       Object.assign(s.active, flags)
     }, false)
-    await interactAsync(async () => root.render(<App />))
+    await interactAsync(async () => root.render(() => <App />))
     expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
     expect(document.body.classList.contains('no-tabbar')).toBe(true)
   },

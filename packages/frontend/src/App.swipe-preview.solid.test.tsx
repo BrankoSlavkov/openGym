@@ -1,12 +1,13 @@
+/** @jsxImportSource @solidjs/web */
+// The page's screen is a React island (solid/ReactIsland.solid.tsx): its root sits one level down, under the island's element.
 // @vitest-environment happy-dom
 // The edge swipe back shows the page it returns to underneath while the finger moves (beta
 // 1.4.2 (27): only a dark backdrop, then the app "teleported"). App renders that page from the
 // route table, inert and hidden from assistive tech, at the scroll position it was left at; when
 // the swipe lands it IS the page (the same element, not a second mount), and the window is back
 // at that position in the same pass. A cancelled swipe takes it away again.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import App from './App.tsx'
+import App from './App.solid.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { ok } from 'node:assert/strict'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
@@ -22,7 +23,6 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
-
 
 let host: HTMLElementTagNameMap['div']
 let root: TestRoot
@@ -62,13 +62,16 @@ beforeEach(async () => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
   await interactAsync(async () => {
-    root.render(<App />)
+    root.render(() => <App />)
   })
   // Settings is its own chunk (App.tsx lazyView); the app fetches it right after the start. On a
   // busy machine the first import of that chunk outlasts waitFor's default second.
-  await vi.waitFor(() => expect(document.querySelector<HTMLElement>('#app [data-back], #app .page-in > *')).not.toBeNull(), {
-    timeout: 8000,
-  })
+  await vi.waitFor(
+    () => expect(document.querySelector<HTMLElement>('#app [data-back], #app .page-in > * > *')).not.toBeNull(),
+    {
+      timeout: 8000,
+    },
+  )
   await interactAsync(async () => {})
 })
 afterEach(() => {
@@ -104,7 +107,7 @@ describe('the page underneath an edge swipe back', () => {
     send({ path: '/settings' })
     const u = under()
     ok(u)
-    const marker = u.querySelector<HTMLElement>('.page-in > *')
+    const marker = u.querySelector<HTMLElement>('.page-in > * > *')
     send({ commit: '/settings' })
     await interactAsync(async () => {
       const button = document.querySelector<HTMLElement>('#app > .page:not(.under) [data-back]')
@@ -112,7 +115,7 @@ describe('the page underneath an edge swipe back', () => {
       button.click()
     })
     expect(pages()).toEqual([u]) // kept, not mounted again
-    expect(u.querySelector<HTMLElement>('.page-in > *')).toBe(marker) // its content too
+    expect(u.querySelector<HTMLElement>('.page-in > * > *')).toBe(marker) // its content too
     expect(u.classList.contains('under')).toBe(false)
     expect(u.classList.contains('vfade')).toBe(false) // no fade-in on a page already shown
     expect(u.hasAttribute('inert')).toBe(false)

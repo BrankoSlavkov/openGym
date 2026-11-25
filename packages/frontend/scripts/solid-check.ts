@@ -2,7 +2,7 @@
 //
 //   node scripts/solid-check.ts          checks every Solid file under src/, exits 1 on a finding
 //
-// A Solid file is `*.solid.tsx`, or any `.ts` under src/solid/, src/primitives/ or src/data/.
+// A Solid file is `*.solid.tsx` / `*.solid.ts`, or any `.ts` under src/solid/, src/primitives/ or src/data/.
 // The checks are textual (no type information), so each one targets a pattern that has exactly
 // one meaning in Solid code. A line can opt out with `// solid-check-ignore: <reason>`.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -52,7 +52,9 @@ const REMOVED: Record<string, string> = {
 }
 
 export const isSolidFile = (rel: string) =>
-  rel.endsWith('.solid.tsx') || (rel.endsWith('.ts') && SOLID_DIRS.some((d) => rel.startsWith(d)))
+  rel.endsWith('.solid.tsx') ||
+  rel.endsWith('.solid.ts') ||
+  (rel.endsWith('.ts') && SOLID_DIRS.some((d) => rel.startsWith(d)))
 
 const isTest = (rel: string) => /\.test(?:-util)?\.tsx?$/.test(rel)
 
@@ -102,7 +104,8 @@ export function checkSource(rel: string, text: string): Finding[] {
 
   for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
     const spec = m[1] ?? ''
-    if (BANNED_MODULES.some((re) => re.test(spec))) add(m.index, 'banned-import', `imports ${spec}`)
+    if (BANNED_MODULES.some((re) => re.test(spec)) && !ISLAND_LOADERS.has(rel))
+      add(m.index, 'banned-import', `imports ${spec}`)
     if (spec.startsWith('.') && spec.endsWith('.tsx') && !spec.endsWith('.solid.tsx') && !ISLAND_LOADERS.has(rel))
       add(m.index, 'react-import', `imports the React module ${spec}; mount it through <ReactIsland>`)
   }

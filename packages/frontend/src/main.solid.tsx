@@ -1,8 +1,8 @@
-import { StrictMode } from 'react'
-import { QueryClientProvider } from '@tanstack/react-query'
-import { queryClient } from './lib/query-client.ts'
-import { createRoot } from 'react-dom/client'
-import App from './App.tsx'
+/** @jsxImportSource @solidjs/web */
+// The app's entry: Solid draws the shell (App.solid.tsx); screens still in React run in islands
+// that carry their own QueryClient (solid/ReactIsland.solid.tsx).
+import { render as renderSolid } from '@solidjs/web'
+import App from './App.solid.tsx'
 
 import { useStore } from './store/useStore.ts'
 import { startMediaSync } from './lib/media-sync.ts'
@@ -33,14 +33,7 @@ applyDisplay()
 // Storage left behind by features this fork removed (an openNutrition token among them).
 clearRemovedKeys()
 
-const render = () =>
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>
-    </StrictMode>,
-  )
+const render = () => renderSolid(() => <App />, document.getElementById('root')!)
 render()
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):
