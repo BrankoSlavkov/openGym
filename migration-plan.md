@@ -112,13 +112,13 @@ interactions under 50 ms.
 |---|---|---|
 | S0 | Commit `migrate/ts-strict`, branch `migrate/solid`. Baseline: bundle per chunk, startup, tap responsiveness in Workout and the picker. Bundle budget. | done |
 | S1 | Solid deps (pinned), both Vite plugins split by file name, StyleX + `@solidjs/vite-plugin` + Vite+ in dev/build/test, `scripts/solid-check.ts`. **Go/no-go: stop if the plugin fails.** | done (go) |
-| S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM (moved to the track B batches, see "Carried into batches"). | |
-| S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | |
-| S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | |
-| S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | |
-| S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | |
-| S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | |
-| S8 | Worked examples with tests: `DateField`, the weigh-in sheet, one small view (`Muscles` or `Modules`). Write `CONVERTING.md`. | |
+| S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM (moved to the track B batches, see "Carried into batches"). | done |
+| S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | done |
+| S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | in progress (WP-S4) |
+| S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | open (WP-S5) |
+| S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | sheets done; rest WIP (WP-S6b to WP-S6e) |
+| S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | `sx()` done; primitives WIP (WP-S7) |
+| S8 | Worked examples with tests: `DateField`, the weigh-in sheet, one small view (`Muscles` or `Modules`). Write `CONVERTING.md`. | open (WP-S8) |
 
 ## Part 2: parallel batches (after S8)
 
@@ -199,3 +199,160 @@ as debt in the tracker.
   - Formatting: `vp fmt` / `vp check --fix` currently use the repository root's `vite.config.ts`
     (double quotes, semicolons) instead of the frontend's `fmt` block. Format frontend files with
     `oxfmt -c` and `{"singleQuote":true,"semi":false,"printWidth":120}` until that is fixed.
+
+## Handoff: work packages
+
+Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
+read AGENTS.md, CLAUDE.md, FORK.md and this file, then the package. One agent per package; the
+packages in "Now, in parallel" touch disjoint files.
+
+### State
+
+- `migrate/solid` (HEAD `7197734f9`): S0 to S3 done, S6 sheets split merged. Typecheck 0 errors.
+  Last full suite on S3: 682 files / 7,078 tests green (the sheets split re-ran its own 70 files
+  green after its one fix; run the full suite once before the next merge to confirm).
+- `migrate/solid-s4` (`0e9f4425e`): S4 work in progress, on top of `807dc4982`. See WP-S4.
+- Unverified WIP from agents that hit a rate limit, each one commit on top of `aac0f6f5c`:
+  `t3/split-workout-view` (`766092f6e`), `t3/split-settings-pages` (`e8533adfe`),
+  `t3/split-stats-coach-chat` (`44662acb3`), `t3/split-admin-routine-views` (`4016ac5d5`),
+  `t3/add-solid-hook-primitives` (`9f5dde1ac`). Their worktrees are under
+  `~/.t3/worktrees/openGym/`. Typecheck and tests were not run on these states.
+
+**Landing a package:** rebase (or merge) the package branch onto the current `migrate/solid`, run
+`bun run typecheck`, `bun run typecheck:tests`, `node scripts/solid-check.ts` and the whole suite
+(`vp test run --maxWorkers=2`), then merge into `migrate/solid` with `--no-ff --no-verify`, and update
+the step table, the tracker and the log above.
+
+### Now, in parallel
+
+| Package | Branch to start from | Files it owns |
+|---|---|---|
+| WP-S4 Solid shell and router | `migrate/solid-s4` | `src/App*.tsx`, `src/main.tsx`, `src/router/`, `src/shell/`, `src/solid/`, `src/test-mount.ts`, `vite.config.ts`, App and router tests, `components/Modals.back.test.tsx`, `components/TabBar.*.test.tsx` |
+| WP-S5 data layer | `migrate/solid` | `orval.config.ts`, `scripts/api-client.ts`, `src/data/`, `src/lib/*-api.ts`, `src/lib/api-tokens.ts`, `src/lib/query-*.ts` |
+| WP-S6b split Workout.tsx | `t3/split-workout-view` | `src/views/Workout*.tsx`, `src/views/workout/`, `src/lib/reramp-open.ts` |
+| WP-S6c split Settings.tsx | `t3/split-settings-pages` | `src/views/Settings*.tsx`, `src/views/settings/`, `src/lib/accent-label.ts` |
+| WP-S6d split Stats, CoachChat | `t3/split-stats-coach-chat` | `src/views/Stats*`, `src/views/stats/`, `src/views/CoachChat*`, `src/views/coach-chat/` |
+| WP-S6e split Admin, AdminCoach, RoutineEdit | `t3/split-admin-routine-views` | `src/views/Admin*`, `src/views/admin/`, `src/views/admin-coach/`, `src/views/RoutineEdit*`, `src/views/routine-edit/` |
+| WP-S7 Solid primitives | `t3/add-solid-hook-primitives` | `src/primitives/`, the `src/lib/use-*.ts` hooks it extracts shared logic from |
+
+Shared test files that several splits touch (`design-review.test.ts`, `tap-targets.test.ts`,
+`own-exercise-name.test.ts` read source files as text): expect small merge conflicts there; keep
+both sides' path changes.
+
+### WP-S4: Solid shell on @solidjs/router (one agent, serial)
+
+Goal: the app boots as Solid. `main.tsx` renders a Solid `App`; `@solidjs/router` owns the hash
+history; every screen and control that is still React is drawn through `<ReactIsland>`;
+`@tanstack/react-router` is removed. No behaviour change for the user.
+
+Already done on `migrate/solid-s4` (read these files first, they carry the design in comments):
+- `router/app-routes.ts`: route table (`defineRoutes`, empty components, `info: { view, gate, redirect }`),
+  `createAppRouter(history?)`, pure `matchPath(pathname)`. Test: `app-routes.match.test.ts`.
+- `router/app-history.ts`: `appHashHistory()` wraps `hashHistory()`; every write stamps
+  `__TSR_index` (entry number, first page 0), `__TSR_key` and `key` into `history.state`, and `get()`
+  returns the entry's state. The old names stay because `lib/nav.ts` and `components/Modals.tsx`
+  read `__TSR_index`.
+- `router/location-store.ts`: `LocationStore` (snapshot `{ location, navType }`, subscribe,
+  navigate), `createBridgeStore`, `createMemoryLocationStore` (tests).
+- `router/RouterBridge.solid.tsx`: under `<Router>`, publishes each location to a bridge store and
+  routes the store's `navigate()` through the Solid router (PUSH/REPLACE/POP, state as `{ usr }`,
+  `flush()` after navigate so `location.href` is written at once). Test: 5 cases, green.
+- `router/hooks.tsx`: the React hooks (`useNavigate`, `useLocation`, `useParams`, `useSearchParams`,
+  `useNavigationType`, `<Navigate>`, `PageProvider`) on a `LocationStore`; with no provider they read
+  the app store set by `setAppLocationStore()`. `router/testing.tsx`: `createTestRouter()` is a memory
+  store; `locationStoreFor(store)` returns it (kept for old tests).
+- `solid/ReactIsland.solid.tsx`: React root per island, re-renders on prop change, wraps the app's
+  `QueryClientProvider`, optional `wrap`. Test: 2 cases, green. `scripts/solid-check.ts` lets this one
+  file import React.
+- `shell/react-views.tsx` (`VIEWS`, `prefetchViews`, `pageWrap`), `shell/ShellHooks.tsx` (the React-hook
+  work: WebDAV, wake lock, routine links, tour offer, tour), `shell/react-parts.ts` (the one list of
+  React components the shell mounts), `shell/create-app-prefs.solid.ts` (theme, accent, icons, tints,
+  sound and vibrate, weight step, own sounds; split effects on store slices via `useStore.select`).
+- `vite.config.ts`: Solid packages' JSX in node_modules (`@solidjs/router` ships `dist/index.jsx`)
+  goes to the Solid plugin; `test-mount.ts` flushes Solid inside React's `act`.
+
+To do:
+1. `src/App.solid.tsx` (+ `shell/Page.solid.tsx`, `shell/create-scroll-memory.solid.ts`, each 300 lines
+   or fewer): port `src/App.tsx` faithfully. `App`: `const Router = createAppRouter(appHashHistory())`,
+   a bridge store (`createBridgeStore`), `setAppLocationStore(store)`, `setNav(store.navigate)`,
+   `bindUI(useUI)`, boot (`useStore.getState().boot()`), `prefetchViews()`, `installEdgeSwipeBack()`;
+   render `<Router>{() => <><RouterBridge store={store} /><Shell /></>}</Router>`. `Shell`: read the
+   store with `useStore.select`, location from the bridge store (or `useLocation()`); call
+   `createAppPrefs()`; port every remaining effect of `App.tsx` `Shell` (circuit wiring on ready,
+   OpenRouter sign-in return for admins, push subscription on boot, device-link sheet once, the
+   workout-edit exit guard when leaving `/workout`, `no-tabbar` body class, `hideBoot`, scroll memory
+   per route, edge-swipe preview and `returning`, the capture-phase `[data-back]` click listener);
+   draw the splash (`BrandMark` island) before boot, `Login` island when not authed, then `Page`
+   for the location and, during a swipe, the preview `Page` underneath; then islands for
+   `SyncBanner`, `TabBar` (with `startOrPreview`, `startPickerSheet`), `ScrollTopButton`, `RestTimer`,
+   `CircuitPlayer`, `Modals`, `Toast`, `TimerFlash`, `ShellHooks` (`ready`, `authed`,
+   `wakeLock: wantsWakeLock(S)`) and `WrappedLayer` (when `isOn(S, 'motivation')`). `RoutePage`: the
+   gate logic of `App.tsx` `RoutePage` with `matchPath()`; redirects with `navigate(..., { replace: true })`
+   in `onSettled`; the view through `<ReactIsland component={VIEWS[view]} wrap={pageWrap(pathname, params)} />`.
+   `Page` keeps the `.page`, `.under`, `data-path`, `data-promoted`, `inert`, `aria-hidden` markup and the
+   StyleX `pages` styles (`solid/sx.ts`), keyed by pathname (`<For each={[path]}>` or a keyed `<Show>`),
+   so a page promoted from under keeps its element and state.
+2. `src/main.tsx`: `render(() => <App />, root)` from `@solidjs/web` (file becomes `main.solid.tsx`
+   or keep the name with the pragma; update `index.html` if the name changes). No React
+   `StrictMode`/`QueryClientProvider` at the top any more (islands carry the QueryClient).
+3. Delete `src/App.tsx`, `router/routes.ts`, `router/app-router.ts`; move `router/location-state.ts`'s
+   type import to `location-store.ts`; `lib/nav.ts` imports its types from `location-store.ts`.
+4. Tests: `App.*.test.tsx` become `App.*.solid.test.tsx` rendering `() => <App />` (same assertions);
+   `router/hooks.test.tsx` drops its TanStack cases (the bridge test covers them) and keeps the hook
+   cases on a memory store; `components/Modals.back.test.tsx` renders the Solid router + bridge
+   (see `RouterBridge.solid.test.tsx`) with the React `Modals` in an island; `TabBar.*.test.tsx` use
+   `createTestRouter()` as a store (they already call `locationStoreFor(router)`).
+5. `bun remove @tanstack/react-router` (keep `@tanstack/react-query` until F1).
+6. Checks: typecheck x2, `node scripts/solid-check.ts`, full suite green, `vp build`,
+   `node scripts/bundle-report.ts dist --check`, and the perf probe (`e2e/perf.spec.ts`, see Baseline)
+   once; record numbers in the log. Click through Home, a tab switch, a sheet open and back, the edge
+   swipe preview (narrow window, touch emulation), a workout start in `vp dev`.
+
+### WP-S5: data layer (parallel with S4)
+
+Goal: Solid code reads and writes the api through `@solidjs/router` `query()` / `revalidate()` and
+Solid's `action` / `createOptimistic` / `isPending`, without TanStack Query. React code keeps its
+React Query hooks until F1.
+1. Orval: add a second output with `client: 'fetch'` (typed fetch functions through the existing
+   mutator `src/lib/api-client.ts`) beside the `react-query` output, in `orval.config.ts`; make
+   `scripts/api-client.ts` generate both. Generated files stay untracked (see `.gitignore`).
+2. `src/data/` (Solid dir, checked by solid-check): one `query(fn, key)` per read the frontend makes
+   through React Query today (look at `lib/coach-api.ts`, `trainer-api.ts`, `sharing-api.ts`,
+   `shared-api.ts`, `api-tokens.ts`, `store/useStore.ts` config load, `components/OidcAccount.tsx`,
+   `AdminOidc.tsx`), and one `action()` per write that then `revalidate(key)`s what it changed.
+   Mirror the cancellation and session behaviour of `lib/query-session.ts` (queries cleared when
+   the account changes).
+3. Tests (happy-dom) for one read and one write end to end with a mocked `api-client`.
+4. Do not touch `vite.config.ts` or files WP-S4 owns. Checks as in "Landing a package".
+
+### WP-S6b to WP-S6e: finish the view splits (parallel)
+
+Each branch holds an unverified half-done split (mechanical, still React, no behaviour change; one
+exported component per file, about 300 lines or fewer; the original view file keeps its default and
+named exports by re-exporting; tests keep their assertions). Check out the branch, read its diff
+against `aac0f6f5c`, finish the split, then rebase onto `migrate/solid` and land it. Do not touch
+`src/store/`, `src/router/`, `src/App*.tsx`, `src/main.tsx`, `src/sheets.tsx`, `src/components/sheets/`,
+`src/test-mount.ts`, `vite.config.ts`, `package.json`. Report files over 300 lines that need a real
+restructure rather than a move (the sheets split left `ExConfigSheet.tsx` 1,571, `ExercisePicker.tsx`
+556, `WorkoutDetailSheet.tsx` 520: those are split properly by their Solid batches).
+
+### WP-S7: finish the Solid primitives (parallel)
+
+Branch `t3/add-solid-hook-primitives` has the shared logic partly extracted from the React hooks
+(`lib/auto-more.ts` and edits to `lib/use-*.ts`, `lib/tour.ts`) but likely few or no `src/primitives/`
+files yet. Goal: one Solid 2 primitive per React hook, `src/primitives/create-<thing>.ts` with a test
+each: `createSwipeRow` (`lib/use-swipe-row.ts`), `createListReorder` (`use-list-reorder.ts`),
+`createSheetKeyboard` (`use-sheet-keyboard.ts`), `createAutoMore` (`use-auto-more.ts`),
+`createWakeLock` (`wakelock.ts` `useWakeLock`), `createCoachGate` (`use-coach-gate.ts`),
+`createTour` / `createTourOffer` (`tour.ts`, `tour-offer.ts`), `createDailyWebdav`
+(`use-daily-webdav.ts`), plus `createRoutineLinks` (`components/RoutineShare.tsx` `useRoutineLinks`).
+Inputs are accessors; store state through `useStore.select(...)` (exists since S3). The React hooks
+keep working (shared logic in plain modules). Solid 2 rules apply (`node scripts/solid-check.ts`).
+When WP-S4 has landed, replace `shell/ShellHooks.tsx` with these primitives called from the shell.
+
+### WP-S8, then Part 2 (after S4, S6 and S7 land)
+
+WP-S8 is serial: worked examples (`components/DateField`, the weigh-in sheet
+`components/sheets/BwSheet.tsx` or `WeighInsSheet.tsx`, one small view such as `Muscles`) converted
+to Solid with their tests, then `CONVERTING.md` from them, and the Part 2 tracker filled with
+batches. After that, Part 2 batches run in parallel, one agent each, as described above.
