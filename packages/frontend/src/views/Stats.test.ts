@@ -1,9 +1,16 @@
 import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vite-plus/test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../lib/history.ts'
 
-const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8')
+// Stats is split into ./stats/ (one card per file); the contract reads the view and its parts as one.
+const source = [
+  readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8'),
+  ...readdirSync(new URL('./stats/', import.meta.url))
+    .filter((f) => !/\.test\./.test(f))
+    .sort()
+    .map((f) => readFileSync(new URL('./stats/' + f, import.meta.url), 'utf8')),
+].join('\n')
 const uiSource = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8')
 const cssSource = appCss
 

@@ -67,13 +67,13 @@ const kpis = () => [...host.querySelectorAll<HTMLElement>('.kpis .tile .l')].map
 const links = () => [...host.querySelectorAll<HTMLElement>('[data-stats-links] .lrow-t')].map((e) => e.textContent)
 
 describe('Stats follows the modules', () => {
-  it('Everything: Body and Effort in the index, the weight tile, the streak, the links under Body', () => {
+  it('Everything: Body and Effort in the index, the streak, and the links under Body', () => {
     mount(undefined)
     expect(parts()).toEqual(['Overview', 'Body', 'Lifts', 'Effort'])
-    expect(kpis()).toContain('Weight 30d')
+    expect(kpis()).not.toContain('Weight 30d')
     expect(host.querySelector<HTMLElement>('#stats-body [data-stats-links]')).toBeTruthy()
     expect(links()).toContain('Body measurements')
-    expect(host.querySelector<HTMLElement>('.kpis.two')).toBeFalsy()
+    expect(host.querySelector<HTMLElement>('.kpis.two')).toBeTruthy()
   })
 
   it('Just training: no Body, no Effort, no streak; Structural balance moves to the end of Lifts', () => {

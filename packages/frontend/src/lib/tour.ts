@@ -501,6 +501,13 @@ export const startTour = (at: string | null = null, flow: Flow = 'tour') =>
   openTour(flow === 'tour' ? { kind: 'run', at } : { kind: 'run', at, flow })
 
 export const useTour = () => useSyncExternalStore(subscribe, tourState, tourState)
+/** Calls `f` whenever the tour opens, closes or changes; returns the unsubscribe (primitives/create-tour.ts). */
+export const subscribeTour = (f: () => void): (() => void) => {
+  const off = subscribe(f)
+  return () => {
+    off()
+  }
+}
 
 // The browser's back asks here first: the open tour takes the press and closes. A
 // tutorial closed that way leaves the tour's own record alone.
