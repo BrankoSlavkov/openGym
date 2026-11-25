@@ -117,7 +117,7 @@ interactions under 50 ms.
 | S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | in progress (WP-S4) |
 | S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | open (WP-S5) |
 | S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | all done except Settings (WP-S6c, WIP) |
-| S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | `sx()` done; primitives WIP (WP-S7) |
+| S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | done |
 | S8 | Worked examples with tests: `DateField`, the weigh-in sheet, one small view (`Muscles` or `Modules`). Write `CONVERTING.md`. | open (WP-S8) |
 
 ## Part 2: parallel batches (after S8)
@@ -175,6 +175,18 @@ as debt in the tracker.
   root config, which flags 7,229 files for formatting and about 1,100 lint errors because it does
   not use the packages' own configs; fix the hook before relying on it). Branch `migrate/solid`.
   Baseline above; `scripts/bundle-report.ts`, `bundle-budget.json`, `e2e/perf.spec.ts`.
+- 2026-11-25: WP-S7 landed (`a12c78d18`, merge `36174da74`): nine primitives in `src/primitives/`
+  (createSwipeRow, createListReorder, createSheetKeyboard, createAutoMore, createWakeLock,
+  createCoachGate, createTour, createTourOffer, createDailyWebdav), each with a test. The logic
+  React hooks and primitives share moved to plain modules: `lib/swipe-row-core.ts` (one page-wide
+  "one open row" list, so React and Solid rows close each other), `lib/list-reorder-core.ts`,
+  `lib/sheet-keyboard.ts`, `lib/auto-more.ts`, `lib/coach-gate.ts`, `lib/daily-webdav.ts`. Notes for
+  converters: `createSwipeRow` takes one accessor returning its options; `createListReorder`'s
+  `handle()` takes the row's index accessor from `<For>`; `rowStyle` returns hyphenated keys; Solid
+  delegates clicks at the document, so a reorder handle's stopPropagation stops Solid `onClick`
+  parents only. `createRoutineLinks` (RoutineShare `useRoutineLinks`) is still missing: WP-S4 keeps
+  it in `ShellHooks` until a batch adds it. `create-tour*.ts` and `create-wake-lock.ts` import lib
+  modules that still import React; that goes with F1.
 - 2026-11-25: WP-S6b landed (`56b2bbc30`, merge `98c198c72`): Workout.tsx into 62 files under
   `views/workout/` (Workout.tsx is a 14-line re-export). ExerciseBlock builds one context object per
   render (`block-ctx.ts`) for its parts; ActiveWorkout's effects are hooks called in the original
@@ -226,14 +238,12 @@ packages in "Now, in parallel" touch disjoint files.
 
 ### State
 
-- `migrate/solid` (HEAD `98c198c72`): S0 to S3 done; S6 splits of sheets, Workout (WP-S6b), Admin/AdminCoach/RoutineEdit (WP-S6e) and Stats/CoachChat (WP-S6d) merged. Typecheck 0 errors.
-  Last full suite on S3: 682 files / 7,078 tests green (the sheets split re-ran its own 70 files
-  green after its one fix; run the full suite once before the next merge to confirm).
+- `migrate/solid` (HEAD `36174da74`): S0 to S3 done; S6 splits of sheets, Workout (WP-S6b), Admin/AdminCoach/RoutineEdit (WP-S6e) and Stats/CoachChat (WP-S6d) merged; S7 primitives (WP-S7) merged. Typecheck 0 errors.
+  Full suite on the merged branch (after WP-S7): 695 files / 7,128 tests, all green.
 - `migrate/solid-s4` (`0e9f4425e`): S4 work in progress, on top of `807dc4982`. See WP-S4.
-- Unverified WIP from agents that hit a rate limit, each one commit on top of `aac0f6f5c`:
-  `t3/split-settings-pages` (`e8533adfe`),
-  `t3/add-solid-hook-primitives` (`9f5dde1ac`). Their worktrees are under
-  `~/.t3/worktrees/openGym/`. Typecheck and tests were not run on these states.
+- Unverified WIP left by an agent that hit a rate limit: `t3/split-settings-pages` (`e8533adfe`, one
+  commit on top of `aac0f6f5c`, worktree under `~/.t3/worktrees/openGym/`). Typecheck and tests were
+  not run on it. Every other agent branch has landed.
 
 **Flaky test source:** `bun run typecheck` (and anything running `scripts/api-client.ts`) swaps the
 `src/generated` symlink to a new temp folder; a suite running at that moment fails tests that scan
@@ -251,7 +261,6 @@ the step table, the tracker and the log above.
 | WP-S4 Solid shell and router | `migrate/solid-s4` | `src/App*.tsx`, `src/main.tsx`, `src/router/`, `src/shell/`, `src/solid/`, `src/test-mount.ts`, `vite.config.ts`, App and router tests, `components/Modals.back.test.tsx`, `components/TabBar.*.test.tsx` |
 | WP-S5 data layer | `migrate/solid` | `orval.config.ts`, `scripts/api-client.ts`, `src/data/`, `src/lib/*-api.ts`, `src/lib/api-tokens.ts`, `src/lib/query-*.ts` |
 | WP-S6c split Settings.tsx | `t3/split-settings-pages` | `src/views/Settings*.tsx`, `src/views/settings/`, `src/lib/accent-label.ts` |
-| WP-S7 Solid primitives | `t3/add-solid-hook-primitives` | `src/primitives/`, the `src/lib/use-*.ts` hooks it extracts shared logic from |
 
 Shared test files that several splits touch (`design-review.test.ts`, `tap-targets.test.ts`,
 `own-exercise-name.test.ts` read source files as text): expect small merge conflicts there; keep
