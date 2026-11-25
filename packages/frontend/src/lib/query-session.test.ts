@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { createStore } from 'zustand/vanilla'
+import { createStore } from '../store/create-store.ts'
 import { bindQuerySession, type QuerySessionState } from './query-session.ts'
 import { queryClient } from './query-client.ts'
 

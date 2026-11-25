@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vite-plus/test'
-import { create } from 'zustand'
+import { create } from './create-store.ts'
 import type { AppState, Workout } from '../lib/domain-types.ts'
 import type { LiveCopy } from '../lib/live-session.ts'
 import { DEF, useStore, type StoreState } from './useStore.ts'

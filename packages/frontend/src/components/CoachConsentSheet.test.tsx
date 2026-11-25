@@ -10,7 +10,7 @@ import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount
 
 const mocks = vi.hoisted(() => ({ toast: vi.fn(), S: null as import('../lib/domain-types.ts').AppState | null, update: null as null | ((fn: (state: import('../lib/domain-types.ts').AppState) => void) => void) }))
 vi.mock('../store/useUI.ts', async () => {
-  const { create } = await import('zustand')
+  const { create } = await import('../store/create-store.ts')
   let n = 0
   interface ConsentUI {
     sheets: { id: string; render: (close: () => void) => React.ReactNode }[]

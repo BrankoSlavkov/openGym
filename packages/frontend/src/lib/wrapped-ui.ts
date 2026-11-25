@@ -1,7 +1,7 @@
 // Which full-screen story (components/Wrapped.jsx) is open, if any: Your year (`year`), opened from
 // the Home card, Stats, the December notification or #/stats?wrapped=2026, or Your month (`month`,
 // 'YYYY-MM', v1.4.5: Stats, the month's recap sheet or #/stats?month=2026-10). Not persisted.
-import { create } from 'zustand'
+import { create } from '../store/create-store.ts'
 
 const YM = /^\d{4}-\d{2}$/
 

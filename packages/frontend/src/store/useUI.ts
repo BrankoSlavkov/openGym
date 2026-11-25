@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { create } from 'zustand'
-import type { StoreApi } from 'zustand'
+import { create } from './create-store.ts'
+import type { StoreApi } from './create-store.ts'
 import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 

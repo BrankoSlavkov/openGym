@@ -5,7 +5,7 @@
 //
 // A change here goes up shortly after it is made; the server's copy is read every few seconds
 // while the app is visible, and on every return to it.
-import type { StoreApi } from 'zustand'
+import type { StoreApi } from './create-store.ts'
 import { api } from '../lib/api.ts'
 import { inUnitOf } from '../lib/sync-merge.ts'
 import { decide, stampAfter, sameSession } from '../lib/live-session.ts'

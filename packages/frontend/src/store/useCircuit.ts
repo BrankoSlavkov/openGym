@@ -5,7 +5,7 @@
 //
 // Every finished station is written into the session at once (lib/circuit.js logStation), so
 // the history, the stats and a sync see the real sets as they happen.
-import { create } from 'zustand'
+import { create } from './create-store.ts'
 import type { ActiveSession } from '../lib/domain-types.ts'
 import { useStore } from './useStore.ts'
 import { useUI } from './useUI.ts'

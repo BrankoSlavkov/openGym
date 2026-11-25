@@ -36,7 +36,7 @@ const ids = (st: Pick<AppState, 'workouts'> | null | undefined) =>
 
 const saved = (): ProfileState => JSON.parse(requiredTestValue(localStorage.getItem('gym_state_v1')))
 
-let tabs: Array<import("zustand").UseBoundStore<import("zustand").StoreApi<import("./useStore.ts").StoreState>>> = []
+let tabs: Array<import("./create-store.ts").BoundStore<import("./useStore.ts").StoreState>> = []
 let DEF: typeof import('./useStore.ts').DEF
 // Tabs of earlier tests still listen on the same window; each test is another account, so they
 // take no part (a tab joins only copies of the account it last saw).

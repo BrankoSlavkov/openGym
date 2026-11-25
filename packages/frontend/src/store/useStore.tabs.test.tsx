@@ -32,7 +32,7 @@ const ids = (st: Pick<AppState, 'workouts'> | null | undefined) => (st?.workouts
 const tick = (ms: number = 30) => new Promise((r) => setTimeout(r, ms))
 const saved = (): ProfileState => JSON.parse(requiredTestValue(localStorage.getItem('gym_state_v1')))
 
-let tabs: Array<import("zustand").UseBoundStore<import("zustand").StoreApi<import("./useStore.ts").StoreState>>> = []
+let tabs: Array<import("./create-store.ts").BoundStore<import("./useStore.ts").StoreState>> = []
 let DEF: typeof import('./useStore.ts').DEF
 // A tab opened now: it loads the saved copy and its marker from storage, as a page load does.
 async function openTab(user: StoreUser | null = { id: 'u1' }) {
