@@ -81,6 +81,6 @@ describe('own exercise names are shown as typed', () => {
     expect(read('./views/FocusView.tsx')).toMatch(/<h2 \{\.\.\.sx\(exerciseNameClass\(ex\), x\.title\)\}>/)
     expect(read('./views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
     expect(read('./coach.styles.ts')).toMatch(/ownName: \{ textTransform: 'none' \}/)
-    expect(read('./views/CoachChat.tsx')).toMatch(/typed\(e\.id\) && pcard\.ownName/)
+    expect(read('./views/coach-chat/RoutineBlock.tsx')).toMatch(/typed\(e\.id\) && pcard\.ownName/)
   })
 })
