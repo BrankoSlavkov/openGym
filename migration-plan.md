@@ -260,9 +260,9 @@ packages in "Now, in parallel" touch disjoint files.
 
 ### State
 
-- `migrate/solid` (HEAD `d8a63fd10`): S0 to S3, S6 (all splits) and S7 done.
+- `migrate/solid` (HEAD `e915a5e6b`): S0 to S4, S6 and S7 done.
   Full suite on the merged branch (after WP-S7): 695 files / 7,128 tests, all green.
-- `migrate/solid-s4` (`0e9f4425e`): S4 work in progress, on top of `807dc4982`. See WP-S4.
+- `migrate/solid-s4`: merged (S4 done); can be deleted.
 - Every agent branch has landed; the `t3/*` worktrees under `~/.t3/worktrees/openGym/` can be removed.
 
 **Flaky test source:** `bun run typecheck` (and anything running `scripts/api-client.ts`) swaps the
@@ -278,7 +278,6 @@ the step table, the tracker and the log above.
 
 | Package | Branch to start from | Files it owns |
 |---|---|---|
-| WP-S4 Solid shell and router | `migrate/solid-s4` | `src/App*.tsx`, `src/main.tsx`, `src/router/`, `src/shell/`, `src/solid/`, `src/test-mount.ts`, `vite.config.ts`, App and router tests, `components/Modals.back.test.tsx`, `components/TabBar.*.test.tsx` |
 | WP-S5 data layer | `migrate/solid` | `orval.config.ts`, `scripts/api-client.ts`, `src/data/`, `src/lib/*-api.ts`, `src/lib/api-tokens.ts`, `src/lib/query-*.ts` |
 
 Shared test files that several splits touch (`design-review.test.ts`, `tap-targets.test.ts`,
