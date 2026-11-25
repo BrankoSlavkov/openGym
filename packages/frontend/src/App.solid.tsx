@@ -3,7 +3,7 @@
 // history) and draws the page itself rather than through an outlet: during an edge swipe back the
 // page underneath is drawn at its own location next to the current one. Screens and controls that
 // are still React are drawn through <ReactIsland> (shell/react-parts.ts lists them).
-import { createSignal, For, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createSignal, For, lazy, onSettled, Show, untrack } from 'solid-js'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { isOn } from './lib/modules.ts'
@@ -31,7 +31,6 @@ import {
   SyncBanner,
   TabBar,
   TimerFlash,
-  Toast,
   WrappedLayer,
   bindUI,
   pageWrap,
@@ -41,6 +40,9 @@ import {
 } from './shell/react-parts.ts'
 
 type BridgeStore = ReturnType<typeof createBridgeStore>
+
+const loadToast = () => import('./components/Toast.solid.tsx')
+const Toast = lazy(loadToast)
 
 function Shell(props: { store: BridgeStore }) {
   // The location as the bridge publishes it: path and how we got there, together.
@@ -61,6 +63,21 @@ function Shell(props: { store: BridgeStore }) {
   // A running workout has the whole screen (no tab bar); the chat owns the bottom of the screen too.
   const inWorkout = () => pathname() === '/workout' && !!S().active
   const noTabs = () => inWorkout() || pathname() === '/coach'
+
+  // The toast's code: wanted at the first toast, fetched ahead once the app is idle.
+  const [toastWanted, setToastWanted] = createSignal(false, { ownedWrite: true })
+  const toastMsg = useUI.select((s) => s.toastMsg)
+  createEffect(
+    () => !!toastMsg(),
+    (any) => {
+      if (any) setToastWanted(true)
+    },
+  )
+  onSettled(() => {
+    const idle = () => loadToast().then(() => setToastWanted(true)).catch(() => {})
+    if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(idle, { timeout: 4000 })
+    else setTimeout(idle, 1500)
+  })
 
   createAppPrefs()
   createShellEffects({ snap, navigate: props.store.navigate, authed, inWorkout })
@@ -113,7 +130,10 @@ function Shell(props: { store: BridgeStore }) {
       <ReactIsland component={RestTimer} />
       <ReactIsland component={CircuitPlayer} />
       <ReactIsland component={Modals} />
-      <ReactIsland component={Toast} />
+      {/* The toast (Sonner) loads with the first toast, or when the app goes idle: not in the first load. */}
+      <Show when={toastWanted()}>
+        <Toast />
+      </Show>
       <ReactIsland component={TimerFlash} />
       <ReactIsland component={ShellHooks} props={{ ready: ready(), authed: authed(), wakeLock: wantsWakeLock(S()) }} />
       <Show when={authed() && isOn(S(), 'motivation')}>

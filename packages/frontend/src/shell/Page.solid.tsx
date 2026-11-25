@@ -8,14 +8,29 @@
 // second mount, no fade): the styles the gesture painted on it go, and the shell puts the window
 // back at that scroll position in the same frame.
 import * as stylex from '@stylexjs/stylex'
-import { createMemo, createEffect, Match, onSettled, Switch, untrack, type Element as SolidElement } from 'solid-js'
+import {
+  createMemo,
+  createEffect,
+  Errored,
+  lazy,
+  Loading,
+  Match,
+  onSettled,
+  Switch,
+  untrack,
+  type Element as SolidElement,
+} from 'solid-js'
+import { dynamic } from '@solidjs/web'
 import { pages } from '../App.styles.ts'
 import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
-import { matchPath } from '../router/app-routes.ts'
+import { matchPath, type ViewName } from '../router/app-routes.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { VIEWS, pageWrap } from './react-parts.ts'
+import { SOLID_VIEWS } from './solid-views.ts'
+// Only drawn when a screen throws: its own chunk (it brings Button and the icon set).
+const ScreenFailed = lazy(() => import('./ScreenFailed.solid.tsx').then((m) => ({ default: m.ScreenFailed })))
 import type { pageMotion } from '../lib/page-motion.ts'
 
 export interface PageProps {
@@ -71,7 +86,7 @@ function Redirect(props: { to: string }) {
   return null
 }
 
-type Shown = { view: keyof typeof VIEWS; params: Record<string, string> }
+type Shown = { view: ViewName; params: Record<string, string> }
 
 /* What one location shows (router/app-routes.ts). A module switched off (Settings → Modules) takes
    its screens with it: the address falls back to Home, as does one that matches nothing. Until boot
@@ -96,10 +111,28 @@ export function RoutePage(props: { pathname: string }) {
   return (
     <Switch>
       <Match when={'go' in decision() && decision()}>{(d) => <Redirect to={(d() as { go: string }).go} />}</Match>
+      <Match when={'view' in decision() && SOLID_VIEWS[(decision() as Shown).view] && decision()}>
+        {(d) => {
+          // One stable component that follows the view (Solid 2's dynamic()).
+          const Screen = dynamic(() => SOLID_VIEWS[(d() as Shown).view])
+          return (
+            <Errored fallback={(err) => (
+              <Loading fallback={null}>
+                <ScreenFailed error={err()} />
+              </Loading>
+            )}>
+              <Loading fallback={null}>
+                <Screen pathname={props.pathname} params={(d() as Shown).params} />
+              </Loading>
+            </Errored>
+          )
+        }}
+      </Match>
       <Match when={'view' in decision() && decision()}>
-        {(d) => (
-          <ReactIsland component={VIEWS[(d() as Shown).view]} wrap={pageWrap(props.pathname, (d() as Shown).params)} />
-        )}
+        {(d) => {
+          const v = () => (d() as Shown).view as keyof typeof VIEWS
+          return <ReactIsland component={VIEWS[v()]!} wrap={pageWrap(props.pathname, (d() as Shown).params)} />
+        }}
       </Match>
     </Switch>
   )

@@ -36,7 +36,7 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
   }
 }
 
-/** What each route in router/app-routes.ts draws, while it is React. */
+/** What each route in router/app-routes.ts draws, while it is React (Solid ones: solid-views.ts). */
 export const VIEWS = {
   Home,
   Plan,
@@ -47,7 +47,6 @@ export const VIEWS = {
   Stats: lazyView(() => import('../views/Stats.tsx')),
   History: lazyView(() => import('../views/History.tsx')),
   Library: lazyView(() => import('../views/Library.tsx')),
-  Muscles: lazyView(() => import('../views/Muscles.tsx')),
   // The community library of the server: only with LIBRARY=on and the module on.
   Community: lazyView(() => import('../views/Community.tsx')),
   StructuralBalance: lazyView(() => import('../views/StructuralBalance.tsx')),
@@ -63,7 +62,7 @@ export const VIEWS = {
   Admin: lazyView(() => import('../views/Admin.tsx')),
   // The trainer dashboard: only for sessions that train someone or lead a gym.
   Trainer: lazyView(() => import('../views/Trainer.tsx')),
-} satisfies Record<ViewName, ComponentType>
+} satisfies Partial<Record<ViewName, ComponentType>>
 
 let viewsPrefetched = false
 /** Fetches the lazily loaded screens once the app is idle, so later visits render at once. */

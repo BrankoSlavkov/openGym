@@ -11,7 +11,6 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
 import Library from './views/Library.tsx'
-import Muscles from './views/Muscles.tsx'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -103,14 +102,7 @@ describe('exercise list or cards', () => {
     expect(isCards(host)).toBe(false)
   })
 
-  it('Muscles page: the results follow the setting, with the button beside their search', () => {
-    setView('cards')
-    const host = render(<Muscles />)
-    void pickMuscle(host)
-    expect(isCards(host)).toBe(true)
-    expect(besideSearch(toggle(host))).toBe(true)
-    expect(requiredTestValue(toggle(host)).closest('.hdr')).toBeNull()
-  })
+  // The Muscles page's case is in views/Muscles.solid.test.tsx (the page is Solid).
 
   // The desktop layout turns every #app list into two columns and forces every sheet list back
   // into one column, both on an id selector — the grid has to win over each of them.

@@ -18,6 +18,8 @@ Branch: `migrate/solid`. Every step ends with the whole suite green and one comm
 | Build | `@vitejs/plugin-react` | `@solidjs/vite-plugin` 3.0.1 (stable, Vite 8/9, native compiler from `@solidjs/compiler`; `compiler: 'babel'` is the escape hatch) |
 | Tests | React `createRoot` + `act` | `src/test-mount.ts` (`render` + `flush()`), `memoryHistory()` for routes. No testing library. |
 | Styles | StyleX | StyleX; `sx()` gets a Solid variant on `stylex.attrs()` returning `class` |
+| Icons | openGym's hand-drawn set (`Icon.tsx`) | **Lucide** (`@lucide/solid` 1.80.0, Solid 2) under the app's icon names (`components/icon-lucide.solid.ts`); the 13 drawings Lucide has no match for stay openGym's own. React screens keep the old icons until converted (decided 2026-11-25 by the owner) |
+| Toasts | own `Toast.tsx` | **Sonner** (`solid-sonner` 1.0.0, Solid 2), fed by the unchanged `useUI` toast state, timer and Undo (decided 2026-11-25 by the owner) |
 
 All versions pinned exactly. `@solid-primitives` allow-list (add only when a batch replaces our code
 with it): `event-listener`, `media`, `scheduled`, `resize-observer`, `intersection-observer`,
@@ -122,7 +124,7 @@ interactions under 50 ms.
 | S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | open (WP-S5) |
 | S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | done |
 | S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | done |
-| S8 | Worked examples with tests: `DateField`, the weigh-in sheet, one small view (`Muscles` or `Modules`). Write `CONVERTING.md`. | open (WP-S8) |
+| S8 | Worked examples with tests (chosen by dependency shape: Icon, Button, Toast, Muscles, GlyphPicker). Write `CONVERTING.md`. Fill the tracker. | done |
 
 ## Part 2: parallel batches (after S8)
 
@@ -145,9 +147,46 @@ as debt in the tracker.
 
 ### Tracker
 
-| Batch | Files | Owner | Status |
-|---|---|---|---|
-| (filled in at S8) | | | |
+Order inside the tracks: top down (CONVERTING.md §1). **A1 then A2 come first**: Solid versions of
+the shared controls (`ui.tsx`), then the sheet host (`Modals`), after which Solid sheets render
+directly and React sheets go in through `<ReactIsland>`. Line counts are today's; a batch may move
+a file to a neighbouring batch if it fits better, noting it here. Converted so far (S8): Icon,
+Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker sheet.
+
+| Batch | Files (components/ unless noted) | ~Lines | Waits for | Owner | Status |
+|---|---|---|---|---|---|
+| A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | | |
+| A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | | |
+| A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | | |
+| A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
+| A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
+| A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
+| B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | | |
+| B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | | |
+| B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
+| B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
+| B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
+| B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | | |
+| B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
+| B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
+| C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | | |
+| C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | | |
+| C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
+| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
+| C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
+| C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | | |
+| C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
+| C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | | |
+| C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
+| C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
+| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
+| D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | | |
+| D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
+| D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | | |
+| D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | | |
+| D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | | |
+| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
+| F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | | |
 
 **Carried into batches** (must be done by the batch that converts the named code):
 
@@ -179,6 +218,22 @@ as debt in the tracker.
   root config, which flags 7,229 files for formatting and about 1,100 lint errors because it does
   not use the packages' own configs; fix the hook before relying on it). Branch `migrate/solid`.
   Baseline above; `scripts/bundle-report.ts`, `bundle-budget.json`, `e2e/perf.spec.ts`.
+- 2026-11-25: S8 done. Examples by dependency shape instead of the planned DateField/weigh-in pair:
+  `components/Icon.solid.tsx` (Lucide, owner's call) and `Button.solid.tsx` (shared leaves, beside the
+  React ones), `Toast.solid.tsx` (Sonner, owner's call; React Toast removed, shell draws it directly;
+  old pill styles reduced to a `--toast-bottom` offset), `views/Muscles.solid.tsx` (first Solid screen:
+  `shell/solid-views.ts`, `RoutePage` draws it with `<Errored>`/`<Loading>` and `shell/ScreenFailed`),
+  `sheets/GlyphPicker.solid.tsx` (first Solid sheet: `shell/SolidIsland.tsx` + `shell/solid-sheet.ts`
+  `openSolidSheet`). `router/solid-location.solid.ts` gives Solid code the shared location; Solid code
+  navigates with `nav()`. `shell/react-parts.ts` is the one list of React parts Solid code uses.
+  `CONVERTING.md` written; the Part 2 tracker filled (A1 and A2 first). New dependencies
+  (`@lucide/solid`, `solid-sonner`) need the CLAUDE.md/CONTRIBUTING.md dependency line in F4.
+  Bundle: Lucide's name map (118 icons, ~22 KB gzip), Sonner (~13 KB) and the Solid error screen
+  load lazily (the toast at the first toast or when idle, the glyph picker when opened, ScreenFailed
+  on an error); still initial JS 795.8 KB (+21.9 KB on S4): the Solid runtime parts the shell now
+  uses (Errored, Loading, lazy, dynamic, SolidIsland) and a chunk reshuffle around `Icon.styles`.
+  Budget 815,000 bytes until F1, when React leaves. Perf probe: startup 0.70 / 1.04 / 1.14 s,
+  ticking sets p75 104 ms, Library search p75 88 ms (noisy, same machine).
 - 2026-11-25: S4 done (WP-S4): the app boots as Solid. `main.solid.tsx` renders `App.solid.tsx`;
   `@solidjs/router` on `appHashHistory()` owns the history; `RouterBridge` publishes each entry once
   to the location store the React hooks read (navigate() publishes PUSH/REPLACE itself after its
