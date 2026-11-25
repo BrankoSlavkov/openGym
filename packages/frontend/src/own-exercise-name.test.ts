@@ -6,7 +6,7 @@ import { requiredTestValue } from './test-required.ts'
 // The catalogue keeps its rule (#290).
 import appCss from 'virtual:opengym-selector-css'
 import { describe, it, expect, afterEach } from 'vite-plus/test'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
 import { exerciseNameClass, exerciseNameFor } from './lib/exercise-name.ts'
@@ -79,7 +79,8 @@ describe('own exercise names are shown as typed', () => {
     expect(read('./views/FocusView.styles.ts')).not.toMatch(/title: \{[^}]*capitalize/)
     // the views that hard-coded it take the class per exercise now
     expect(read('./views/FocusView.tsx')).toMatch(/<h2 \{\.\.\.sx\(exerciseNameClass\(ex\), x\.title\)\}>/)
-    expect(read('./views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
+    for (const f of ['./views/Workout.tsx', ...readdirSync(new URL('./views/workout/', import.meta.url)).map((n) => './views/workout/' + n)])
+      expect(read(f), f).not.toMatch(/textTransform: 'capitalize'/)
     expect(read('./coach.styles.ts')).toMatch(/ownName: \{ textTransform: 'none' \}/)
     expect(read('./views/CoachChat.tsx')).toMatch(/typed\(e\.id\) && pcard\.ownName/)
   })
