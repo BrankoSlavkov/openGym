@@ -39,6 +39,12 @@ exists only for sheets (`openSolidSheet`, through `shell/SolidIsland.tsx`). So:
 - Icons: `<Icon name="..." />` from `components/Icon.solid.tsx` (Lucide, `@lucide/solid`, under the
   app's names; `components/icon-lucide.solid.ts`). A new icon: add its Lucide name to that map.
 - Toasts: `useUI.getState().toast(msg, { action, onAction })` as before; Sonner shows it.
+- Controls: `components/ui.solid.ts` (A1) has the Solid side of `ui.tsx`, the same names and classes:
+  `NumberField`, `TextField`, `TextArea`, `SearchField`, `Switch`, `Segmented`, `Slider`, `Check`,
+  `Section`, `Row`, `SelectRow`, `openSelectSheet`, `MenuButton`, `MultiSelectRow`, `Stepper`, `Button`.
+  Props: `class` for `className` (`wrapClass`/`labelClass`/`numClass` on the Stepper), sizes as CSS
+  strings. Also `EmptyState.solid.tsx` and `Glyph.solid.tsx` (`EmojiText`). Logic both sides need is
+  in `components/ui-core.ts`. Solid's own `<Switch>` must then be imported under another name.
 
 ## 3. Translate
 
@@ -64,10 +70,14 @@ exists only for sheets (`openSolidSheet`, through `shell/SolidIsland.tsx`). So:
 | `useLocation()`, `useSearchParams()` | `useAppLocation()`, `useSearchParam(name)` (`router/solid-location.solid.ts`) |
 | `memo(Component)` | nothing: a Solid component runs once |
 
-**The two mistakes the S4/S8 work actually hit:**
+**The mistakes the S4/S8/A1 work actually hit:**
 
 - An effect whose compute returns an object (`() => ({ a: a(), b: b() })`) runs on every change of
   anything it reads, because a new object is a new value. Return a primitive or read a memo.
+- `onCleanup` inside `onSettled` throws (`CLEANUP_IN_FORBIDDEN_SCOPE`): return the cleanup from
+  `onSettled` instead. `onCleanup` in the component body is fine.
+- Boolean ARIA attributes take strings: `aria-checked={on() ? 'true' : 'false'}`; attribute names
+  are the HTML ones (`tabindex`, `inputmode`).
 - A deliberate one-time read in a component body (initial state, a creation-time value) must go in
   `untrack(() => ...)`, or Solid warns `STRICT_READ_UNTRACKED` in dev and tests.
 

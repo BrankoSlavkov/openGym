@@ -59,17 +59,23 @@ import Button from './Button.tsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { cleanNum } from '../lib/format.ts'
-import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
+import { localiseNumber } from '../lib/number-input.ts'
+import {
+  isBulkInput,
+  numWidthCh,
+  readNumberInput,
+  SLIDER_GRAB_PX,
+  sliderGrab,
+  sliderKey,
+  sliderPct,
+  sliderValueAt,
+  valueGoesUnder,
+  VALUE_BESIDE_MAX,
+} from './ui-core.ts'
+
+export { numWidthCh, SLIDER_GRAB_PX, VALUE_BESIDE_MAX }
 
 /* ============================ text ============================ */
-
-// Width of a numeric string in `ch`, for a field sized to its own digits (NumberField's
-// `fit`): with tabular numerals every digit is exactly one ch, a decimal point or comma roughly half.
-export const numWidthCh = (s: string) =>
-  Math.max(
-    1,
-    Array.from(s).reduce((n, c) => n + (c === '.' || c === ',' ? 0.5 : 1), 0),
-  )
 
 // Numeric input. A text field with a decimal keypad rather than type="number": that one reports
 // "" for a comma in half the browsers and locales (value snaps to 0), and iOS decimal keypads in
@@ -112,12 +118,7 @@ export function NumberField(props: NumberFieldProps) {
     const el = field.current
     if (!el) return
     const before = (e: InputEvent) => {
-      const kind = e.inputType || ''
-      if (
-        /^insertFrom|^insertReplacementText$/.test(kind) ||
-        (kind !== 'insertCompositionText' && !e.isComposing && String(e.data ?? '').length > 1)
-      )
-        pasted.current = true
+      if (isBulkInput(e)) pasted.current = true
     }
     el.addEventListener('beforeinput', before)
     return () => el.removeEventListener('beforeinput', before)
@@ -151,12 +152,7 @@ export function NumberField(props: NumberFieldProps) {
     const bulk =
       pasted.current || kind === 'insertFromPaste' || kind === 'insertFromDrop' || raw.length - String(shown).length > 1
     pasted.current = false
-    const s = canonicalNumber(raw, { bulk })
-    const i = s.indexOf('.')
-    // A whole-number field keeps what was typed after a separator on screen until blur and
-    // counts only the part before it: cutting the separator off at each keystroke read 8.5 as 85.
-    const whole = !decimal && i !== -1 ? s.slice(0, i) : s
-    const n = whole === '' || whole === '.' ? (nullable ? null : 0) : Math.max(0, parseFloat(whole))
+    const { draft: s, value: n } = readNumberInput(raw, { bulk, decimal, nullable })
     const next = localiseNumber(s)
     if (next !== raw && next.length === raw.length && typeof e.target.selectionStart === 'number')
       caret.current = { el: e.target, at: e.target.selectionStart }
@@ -339,7 +335,6 @@ export { default as Stepper } from './Stepper.tsx'
 // Pointer-driven so the fill, track and thumb are all ours — no ::-webkit-*
 // pseudo-elements, which is the only way the control looks identical on every
 // platform and can pick up the accent colour.
-export const SLIDER_GRAB_PX = 22
 export function Slider({
   value,
   min = 0,
@@ -368,21 +363,12 @@ export function Slider({
   // Grabbing the knob drags it relative to where the finger landed; a finger
   // is ~22px wide, so a touch that far off still means "the knob", not "jump".
   const offset = useRef(0)
-  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100))
+  const pct = sliderPct(value, min, max)
 
   const posToValue = useCallback(
     (clientX: number) => {
       const el = ref.current
-      if (!el) return value
-      const r = el.getBoundingClientRect()
-      // The fraction is read from the physical left edge, then mirrored in RTL where the
-      // minimum sits at the inline-start (right) end of the track.
-      let f = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
-      if (document.documentElement.dir === 'rtl') f = 1 - f
-      const raw = min + f * (max - min)
-      const snapped = Math.round(raw / step) * step
-      // step can be fractional (0.1) — round away binary noise
-      return Math.min(max, Math.max(min, Math.round(snapped * 1000) / 1000))
+      return el ? sliderValueAt(clientX, el.getBoundingClientRect(), { min, max, step }) : value
     },
     [min, max, step, value],
   )
@@ -409,13 +395,10 @@ export function Slider({
 
   const key = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (disabled) return
-    // The arrow pointing at the inline-end (max) end still increases; in RTL that is Left.
-    const inc = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-    const dec = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-    const d = e.key === inc || e.key === 'ArrowUp' ? step : e.key === dec || e.key === 'ArrowDown' ? -step : 0
-    if (!d) return
+    const next = sliderKey(e.key, value, { min, max, step })
+    if (next === null) return
     e.preventDefault()
-    onChange(Math.min(max, Math.max(min, Math.round((value + d) * 1000) / 1000)))
+    onChange(next)
     onEnd?.()
   }
 
@@ -436,12 +419,7 @@ export function Slider({
       onPointerDown={(e) => {
         if (disabled) return
         e.currentTarget.setPointerCapture?.(e.pointerId)
-        const r = e.currentTarget.getBoundingClientRect()
-        // The knob is measured from inline-start: left in LTR, right in RTL.
-        const knobX =
-          document.documentElement.dir === 'rtl' ? r.right - (pct / 100) * r.width : r.left + (pct / 100) * r.width
-        const d = e.clientX - knobX
-        offset.current = Math.abs(d) <= SLIDER_GRAB_PX ? d : 0
+        offset.current = sliderGrab(e.clientX, e.currentTarget.getBoundingClientRect(), pct)
         setDrag(true)
         if (!offset.current) onChange(posToValue(e.clientX))
       }}
@@ -513,9 +491,6 @@ export function Section({
   )
 }
 
-/** How long a value may be and still sit beside a row's title and subtitle on a phone. */
-export const VALUE_BESIDE_MAX = 14
-
 export function Row({
   icon,
   iconTint,
@@ -533,7 +508,7 @@ export function Row({
   // A worded value on a row that also has a subtitle ("Wie die Arbeitssätze" beside "Pause vor der
   // nächsten Übung") leaves the title a column a word wide on a phone: it goes under the text
   // there instead (index.css .lrow-vlong). Numbers and short words stay beside the title.
-  const vlong = icon && subtitle && !children && typeof value === 'string' && value.length > VALUE_BESIDE_MAX
+  const vlong = valueGoesUnder({ icon, subtitle, children, value })
   return (
     <Tag
       className={

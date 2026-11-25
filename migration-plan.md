@@ -155,7 +155,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Batch | Files (components/ unless noted) | ~Lines | Waits for | Owner | Status |
 |---|---|---|---|---|---|
-| A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | | |
+| A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | Claude | done 2026-11-25: `ui.solid.ts` + `ui/*.solid.tsx`, shared `ui-core.ts` |
 | A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | | |
 | A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | | |
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
@@ -306,6 +306,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   - Formatting: `vp fmt` / `vp check --fix` currently use the repository root's `vite.config.ts`
     (double quotes, semicolons) instead of the frontend's `fmt` block. Format frontend files with
     `oxfmt -c` and `{"singleQuote":true,"semi":false,"printWidth":120}` until that is fixed.
+
+- 2026-11-25, A1 (Claude): the shared controls in Solid. `components/ui.solid.ts` re-exports one file
+  per control under `components/ui/` (NumberField, fields, Switch, Segmented, Slider, Check, list,
+  select, multi-select), plus `Stepper.solid.tsx`, `EmptyState.solid.tsx`, `Glyph.solid.tsx`. What both
+  sides need (number reading, slider arithmetic, the long-value rule) moved to `components/ui-core.ts`,
+  which `ui.tsx` now imports too; `splitEmoji` to `lib/split-emoji.ts`. Pickers open through
+  `openSolidSheet`. Tests: `ui.solid.test.tsx`, `ui-lists.solid.test.tsx`, `Stepper.solid.test.tsx`
+  (27); the React ones still pass. CONVERTING.md: the controls and two more pitfalls.
 
 ## Handoff: work packages
 
