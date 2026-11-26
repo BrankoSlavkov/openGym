@@ -1,459 +1,41 @@
 // Name-and-password sign-in next to passkeys (#118), on an instance that offers it
-// (GET /api/config → `password_login`). Everything a password needs on screen lives here:
-// signing in, redeeming the one-time code an admin hands out, creating a profile with a
-// password, and the Settings row that sets, changes or removes one — and the "confirm it is you"
-// step (ProveOwner) that Settings asks for before a way in is added or removed, where the
-// password is one of the two answers — and the optional sign-in e-mail a profile may type there
-// instead of its name (EmailRow). Passkeys stay the default wherever this appears; the rules
-// themselves are the server's (api/password.js and the password block in api/server.js), this
-// only words them.
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+// (GET /api/config → `password_login`), the React half: the Settings row that sets, changes or
+// removes one — and the "confirm it is you" step (ProveOwner) that Settings asks for before a way
+// in is added or removed, where the password is one of the two answers — and the optional sign-in
+// e-mail a profile may type there instead of its name (EmailRow). Signing in, redeeming a reset
+// code and creating a profile with a password are Solid sheets (password/). Passkeys stay the
+// default wherever this appears; the rules themselves are the server's (api/password.js and the
+// password block in api/server.js), this only words them.
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { GetAccountPassword200 } from '../generated/models/index.ts'
-import type { StoreUser } from '../store/useStore.ts'
-import { useStore, hasData } from '../store/useStore.ts'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import {
-  api,
-  webauthnOK,
-  passkeyAssertion,
-  passwordLogin,
-  passwordRegister,
-  passwordResetRedeem,
-} from '../lib/api.ts'
+import { api, webauthnOK, passkeyAssertion } from '../lib/api.ts'
 import { errorInfo } from '../lib/error-info.ts'
-import { askAddDeviceData } from '../sheets.tsx'
 import { Row, Button } from './ui.tsx'
-
 import { oidcOn, oidcLabel, startWebSignIn } from '../lib/oidc.ts'
+import {
+  MIN_PASSWORD,
+  foldEmail,
+  looksLikeEmail,
+  toast,
+  length,
+  dismissed,
+  passwordError,
+} from './password/password-core.ts'
 
-// The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is
-// answered without a round trip. The server still decides.
-const MIN_PASSWORD = 10
+// The shared rules and words live in password/password-core.ts; the sign-in and sign-up sheets are
+// Solid (password/*.solid.tsx, migration-plan.md, A5), opened lazily under their old names.
 export { passwordOn } from '../lib/password-on.ts'
-// An address the way the server stores and compares it (nameKey in api/password.js): NFKC,
-// trimmed, lower-cased.
-const foldEmail = (s: string | null | undefined) =>
-  String(s || '')
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-// The server's own check (normalizeEmail and EMAIL_RE in api/password.js), so what passes here is
-// what the server takes; a test holds the two together. The server still decides.
-const EMAIL_RE =
-  /^[^\s@<>()[\]\\,;:"]{1,64}@(?=.{1,253}$)[^\s@<>()[\]\\,;:"._-][^\s@<>()[\]\\,;:"]*\.[^\s@<>()[\]\\,;:".]{2,}$/u
-export const looksLikeEmail = (s: string | null | undefined) => {
-  const e = foldEmail(s)
-  return !!e && Array.from(e).length <= 254 && EMAIL_RE.test(e) && !e.includes('..')
-}
+export { passwordError, looksLikeEmail }
+export { openPasswordSignIn, openPasswordRegister } from './password/password-sheets-lazy.ts'
 
 const ui = () => useUI.getState()
-const toast = (m: string) => ui().toast(m)
-const length = (s: string) => Array.from(String(s || '')).length
 const errStyle = { color: 'var(--red)', marginTop: 10 }
-
-// "in 5 minutes" in the UI language, for how long a pause (429, Retry-After) still lasts.
-function fmtIn(sec: number) {
-  const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
-    sec < 60
-      ? [Math.max(1, Math.round(sec)), 'second']
-      : sec < 3600
-        ? [Math.ceil(sec / 60), 'minute']
-        : [Math.ceil(sec / 3600), 'hour']
-  try {
-    return new Intl.RelativeTimeFormat('en-GB', { numeric: 'always' }).format(n, unit)
-  } catch {
-    return n + ' ' + unit
-  }
-}
-
-// The server's answer in the UI language. Every password route sends a stable `code` beside its
-// English message (api/openapi.yaml, Error.code); an answer without one is shown as it came.
-export function passwordError(e: unknown) {
-  const info = errorInfo(e)
-  const code = info.data?.code
-  if (info.status === 429 || code === 'locked') return `Too many attempts. Try again ${fmtIn(info.data?.retryAfter || 60)}.`
-  switch (code) {
-    case 'bad-credentials':
-      return 'Wrong name, e-mail or password.'
-    case 'too-short':
-      return `Use at least ${MIN_PASSWORD} characters.`
-    case 'too-long':
-      return 'That password is too long.'
-    case 'too-common':
-      return 'That password is too easy to guess. Try a longer one, or a few random words strung together.'
-    case 'name-taken':
-      return 'Another profile already signs in with this name.'
-    case 'email-invalid':
-      return 'That is not an e-mail address.'
-    case 'email-taken':
-      return 'Another profile already uses this e-mail address.'
-    case 'invite':
-      return 'That invite code is not valid.'
-    case 'current-required':
-    case 'current-wrong':
-      return 'Your current password is not right.'
-    case 'passkey':
-    case 'passkey-required':
-      return 'Your passkey could not be confirmed.'
-    case 'reauth-required':
-      return 'Sign in with your provider again first, then try once more.'
-    case 'last-way-in':
-      return 'This password is the only way into your profile, so it cannot be removed.'
-    case 'reset-invalid':
-      return 'That reset code is wrong or has expired. Ask your admin for a new one.'
-    case 'disabled':
-      return 'This account has been disabled.'
-    case 'busy':
-      return 'The server is busy. Try again in a moment.'
-  }
-  return info.message || 'Sign-in failed'
-}
-// A passkey prompt the person closed is their answer, not an error worth a line in red.
-const dismissed = (e: unknown) => {
-  const { name } = errorInfo(e)
-  return name === 'NotAllowedError' || name === 'AbortError'
-}
-
-// Signed in: the same steps as a passkey sign-in (Login.tsx) — and the same account coming back
-// merges what this device kept for it (adoptProfile).
-async function signedIn(u: StoreUser, close: () => void) {
-  const st = useStore.getState()
-  st.setUser(u, { adopt: true })
-  close()
-  await st.adoptProfile(askAddDeviceData)
-  toast(`Welcome back, ${u.name}`)
-}
-
 const field = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
-const codeStyle: CSSProperties = { letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }
 
 /** What a proved change sends besides its own fields: the passkey, the current password or a fresh provider sign-in. */
 export type OwnerProofBody = { cid?: string; credential?: unknown; current?: string; provider?: true }
-
-/* Sign in with name (or the profile's sign-in e-mail) and password, or — one tap away — redeem a reset code from the admin, which
-   sets a new password and signs in. `onPasskey`, when given, offers the passkey instead. The
-   inputs carry the autocomplete names password managers look for, inside a real form. */
-interface PasswordSignInSheetProps {
-  close: () => void
-  onPasskey?: (() => void) | null
-}
-export function PasswordSignInSheet({ close, onPasskey }: PasswordSignInSheetProps) {
-  const [mode, setMode] = useState('signin') // 'signin' | 'reset'
-  const [name, setName] = useState('')
-  const [pw, setPw] = useState('')
-  const [code, setCode] = useState('')
-  const [next, setNext] = useState('')
-  const [again, setAgain] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    setTimeout(() => nameRef.current?.focus(), 250)
-  }, [])
-  const reset = mode === 'reset'
-  const submit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault()
-    if (busy) return
-    const n = name.trim()
-    const bad = !n
-      ? 'Enter your name or e-mail.'
-      : !reset && !pw
-        ? 'Enter your password.'
-        : reset && !code.trim()
-          ? 'Enter the reset code.'
-          : reset && length(next) < MIN_PASSWORD
-            ? `Use at least ${MIN_PASSWORD} characters.`
-            : // A typo here is only found at the next sign-in, and fixing it takes another code.
-              reset && next !== again
-              ? 'The two passwords are not the same.'
-              : null
-    if (bad) {
-      setErr(bad)
-      return
-    }
-    setBusy(true)
-    setErr(null)
-    try {
-      await signedIn(reset ? await passwordResetRedeem(n, code.trim(), next) : await passwordLogin(n, pw), close)
-    } catch (e) {
-      setErr(passwordError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <>
-      <h3>{reset ? 'Reset your password' : 'Sign in with password'}</h3>
-      <div className="muted small" style={{ marginBottom: 14 }}>
-        {reset
-          ? 'Enter the code your admin gave you and choose a new password. It signs you out everywhere else.'
-          : 'Use your profile name (or the e-mail you added to it) and your password.'}
-      </div>
-      <form onSubmit={submit} noValidate>
-        {/* One field for both: the server looks an entry with an "@" up as an e-mail first. Not
-          type="email", which would refuse a plain name. */}
-        <input
-          ref={nameRef}
-          className="input"
-          name="username"
-          autoComplete="username"
-          placeholder="Name or e-mail"
-          maxLength={254}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          {...field}
-        />
-        <div style={{ height: 10 }} />
-        {reset ? (
-          <>
-            <input
-              className="input"
-              name="reset-code"
-              autoComplete="one-time-code"
-              placeholder="Reset code"
-              maxLength={20}
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              {...field}
-              style={codeStyle}
-            />
-            <div style={{ height: 10 }} />
-            <input
-              className="input"
-              type="password"
-              name="new-password"
-              autoComplete="new-password"
-              placeholder="New password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-            />
-            <div style={{ height: 10 }} />
-            <input
-              className="input"
-              type="password"
-              name="new-password-again"
-              autoComplete="new-password"
-              placeholder="Repeat the password"
-              value={again}
-              onChange={(e) => setAgain(e.target.value)}
-            />
-            <div className="dim small" style={{ marginTop: 6 }}>
-              {`At least ${MIN_PASSWORD} characters. A few unrelated words make a good one.`}
-            </div>
-          </>
-        ) : (
-          <input
-            className="input"
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            placeholder="Password"
-            value={pw}
-            onChange={(e) => setPw(e.target.value)}
-          />
-        )}
-        {err && (
-          <div className="small" role="alert" style={errStyle}>
-            {err}
-          </div>
-        )}
-        <div style={{ height: 12 }} />
-        <Button type="submit" variant="primary" disabled={busy}>
-          {reset ? 'Set password & sign in' : 'Sign in'}
-        </Button>
-      </form>
-      <div style={{ height: 8 }} />
-      <Button
-        type="button"
-        variant="ghost"
-        className="dim"
-        onClick={() => {
-          setErr(null)
-          setMode(reset ? 'signin' : 'reset')
-        }}
-      >
-        {reset ? 'Sign in with password' : 'Have a reset code from your admin?'}
-      </Button>
-      {onPasskey && !reset && webauthnOK() && (
-        <>
-          <div style={{ height: 8 }} />
-          <Button
-            type="button"
-            icon="fingerprint"
-            onClick={() => {
-              close()
-              onPasskey()
-            }}
-          >
-            Sign in with passkey
-          </Button>
-        </>
-      )}
-    </>
-  )
-}
-export const openPasswordSignIn = (onPasskey?: (() => void) | null) =>
-  ui().openSheet((close) => <PasswordSignInSheet close={close} onPasskey={onPasskey} />)
-
-/* The password half of creating a profile. Name and invite code are the caller's state, so
-   switching between passkey and password on the sign-up sheet keeps what was typed. */
-interface PasswordRegisterFormProps {
-  close: () => void
-  inviteOnly: boolean
-  name: string
-  setName: (name: string) => void
-  code: string
-  setCode: (code: string) => void
-}
-export function PasswordRegisterForm({ close, inviteOnly, name, setName, code, setCode }: PasswordRegisterFormProps) {
-  const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
-  const [again, setAgain] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const submit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault()
-    if (busy) return
-    const n = name.trim()
-    const mail = email.trim()
-    const bad = !n
-      ? 'Enter a name'
-      : mail && !looksLikeEmail(mail)
-        ? 'That is not an e-mail address.'
-        : inviteOnly && !code.trim()
-          ? 'An invite code is required'
-          : length(pw) < MIN_PASSWORD
-            ? `Use at least ${MIN_PASSWORD} characters.`
-            : pw !== again
-              ? 'The two passwords are not the same.'
-              : null
-    if (bad) {
-      setErr(bad)
-      return
-    }
-    setBusy(true)
-    setErr(null)
-    try {
-      const u = await passwordRegister(n, pw, code.trim(), mail)
-      const st = useStore.getState()
-      st.setUser(u)
-      close()
-      if (hasData(useStore.getState().S)) {
-        await st.pushState()
-        toast('Profile created, and this device’s data moved into it')
-      } else {
-        await st.pullState()
-        toast(`Welcome, ${u.name}`)
-      }
-    } catch (e) {
-      setErr(passwordError(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <form onSubmit={submit} noValidate>
-      <input
-        className="input"
-        name="username"
-        autoComplete="username"
-        placeholder="Your name"
-        maxLength={40}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        {...field}
-      />
-      <div style={{ height: 10 }} />
-      <input
-        className="input"
-        type="email"
-        name="email"
-        autoComplete="email"
-        inputMode="email"
-        placeholder="E-mail (optional)"
-        maxLength={254}
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        {...field}
-      />
-      <div className="dim small" style={{ marginTop: 6 }}>
-        Lets you sign in with it instead of your name. Nothing is ever sent to it.
-      </div>
-      {inviteOnly && (
-        <>
-          <div style={{ height: 10 }} />
-          <input
-            className="input"
-            placeholder="Invite code"
-            maxLength={40}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            style={codeStyle}
-          />
-          <div className="dim small" style={{ marginTop: 6 }}>
-            This app is invite-only. Enter the code you were given.
-          </div>
-        </>
-      )}
-      <div style={{ height: 10 }} />
-      <input
-        className="input"
-        type="password"
-        name="new-password"
-        autoComplete="new-password"
-        placeholder="Password"
-        value={pw}
-        onChange={(e) => setPw(e.target.value)}
-      />
-      <div style={{ height: 10 }} />
-      <input
-        className="input"
-        type="password"
-        name="new-password-again"
-        autoComplete="new-password"
-        placeholder="Repeat the password"
-        value={again}
-        onChange={(e) => setAgain(e.target.value)}
-      />
-      <div className="dim small" style={{ marginTop: 6 }}>
-        {`At least ${MIN_PASSWORD} characters. A few unrelated words make a good one.`}
-      </div>
-      {err && (
-        <div className="small" role="alert" style={errStyle}>
-          {err}
-        </div>
-      )}
-      <div style={{ height: 12 }} />
-      <Button type="submit" variant="primary" disabled={busy}>
-        Create profile
-      </Button>
-    </form>
-  )
-}
-
-// The same form on its own sheet — Settings, in a browser that cannot make a passkey.
-function PasswordRegisterSheet({ close }: { close: () => void }) {
-  const config = useStore((s) => s.config)
-  const [name, setName] = useState('')
-  const [code, setCode] = useState('')
-  return (
-    <>
-      <h3>Create your profile</h3>
-      <div className="muted small" style={{ marginBottom: 14 }}>
-        Pick a name and a password. You sign in with both.
-      </div>
-      <PasswordRegisterForm
-        close={close}
-        inviteOnly={!!config?.invite_only}
-        name={name}
-        setName={setName}
-        code={code}
-        setCode={setCode}
-      />
-    </>
-  )
-}
-export const openPasswordRegister = () => ui().openSheet((close) => <PasswordRegisterSheet close={close} />)
 
 /* "Confirm it is you" — what the server asks before anything that adds or takes away a way in
    (proveOwner in api/server.js): a passkey this profile already has, or its current password
@@ -975,7 +557,13 @@ function RemoveEmailSheet({ status, close, done }: AccountStatusSheetProps) {
       <div className="dim small" style={{ marginBottom: 14 }}>
         First confirm that it is you.
       </div>
-      <ProveOwner passkey={(status.passkeys ?? 0) > 0} password={!!status.set} danger submitText="Remove" onProof={remove} />
+      <ProveOwner
+        passkey={(status.passkeys ?? 0) > 0}
+        password={!!status.set}
+        danger
+        submitText="Remove"
+        onProof={remove}
+      />
       <div style={{ height: 8 }} />
       <Button type="button" variant="ghost" className="dim" onClick={close}>
         Cancel

@@ -27,12 +27,11 @@ import SyncBanner from './components/SyncBanner.solid.tsx'
 import ScrollTopButton from './components/ScrollTopButton.solid.tsx'
 import TimerFlash from './components/TimerFlash.solid.tsx'
 import { BrandMark } from './components/BrandLogo.solid.tsx'
+import { SignedOut } from './shell/SignedOut.solid.tsx'
 import {
-  Login,
   ShellHooks,
   WrappedLayer,
   bindUI,
-  pageWrap,
   prefetchViews,
   signInAgain,
   startOrPreview,
@@ -133,7 +132,7 @@ function Shell(props: { store: BridgeStore }) {
               scrollY={path !== pathname() ? scroll.scrollOf(path) : 0}
               motion={untrack(() => pageMotion(scroll.lastPath(), path, snap().navType))}
             >
-              <Show when={authed()} fallback={<ReactIsland component={Login} wrap={pageWrap(path, {})} />}>
+              <Show when={authed()} fallback={<SignedOut />}>
                 <RoutePage pathname={path} />
               </Show>
             </Page>

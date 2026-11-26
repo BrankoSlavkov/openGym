@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The openGym logo in Solid (the React side is BrandLogo.tsx): the mark (five plain rectangles on a
+// The openGym logo in Solid (the React one went with Login, A5): the mark (five plain rectangles on a
 // 352×174 grid, square corners, brand green) and the lockup (mark, then "open" plus "Gym" in brand
 // green). Brand colours, not the accent: the accent is the user's, the logo is not. Never mirrored in RTL.
 import * as stylex from '@stylexjs/stylex'

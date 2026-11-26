@@ -1,7 +1,6 @@
 // The React components and React modules that Solid code still uses (migration-plan.md, S4/S8),
 // drawn through <ReactIsland> or called. One list, so what is left to convert is in one place: a
 // batch that converts one of these removes it here and imports the Solid version. Empty, and deleted, in F1.
-export { default as Login } from '../views/Login.tsx'
 export { WrappedLayer } from '../components/WrappedEntry.tsx'
 export { ShellHooks } from './ShellHooks.tsx'
 export { VIEWS, prefetchViews, pageWrap } from './react-views.tsx'

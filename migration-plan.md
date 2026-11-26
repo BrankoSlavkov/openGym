@@ -159,7 +159,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | Claude | done 2026-11-25: `Modals.solid.tsx` + `modals/`; Confirm/Menu Solid beside; React `ErrorBoundary` stays for React pages until F1 |
 | A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | agent | done 2026-11-26: TabBar/SyncBanner/ScrollTopButton/TimerFlash Solid in the shell (React removed); Elapsed/BrandLogo Solid beside; OwedSheet Solid; words in `connection-core.ts`; ServerSyncSection stays React (D); initial JS 800.5 KB, 3.1 KB over budget |
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | agent | done 2026-11-25: RestTimer and CircuitPlayer Solid in the shell (React removed); `durationSheet` Solid (React callers re-export it); Solid `CircuitCard`/`CircuitResults` beside the React ones; shared `duration-wheel-core.ts`, `circuit-card-model.ts` |
-| A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
+| A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | agent | done 2026-11-26: `Login.solid.tsx` + `views/login/`, drawn lazily by `shell/SignedOut.solid.tsx` (React Login, LostAccess, BrandLogo gone); sign-in/sign-up password sheets Solid in `components/password/` (lazy opener for React callers), shared rules in `password-core.ts`; Settings parts of PasswordAuth stay React (D) |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | | |
@@ -434,6 +434,23 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   Initial JS after all four: 794.4 KB gzip (wave start 796.5); A3 alone fit, B1's lazy sheet chunk adds
   shared-chunk overhead (57 initial files). `bundle-budget.json` initialJs 811000 → 814000 (still below
   the wave's start); chunking to be tuned, and F1 takes React out.
+
+- 2026-11-26, A5 (agent): sign-in in Solid. `views/Login.solid.tsx` (+ `views/login/`: LoginBits, LoginWays,
+  RegisterSheet, `login-actions.ts`) replaces Login.tsx; `App.solid.tsx` draws it through `shell/SignedOut.solid.tsx`
+  (`lazy()` under `<Errored>`/`<Loading>`, like RoutePage), so Login and the full Lucide map stay out of the first
+  load; its `react-parts.ts` line is gone. `LostAccess.solid.tsx` replaces LostAccess.tsx; Login was the last React
+  caller of BrandLogo.tsx, deleted. PasswordAuth: the sign-in sheet (with the reset code), the sign-up form and the
+  sign-up sheet are Solid in `components/password/` (`openPasswordSignIn`, `openPasswordRegister` via
+  `openSolidSheet`); React callers (ServerSync, Settings → Account) keep importing them from PasswordAuth.tsx, which
+  re-exports `password-sheets-lazy.ts` (chunk loaded on first open, like B1's; `loadPasswordSheets()` in tests'
+  `beforeAll`). The rules and words both sides use (`passwordError`, `looksLikeEmail`, the form checks, what follows a
+  sign-in or a new profile) moved to framework-free `password/password-core.ts`. Not converted: ProveOwner,
+  PasswordRow, PasswordSheet, EmailSheet and friends (PasswordAuth.tsx, now 573 lines), drawn only by React Settings,
+  Passkeys, DeleteAccount and OidcAccount: batch D. `openDeviceLinkRedeem` (Passkeys.tsx) is called through
+  `components/sign-in-react-parts.ts`, not `shell/react-parts.ts`, so the screen does not pull the shell's React screens
+  into its graph. No new island. Tests: the four Login files and the sign-in/sign-up cases of PasswordAuth.test.tsx
+  moved to `Login.*.solid.test.tsx` and `password/password-forms.solid.test.tsx`; Settings.password.test preloads the
+  sheets. Bundle: initial JS 794.0 KB gzip (wave 1: 794.4), within the 814,000-byte budget.
 
 ## Handoff: work packages
 

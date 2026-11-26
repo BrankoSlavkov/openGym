@@ -1,4 +1,4 @@
-// The logo's drawing and styles, shared by BrandLogo.tsx and BrandLogo.solid.tsx.
+// The logo's drawing and styles, for BrandLogo.solid.tsx (the React BrandLogo.tsx went with Login, A5).
 import * as stylex from '@stylexjs/stylex'
 
 export const styles = stylex.create({
