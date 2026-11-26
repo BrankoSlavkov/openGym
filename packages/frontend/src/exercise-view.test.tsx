@@ -6,7 +6,8 @@ import { requiredTestValue } from './test-required.ts'
 // never touches the button sees exactly what it saw before.
 import appCss from 'virtual:opengym-selector-css'
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
@@ -14,6 +15,8 @@ import Library from './views/Library.solid.tsx'
 import { createComponent } from 'solid-js'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 vi.mock('./router/hooks.tsx', () => ({
   useNavigate: () => () => {},

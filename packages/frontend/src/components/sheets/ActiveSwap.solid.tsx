@@ -1,14 +1,17 @@
+/** @jsxImportSource @solidjs/web */
+// Swapping an exercise of the workout in progress (Solid side, migration-plan.md B6; was ActiveSwap.tsx).
 import { useUI } from '../../store/useUI.ts'
 import { EXIDX } from '../../lib/exercises.ts'
 import { pickedExerciseConfig, type SlotCfg } from '../../lib/history.ts'
 import { backupSlotConfig } from '../../lib/routine-backups.ts'
-import { Button } from '../ui.tsx'
+import { openSolidSheet } from '../../shell/solid-sheet.ts'
+import Button from '../Button.solid.tsx'
 import { swapActiveExercise } from '../../lib/active-exercise-swap.ts'
 import { buildSessionEntry, plannedConfigOf } from '../../lib/session-start.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
-import { confirmSheet } from './ConfirmSheet.tsx'
-import { exConfigSheet } from './ExConfigSheet.tsx'
-import { exercisePicker } from './ExercisePicker.tsx'
+import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import { exercisePicker } from './ExercisePicker.solid.tsx'
+import { exConfigSheet } from './shared/react-sheet-parts.ts'
 import { S, ui, updateGet } from './shared/store.ts'
 
 /** Start a safe swap for one exact active-workout occurrence. */
@@ -131,10 +134,10 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: SlotCfg) {
 
 /** A logged superset member being swapped: the replacement stays in the group or goes after it. */
 export function swapGroupSheet(choose: (disposition: 'keep' | 'detach') => void) {
-  ui().openSheet((close) => (
+  openSolidSheet((close) => (
     <>
       <h3>Swap exercise?</h3>
-      <div className="muted small" style={{ marginBottom: 12 }}>
+      <div class="muted small" style={{ 'margin-bottom': '12px' }}>
         Logged sets stay with the original exercise. Choose where the replacement belongs.
       </div>
       <Button
@@ -146,7 +149,7 @@ export function swapGroupSheet(choose: (disposition: 'keep' | 'detach') => void)
       >
         Keep replacement in this group
       </Button>
-      <div style={{ height: 8 }} />
+      <div style={{ height: '8px' }} />
       <Button
         variant="ghost"
         onClick={() => {

@@ -1,5 +1,7 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
-import { sheetProps } from './dom.test-util.ts'
+import { mountTopSheet } from '../components/sheets/top-sheet.test-util.ts'
+import { pickInPicker } from './sheet-flow.test-util.ts'
+import { EXIDX } from '../lib/exercises.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
@@ -138,8 +140,7 @@ describe('StructuralBalance view', () => {
     const host = render()
     const row = host.querySelector<HTMLElement>('[data-role-id="inclineBench"]')
     interact(() => requiredTestValue([...requiredTestValue(row).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Change exercise'))).click())
-    const picker = useUI.getState().sheets.at(-1)
-    void interact(() => sheetProps<{ onPick: (value: { id: string }) => void }>(requiredTestValue(picker)).onPick({ id: '0047' })) // barbell incline bench press, the role's default
+    pickInPicker(mountTopSheet(mounted), EXIDX['0047']) // barbell incline bench press, the role's default
     const after = host.querySelector<HTMLElement>('[data-role-id="inclineBench"]')
     expect(requiredTestValue(after).textContent).not.toContain('Custom')
     expect([...requiredTestValue(after).querySelectorAll<HTMLButtonElement>('button')].some((b) => b.textContent.includes('Use default exercise'))).toBe(
@@ -203,11 +204,9 @@ describe('StructuralBalance view', () => {
     const changeBtn = [...requiredTestValue(row).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Change exercise'))
     interact(() => requiredTestValue(changeBtn).click())
 
-    const picker = useUI.getState().sheets.at(-1)
-    expect(picker).toBeTruthy()
-    const pickerView = sheetProps<{ title: string; onPick: (value: { id: string }) => void }>(requiredTestValue(picker))
-    expect(pickerView.title).toBe('Change exercise') // not the picker's own "Add exercise"
-    void interact(() => pickerView.onPick({ id: '0043' })) // barbell full squat — deliberately not in inclineBench's whitelist
+    const picker = mountTopSheet(mounted)
+    expect(picker.querySelector('h3')?.textContent).toBe('Change exercise') // not the picker's own "Add exercise"
+    pickInPicker(picker, EXIDX['0043']) // barbell full squat — deliberately not in inclineBench's whitelist
 
     const chosen = useStore.getState().S.balanceOverrides['poliquin:inclineBench']
     expect(chosen.id).toBe('0043')

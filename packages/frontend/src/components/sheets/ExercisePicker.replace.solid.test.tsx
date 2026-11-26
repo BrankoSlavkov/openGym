@@ -1,14 +1,17 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #110: an exercise's settings sheet in the routine editor offers Replace, and the picker it opens
 // says what the pick is for.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { EXIDX } from './lib/exercises.ts'
-import { useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { exConfigSheet, exercisePicker } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { EXIDX } from '../../lib/exercises.ts'
+import { useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { exConfigSheet, exercisePicker } from '../../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { sheetNode } from './top-sheet.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 function renderTop() {
@@ -17,7 +20,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const button = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === label)

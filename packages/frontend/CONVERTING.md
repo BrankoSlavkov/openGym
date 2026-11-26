@@ -96,8 +96,8 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
   `setNav(store.navigate)` (see `views/Muscles.solid.test.tsx`).
 - A sheet: open it with its function, then draw the top sheet entry's `view`: `mountTopSheet(mounted)` in
   `components/sheets/top-sheet.test-util.ts` (with `typeInto`, `buttonIn`, `unmountAll`).
-- Read the DOM, not component props. Tests that read React element props (`sheetProps`) are rewritten
-  by the batch that converts those sheets.
+- Read the DOM, not component props. Flows that cross the picker, the config sheet and a confirm: the
+  helpers in `views/sheet-flow.test-util.ts` (B6; `sheetProps` is gone).
 - Libraries that animate (Sonner) need real time: `await interactAsync(() => new Promise((r) => setTimeout(r, 450)))`.
 
 ## 5. Done when

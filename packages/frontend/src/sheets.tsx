@@ -8,19 +8,25 @@ export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPl
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
 export { exerciseDetailSheet, exerciseHistorySheet } from './components/sheets/solid-sheets-lazy.ts'
-export { customExSheet } from './components/sheets/CustomExSheet.tsx'
-export { deleteCustomEx, mergeExerciseFlow } from './components/sheets/CustomExActions.tsx'
-export { type PickExercise, type ExercisePickerOptions, exercisePicker } from './components/sheets/ExercisePicker.tsx'
+// Solid (B6), loaded on first use: components/sheets/solid-sheets-lazy.ts.
 export {
+  customExSheet,
+  deleteCustomEx,
+  mergeExerciseFlow,
+  type PickExercise,
+  type ExercisePickerOptions,
+  exercisePicker,
   swapActiveWorkoutExercise,
   swapActiveWorkoutToBackup,
   swapGroupSheet,
-} from './components/sheets/ActiveSwap.tsx'
+  effortPickerSheet,
+  type SupersetMeta,
+  supersetSheet,
+} from './components/sheets/solid-sheets-lazy.ts'
 export { exConfigSheet } from './components/sheets/ExConfigSheet.tsx'
 // Solid, and loaded when opened (its icon set stays out of the first load).
 export const glyphPicker = (current: string | null | undefined, onPick: (glyph: string) => void) =>
   import('./components/sheets/GlyphPicker.solid.tsx').then((m) => m.glyphPicker(current, onPick))
-export { effortPickerSheet } from './components/sheets/EffortPicker.tsx'
 export {
   planHasRoutines,
   exportPlanFile,
@@ -69,7 +75,6 @@ export {
   sessionNoteSheet,
   renameWorkoutSheet,
 } from './components/sheets/solid-sheets-lazy.ts'
-export { type SupersetMeta, supersetSheet } from './components/sheets/SupersetSheet.tsx'
 export { saveWorkoutEdits, exitWorkoutEdit } from './components/sheets/WorkoutEditExit.tsx'
 export { type LineSet, setsLine, holdsLine } from './components/sheets/shared/sets-line.ts'
 export { finishWorkout, finishWorkoutSheet, finishWorkoutNow } from './components/sheets/FinishWorkout.tsx'

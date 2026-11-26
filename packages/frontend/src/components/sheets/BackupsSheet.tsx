@@ -16,7 +16,7 @@ import { MUSCLE_NAME } from '../../lib/muscles.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import type { Exercise, RoutineSlot, Routine } from '../../lib/domain-types.ts'
 import { exConfigSheet } from './ExConfigSheet.tsx'
-import { exercisePicker } from './ExercisePicker.tsx'
+import { exercisePicker } from './solid-sheets-lazy.ts'
 import type { Ex } from './shared/store.ts'
 
 // The slot's planned substitutes: listed, each removable, and added from the library (the same

@@ -1,16 +1,19 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // Issue #521: the workout's "Add exercise" picker showed the Muscle and Equipment chip rows but not
 // the Type row the Exercise browser has (strength, calisthenics, stretching...). Same row, same
 // fallback: a type the muscle group narrows away is ignored for that view, not forgotten.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { DEF, useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { EXDB } from './lib/exercises.ts'
-import { exerciseNameText } from './lib/format.ts'
-import { exercisePicker } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { EXDB } from '../../lib/exercises.ts'
+import { exerciseNameText } from '../../lib/format.ts'
+import { exercisePicker } from '../../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { sheetNode } from './top-sheet.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 
@@ -20,7 +23,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 

@@ -1,4 +1,4 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // The effort picker's "Exact" field used to write through on every change, and onPick concludes
 // the set (issue #64): it ticks the set, beeps and starts the rest. So typing the `1` of `10`,
@@ -6,11 +6,13 @@ import { requiredTestValue } from './test-required.ts'
 // sheet you were still typing into — and on the last set of the last exercise, stacked the
 // workout-complete dialog on top of it. Every earlier test mocked the sheet away and called
 // onPick directly, so nothing rendered the real component. This does.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { useUI } from './store/useUI.ts'
-import { effortPickerSheet } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { useUI } from '../../store/useUI.ts'
+import { effortPickerSheet } from '../../sheets.tsx'
+import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 
@@ -24,8 +26,8 @@ const openPicker = (kind: Parameters<typeof effortPickerSheet>[0], value: number
   mounted.push(root)
   let closedByComponent = false
   interact(() =>
-    root.render(
-      requiredTestValue(sheet).render(() => {
+    root.render(() =>
+      requiredTestValue(requiredTestValue(sheet).view)(() => {
         closedByComponent = true
       }),
     ),
@@ -153,7 +155,7 @@ describe('the effort picker for cardio', () => {
     document.body.appendChild(host)
     const root = mountRoot(host)
     mounted.push(root)
-    interact(() => root.render(requiredTestValue(sheet).render(() => {})))
+    interact(() => root.render(() => requiredTestValue(requiredTestValue(sheet).view)(() => {})))
     expect(host.textContent).toContain('How hard did that feel?')
     expect(host.textContent).toContain('All out, nothing left')
     expect(host.textContent).toContain('Easy, you could chat the whole way')

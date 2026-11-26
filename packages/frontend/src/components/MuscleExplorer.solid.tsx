@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // One explorer for the Library and every catalogue picker, in Solid (migration-plan.md, C2; the React
-// one, MuscleExplorer.tsx, stays for the exercise picker until B6, the rules both follow are
+// one, MuscleExplorer.tsx, went with B6; the rules are
 // muscle-explorer-model.ts). Supplying `onPick` turns a result into a selection; without it the
 // explorer behaves like the normal Library. The body map is still React (D5), drawn in an island.
 import { Show } from 'solid-js'

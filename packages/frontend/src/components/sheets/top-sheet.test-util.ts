@@ -1,7 +1,7 @@
 // Draws the top sheet of useUI's stack as Solid, from its `view` (shell/solid-sheet.ts), into a host
 // of its own; for the Solid sheets' tests (migration-plan.md, B1). Pass a list that afterEach unmounts.
-import { useUI } from '../../store/useUI.ts'
-import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { useUI, type SheetEntry } from '../../store/useUI.ts'
+import { interact, mountRoot, type Renderable, type TestRoot } from '../../test-mount.ts'
 
 export function mountTopSheet(mounted: TestRoot[]): HTMLDivElement {
   const sheet = useUI.getState().sheets.at(-1)
@@ -26,10 +26,15 @@ export function mountAnySheet(mounted: TestRoot[]): HTMLDivElement {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
+  interact(() => root.render(sheetNode(sheet)))
+  return host
+}
+
+/** What draws a sheet entry: its Solid `view`, or a React sheet's `render`, closing it on close. */
+export function sheetNode(sheet: SheetEntry): Renderable {
   const close = () => useUI.getState().closeSheet(sheet.id)
   const view = sheet.view
-  interact(() => root.render(view ? () => view(close) : sheet.render(close)))
-  return host
+  return view ? () => view(close) : sheet.render(close)
 }
 
 /** Unmounts every root mountTopSheet made. */

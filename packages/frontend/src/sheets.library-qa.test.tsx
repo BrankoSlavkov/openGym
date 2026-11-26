@@ -4,7 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // unchanged, the detail sheet tagged muscles the catalogue credits with nothing (#359), and a long
 // name could push the favourite star off a 320 px screen.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -13,6 +14,8 @@ import { bindUI } from './components/ui.tsx'
 import { customExSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 bindUI(useUI)
 

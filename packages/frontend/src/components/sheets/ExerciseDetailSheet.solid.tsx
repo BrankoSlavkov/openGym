@@ -26,9 +26,9 @@ import DetailTags from './detail/DetailTags.solid.tsx'
 import FavButton from './detail/FavButton.solid.tsx'
 import OneRM from './detail/OneRM.solid.tsx'
 import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
+import { customExSheet } from './CustomExSheet.solid.tsx'
 import {
   CommunityBits,
-  customExSheet,
   ExerciseAliasesEditor,
   FormVideosSection,
   openExternal,

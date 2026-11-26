@@ -11,7 +11,7 @@ export { signInAgain } from '../components/ServerSync.tsx'
 export { bindUI } from '../components/ui.tsx'
 export { exitWorkoutEdit } from '../sheets.tsx'
 // Used by Solid screens (views/*.solid.tsx) until their own batches convert them.
-export { customExSheet, workoutDetailSheet } from '../sheets.tsx'
+export { workoutDetailSheet } from '../sheets.tsx'
 // Used by the Solid Library and History (C2) until their own batches convert them.
 export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
 export { reportSheet } from '../components/ReportSheet.tsx' // F-prep

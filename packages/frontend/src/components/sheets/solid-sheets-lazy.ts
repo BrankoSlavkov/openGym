@@ -5,10 +5,14 @@
 import type { LocalExtras } from '../../lib/sync-merge.ts'
 import type { SlotCfg } from '../../lib/history.ts'
 import type { Ex } from './shared/store.ts'
-import type { EquipProfile } from '../../lib/domain-types.ts'
+import type { CustomExercise, EquipProfile, Exercise } from '../../lib/domain-types.ts'
+import type { EffortKind } from '../../lib/history.ts'
+import type { SheetHandle } from '../../store/useUI.ts'
 import type { BwOptions } from './BwSheet.solid.tsx'
+import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
+import type { SupersetMeta } from './SupersetSheet.solid.tsx'
 
-export type { BwOptions }
+export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
 type Sheets = typeof import('./solid-sheets.ts')
 let loaded: Sheets | null = null
@@ -20,6 +24,35 @@ export const loadSolidSheets = (): Promise<Sheets> =>
 function open(run: (m: Sheets) => void): void {
   if (loaded) run(loaded)
   else void loadSolidSheets().then(run)
+}
+
+/**
+ * For openers whose callers keep the sheet's handle (`picker.close()` from inside onPick): the handle
+ * is given at once and follows the sheet once it is open; closed before that, the sheet never opens.
+ */
+function openHandle(run: (m: Sheets) => SheetHandle): SheetHandle {
+  if (loaded) return run(loaded)
+  let sheet: SheetHandle | null = null
+  let closed = false
+  let locked: boolean | null = null
+  void loadSolidSheets().then((m) => {
+    if (closed) return
+    sheet = run(m)
+    if (locked != null) sheet.lock(locked)
+  })
+  return {
+    get id() {
+      return sheet?.id ?? ''
+    },
+    close: () => {
+      closed = true
+      sheet?.close()
+    },
+    lock: (v) => {
+      locked = v
+      sheet?.lock(v)
+    },
+  }
 }
 
 export const barWeightSheet = (exId: string, cfg?: SlotCfg | null) => open((m) => m.barWeightSheet(exId, cfg))
@@ -48,3 +81,34 @@ export const exerciseNoteSheet = (entryIdx: number) => open((m) => m.exerciseNot
 export const sessionNoteSheet = () => open((m) => m.sessionNoteSheet())
 export const renameWorkoutSheet = () => open((m) => m.renameWorkoutSheet())
 export const logPastWorkoutSheet = (initial?: unknown) => open((m) => m.logPastWorkoutSheet(initial))
+export const exercisePicker = (onPick: PickExercise, opts: ExercisePickerOptions = {}) =>
+  openHandle((m) => m.exercisePicker(onPick, opts))
+export const customExSheet = (
+  existing?: CustomExercise | null,
+  onDone?: ((ex: Exercise) => void) | null,
+  prefill?: string,
+) => openHandle((m) => m.customExSheet(existing, onDone, prefill))
+export const deleteCustomEx = (ex: CustomExercise, afterDelete?: () => void) =>
+  open((m) => m.deleteCustomEx(ex, afterDelete))
+export const mergeExerciseFlow = (ex: Ex, afterMerge?: () => void) => open((m) => m.mergeExerciseFlow(ex, afterMerge))
+export const effortPickerSheet = (
+  kind: EffortKind,
+  value: number | null | undefined,
+  onPick: (v: number | null) => void,
+  opts: { cardio?: boolean } = {},
+) => openHandle((m) => m.effortPickerSheet(kind, value, onPick, opts))
+export const swapActiveWorkoutExercise = (index: number, opts: { askCoach?: (() => void) | null } = {}) =>
+  open((m) => m.swapActiveWorkoutExercise(index, opts))
+export const swapActiveWorkoutToBackup = (index: number, backupId: string) =>
+  open((m) => m.swapActiveWorkoutToBackup(index, backupId))
+export const swapGroupSheet = (choose: (disposition: 'keep' | 'detach') => void) =>
+  open((m) => m.swapGroupSheet(choose))
+export const supersetSheet = (
+  meta: SupersetMeta,
+  onSave: (meta: {
+    name: string
+    rest: number
+    circuit: import('../../lib/domain-types.ts').CircuitConfig | null
+  }) => void,
+  opts: { single?: boolean } = {},
+) => openHandle((m) => m.supersetSheet(meta, onSave, opts))

@@ -1,4 +1,4 @@
-import { sheetProps } from './dom.test-util.ts'
+import { pickInPicker } from './sheet-flow.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // "Don't count for progression" for the whole workout, from the header ⋮ (Discord, asierlama:
@@ -212,13 +212,7 @@ describe('don’t count the whole workout for progression', () => {
     tapHeaderItem()
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
     void interact(() => requiredTestValue(add).click())
-    const picker = useUI.getState().sheets.at(-1)
-    void interact(() =>
-      sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
-        EXDB.find((e) => e.id === SQUAT),
-        true,
-      ),
-    )
+    pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(active()).entries.map((e) => [e.id, e.noProg])).toEqual([
       [BENCH, true],
       [SQUAT, true],
@@ -230,13 +224,7 @@ describe('don’t count the whole workout for progression', () => {
     renderWorkout([entry(BENCH, 'main', 100)])
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
     void interact(() => requiredTestValue(add).click())
-    const picker = useUI.getState().sheets.at(-1)
-    void interact(() =>
-      sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
-        EXDB.find((e) => e.id === SQUAT),
-        true,
-      ),
-    )
+    pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(active()).entries.map((e) => [e.id, e.rid, e.addedInSession])).toEqual([
       [BENCH, 'main', undefined],
       [SQUAT, 'main', true],
@@ -263,13 +251,7 @@ describe('don’t count the whole workout for progression', () => {
     expect(isOn(headerItem())).toBe(false)
     const add = [...requiredTestValue(container).querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === 'Add exercise')
     void interact(() => requiredTestValue(add).click())
-    const picker = useUI.getState().sheets.at(-1)
-    void interact(() =>
-      sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(
-        EXDB.find((e) => e.id === SQUAT),
-        true,
-      ),
-    )
+    pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === SQUAT)), { quick: true })
     expect(requiredTestValue(requiredTestValue(active()).entries.find((e) => e.id === SQUAT)).noProg).toBeUndefined()
   })
 })

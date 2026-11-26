@@ -1,19 +1,18 @@
 /** @jsxImportSource @solidjs/web */
 // Create or edit one equipment profile ("Home", "Gym", ...): a name plus a checklist of what you
 // have, the machines one sheet deeper, and your own kit. (migration-plan.md, B3; was
-// EquipmentProfileSheet.tsx. KitChips is still React, drawn through an island.)
+// EquipmentProfileSheet.tsx; KitChips in Solid since B6.)
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from '../../lib/equipment.ts'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from '../../lib/machine-kinds.ts'
 import type { EquipProfile } from '../../lib/domain-types.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { machinePickerSheet } from '../MachinePicker.solid.tsx'
 import Button from '../Button.solid.tsx'
 import { TextField } from '../ui/fields.solid.tsx'
 import { Row } from '../ui/list.solid.tsx'
-import { KitChips } from './shared/react-sheet-parts.ts'
+import KitChips from '../KitChips.solid.tsx'
 import { update } from './shared/store.ts'
 
 const CHECKLIST = ALL_EQUIPMENT.filter((k) => !MACHINE_EQ.includes(k))
@@ -116,14 +115,11 @@ function EquipmentProfileSheet(props: { profile?: EquipProfile | null; close: ()
       <h4 class="sec" style={{ 'margin-top': '16px' }}>
         Your own kit
       </h4>
-      <ReactIsland
-        component={KitChips}
-        props={{
-          value: kit(),
-          onChange: (v: string[]) => setKit(v),
-          known,
-          label: 'Things the list has no word for. Your own exercises that need them show only here.',
-        }}
+      <KitChips
+        value={kit()}
+        onChange={(v) => setKit(v)}
+        known={known}
+        label="Things the list has no word for. Your own exercises that need them show only here."
       />
       <div class="dim small" style={{ 'margin-top': '10px' }}>
         Body-weight exercises are always available, unless they need a pull-up bar or a bench.

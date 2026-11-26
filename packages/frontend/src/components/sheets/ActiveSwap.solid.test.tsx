@@ -1,29 +1,25 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
-import { type ReactElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { swapActiveWorkoutExercise } from './sheets.tsx'
-import { EXDB } from './lib/exercises.ts'
-import { DEF, useStore, type ProfileState } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import type { CatalogueExercise } from './lib/domain-types.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { swapActiveWorkoutExercise } from '../../sheets.tsx'
+import { EXDB } from '../../lib/exercises.ts'
+import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import type { CatalogueExercise } from '../../lib/domain-types.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { buttonIn, mountAnySheet } from './top-sheet.test-util.ts'
+import { fillConfig, pickInPicker, tap } from '../../views/sheet-flow.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
-const ids = EXDB.slice(0, 3).map((exercise) => exercise.id)
+// Loaded exercises, so the config sheet has a weight field to fill.
+const BAR = EXDB.filter((e) => e.eq === 'barbell' && e.bp === 'chest').slice(0, 3)
+const ids = BAR.map((exercise) => exercise.id)
 const mounted: TestRoot[] = []
-type SwapView = ReactElement<{ onPick: (exercise: CatalogueExercise) => void; onSave: (config: import('./lib/domain-types.ts').EntryTarget) => void; onConfirm: () => void; title?: string; saveLabel?: string }>
-const view = (value: React.ReactNode) => value as SwapView
 
-function renderTop() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const renderTop = () => mountAnySheet(mounted)
 
 function entry(id: string, done = false) {
   return {
@@ -50,12 +46,8 @@ function installActive() {
 
 function submitSwap(index: number, exercise: CatalogueExercise, config: { mode: string; sets: number; reps: number; weight: number; note?: string }) {
   swapActiveWorkoutExercise(index)
-  const picker = useUI.getState().sheets.at(-1)
-  const pickerView = requiredTestValue(picker).render(() => useUI.getState().closeSheet(requiredTestValue(picker).id))
-  void interact(() => view(pickerView).props.onPick(exercise))
-  const configSheet = useUI.getState().sheets.at(-1)
-  const configView = requiredTestValue(configSheet).render(() => useUI.getState().closeSheet(requiredTestValue(configSheet).id))
-  void interact(() => view(configView).props.onSave(config))
+  pickInPicker(renderTop(), exercise)
+  fillConfig(renderTop(), config, 'Use in this workout')
 }
 
 beforeEach(() => {
@@ -78,7 +70,7 @@ describe('active exercise swap sheet flow', () => {
     const callback = vi.fn()
     useUI.getState().startWork(5, 'Hold', callback)
 
-    submitSwap(1, EXDB[2], { mode: 'reps', sets: 2, reps: 8, weight: 30, note: 'New target' })
+    submitSwap(1, BAR[2], { mode: 'reps', sets: 2, reps: 8, weight: 30, note: 'New target' })
     vi.advanceTimersByTime(10_000)
 
     const active = useStore.getState().S.active
@@ -97,7 +89,7 @@ describe('active exercise swap sheet flow', () => {
 describe('a rest running through a swap', () => {
   it('keeps running when the next exercise is replaced in place', () => {
     useUI.getState().startRest(90, 0, { forSet: 0 })
-    submitSwap(1, EXDB[2], { mode: 'reps', sets: 2, reps: 8, weight: 30 })
+    submitSwap(1, BAR[2], { mode: 'reps', sets: 2, reps: 8, weight: 30 })
     const rest = useUI.getState().timer
     expect(rest).not.toBeNull()
     expect(requiredTestValue(rest).ready).toBeFalsy()
@@ -111,9 +103,8 @@ describe('a rest running through a swap', () => {
       S: { ...S, active: { ...S.active, entries: [entry(ids[0], true), entry(ids[1], true), entry(ids[2])] } },
     })
     useUI.getState().startRest(90, 1, { forSet: 0 })
-    submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 8, weight: 30 })
-    const confirm = useUI.getState().sheets.at(-1)
-    void interact(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
+    submitSwap(0, BAR[2], { mode: 'reps', sets: 1, reps: 8, weight: 30 })
+    tap(renderTop(), 'Continue')
     expect(requiredTestValue(useStore.getState().S.active).entries.map((e) => e.id)).toEqual([ids[0], ids[2], ids[1], ids[2]])
     const rest = useUI.getState().timer
     expect(rest).not.toBeNull()
@@ -143,7 +134,7 @@ describe('swapping an exercise kept out of progression', () => {
 
   it('keeps it out when the replacement takes the slot', () => {
     install(false)
-    submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
+    submitSwap(0, BAR[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
     const [swapped] = requiredTestValue(useStore.getState().S.active).entries
     expect(swapped).toMatchObject({ id: ids[2], rid: 'rehab', noProg: true })
     expect(requiredTestValue(swapped.plan).kind).toBe('off')
@@ -151,9 +142,8 @@ describe('swapping an exercise kept out of progression', () => {
 
   it('keeps it out when the replacement goes in after logged sets', () => {
     install(true)
-    submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
-    const confirm = useUI.getState().sheets.at(-1)
-    void interact(() => view(requiredTestValue(confirm).render(() => useUI.getState().closeSheet(requiredTestValue(confirm).id))).props.onConfirm())
+    submitSwap(0, BAR[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
+    tap(renderTop(), 'Continue')
     const entries = requiredTestValue(useStore.getState().S.active).entries
     expect(entries.map((e) => e.id)).toEqual([ids[0], ids[2]])
     expect(entries[1]).toMatchObject({ rid: 'rehab', noProg: true })
@@ -166,13 +156,10 @@ describe('swapping an exercise kept out of progression', () => {
 describe('swap wording', () => {
   it('titles the picker as a swap and confirms into this workout', () => {
     swapActiveWorkoutExercise(1)
-    const picker = useUI.getState().sheets.at(-1)
-    const pickerView = requiredTestValue(picker).render(() => useUI.getState().closeSheet(requiredTestValue(picker).id))
-    expect(view(pickerView).props.title).toBe('Swap exercise')
-    void interact(() => view(pickerView).props.onPick(EXDB[2]))
-    const configSheet = useUI.getState().sheets.at(-1)
-    const configView = requiredTestValue(configSheet).render(() => useUI.getState().closeSheet(requiredTestValue(configSheet).id))
-    expect(view(configView).props.saveLabel).toBe('Use in this workout')
+    const picker = renderTop()
+    expect(picker.querySelector('h3')?.textContent).toBe('Swap exercise')
+    pickInPicker(picker, BAR[2])
+    expect(buttonIn(renderTop(), 'Use in this workout')).toBeTruthy()
   })
 
   it('renders the swap icon on exercise card action buttons (#561)', () => {

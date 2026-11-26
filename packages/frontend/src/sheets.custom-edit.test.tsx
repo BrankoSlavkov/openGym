@@ -5,7 +5,8 @@ import { requiredTestValue } from './test-required.ts'
 // exercise sheet or in the routine's exercise settings, and its thumbnail went through the
 // built-in renderer. Every one of those now asks where the exercise lives, not for the flag.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -15,6 +16,8 @@ import { Thumb } from './components/Media.tsx'
 import { customExSheet, exConfigSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 bindUI(useUI)
 
