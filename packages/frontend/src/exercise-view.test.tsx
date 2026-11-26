@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
+import { createComponent } from 'solid-js'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -22,7 +23,7 @@ vi.mock('./router/hooks.tsx', () => ({
 
 const mounted: TestRoot[] = []
 const view = () => useStore.getState().S.exerciseView
-function render(node: import('react').ReactNode) {
+function render(node: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -56,7 +57,7 @@ afterEach(() => {
 
 describe('exercise list or cards', () => {
   it('Library: a list until the button beside the search turns the cards on, and back', () => {
-    const host = render(<Library />)
+    const host = render(() => createComponent(Library, {}))
     expect(isCards(host)).toBe(false)
     expect(besideSearch(toggle(host))).toBe(true)
     expect(requiredTestValue(toggle(host)).closest('.hdr')).toBeNull()
@@ -76,12 +77,12 @@ describe('exercise list or cards', () => {
       Reflect.deleteProperty(S, 'exerciseView')
       return { S }
     })
-    expect(isCards(render(<Library />))).toBe(false)
+    expect(isCards(render(() => createComponent(Library, {})))).toBe(false)
   })
 
   it('keeps "Create your own exercise" a full-width row above the cards', () => {
     setView('cards')
-    const first = render(<Library />).querySelector<HTMLElement>('.list.ex-grid > .item')
+    const first = render(() => createComponent(Library, {})).querySelector<HTMLElement>('.list.ex-grid > .item')
     expect(requiredTestValue(first).classList.contains('ex-new')).toBe(true)
   })
 

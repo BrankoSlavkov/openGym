@@ -13,6 +13,7 @@ import { requiredTestValue } from './test-required.ts'
 import React from 'react'
 import { TestRouter } from './router/testing.tsx'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { createComponent } from 'solid-js'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 vi.mock('./lib/sound.ts', () => ({
@@ -98,7 +99,8 @@ const V1_STATE = {
 let useStore: typeof import('./store/useStore.ts').useStore
 let DEF: typeof import('./store/useStore.ts').DEF
 let H: typeof import('./lib/history.ts')
-let views: Record<'History' | 'Stats' | 'Plan', React.ComponentType>
+let views: Record<'Stats' | 'Plan', React.ComponentType>
+let History: typeof import('./views/History.solid.tsx').default
 const mounted: TestRoot[] = []
 const render = (el: React.JSX.Element) => {
   const host = document.createElement('div')
@@ -114,8 +116,8 @@ beforeAll(async () => {
   localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
   ;({ useStore, DEF } = await import('./store/useStore.ts'))
   H = await import('./lib/history.ts')
+  History = (await import('./views/History.solid.tsx')).default
   views = {
-    History: (await import('./views/History.tsx')).default,
     Stats: (await import('./views/Stats.tsx')).default,
     Plan: (await import('./views/Plan.tsx')).default,
   }
@@ -161,8 +163,12 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
   })
 
   it('draws History, Stats and the plan without throwing, with the old workouts in them', () => {
-    const { History, Stats, Plan } = views
-    const host = render(<History />)
+    const { Stats, Plan } = views
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = mountRoot(host)
+    mounted.push(root)
+    interact(() => root.render(() => createComponent(History, {})))
     expect(host.textContent).toContain('Push day')
     expect(host.textContent).toContain('Legs')
     expect(render(<Stats />).textContent.length).toBeGreaterThan(0)

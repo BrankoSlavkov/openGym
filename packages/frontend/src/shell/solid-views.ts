@@ -18,4 +18,6 @@ const loadHome = import('../views/Home.solid.tsx')
 export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Home: lazy(() => loadHome),
   Muscles: lazy(() => import('../views/Muscles.solid.tsx')),
+  History: lazy(() => import('../views/History.solid.tsx')),
+  Library: lazy(() => import('../views/Library.solid.tsx')),
 }

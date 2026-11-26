@@ -10,8 +10,7 @@ import { EXIDX } from '../../lib/exercises.ts'
 import { plannedLength, previousResult, stationsOf } from '../../lib/circuit.ts'
 import { circuitLine, resultLine, fmtClock } from '../../lib/circuit-copy.ts'
 import { modeOf } from '../../lib/history.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
-import { Thumb } from '../../shell/react-parts.ts'
+import Thumb from '../Thumb.solid.tsx'
 import Icon from '../Icon.solid.tsx'
 import Button from '../Button.solid.tsx'
 import VoiceToggle from './VoiceToggle.solid.tsx'
@@ -51,10 +50,7 @@ export default function Ready(props: { S: AppState; close: () => void }) {
             <For each={p().stations}>
               {(st) => (
                 <li class="cp-st">
-                  <ReactIsland
-                    component={Thumb}
-                    props={{ ex: (st.id === undefined ? undefined : EXIDX[st.id]) || { id: st.id, n: st.id } }}
-                  />
+                  <Thumb ex={(st.id === undefined ? undefined : EXIDX[st.id]) || { id: st.id, n: st.id }} />
                   <span {...sx('cp-st-m', styles.cpStM)}>
                     <span {...sx('cp-st-n', styles.cpStN)}>{nameOf(st.id)}</span>
                     <span {...sx('cp-st-s', styles.cpStS)}>

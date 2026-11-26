@@ -14,8 +14,9 @@ import { todayISO } from './lib/format.ts'
 import { RecapHomeCard } from './components/Recap.tsx'
 import { exercisePicker, workoutDetailSheet } from './sheets.tsx'
 import { calendarSheet } from './components/sheets/solid-sheets-lazy.ts'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
+import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
 import { createComponent } from 'solid-js'
 import Home from './views/Home.solid.tsx'
 import { setNav } from './lib/nav.ts'
@@ -52,7 +53,7 @@ const nameOf = (el: Element|null) =>
     : requiredTestValue(el).getAttribute('aria-label') || requiredTestValue(el).textContent.trim()
 
 const mounted: TestRoot[] = []
-const render = (node: import('react').ReactNode) => {
+const render = (node: import('./test-mount.ts').Renderable) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -163,7 +164,7 @@ describe('Home: the streak card and check-in', () => {
 
 describe('exercise rows with a trailing button', () => {
   it('Library: Add to my plan does not open the exercise, the name does', () => {
-    const host = render(<Library />)
+    const host = render(() => createComponent(Library, {}))
     const row = [...host.querySelectorAll<HTMLElement>('.list .item.tap-host')][0]
     expect(row.getAttribute('role')).toBeNull()
     // Forty rows, forty plus buttons: each says which exercise it adds (P4), the tooltip stays short.
@@ -203,6 +204,23 @@ describe('exercise rows with a trailing button', () => {
     const host = render(<MuscleExplorer onPlan={onPlan} onDetail={onDetail} initial="chest" />)
     const row = host.querySelector<HTMLElement>('.list .item.tap-host')
     interact(() => requiredTestValue([...requiredTestValue(row).querySelectorAll('button')].find((b) => b.textContent.trim() === 'Plan')).click())
+    expect(onPlan).toHaveBeenCalledTimes(1)
+    expect(onDetail).not.toHaveBeenCalled()
+    void interact(() => $(requiredTestValue(row), '.tap-main').click())
+    expect(onDetail).toHaveBeenCalledTimes(1)
+    expect(onPlan).toHaveBeenCalledTimes(1)
+    expect(nestedInteractive(host)).toEqual([])
+  })
+  it('the muscle explorer (Solid): Plan plans, the name opens the details', () => {
+    const onPlan = vi.fn(),
+      onDetail = vi.fn()
+    const host = render(() => createComponent(MuscleExplorerSolid, { onPlan, onDetail, initial: 'chest' }))
+    const row = host.querySelector<HTMLElement>('.list .item.tap-host')
+    interact(() =>
+      requiredTestValue(
+        [...requiredTestValue(row).querySelectorAll('button')].find((b) => b.textContent.trim() === 'Plan'),
+      ).click(),
+    )
     expect(onPlan).toHaveBeenCalledTimes(1)
     expect(onDetail).not.toHaveBeenCalled()
     void interact(() => $(requiredTestValue(row), '.tap-main').click())

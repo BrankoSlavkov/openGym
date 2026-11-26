@@ -1,8 +1,16 @@
-// A routines-library plan opened from a URL or QR code uses the same preview as a plan file.
+// A routines-library plan opened from a URL or QR code uses the same preview as a plan file. A plain
+// module on the Solid confirm sheet (migration-plan.md, C2; was LibraryLink.tsx); the plan preview is
+// still React (PlanFile.tsx, B8), called through react-sheet-parts.ts.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fetchLibraryRoutine, authorFromEntries, type LibraryLink, type LibraryFetchOptions, type LibraryRoutineLink } from '../lib/library-link.ts'
-import { confirmSheet, planImportSheet } from '../sheets.tsx'
+import {
+  fetchLibraryRoutine,
+  authorFromEntries,
+  type LibraryLink,
+  type LibraryFetchOptions,
+  type LibraryRoutineLink,
+} from '../lib/library-link.ts'
+import { planImportSheet } from './sheets/shared/react-sheet-parts.ts'
 
 const ui = () => useUI.getState()
 
@@ -64,6 +72,8 @@ export async function openLibraryLink(
     return true
   } catch (e) {
     const code = e && typeof e === 'object' && 'code' in e ? e.code : null
+    // Loaded when needed: the Solid sheet brings its icons, which the first load goes without.
+    const { confirmSheet } = await import('./sheets/ConfirmSheet.solid.tsx')
     confirmSheet({
       title: 'Couldn’t fetch that routine',
       message: (code === 'missing' || code === 'bad-file' ? ERRORS[code] : ERRORS.offline)(),

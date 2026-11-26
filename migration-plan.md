@@ -170,7 +170,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
-| C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | | |
+| C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
@@ -200,7 +200,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| `components/circuit-player/Ready.solid.tsx`, `Running.solid.tsx` | `Thumb`, `Media` (`components/Media.tsx`) | C2 |
+| `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
+| `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `exerciseDetailSheet`, `customExSheet`, `laddersSheet`, `workoutDetailSheet`, `logPastWorkoutSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | B4, B6, E, B5, B4, F-prep |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
@@ -476,6 +478,34 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   794.4), within the 814,000 budget. `sheets.weighin`, `sheets.repeat-workout` and
   `StructuralBalance` tests open the check-in through the lazy opener, so they call `loadSolidSheets()` in
   `beforeAll`. Full suite 728 files / 7,238 tests green.
+
+- 2026-11-26, C2 (agent): library and history in Solid. `views/History.solid.tsx` (+ `history/HistoryRowView`,
+  rows in plain `history-rows.ts`, keyed `<For keyed={historyRowKey}>`, grows a page at a time as before) and
+  `views/Library.solid.tsx` (+ `library/`: `create-library.solid.ts` holds the state as a chain of memos, the
+  search redone once per keystroke and the filter chips redoing only what follows; rows by keyed `<For>`, so a row
+  that stays is kept; the similar exercises a beat behind the typing, like `useDeferredValue`; the Filters sheet
+  through `openSolidSheet`) are in `solid-views.ts`; their React files are gone. Catalogue memos compare with
+  `sameCatalogInputs` (custom exercises, merges, aliases, shown names, equipment filter), so logging a weight does
+  not redo the search; row names follow `S.exShownName`. The muscle explorer is Solid (`MuscleExplorer.solid.tsx`
+  + `muscle-explorer/`), drawn directly by Muscles (island gone); the React one stays for the exercise picker
+  (B6), both on `muscle-explorer-model.ts`. Media and Thumb have Solid versions (`Media.solid.tsx`,
+  `media/BuiltinMedia.solid.tsx`, `Thumb.solid.tsx`) used by the circuit player (islands and debt row gone), the
+  Library and the explorer; the React ones stay for the workout screens, rules in `media-core.ts` (React Media now
+  calls it). A custom exercise's media, own media, its switch and YouTube cards stay React islands
+  (`react-media-parts.ts`, debt for F-prep); the body map is an island (D5). Solid beside React (picker or
+  calendar still use them): ExerciseViewToggle, GymHiddenLine, NotHereButton (`not-at-my-gym.ts` out of
+  MachinePicker), RecoveryRow/ActivityRow (`log-row-lines.ts`). Shared Solid list parts in
+  `components/exercise-list/` (search row, gym line, ShowMore, whose auto-more watch ends with the button).
+  `LibraryLink.tsx` became the plain `LibraryLink.solid.ts` on the Solid confirm (loaded on failure only);
+  `planImportSheet` comes through `react-sheet-parts.ts`. `revealChip` moved to `lib/reveal-chip.ts`. Data: none
+  of these read React Query. Tests: `Library.solid.test`, `History.grow.solid.test`, `MuscleExplorer.solid.test`
+  (the React explorer's cases), `Media.solid.test`, `LibraryLink.solid.test`; the cross-screen tests (auto-more,
+  exercise-view, search-clear/count, card-dismiss, unknown-exercise-ids, legacy-state, day-note) draw the Solid
+  screens with `createComponent`, and auto-more/card-dismiss gained Solid explorer cases. **Bundle: initial JS
+  798.3 KB gzip against the 814,000-byte budget (794.9 KB): over by 3.4 KB, budget not raised.** HEAD measured
+  794.4 KB (57 files) on the same machine, now 58 files; none of this batch's Solid code is in the first load
+  (checked by its strings); rolldown regrouped shared chunks (a `media-core` chunk, `sheets` split differently).
+  Making LibraryLink's plan import lazy too saved 0.2 KB; reverted. Owner's call, as for A3/B1.
 
 ## Handoff: work packages
 

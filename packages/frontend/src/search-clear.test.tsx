@@ -5,17 +5,17 @@ import { requiredTestValue } from './test-required.ts'
 // clears only the text: a body-part filter that also narrows the list keeps its count.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
+import { createComponent } from 'solid-js'
 import { EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const mounted: TestRoot[] = []
-function mount(node: import('react').ReactNode) {
+function mount(node: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -48,15 +48,7 @@ afterEach(() => {
 
 describe('exercise search clear button', () => {
   for (const [where, open] of [
-    [
-      'Library',
-      () =>
-        mount(
-          <TestRouter>
-            <Library />
-          </TestRouter>,
-        ),
-    ],
+    ['Library', () => mount(() => createComponent(Library, {}))],
     [
       'exercise picker',
       () => {

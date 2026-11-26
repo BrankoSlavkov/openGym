@@ -1,37 +1,18 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
+import { requiredTestValue } from '../test-required.ts'
 // Favourites (issue #6): the Library floats starred exercises to the top of the current
-// result list — after the search and body-part filters, without reordering the rest.
+// result list — after the search and body-part filters, without reordering the rest. The Library is
+// Solid (migration-plan.md, C2), drawn with the real store.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Library from './Library.tsx'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import Library from './Library.solid.tsx'
 import { EXDB } from '../lib/exercises.ts'
-import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { DEF, useStore } from '../store/useStore.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
-const mocks = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
-snapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-}
-
-  return state
-})
-vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
-  useStore.getState = mocks.snapshot
-  return { useStore }
-})
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets.tsx', () => ({ exerciseDetailSheet: vi.fn(), addToRoutineSheet: vi.fn(), customExSheet: vi.fn() }))
+// The profile each test edits before it draws the Library: today's defaults plus what the test sets.
+const mocks = { S: null as import('../lib/domain-types.ts').AppState | null }
 
 const mounted: TestRoot[] = []
 function render() {
@@ -39,14 +20,17 @@ function render() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(<Library />))
+  useStore.setState({ S: { ...structuredClone(DEF), ...requiredTestValue(mocks.S) }, user: null })
+  interact(() => root.render(() => <Library />))
   return host
 }
-const names = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('.item .tt')].map((el) => el.textContent).slice(1) // drop "Create your own"
+const names = (host: HTMLDivElement) =>
+  [...host.querySelectorAll<HTMLElement>('.item .tt')].map((el) => el.textContent).slice(1) // drop "Create your own"
 const cssSource = appCss
 
 beforeEach(() => {
   mocks.S = {
+    ...structuredClone(DEF),
     unit: 'kg',
     lang: 'en',
     routines: [],
@@ -105,7 +89,7 @@ describe('Library favourites', () => {
     requiredTestValue(mocks.S).favEx = [chest[4].id, requiredTestValue(legs).id]
     const host = render()
     const chip = [...host.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent === 'chest')
-    void interact(() => requiredTestValue(chip).click())
+    interact(() => requiredTestValue(chip).click())
     const shown = names(host)
     expect(shown[0]).toBe(chest[4].n)
     expect(shown).not.toContain(requiredTestValue(legs).n)
@@ -118,7 +102,13 @@ describe('Library favourites', () => {
 describe('Library header count', () => {
   const sub = (host: HTMLDivElement) => requiredTestValue(host.querySelector<HTMLElement>('.hdr .sub')).textContent
   const own = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: 'my move ' + i, bp: 'chest', eq: '', custom: true as const }))
+    Array.from({ length: n }, (_, i) => ({
+      id: 'c' + i,
+      n: 'my move ' + i,
+      bp: 'chest',
+      eq: '',
+      custom: true as const,
+    }))
   it('shows only the catalogue while you have no exercises of your own', () => {
     expect(sub(render())).toBe(`${EXDB.length} exercises with animations`)
   })
@@ -162,10 +152,13 @@ describe('Library similar exercises', () => {
     })
   }
   const label = (host: HTMLDivElement) => host.querySelector<HTMLElement>('.similar-label')?.textContent || null
+  // The similar ones are worked out a beat behind the typing (the list never waits for them).
+  const beat = () => interactAsync(() => new Promise((r) => setTimeout(r, 5)))
 
-  it('offers what comes close instead of "No match" when nothing matches exactly', () => {
+  it('offers what comes close instead of "No match" when nothing matches exactly', async () => {
     const host = render()
     search(host, 'dumbbell curl qwxz')
+    await beat()
     expect(label(host)).toBe('No exact match. These come close:')
     expect(host.textContent).not.toContain('No match')
     expect(
@@ -175,9 +168,10 @@ describe('Library similar exercises', () => {
     ).toBe(true)
   })
 
-  it('lists similar ones under a short result list, without repeating a result', () => {
+  it('lists similar ones under a short result list, without repeating a result', async () => {
     const host = render()
     search(host, 'face pull')
+    await beat()
     expect(label(host)).toBe('Similar exercises')
     const all = names(host)
     expect(new Set(all).size).toBe(all.length)
@@ -194,7 +188,8 @@ describe('Library gym filter while searching', () => {
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
   }
-  const line = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('span')].find((el) => el.textContent.startsWith('Not in "Home"'))
+  const line = (host: HTMLDivElement) =>
+    [...host.querySelectorAll<HTMLElement>('span')].find((el) => el.textContent.startsWith('Not in "Home"'))
   const homeOnlyDumbbells = () => {
     requiredTestValue(mocks.S).equipProfiles = [{ id: 'home', name: 'Home', equipment: ['dumbbell'], accV: 1 }]
     requiredTestValue(mocks.S).activeEquipId = 'home'
@@ -207,8 +202,14 @@ describe('Library gym filter while searching', () => {
     search(host, 'bench press')
     const kept = names(host).length
     expect(requiredTestValue(line(host)).textContent).toMatch(/^Not in "Home": \d+ more$/)
-    expect(Number(requiredTestValue(requiredTestValue(line(host)).textContent.match(/(\d+) more/))[1])).toBeGreaterThan(0)
-    void interact(() => requiredTestValue(requiredTestValue(line(host)).nextElementSibling).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+    expect(Number(requiredTestValue(requiredTestValue(line(host)).textContent.match(/(\d+) more/))[1])).toBeGreaterThan(
+      0,
+    )
+    interact(() =>
+      requiredTestValue(requiredTestValue(line(host)).nextElementSibling).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      ),
+    )
     expect(line(host)).toBeUndefined()
     expect(names(host).length).toBeGreaterThan(kept)
   })

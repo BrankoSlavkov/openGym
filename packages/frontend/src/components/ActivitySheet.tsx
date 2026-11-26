@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react'
-import type { AppState } from '../lib/domain-types.ts'
 
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
+import { todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
@@ -17,6 +16,7 @@ import {
   activityName,
 } from '../lib/activities.ts'
 import DateField from './DateField.tsx'
+import { activityLine } from './log-row-lines.ts'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
@@ -25,10 +25,7 @@ type LogOptions = { id?: string | null; day?: string | null }
 // Activities (lib/activities.ts): a run, a ride, a padel match. This sheet logs one by hand and
 // opens an existing one to fix or remove. Opened from History and a day in the calendar.
 
-// Distances in the profile's unit: km, or miles next to lb.
-const MI = 1.609344
-const distText = (S: Pick<AppState, 'unit'> | null | undefined, km: number) =>
-  S?.unit === 'lb' ? `${fmtNum(Math.round((km / MI) * 10) / 10)} mi` : `${fmtNum(Math.round(km * 10) / 10)} km`
+// Distances in the profile's unit: km, or miles next to lb (log-row-lines.ts).
 
 function ActivityLog({ id = null, day = null, close }: LogOptions & { close: () => void }) {
   const S = useStore((s) => s.S)
@@ -163,11 +160,7 @@ export function ActivityRow({ a, showDate = true }: { a: ReturnType<typeof activ
       </span>
       <div className="grow">
         <div className="tt">{activityName(a)}</div>
-        <div className="ss">
-          {[showDate ? fmtDate(a.d, true) : null, `${a.min} min`, a.km ? distText(S, a.km) : null, a.note]
-            .filter(Boolean)
-            .join(' · ')}
-        </div>
+        <div className="ss">{activityLine(S, a, showDate)}</div>
       </div>
       <Icon name="chevronRight" className="chev" />
     </div>

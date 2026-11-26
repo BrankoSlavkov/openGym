@@ -43,8 +43,6 @@ export const VIEWS = {
   Programmes: lazyView(() => import('../views/Programmes.tsx')),
   ProgrammeEdit: lazyView(() => import('../views/Programmes.tsx').then((m) => ({ default: m.ProgrammeEdit }))),
   Stats: lazyView(() => import('../views/Stats.tsx')),
-  History: lazyView(() => import('../views/History.tsx')),
-  Library: lazyView(() => import('../views/Library.tsx')),
   // The community library of the server: only with LIBRARY=on and the module on.
   Community: lazyView(() => import('../views/Community.tsx')),
   StructuralBalance: lazyView(() => import('../views/StructuralBalance.tsx')),

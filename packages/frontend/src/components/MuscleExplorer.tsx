@@ -2,22 +2,23 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './MuscleExplorer.styles.ts'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { BODYPARTS, allExercises, equipmentOf, searchExercises } from '../lib/exercises.ts'
-import { activeProfile, exAvailable } from '../lib/equipment.ts'
+import { BODYPARTS } from '../lib/exercises.ts'
+import { activeProfile } from '../lib/equipment.ts'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
 import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
+import { MUSCLE_GROUPS, toggleTerm, shownMuscles, type MuscleGroup, type TermMode } from '../lib/muscle-filter.ts'
 import {
-  MUSCLE_GROUPS,
-  groupTerm,
-  groupOfTerm,
-  matchesTerms,
-  toggleTerm,
-  shownMuscles,
-  termsWeight,
-  type MuscleGroup,
-  type TermMode,
-} from '../lib/muscle-filter.ts'
+  FAV,
+  explorerBase,
+  explorerCatalog,
+  explorerList,
+  groupChipOn,
+  muscleCounts,
+  pickGroupTerms,
+  targetedExercises,
+  termsTitle,
+} from './muscle-explorer-model.ts'
 import { exerciseNameFor, exerciseNameClass } from '../lib/exercise-name.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import BodyMap from './BodyMap.tsx'
@@ -26,10 +27,8 @@ import Icon from './Icon.tsx'
 import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.ts'
-import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.ts'
+import { favIds, isFav } from '../lib/favourites.ts'
 import type { Exercise } from '../lib/domain-types.ts'
-
-const FAV = '☆'
 
 // One explorer for the Library and every catalogue picker. Supplying `onPick` turns
 // a result into a selection; without it the explorer behaves like the normal Library.
@@ -56,20 +55,12 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   // Same rule as the Library and the picker: the active equipment profile narrows the catalogue
   // (and the per-muscle counts) unless the user asks for everything.
   const profile = activeProfile(S)
-  const catalog = useMemo(() => {
-    const all = allExercises(S)
-    return profile && !showAll ? all.filter((e) => exAvailable(S, e)) : all
-  }, [S.customEx, S.equipFilterOn, S.activeEquipId, S.equipProfiles, showAll])
-  // One pass over the catalogue: asking musclesOf again for each of the muscles (5,632 exercises
-  // times every muscle) was a 450 ms freeze when the page opened, 1.8 s on a slow phone (QA 1.4.5).
-  const counts = useMemo(() => {
-    const n: Record<string, number> = Object.fromEntries(MUSCLES.map((m) => [m, 0]))
-    for (const e of catalog) {
-      const hit = musclesOf(e)
-      for (const m in hit) if (hit[m] && m in n) n[m] = (n[m] ?? 0) + 1
-    }
-    return n
-  }, [catalog])
+  const catalog = useMemo(
+    () => explorerCatalog(S, showAll),
+    [S.customEx, S.equipFilterOn, S.activeEquipId, S.equipProfiles, showAll],
+  )
+  // One pass over the catalogue (muscle-explorer-model.ts).
+  const counts = useMemo(() => muscleCounts(catalog), [catalog])
   const reset = () => {
     setEq('')
     setShown(40)
@@ -79,15 +70,9 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
     reset()
   }
   const pickGroup = (g: MuscleGroup) => {
-    // A group of one muscle is just that muscle.
-    if (g.muscles.length === 1 && g.muscles[0]) {
-      pick(g.muscles[0])
-      return
-    }
-    const term = groupTerm(g.id)
-    const on = terms.includes(term)
-    setTerms((cur) => toggleTerm(cur, term))
-    setOpenGroup(on && openGroup === g.id ? null : g.id)
+    const next = pickGroupTerms(terms, openGroup, g)
+    setTerms(next.terms)
+    setOpenGroup(next.openGroup)
     reset()
   }
   const clearAll = () => {
@@ -97,31 +82,13 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   }
   const selected = terms.length > 0
   const lit = shownMuscles(terms)
-  const termName = (term: string) => {
-    const g = groupOfTerm(term)
-    return g ? g.name : MUSCLE_NAME[term]
-  }
-  const targeted = useMemo(() => {
-    if (!terms.length) return []
-    const hits = catalog.filter((e) => matchesTerms(musclesOf(e), terms, match))
-    // One muscle keeps the catalogue's order; a group or several rank by the most-worked of them.
-    if (terms.length === 1 && !groupOfTerm(terms[0])) return hits
-    return hits
-      .map((e, i) => [e, termsWeight(musclesOf(e), terms), i] as const)
-      .sort((a, b) => b[1] - a[1] || a[2] - b[2])
-      .map((x) => x[0])
-  }, [catalog, terms, match])
+  const targeted = useMemo(() => targetedExercises(catalog, terms, match), [catalog, terms, match])
   // The picker's Favourites chip (#669), here for the chosen muscle: '☆' in place of a body part.
   const favOn = bp === FAV
   const favHere = targeted.filter((e) => isFav(S, e.id)).length
-  const base = searchExercises(
-    targeted.filter((e) => (favOn ? isFav(S, e.id) : !bp || e.bp === bp)),
-    q,
-  )
-  const eqOpts = equipmentOf(base)
-  const eqOn = eqOpts.includes(eq) ? eq : ''
+  const base = explorerBase(S, targeted, bp, q)
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  const exercises: Exercise[] = sortFavouritesFirst(eqOn ? base.filter((e) => e.eq === eqOn) : base, S)
+  const { eqOpts, eqOn, exercises } = explorerList(S, base, eq)
   const choose = (ex: Exercise) => (onPick ?? onDetail)?.(ex)
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.
@@ -151,7 +118,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label="Muscle groups">
           {MUSCLE_GROUPS.map((g) => {
             const single = g.muscles.length === 1
-            const on = single ? terms.some((term) => term === g.muscles[0]) : terms.includes(groupTerm(g.id))
+            const on = groupChipOn(terms, g)
             return (
               <button
                 key={g.id}
@@ -220,7 +187,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <>
           <div className="row between" style={{ margin: '2px 0 10px' }}>
             <h4 className="sec" style={{ margin: 0 }}>
-              {`Exercises for ${terms.map(termName).join(match === 'all' ? ' + ' : ' / ')}`}
+              {termsTitle(terms, match)}
             </h4>
             <Button size="sm" variant="ghost" onClick={clearAll}>
               Clear selection
