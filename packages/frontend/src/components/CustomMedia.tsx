@@ -24,7 +24,7 @@ import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { mediaOf, cleanUrl, linkKind } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
-import { fetchToStore, mayFetch } from '../lib/media-sync.ts'
+import { requestMediaUrl, type MediaFile, type MediaUrlState } from './media-url-core.ts'
 import { prefetchAllowed } from '../lib/media-prefetch.ts'
 import { LOOP_MAX_SEC } from '../lib/media-limits.ts'
 import Icon from './Icon.tsx'
@@ -45,25 +45,10 @@ export function openExternal(url: unknown) {
  * for this device) | 'offline' | 'none' (no file given). load() fetches now, past the backoff —
  * a tap on a tile that failed.
  */
-/** One stored file as the state describes it: a MediaRef or its poster. */
-interface MediaFile {
-  hash?: unknown
-  mime?: unknown
-  size?: unknown
-}
-/** Where a stored file stands (useMediaUrl). */
-type MediaUrlStatus = 'ready' | 'loading' | 'idle' | 'missing' | 'offline' | 'none'
-interface MediaUrlState {
-  url: string | null
-  status: MediaUrlStatus
-}
 /** What useMediaUrl hands back. */
 interface MediaUrl extends MediaUrlState {
   load: () => void
 }
-
-const errorCode = (e: unknown): unknown =>
-  e != null && typeof e === 'object' && 'code' in e ? e.code : undefined
 
 export function useMediaUrl(file: MediaFile | null | undefined, { auto = true }: { auto?: boolean } = {}): MediaUrl {
   const hash = file && typeof file.hash === 'string' ? file.hash : null
@@ -89,38 +74,7 @@ export function useMediaUrl(file: MediaFile | null | undefined, { auto = true }:
       setState({ url: null, status: 'none' })
       return
     }
-    let alive = true
-    let held = false
-    const show = (url: string) => {
-      if (!alive) {
-        mediaStore.release(hash)
-        return
-      }
-      held = true
-      setState({ url, status: 'ready' })
-    }
-    void (async () => {
-      const here = await mediaStore.url(hash).catch(() => null)
-      if (here) return show(here)
-      if (!alive) return
-      if (!canFetch) return setState({ url: null, status: 'missing' })
-      if (!auto && !asked) return setState({ url: null, status: 'idle' })
-      if (!asked && !mayFetch(hash)) return setState({ url: null, status: 'missing' })
-      setState((s) => (s.status === 'loading' ? s : { url: null, status: 'loading' }))
-      try {
-        await fetchToStore(hash, file ?? undefined, { force: asked > 0 })
-      } catch (e) {
-        if (alive) setState({ url: null, status: errorCode(e) === 'offline' ? 'offline' : 'missing' })
-        return
-      }
-      const got = await mediaStore.url(hash).catch(() => null)
-      if (got) show(got)
-      else if (alive) setState({ url: null, status: 'missing' })
-    })()
-    return () => {
-      alive = false
-      if (held) mediaStore.release(hash)
-    }
+    return requestMediaUrl(hash, file, canFetch, auto, asked, setState)
     // `file` is described by its hash; the rest of it cannot change without the hash changing.
   }, [hash, auto, asked, canFetch, rev])
   return { ...state, load: () => setAsked((n) => n + 1) }
@@ -348,7 +302,13 @@ function CustomImage({ m, id, cls, name, toggle }: StoredMediaProps) {
       }}
     >
       {ok ? (
-        <img decoding="async" draggable={false} src={main.url ?? undefined} alt={name} onError={() => setBroken(true)} />
+        <img
+          decoding="async"
+          draggable={false}
+          src={main.url ?? undefined}
+          alt={name}
+          onError={() => setBroken(true)}
+        />
       ) : (
         <Tile />
       )}

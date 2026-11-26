@@ -1,7 +1,6 @@
-// @vitest-environment happy-dom
 import { describe, it, expect } from 'vite-plus/test'
-import { progressPhotosOf, groupByDate, daysBetween, todaysWorkout } from './ProgressPhotos.tsx'
-import { todayISO } from '../lib/format.ts'
+import { progressPhotosOf, groupByDate, daysBetween, todaysWorkout } from './photo-gallery-model.ts'
+import { todayISO } from '../../lib/format.ts'
 
 // normalizeMediaRef (lib/media-refs.js) only accepts a 64-hex-char hash — workoutMediaOf drops
 // anything else, so the fixtures need real ones. A short label maps to a stable fake hash.
@@ -9,9 +8,25 @@ let n = 0
 const labels: Record<string, string | undefined> = {}
 const hashOf = (label: string) => labels[label] || (labels[label] = (++n).toString(16).padStart(64, '0'))
 
-const img = (label: string): import('../lib/domain-types.ts').MediaRef => ({ kind: 'image', hash: hashOf(label), mime: 'image/jpeg', size: 1000, width: 10, height: 10, at: 1 })
-const gif = (label: string): import('../lib/domain-types.ts').MediaRef => ({ kind: 'gif', hash: hashOf(label), mime: 'image/gif', size: 1000, width: 10, height: 10, at: 1 })
-const video = (label: string): import('../lib/domain-types.ts').MediaRef => ({
+const img = (label: string): import('../../lib/domain-types.ts').MediaRef => ({
+  kind: 'image',
+  hash: hashOf(label),
+  mime: 'image/jpeg',
+  size: 1000,
+  width: 10,
+  height: 10,
+  at: 1,
+})
+const gif = (label: string): import('../../lib/domain-types.ts').MediaRef => ({
+  kind: 'gif',
+  hash: hashOf(label),
+  mime: 'image/gif',
+  size: 1000,
+  width: 10,
+  height: 10,
+  at: 1,
+})
+const video = (label: string): import('../../lib/domain-types.ts').MediaRef => ({
   kind: 'video',
   hash: hashOf(label),
   mime: 'video/mp4',
@@ -21,7 +36,8 @@ const video = (label: string): import('../lib/domain-types.ts').MediaRef => ({
   dur: 5,
   at: 1,
 })
-const hashes = (photos: import("./ProgressPhotos.tsx").ProgressPhotoEntry[]) => photos.map((p) => Object.keys(labels).find((l) => labels[l] === p.m.hash))
+const hashes = (photos: import('./photo-gallery-model.ts').ProgressPhotoEntry[]) =>
+  photos.map((p) => Object.keys(labels).find((l) => labels[l] === p.m.hash))
 
 describe('progressPhotosOf', () => {
   it('collects every still across every workout, newest first', () => {
@@ -37,12 +53,16 @@ describe('progressPhotosOf', () => {
   })
 
   it('leaves videos out — the comparator wants two stills, not two clips', () => {
-    const S = { workouts: [{ d: '2026-01-01', start: 0, media: [img('still'), video('clip')] }] } satisfies Parameters<typeof progressPhotosOf>[0]
+    const S = { workouts: [{ d: '2026-01-01', start: 0, media: [img('still'), video('clip')] }] } satisfies Parameters<
+      typeof progressPhotosOf
+    >[0]
     expect(hashes(progressPhotosOf(S))).toEqual(['still'])
   })
 
   it('keeps a gif — it is a still image plus motion, not a clip', () => {
-    const S = { workouts: [{ d: '2026-01-01', start: 0, media: [gif('animated')] }] } satisfies Parameters<typeof progressPhotosOf>[0]
+    const S = { workouts: [{ d: '2026-01-01', start: 0, media: [gif('animated')] }] } satisfies Parameters<
+      typeof progressPhotosOf
+    >[0]
     expect(hashes(progressPhotosOf(S))).toEqual(['animated'])
   })
 

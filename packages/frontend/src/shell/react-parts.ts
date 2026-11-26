@@ -30,3 +30,7 @@ export { default as WeightRate } from '../components/WeightRate.tsx'
 export { WrappedHomeCard } from '../components/WrappedEntry.tsx'
 export { ChallengesCard } from '../components/Challenges.tsx'
 export { starterPlanSheet } from '../sheets.tsx'
+// Used by the Solid progress-photo gallery and camera until their own batches convert them.
+export { CheckinReminderRow } from '../components/CheckinReminder.tsx'
+export { CustomThumb, MediaView } from '../components/CustomMedia.tsx'
+export { default as Heatmap } from '../components/Heatmap.tsx'

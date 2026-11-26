@@ -48,7 +48,6 @@ export const VIEWS = {
   StructuralBalance: lazyView(() => import('../views/StructuralBalance.tsx')),
   Tools: lazyView(() => import('../views/Tools.tsx')),
   Journal: lazyView(() => import('../views/Journal.tsx')),
-  ProgressPhotos: lazyView(() => import('../views/ProgressPhotos.tsx')),
   Measurements: lazyView(() => import('../views/Measurements.tsx')),
   Connect: lazyView(() => import('../views/Connect.tsx')),
   Assistants: lazyView(() => import('../views/Assistants.tsx')),
