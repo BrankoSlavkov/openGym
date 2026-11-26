@@ -22,4 +22,5 @@ export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Library: lazy(() => import('../views/Library.solid.tsx')),
   Assistants: lazy(() => import('../views/Assistants.solid.tsx')),
   CoachIntake: lazy(() => import('../views/CoachIntake.solid.tsx')),
+  ProgressPhotos: lazy(() => import('../views/ProgressPhotos.solid.tsx')),
 }

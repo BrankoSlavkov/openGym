@@ -1,15 +1,14 @@
+/** @jsxImportSource @solidjs/web */
+// @vitest-environment happy-dom
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-// @vitest-environment happy-dom
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import ProgressPhotos from './ProgressPhotos.tsx'
+import ProgressPhotos from './ProgressPhotos.solid.tsx'
 import { isoOf } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-
+import { mountTopSheet, unmountAll } from '../components/sheets/top-sheet.test-util.ts'
 
 /* #949/#950: the gallery's line on top, the chart, the month grid with a date on every photo, and
    picking up to nine for a comparison. */
@@ -28,30 +27,34 @@ const ago = (n: number) => {
   return isoOf(d)
 }
 
+const mounted: TestRoot[] = []
+const mountedHosts: HTMLDivElement[] = []
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   localStorage.clear()
   const dayPhotos: NonNullable<import('../lib/domain-types.ts').AppState['dayPhotos']> = {}
   for (let i = 1; i <= 11; i++) dayPhotos[ref(i).hash] = { d: ago(3 + i * 9), m: ref(i), _ts: 1 }
-  useStore.setState({ S: legacyProfileFixture({ ...structuredClone(DEF), workouts: [], dayPhotos }), user: null, ready: true })
+  useStore.setState({
+    S: legacyProfileFixture({ ...structuredClone(DEF), workouts: [], dayPhotos }),
+    user: null,
+    ready: true,
+  })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
-  void interact(() =>
-    root.render(
-      <TestRouter>
-        <ProgressPhotos />
-      </TestRouter>,
-    ),
-  )
+  interact(() => root.render(() => <ProgressPhotos />))
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  unmountAll(mounted)
+  interact(() => root.unmount())
+  mountedHosts.splice(0).forEach((el) => el.remove())
   host.remove()
   useUI.getState().closeAll?.()
 })
 const btn = (label: string) =>
-  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === label || b.getAttribute('aria-label') === label)
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+    (b) => b.textContent === label || b.getAttribute('aria-label') === label,
+  )
 
 describe('progress-photo gallery', () => {
   it('says how long since the last photo, draws the chart, and cuts the grid into months', () => {
@@ -64,15 +67,18 @@ describe('progress-photo gallery', () => {
     expect(btn('Add photos')).toBeTruthy()
   })
   it('picks up to nine to compare, numbered in tap order', () => {
-    void interact(() => requiredTestValue(btn('Compare')).click())
+    interact(() => requiredTestValue(btn('Compare')).click())
     const tiles = [...host.querySelectorAll<HTMLElement>('.pp-tile')]
-    void interact(() => tiles[0].click())
+    interact(() => tiles[0].click())
     expect(host.querySelector('.pp-cta')).toBeNull()
-    for (let i = 1; i < 10; i++) void interact(() => tiles[i].click())
+    for (let i = 1; i < 10; i++) interact(() => tiles[i].click())
     expect(host.querySelectorAll<HTMLElement>('.pp-selected')).toHaveLength(9)
     expect(requiredTestValue(tiles[0].querySelector('.pp-check')).textContent).toBe('1')
     expect(useUI.getState().toastMsg).toBe('Up to 9 photos at once.')
-    void interact(() => requiredTestValue(btn('Compare 9 photos')).click())
+    interact(() => requiredTestValue(btn('Compare 9 photos')).click())
     expect(requiredTestValue(useUI.getState().sheets.at(-1)).kind).toBe('viewer')
+    const viewer = mountTopSheet(mounted)
+    mountedHosts.push(viewer)
+    expect(viewer.querySelector('[role="dialog"][aria-label="Compare photos"]')).not.toBeNull()
   })
 })
