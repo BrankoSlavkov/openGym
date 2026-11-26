@@ -24,14 +24,14 @@ vi.mock('../store/useStore.ts', () => ({
   useStore: { getState: () => ({ S: { coach: {} } }) },
 }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
-vi.mock('../components/CoachConsentSheet.tsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
+vi.mock('../components/CoachConsentSheet.solid.tsx', () => ({ askAiConsent: vi.fn(async () => mocks.answer) }))
 vi.mock('./coach-demo.ts', () => ({
   demoDisclosure: vi.fn(() => ({ provider: 'demo' })),
   demoReview: vi.fn(async () => ({ job: { id: 'demo-1' } })),
 }))
 
 const { api } = await import('./api.ts')
-const { askAiConsent } = await import('../components/CoachConsentSheet.tsx')
+const { askAiConsent } = await import('../components/CoachConsentSheet.solid.tsx')
 const demo = await import('./coach-demo.ts')
 const { requestReview, requestPlan, refinePlan, requestDebrief, isDeclined } = await import('./coach-api.ts')
 const { aiConsents, withdrawAi, _resetAiConsent } = await import('./coach-consent.ts')
@@ -71,14 +71,32 @@ describe('the server Coach', () => {
 
   it('asks again when the admin points it at another provider or another endpoint', async () => {
     await requestReview('')
-    mocks.disclosure = { provider: 'anthropic', providerLabel: 'Anthropic API', host: 'api.anthropic.com', categories: [], version: 1 }
+    mocks.disclosure = {
+      provider: 'anthropic',
+      providerLabel: 'Anthropic API',
+      host: 'api.anthropic.com',
+      categories: [],
+      version: 1,
+    }
     await requestReview('')
     expect(askAiConsent).toHaveBeenCalledTimes(2)
     expect(vi.mocked(askAiConsent).mock.calls[1][0].name).toBe('Anthropic')
 
-    mocks.disclosure = { provider: 'compatible', providerLabel: 'OpenAI-compatible endpoint', host: 'openrouter.ai', categories: [], version: 1 }
+    mocks.disclosure = {
+      provider: 'compatible',
+      providerLabel: 'OpenAI-compatible endpoint',
+      host: 'openrouter.ai',
+      categories: [],
+      version: 1,
+    }
     await requestReview('')
-    mocks.disclosure = { provider: 'compatible', providerLabel: 'OpenAI-compatible endpoint', host: 'llm.example.org', categories: [], version: 1 }
+    mocks.disclosure = {
+      provider: 'compatible',
+      providerLabel: 'OpenAI-compatible endpoint',
+      host: 'llm.example.org',
+      categories: [],
+      version: 1,
+    }
     await requestReview('')
     expect(askAiConsent).toHaveBeenCalledTimes(4)
     expect(vi.mocked(askAiConsent).mock.calls[3][0].name).toBe('llm.example.org')

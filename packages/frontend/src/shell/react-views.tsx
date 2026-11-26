@@ -51,10 +51,8 @@ export const VIEWS = {
   ProgressPhotos: lazyView(() => import('../views/ProgressPhotos.tsx')),
   Measurements: lazyView(() => import('../views/Measurements.tsx')),
   Connect: lazyView(() => import('../views/Connect.tsx')),
-  Assistants: lazyView(() => import('../views/Assistants.tsx')),
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
   CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
-  CoachIntake: lazyView(() => import('../views/CoachIntake.tsx')),
   Admin: lazyView(() => import('../views/Admin.tsx')),
   // The trainer dashboard: only for sessions that train someone or lead a gym.
   Trainer: lazyView(() => import('../views/Trainer.tsx')),

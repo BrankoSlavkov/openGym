@@ -176,7 +176,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
-| C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | | |
+| C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | | |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
@@ -587,6 +587,31 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 - 2026-11-26, B4 merged (Claude): the detail sheet's settings draw B3's Solid `BarWeightEditor`,
   `StackEditor` and `DbLoadPicker` (three islands and their debt row gone); the day sheet keeps the
   Solid activity/recovery rows and opens the Solid `logPastWorkoutSheet`.
+
+- 2026-11-26, C6 (agent): coach setup in Solid. `Assistants.solid.tsx` (+ `views/assistants/`: AssistantCards,
+  AssistantDetail, Unavailable, `create-connectors.solid.ts`, styles moved unchanged) and `CoachIntake.solid.tsx` (+
+  `views/coach-intake/`: one file per screen, `create-intake.solid.ts` for the flow, `intake-model.ts` for the rules,
+  `plan-request.ts`) are in `shell/solid-views.ts`; both React files gone. Server data through `src/data/`: tokens
+  (`listTokens`, `revokeToken`), the disclosure (`getCoachDisclosure`) and the plan (`requestCoachPlan`, which asks the
+  data-sharing question first). The token list and the disclosure are read on purpose (load, the 5 s poll, the test
+  button; the consent screen opening), fresh each time (`revalidate` then the query, outside any owner), not as async
+  memos: the screens draw at once and fill in when the answer lands, as before, instead of waiting behind the route's
+  Loading. The demo still answers locally (`lib/coach-demo.ts`, from `plan-request.ts`). The coach gate
+  (`createCoachGate`) and every consent rule are unchanged. Moved to plain modules so Solid code needs nothing from
+  `coach-api.ts` (React hooks, React Query): the awaited job (`lib/coach-awaited.ts`, `trackJob`) and `JOB_ERRORS`/
+  `isDeclined` (`lib/coach-errors.ts`); `coach-api.ts` re-exports them, so its callers and mocks are unchanged.
+  `askAiConsent` is Solid (`CoachConsentSheet.solid.tsx`, its own chunk; `ensureAiConsent` imports it lazily);
+  `CoachConsentSheet.tsx` keeps only the React `AiConsentSection` for the React Coach menu, with
+  `AiConsentSection.solid.tsx` beside it; `CoachSees.solid.tsx` beside the React `CoachSeesSection` (also the Coach menu,
+  D6), the intake's rows in `coach-sees/OptionalRows.solid.tsx`; shared words and writes in `coach-consent-core.ts` and
+  `coach-sees-core.ts`. `HourMinuteWheel` is `duration-wheel/HourMinuteWheel.solid.tsx`; `DurationWheel.tsx` now only
+  re-exports `durationSheet` and the wheel measures. `mcpAddress`/`tokenLine` are still imported from
+  `lib/api-tokens.ts` (pure helpers in a module that imports the React Query client; C5 owns that file). No island.
+  Tests: `Assistants.solid.test` (+ a "Test the connection" case), `CoachIntake.solid.test` (the real store; the refusal
+  case asserts the real `JOB_ERRORS.busy` instead of a mocked line), `CoachConsentSheet.solid.test`, `CoachSees.solid.test`,
+  `coach-intake/plan-request.solid.test` (the data path with the api mocked: fresh disclosure, consent asked once,
+  "Not now" sends nothing, the job noted); the React `CoachConsentSheet.test` keeps the list cases. Initial JS 798.7 KB
+  gzip in 79 files (B3 merged: 797.8 KB), within the 818,000 budget. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

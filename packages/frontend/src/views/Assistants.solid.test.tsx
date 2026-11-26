@@ -1,37 +1,20 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// Use your subscription (sub-connect-146): the address to paste, the three assistants, the live
-// "Connected via Claude" once the connector has used its token, disconnecting, and the honest
+// Use your subscription (sub-connect-146), in Solid: the address to paste, the three assistants, the
+// live "Connected via Claude" once the connector has used its token, disconnecting, and the honest
 // screen where no assistant could reach this openGym.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { requiredTestValue } from '../test-required.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
-
+import type { ConfirmOptions } from '../components/sheets/ConfirmSheet.solid.tsx'
 
 const mocks = vi.hoisted(() => ({
-  user: { id: 'u1' } as { id: string } | null,
-  config: { api_tokens: true, mcp: true } as { api_tokens: boolean; mcp?: boolean },
-  toasts: [] as string[],
   calls: [] as [string, unknown][],
   answers: {} as Record<string, unknown>,
-  confirm: null as NonNullable<Parameters<typeof import('../sheets.tsx').confirmSheet>[0]> | null,
-  navs: [] as string[],
+  confirm: null as ConfirmOptions | null,
 }))
-vi.mock('../store/useStore.ts', () => {
-  const snap = () => ({ S: {} as import('../lib/domain-types.ts').AppState, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
-  const useStore = (selector?: (state: ReturnType<typeof snap>) => unknown) => (selector ? selector(snap()) : snap())
-  useStore.getState = snap
-  return { useStore }
-})
-vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: (m: string) => mocks.toasts.push(m), openSheet: () => {} })
-  const useUI = (selector?: (state: ReturnType<typeof snap>) => unknown) => (selector ? selector(snap()) : snap())
-  useUI.getState = snap
-  return { useUI }
-})
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => (to: string) => mocks.navs.push(to) }))
 vi.mock('../lib/api.ts', () => ({
-  api: vi.fn(async (path, opts) => {
+  api: vi.fn(async (path: string, opts?: { body?: string }) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
     mocks.calls.push([path, body])
     const a = mocks.answers[path]
@@ -41,30 +24,33 @@ vi.mock('../lib/api.ts', () => ({
   remoteAuth: () => null,
 }))
 vi.mock('../lib/clipboard.ts', () => ({ copyText: vi.fn(async () => true) }))
-vi.mock('../sheets.tsx', () => ({
-  confirmSheet: (o: NonNullable<Parameters<typeof import('../sheets.tsx').confirmSheet>[0]>) => {
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', () => ({
+  confirmSheet: (o: ConfirmOptions) => {
     mocks.confirm = o
   },
 }))
 
-const { default: Assistants } = await import('./Assistants.tsx')
+const { default: Assistants } = await import('./Assistants.solid.tsx')
 const { reachability, connectionOf, connectorsOf } = await import('../lib/assistants.ts')
+const { useStore } = await import('../store/useStore.ts')
+const { useUI } = await import('../store/useUI.ts')
+const { setNav } = await import('../lib/nav.ts')
 
-let host: HTMLElementTagNameMap['div'], root: TestRoot
-const render = async (el: React.JSX.Element) => {
-  await interactAsync(async () => {
-    root.render(el)
-  })
-  await interactAsync(async () => {})
+let host: HTMLDivElement, root: TestRoot
+let toasts: string[] = []
+const settle = () => interactAsync(() => new Promise((r) => setTimeout(r, 0)))
+const render = async () => {
+  interact(() => root.render(() => <Assistants />))
+  await settle()
+  await settle()
 }
 const click = async (el: { click: () => void }) => {
-  await interactAsync(async () => {
-    el.click()
-  })
-  await interactAsync(async () => {})
+  interact(() => el.click())
+  await settle()
 }
-const byText = (h: HTMLDivElement, txt: string) => [...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes(txt))
-const CONN = (assistant: string, used: number|null) => ({
+const byText = (h: HTMLDivElement, txt: string) =>
+  [...h.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes(txt))
+const CONN = (assistant: string, used: number | null) => ({
   id: 't_' + assistant,
   name: 'x (connector)',
   hint: 'abc',
@@ -74,21 +60,23 @@ const CONN = (assistant: string, used: number|null) => ({
   used,
   connector: { assistant, client: assistant },
 })
+const signIn = (user: { id: string } | null, config: Record<string, unknown>) =>
+  useStore.setState({ user, config, refreshConfig: async () => config } as never)
 
 beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
-  mocks.user = { id: 'u1' }
-  mocks.config = { api_tokens: true, mcp: true }
-  mocks.toasts = []
+  toasts = []
+  useUI.setState({ toast: (m: string) => void toasts.push(m) } as never)
+  setNav(vi.fn())
+  signIn({ id: 'u1' }, { api_tokens: true, mcp: true })
   mocks.calls = []
   mocks.confirm = null
-  mocks.navs = []
   mocks.answers = { '/api/tokens': { tokens: [] } }
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   document.body.innerHTML = ''
 })
 
@@ -105,42 +93,67 @@ describe('lib/assistants', () => {
     const plain = { id: 'p', scopes: {}, created: 5 }
     const list = [plain, CONN('claude', null), { ...CONN('claude', 9), id: 't_c2' }, CONN('chatgpt', null)]
     expect(connectorsOf(list).map((t) => t.id)).toEqual(['t_c2', 't_claude', 't_chatgpt'])
-    expect(connectionOf(list, 'claude').id).toBe('t_c2')
+    expect(requiredTestValue(connectionOf(list, 'claude')).id).toBe('t_c2')
     expect(connectionOf(list, 'gemini')).toBe(null)
   })
 })
 
-describe('Use your subscription', () => {
+describe('Use your subscription (Solid)', () => {
   it('shows the address, three assistants and the steps of the one picked', async () => {
-    await render(<Assistants />)
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.as-addr code')).textContent).toBe(location.origin + '/mcp')
-    expect([...host.querySelectorAll<HTMLElement>('.as-card-t')].map((e) => e.textContent)).toEqual(['Claude', 'ChatGPT', 'Gemini'])
+    await render()
+    expect(requiredTestValue(host.querySelector<HTMLElement>('.as-addr code')).textContent).toBe(
+      location.origin + '/mcp',
+    )
+    expect([...host.querySelectorAll<HTMLElement>('.as-card-t')].map((e) => e.textContent)).toEqual([
+      'Claude',
+      'ChatGPT',
+      'Gemini',
+    ])
     expect(host.textContent).toContain('Where available')
     await click(requiredTestValue(byText(host, 'Claude')))
+    expect(requiredTestValue(byText(host, 'Claude')).getAttribute('aria-pressed')).toBe('true')
     expect(host.querySelectorAll<HTMLElement>('.as-steps li')).toHaveLength(3)
     expect(host.textContent).toContain('Not connected yet')
     await click(requiredTestValue(byText(host, 'Copy server address')))
-    expect(mocks.toasts).toContain('Copied')
+    expect(toasts).toContain('Copied')
   })
 
   it('says "Connected via Claude" once Claude has used its token, and disconnects it', async () => {
     mocks.answers['/api/tokens'] = { tokens: [CONN('claude', Date.now() - 60000)] }
     mocks.answers['/api/tokens/revoke'] = { tokens: [] }
-    await render(<Assistants />)
+    await render()
     expect(host.querySelector<HTMLElement>('.as-card .as-ok')).toBeTruthy()
     await click(requiredTestValue(byText(host, 'Claude')))
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.as-status.ok')).textContent).toContain('Connected via Claude')
-    await click(requiredTestValue([...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Disconnect'))))
+    expect(requiredTestValue(host.querySelector<HTMLElement>('.as-status.ok')).textContent).toContain(
+      'Connected via Claude',
+    )
+    await click(
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Disconnect')),
+      ),
+    )
     expect(requiredTestValue(mocks.confirm).title).toContain('Claude')
-    await interactAsync(async () => {
-      await requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)()
-    })
-    expect(mocks.calls.at(-1)).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
+    interact(() => requiredTestValue(requiredTestValue(mocks.confirm).onConfirm)())
+    await settle()
+    await settle()
+    expect(mocks.calls.find(([p]) => p === '/api/tokens/revoke')).toEqual(['/api/tokens/revoke', { id: 't_claude' }])
+    expect(toasts).toContain('Disconnected')
+    expect(host.querySelector<HTMLElement>('.as-card .as-ok')).toBe(null)
+  })
+
+  it('"Test the connection" looks again and says what it found', async () => {
+    await render()
+    await click(requiredTestValue(byText(host, 'ChatGPT')))
+    mocks.answers['/api/tokens'] = { tokens: [CONN('chatgpt', null)] }
+    await click(requiredTestValue(byText(host, 'Test the connection')))
+    await settle()
+    expect(toasts.at(-1)).toContain('Signed in, but ChatGPT hasn’t called yet')
+    expect(host.textContent).toContain('Waiting for ChatGPT to call')
   })
 
   it('is honest when there is no server: in-app options instead, nothing to copy', async () => {
-    mocks.user = null
-    await render(<Assistants />)
+    signIn(null, { api_tokens: true, mcp: true })
+    await render()
     expect(host.querySelector<HTMLElement>('.as-addr')).toBe(null)
     expect(host.textContent).toContain('What works right now')
     expect(host.textContent).toContain('Got Claude Max?')
@@ -148,8 +161,8 @@ describe('Use your subscription', () => {
   })
 
   it('names the switch when the server has connectors off', async () => {
-    mocks.config = { api_tokens: true }
-    await render(<Assistants />)
+    signIn({ id: 'u1' }, { api_tokens: true })
+    await render()
     expect(host.textContent).toContain('MCP=on')
   })
 })
