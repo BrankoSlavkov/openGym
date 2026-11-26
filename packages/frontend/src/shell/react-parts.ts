@@ -30,3 +30,7 @@ export { default as WeightRate } from '../components/WeightRate.tsx'
 export { WrappedHomeCard } from '../components/WrappedEntry.tsx'
 export { ChallengesCard } from '../components/Challenges.tsx'
 export { starterPlanSheet } from '../sheets.tsx'
+// Used by the Solid Journal and Measurements (C3) until their own batches convert them.
+export { exerciseHistorySheet } from '../sheets.tsx' // B4
+export const loadCheckinReminderRow = () =>
+  import('../components/CheckinReminder.tsx').then((m) => m.CheckinReminderRow)

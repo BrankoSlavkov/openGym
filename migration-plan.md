@@ -171,7 +171,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
-| C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
+| C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | Codex (finished by Claude) | done 2026-11-26: Journal and Measurements Solid screens (+ `journal/`, `measurements/`; React files deleted); units, per-reading unit and CSV export unchanged |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | | |
@@ -549,6 +549,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   reverted. `bundle-budget.json` initialJs 814000 → 818000. **Open task (before F3): chunk tuning**,
   find why the entry's shared modules are not merged (likely the React views the entry still imports
   eagerly, Plan and Workout, importing sheets.tsx back); F1 removes most of it with React.
+
+- 2026-11-26, C3 (Codex; checks finished by Claude after Codex's usage limit): Journal and
+  Measurements in Solid. `views/Journal.solid.tsx` (+ `views/journal/`) and `views/Measurements.solid.tsx`
+  (+ `views/measurements/`, incl. ManageMeasurements); the React files are deleted. lib/measurements.ts
+  unchanged (units, per-reading unit, CSV export). `CheckinReminderRow` stays React, loaded lazily
+  through shell/react-parts.ts (F-prep). Tests moved to `*.solid.test.tsx` (the unit and unitless
+  suites kept). Codex smoke-tested Journal search, folders, notes and a check-in in Chromium. Full
+  suite 738 files / 7,276 tests; initial JS 798.0 KB gzip.
 
 ## Handoff: work packages
 
