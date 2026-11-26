@@ -5,6 +5,7 @@
 import type { LocalExtras } from '../../lib/sync-merge.ts'
 import type { SlotCfg } from '../../lib/history.ts'
 import type { Ex } from './shared/store.ts'
+import type { EquipProfile } from '../../lib/domain-types.ts'
 import type { BwOptions } from './BwSheet.solid.tsx'
 
 export type { BwOptions }
@@ -37,3 +38,7 @@ export const weighInsSheet = () => open((m) => m.weighInsSheet())
 export const calendarSheet = (start?: string | null, opts: { help?: boolean } = {}) =>
   open((m) => m.calendarSheet(start, opts))
 export const dayOverrideSheet = (iso: string) => open((m) => m.dayOverrideSheet(iso))
+export const plateInventorySheet = () => open((m) => m.plateInventorySheet())
+export const dumbbellInventorySheet = () => open((m) => m.dumbbellInventorySheet())
+export const equipmentProfileSheet = (profile?: EquipProfile | null) => open((m) => m.equipmentProfileSheet(profile))
+export const bandsSheet = () => open((m) => m.bandsSheet())

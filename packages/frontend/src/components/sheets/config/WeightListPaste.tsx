@@ -1,19 +1,13 @@
 import { useState } from 'react'
 import { Button } from '../../ui.tsx'
-import { parseWeightList } from '../../../lib/dumbbells.ts'
 import type { WeightUnit } from '../../../lib/domain-types.ts'
 import { toast } from '../shared/store.ts'
+import { pastedWeights } from './weight-list-core.ts'
 
 // Several weights in one go (#926): typed one per line, or pasted from a list or a sheet, comma
 // or space separated (lib/dumbbells.ts parseWeightList). Folded away behind one button until
-// wanted, so the single field stays the simple way in.
-const decimalComma = () => {
-  try {
-    return new Intl.NumberFormat('en-GB').format(1.5).includes(',')
-  } catch {
-    return false
-  }
-}
+// wanted, so the single field stays the simple way in. The steps are in weight-list-core.ts, shared
+// with WeightListPaste.solid.tsx (B3).
 export function WeightListPaste({ unit, onAdd }: { unit: WeightUnit; onAdd: (ws: number[]) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -24,11 +18,8 @@ export function WeightListPaste({ unit, onAdd }: { unit: WeightUnit; onAdd: (ws:
       </Button>
     )
   const add = () => {
-    const ws = parseWeightList(text, decimalComma())
-    if (!ws.length) {
-      toast('Enter a valid weight')
-      return
-    }
+    const ws = pastedWeights(text)
+    if (!ws) return
     onAdd(ws)
     setText('')
     setOpen(false)

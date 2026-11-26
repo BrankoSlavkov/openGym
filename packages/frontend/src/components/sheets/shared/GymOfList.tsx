@@ -1,43 +1,10 @@
-import { useState } from 'react'
 import { useStore } from '../../../store/useStore.ts'
-import { profileUnit } from '../../../lib/ex-unit.ts'
 import { activeGym, gymLabel } from '../../../lib/gym-inventory.ts'
 import Icon from '../../Icon.tsx'
-import { Segmented } from '../../ui.tsx'
 import type { EquipProfile } from '../../../lib/domain-types.ts'
 import { confirmSheet } from '../ConfirmSheet.tsx'
 import { menuSheet } from '../MenuSheet.tsx'
-import {
-  copyConfirmText,
-  copyListFrom,
-  copySources,
-  listStateIn,
-  otherUnitInUse,
-  type InventoryKind,
-} from './gym-list-core.ts'
-
-// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.ts)
-// that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,
-// `st` read as that unit, and the switch only while some exercise uses the other one.
-// (The Solid side: list-unit.solid.tsx; the rules both use: gym-list-core.ts.)
-export function useListUnit() {
-  const live = useStore((s) => s.S)
-  const home = profileUnit(live)
-  const [unit, setUnit] = useState(home)
-  const switcher =
-    otherUnitInUse(live) || unit !== home ? (
-      <Segmented
-        className="seg-inline"
-        value={unit}
-        onChange={setUnit}
-        options={[
-          { value: 'kg', label: 'kg' },
-          { value: 'lb', label: 'lb' },
-        ]}
-      />
-    ) : null
-  return [listStateIn(live, unit), unit, switcher] as const
-}
+import { copyConfirmText, copyListFrom, copySources, type InventoryKind } from './gym-list-core.ts'
 
 // Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's. Shown
 // only with gyms set up; without them the lists are simply yours. `exId` narrows the copy to that
