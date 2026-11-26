@@ -4,7 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // and the exercise picker show how many exercises are left once a search or a filter narrows
 // the list, and say it in words to a screen reader.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
@@ -14,6 +15,8 @@ import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { EXDB, searchExercises } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 function mount(node: import('./test-mount.ts').Renderable) {

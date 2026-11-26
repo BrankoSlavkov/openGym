@@ -168,15 +168,13 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files and OneRM.tsx gone), parts in `detail/`, `ex-history/`, `log-past/`; FavButton and RecordBadge Solid beside React; editors, form videos, aliases, own media, strength level, community bits and the chart are islands; initial JS 785.0 KB |
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
-| B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | | |
+| B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files gone), picker in `picker/` (a memo per filter step, keyed rows), save logic in `custom-ex/custom-ex-save.ts`; KitChips Solid (React gone), React MuscleExplorer, GymHiddenLine, ExerciseViewToggle, useAutoMore gone; `sheetProps` gone; CustomMediaField island; initial JS 782.0 KB |
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
-| C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
-| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | Codex (finished by Claude) | done 2026-11-26: Journal and Measurements Solid screens (+ `journal/`, `measurements/`; React files deleted); units, per-reading unit and CSV export unchanged |
-| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
+| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
@@ -194,11 +192,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 **Carried into batches** (must be done by the batch that converts the named code):
 
-- ExercisePicker, ExerciseConfig and the confirm sheet (track B): `sheets.swap.test.tsx`,
+- Done in B6 (2026-11-26): ExercisePicker, ExerciseConfig and the confirm sheet (track B): `sheets.swap.test.tsx`,
   `views/Workout.noprog.test.tsx`, `views/Workout.noprog-session.test.tsx` and
   `views/StructuralBalance.test.tsx` call those sheets' `onPick` / `onSave` / `onConfirm` props
   through `sheetProps()` (`views/dom.test-util.ts`, React elements only). Rewrite them to drive the
-  sheet through the DOM (search, tap the row, tap Save), then delete `sheetProps`.
+  sheet through the DOM (search, tap the row, tap Save), then delete `sheetProps`. (`views/sheet-flow.test-util.ts`
+  has the helpers; `sheets.swap.test.tsx` is now `components/sheets/ActiveSwap.solid.test.tsx`.)
 
 ### ReactIsland debt
 
@@ -206,14 +205,13 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
 | `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
-| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `customExSheet`, `laddersSheet`, `workoutDetailSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | B6, E, B5, F-prep |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `workoutDetailSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, B5, F-prep |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
 | `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
 | `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
 | `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
-| `sheets/EquipmentProfileSheet.solid.tsx` | `KitChips` (also drawn by the React CustomExSheet) | E (its list), or B6 with CustomExSheet |
 | `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 
@@ -224,7 +222,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ExerciseDetailSheet.solid.tsx` | `StrengthLevelBlock` | D5a/D5b |
 | `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/detail/DetailSettings.solid.tsx` | `ExUnitRow`, `GymSplitRow` | B7a/B7b |
-| `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/detail/DetailEnd.solid.tsx` (called, not islands) | `customExSheet`, `deleteCustomEx`, `mergeExerciseFlow` | B6 |
+| `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -629,6 +627,26 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   through shell/react-parts.ts (F-prep). Tests moved to `*.solid.test.tsx` (the unit and unitless
   suites kept). Codex smoke-tested Journal search, folders, notes and a check-in in Chromium. Full
   suite 738 files / 7,276 tests; initial JS 798.0 KB gzip.
+
+- 2026-11-26, B6 (agent): the picker in Solid. `exercisePicker`, `customExSheet`, `deleteCustomEx`, `mergeExerciseFlow`,
+  `effortPickerSheet`, `swapActiveWorkoutExercise`, `swapActiveWorkoutToBackup`, `swapGroupSheet` and `supersetSheet` keep
+  their names and arguments and open from the lazy chunk; `solid-sheets-lazy.ts` gained `openHandle`, so the openers whose
+  callers keep the handle (`picker.close()` inside onPick) return one at once that follows the sheet once it is open.
+  `sheets.tsx`, BackupsSheet and ExConfigSheet re-export or import them from there; the Solid Library and the B4 detail
+  sheet use the Solid ones (their `react-parts.ts` / `react-sheet-parts.ts` lines and debt rows gone). React files deleted:
+  ExercisePicker, CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet, KitChips (the profile sheet's
+  island gone), MuscleExplorer (the picker draws the Solid explorer), GymHiddenLine, ExerciseViewToggle, `lib/use-auto-more.ts`.
+  The picker: `picker/create-picker.solid.ts` (one memo per step: scope, search, type, gym, equipment, ranking, suggestions,
+  page; the close matches a timer tick behind the typing, as in the Library), PickRow, PickerTop, PickerChips, PickerLeads.
+  The custom form's checks and write moved to plain `custom-ex/custom-ex-save.ts`; `ExerciseAliasesField.solid.tsx` beside
+  the React editor (F-prep); CustomMediaField is an island (debt table). No React caller passes JSX into these sheets.
+  Tests: the effort, custom target/media, picker equipment/type/swap/replace and swap tests moved to
+  `components/sheets/*.solid.test.tsx` (drawn from `view`, `sheetNode()` in top-sheet.test-util); the `sheetProps` tests
+  drive the picker, ExConfigSheet and the confirm through the DOM (`views/sheet-flow.test-util.ts`) and `sheetProps` is
+  deleted; the React explorer's cases in auto-more and card-dismiss went with it (the Solid cases stay), muscle-names draws
+  the Solid explorer; the files that open these sheets preload the chunk. Bundle: initial JS 782.0 KB gzip (77 files),
+  within the 818,000-byte budget. Full suite 739 files / 7,268 tests green but for `lib/media-sync.account.test.ts`, which
+  passes alone (timing under load).
 
 ## Handoff: work packages
 

@@ -1,4 +1,4 @@
-import { sheetProps } from './dom.test-util.ts'
+import { fillConfig, pickInPicker } from './sheet-flow.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day),
@@ -6,7 +6,8 @@ import { requiredTestValue } from '../test-required.ts'
 // and what the next session is then built from.
 import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -18,6 +19,8 @@ import { swapActiveWorkoutExercise } from '../sheets.tsx'
 import { EXDB } from '../lib/exercises.ts'
 import type { EntryTarget,SetRow } from '../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -263,10 +266,9 @@ describe('don’t count this session for progression', () => {
     it('a swap, then Undo: the replacement counts at its own prescription, not the routine’s numbers', () => {
       start()
       swapActiveWorkoutExercise(0)
-      const picker = useUI.getState().sheets.at(-1)
-      void interact(() => sheetProps<{ onPick: (value: (typeof EXDB)[number] | undefined, link?: boolean) => void }>(requiredTestValue(picker)).onPick(requiredTestValue(EXDB.find((e) => e.id === ROW))))
-      const config = useUI.getState().sheets.at(-1)
-      void interact(() => sheetProps<{ onSave: (value: import('../lib/domain-types.ts').RoutineSlot) => void }>(requiredTestValue(config)).onSave({ ...planned[0].ex[1] }))
+      pickInPicker(renderTopSheet(), requiredTestValue(EXDB.find((e) => e.id === ROW)))
+      const slot = planned[0].ex[1]
+      fillConfig(renderTopSheet(), { sets: slot.sets, reps: slot.reps, weight: slot.weight }, 'Use in this workout')
 
       const [row] = requiredTestValue(active()).entries
       expect(row.id).toBe(ROW)

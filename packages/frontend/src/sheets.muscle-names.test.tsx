@@ -4,15 +4,18 @@ import { requiredTestValue } from './test-required.ts'
 // picker row, the routine config sheet and the Muscles rows printed those ids ("gluteal",
 // "forearm", "hip-flexors") where the detail sheet already said Glutes / Forearms / Hip flexors —
 // and in German "forearm" stayed English, because only the display names have translations.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker, exConfigSheet } from './sheets.tsx'
-import MuscleExplorer from './components/MuscleExplorer.tsx'
+import { createComponent } from 'solid-js'
+import MuscleExplorer from './components/MuscleExplorer.solid.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 
@@ -26,7 +29,7 @@ function renderTop() {
   interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
-function render(node: import('react').ReactNode) {
+function render(node: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -98,7 +101,7 @@ describe('muscle names in the rows and tags (QA C9)', () => {
 
   it('Muscles explorer row names the target the same way', () => {
     seed(custom())
-    const host = render(<MuscleExplorer onDetail={vi.fn()} onPlan={vi.fn()} />)
+    const host = render(() => createComponent(MuscleExplorer, { onDetail: vi.fn(), onPlan: vi.fn() }))
     const chip = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].find((e) => e.textContent.startsWith('Glutes'))
     void interact(() => requiredTestValue(chip).click())
     interact(() => type(host.querySelector<HTMLInputElement>('.search input'), 'QA Custom'))

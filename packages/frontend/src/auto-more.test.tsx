@@ -6,17 +6,19 @@ import { requiredTestValue } from './test-required.ts'
 // (lib/use-auto-more.ts). The button stays, and without IntersectionObserver it is the way on.
 // happy-dom has no IntersectionObserver, so a fake one stands in and is fired by hand.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
 import Library from './views/Library.solid.tsx'
 import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
 import { createComponent } from 'solid-js'
-import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { BODYPARTS, EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 vi.mock('./router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 
@@ -79,20 +81,6 @@ describe('lists load their next page as you scroll', () => {
     expect(rows(host)).toBe(50)
     comeIntoView()
     expect(rows(host)).toBe(100)
-  })
-
-  it('muscle explorer: the results of a muscle load on too', () => {
-    const host = render(<MuscleExplorer onDetail={vi.fn()} onPlan={vi.fn()} />)
-    // the muscle with the most exercises, so there is a second page to load
-    const chips = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].filter((c) => c.querySelector<HTMLElement>('.dim'))
-    const biggest = chips.reduce((a, b) =>
-      +$(b, '.dim').textContent > +$(a, '.dim').textContent ? b : a,
-    )
-    void interact(() => biggest.click())
-    const before = host.querySelectorAll<HTMLElement>('.list > .item').length
-    expect(before).toBe(40)
-    comeIntoView()
-    expect(host.querySelectorAll<HTMLElement>('.list > .item').length).toBeGreaterThan(before)
   })
 
   it('muscle explorer (Solid): the results of a muscle load on too', () => {

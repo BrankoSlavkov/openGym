@@ -4,7 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // count (search-count.test.tsx). It shows while there is text, one tap empties the search, and it
 // clears only the text: a body-part filter that also narrows the list keeps its count.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
@@ -13,6 +14,8 @@ import { createComponent } from 'solid-js'
 import { EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 function mount(node: import('./test-mount.ts').Renderable) {

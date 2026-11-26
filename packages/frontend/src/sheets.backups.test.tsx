@@ -1,7 +1,8 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { EXDB, EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetEntry } from './store/useUI.ts'
@@ -9,6 +10,8 @@ import { exConfigSheet, exercisePicker, swapActiveWorkoutToBackup } from './shee
 import { exerciseNameFor } from './lib/exercise-name.ts'
 import { exerciseNameText } from './lib/format.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 /* Planned substitutes (Discord "Substitutions for a routine"): picked in the routine editor's
    exercise sheet, offered first by the swap picker, kept by every sheet that saves the slot. */

@@ -1,10 +1,12 @@
+// Deleting and merging an exercise (Solid side, migration-plan.md B6; was CustomExActions.tsx): the
+// confirm and the picker are the Solid ones.
 import { exerciseNameText } from '../../lib/format.ts'
 import { cleanupSg } from '../../lib/history.ts'
 import { exerciseMuscleSnapshot } from '../../lib/muscles.ts'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from '../../lib/exercise-merge.ts'
 import type { CustomExercise } from '../../lib/domain-types.ts'
-import { confirmSheet } from './ConfirmSheet.tsx'
-import { exercisePicker } from './ExercisePicker.tsx'
+import { confirmSheet } from './ConfirmSheet.solid.tsx'
+import { exercisePicker } from './ExercisePicker.solid.tsx'
 import { type Ex, S, toast, ui, update, updateGet } from './shared/store.ts'
 
 export function deleteCustomEx(ex: CustomExercise, afterDelete?: () => void) {

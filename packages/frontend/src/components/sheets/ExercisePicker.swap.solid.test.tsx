@@ -1,18 +1,21 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #473: a swap opens on what trains the same muscle. Mid-workout (Swap exercise) and in the
 // routine editor (Replace exercise) the picker starts on the exercises sharing the swapped one's
 // target muscle, same equipment first, and "All" is one tap back to the whole list.
 // #674: suggested substitutes lead that list, and the gym chosen in a swap filters only the list.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { DEF, useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { EXDB } from './lib/exercises.ts'
-import { exercisePicker, swapActiveWorkoutExercise } from './sheets.tsx'
-import { bindUI } from './components/ui.tsx'
-import { sameMuscleFirst } from './lib/similar-exercises.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { EXDB } from '../../lib/exercises.ts'
+import { exercisePicker, swapActiveWorkoutExercise } from '../../sheets.tsx'
+import { bindUI } from '../ui.tsx'
+import { sameMuscleFirst } from '../../lib/similar-exercises.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { sheetNode } from './top-sheet.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 function renderTop() {
@@ -21,7 +24,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const chips = (host: HTMLDivElement) => [...host.querySelectorAll<HTMLElement>('.chips .chip')]
@@ -205,7 +208,7 @@ describe('gym selection in a swap', () => {
       'Home gym',
     )
   })
-  it('searches the entire available library, not just suggested movements', () => {
+  it('searches the entire available library, not just suggested movements', async () => {
     const host = openSwap()
     const input = host.querySelector<HTMLInputElement>('.search input')
     interact(() => {
@@ -214,6 +217,8 @@ describe('gym selection in a swap', () => {
       requiredTestValue(setter).call(input, 'dumbbell curl')
       requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
     })
+    // the close matches are worked out a beat behind the typing
+    await interactAsync(() => new Promise((r) => setTimeout(r, 0)))
     expect(suggestedNames(host)).toEqual([])
     expect(host.textContent).toContain('Search results')
     expect(rows(host).length).toBeGreaterThan(0)

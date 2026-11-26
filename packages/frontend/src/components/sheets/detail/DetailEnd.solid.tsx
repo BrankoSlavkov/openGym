@@ -10,7 +10,7 @@ import type { AppState } from '../../../lib/domain-types.ts'
 import { mergePreview } from '../../../lib/exercise-merge.ts'
 import { isCustomEx } from '../../../lib/exercises.ts'
 import Icon from '../../Icon.solid.tsx'
-import { deleteCustomEx, mergeExerciseFlow } from '../shared/react-sheet-parts.ts'
+import { deleteCustomEx, mergeExerciseFlow } from '../CustomExActions.solid.ts'
 import { type Ex, isMissing, ownEx } from '../shared/store.ts'
 
 export default function DetailEnd(props: { ex: Ex; st: AppState; close: () => void }) {

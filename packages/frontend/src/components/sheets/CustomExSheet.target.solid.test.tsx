@@ -1,19 +1,22 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // QA C10. Since the muscles of a custom exercise are stored in the map's order (83b2a14), the
 // one-word target `tg` was silently taken from the sorted list: a hip thrust with Traps as an
 // extra primary became a "Traps" exercise in the library, the picker and the Muscles view, and
 // tap order no longer let the user correct it. The target is the primary picked first; an edit
 // keeps the old target while it is still a primary.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { EXIDX, registerCustom } from './lib/exercises.ts'
-import { DEF, useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { bindUI } from './components/ui.tsx'
-import { customExSheet } from './sheets.tsx'
-import type { CustomExercise } from './lib/domain-types.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { EXIDX, registerCustom } from '../../lib/exercises.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { bindUI } from '../ui.tsx'
+import { customExSheet } from '../../sheets.tsx'
+import type { CustomExercise } from '../../lib/domain-types.ts'
+import { interact, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { sheetNode } from './top-sheet.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 bindUI(useUI) // the multi-select rows open their sheet through the shared controls
 
@@ -27,7 +30,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 function type(el: HTMLInputElement|null, value: string) {

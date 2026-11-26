@@ -1,7 +1,8 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
-import { afterEach, beforeEach, expect, it } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
@@ -9,6 +10,8 @@ import { customExSheet } from './sheets.tsx'
 import { registerCustom, searchExercises } from './lib/exercises.ts'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 bindUI(useUI)
 let root: TestRoot, host: HTMLElementTagNameMap['div']

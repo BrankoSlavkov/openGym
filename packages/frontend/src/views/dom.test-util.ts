@@ -1,6 +1,3 @@
-import { isValidElement } from 'react'
-import type { SheetEntry } from '../store/useUI.ts'
-
 // Typed DOM lookups for the view tests. A test that goes on to click or read an element needs it
 // to be there: these fail with the selector named instead of "cannot read properties of null".
 
@@ -23,10 +20,3 @@ export function rectFixture({ left = 0, top = 0, width = 0, height = 0 }: Partia
   return { x: left, y: top, width, height, left, top, right: left + width, bottom: top + height, toJSON: () => ({ x: left, y: top, width, height }) }
 }
 
-
-/** The exercise picker and config sheets expose their callbacks as props. */
-export function sheetProps<Props>(sheet: SheetEntry): Props {
-  const node = sheet.render(() => {})
-  if (!isValidElement<Props>(node)) throw new Error('Expected a sheet element')
-  return node.props
-}

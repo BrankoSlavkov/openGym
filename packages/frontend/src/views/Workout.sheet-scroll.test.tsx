@@ -6,12 +6,15 @@ import { requiredTestValue } from '../test-required.ts'
 // are asked for in the same commit. Each half is tested alone elsewhere with the other mocked;
 // only both together show the order they land in, and the order is the bug.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import Workout from './Workout.tsx'
 import Modals from '../components/Modals.solid.tsx'
 import { useUI } from '../store/useUI.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 vi.mock('../lib/sound.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/sound.ts')>()),

@@ -75,7 +75,7 @@ import {
   weightlessOf,
 } from './config/ProgressionFields.tsx'
 import { StackEditor } from './config/StackEditor.tsx'
-import { customExSheet } from './CustomExSheet.tsx'
+import { customExSheet } from './solid-sheets-lazy.ts'
 import { detailTags } from './detail/detail-tags.ts'
 import { FavButton } from './detail/FavButton.tsx'
 import { menuSheet } from './MenuSheet.tsx'

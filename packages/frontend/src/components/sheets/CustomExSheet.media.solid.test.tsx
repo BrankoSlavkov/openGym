@@ -1,24 +1,27 @@
-import { requiredTestValue } from './test-required.ts'
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // The photo, GIF or video of a custom exercise, and its link, in the create/edit form: a picked
 // file becomes a MediaRef in the draft (the ingest itself is lib/media-ingest.ts, mocked here —
 // its parts have their own tests), Save writes the ref and the cleaned link, Remove takes the
 // ref off, a link that is not a web address stops the save, and an edit that leaves the media
 // alone keeps it.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
 
 const h = vi.hoisted(() => ({ ingest: null as null | import('vite-plus/test').Mock<() => Promise<{ media: { kind: string; hash: string; mime: string; size: number; width: number; height: number; poster: { hash: string; mime: string; size: number; width: number; height: number; }; at: number; }; blobs: { hash: string; blob: Blob; mime: string; }[]; warnings: never[]; }>> }))
-vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
+vi.mock('../../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
 
-import { registerCustom } from './lib/exercises.ts'
-import { DEF, useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { bindUI } from './components/ui.tsx'
-import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from './lib/media-store.ts'
-import { customExSheet } from './sheets.tsx'
-import type { CustomExercise } from './lib/domain-types.ts'
-import { interact, interactAsync, mountRoot, type TestRoot } from './test-mount.ts'
+import { registerCustom } from '../../lib/exercises.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { bindUI } from '../ui.tsx'
+import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../../lib/media-store.ts'
+import { customExSheet } from '../../sheets.tsx'
+import type { CustomExercise } from '../../lib/domain-types.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
+import { sheetNode } from './top-sheet.test-util.ts'
+
+beforeAll(() => loadSolidSheets())
 
 bindUI(useUI)
 
@@ -35,7 +38,7 @@ const REF = {
   height: 1200,
   poster: { hash: POSTER, mime: 'image/webp', size: 20480, width: 480, height: 360 },
   at: 1727000000000,
-} satisfies import('./lib/domain-types.ts').MediaRef
+} satisfies import('../../lib/domain-types.ts').MediaRef
 
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
@@ -43,7 +46,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 function type(el: HTMLInputElement|null, value: string) {
@@ -203,7 +206,7 @@ describe('custom exercise photo, GIF or video, and link', () => {
   })
 
   it('an edit that leaves the media alone keeps a ref this version cannot read (a newer app wrote it)', () => {
-    const future: import('./lib/domain-types.ts').MediaRef = { ...REF, kind: 'video', mime: 'video/mp4', codec: 'vvc1' as unknown as import('./lib/domain-types.ts').MediaRef['codec'], dur: 12 }
+    const future: import('../../lib/domain-types.ts').MediaRef = { ...REF, kind: 'video', mime: 'video/mp4', codec: 'vvc1' as unknown as import('../../lib/domain-types.ts').MediaRef['codec'], dur: 12 }
     seed(custom({ media: future }))
     customExSheet(S().customEx[0])
     const form = renderTop()

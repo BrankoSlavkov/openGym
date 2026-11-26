@@ -3,12 +3,15 @@ import { requiredTestValue } from './test-required.ts'
 // Favourites (issue #6): the config sheet's star writes S.favEx, and the picker floats
 // favourites to the top of its list without disturbing the order of everything else.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exConfigSheet, exercisePicker } from './sheets.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
