@@ -1,11 +1,11 @@
 // The dot on Home's gear (Settings → Show connection status), in Solid (migration-plan.md, C1): the
-// banner switched off and the sync stuck. The Solid side of SyncBanner.tsx useConnectionTrouble, the
+// banner switched off and the sync stuck. The Solid side of use-connection.ts useConnectionTrouble, the
 // same reading: connectionView's tone, shown once a pending change has waited PENDING_GRACE_MS, and
 // only for someone with a server to sync with (signed in, a guest, or a session the server ended).
 import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { DEMO } from '../../lib/demo.ts'
-import { connectionView, showsConnection, PENDING_GRACE_MS } from '../../shell/react-parts.ts'
+import { connectionView, showsConnection, PENDING_GRACE_MS } from '../../components/connection-core.ts'
 
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false
 

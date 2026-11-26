@@ -1,13 +1,14 @@
-import { useEffect } from 'react'
+/** @jsxImportSource @solidjs/web */
+// Flips the app's real light/dark theme on and off twice (~2.4s) instead of laying an
+// opaque black/white rectangle over the screen: the alert reads as the app itself
+// blinking, and it always settles back on whatever theme the user actually had.
+import { createEffect } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 
-// Flips the app's real light/dark theme on and off twice (~2.4s) instead of laying an
-// opaque black/white rectangle over the screen — the alert reads as the app itself
-// blinking, and it always settles back on whatever theme the user actually had.
 export default function TimerFlash() {
-  const id = useUI((s) => s.timerFlashId)
-  useEffect(() => {
-    if (!id) return
+  const id = useUI.select((s) => s.timerFlashId)
+  createEffect(id, (flash) => {
+    if (!flash) return
     const de = document.documentElement
     const original = de.dataset.theme
     const opposite = original === 'light' ? 'dark' : 'light'
@@ -21,6 +22,6 @@ export default function TimerFlash() {
       timers.forEach(clearTimeout)
       de.dataset.theme = original
     }
-  }, [id])
+  })
   return null
 }

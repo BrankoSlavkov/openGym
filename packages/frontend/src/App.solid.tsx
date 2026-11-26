@@ -22,18 +22,19 @@ import { Page, RoutePage } from './shell/Page.solid.tsx'
 import { createAppPrefs } from './shell/create-app-prefs.solid.ts'
 import { createScrollMemory } from './shell/create-scroll-memory.solid.ts'
 import { createShellEffects } from './shell/create-shell-effects.solid.ts'
+import TabBar from './components/TabBar.solid.tsx'
+import SyncBanner from './components/SyncBanner.solid.tsx'
+import ScrollTopButton from './components/ScrollTopButton.solid.tsx'
+import TimerFlash from './components/TimerFlash.solid.tsx'
+import { BrandMark } from './components/BrandLogo.solid.tsx'
 import {
-  BrandMark,
   Login,
-  ScrollTopButton,
   ShellHooks,
-  SyncBanner,
-  TabBar,
-  TimerFlash,
   WrappedLayer,
   bindUI,
   pageWrap,
   prefetchViews,
+  signInAgain,
   startOrPreview,
   startPickerSheet,
 } from './shell/react-parts.ts'
@@ -118,7 +119,7 @@ function Shell(props: { store: BridgeStore }) {
       fallback={
         <div id="app">
           <div style={{ 'padding-top': '44vh', display: 'flex', 'justify-content': 'center' }}>
-            <ReactIsland component={BrandMark} props={{ height: 28 }} />
+            <BrandMark height={28} />
           </div>
         </div>
       }
@@ -141,12 +142,12 @@ function Shell(props: { store: BridgeStore }) {
       </div>
       {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it would
           ride along. Decides for itself when to show, including on the sign-in screen. */}
-      <ReactIsland component={SyncBanner} />
+      <SyncBanner signIn={signInAgain} />
       <Show when={!noTabs()}>
-        <ReactIsland component={TabBar} props={{ onStart: startOrPreview, onPick: startPickerSheet }} />
+        <TabBar onStart={startOrPreview} onPick={startPickerSheet} />
       </Show>
       <Show when={!noTabs() && authed()}>
-        <ReactIsland component={ScrollTopButton} props={{ off: pathname() === '/workout', path: pathname() }} />
+        <ScrollTopButton off={pathname() === '/workout'} path={pathname()} />
       </Show>
       <Show when={timersWanted()}>
         <RestTimer />
@@ -157,7 +158,7 @@ function Shell(props: { store: BridgeStore }) {
       <Show when={toastWanted()}>
         <Toast />
       </Show>
-      <ReactIsland component={TimerFlash} />
+      <TimerFlash />
       <ReactIsland component={ShellHooks} props={{ ready: ready(), authed: authed(), wakeLock: wantsWakeLock(S()) }} />
       <Show when={authed() && isOn(S(), 'motivation')}>
         <ReactIsland component={WrappedLayer} props={{ ready: authed() && ready() }} />

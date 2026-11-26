@@ -8,7 +8,7 @@
 // themselves are the server's (api/password.js and the password block in api/server.js), this
 // only words them.
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import type { GetAccountPassword200, GetConfig200 } from '../generated/models/index.ts'
+import type { GetAccountPassword200 } from '../generated/models/index.ts'
 import type { StoreUser } from '../store/useStore.ts'
 import { useStore, hasData } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -29,7 +29,7 @@ import { oidcOn, oidcLabel, startWebSignIn } from '../lib/oidc.ts'
 // The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is
 // answered without a round trip. The server still decides.
 const MIN_PASSWORD = 10
-export const passwordOn = (config: GetConfig200 | null | undefined) => !!config?.password_login
+export { passwordOn } from '../lib/password-on.ts'
 // An address the way the server stores and compares it (nameKey in api/password.js): NFKC,
 // trimmed, lower-cased.
 const foldEmail = (s: string | null | undefined) =>

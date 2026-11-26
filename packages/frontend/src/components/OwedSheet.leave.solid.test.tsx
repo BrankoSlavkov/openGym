@@ -1,13 +1,16 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import React from 'react'
+import { requiredTestValue } from '../test-required.ts'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact, interactAsync, mountRoot } from '../test-mount.ts'
 
-
 /* When Disconnect, Sign out or Sign out everywhere fails, the toast says what that action was and
    what still stands: "Sign out everywhere" was the only wording, whichever one had failed. */
-const mocks = vi.hoisted(() => ({ toast: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)>, signOut: null as null | import('vite-plus/test').Mock<() => Promise<never>>, signOutAll: null as null | import('vite-plus/test').Mock<() => Promise<never>> }))
+const mocks = vi.hoisted(() => ({
+  toast: null as null | import('vite-plus/test').Mock<(...args: unknown[]) => unknown>,
+  signOut: null as null | import('vite-plus/test').Mock<() => Promise<never>>,
+  signOutAll: null as null | import('vite-plus/test').Mock<() => Promise<never>>,
+}))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({
     sync: null,
@@ -18,6 +21,7 @@ vi.mock('../store/useStore.ts', () => {
   })
   const useStore = (selector?: (state: ReturnType<typeof snap>) => unknown) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
+  useStore.select = (selector: (state: ReturnType<typeof snap>) => unknown) => () => selector(snap())
   return { useStore }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -30,7 +34,8 @@ vi.mock('../lib/media-sync.ts', () => ({ syncMedia: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: vi.fn() }))
 
-const { leaveServer, OwedSheet } = await import('./ServerSync.tsx')
+const { leaveServer } = await import('./ServerSync.tsx')
+const { default: OwedSheet } = await import('./OwedSheet.solid.tsx')
 
 const fail = () =>
   vi.fn(async () => {
@@ -57,32 +62,32 @@ describe('leaving the server, when it fails', () => {
 })
 
 describe('the sheet that offers going ahead anyway, when that fails', () => {
-  it.each<['signout' | 'everywhere', 'signOut' | 'signOutAll', ...string[]]>([['signout', 'signOut', 'Sign out anyway', 'Couldn’t sign out. You’re still signed in.']])(
-    '%s says its own words',
-    async (kind, method, label, line) => {
-      const host = document.createElement('div')
-      document.body.appendChild(host)
-      const root = mountRoot(host)
-      interact(() =>
-        root.render(
-          <OwedSheet
-            kind={kind}
-            count={2}
-            exportBackup={vi.fn()}
-            exportBackupZip={vi.fn()}
-            done={vi.fn()}
-            close={vi.fn()}
-          />,
-        ),
-      )
-      const btn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))
-      await interactAsync(async () => {
-        requiredTestValue(btn).click()
-      })
-      expect(mocks[method]).toHaveBeenCalledWith({ force: true })
-      expect(mocks.toast).toHaveBeenCalledWith(line)
-      interact(() => root.unmount())
-      host.remove()
-    },
-  )
+  it.each<['signout' | 'everywhere', 'signOut' | 'signOutAll', ...string[]]>([
+    ['signout', 'signOut', 'Sign out anyway', 'Couldn’t sign out. You’re still signed in.'],
+  ])('%s says its own words', async (kind, method, label, line) => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = mountRoot(host)
+    interact(() =>
+      root.render(() => (
+        <OwedSheet
+          kind={kind}
+          count={2}
+          exportBackup={vi.fn()}
+          exportBackupZip={vi.fn()}
+          done={vi.fn()}
+          close={vi.fn()}
+          signIn={vi.fn()}
+        />
+      )),
+    )
+    const btn = [...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))
+    await interactAsync(async () => {
+      requiredTestValue(btn).click()
+    })
+    expect(mocks[method]).toHaveBeenCalledWith({ force: true })
+    expect(mocks.toast).toHaveBeenCalledWith(line)
+    interact(() => root.unmount())
+    host.remove()
+  })
 })

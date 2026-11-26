@@ -1,15 +1,19 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-import React from 'react'
-import { TestRouter, createTestRouter } from '../router/testing.tsx'
-import { locationStoreFor } from '../router/hooks.tsx'
+// Root tabs are peers in history (Solid tab bar): switching replaces, a detail page still pushes.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import TabBar from './TabBar.tsx'
+import { requiredTestValue } from '../test-required.ts'
+import TabBar from './TabBar.solid.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
+import { memoryLocation } from './tabbar.solid.test-util.ts'
 
-
-let host: HTMLElementTagNameMap['div'], root: TestRoot, router: ReturnType<typeof createTestRouter>, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null, onStart: import('vite-plus/test').Mock<() => void>
+let host: HTMLElementTagNameMap['div'],
+  root: TestRoot,
+  loc: ReturnType<typeof memoryLocation>,
+  originalS: import('../store/useStore.ts').ProfileState,
+  originalUser: StoreUser | null,
+  onStart: import('vite-plus/test').Mock<() => void>
 beforeEach(() => {
   const store = useStore.getState()
   originalS = store.S
@@ -19,17 +23,11 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = mountRoot(host)
   onStart = vi.fn()
-  router = createTestRouter(['/home'])
-  void interact(() =>
-    root.render(
-      <TestRouter router={router}>
-        <TabBar onStart={onStart} />
-      </TestRouter>,
-    ),
-  )
+  loc = memoryLocation(['/home'])
+  interact(() => root.render(() => <TabBar onStart={onStart} />))
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
 })
@@ -38,9 +36,10 @@ const tap = async (label: string) => {
   expect(button).toBeTruthy()
   await interactAsync(async () => requiredTestValue(button).click())
 }
-const go = async (to: string|number) => {
-  await interactAsync(async () => locationStoreFor(router).navigate(to))
+const go = async (to: string | number) => {
+  await interactAsync(async () => loc.navigate(to))
 }
+const here = () => loc.getSnapshot().location
 
 describe('root tab history', () => {
   it('does not accumulate a back stack when switching tabs repeatedly', async () => {
@@ -48,44 +47,44 @@ describe('root tab history', () => {
       for (const label of ['Plan', 'Stats', 'Exercises', 'Home']) await tap(label)
     }
     await tap('Plan')
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/plan')
+    expect(here().pathname).toBe('/plan')
     await go(-1)
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/plan')
+    expect(here().pathname).toBe('/plan')
   })
 
   it('ignores a tap on the current root, but clears a tab query when returning to its root', async () => {
-    const key = locationStoreFor(router).getSnapshot().location.key
+    const key = here().key
     await tap('Home')
-    expect(locationStoreFor(router).getSnapshot().location.key).toBe(key)
+    expect(here().key).toBe(key)
     await go('/stats?range=month')
     await tap('Stats')
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/stats')
-    expect(locationStoreFor(router).getSnapshot().location.search).toBe('')
+    expect(here().pathname).toBe('/stats')
+    expect(here().search).toBe('')
   })
 
   it('still pushes a detail page and returns to the tab it opened from', async () => {
     await tap('Plan')
     await go('/plan/r/one')
     await go(-1)
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/plan')
+    expect(here().pathname).toBe('/plan')
     await go('/settings/workout')
     await go(-1)
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/plan')
+    expect(here().pathname).toBe('/plan')
   })
 
   it('opens a different tab root from a nested page of the active tab', async () => {
     await go('/plan/r/one')
     await tap('Plan')
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/plan')
-    expect(locationStoreFor(router).getSnapshot().navType).toBe('REPLACE')
+    expect(here().pathname).toBe('/plan')
+    expect(loc.getSnapshot().navType).toBe('REPLACE')
   })
 
   it('preserves the workout chooser return path', async () => {
     useStore.setState({ S: { ...useStore.getState().S, routines: [] } })
     await tap('Start')
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/workout')
+    expect(here().pathname).toBe('/workout')
     await go(-1)
-    expect(locationStoreFor(router).getSnapshot().location.pathname).toBe('/home')
+    expect(here().pathname).toBe('/home')
     expect(onStart).not.toHaveBeenCalled()
   })
 })

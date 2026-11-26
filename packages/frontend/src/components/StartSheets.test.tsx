@@ -16,11 +16,8 @@ vi.mock('../sheets.tsx', () => ({
   menuSheet: (m: Parameters<typeof import('../sheets.tsx').menuSheet>[0]) => menus.push(m),
 }))
 import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.tsx'
-import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 
 bindUI(useUI)
 let host: HTMLElementTagNameMap['div'], root: TestRoot
@@ -68,33 +65,6 @@ describe('the start picker (#930)', () => {
     void click('Morning mobility')
     expect(started).toEqual([['mob']])
     expect(useUI.getState().sheets).toHaveLength(0)
-  })
-  it('the Start tab: a tap starts today, a long press opens the picker, "Let me pick" asks every time', () => {
-    vi.useFakeTimers()
-    try {
-      const onStart = vi.fn(),
-        onPick = vi.fn()
-      const btn = () => host.querySelector<HTMLElement>('[data-tour="start"]')
-      void interact(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
-      void interact(() => requiredTestValue(btn()).click())
-      expect(onStart).toHaveBeenCalledWith(['push'])
-      void interact(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
-      void interact(() => vi.advanceTimersByTime(START_HOLD_MS + 10))
-      expect(onPick).toHaveBeenCalledTimes(1)
-      void interact(() => requiredTestValue(btn()).dispatchEvent(new PointerEvent('pointerup', { bubbles: true })))
-      void interact(() => requiredTestValue(btn()).click()) // the release of the hold starts nothing
-      expect(onStart).toHaveBeenCalledTimes(1)
-      interact(() =>
-        useStore.getState().update((s) => {
-          s.startPick = 'ask'
-        }),
-      )
-      void interact(() => requiredTestValue(btn()).click())
-      expect(onPick).toHaveBeenCalledTimes(2)
-      expect(onStart).toHaveBeenCalledTimes(1)
-    } finally {
-      vi.useRealTimers()
-    }
   })
 })
 
