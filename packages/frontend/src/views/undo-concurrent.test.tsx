@@ -22,7 +22,7 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
-import { removeRoutineExercise } from './RoutineEdit.tsx'
+import { removeRoutineExercise } from './routine-edit/remove-exercise.ts'
 import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 import { saveRotation } from '../lib/rotation.ts'
 import { stampPut } from '../../../api/sync-stamps.ts'

@@ -1,29 +1,111 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { registerCustom } from '../lib/exercises.ts'
 import { buildPlanBundle, parsePlan } from '../lib/plan-share.ts'
-import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { interact, type TestRoot } from '../test-mount.ts'
+import { requiredTestValue } from '../test-required.ts'
+import { drawRoutineEdit } from './routine-edit/routine-edit.test-util.ts'
 
 const cssSource = appCss
 
-const mocks = vi.hoisted(() => ({ exConfigSheet: vi.fn<typeof import('../sheets.tsx').exConfigSheet>() }))
+const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
+const mocks = sheets
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
-vi.mock('../sheets.tsx', () => ({
-  glyphPicker: vi.fn(),
-  exercisePicker: vi.fn(),
-  exConfigSheet: mocks.exConfigSheet,
-  confirmSheet: vi.fn(),
+vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
+  ...(await orig<object>()),
+  exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
-vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
+  exercisePicker: sheets.exercisePicker,
+}))
+vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
+  ...(await orig<object>()),
+  BodyMap: () => null,
+  printPlanSheet: sheets.printPlanSheet,
+}))
 
-const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
+const clone = (
+  value: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(value))
 const custom = (id: string) => ({ id, n: id, bp: 'chest', eq: 'body weight', tg: 'chest', custom: true as const })
 const entry = (id: string, setup: number, sg?: string) => ({
   id,
@@ -37,7 +119,9 @@ const entry = (id: string, setup: number, sg?: string) => ({
 let root: TestRoot | null
 let container: HTMLElementTagNameMap['div'] | null
 
-function setRoutine(ex: { sg?: string|undefined; id: string; sets: number; reps: number; weight: number; note: string }[]) {
+function setRoutine(
+  ex: { sg?: string | undefined; id: string; sets: number; reps: number; weight: number; note: string }[],
+) {
   const S = clone(DEF)
   S.routines = [{ id: 'r1', name: 'Move test', emoji: 'dumbbell', ex }]
   S.customEx = ['c1', 'c2', 'c3', 'c4'].map(custom)
@@ -46,29 +130,24 @@ function setRoutine(ex: { sg?: string|undefined; id: string; sets: number; reps:
 }
 
 function renderRoutine() {
-  container = document.createElement('div')
-  document.body.appendChild(container)
-  root = mountRoot(container)
-  void interact(() =>
-    requiredTestValue(root).render(
-      <TestRouter initialEntries={['/plan/r/r1']}>
-        <RoutineEdit />
-      </TestRouter>,
-    ),
-  )
+  ;({ host: container, root } = drawRoutineEdit())
 }
 
 function itemFor(name: string) {
-  return [...requiredTestValue(container).querySelectorAll<HTMLElement>('.item')].find((item) => item.textContent.includes(name))
+  return [...requiredTestValue(container).querySelectorAll<HTMLElement>('.item')].find((item) =>
+    item.textContent.includes(name),
+  )
 }
 
 // The name a screen reader hears carries the exercise ("Move Squat up", P4), so the row's two
 // buttons are found by their place in the rail and the name is checked where it matters.
 function moveButton(name: string, direction: string) {
-  return requiredTestValue(itemFor(name)).querySelector<HTMLButtonElement>(/up|oben/i.test(direction) ? 'button.re-up' : 'button.re-down')
+  return requiredTestValue(itemFor(name)).querySelector<HTMLButtonElement>(
+    /up|oben/i.test(direction) ? 'button.re-up' : 'button.re-down',
+  )
 }
 
-function pointerActivateArea(button: HTMLElement|null) {
+function pointerActivateArea(button: HTMLElement | null) {
   // Model browser hit-testing: pointer-events:none removes the disabled button
   // from the target chain, exposing the clickable routine row underneath.
   const disabledRule = cssSource.match(/\.iconbtn:disabled\s*\{[^}]*\}/)?.[0] || ''
@@ -92,7 +171,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (root) void interact(() => requiredTestValue(root).unmount())
+  if (root) interact(() => requiredTestValue(root).unmount())
   if (container) requiredTestValue(container).remove()
 })
 
@@ -102,7 +181,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
     renderRoutine()
 
-    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     const moved = useStore.getState().S.routines[0].ex
     expect(moved).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30, 'g'), entry('c4', 40)])
@@ -115,7 +194,7 @@ describe('routine move controls', () => {
     expect(requiredTestValue(moveButton('setup-30', 'Move down')).title).toBe('Move out of the superset')
     expect(requiredTestValue(moveButton('setup-20', 'Move down')).title).toBe('Move down')
 
-    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
@@ -123,7 +202,7 @@ describe('routine move controls', () => {
       entry('c4', 40),
     ])
 
-    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
@@ -139,7 +218,7 @@ describe('routine move controls', () => {
     expect(requiredTestValue(up).disabled).toBe(false)
     expect(requiredTestValue(up).title).toBe('Move out of the superset')
 
-    void interact(() => requiredTestValue(up).click())
+    interact(() => requiredTestValue(up).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c2', 20), entry('c3', 30)])
     expect(requiredTestValue(moveButton('setup-10', 'Move up')).disabled).toBe(true)
   })
@@ -148,7 +227,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c3', 30), entry('c1', 10, 'g'), entry('c2', 20, 'g')])
     renderRoutine()
 
-    void interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-30', 'Move down')).click())
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
   })
 
@@ -156,7 +235,7 @@ describe('routine move controls', () => {
     setRoutine([entry('c1', 10), entry('c2', 20), entry('c1', 30)])
     renderRoutine()
 
-    void interact(() => requiredTestValue(moveButton('setup-30', 'Move up')).click())
+    interact(() => requiredTestValue(moveButton('setup-30', 'Move up')).click())
 
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c1', 10), entry('c1', 30), entry('c2', 20)])
   })
@@ -175,7 +254,7 @@ describe('routine move controls', () => {
     setRoutine([selected, entry('c2', 20), entry('c3', 30)])
     renderRoutine()
 
-    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     expect(useStore.getState().S.routines[0].ex).toEqual([entry('c2', 20), selected, entry('c3', 30)])
   })
@@ -187,7 +266,7 @@ describe('routine move controls', () => {
 
     expect(requiredTestValue(moveButton('c1', 'Move up')).disabled).toBe(true)
     expect(requiredTestValue(moveButton('c2', 'Move down')).disabled).toBe(true)
-    void interact(() => requiredTestValue(moveButton('c1', 'Move up')).click())
+    interact(() => requiredTestValue(moveButton('c1', 'Move up')).click())
 
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
@@ -215,7 +294,7 @@ describe('routine move controls', () => {
   it('retains reordered occurrence order and grouping through plan export and import', () => {
     setRoutine([entry('c1', 10, 'g'), entry('c2', 20, 'g'), entry('c3', 30)])
     renderRoutine()
-    void interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
+    interact(() => requiredTestValue(moveButton('setup-10', 'Move down')).click())
 
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(useStore.getState().S, 'Move test')))
     expect(parsed.routines[0].ex).toEqual([entry('c2', 20, 'g'), entry('c1', 10, 'g'), entry('c3', 30)])

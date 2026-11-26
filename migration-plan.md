@@ -185,7 +185,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | | |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | | |
-| D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | | |
+| D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | | |
 | E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
 | F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | | |
@@ -223,6 +223,10 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/detail/DetailSettings.solid.tsx` | `ExUnitRow`, `GymSplitRow` | B7a/B7b |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
+| `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
+| `views/routine-edit/RoutineSettings.solid.tsx` | `RoutineFolderRow` (`react-routine-parts.ts`) | C7a |
+| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `shareRoutineSheet` (C7a), `printPlanSheet` (B8) (`react-routine-parts.ts`) | C7a, B8 |
+| `views/routine-edit/routine-edits.ts`, `pick-exercise.ts` (called) | `exConfigSheet` (`react-sheet-parts.ts`) | B7a/B7b |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -647,6 +651,25 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   the Solid explorer; the files that open these sheets preload the chunk. Bundle: initial JS 782.0 KB gzip (77 files),
   within the 818,000-byte budget. Full suite 739 files / 7,268 tests green but for `lib/media-sync.account.test.ts`, which
   passes alone (timing under load).
+
+- 2026-11-26, D8 (agent): the routine editor in Solid. `views/RoutineEdit.solid.tsx` is in `shell/solid-views.ts` (gone from
+  `react-views.tsx`); its parts are `routine-edit/RoutineHeader`, `RoutineSettings`, `RoutineExerciseRow`, `SupersetLabel`,
+  `RoutineCoverage`, `RoutineActions` (`*.solid.tsx`); the React files, `RoutineEdit.tsx` and `useRoutineReorder.ts` are
+  deleted. Every write moved unchanged into plain `routine-edits.ts` (one function per change, reading the routine live from
+  the store when it runs; the same `update()` drafts as before). The long-press drag is the old hook's body as plain DOM in
+  `reorder-gesture.ts`, installed by `create-routine-reorder.solid.ts` afresh on every new routine object (as the React
+  effect's deps did), and only while the list has rows; the compatibility click after a lift or drop is stopped by a
+  capture listener on the list, so Solid's delegated handlers never see it. (The S7 `create-list-reorder.ts` is for flat
+  lists; the editor's drag is superset-aware and stayed its own, as before.) Rows are `<For keyed={false}>`, one per place
+  like React's `key={i}`: `update()` deep-copies `routines` on every change, so keying by slot object would rebuild every
+  row on each edit. `components/SwipeRow.solid.tsx` on `create-swipe-row.ts`, beside the React one (Plan and the workout's
+  SetSwipe still use it). Islands: BodyMap (D5), RoutineFolderRow (C7a); called: shareRoutineSheet, printPlanSheet,
+  exConfigSheet (B7), listed in `routine-edit/react-routine-parts.ts` (kept out of `shell/react-parts.ts`, which loads at
+  start). `pick-exercise.ts` takes the picker from `solid-sheets-lazy.ts`. Tests: the eight `RoutineEdit.*.test.tsx` are
+  `*.solid.test.tsx` (drawn by `routine-edit/routine-edit.test-util.ts`; the picker and the config sheet stay mocked at
+  their modules, so the onPick/onSave cases read as before), `SwipeRow.solid.test.tsx` (the layout and pointer-up cases);
+  design-review and unknown-exercise-ids point at the Solid files. Initial JS 784.6 KB gzip (784.2 on the base: RoutineShare
+  is now a chunk of its own, shared with the editor's), within the 818,000 budget. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

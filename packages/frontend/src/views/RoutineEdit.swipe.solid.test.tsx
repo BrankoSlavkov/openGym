@@ -1,18 +1,11 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Swipe actions in the routine editor (v1.3.11): toward the start takes an exercise out, with an
 // Undo, and there is nothing on the other side. The long press still reorders, and a row it has
 // picked up does not swipe. The exercise's sheet keeps Remove, with the same Undo.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 
-const sheets = vi.hoisted(() => ({
-  exConfigSheet: vi.fn(),
-  exercisePicker: vi.fn(),
-  glyphPicker: vi.fn(),
-  confirmSheet: vi.fn(),
-}))
+const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -21,35 +14,42 @@ vi.mock('../lib/sound.ts', () => ({
   alertBuzz: vi.fn(),
   unlock: vi.fn(),
 }))
-vi.mock('../sheets.tsx', () => sheets)
-vi.mock('../components/Media.tsx', () => ({ Thumb: ({ ex }: Parameters<typeof import('../components/Media.tsx').Thumb>[0]) => <span data-thumb={ex.id} /> }))
-vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
+vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
+  ...(await orig<object>()),
+  exConfigSheet: sheets.exConfigSheet,
+}))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
+  exercisePicker: sheets.exercisePicker,
+}))
+vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
+  ...(await orig<object>()),
+  BodyMap: () => null,
+  printPlanSheet: sheets.printPlanSheet,
+}))
 
-import RoutineEdit, { ROUTINE_LONG_PRESS_MS, removeRoutineExercise } from './RoutineEdit.tsx'
-import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
+import { ROUTINE_LONG_PRESS_MS } from './routine-edit/reorder.ts'
+import { removeRoutineExercise } from './routine-edit/remove-exercise.ts'
+import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { closeOpenRow } from '../lib/use-swipe-row.ts'
-import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { closeOpenRow } from '../lib/swipe-row-core.ts'
+import { interact, type TestRoot } from '../test-mount.ts'
+import { requiredTestValue } from '../test-required.ts'
+import { drawRoutineEdit } from './routine-edit/routine-edit.test-util.ts'
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const configured = (id: string, extra = {}) => ({ id, mode: 'reps', sets: 3, reps: 5, weight: 0, ...extra })
 let root: TestRoot, host: HTMLElementTagNameMap['div'], widthSpy: Mock<() => number>
 
-function mount(entries: { id: string; mode: string; sets: number; reps: number; weight: number }[], wc?: { swipeSets: boolean }|undefined) {
+function mount(
+  entries: { id: string; mode: string; sets: number; reps: number; weight: number }[],
+  wc?: { swipeSets: boolean },
+) {
   const S = clone(DEF)
   S.routines = [{ id: 'r1', name: 'Swipe routine', emoji: 'dumbbell', prog: 'linear', ex: entries }]
   if (wc) S.wc = { ...S.wc, ...wc }
   useStore.setState({ S, user: null })
-  host = document.createElement('div')
-  document.body.appendChild(host)
-  root = mountRoot(host)
-  void interact(() =>
-    root.render(
-      <TestRouter initialEntries={['/plan/r/r1']}>
-        <RoutineEdit />
-      </TestRouter>,
-    ),
-  )
+  ;({ host, root } = drawRoutineEdit())
 }
 const ex = () => useStore.getState().S.routines[0].ex
 const swrows = () => [...host.querySelectorAll<HTMLElement>('.swrow')]
@@ -73,13 +73,13 @@ const click = (target: { dispatchEvent: (arg0: MouseEvent) => void }) =>
   interact(() => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   })
-function swipe(target: HTMLElement|null, x0: number, x1: number) {
+function swipe(target: HTMLElement | null, x0: number, x1: number) {
   pointer(requiredTestValue(target), 'pointerdown', x0)
   pointer(requiredTestValue(target), 'pointermove', (x0 + x1) / 2)
   pointer(requiredTestValue(target), 'pointermove', x1)
   pointer(requiredTestValue(target), 'pointerup', x1)
   click(requiredTestValue(target))
-  void interact(() => vi.advanceTimersByTime(800))
+  interact(() => vi.advanceTimersByTime(800))
 }
 const undo = () => interact(() => useUI.getState().runToastAction())
 
@@ -102,7 +102,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   closeOpenRow(true)
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   widthSpy.mockRestore()
   vi.clearAllTimers()
@@ -174,7 +174,7 @@ describe('swiping an exercise out of a routine', () => {
     click(requiredTestValue(open))
     expect(sheets.exConfigSheet).toHaveBeenCalledTimes(2)
     const onDelete = sheets.exConfigSheet.mock.calls[0][3]
-    void interact(() => onDelete())
+    interact(() => onDelete())
     expect(ex().map((e) => e.id)).toEqual(['1001'])
     undo()
     expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
@@ -186,12 +186,12 @@ describe('swiping an exercise out of a routine', () => {
     mount([configured('1001'), configured('1002')])
     const item = swrows()[0].querySelector<HTMLElement>('.item-open')
     pointer(requiredTestValue(item), 'pointerdown', 200)
-    void interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
+    interact(() => vi.advanceTimersByTime(ROUTINE_LONG_PRESS_MS))
     expect(host.querySelector<HTMLElement>('.is-dragging')).toBeTruthy()
     pointer(requiredTestValue(item), 'pointermove', 60)
     expect(swrows()[0].classList.contains('go-del')).toBe(false)
     pointer(requiredTestValue(item), 'pointerup', 60)
-    void interact(() => vi.advanceTimersByTime(800))
+    interact(() => vi.advanceTimersByTime(800))
     expect(ex().map((e) => e.id)).toEqual(['1001', '1002'])
   })
 

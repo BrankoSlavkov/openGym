@@ -2,7 +2,8 @@
 import { useStore } from '../../store/useStore.ts'
 import { exerciseNameText } from '../../lib/format.ts'
 import { pickedExerciseConfig } from '../../lib/history.ts'
-import { exercisePicker, exConfigSheet } from '../../sheets.tsx'
+import { exercisePicker } from '../../components/sheets/solid-sheets-lazy.ts'
+import { exConfigSheet } from '../../components/sheets/shared/react-sheet-parts.ts' // B7
 import { replaceSlotExercise } from '../../lib/routines.ts'
 import type { Exercise, Routine, RoutineSlot } from '../../lib/domain-types.ts'
 

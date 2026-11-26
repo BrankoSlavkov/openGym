@@ -24,7 +24,7 @@ import {
 import { createComponent } from 'solid-js'
 import Home from './views/Home.solid.tsx'
 import Plan from './views/Plan.tsx'
-import RoutineEdit from './views/RoutineEdit.tsx'
+import RoutineEdit from './views/RoutineEdit.solid.tsx'
 import Workout from './views/Workout.tsx'
 import History from './views/History.solid.tsx'
 import Stats from './views/Stats.tsx'
@@ -147,7 +147,7 @@ function render(el: React.ReactNode, path: string = '/') {
   interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
   return host
 }
-// Home, the Library and History are Solid (C1, C2): drawn as Solid views.
+// Home, the Library, History and the routine editor are Solid (C1, C2, D8): drawn as Solid views.
 function renderSolid(view: import('./test-mount.ts').SolidView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -182,7 +182,7 @@ describe('exercise ids this build does not know', () => {
     seed()
     expect(renderHome().textContent).toContain('Push')
     render(<Plan />)
-    const edit = render(<RoutineEdit />, '/plan/r/r1')
+    const edit = renderSolid(() => createComponent(RoutineEdit, { pathname: '/plan/r/r1', params: { id: 'r1' } }))
     expect(edit.textContent).toContain('Unknown exercise')
     renderSolid(() => createComponent(Library, {}))
     render(<StructuralBalance />)
