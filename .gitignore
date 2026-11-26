@@ -5,6 +5,8 @@ media/gif/
 
 # Runtime data — users, passkeys, per-user state, session secret
 data/
+# The frontend's Solid data layer is source code, not runtime data.
+!packages/frontend/src/data/
 
 # Local config
 .env

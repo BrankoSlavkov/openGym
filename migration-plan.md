@@ -121,7 +121,7 @@ interactions under 50 ms.
 | S2 | `src/test-mount.ts` for either framework; codemod moving the ~280 tests off `createRoot` / `act`; tests that read React elements (`sheetProps`, `isValidElement`) go through the DOM (moved to the track B batches, see "Carried into batches"). | done |
 | S3 | `useStore`, `useUI`, `useCircuit`, `wrapped-ui` on `store/create-store.ts` (same contract; React hook through `useSyncExternalStore`, Solid through `.select`). Remove zustand. Persistence, live sync, sync-merge and all store and `lib/` tests unchanged. | done |
 | S4 | Solid `main.tsx` / `App.tsx`; `createRouter` + `hashHistory()` + typed routes from `routes.ts`, gate layouts, lazy routes, `intentPreload`, scroll restoration, `useBeforeLeave`; edge-swipe back (`Page` / `RoutePage`) in Solid; React views through `<ReactIsland>` (one React root per page, `QueryClientProvider` inside); `router/hooks.tsx` as a React shim over the Solid router; Solid sheet host mounting React sheets. Remove `@tanstack/react-router`. | done |
-| S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | open (WP-S5) |
+| S5 | Orval `client: 'fetch'` beside the React Query output (kept until F1); `src/data/` with `query` per read, actions + `revalidate` per write, optimistic helpers; wrap `lib/*-api.ts`. One end-to-end read and write. | done (WP-S5) |
 | S6 | Split large files, still React, no behaviour change: `sheets.tsx` into `components/sheets/`; `Workout`, `Settings`, `Stats`, `CoachChat`, `AdminCoach`, `Admin`, `RoutineEdit` into subcomponents of 300 lines or fewer. Tests move beside them. | done |
 | S7 | Solid primitives in `src/primitives/` for swipe row, list reorder, sheet keyboard, auto-more, wakelock, coach gate, tour, daily WebDAV. Solid `sx()`. | done |
 | S8 | Worked examples with tests (chosen by dependency shape: Icon, Button, Toast, Muscles, GlyphPicker). Write `CONVERTING.md`. Fill the tracker. | done |
@@ -512,6 +512,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `color-mix-fallback` and `strips` scans earlier, source-scanning tests can time out when agents run
   suites in parallel on the same machine.
 
+- S5 done (WP-S5, 2026-11-26). Orval publishes both clients. Solid queries and actions cover the
+  server data in scope, and account changes clear cached reads and cancel in-flight requests.
+  Both typechecks, lint, and the Solid rules passed. The full frontend suite passed (733 files,
+  7,267 tests). The build stayed within budget at 790.8 KB initial JS and 45.6 KB CSS gzip.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
@@ -520,10 +525,10 @@ packages in "Now, in parallel" touch disjoint files.
 
 ### State
 
-- `migrate/solid` (HEAD `b3822927d`): S0 to S4 and S6 to S8 done. Open: WP-S5 and the Part 2 batches (tracker above; A1 and A2 done, the rest parallel). Conversion recipe: `packages/frontend/CONVERTING.md`.
-  Full suite on the merged branch (after WP-S7): 695 files / 7,128 tests, all green.
+- At `b3822927d`, `migrate/solid` had S0 to S4 and S6 to S8 done, with 695 files / 7,128 tests green.
+  See the Part 2 tracker above and the conversion recipe at `packages/frontend/CONVERTING.md`.
 - `migrate/solid-s4`: merged (S4 done); can be deleted.
-- Every agent branch has landed; the `t3/*` worktrees under `~/.t3/worktrees/openGym/` can be removed.
+- WP-S5 is complete on its package branch.
 
 **Flaky test source:** `bun run typecheck` (and anything running `scripts/api-client.ts`) swaps the
 `src/generated` symlink to a new temp folder; a suite running at that moment fails tests that scan
@@ -538,7 +543,7 @@ the step table, the tracker and the log above.
 
 | Package | Branch to start from | Files it owns |
 |---|---|---|
-| WP-S5 data layer | `migrate/solid` | `orval.config.ts`, `scripts/api-client.ts`, `src/data/`, `src/lib/*-api.ts`, `src/lib/api-tokens.ts`, `src/lib/query-*.ts` |
+| WP-S5 data layer (done) | `migrate/solid` | `orval.config.ts`, `scripts/api-client.ts`, `src/data/`, `src/lib/*-api.ts`, `src/lib/api-tokens.ts`, `src/lib/query-*.ts` |
 
 Shared test files that several splits touch (`design-review.test.ts`, `tap-targets.test.ts`,
 `own-exercise-name.test.ts` read source files as text): expect small merge conflicts there; keep
@@ -613,7 +618,7 @@ To do:
    once; record numbers in the log. Click through Home, a tab switch, a sheet open and back, the edge
    swipe preview (narrow window, touch emulation), a workout start in `vp dev`.
 
-### WP-S5: data layer (parallel with S4)
+### WP-S5: data layer (done)
 
 Goal: Solid code reads and writes the api through `@solidjs/router` `query()` / `revalidate()` and
 Solid's `action` / `createOptimistic` / `isPending`, without TanStack Query. React code keeps its

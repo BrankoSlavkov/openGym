@@ -2,7 +2,16 @@
 // Old generations stay available to processes that already resolved their imports.
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, lstatSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
@@ -11,6 +20,11 @@ const frontend = join(dirname(fileURLToPath(import.meta.url)), '..')
 const source = join(frontend, 'src')
 const spec = join(frontend, '../api/openapi.json')
 const output = join(source, 'generated')
+const clients = ['api.ts', 'fetch.ts']
+
+function hasClients(dir: string) {
+  return clients.every((client) => existsSync(join(dir, client)))
+}
 
 function inputs() {
   const document = readFileSync(spec)
@@ -36,16 +50,17 @@ export function generateApiClient() {
       stdio: 'inherit',
       env: { ...process.env, OPENGYM_GENERATED_DIR: staging, OPENGYM_OPENAPI_SPEC: snapshot },
     })
-    if (run.status !== 0 || !existsSync(join(staging, 'api.ts'))) {
-      throw new Error('Orval could not generate the API client')
+    if (run.status !== 0 || !hasClients(staging)) {
+      throw new Error('Orval could not generate both API clients')
     }
     writeFileSync(join(staging, '.fingerprint'), fingerprint)
     symlinkSync(staging.slice(source.length + 1), link, 'dir')
     // Convert output from older checkouts once. Subsequent publications are atomic.
     if (existsSync(output) && !lstatSync(output).isSymbolicLink()) {
       legacy = join(source, '.generated-legacy-' + randomUUID())
-      try { renameSync(output, legacy) }
-      catch (error) {
+      try {
+        renameSync(output, legacy)
+      } catch (error) {
         if (existsSync(output) && !lstatSync(output).isSymbolicLink()) throw error
       }
     }
@@ -62,15 +77,20 @@ export function generateApiClient() {
 
 export function ensureApiClient() {
   let current: string | undefined
-  try { current = readFileSync(join(output, '.fingerprint'), 'utf8') }
-  catch { /* A legacy or missing generation needs publishing. */ }
-  if (!existsSync(join(output, 'api.ts')) || current !== inputs().fingerprint) generateApiClient()
+  try {
+    current = readFileSync(join(output, '.fingerprint'), 'utf8')
+  } catch {
+    /* A legacy or missing generation needs publishing. */
+  }
+  if (!hasClients(output) || current !== inputs().fingerprint) generateApiClient()
 }
 
 export function apiClient(): Plugin {
   return {
     name: 'opengym-api-client',
-    config() { ensureApiClient() },
+    config() {
+      ensureApiClient()
+    },
   }
 }
 
