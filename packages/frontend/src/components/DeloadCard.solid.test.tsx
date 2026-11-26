@@ -1,7 +1,7 @@
+/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Deload weeks on Home (lib/deload-cycle.js): this week's, next week's, and the suggestion.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { $ } from '../test-dom.test-util.ts'
 import type { AppState } from '../lib/domain-types.ts'
@@ -27,7 +27,7 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 vi.mock('../lib/format.ts', async (orig) => ({ ...(await orig<typeof import('../lib/format.ts')>()), todayISO: () => '2026-11-04' }))
-const { DeloadCard } = await import('./DeloadCard.tsx')
+const { DeloadCard } = await import('./DeloadCard.solid.tsx')
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
@@ -41,7 +41,7 @@ afterEach(() => {
 })
 const mount = (S: AppState|null) => {
   mocks.S = S
-  void interact(() => root.render(<DeloadCard S={requiredTestValue(S)} />))
+  void interact(() => root.render(() => <DeloadCard S={requiredTestValue(S)} />))
 }
 const press = (label: string) =>
   interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.includes(label))).click())

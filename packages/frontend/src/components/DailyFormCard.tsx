@@ -5,66 +5,27 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './DailyFormCard.styles.ts'
 import { useMemo } from 'react'
-import { fmtNum, todayISO } from '../lib/format.ts'
+import { todayISO } from '../lib/format.ts'
 
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
-import { formInsights, insightProgress, workoutPerformance } from '../lib/form-insights.ts'
-import { displayScale } from '../lib/effort.ts'
+import { formInsights, insightProgress } from '../lib/form-insights.ts'
 import CardHead from './CardHead.tsx'
 import type { AppState } from '../lib/domain-types.ts'
+import {
+  cachedPerformance,
+  FLAT_NOTE,
+  formTitle,
+  insightWords,
+  isoBack,
+  OFFER_SUB,
+  progressNote,
+  PROOF_NOTE,
+  recentSub,
+} from './daily-form-card.ts'
 
-// The good side of each factor, as the row's title.
-const FACTOR_LABEL = {
-  sleep: () => 'When you rate your sleep 4 or 5',
-  energy: () => 'When your energy is 4 or 5',
-  sore: () => 'When soreness is 1 or 2',
-  stress: () => 'When stress is 1 or 2',
-  form: () => 'On your good-form days',
-}
-const METRIC_LABEL = {
-  strength: () => 'Estimated strength',
-  volume: () => 'Volume',
-  effort: () => 'Reps in reserve',
-}
-const SURE = {
-  chance: () => 'Could easily be chance',
-  maybe: () => 'Leaning that way',
-  consistent: () => 'Pretty consistent so far',
-}
-
-const signed = (n: number, digits = 0) =>
-  (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits))
-
-/** The words of one insight row: { title, value, sub }. */
-function insightWords(x: ReturnType<typeof formInsights>[number], S: AppState) {
-  const value = x.flat
-    ? 'About the same'
-    : x.metric === 'effort'
-      ? displayScale(S) === 'rpe'
-        ? `${signed(-x.diff, 1)} RPE`
-        : `${signed(x.diff, 1)} RIR`
-      : signed(x.diff) + ' %'
-  const sub = [
-    METRIC_LABEL[x.metric](),
-    `${fmtNum(x.good.n)} vs ${fmtNum(x.other.n)} workouts`,
-    SURE[x.confidence](),
-  ].join(' · ')
-  return { title: FACTOR_LABEL[x.factor](), value, sub }
-}
-
-// One computation per workout list (the store keeps the same array until a workout changes), so
-// coming back to Stats does not walk the whole history again.
-let perfCache: { key: unknown[]; perf: ReturnType<typeof workoutPerformance> } | null = null
-export function cachedPerformance(S: AppState) {
-  // Everything workoutPerformance reads: the 1RM formula and what counts towards volume too.
-  const key = [S.workouts, S.unit, S.oneRmFormula, S.volumeWarmups, S.volumeBodyweight, S.bodyweight]
-  if (perfCache && perfCache.key.every((k, i) => k === key[i])) return perfCache.perf
-  const perf = workoutPerformance(S)
-  perfCache = { key, perf }
-  return perf
-}
+export { cachedPerformance } from './daily-form-card.ts'
 
 export default function DailyFormCard({ S }: { S: AppState }) {
   const today = todayISO()
@@ -92,7 +53,7 @@ export default function DailyFormCard({ S }: { S: AppState }) {
           tint="var(--indigo)"
           eyebrow="Daily form"
           title="Check in before workouts?"
-          sub="Four taps on sleep, energy, soreness and stress. On a rough day openGym offers to go lighter, and after a few weeks you see what your good days have in common."
+          sub={OFFER_SUB}
         />
         <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
           <Button size="sm" variant="tinted" icon="check" onClick={() => setOn(true)}>
@@ -108,19 +69,8 @@ export default function DailyFormCard({ S }: { S: AppState }) {
   const recent = days.filter((d) => d.d > isoBack(today, 14))
   const todays = days.find((d) => d.d === today)
   const score = todays ? formScore(todays) : null
-  const title =
-    score != null
-      ? score >= 3.5
-        ? 'Today looks like a good one'
-        : score > 2.5
-          ? 'Today is a middling sort of day'
-          : 'Today is a take-it-easy day'
-      : 'How your days and your workouts line up'
-  const sub = recent.length
-    ? recent.length === 1
-      ? `${recent.length} check-in in the last two weeks`
-      : `${recent.length} check-ins in the last two weeks`
-    : null
+  const title = formTitle(score)
+  const sub = recentSub(recent.length)
 
   const shown = insights.filter((x) => !x.flat).slice(0, 3)
   const flatOnes = insights.filter((x) => x.flat)
@@ -144,27 +94,9 @@ export default function DailyFormCard({ S }: { S: AppState }) {
           })}
         </div>
       )}
-      {!shown.length && flatOnes.length > 0 && (
-        <div className="small muted dfc-note">
-          So far your good and rough days end in about the same workouts. Nice and steady.
-        </div>
-      )}
-      {progress && (
-        <div className="small muted dfc-note">
-          {`Insights show up once there is enough to compare: ${fmtNum(Math.min(progress.have, progress.need))} of ${fmtNum(progress.need)} workouts so far.`}
-        </div>
-      )}
-      {insights.length > 0 && (
-        <div className="small dim dfc-note">
-          Patterns, not proof. Sleep is rarely the only thing that changed that day.
-        </div>
-      )}
+      {!shown.length && flatOnes.length > 0 && <div className="small muted dfc-note">{FLAT_NOTE}</div>}
+      {progress && <div className="small muted dfc-note">{progressNote(progress.have, progress.need)}</div>}
+      {insights.length > 0 && <div className="small dim dfc-note">{PROOF_NOTE}</div>}
     </div>
   )
-}
-
-function isoBack(iso: string, n: number) {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() - n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }

@@ -10,6 +10,12 @@ export interface ScreenProps {
   params: Record<string, string>
 }
 
+// Home is the start screen. It is its own chunk (it brings the Lucide icon map, ~16 KB gzip, which
+// would otherwise join the entry), fetched the moment the shell loads rather than when its route
+// first draws, so it downloads alongside the boot instead of after it.
+const loadHome = import('../views/Home.solid.tsx')
+
 export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
+  Home: lazy(() => loadHome),
   Muscles: lazy(() => import('../views/Muscles.solid.tsx')),
 }

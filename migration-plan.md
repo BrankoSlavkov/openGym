@@ -169,7 +169,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | | |
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
-| C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | | |
+| C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | | |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
@@ -201,6 +201,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | Where | Island of | Remove in batch |
 |---|---|---|
 | `components/circuit-player/Ready.solid.tsx`, `Running.solid.tsx` | `Thumb`, `Media` (`components/Media.tsx`) | C2 |
+| `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
+| `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
+| `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
+| `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
+| `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
+| `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -351,6 +357,26 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   like the toast); the wheel sheet's Done is a plain `btn primary` button so the React sheets that open
   it do not pull Icon.solid into the first load. Initial JS 794.2 KB gzip (was 796.5); `bundle-budget.json`
   initialJs 816500 → 814000.
+
+- 2026-11-25, C1 (agent): Home in Solid. `views/Home.solid.tsx` with its parts in `views/home/`
+  (HomeHeader, PlanCard, WeekStrip, TodayRow, SplitRows, WeightCard, StreakCard; the today and
+  week-strip reading is pure in `home-today.ts`; the gear's connection dot is
+  `create-connection-trouble.solid.ts`, the Solid side of `useConnectionTrouble`). Replaced (React
+  files deleted): `QueueRow`, `RecoveryHint`, `BodyWeightNow` (it had no callers), and the Deload card
+  (`DeloadCard.tsx` keeps Settings' `DeloadRows`). Solid beside React: `CardHead` (Recap, Challenges,
+  Wrapped, DailyFormCard still use the React one), `DailyFormCard` (Stats), `DailyCheckin` (StartFlow);
+  shared words in `daily-form-card.ts`, `daily-checkin-core.ts`; `lib/bw-summary.ts` (`bwDeltaTone`,
+  `bwAvgOverlay`) behind GoalSheet's `bwDeltaColor`. `solid/create-deps-memo.ts`: a memo with
+  React-style deps for derived values over the whole profile (streak, recovery hint, deload view,
+  daily-form insights). No React Query reads on Home itself; `TrainerNotice` keeps its React Query
+  hook inside its island. React children in islands are listed in "ReactIsland debt". Home is a
+  lazy chunk whose import starts when `shell/solid-views.ts` loads: eager, it pulled the Lucide map
+  (~16 KB gzip) into the entry. Initial JS 790.6 KB gzip (A2: 796.5); budget 816500 → 811000.
+  Tests: the six Home tests, DeloadCard and RecoveryHint moved to `*.solid.test.tsx`; new Solid tests
+  for CardHead, DailyFormCard, DailyCheckin, BodyWeightNow; `card-dismiss`, `unknown-exercise-ids`
+  and `starter-entry` draw Home with `createComponent`; `design-review` and `a11y-contrast` read the
+  new files (TodayRow imports Solid's `Switch` as `Choice`: the card-dismiss scan reads `<Switch>` as
+  the ui toggle). App tests unchanged (`.page-in > * > *` still finds Home's content).
 
 ## Handoff: work packages
 

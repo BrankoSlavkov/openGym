@@ -1,9 +1,9 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The recovery card on Home: shown when it helps, put away for the day with the ×.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
-import RecoveryHint from './RecoveryHint.tsx'
+import RecoveryHint from './RecoveryHint.solid.tsx'
 import { todayISO, isoOf } from '../lib/format.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -35,12 +35,12 @@ const upper = (n: number) => ({
 })
 
 function render() {
-  void interact(() => root.render(<Card />))
+  void interact(() => root.render(() => <Card />))
   return host
 }
 function Card() {
-  const S = useStore((s) => s.S)
-  return <RecoveryHint S={S} />
+  const S = useStore.select((s) => s.S)
+  return <RecoveryHint S={S()} />
 }
 
 beforeEach(() => {

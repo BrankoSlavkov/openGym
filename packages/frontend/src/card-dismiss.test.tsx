@@ -15,7 +15,9 @@ import { RecapHomeCard } from './components/Recap.tsx'
 import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.tsx'
 import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
-import Home from './views/Home.tsx'
+import { createComponent } from 'solid-js'
+import Home from './views/Home.solid.tsx'
+import { setNav } from './lib/nav.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -131,7 +133,14 @@ describe('Home: the streak card and check-in', () => {
     useStore.setState((s) => ({
       S: { ...s.S, routines: [], workouts: [bench(todayISO())], homeMuscleSets: true, ...patch },
     }))
-    return render(<Home />)
+    // Home is Solid (C1): drawn as a Solid view, navigating through lib/nav.ts.
+    setNav(navSpy)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = mountRoot(host)
+    mounted.push(root)
+    interact(() => root.render(() => createComponent(Home, {})))
+    return host
   }
   it('the weekly-sets line opens Stats → Lifts and not the calendar; the card opens the calendar', () => {
     const host = mount()

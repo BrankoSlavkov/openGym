@@ -10,7 +10,6 @@ import { Suspense, lazy, type ComponentType, type ReactNode } from 'react'
 import ErrorBoundary from '../components/ErrorBoundary.tsx'
 import { PageProvider } from '../router/hooks.tsx'
 import type { ViewName } from '../router/app-routes.ts'
-import Home from '../views/Home.tsx'
 import Plan from '../views/Plan.tsx'
 import Workout from '../views/Workout.tsx'
 
@@ -38,7 +37,6 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
 
 /** What each route in router/app-routes.ts draws, while it is React (Solid ones: solid-views.ts). */
 export const VIEWS = {
-  Home,
   Plan,
   Workout,
   RoutineEdit: lazyView(() => import('../views/RoutineEdit.tsx')),

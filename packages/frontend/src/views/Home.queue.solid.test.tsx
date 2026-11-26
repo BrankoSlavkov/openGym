@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -7,15 +8,14 @@ import { requiredTestValue } from '../test-required.ts'
 // states, the today row still answering through the same helper, and a session pinned to a day
 // (S.dayPlan[iso] = queue routine id) wearing its day on the chip and yielding the light.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
-import Home from './Home.tsx'
+import Home from './Home.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -63,6 +63,7 @@ const logged = (id: string) => {
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
+  setNav(vi.fn())
   vi.mocked(startFlow).mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -89,7 +90,7 @@ const setS = (over = {}) =>
     }),
     user: null,
   }))
-const mount = () => interact(() => root.render(<Home />))
+const mount = () => interact(() => root.render(() => <Home />))
 const chips = () => [...host.querySelectorAll<HTMLButtonElement>('.queue .chip')]
 const chipTexts = () => chips().map((c) => c.textContent)
 const status = () => host.querySelector<HTMLElement>('.queue .queue-status')?.textContent

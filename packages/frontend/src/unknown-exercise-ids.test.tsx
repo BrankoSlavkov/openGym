@@ -21,7 +21,8 @@ import {
   workoutDetailSheet,
   finishWorkout,
 } from './sheets.tsx'
-import Home from './views/Home.tsx'
+import { createComponent } from 'solid-js'
+import Home from './views/Home.solid.tsx'
 import Plan from './views/Plan.tsx'
 import RoutineEdit from './views/RoutineEdit.tsx'
 import Workout from './views/Workout.tsx'
@@ -146,6 +147,15 @@ function render(el: React.ReactNode, path: string = '/') {
   interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
   return host
 }
+// Home is Solid (C1): drawn as a Solid view.
+function renderHome() {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = mountRoot(host)
+  mounted.push(root)
+  interact(() => root.render(() => createComponent(Home, {})))
+  return host
+}
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
@@ -169,7 +179,7 @@ describe('exercise ids this build does not know', () => {
 
   it('Home, the plan, the routine editor and the Library draw it', () => {
     seed()
-    expect(render(<Home />).textContent).toContain('Push')
+    expect(renderHome().textContent).toContain('Push')
     render(<Plan />)
     const edit = render(<RoutineEdit />, '/plan/r/r1')
     expect(edit.textContent).toContain('Unknown exercise')
@@ -184,7 +194,7 @@ describe('exercise ids this build does not know', () => {
       queue: { ids: ['r1'], since: Date.now() - DAY, startsOn: todayISO(), label: 'Loop', rotationId: 'rot1' },
       scheduleMode: 'rotation',
     })
-    render(<Home />)
+    renderHome()
     render(<Plan />)
     expectKept(useStore.getState().S)
   })

@@ -1,15 +1,15 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #753: Home counts the week's plan down, "2 of 4 left this week", and cheers when it is done.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { todayISO, isoOf } from '../lib/format.ts'
-import Home from './Home.tsx'
+import Home from './Home.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -23,6 +23,7 @@ vi.mock('../sheets.tsx', () => ({
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
+  setNav(vi.fn())
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
@@ -54,7 +55,7 @@ const mountWith = (patch: Partial<ProfileState> = {}) => {
     }),
     user: null,
   }))
-  void interact(() => root.render(<Home />))
+  void interact(() => root.render(() => <Home />))
 }
 const line = () => host.querySelector<HTMLElement>('.wkleft')?.textContent
 

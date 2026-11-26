@@ -1,17 +1,17 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Issue #632 companion: the Home weight card draws the same bodyweight entries and must place
 // them by their own date too — the change stamp `t` (fresh for a whole imported history) is not
 // the day they were weighed.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import Home from './Home.tsx'
+import Home from './Home.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mocks = vi.hoisted(() => ({ charts: [] as import('../components/LineChart.tsx').LineChartProps[] }))
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -31,6 +31,7 @@ vi.mock('../components/LineChart.tsx', () => ({
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
+  setNav(vi.fn())
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
@@ -47,7 +48,7 @@ const mountWith = (bodyweight: { d: string; w: number; t: number }[]) => {
     S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true }),
     user: null,
   }))
-  void interact(() => root.render(<Home />))
+  void interact(() => root.render(() => <Home />))
 }
 
 describe('Home body-weight card points', () => {

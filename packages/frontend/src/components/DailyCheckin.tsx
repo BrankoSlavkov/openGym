@@ -9,17 +9,7 @@ import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
 import { FORM_KEYS, isRough, type FormKey } from '../lib/daily-form.ts'
 import type { DailyFormLighter } from '../lib/domain-types.ts'
-
-// Each row: its icon, its question, and the words at both ends of the scale.
-const FORM_ROWS = {
-  sleep: () => ({ icon: 'moon', label: 'Sleep', lo: 'Barely slept', hi: 'Slept like a log' }),
-  energy: () => ({ icon: 'bolt', label: 'Energy', lo: 'Running on fumes', hi: 'Full of beans' }),
-  sore: () => ({ icon: 'figureStrength', label: 'Soreness', lo: 'Nothing aches', hi: 'Everything aches' }),
-  stress: () => ({ icon: 'cloud', label: 'Stress', lo: 'Calm', hi: 'Frazzled' }),
-}
-
-type Answers = Record<FormKey, number | null>
-type LighterChoice = 'planned' | DailyFormLighter
+import { FORM_ROWS, lighterOptions, pipLabel, type Answers, type LighterChoice } from './daily-checkin-core.ts'
 
 function Scale({ k, value, onChange }: { k: FormKey; value: number | null; onChange: (value: number | null) => void }) {
   const row = FORM_ROWS[k]()
@@ -37,7 +27,7 @@ function Scale({ k, value, onChange }: { k: FormKey; value: number | null; onCha
             type="button"
             role="radio"
             aria-checked={value === n}
-            aria-label={n === 1 ? `1, ${row.lo}` : n === 5 ? `5, ${row.hi}` : String(n)}
+            aria-label={pipLabel(n, row)}
             className={'dfc-pip' + (value === n ? ' on' : '')}
             onClick={() => onChange(value === n ? null : n)}
           >
@@ -58,7 +48,11 @@ function Scale({ k, value, onChange }: { k: FormKey; value: number | null; onCha
  * session can take (['load', 'sets'], from lib/daily-form.js canGoLighter).
  * `onDone({ form, lighter })` starts the workout; `onSkip()` starts it as planned.
  */
-export default function DailyCheckin({ lighter = [], onDone, onSkip }: {
+export default function DailyCheckin({
+  lighter = [],
+  onDone,
+  onSkip,
+}: {
   lighter?: readonly DailyFormLighter[]
   onDone: (result: { form: Answers; lighter: DailyFormLighter | null }) => void
   onSkip: () => void
@@ -67,11 +61,7 @@ export default function DailyCheckin({ lighter = [], onDone, onSkip }: {
   const [pick, setPick] = useState<LighterChoice>('planned')
   const set = (k: FormKey) => (v: number | null) => setF((x) => ({ ...x, [k]: v }))
   const rough = isRough(f) && lighter.length > 0
-  const options: { value: LighterChoice; label: string }[] = [
-    { value: 'planned', label: 'As planned' },
-  ]
-  if (lighter.includes('load')) options.push({ value: 'load', label: '10% lighter' })
-  if (lighter.includes('sets')) options.push({ value: 'sets', label: 'One set fewer' })
+  const options = lighterOptions(lighter)
   const answered = FORM_KEYS.some((k) => f[k] != null)
   const start = () => onDone({ form: f, lighter: rough && pick !== 'planned' ? pick : null })
   return (
