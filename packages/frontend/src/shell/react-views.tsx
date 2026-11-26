@@ -39,7 +39,6 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
 export const VIEWS = {
   Plan,
   Workout,
-  RoutineEdit: lazyView(() => import('../views/RoutineEdit.tsx')),
   Programmes: lazyView(() => import('../views/Programmes.tsx')),
   ProgrammeEdit: lazyView(() => import('../views/Programmes.tsx').then((m) => ({ default: m.ProgrammeEdit }))),
   Stats: lazyView(() => import('../views/Stats.tsx')),

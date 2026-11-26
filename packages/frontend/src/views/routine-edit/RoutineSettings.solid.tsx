@@ -1,53 +1,57 @@
+/** @jsxImportSource @solidjs/web */
 import type { ProfileState } from '../../store/useStore.ts'
-import { Row, SelectRow, Switch } from '../../components/ui.tsx'
-import { RoutineFolderRow } from '../../components/RoutineFolder.tsx'
+import { Row, SelectRow, Switch } from '../../components/ui.solid.ts'
+import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../../lib/progression.ts'
 import type { Routine } from '../../lib/domain-types.ts'
+import { RoutineFolderRow } from './react-routine-parts.ts'
 import { MODE_HINT_BY_NAME, typeName } from './routine-type.ts'
 
+const PROGRESSION_OPTIONS = POLICIES_FOR.reps.map((p) => ({
+  value: p,
+  label: POLICY_NAME[p],
+  subtitle: POLICY_DESC[p],
+}))
+const TYPE_OPTIONS = ['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map((v) => ({
+  value: v,
+  label: typeName(v),
+  subtitle: v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT_BY_NAME[v],
+}))
+
 // How the routine runs: its progression, folder, type and whether it is a deload.
-export default function RoutineSettings({
-  r,
-  S,
-  routineType,
-  pickRoutineType,
-  editRoutine,
-}: {
+export default function RoutineSettings(props: {
   r: Routine
   S: ProfileState
   routineType: string
   pickRoutineType: (v: string) => void
   editRoutine: (fn: (routine: Routine) => void) => void
 }) {
+  const rule = () => props.r.prog || profileRule(props.S)
   return (
     <>
-      <div className="sect-b" style={{ marginBottom: 16 }}>
+      <div class="sect-b" style={{ 'margin-bottom': '16px' }}>
         <SelectRow
           icon="chartLine"
           title="Progression"
           sheetTitle="Progression"
-          value={r.prog || profileRule(S)}
+          value={rule()}
           onChange={(v) =>
-            editRoutine((routine) => {
+            props.editRoutine((routine) => {
               routine.prog = v
             })
           }
-          options={POLICIES_FOR.reps.map((p) => ({ value: p, label: POLICY_NAME[p], subtitle: POLICY_DESC[p] }))}
+          options={PROGRESSION_OPTIONS}
         />
-        {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
-        <RoutineFolderRow r={r} />
-        {/* How the routine runs (lib/circuit.js): set by set, or on the clock as one circuit. */}
+        {/* Its folder in Plan (Q11): a block, a goal, or Archive. Still React (C7a). */}
+        <ReactIsland component={RoutineFolderRow} props={{ r: props.r }} />
+        {/* How the routine runs (lib/circuit.ts): set by set, or on the clock as one circuit. */}
         <SelectRow
           icon="stopwatch"
           title="Routine type"
           sheetTitle="Routine type"
-          value={routineType}
-          onChange={pickRoutineType}
-          options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map((v) => ({
-            value: v,
-            label: typeName(v),
-            subtitle: v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT_BY_NAME[v],
-          }))}
+          value={props.routineType}
+          onChange={(v) => props.pickRoutineType(v)}
+          options={TYPE_OPTIONS}
         />
         {/* Two controls that read alike and are not (issue #294). Progression picks how this
           routine's own targets move, and "No automatic progression" keeps them where they are.
@@ -61,9 +65,9 @@ export default function RoutineSettings({
           subtitle="Its workouts do not count toward progression. They still show in history and statistics."
         >
           <Switch
-            checked={r.excludeFromProgression === true}
+            checked={props.r.excludeFromProgression === true}
             onChange={(v: boolean) =>
-              editRoutine((routine) => {
+              props.editRoutine((routine) => {
                 if (v) routine.excludeFromProgression = true
                 else delete routine.excludeFromProgression
               })
@@ -71,12 +75,12 @@ export default function RoutineSettings({
           />
         </Row>
       </div>
-      <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
-        {r.excludeFromProgression
+      <div class="small dim" style={{ margin: '-10px 2px 16px' }}>
+        {props.r.excludeFromProgression
           ? 'A deload routine opens at the numbers set here, so the progression above does not apply to it.' +
             ' ' +
             'The next regular target continues from the last included workout.'
-          : (POLICY_DESC[r.prog || profileRule(S)] || POLICY_DESC.linear) +
+          : (POLICY_DESC[rule()] || POLICY_DESC.linear) +
             ' ' +
             'Applies to every exercise in this routine that does not set its own rule.'}
       </div>

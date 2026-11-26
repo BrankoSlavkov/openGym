@@ -11,7 +11,7 @@ export { moved } from './list-reorder-core.ts'
 // commits one move. The arrow keys on a focused handle move the row one place, for a keyboard.
 // The gesture itself is lib/list-reorder-core.ts, shared with primitives/create-list-reorder.ts.
 //
-// The routine editor has its own, superset-aware drag (RoutineEdit.tsx). This one is for lists
+// The routine editor has its own, superset-aware drag (views/routine-edit/reorder-gesture.ts). This one is for lists
 // with nothing grouped: Plan's routines and the rotation's loop.
 //
 //   const r = useListReorder(items.length, (from, to) => …)
