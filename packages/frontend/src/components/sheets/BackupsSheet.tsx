@@ -15,8 +15,8 @@ import { backupSuggestions } from '../../lib/backup-suggestions.ts'
 import { MUSCLE_NAME } from '../../lib/muscles.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import type { Exercise, RoutineSlot, Routine } from '../../lib/domain-types.ts'
-import { exConfigSheet } from './ExConfigSheet.tsx'
-import { exercisePicker } from './solid-sheets-lazy.ts'
+import { exConfigSheet, exercisePicker } from './solid-sheets-lazy.ts'
+import { useUI } from '../../store/useUI.ts'
 import type { Ex } from './shared/store.ts'
 
 // The slot's planned substitutes: listed, each removable, and added from the library (the same
@@ -168,3 +168,7 @@ export function BackupsSheet({
     </>
   )
 }
+
+/** Opens the backups sheet; for the Solid config sheet (migration-plan.md, B7), which cannot draw it. */
+export const backupsSheet = (props: Omit<BackupsSheetProps, 'close'>) =>
+  useUI.getState().openSheet((close) => <BackupsSheet {...props} close={close} />)

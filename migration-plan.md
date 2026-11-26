@@ -169,7 +169,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files and OneRM.tsx gone), parts in `detail/`, `ex-history/`, `log-past/`; FavButton and RecordBadge Solid beside React; editors, form videos, aliases, own media, strength level, community bits and the chart are islands; initial JS 785.0 KB |
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files gone), picker in `picker/` (a memo per filter step, keyed rows), save logic in `custom-ex/custom-ex-save.ts`; KitChips Solid (React gone), React MuscleExplorer, GymHiddenLine, ExerciseViewToggle, useAutoMore gone; `sheetProps` gone; CustomMediaField island; initial JS 782.0 KB |
-| B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
+| B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | agent | done 2026-11-26: `exConfigSheet` Solid in the lazy chunk (React gone), parts in `ex-config/` (state in `create-ex-config.solid.ts`, save in plain `config-save.ts`); ProgressionFields, GymSplitRow, ExUnitRow, WarmupConfig replaced (DetailSettings' islands gone); React BarWeightEditor, StackEditor, DbLoadPicker, WeightListPaste, GymOfList, FavButton gone; BandChips island; initial JS 771.1 KB |
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
@@ -221,12 +221,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ExerciseDetailSheet.solid.tsx` | `CommunityBits` | C8 |
 | `sheets/ExerciseDetailSheet.solid.tsx` | `StrengthLevelBlock` | D5a/D5b |
 | `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
-| `sheets/detail/DetailSettings.solid.tsx` | `ExUnitRow`, `GymSplitRow` | B7a/B7b |
+| `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
+| `sheets/ex-config/BackupsRow.solid.tsx` (config sheet) | called: `backupsSheet` (`BackupsSheet.tsx`, `react-sheet-parts.ts`) | B8 |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
 | `views/routine-edit/RoutineSettings.solid.tsx` | `RoutineFolderRow` (`react-routine-parts.ts`) | C7a |
 | `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `shareRoutineSheet` (C7a), `printPlanSheet` (B8) (`react-routine-parts.ts`) | C7a, B8 |
-| `views/routine-edit/routine-edits.ts`, `pick-exercise.ts` (called) | `exConfigSheet` (`react-sheet-parts.ts`) | B7a/B7b |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -670,6 +670,30 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   their modules, so the onPick/onSave cases read as before), `SwipeRow.solid.test.tsx` (the layout and pointer-up cases);
   design-review and unknown-exercise-ids point at the Solid files. Initial JS 784.6 KB gzip (784.2 on the base: RoutineShare
   is now a chunk of its own, shared with the editor's), within the 818,000 budget. Not checked by hand in `vp dev`.
+
+- 2026-11-26, B7 (agent): the exercise config sheet in Solid. `exConfigSheet` keeps its name and arguments and opens from
+  the lazy chunk (`openHandle`); `sheets.tsx` re-exports it from `solid-sheets-lazy.ts`, BackupsSheet calls the lazy one, and
+  the Solid AddToRoutineSheet and ActiveSwap import `ExConfigSheet.solid.tsx` directly (its `react-sheet-parts.ts` line gone).
+  Split under `components/sheets/ex-config/`: `create-ex-config.solid.ts` (the draft as one signal, a memo each for mode,
+  cardio, bodyweight, per side, bands, pyramid, the rule in force and the step check; save), plain `config-draft.ts` (opening
+  draft, mode switch, per side, the four rest rows' keys, intensifier picks) and `pyramid-draft.ts`, plain `config-save.ts`
+  (the slot saved, the old `save` unchanged), and ConfigHead, MainFields, PyramidFields, RestChoiceRow/RestRows, BackupsRow,
+  BodyRows, BwFields, SetTypeFields, GearFields, ConfigEnd. Pyramid and own warm-up rows are kept by position, so a field keeps
+  its focus while typed in. `config/ProgressionFields.solid.tsx` (+ `ProgressionSteppers.solid.tsx`, plain `progression-core.ts`
+  for the step rules, `withRule`, `intensifierToSave`), `config/GymSplitRow.solid.tsx`, `config/ExUnitRow.solid.tsx`,
+  `WarmupConfig.solid.tsx` (+ `warmup-config/OwnWarmupRows.solid.tsx`, plain `warmup-config-core.ts`) replace the React ones;
+  DetailSettings draws them directly (debt row gone). The config sheet draws B3's Solid editors and B4's Solid FavButton and
+  DetailTags (a `margin` prop for the sheet's 14px), so the React BarWeightEditor, StackEditor, DbLoadPicker, WeightListPaste,
+  GymOfList and FavButton had no caller left and are deleted. Still React: `BandChips` (island) and `tempoSheet` (E),
+  `backupsSheet` (B8; a new opener in BackupsSheet.tsx), in `react-sheet-parts.ts` and the debt table. lib/ untouched
+  (progression, warm-up ramp, targets, ex-unit). Tests: the config cases of sheets.config-* (nine files), progression-row,
+  jumping-jacks, ex-unit, backups, backoff, dbload, speed, freestyle-progression and the step cases of sheets.test moved to
+  `components/sheets/ExConfigSheet.*.solid.test.tsx` (drawn with `sheetNode`, the chunk preloaded); favourites, muscle-names
+  and custom-edit draw with `sheetNode`; AddToRoutineSheet's test mocks `ExConfigSheet.solid.tsx`. Initial JS 771.1 KB gzip
+  (80 files; B6: 782.0), within the 818,000 budget. Not checked by hand in `vp dev`.
+
+- 2026-11-26, B7 merged (Claude): the routine editor (D8) opens B7's Solid `exConfigSheet` from
+  `solid-sheets-lazy.ts` (its debt row gone); the RoutineEdit tests mock it there.
 
 ## Handoff: work packages
 

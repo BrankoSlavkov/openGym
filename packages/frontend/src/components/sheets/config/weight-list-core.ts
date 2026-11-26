@@ -1,7 +1,6 @@
 // The weight lists' shared steps (migration-plan.md, B3): one typed weight, several pasted at once
-// (#926), and a machine's stack (#688). Used by the React editors that ExConfigSheet and the
-// exercise detail sheet still draw and by the Solid ones (StackEditor, WeightListPaste, the
-// dumbbell list). The lists themselves are lib/dumbbells.ts.
+// (#926), and a machine's stack (#688). Used by the Solid editors (StackEditor, WeightListPaste,
+// the dumbbell list). The lists themselves are lib/dumbbells.ts.
 import { cleanWeights, parseWeightList, stackFromStep, withStack } from '../../../lib/dumbbells.ts'
 import type { WeightUnit } from '../../../lib/domain-types.ts'
 import { toast, update } from '../shared/store.ts'

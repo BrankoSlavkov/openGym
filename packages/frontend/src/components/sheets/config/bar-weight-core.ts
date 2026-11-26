@@ -1,5 +1,5 @@
-// The plate-loading editor's rules and words, shared by the React BarWeightEditor (exercise detail,
-// exercise config) and the Solid one (the plate-loading sheet; migration-plan.md, B3). What the
+// The plate-loading editor's rules and words, for BarWeightEditor.solid.tsx (migration-plan.md, B3;
+// the React editor went in B7). What the
 // editor reads and writes (lib/plates.ts, lib/bar.ts) is unchanged; this only keeps one copy of it.
 import { storedBar } from '../../../lib/ex-unit.ts'
 import { isBodyweightEq } from '../../../lib/exercises.ts'

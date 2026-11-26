@@ -16,7 +16,7 @@ import {
   restoreRegular,
 } from '../../lib/circuit.ts'
 import { supersetSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { exConfigSheet } from '../../components/sheets/shared/react-sheet-parts.ts' // B7
+import { exConfigSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import type { Routine, RoutineSlot } from '../../lib/domain-types.ts'
 import type { GroupMeta } from './routine-type.ts'
 import { addRoutineExercise, replaceRoutineSlot, type EditSlots } from './pick-exercise.ts'

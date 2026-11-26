@@ -1,5 +1,5 @@
-// What GymOfList and the list-unit switch decide, for the React (GymOfList.tsx) and Solid
-// (GymOfList.solid.tsx, list-unit.solid.tsx) sides alike (migration-plan.md, B1).
+// What GymOfList and the list-unit switch decide (GymOfList.solid.tsx, list-unit.solid.tsx;
+// migration-plan.md, B1; the React side went in B7).
 import type { ProfileState } from '../../../store/useStore.ts'
 import { profileUnit } from '../../../lib/ex-unit.ts'
 import { gymsOf, gymLabel, copyInventory, gymHasStack, type INV_KEYS } from '../../../lib/gym-inventory.ts'

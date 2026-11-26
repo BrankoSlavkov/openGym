@@ -8,11 +8,11 @@ const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
   ...(await orig<object>()),
-  exConfigSheet: sheets.exConfigSheet,
 }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   exercisePicker: sheets.exercisePicker,
+  exConfigSheet: sheets.exConfigSheet,
 }))
 vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
   ...(await orig<object>()),
