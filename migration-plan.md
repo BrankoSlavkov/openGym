@@ -212,7 +212,6 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/BarWeightSheet.solid.tsx` | `BarWeightEditor`, `StackEditor` | B3 |
 | `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
-| `sheets/DayOverrideSheet.solid.tsx` | `ActivityRow`, `RecoveryRow` | F-prep |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -506,6 +505,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   794.4 KB (57 files) on the same machine, now 58 files; none of this batch's Solid code is in the first load
   (checked by its strings); rolldown regrouped shared chunks (a `media-core` chunk, `sheets` split differently).
   Making LibraryLink's plan import lazy too saved 0.2 KB; reverted. Owner's call, as for A3/B1.
+
+- 2026-11-26, wave 2 merged (Claude): A5, B2, C2. Follow-up: the day sheet draws C2's Solid
+  `ActivityRow`/`RecoveryRow` (two islands and their debt row gone). Initial JS 790.8 KB gzip. Full
+  suite 732 files green but for `lib/empty-placeholder.test.ts`, which passes alone: like the
+  `color-mix-fallback` and `strips` scans earlier, source-scanning tests can time out when agents run
+  suites in parallel on the same machine.
 
 ## Handoff: work packages
 

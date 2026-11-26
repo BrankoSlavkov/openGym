@@ -9,7 +9,6 @@ import type { Routine } from '../../lib/domain-types.ts'
 import { fmtDate, todayISO } from '../../lib/format.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { tappable } from '../../solid/tappable.ts'
 import { useStore } from '../../store/useStore.ts'
 import Button from '../Button.solid.tsx'
@@ -19,13 +18,9 @@ import { dayOverrideView } from './day-override/day-override-model.ts'
 import LogBox from './day-override/LogBox.solid.tsx'
 import RoutineRow from './day-override/RoutineRow.solid.tsx'
 import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
-import {
-  ActivityRow,
-  activitySheet,
-  logPastWorkoutSheet,
-  RecoveryRow,
-  recoverySheet,
-} from './shared/react-sheet-parts.ts'
+import ActivityRow from '../ActivityRow.solid.tsx'
+import RecoveryRow from '../RecoveryRow.solid.tsx'
+import { activitySheet, logPastWorkoutSheet, recoverySheet } from './shared/react-sheet-parts.ts'
 import { S, toast, update } from './shared/store.ts'
 
 function DayOverride(props: { iso: string; close: () => void }) {
@@ -87,7 +82,7 @@ function DayOverride(props: { iso: string; close: () => void }) {
           loggable={v().loggable}
           onLog={closeThen(() => activitySheet({ day: props.iso }))}
         >
-          <For each={v().acts}>{(a) => <ReactIsland component={ActivityRow} props={{ a, showDate: false }} />}</For>
+          <For each={v().acts}>{(a) => <ActivityRow a={a} showDate={false} />}</For>
         </LogBox>
       </Show>
       {/* Recovery sessions on this day (lib/recovery-sessions.ts), and a way to log one on a past day or today. */}
@@ -100,7 +95,7 @@ function DayOverride(props: { iso: string; close: () => void }) {
           loggable={v().loggable}
           onLog={closeThen(() => recoverySheet({ day: props.iso }))}
         >
-          <For each={v().recs}>{(r) => <ReactIsland component={RecoveryRow} props={{ r, showDate: false }} />}</For>
+          <For each={v().recs}>{(r) => <RecoveryRow r={r} showDate={false} />}</For>
         </LogBox>
       </Show>
       <Show when={v().coach.length > 0}>
