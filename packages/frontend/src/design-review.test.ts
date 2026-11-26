@@ -292,19 +292,21 @@ describe('Card dismiss pass', () => {
     )
     expect(src('views/home/StreakCard.solid.tsx')).toMatch(/class="card tap-host streak-card"/)
     for (const f of [
-      'views/Library.tsx',
       'components/MuscleExplorer.tsx',
       'components/sheets/ExercisePicker.tsx',
       'views/routine-edit/RoutineExerciseRow.tsx',
     ])
       expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
+    for (const f of ['views/library/LibraryRow.solid.tsx', 'components/muscle-explorer/ExplorerRow.solid.tsx'])
+      expect(src(f), f).toMatch(/class="grow item-open tap-main"/)
     expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
     for (const f of [
       'components/Recap.tsx',
       'components/WeeklySets.tsx',
-      'views/Library.tsx',
+      'views/library/LibraryRow.solid.tsx',
       'components/MuscleExplorer.tsx',
+      'components/muscle-explorer/ExplorerRow.solid.tsx',
     ])
       expect(src(f), f).not.toMatch(/stopPropagation/)
   })

@@ -3,7 +3,7 @@ import type { RecoveryKind } from '../lib/domain-types.ts'
 
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtDate, todayISO, uid } from '../lib/format.ts'
+import { todayISO, uid } from '../lib/format.ts'
 import { NOTE_MAX } from '../lib/history.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
@@ -16,6 +16,7 @@ import {
   withRecovery,
 } from '../lib/recovery-sessions.ts'
 import DateField from './DateField.tsx'
+import { recoveryLine } from './log-row-lines.ts'
 import Icon from './Icon.tsx'
 import { Button, Stepper } from './ui.tsx'
 
@@ -162,9 +163,7 @@ export function RecoveryRow({ r, showDate = true }: { r: ReturnType<typeof recov
       </span>
       <div className="grow">
         <div className="tt">{RECOVERY_LABEL[r.kind]}</div>
-        <div className="ss">
-          {[showDate ? fmtDate(r.d, true) : null, `${r.min} min`, r.note].filter(Boolean).join(' · ')}
-        </div>
+        <div className="ss">{recoveryLine(r, showDate)}</div>
       </div>
       <Icon name="chevronRight" className="chev" />
     </div>

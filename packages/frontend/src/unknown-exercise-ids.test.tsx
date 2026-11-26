@@ -26,9 +26,9 @@ import Home from './views/Home.solid.tsx'
 import Plan from './views/Plan.tsx'
 import RoutineEdit from './views/RoutineEdit.tsx'
 import Workout from './views/Workout.tsx'
-import History from './views/History.tsx'
+import History from './views/History.solid.tsx'
 import Stats from './views/Stats.tsx'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
 import StructuralBalance from './views/StructuralBalance.tsx'
 import type { AppState } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
@@ -147,15 +147,16 @@ function render(el: React.ReactNode, path: string = '/') {
   interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
   return host
 }
-// Home is Solid (C1): drawn as a Solid view.
-function renderHome() {
+// Home, the Library and History are Solid (C1, C2): drawn as Solid views.
+function renderSolid(view: import('./test-mount.ts').SolidView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(() => createComponent(Home, {})))
+  interact(() => root.render(view))
   return host
 }
+const renderHome = () => renderSolid(() => createComponent(Home, {}))
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
   return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
@@ -183,7 +184,7 @@ describe('exercise ids this build does not know', () => {
     render(<Plan />)
     const edit = render(<RoutineEdit />, '/plan/r/r1')
     expect(edit.textContent).toContain('Unknown exercise')
-    render(<Library />)
+    renderSolid(() => createComponent(Library, {}))
     render(<StructuralBalance />)
     expectKept(useStore.getState().S)
   })
@@ -210,7 +211,7 @@ describe('exercise ids this build does not know', () => {
 
   it('History, a past workout, its exercise history and detail draw it', () => {
     seed()
-    render(<History />)
+    renderSolid(() => createComponent(History, {}))
     workoutDetailSheet(useStore.getState().S.workouts[0])
     expect(mountTopSheet().textContent).toContain(UNK) // a past record names it by its id
     exerciseHistorySheet(UNK)

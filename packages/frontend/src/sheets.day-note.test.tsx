@@ -5,12 +5,13 @@ import { requiredTestValue } from './test-required.ts'
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { dayOverrideSheet, calendarSheet, loadSolidSheets } from './sheets.tsx'
 import Heatmap from './components/Heatmap.tsx'
-import History, { historyRows } from './views/History.tsx'
+import History from './views/History.solid.tsx'
+import { historyRows } from './views/history-rows.ts'
+import { createComponent } from 'solid-js'
 import { withDayNote } from './lib/day-notes.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -21,7 +22,7 @@ const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPaus
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
-function mount(el: React.ReactNode) {
+function mount(el: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -149,11 +150,7 @@ describe('where a noted day shows', () => {
       dayNotes: { ...notes, ...withDayNote({}, '2026-09-15', { tag: 'rest' }, 6), '2026-09-12': { _ts: 7 } },
     })
     expect(historyRows(S()).map((r) => ('w' in r ? r.w.id : 'note ' + r.d))).toEqual(['c', 'b', 'note 2026-09-14', 'a'])
-    const host = mount(
-      <TestRouter>
-        <History />
-      </TestRouter>,
-    )
+    const host = mount(() => createComponent(History, {}))
     const row = host.querySelector<HTMLElement>('.day-note-row')
     expect(requiredTestValue(row).textContent).toContain('Sick')
     expect(requiredTestValue(row).textContent).toContain('Flu')

@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
+import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
+import { createComponent } from 'solid-js'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { BODYPARTS, EXDB } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
@@ -32,7 +34,7 @@ const comeIntoView = () =>
   )
 
 const mounted: TestRoot[] = []
-function render(node: import('react').ReactNode) {
+function render(node: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -63,7 +65,7 @@ afterEach(() => {
 
 describe('lists load their next page as you scroll', () => {
   it('Library: the button coming into view loads the next 40', () => {
-    const host = render(<Library />)
+    const host = render(() => createComponent(Library, {}))
     expect(rows(host)).toBe(40)
     comeIntoView()
     expect(rows(host)).toBe(80)
@@ -93,11 +95,25 @@ describe('lists load their next page as you scroll', () => {
     expect(host.querySelectorAll<HTMLElement>('.list > .item').length).toBeGreaterThan(before)
   })
 
+  it('muscle explorer (Solid): the results of a muscle load on too', () => {
+    const host = render(() => createComponent(MuscleExplorerSolid, { onDetail: vi.fn(), onPlan: vi.fn() }))
+    // the muscle with the most exercises, so there is a second page to load
+    const chips = [...host.querySelectorAll<HTMLElement>('.chip[aria-pressed]')].filter((c) => c.querySelector<HTMLElement>('.dim'))
+    const biggest = chips.reduce((a, b) =>
+      +$(b, '.dim').textContent > +$(a, '.dim').textContent ? b : a,
+    )
+    void interact(() => biggest.click())
+    const before = host.querySelectorAll<HTMLElement>('.list > .item').length
+    expect(before).toBe(40)
+    comeIntoView()
+    expect(host.querySelectorAll<HTMLElement>('.list > .item').length).toBeGreaterThan(before)
+  })
+
   it('stops watching once everything is shown', () => {
     // a body part with a few pages, not the whole catalogue
     const count = (bp: string) => EXDB.filter((e) => e.bp === bp).length
     const bp = BODYPARTS.filter((b) => count(b) > 40).sort((a, b) => count(a) - count(b))[0]
-    const host = render(<Library />)
+    const host = render(() => createComponent(Library, {}))
     void interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('.chips .chip')].find((c) => c.textContent === bp)).click())
     for (let i = 0; i < 10 && showMore(host); i++) comeIntoView()
     expect(rows(host)).toBe(count(bp))
@@ -107,7 +123,7 @@ describe('lists load their next page as you scroll', () => {
 
   it('without IntersectionObserver the button still loads more, and nothing breaks', () => {
     vi.stubGlobal('IntersectionObserver', undefined)
-    const host = render(<Library />)
+    const host = render(() => createComponent(Library, {}))
     expect(rows(host)).toBe(40)
     void interact(() => requiredTestValue(showMore(host)).click())
     expect(rows(host)).toBe(80)

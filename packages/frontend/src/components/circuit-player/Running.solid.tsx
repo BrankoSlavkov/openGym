@@ -8,8 +8,7 @@ import { componentStyles, styles } from '../CircuitPlayer.styles.ts'
 import { useCircuit, type CircuitRun } from '../../store/useCircuit.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import { roundLabel, fmtClock } from '../../lib/circuit-copy.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
-import { Media } from '../../shell/react-parts.ts'
+import Media from '../Media.solid.tsx'
 import Icon from '../Icon.solid.tsx'
 import Ring from './Ring.solid.tsx'
 import VoiceToggle from './VoiceToggle.solid.tsx'
@@ -27,7 +26,7 @@ function Station(props: { S: AppState; run: CircuitRun; v: RunningView }) {
       <Show when={ex()}>
         {(e) => (
           <div {...sx('cp-media', componentStyles.cpMedia)}>
-            <ReactIsland component={Media} props={{ ex: e(), compact: true }} />
+            <Media ex={e()} compact />
           </div>
         )}
       </Show>

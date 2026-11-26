@@ -7,3 +7,4 @@ export { StackEditor } from '../config/StackEditor.tsx' // B3
 export { WeightInput, bwTooHeavy } from '../BwSheet.tsx' // B2
 export { exConfigSheet } from '../ExConfigSheet.tsx' // B7
 export { finishWorkout } from '../FinishWorkout.tsx' // B5
+export { planImportSheet } from '../PlanFile.tsx' // B8 (LibraryLink.solid.ts, C2)

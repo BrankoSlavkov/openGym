@@ -5,18 +5,18 @@ import { requiredTestValue } from './test-required.ts'
 // the list, and say it in words to a screen reader.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { exercisePicker } from './sheets.tsx'
-import Library from './views/Library.tsx'
+import Library from './views/Library.solid.tsx'
+import { createComponent } from 'solid-js'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
 import { EXDB, searchExercises } from './lib/exercises.ts'
 import { $ } from './test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const mounted: TestRoot[] = []
-function mount(node: import('react').ReactNode) {
+function mount(node: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -55,15 +55,7 @@ const matches = (q: string|null|undefined) => searchExercises([...EXDB], q).leng
 
 describe('exercise search result count', () => {
   for (const [where, open] of [
-    [
-      'Library',
-      () =>
-        mount(
-          <TestRouter>
-            <Library />
-          </TestRouter>,
-        ),
-    ],
+    ['Library', () => mount(() => createComponent(Library, {}))],
     [
       'exercise picker',
       () => {

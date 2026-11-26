@@ -5,27 +5,17 @@ import { componentStyles } from './MachinePicker.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './MachinePicker.styles.ts'
 import { useState } from 'react'
-import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'
-import {
-  MACHINE_GROUPS,
-  MACHINE_KINDS,
-  KIND_IDS,
-  KIND_BY_ID,
-  KIND_COUNT,
-  searchKinds,
-  withoutKind,
-  removableKind,
-} from '../lib/machine-kinds.ts'
-import type { MachineEx, MachineProfile } from '../lib/machine-kinds.ts'
+import { MACHINE_GROUPS, MACHINE_KINDS, KIND_IDS, KIND_COUNT, searchKinds } from '../lib/machine-kinds.ts'
+import type { MachineProfile } from '../lib/machine-kinds.ts'
+import { notAtMyGym, notHereLabel, type NotHereEx } from './not-at-my-gym.ts'
 import type { EquipProfile } from '../lib/domain-types.ts'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 
 /** An exercise the "Not at my gym" button reads: its machine and its name. */
-type NotHereEx = MachineEx & NonNullable<Parameters<typeof exerciseNameText>[0]>
 
 interface MachinePickerOptions {
   gymName?: string
@@ -158,39 +148,6 @@ export const machinePickerSheet = ({ gymName, initial, onDone }: MachinePickerOp
     .getState()
     .openSheet((close) => <MachinePicker gymName={gymName} initial={initial} onDone={onDone} close={close} />)
 
-/**
- * "Not at my gym": takes the exercise's machine out of profile `profileId`, with Undo. The undo
- * puts back exactly the two fields it changed (the machine list and the machine equipment values).
- */
-function notAtMyGym(profileId: string, ex: NotHereEx): boolean {
-  const st = useStore.getState()
-  const p = (st.S.equipProfiles || []).find((x) => x && x.id === profileId)
-  const kind = removableKind(p, ex)
-  const next = kind && withoutKind(p, kind)
-  if (!p || !kind || !next) return false
-  const before = { equipment: p.equipment, had: 'machines' in p, machines: p.machines }
-  st.update((s) => {
-    const q = (s.equipProfiles || []).find((x) => x && x.id === profileId)
-    if (q) {
-      q.equipment = next.equipment
-      q.machines = next.machines
-    }
-  })
-  const name = KIND_BY_ID[kind]?.label() ?? kind
-  useUI.getState().toast(`${name}: not at ${p.name || 'My gym'}. Got it.`, {
-    action: 'Undo',
-    onAction: () =>
-      useStore.getState().update((s) => {
-        const q = (s.equipProfiles || []).find((x) => x && x.id === profileId)
-        if (!q) return
-        q.equipment = before.equipment
-        if (before.had) q.machines = before.machines
-        else delete q.machines
-      }),
-  })
-  return true
-}
-
 /** The small "Not at my gym" button beside a machine exercise, when there is one to take out. */
 interface NotHereButtonProps {
   /** The gym the list is filtered for; nothing is shown without one. */
@@ -200,9 +157,8 @@ interface NotHereButtonProps {
 }
 
 export function NotHereButton({ profile, ex, onDone }: NotHereButtonProps) {
-  const kind = removableKind(profile, ex)
-  if (!kind || !profile || !ex) return null
-  const label = `Not at my gym: ${KIND_BY_ID[kind]?.label() ?? kind}`
+  const label = notHereLabel(profile, ex)
+  if (!label || !profile || !ex) return null
   // One per row of a list, so a screen reader hears the exercise first (P4).
   return (
     <button

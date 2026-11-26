@@ -1,15 +1,14 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
+import { requiredTestValue } from '../test-required.ts'
 // History renders its rows a page at a time as the list is scrolled (performance round 2): a
 // 400-workout history used to render every row on each open. Coming back renders as many rows as
-// before, so the page can land where it was scrolled to.
-import React from 'react'
+// before, so the page can land where it was scrolled to. History is Solid (migration-plan.md, C2).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-// Imported after vi.resetModules() with the view, so both see the same router context.
+// Imported after vi.resetModules() with the view, so both see the same store.
 let DEF: typeof import('../store/useStore.ts').DEF
 let useStore: typeof import('../store/useStore.ts').useStore
-let TestRouter: typeof import('../router/testing.tsx').TestRouter
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 let observers: FakeIO[] = []
@@ -53,34 +52,27 @@ function install(n: number) {
 }
 
 const roots: TestRoot[] = []
-function mount(History: typeof import('./History.tsx').default) {
+function mount(History: typeof import('./History.solid.tsx').default) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
   roots.push(root)
-  interact(() =>
-    root.render(
-      <TestRouter>
-        <History />
-      </TestRouter>,
-    ),
-  )
+  interact(() => root.render(() => <History />))
   return host
 }
 const rows = (host: HTMLDivElement) => host.querySelectorAll<HTMLElement>('.list .item').length
 
 describe('History grows as it is scrolled', () => {
-  let History: typeof import('./History.tsx').default, PAGE: number
+  let History: typeof import('./History.solid.tsx').default, PAGE: number
   beforeEach(async () => {
     vi.resetModules()
     observers = []
     Object.defineProperty(window, 'IntersectionObserver', { configurable: true, writable: true, value: FakeIO })
     ;({ DEF, useStore } = await import('../store/useStore.ts'))
-    ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.tsx'))
-    ;({ TestRouter } = await import('../router/testing.tsx'))
+    ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.solid.tsx'))
   })
   afterEach(() => {
-    for (const r of roots.splice(0)) void interact(() => r.unmount())
+    for (const r of roots.splice(0)) interact(() => r.unmount())
     document.body.innerHTML = ''
     Reflect.deleteProperty(window, 'IntersectionObserver')
   })
@@ -105,7 +97,7 @@ describe('History grows as it is scrolled', () => {
     reachEnd()
     reachEnd()
     expect(rows(host)).toBe(3 * PAGE)
-    void interact(() => requiredTestValue(roots.pop()).unmount())
+    interact(() => requiredTestValue(roots.pop()).unmount())
     host = mount(History)
     expect(rows(host)).toBe(3 * PAGE)
   })

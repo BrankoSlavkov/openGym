@@ -23,7 +23,7 @@ import {
 } from '../lib/routine-link.ts'
 import { libraryLinkFromUrl, type LibraryLink } from '../lib/library-link.ts'
 import type { AppState, Routine } from '../lib/domain-types.ts'
-import { openLibraryLink } from './LibraryLink.tsx'
+import { openLibraryLink } from './LibraryLink.solid.ts'
 import { Button, Switch } from './ui.tsx'
 import Icon from './Icon.tsx'
 
