@@ -44,6 +44,8 @@ import { DEMO } from './demo.ts'
 
 import { useStore } from '../store/useStore.ts'
 import { todayForCoach } from './coach-context.ts'
+import { awaitedJob, settleAwaited, trackJob } from './coach-awaited.ts'
+import { JOB_ERRORS, isDeclined } from './coach-errors.ts'
 
 const POLL_MS = 3000 // a job is running: often enough to feel live
 const IDLE_MS = 60000 // a Coach screen is open but nothing is running
@@ -56,20 +58,9 @@ let demoMod: typeof import('./coach-demo.ts') | null = null
 const demo = async () => (demoMod = demoMod || (await import('./coach-demo.ts')))
 const S = () => useStore.getState().S
 
-// The job this app last started and has not written a reply for yet. A run that fails before
-// the first status poll — a provider refusing the connection answers in milliseconds — is never
-// seen running, so "running, then gone" cannot be the only way the chat learns a run ended: it
-// also compares the server's last outcome with the id the start request returned. Kept here,
-// at module level, because the plan the intake asks for is started on another screen.
-let awaited: string | null = null
-const track = <T extends { job?: { id?: string } | null }>(r: T): T => {
-  if (r?.job?.id) awaited = r.job.id
-  return r
-}
-export const awaitedJob = () => awaited
-export const settleAwaited = (id?: string | null) => {
-  if (!id || awaited === id) awaited = null
-}
+// The job this app last started and has not answered yet: lib/coach-awaited.ts.
+const track = trackJob
+export { awaitedJob, settleAwaited }
 
 /* The one question before anything leaves for an AI provider (Apple 5.1.2(i), and plain manners).
    Asked here, at the single door every job goes through, so no screen can start one around it:
@@ -78,13 +69,13 @@ export const settleAwaited = (id?: string | null) => {
    on your own network is not a third party, so neither asks. "Not now" rejects with code
    'declined' and `quiet`, which the screens let pass without a toast: you said no, you know. */
 export const coachVia = () => (DEMO ? 'demo' : 'server')
-export const isDeclined = (e: unknown) => !!e && typeof e === 'object' && 'code' in e && e.code === 'declined'
+export { isDeclined }
 export async function ensureAiConsent() {
   if (DEMO) return true
   const { consentTarget, hasAiConsent, allowAi } = await import('./coach-consent.ts')
   const target = consentTarget(await disclosure(), coachVia())
   if (!target || target.local || (await hasAiConsent(target))) return true
-  const { askAiConsent } = await import('../components/CoachConsentSheet.tsx')
+  const { askAiConsent } = await import('../components/CoachConsentSheet.solid.tsx')
   if (await askAiConsent(target)) {
     await allowAi(target)
     return true
@@ -234,71 +225,8 @@ export function useCoachStatus(active = true) {
   return { ...state, refresh }
 }
 
-// Server failure classes, in the app's voice. The provider's own words go to the admin card;
-// what a lifter needs is what it means for them and whether trying again will help.
-// The lookup is (JOB_ERRORS as Record<string, string>)[cls || ''].
-export const JOB_ERRORS = {
-  get off() {
-    return 'The Coach isn’t set up on this instance.'
-  },
-  get busy() {
-    return 'The Coach is already thinking about your training.'
-  },
-  get cap() {
-    return 'The Coach is taking a rest day. Try again tomorrow.'
-  },
-  get consent() {
-    return 'The Coach needs your go-ahead first.'
-  },
-  get timeout() {
-    return 'The Coach took too long and gave up.'
-  },
-  get auth() {
-    return 'The Coach couldn’t sign in to its provider. The instance owner needs to check its setup.'
-  },
-  get missing() {
-    return 'The Coach isn’t installed properly on this instance.'
-  },
-  get provider() {
-    return 'The Coach couldn’t run. The instance owner needs to check its setup.'
-  },
-  // The causes api/coach/core/failure.js sorts a provider failure into, each with its own fix.
-  get quota() {
-    return 'The Coach hit its AI provider’s limit. Try again later, or the instance owner needs to check the plan or key.'
-  },
-  get schema() {
-    return 'The Coach’s AI provider rejected the request format. The instance owner needs to try another model.'
-  },
-  get outage() {
-    return 'The Coach’s AI provider is having an outage. Try again in a little while.'
-  },
-  get unreachable() {
-    return 'The Coach couldn’t reach its AI provider. The instance owner needs to check the endpoint and the network.'
-  },
-  get cutoff() {
-    return 'The connection to the AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.'
-  },
-  get unusable() {
-    return 'The Coach answered with something the app couldn’t use.'
-  },
-  get restart() {
-    return 'The server restarted while the Coach was thinking.'
-  },
-  get nostate() {
-    return 'The Coach couldn’t read your training data.'
-  },
-  get noworkout() {
-    return 'There’s no workout to look at yet. Log one first.'
-  },
-  // The refusal at enqueue when the process cannot drop privileges (api/coach/jobs.js). The same
-  // words as api/coach/routes.js USER_ERROR.unprivileged; what to fix goes to the admin card.
-  get unprivileged() {
-    return 'The Coach is switched off on this instance for safety reasons.'
-  },
-  get internal() {
-    return 'Something went wrong on the server.'
-  },
-}
+// Server failure classes, in the app's voice: lib/coach-errors.ts.
+export { JOB_ERRORS }
 
 // The same failures on a phone that brought its own key: there is no instance owner to
 // check anything, the person reading this is the operator, and the provider's own words
