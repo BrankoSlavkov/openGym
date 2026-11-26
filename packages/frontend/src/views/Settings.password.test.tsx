@@ -1,8 +1,9 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
+import { loadPasswordSheets } from '../components/password/password-sheets-lazy.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 
@@ -46,6 +47,8 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  // The password sheets are Solid (A5) and read the config through select.
+  useStore.select = (selector: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => selector(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -105,6 +108,8 @@ const titles = (el: HTMLElement|undefined) => [...requiredTestValue(el).querySel
 const rowByTitle = (el: HTMLElement|undefined, title: string) =>
   [...requiredTestValue(el).querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 
+// The password sheets load on first use (password-sheets-lazy.ts); here they open at once.
+beforeAll(() => loadPasswordSheets())
 beforeEach(() => {
   mocks.S = {
     unit: 'kg',
