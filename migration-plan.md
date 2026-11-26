@@ -163,7 +163,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | agent | done 2026-11-26: four sheets Solid in the lazy chunk (React files gone), WeighInRow/WeightInput Solid (GoalSheet's island gone); `DateField.solid.tsx` beside React, shared `date-field-core.ts`; initial JS 789.6 KB |
-| B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
+| B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | agent | done 2026-11-26: plates, dumbbells, equipment profile, bands and machine sheets Solid in the lazy chunk (React sheets gone); BarWeightSheet's editor islands gone; StackEditor/BarWeightEditor/DbLoadPicker/WeightListPaste Solid beside React (shared `bar-weight-core.ts`, `weight-list-core.ts`, `db-load-core.ts`); KitChips island; initial JS 787.1 KB |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | | |
@@ -209,7 +209,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
 | `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
 | `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
-| `sheets/BarWeightSheet.solid.tsx` | `BarWeightEditor`, `StackEditor` | B3 |
+| `sheets/EquipmentProfileSheet.solid.tsx` | `KitChips` (also drawn by the React CustomExSheet) | E (its list), or B6 with CustomExSheet |
 | `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 | `sheets/DayOverrideSheet.solid.tsx` | `ActivityRow`, `RecoveryRow` | F-prep |
@@ -506,6 +506,29 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   794.4 KB (57 files) on the same machine, now 58 files; none of this batch's Solid code is in the first load
   (checked by its strings); rolldown regrouped shared chunks (a `media-core` chunk, `sheets` split differently).
   Making LibraryLink's plan import lazy too saved 0.2 KB; reverted. Owner's call, as for A3/B1.
+
+- 2026-11-26, B3 (agent): equipment in Solid. `plateInventorySheet`, `dumbbellInventorySheet`, `equipmentProfileSheet`
+  and `bandsSheet` keep their names and open from the lazy chunk (`solid-sheets.ts`, `solid-sheets-lazy.ts`);
+  `sheets.tsx` re-exports the first three from there, `Bands.tsx` re-exports `bandsSheet` (its React BandChips stay
+  for the workout screens and ExConfigSheet). React files deleted: PlateInventorySheet, DumbbellInventorySheet,
+  EquipmentProfileSheet, and the editor out of Bands.tsx and the picker out of MachinePicker.tsx (which keeps the
+  React NotHereButton for the exercise picker and the Coach's review). New: `PlateInventorySheet.solid.tsx`,
+  `DumbbellInventorySheet.solid.tsx`, `EquipmentProfileSheet.solid.tsx`, `components/BandsSheet.solid.tsx` (rows keyed
+  by band id, so a save does not redraw the field being typed in), `components/MachinePicker.solid.tsx` (opened by the
+  profile sheet directly, inside the chunk). The plate-loading editors: `config/BarWeightEditor.solid.tsx`,
+  `StackEditor.solid.tsx`, `WeightListPaste.solid.tsx`, `DbLoadPicker.solid.tsx` sit beside the React ones, which the
+  React ExConfigSheet (B7) and ExerciseDetailSheet (B4) still draw; the rules and words both use moved to
+  framework-free `config/bar-weight-core.ts` (load-kind defaults, bar writes, quick picks, the notes),
+  `weight-list-core.ts` (one typed weight, a pasted list, the stack and its quick fill) and `db-load-core.ts`, and the
+  React editors now call them. BarWeightSheet draws the Solid editors (its two islands and debt row gone; their
+  `react-sheet-parts.ts` lines gone). `useListUnit` (React) had no caller left and is removed; GymOfList.tsx keeps the
+  React GymOfList for the React StackEditor. Island: `KitChips` in the profile sheet (debt table). lib/plates.ts,
+  lib/bar.ts, lib/dumbbells.ts untouched. Tests: `sheets.plates`, `sheets.stack`, `sheets.dumbbells` moved to
+  `config/BarWeightEditor.solid.test.tsx`, `PlateInventorySheet.solid.test.tsx`, `config/StackEditor.solid.test.tsx`,
+  `DumbbellInventorySheet.solid.test.tsx` (with the bar and dumbbell cases of `sheets.ex-unit`), the band editor case
+  of `Bands.test` to `BandsSheet.solid.test.tsx`; new `MachinePicker.solid.test`, `EquipmentProfileSheet.solid.test`,
+  `config/DbLoadPicker.solid.test`. `Bands.test` (BandChips) preloads the chunk. Initial JS 787.1 KB gzip (B2: 789.6),
+  within the 814,000 budget.
 
 ## Handoff: work packages
 

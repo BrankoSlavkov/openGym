@@ -1,12 +1,13 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // An exercise's own weight unit (#657) on its settings sheet: the "Weight unit" row writes the
-// stamped pin, the sheet shows and edits the slot in that unit, and saves it in the profile's.
+// stamped pin, the sheet shows and edits the slot in that unit, and saves it in the profile's. (The
+// plate-loading and dumbbell-list cases moved beside those Solid sheets in B3.)
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, barWeightSheet, dumbbellInventorySheet, loadSolidSheets } from './sheets.tsx'
+import { exConfigSheet, loadSolidSheets } from './sheets.tsx'
 import { withExUnit } from './lib/ex-unit.ts'
 import { bindUI } from './components/ui.tsx'
 import { EXIDX } from './lib/exercises.ts'
@@ -103,32 +104,6 @@ describe('the exercise’s weight unit', () => {
     expect(valueOf(host, 'Weight (lb)')).toBe('45')
     void interact(() => requiredTestValue(button(host, 'Save')).click())
     expect(onSave.mock.calls[0][0].weight).toBe(20.4117)
-  })
-
-  it('the bar of a pinned barbell is the 45 lb one, and one of its own is stored in kg', () => {
-    useStore.setState({ S: { ...S(), exUnit: withExUnit({}, BENCH, 'lb', 1) } })
-    void interact(() => barWeightSheet(BENCH, { id: BENCH }))
-    const host = mountTopSheet()
-    expect(valueOf(host, 'Bar (lb)')).toBe('45')
-    void interact(() => requiredTestValue(button(host, '35 lb')).click())
-    expect(S().barWeights[BENCH]).toBe(15.8757)
-    expect(valueOf(host, 'Bar (lb)')).toBe('35')
-  })
-
-  it('the dumbbell list offers the other unit only while an exercise uses it, and edits that list', () => {
-    void interact(() => dumbbellInventorySheet())
-    let host = mountTopSheet()
-    expect(host.querySelector<HTMLElement>('.seg-inline')).toBeNull()
-    interact(() => {
-      mounted.splice(0).forEach((root) => root.unmount())
-    })
-    useStore.setState({ S: { ...S(), exUnit: withExUnit({}, '0294', 'lb', 1) } })
-    void interact(() => dumbbellInventorySheet())
-    host = mountTopSheet()
-    void interact(() => requiredTestValue(button(host, 'lb')).click())
-    void interact(() => requiredTestValue(button(host, 'Fill in 5 to 100 lb, every 5')).click())
-    expect(requiredTestValue(requiredTestValue(S().dumbbells.lb).weights)[0]).toBe(5)
-    expect(S().dumbbells.kg).toBeUndefined()
   })
 
   it('after unpinning, the field shows 20.41 and an untouched save keeps the exact 20.4117', () => {

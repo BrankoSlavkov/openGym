@@ -6,8 +6,6 @@ export { addDeviceDataMessage, addDeviceSetupMessage } from './components/sheets
 export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './components/sheets/MenuSheet.tsx'
 export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPlan.tsx'
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
-export { plateInventorySheet } from './components/sheets/PlateInventorySheet.tsx'
-export { dumbbellInventorySheet } from './components/sheets/DumbbellInventorySheet.tsx'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
 export { exerciseDetailSheet } from './components/sheets/ExerciseDetailSheet.tsx'
 export { exerciseHistorySheet } from './components/sheets/ExerciseHistorySheet.tsx'
@@ -19,7 +17,6 @@ export {
   swapActiveWorkoutToBackup,
   swapGroupSheet,
 } from './components/sheets/ActiveSwap.tsx'
-export { equipmentProfileSheet } from './components/sheets/EquipmentProfileSheet.tsx'
 export { exConfigSheet } from './components/sheets/ExConfigSheet.tsx'
 // Solid, and loaded when opened (its icon set stays out of the first load).
 export const glyphPicker = (current: string | null | undefined, onPick: (glyph: string) => void) =>
@@ -35,7 +32,7 @@ export {
   type PlanBundle,
   planImportSheet,
 } from './components/sheets/PlanFile.tsx'
-// Solid (B1, B2), loaded on first use: components/sheets/solid-sheets-lazy.ts.
+// Solid (B1, B2, B3), loaded on first use: components/sheets/solid-sheets-lazy.ts.
 export {
   type BwOptions,
   bwSheet,
@@ -52,6 +49,9 @@ export {
   addRoutineToSessionSheet,
   setNoteSheet,
   workoutCompleteSheet,
+  plateInventorySheet,
+  dumbbellInventorySheet,
+  equipmentProfileSheet,
   loadSolidSheets,
 } from './components/sheets/solid-sheets-lazy.ts'
 export { workoutDateSheet, workoutDurationSheet } from './components/sheets/WorkoutEditSheets.tsx'

@@ -1,15 +1,17 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Reddit band colours: the chips under a set pick and unpick bands, and with no bands yet the one
-// chip opens the editor, where the usual five can be added in one tap.
+// chip opens the editor (Solid since B3: its own cases are in BandsSheet.solid.test.tsx).
 import React from 'react'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { BandChips, bandsSheet } from './Bands.tsx'
-import { $ } from '../test-dom.test-util.ts'
+import { BandChips } from './Bands.tsx'
+import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
+// The editor opens from the lazy sheet chunk; loaded ahead, it opens in the same tick.
+beforeAll(() => loadSolidSheets())
 
 let root: TestRoot, host: HTMLElementTagNameMap['div']
 const mount = (el: React.JSX.Element) => {
@@ -54,44 +56,6 @@ describe('BandChips', () => {
       expect(requiredTestValue(add).textContent).toMatch(/Add your bands/)
       void interact(() => requiredTestValue(add).click())
       expect(opened).toHaveLength(1)
-    } finally {
-      useUI.setState({ openSheet: was })
-    }
-  })
-})
-
-// Night QA 146: every keystroke saved a trimmed name, so "Extra Heavy" came out "ExtraHeavy" and
-// an emptied name snapped back to the old one.
-describe('the band editor', () => {
-  const type = (input: { dispatchEvent: (arg0: Event) => void }, value: string) =>
-    interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')).set).call(input, value)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-  it('keeps the spaces you type, and an emptied name is yours to retype', () => {
-    useStore.setState((s) => ({ S: { ...s.S, bands: [{ id: 'r', name: 'Red', color: '#eb5757' }] } }))
-    let sheet: ((close: () => void) => React.ReactNode) | undefined
-    const was = useUI.getState().openSheet
-    useUI.setState({
-      openSheet: (fn) => {
-        sheet = fn
-        return { id: 'test-sheet', close: () => {}, lock: () => {} }
-      },
-    })
-    try {
-      bandsSheet()
-      mount(<>{requiredTestValue(sheet)(() => {})}</>)
-      void interact(() => $(host, '.bandrow-main').click())
-      const [name, level] = host.querySelectorAll<HTMLInputElement>('.bandedit input')
-      type(name, 'Extra ')
-      expect(name.value).toBe('Extra ')
-      type(name, 'Extra Heavy')
-      type(level, 'Level 3')
-      expect(requiredTestValue(useStore.getState().S.bands)[0]).toMatchObject({ name: 'Extra Heavy', level: 'Level 3' })
-      type(name, '')
-      expect(name.value).toBe('')
-      type(name, 'Mini')
-      expect(requiredTestValue(useStore.getState().S.bands)[0].name).toBe('Mini')
     } finally {
       useUI.setState({ openSheet: was })
     }

@@ -1,15 +1,15 @@
 /** @jsxImportSource @solidjs/web */
 // Mid-workout sheet behind the ⋯ menu's "Plate loading": same values, same editor (migration-plan.md,
-// B1; was BarWeightSheet.tsx). The editors are still React (B3), drawn through islands.
+// B1; was BarWeightSheet.tsx). The editors are Solid since B3 (config/*.solid.tsx).
 import { Show } from 'solid-js'
 import { exOr } from '../../lib/exercises.ts'
 import { exerciseNameFor, exerciseNameClass } from '../../lib/exercise-name.ts'
 import { canHaveStack } from '../../lib/dumbbells.ts'
 import type { SlotCfg } from '../../lib/history.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Button from '../Button.solid.tsx'
-import { BarWeightEditor, StackEditor } from './shared/react-sheet-parts.ts'
+import BarWeightEditor from './config/BarWeightEditor.solid.tsx'
+import StackEditor from './config/StackEditor.solid.tsx'
 
 function BarWeightSheet(props: { exId: string; cfg?: SlotCfg | null; close: () => void }) {
   const ex = exOr(props.exId)
@@ -19,13 +19,10 @@ function BarWeightSheet(props: { exId: string; cfg?: SlotCfg | null; close: () =
       <div class={`muted small ${exerciseNameClass(ex)}`} style={{ 'margin-bottom': '12px' }}>
         {exerciseNameFor(ex)}
       </div>
-      <ReactIsland
-        component={BarWeightEditor}
-        props={{ ex, cfg: props.cfg, extra: 'Applies to this exercise everywhere, not just this plan.' }}
-      />
+      <BarWeightEditor ex={ex} cfg={props.cfg} extra="Applies to this exercise everywhere, not just this plan." />
       <Show when={canHaveStack(ex)}>
         <h4 class="sec">Weight stack</h4>
-        <ReactIsland component={StackEditor} props={{ ex }} />
+        <StackEditor ex={ex} />
       </Show>
       <Button variant="primary" onClick={() => props.close()}>
         Done

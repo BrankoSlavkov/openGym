@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// The kg/lb switch over a per-unit list, the Solid side of useListUnit (GymOfList.tsx;
-// migration-plan.md, B1). `st()` is the profile read as the picked unit's list; the switch shows
+// The kg/lb switch over a per-unit list (migration-plan.md, B1; the React useListUnit went with the
+// last React list editor in B3). `st()` is the profile read as the picked unit's list; the switch shows
 // only while some exercise uses the other unit (or the other one is picked).
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'

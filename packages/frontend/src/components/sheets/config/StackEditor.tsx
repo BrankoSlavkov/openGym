@@ -5,15 +5,17 @@ import { fmtPlate } from '../../../lib/format.ts'
 import { nameIn } from '../../../lib/a11y-name.ts'
 import Icon from '../../Icon.tsx'
 import { Button, NumberField } from '../../ui.tsx'
-import { cleanWeights, stackOf, withStack, stackFromStep } from '../../../lib/dumbbells.ts'
+import { stackOf } from '../../../lib/dumbbells.ts'
 import { GymOfList } from '../shared/GymOfList.tsx'
-import { type Ex, toast, update } from '../shared/store.ts'
+import type { Ex } from '../shared/store.ts'
 import { WeightListPaste } from './WeightListPaste.tsx'
+import { fillStack, saveStack, typedWeight } from './weight-list-core.ts'
 
 // A machine's own weight stack (issue #688, lib/dumbbells.ts): the weights its pin really
 // selects, for this exercise everywhere. With a list, progression, deloads, warm-ups, drops and the
 // + and − buttons land on these instead of on the increment, like the dumbbell list (#376). Tap a
 // weight to take it off, the field adds one, and the quick fill writes an even stack to edit from.
+// The steps are in weight-list-core.ts, shared with StackEditor.solid.tsx (B3).
 export function StackEditor({ ex }: { ex: Ex }) {
   // Listed in the exercise's own unit (#657), and kept in it: the stack carries its unit.
   const st = exView(
@@ -26,29 +28,17 @@ export function StackEditor({ ex }: { ex: Ex }) {
   const [first, setFirst] = useState<number | null>(null)
   const [step, setStep] = useState<number | null>(null)
   const [count, setCount] = useState<number | null>(null)
-  const save = (ws: number[]) =>
-    update((s) => {
-      s.stackWeights = withStack({ unit, stackWeights: s.stackWeights }, ex.id, ws)
-    })
+  const save = (ws: number[]) => saveStack(ex.id, unit, ws)
   const add = () => {
-    const w = cleanWeights([draft])[0]
-    if (!w) {
-      toast('Enter a valid weight')
-      return
-    }
+    const w = typedWeight(draft)
+    if (!w) return
     save([...list, w])
     setDraft(null)
   }
   // The quick fill stays after the first block (#926): a stack with a second, finer run on top
   // (LifeFitness and friends) is two fills, the second one added to the first.
   const fill = () => {
-    const ws = stackFromStep(first, step, count || 10)
-    if (!ws.length) {
-      toast('Enter a valid weight')
-      return
-    }
-    save(list.length ? [...list, ...ws] : ws)
-    if (list.length) {
+    if (fillStack(first, step, count, list, save) === 'more') {
       setFirst(null)
       setStep(null)
       setCount(null)
