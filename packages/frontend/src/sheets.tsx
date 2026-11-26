@@ -7,8 +7,7 @@ export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './
 export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPlan.tsx'
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
-export { exerciseDetailSheet } from './components/sheets/ExerciseDetailSheet.tsx'
-export { exerciseHistorySheet } from './components/sheets/ExerciseHistorySheet.tsx'
+export { exerciseDetailSheet, exerciseHistorySheet } from './components/sheets/solid-sheets-lazy.ts'
 export { customExSheet } from './components/sheets/CustomExSheet.tsx'
 export { deleteCustomEx, mergeExerciseFlow } from './components/sheets/CustomExActions.tsx'
 export { type PickExercise, type ExercisePickerOptions, exercisePicker } from './components/sheets/ExercisePicker.tsx'
@@ -64,9 +63,12 @@ export {
   repeatWorkout,
   startBuiltSession,
 } from './components/sheets/StartFlow.tsx'
-export { logPastWorkoutSheet } from './components/sheets/LogPastWorkout.tsx'
-export { exerciseNoteSheet } from './components/sheets/ExerciseNoteSheet.tsx'
-export { sessionNoteSheet, renameWorkoutSheet } from './components/sheets/SessionNotes.tsx'
+export {
+  logPastWorkoutSheet,
+  exerciseNoteSheet,
+  sessionNoteSheet,
+  renameWorkoutSheet,
+} from './components/sheets/solid-sheets-lazy.ts'
 export { type SupersetMeta, supersetSheet } from './components/sheets/SupersetSheet.tsx'
 export { saveWorkoutEdits, exitWorkoutEdit } from './components/sheets/WorkoutEditExit.tsx'
 export { type LineSet, setsLine, holdsLine } from './components/sheets/shared/sets-line.ts'

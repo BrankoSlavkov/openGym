@@ -81,13 +81,18 @@ export const descFor = (ex: Ex): string => {
   return (descs && ex.id && descs[ex.id]) || ex.desc || ''
 }
 
+/** Calls `fn` whenever the steps and descriptions (re)load; returns the unsubscribe. */
+export function subscribeExerciseDetails(fn: () => void): () => void {
+  subs.add(fn)
+  return () => {
+    subs.delete(fn)
+  }
+}
+
+/** Counts the loads so far: a reader that compares it knows when to read again. */
+export const exerciseDetailsVersion = (): number => version
+
 /** Re-renders the calling component once the steps and descriptions have loaded. */
 export function useExerciseDetails(): number {
-  return useSyncExternalStore(
-    (fn) => {
-      subs.add(fn)
-      return () => subs.delete(fn)
-    },
-    () => version,
-  )
+  return useSyncExternalStore(subscribeExerciseDetails, exerciseDetailsVersion)
 }

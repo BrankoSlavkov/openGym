@@ -1,39 +1,19 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { beginWorkout, logPastWorkoutSheet } from './sheets.tsx'
-import { pickDate } from './components/DateField.test-util.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { beginWorkout } from './sheets.tsx'
+import { interact } from './test-mount.ts'
 
 // beginWorkout / beginBackfill snapshot S.workoutView onto s.active so the header ⋮ can
 // re-lay-out the running session without touching the saved default.
-
-const mounted: TestRoot[] = []
-
-function mountTopSheet() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 describe('workout view is snapshot onto the active session', () => {
   beforeEach(() => {
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
     useStore.setState((s) => ({ S: { ...s.S, active: null, routines: [], workouts: [], workoutView: 'cards' } }))
     document.body.innerHTML = ''
-  })
-  afterEach(() => {
-    interact(() => {
-      mounted.splice(0).forEach((root) => root.unmount())
-    })
   })
 
   it('beginWorkout copies the current default onto s.active', () => {
@@ -59,14 +39,5 @@ describe('workout view is snapshot onto the active session', () => {
     expect(requiredTestValue(useStore.getState().S.active).workoutView).toBe('cards')
   })
 
-  it('a backfilled session snapshots it too', () => {
-    useStore.setState((s) => ({ S: { ...s.S, workoutView: 'focus' } }))
-    logPastWorkoutSheet()
-    const host = mountTopSheet()
-    pickDate(host.querySelector<HTMLInputElement>('[data-datefield]'), '2020-01-02')
-    interact(() => {
-      requiredTestValue(button(host, 'Continue')).click()
-    })
-    expect(requiredTestValue(useStore.getState().S.active).workoutView).toBe('focus')
-  })
+  // A backfilled session snapshots it too: components/sheets/LogPastWorkout.solid.test.tsx.
 })

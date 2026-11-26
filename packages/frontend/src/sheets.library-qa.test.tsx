@@ -10,7 +10,7 @@ import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
-import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
+import { customExSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -38,7 +38,9 @@ const click = (host: HTMLDivElement, sel: string, text: string) => {
 }
 const type = (input: HTMLTextAreaElement | HTMLInputElement | null, value: string) =>
   interact(() => {
-    requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
+    requiredTestValue(
+      requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set,
+    ).call(input, value)
     requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
   })
 function seed(ex: CustomExercise) {
@@ -60,7 +62,14 @@ afterEach(() => {
 })
 
 describe('editing a custom exercise named like a catalogue one', () => {
-  const trap = (): CustomExercise => ({ id: 'cx9', n: 'trap bar deadlift', bp: 'upper legs', eq: 'custom', custom: true, desc: '' })
+  const trap = (): CustomExercise => ({
+    id: 'cx9',
+    n: 'trap bar deadlift',
+    bp: 'upper legs',
+    eq: 'custom',
+    custom: true,
+    desc: '',
+  })
 
   it('saves it unchanged', () => {
     expect(Object.values(EXIDX).some((e) => e.id !== 'cx9' && e.n.toLowerCase() === 'trap bar deadlift')).toBe(true)
@@ -74,7 +83,9 @@ describe('editing a custom exercise named like a catalogue one', () => {
   })
 
   it('still refuses a rename onto another exercise', () => {
-    const own = { id: 'cx8', n: 'My row', bp: 'back', eq: 'barbell', custom: true } satisfies Parameters<typeof customExSheet>[0]
+    const own = { id: 'cx8', n: 'My row', bp: 'back', eq: 'barbell', custom: true } satisfies Parameters<
+      typeof customExSheet
+    >[0]
     seed(own)
     customExSheet(own)
     const form = renderTop()
@@ -90,18 +101,4 @@ describe('editing a custom exercise named like a catalogue one', () => {
   })
 })
 
-describe('the exercise detail sheet', () => {
-  it('does not tag a muscle the exercise gets no credit for', () => {
-    const bench = EXIDX['0025']
-    expect(requiredTestValue(bench.muscleWeights).biceps).toBe(0)
-    exerciseDetailSheet(bench)
-    const tags = [...renderTop().querySelectorAll<HTMLElement>('.tag')].map((t) => t.textContent.trim())
-    expect(tags).toEqual(expect.arrayContaining(['Triceps 22%']))
-    expect(tags).not.toContain('Biceps')
-  })
-
-  it('lets a long name wrap instead of pushing the star out', () => {
-    exerciseDetailSheet(EXIDX['0025'])
-    expect(requiredTestValue(renderTop().querySelector<HTMLElement>('h3')).classList.contains('exdetail-name')).toBe(true)
-  })
-})
+// The detail sheet's tags and name: components/sheets/ExerciseDetailSheet.solid.test.tsx.

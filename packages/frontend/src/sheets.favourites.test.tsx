@@ -1,13 +1,13 @@
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-// Favourites (issue #6): the detail sheet's star writes S.favEx, and the picker floats
+// Favourites (issue #6): the config sheet's star writes S.favEx, and the picker floats
 // favourites to the top of its list without disturbing the order of everything else.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, exerciseDetailSheet, exercisePicker } from './sheets.tsx'
+import { exConfigSheet, exercisePicker } from './sheets.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 const mounted: TestRoot[] = []
@@ -20,7 +20,9 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() =>
+    root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))),
+  )
   return host
 }
 
@@ -39,34 +41,7 @@ afterEach(() => {
   })
 })
 
-describe('exercise detail star', () => {
-  it('adds and removes the exercise from favourites with a toast', () => {
-    const ex = EXDB[0]
-    exerciseDetailSheet(ex)
-    const host = renderTop()
-    expect(requiredTestValue(starOf(host)).getAttribute('aria-label')).toBe('Add to favourites')
-    void interact(() => requiredTestValue(starOf(host)).click())
-    expect(S().favEx).toEqual([ex.id])
-    expect(useUI.getState().toastMsg).toBe('Added to favourites')
-    expect(requiredTestValue(starOf(host)).getAttribute('aria-label')).toBe('Remove from favourites')
-    expect(requiredTestValue(starOf(host)).getAttribute('aria-pressed')).toBe('true')
-    void interact(() => requiredTestValue(starOf(host)).click())
-    expect(S().favEx).toEqual([])
-    expect(useUI.getState().toastMsg).toBe('Removed from favourites')
-  })
-
-  it('tolerates a profile written before the field existed', () => {
-    useStore.setState((s) => {
-      const next = { ...s.S }
-      Reflect.deleteProperty(next, 'favEx')
-      return { S: next }
-    })
-    exerciseDetailSheet(EXDB[0])
-    const host = renderTop()
-    void interact(() => requiredTestValue(starOf(host)).click())
-    expect(S().favEx).toEqual([EXDB[0].id])
-  })
-})
+// The detail sheet's star: components/sheets/ExerciseDetailSheet.solid.test.tsx.
 
 // #1006: adding an exercise mid-workout opens its config sheet, not the detail sheet, and the
 // star was nowhere to be found there.
@@ -81,7 +56,9 @@ describe('config sheet star', () => {
     expect(requiredTestValue(starOf(host)).getAttribute('aria-pressed')).toBe('true')
     useUI.setState({ sheets: [] })
     exercisePicker(vi.fn())
-    const row = [...renderTop().querySelectorAll<HTMLElement>('.item')].find((r) => r.querySelector<HTMLElement>('.tt')?.textContent === ex.n)
+    const row = [...renderTop().querySelectorAll<HTMLElement>('.item')].find(
+      (r) => r.querySelector<HTMLElement>('.tt')?.textContent === ex.n,
+    )
     expect(requiredTestValue(row).querySelector<HTMLElement>('.tt .fav-star')).not.toBeNull()
   })
 })
@@ -107,7 +84,8 @@ describe('exercise picker', () => {
   it('offers a Favourites chip only when there are favourites, and it filters to them', () => {
     exercisePicker(vi.fn())
     let host = renderTop()
-    const chip = (h: HTMLDivElement) => [...h.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.startsWith('Favourites'))
+    const chip = (h: HTMLDivElement) =>
+      [...h.querySelectorAll<HTMLElement>('.chips .chip')].find((b) => b.textContent.startsWith('Favourites'))
     expect(chip(host)).toBeUndefined()
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, favEx: [EXDB[5].id, EXDB[9].id] } }))

@@ -12,7 +12,7 @@ import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { Thumb } from './components/Media.tsx'
-import { customExSheet, exerciseDetailSheet, exConfigSheet } from './sheets.tsx'
+import { customExSheet, exConfigSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -41,7 +41,7 @@ const click = (host: HTMLDivElement, sel: string, text: string) => {
 }
 
 // Exactly what a pre-1.3.8 plan import stored: no flag, no equipment.
-const legacy = (): CustomExercise => ({ id: 'cx1', n: 'My row', bp: 'back' } as CustomExercise)
+const legacy = (): CustomExercise => ({ id: 'cx1', n: 'My row', bp: 'back' }) as CustomExercise
 function seed(ex: CustomExercise, extra = {}) {
   useStore.setState((s) => ({ S: { ...s.S, customEx: [ex], ...extra } }))
   registerCustom([ex])
@@ -61,49 +61,7 @@ afterEach(() => {
 })
 
 describe('a custom exercise stored without the flag', () => {
-  it('its sheet offers Edit and Delete', () => {
-    const ex = legacy()
-    seed(ex)
-    exerciseDetailSheet(ex)
-    const host = renderTop()
-    // Delete is the red row at the end of the sheet since 1.4.5 (P6)
-    expect(buttons(host)).toEqual(expect.arrayContaining(['Edit', 'Delete exercise']))
-  })
-
-  it('Edit opens the form filled in with it', () => {
-    const ex = legacy()
-    seed(ex)
-    exerciseDetailSheet(ex)
-    click(renderTop(), 'button', 'Edit')
-    const form = renderTop()
-    expect(form.textContent).toContain('Edit custom exercise')
-    expect(requiredTestValue(form.querySelector<HTMLInputElement>('input.input')).value).toBe('My row')
-    expect(requiredTestValue(form.querySelector<HTMLElement>('.chip.on')).textContent).toBe('back')
-  })
-
-  it('Delete takes it out of the routines and keeps the name in history', () => {
-    const ex = legacy()
-    seed(ex, {
-      routines: [
-        {
-          id: 'r1',
-          name: 'A',
-          ex: [
-            { id: 'cx1', sets: 3, reps: 8, weight: 40 },
-            { id: '0027', sets: 3, reps: 8, w: 40 },
-          ],
-        },
-      ],
-      workouts: [{ d: '2026-09-01', entries: [{ id: 'cx1', sets: [{ r: 8, w: 40, done: true }] }] }],
-    })
-    exerciseDetailSheet(ex)
-    // a red row at the end of the sheet since 1.4.5 (P6), still with its confirmation
-    click(renderTop(), 'button', 'Delete exercise')
-    click(renderTop(), 'button', 'Delete') // the confirmation
-    expect(S().customEx).toEqual([])
-    expect(S().routines[0].ex.map((e) => e.id)).toEqual(['0027'])
-    expect(requiredTestValue(S().workouts[0].entries)[0].n).toBe('My row')
-  })
+  // The detail sheet's Edit and Delete: components/sheets/ExerciseDetailSheet.solid.test.tsx.
 
   it('the routine exercise settings offer "Edit or delete this exercise"', () => {
     const ex = legacy()
@@ -128,7 +86,9 @@ describe('a custom exercise stored without the flag', () => {
     expect([...form.querySelectorAll<HTMLElement>('.chip.on')].map((c) => c.textContent)).toContain('custom')
     interact(() => {
       const el = form.querySelector<HTMLInputElement>('input.input')
-      ;requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, 'My cable row')
+      requiredTestValue(
+        requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+      ).call(el, 'My cable row')
       requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
     })
     click(form, 'button', 'Save')

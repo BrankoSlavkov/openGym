@@ -1,31 +1,27 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #656: an exercise's details offer Merge into…, which picks the target, says what moves, merges,
-// and the toast's Undo puts it all back.
-import React from 'react'
+// and the toast's Undo puts it all back. (Was sheets.merge.test.tsx; the picker and the confirm are
+// still React, drawn by mountAnySheet.)
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { registerCustom, EXIDX } from './lib/exercises.ts'
-import { DEF, useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { bindUI } from './components/ui.tsx'
-import { exerciseDetailSheet } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { registerCustom, EXIDX } from '../../lib/exercises.ts'
+import type { CustomExercise } from '../../lib/domain-types.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { bindUI } from '../ui.tsx'
+import { requiredTestValue } from '../../test-required.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { exerciseDetailSheet } from './ExerciseDetailSheet.solid.tsx'
+import { mountAnySheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 bindUI(useUI)
 const BENCH = '0025'
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
-const renderTop = () => {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const custom: import('./lib/domain-types.ts').CustomExercise = { id: 'cfn', n: 'Bench Press (Barbell)', bp: 'chest', eq: 'barbell', custom: true }
+const renderTop = () => mountAnySheet(mounted)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const custom: CustomExercise = { id: 'cfn', n: 'Bench Press (Barbell)', bp: 'chest', eq: 'barbell', custom: true }
 const workout = {
   id: 'w1',
   d: '2026-09-01',
@@ -50,9 +46,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 afterEach(() => {
-  interact(() => {
-    mounted.splice(0).forEach((r) => r.unmount())
-  })
+  unmountAll(mounted)
   registerCustom([])
 })
 
@@ -60,22 +54,19 @@ describe('Merge into… (#656)', () => {
   it('moves the history after a preview, and Undo brings it back', () => {
     exerciseDetailSheet(custom)
     const detail = renderTop()
-    void interact(() => requiredTestValue(button(detail, 'Merge into…')).click())
+    interact(() => requiredTestValue(button(detail, 'Merge into…')).click())
     // the picker: find the catalogue bench press and pick it
     const picker = renderTop()
     const input = picker.querySelector('input')
-    interact(() => {
-      requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set).call(input, 'barbell bench press')
-      requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
-    })
+    interact(() => typeInto(input, 'barbell bench press'))
     const row = [...picker.querySelectorAll<HTMLElement>('.item')].find((el) =>
       el.textContent.toLowerCase().includes(EXIDX[BENCH].n.toLowerCase()),
     )
-    void interact(() => requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tap-main')).click())
+    interact(() => requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tap-main')).click())
     const confirm = renderTop()
     expect(confirm.textContent).toContain('1 workout, 1 routine move to')
     expect(confirm.textContent).toContain('Then “Bench Press (Barbell)” is deleted.')
-    void interact(() => requiredTestValue(button(confirm, 'Merge')).click())
+    interact(() => requiredTestValue(button(confirm, 'Merge')).click())
     expect(requiredTestValue(S().workouts[0].entries)[0].id).toBe(BENCH)
     expect(S().routines[0].ex[0].id).toBe(BENCH)
     expect(S().customEx).toEqual([])
@@ -98,7 +89,9 @@ describe('Merge into… (#656)', () => {
     const merge = button(detail, 'Merge into…'),
       del = button(detail, 'Delete exercise')
     expect(requiredTestValue(merge).closest('.ex-del')).not.toBeNull()
-    expect(all.indexOf(requiredTestValue(merge))).toBeGreaterThan(all.indexOf(requiredTestValue(button(detail, 'Edit'))))
+    expect(all.indexOf(requiredTestValue(merge))).toBeGreaterThan(
+      all.indexOf(requiredTestValue(button(detail, 'Edit'))),
+    )
     expect(all.indexOf(requiredTestValue(del))).toBe(all.length - 1)
     expect(all.indexOf(requiredTestValue(merge))).toBe(all.length - 2)
     expect(requiredTestValue(merge).classList.contains('danger')).toBe(false)
