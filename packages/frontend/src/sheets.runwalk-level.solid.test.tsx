@@ -1,19 +1,96 @@
+/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // The run/walk ladder (lib/circuit.ts): a finished session that earns the next level used to move
 // the routine the moment the run ended, before the workout was saved, so a run that was then
 // discarded still counted. The step is now taken with the save, and the end screen says it.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { useCircuit } from './store/useCircuit.ts'
 import { finishWorkoutNow } from './sheets.tsx'
-import CircuitPlayer from './components/CircuitPlayer.tsx'
+import CircuitPlayer from './components/CircuitPlayer.solid.tsx'
 import { cleanCircuit, PREP_SEC } from './lib/circuit.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
@@ -34,7 +111,16 @@ function install() {
     {
       id: 'rw',
       name: 'Run/walk',
-      ex: [{ id: '0685', sets: requiredTestValue(third).rounds, mode: 'time', sec: requiredTestValue(third).work, sg: 'g', sgCircuit: { ...third } }],
+      ex: [
+        {
+          id: '0685',
+          sets: requiredTestValue(third).rounds,
+          mode: 'time',
+          sec: requiredTestValue(third).work,
+          sg: 'g',
+          sgCircuit: { ...third },
+        },
+      ],
     },
   ]
   st.workouts = []
@@ -52,7 +138,13 @@ function install() {
         id: '0685',
         rid: 'rw',
         sg: 'g',
-        target: { mode: 'time', sets: requiredTestValue(third).rounds, sec: requiredTestValue(third).work, sg: 'g', sgCircuit: { ...third } },
+        target: {
+          mode: 'time',
+          sets: requiredTestValue(third).rounds,
+          sec: requiredTestValue(third).work,
+          sg: 'g',
+          sgCircuit: { ...third },
+        },
         sets: rows(requiredTestValue(third).rounds),
       },
     ],
@@ -92,7 +184,11 @@ describe('run/walk: the next level comes with the save', () => {
     expect(requiredTestValue(result).ended).toBe('done')
     // noted on the session, not taken yet
     expect(level()).toMatchObject({ level: 1, n: 2 })
-    expect(requiredTestValue(requiredTestValue(S().active).circuits)[0].advance).toMatchObject({ rid: 'rw', sg: 'g', to: { level: 2, n: 0 } })
+    expect(requiredTestValue(requiredTestValue(S().active).circuits)[0].advance).toMatchObject({
+      rid: 'rw',
+      sg: 'g',
+      to: { level: 2, n: 0 },
+    })
     interact(() => finishWorkoutNow())
     expect(level()).toMatchObject({ level: 2, n: 0 })
     // the saved workout keeps its result without the step
@@ -134,7 +230,7 @@ describe('run/walk: the next level comes with the save', () => {
     document.body.appendChild(host)
     const root = mountRoot(host)
     mounted.push(root)
-    interact(() => root.render(<CircuitPlayer />))
+    interact(() => root.render(() => <CircuitPlayer />))
     const line = host.querySelector<HTMLElement>('[data-level-up]')
     expect(line).toBeTruthy()
     expect(requiredTestValue(line).textContent).toContain('Level 2 next time')
@@ -152,7 +248,7 @@ describe('run/walk: the next level comes with the save', () => {
     document.body.appendChild(host)
     const root = mountRoot(host)
     mounted.push(root)
-    interact(() => root.render(<CircuitPlayer />))
+    interact(() => root.render(() => <CircuitPlayer />))
     expect(host.querySelector<HTMLElement>('[data-level-up]')).toBe(null)
     // the session still counts on the level once saved: 2 of 3
     expect(level()).toMatchObject({ level: 1, n: 1 })

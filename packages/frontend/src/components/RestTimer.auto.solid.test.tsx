@@ -1,19 +1,18 @@
+/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The bar's controls for timed holds that run themselves (lib/auto-holds.js): the count-in with
 // Go now, Pause, Restart and Stop auto; a hold that runs itself trades Cancel for that row; the
 // rest before one names it and offers Stop auto; the polite announcement of 3, 2, 1, go.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import RestTimer from './RestTimer.tsx'
+import RestTimer from './RestTimer.solid.tsx'
 import { useUI, type UIState } from '../store/useUI.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-let host: HTMLElementTagNameMap['div'], root: TestRoot, saved: UIState|((state: UIState) => UIState)
+let host: HTMLElementTagNameMap['div'], root: TestRoot, saved: UIState | ((state: UIState) => UIState)
 const spies = () => ({
   pauseAuto: vi.fn(),
   resumeAuto: vi.fn(),
@@ -26,9 +25,15 @@ const spies = () => ({
 })
 const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
 const buttons = () =>
-  [...host.querySelectorAll<HTMLElement>('#timer button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label'))
+  [...host.querySelectorAll<HTMLElement>('#timer button')].map(
+    (b) => b.textContent.trim() || b.getAttribute('aria-label'),
+  )
 const press = (label: string) =>
-  interact(() => requiredTestValue([...host.querySelectorAll<HTMLElement>('#timer button')].find((b) => b.textContent.trim() === label)).click())
+  interact(() =>
+    requiredTestValue(
+      [...host.querySelectorAll<HTMLElement>('#timer button')].find((b) => b.textContent.trim() === label),
+    ).click(),
+  )
 
 beforeEach(() => {
   saved = useUI.getState()
@@ -37,15 +42,15 @@ beforeEach(() => {
   root = mountRoot(host)
 })
 afterEach(() => {
-  void interact(() => root.render(null))
+  interact(() => root.unmount())
   useUI.setState(saved, true)
   host.remove()
 })
 
-const show = (state: UIState|Partial<UIState>|((state: UIState) => UIState|Partial<UIState>)) => {
+const show = (state: Partial<UIState>) => {
   const s = spies()
   useUI.setState({ timer: null, work: null, countIn: null, autoSay: '', ...s, ...state })
-  void interact(() => root.render(<RestTimer />))
+  interact(() => root.render(() => <RestTimer />))
   return s
 }
 
@@ -58,10 +63,10 @@ describe('the count-in', () => {
   })
   it('wires each button to its action', () => {
     const s = show({ countIn: { owner, left: 3, total: 3, endsAt: Date.now() + 3000 } })
-    void press('Go now')
-    void press('Pause')
-    void press('Restart')
-    void press('Stop auto')
+    press('Go now')
+    press('Pause')
+    press('Restart')
+    press('Stop auto')
     expect(s.goNow).toHaveBeenCalledOnce()
     expect(s.pauseAuto).toHaveBeenCalledOnce()
     expect(s.restartHold).toHaveBeenCalledOnce()
@@ -73,7 +78,7 @@ describe('the count-in', () => {
     const resume = [...host.querySelectorAll<HTMLElement>('#timer .autorow button')][0]
     expect(resume.textContent.trim()).toBe('Resume')
     expect(resume.getAttribute('aria-pressed')).toBe('true')
-    void press('Resume')
+    press('Resume')
     expect(s.resumeAuto).toHaveBeenCalledOnce()
   })
 })
@@ -82,7 +87,7 @@ describe('a hold that runs itself', () => {
   it('has Done and the chain’s row instead of Cancel', () => {
     const s = show({ work: { left: 20, total: 30, endsAt: Date.now() + 20_000, label: 'Plank', owner, auto: true } })
     expect(buttons()).toEqual(['Done', 'Pause', 'Restart', 'Stop auto'])
-    void press('Done')
+    press('Done')
     expect(s.finishWorkEarly).toHaveBeenCalledOnce()
   })
   it('reads Paused beside the name while held', () => {
@@ -100,9 +105,9 @@ describe('the rest before a hold that starts by itself', () => {
   it('names the hold and offers Stop auto under the rest’s own buttons, Skip still skipping', () => {
     const s = show({ timer: { left: 40, total: 60, endsAt: Date.now() + 40_000, autoNext: 'Plank' } })
     expect($(host, '#timer .autorow .up').textContent).toBe('Up next: Plank, starts by itself')
-    void press('Stop auto')
+    press('Stop auto')
     expect(s.stopAuto).toHaveBeenCalledOnce()
-    void interact(() => $(host, '#timer .skip').click())
+    interact(() => $(host, '#timer .skip').click())
     expect(s.skipRest).toHaveBeenCalledOnce()
   })
   it('shows no such row for an ordinary rest', () => {

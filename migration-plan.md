@@ -158,7 +158,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | Claude | done 2026-11-25: `ui.solid.ts` + `ui/*.solid.tsx`, shared `ui-core.ts` |
 | A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | Claude | done 2026-11-25: `Modals.solid.tsx` + `modals/`; Confirm/Menu Solid beside; React `ErrorBoundary` stays for React pages until F1 |
 | A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | | |
-| A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
+| A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | agent | done 2026-11-25: RestTimer and CircuitPlayer Solid in the shell (React removed); `durationSheet` Solid (React callers re-export it); Solid `CircuitCard`/`CircuitResults` beside the React ones; shared `duration-wheel-core.ts`, `circuit-card-model.ts` |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | | |
@@ -200,7 +200,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| | | |
+| `components/circuit-player/Ready.solid.tsx`, `Running.solid.tsx` | `Thumb`, `Media` (`components/Media.tsx`) | C2 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -330,6 +330,27 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `sheets/menu-confirm.solid.test.tsx`; Workout.sheet-scroll and Stats.recovery mount the Solid host
   beside the React view. Initial JS 796.5 KB gzip (+0.7 KB: the Solid host with its island helper
   over the React one); `bundle-budget.json` initialJs 815000 → 816500 until F1.
+
+- 2026-11-25, A4 (agent): the timers in Solid. `RestTimer.solid.tsx` (+ `rest-timer/`: CountInBar, WorkBar,
+  RestBar, AutoRow, `rest-left.ts` with `applyRestLeft` and the Skip measurement) and
+  `CircuitPlayer.solid.tsx` (+ `circuit-player/`: Ready, Running, Ask, Result, Ring, VoiceToggle,
+  `player-model.ts`) are drawn by `App.solid.tsx` directly; both React files deleted and removed from
+  `shell/react-parts.ts`. The wheel's scroll, settle, tick and drum logic moved to framework-free
+  `components/duration-wheel-core.ts` (`attachWheel`), used by `DurationWheel.solid.tsx` (+
+  `duration-wheel/WheelColumn.solid.tsx`) and by the React `HourMinuteWheel`, which stays in
+  `DurationWheel.tsx` for CoachIntake (C6). `durationSheet` is Solid (opened with `openSolidSheet`, string
+  titles); `DurationWheel.tsx` re-exports it, so the React callers and their `vi.mock`s are unchanged.
+  `CircuitCard.solid.tsx` and `CircuitResults.solid.tsx` sit beside the React card (words shared in
+  `circuit-card-model.ts`) for the workout batches. The player draws `Thumb`/`Media` as React islands
+  (debt, C2). Two styles go through `stylex.attrs` directly because `sx()`'s `StyleXStyles` type rejects
+  them (numeric z-index, perspective). Tests: `RestTimer.{dock,ready,auto}.solid.test.tsx`,
+  `DurationWheel.solid.test.tsx`, `sheets.runwalk-level.solid.test.tsx` moved; new
+  `CircuitPlayer.solid.test.tsx` (card, Ready, start/pause/resume, Escape, results). Full suite 709 files /
+  7,188 tests green. Bundle: the Solid timers draw Solid's Icon (and the Lucide map), so `App.solid.tsx`
+  loads RestTimer and CircuitPlayer lazily (when a clock first runs or the player opens, else when idle,
+  like the toast); the wheel sheet's Done is a plain `btn primary` button so the React sheets that open
+  it do not pull Icon.solid into the first load. Initial JS 794.2 KB gzip (was 796.5); `bundle-budget.json`
+  initialJs 816500 → 814000.
 
 ## Handoff: work packages
 
