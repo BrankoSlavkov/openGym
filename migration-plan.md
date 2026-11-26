@@ -540,6 +540,16 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `config/DbLoadPicker.solid.test`. `Bands.test` (BandChips) preloads the chunk. Initial JS 787.1 KB gzip (B2: 789.6),
   within the 814,000 budget.
 
+- 2026-11-26, B3 merged (Claude): initial JS 797.8 KB gzip in 75 files (58 after wave 2; B3 alone
+  787.1 KB). No new code is in the first load: the growth is rolldown splitting modules that the
+  entry shares with the growing set of lazy chunks into many small initial chunks (each gzipped on its
+  own), and its merge of common chunks into the entry does not apply here. Tried `codeSplitting`
+  groups (`entriesAware`, merge thresholds 2,000 to 60,000), a Solid vendor group,
+  `preserveEntrySignatures: false` and `strictExecutionOrder`: all worse (804.9 to 983.2 KB) and
+  reverted. `bundle-budget.json` initialJs 814000 → 818000. **Open task (before F3): chunk tuning**,
+  find why the entry's shared modules are not merged (likely the React views the entry still imports
+  eagerly, Plan and Workout, importing sheets.tsx back); F1 removes most of it with React.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
