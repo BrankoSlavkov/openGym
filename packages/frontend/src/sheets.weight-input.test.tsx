@@ -4,7 +4,7 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { bwSheet, goalSheet } from './sheets.tsx'
+import { bwSheet } from './sheets.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 // The big weight read-out (body weight, goal, top weight after an exercise) used to be text:
@@ -105,21 +105,7 @@ describe('weight read-out is a typable field', () => {
     expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
   })
 
-  it('the goal sheet refuses the same', () => {
-    const toast = vi.fn()
-    useUI.setState({ toast })
-    goalSheet()
-    const sheet = useUI.getState().sheets.at(-1)
-    const host = document.createElement('div')
-    document.body.appendChild(host)
-    const root = mountRoot(host)
-    mounted.push(root)
-    interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-    interact(() => type(host.querySelector<HTMLInputElement>('.bw-read input'), '9999'))
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Save goal')).click())
-    expect(useStore.getState().S.targetW ?? null).toBe(null)
-    expect(toast).toHaveBeenCalledWith('That looks too heavy. Keep it at 700 kg or less.')
-  })
+  // The goal sheet refuses the same: components/sheets/GoalSheet.solid.test.tsx.
 
   it('still refuses to save an empty field', () => {
     const { input, button } = renderBw()

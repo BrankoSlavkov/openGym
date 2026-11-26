@@ -3,14 +3,17 @@ import { requiredTestValue } from './test-required.ts'
 // An exercise's own weight unit (#657) on its settings sheet: the "Weight unit" row writes the
 // stamped pin, the sheet shows and edits the slot in that unit, and saves it in the profile's.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { exConfigSheet, barWeightSheet, dumbbellInventorySheet } from './sheets.tsx'
+import { exConfigSheet, barWeightSheet, dumbbellInventorySheet, loadSolidSheets } from './sheets.tsx'
 import { withExUnit } from './lib/ex-unit.ts'
 import { bindUI } from './components/ui.tsx'
 import { EXIDX } from './lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 const BENCH = '0025' // barbell bench press
 

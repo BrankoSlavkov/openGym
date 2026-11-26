@@ -161,7 +161,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
-| B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | | |
+| B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | | |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
@@ -200,7 +200,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| | | |
+| `sheets/BarWeightSheet.solid.tsx` | `BarWeightEditor`, `StackEditor` | B3 |
+| `sheets/GoalSheet.solid.tsx` | `WeightInput` (BwSheet) | B2 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -330,6 +331,32 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `sheets/menu-confirm.solid.test.tsx`; Workout.sheet-scroll and Stats.recovery mount the Solid host
   beside the React view. Initial JS 796.5 KB gzip (+0.7 KB: the Solid host with its island helper
   over the React one); `bundle-budget.json` initialJs 815000 → 816500 until F1.
+
+- 2026-11-25, B1 (agent): the small sheets in Solid. BarWeightSheet, AddDeviceData (`.solid.ts`, a plain module on
+  the Solid confirm), WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, AddRoutineToSession,
+  DayNoteSheet, BarDefaultsSheet and DayAssignSheet open through `openSolidSheet` under the same names; their
+  React files are deleted and `sheets.tsx` re-exports the Solid ones (Muscles imports `addToRoutineSheet`
+  directly; its `react-parts.ts` line is gone). WorkoutRow stays React for History, Stats and the calendar
+  sheet, with `WorkoutRow.solid.tsx` and `DayNoteRow.solid.tsx` beside it (text in `workout-row-model.ts`, which
+  now owns `workoutMediaCount`). `bwDeltaColor` moved to `sheets/shared/bw-delta.ts`. `GymOfList.solid.tsx` and
+  `list-unit.solid.tsx` (`createListUnit`) sit beside the React GymOfList/useListUnit, rules shared in
+  `gym-list-core.ts`, ready for B3. React parts the Solid sheets still call or island are listed in
+  `sheets/shared/react-sheet-parts.ts`, not `shell/react-parts.ts`: that list pulls Home/Plan/Workout eagerly
+  and those import `sheets.tsx`, so a sheet importing it would drag the screens (and an import cycle) into every
+  test that loads `sheets.tsx`. Two islands logged as debt (BarWeightSheet's editors, GoalSheet's weight field).
+  No caller passes React elements into these sheets, so nothing stayed React for that reason. Tests: twelve
+  `*.solid.test.tsx` beside the sheets (drawn from `sheet.view` via `top-sheet.test-util.ts`); the moved cases
+  left sheets.day-assign/add-device-data and parts of day-note, combine-ui, notes-render, rename-workout and
+  weight-input; the editor tests through `barWeightSheet` (plates, stack, ex-unit) stay and still pass.
+  Bundle: drawn statically from `sheets.tsx`, the Solid sheets put Icon.solid (Lucide, ~13 KB) and their controls
+  in the first load (816.5 KB). They are now one lazy chunk, `sheets/solid-sheets.ts`, opened through
+  `sheets/solid-sheets-lazy.ts` (same names; the first open waits for the chunk, later ones open in the same tick;
+  `loadSolidSheets()` preloads, tests call it in `beforeAll`). `addDeviceDataMessage`/`addDeviceSetupMessage`
+  moved to the plain `add-device-text.ts`. Initial JS 800.2 KB gzip against 797.4 KB budget (HEAD 796.5 KB): **over
+  by 2.8 KB, budget not raised**. No new code is initial; rolldown hoists the modules the entry shares with the new
+  lazy chunk out of `index` into shared chunks (45 → 52 initial files), and that split costs the gzip.
+  Taking the React parts out of the lazy chunk's imports recovered 2.3 KB in a trial, at the cost of injecting
+  them; not done. Owner's call: accept until F1 or tune the chunking.
 
 ## Handoff: work packages
 

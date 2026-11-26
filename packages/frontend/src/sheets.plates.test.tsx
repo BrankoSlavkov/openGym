@@ -5,14 +5,17 @@ import { requiredTestValue } from './test-required.ts'
 // are stamped with the time they were set, the way back to the default included, so the last
 // change wins a sync (lib/sync-merge.ts).
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.tsx'
+import { barWeightSheet, plateInventorySheet, barDefaultsSheet, loadSolidSheets } from './sheets.tsx'
 import { EXIDX } from './lib/exercises.ts'
 import { loadKindFor, baseWeightFor } from './lib/plates.ts'
 import { barWeightFor } from './lib/bar.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 const SQUAT = '0043' // barbell
 const COCOONS = '0260' // body weight

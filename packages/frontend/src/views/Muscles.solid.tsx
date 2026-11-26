@@ -9,7 +9,8 @@ import { locationStateString } from '../router/location-state.ts'
 import { useAppLocation, useSearchParam } from '../router/solid-location.solid.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import Icon from '../components/Icon.solid.tsx'
-import { MuscleExplorer, addToRoutineSheet, exerciseDetailSheet, sessionBuilderSheet } from '../shell/react-parts.ts'
+import { addToRoutineSheet } from '../components/sheets/AddToRoutineSheet.solid.tsx'
+import { MuscleExplorer, exerciseDetailSheet, sessionBuilderSheet } from '../shell/react-parts.ts'
 
 export default function Muscles() {
   const loc = useAppLocation()

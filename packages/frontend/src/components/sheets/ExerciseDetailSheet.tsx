@@ -21,7 +21,7 @@ import { isBellEx, dbLoadFor, withDbLoad, currentDbLoad, canHaveStack } from '..
 import { speedUnitOf } from '../../lib/speed.ts'
 import { youtubeSearchUrl } from '../../lib/youtube.ts'
 import { openExternal } from '../CustomMedia.tsx'
-import { addToRoutineSheet } from './AddToRoutineSheet.tsx'
+import { addToRoutineSheet } from './solid-sheets-lazy.ts'
 import { BarWeightEditor } from './config/BarWeightEditor.tsx'
 import { DbLoadPicker } from './config/DbLoadPicker.tsx'
 import { ExUnitRow } from './config/ExUnitRow.tsx'

@@ -4,7 +4,7 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { addRoutineToSessionSheet, workoutDetailSheet } from './sheets.tsx'
+import { workoutDetailSheet } from './sheets.tsx'
 import { EXDB } from './lib/exercises.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -23,8 +23,6 @@ function renderTop() {
   interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return host
 }
-const rowFor = (host: HTMLDivElement, name: string) =>
-  [...host.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
 
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
@@ -36,69 +34,7 @@ afterEach(() => {
   })
 })
 
-describe('Add routine mid-session sheet', () => {
-  const setup = () => {
-    const S = clone(useStore.getState().S)
-    S.routines = [
-      {
-        id: 'strength',
-        name: 'Strength',
-        emoji: '🏋️',
-        prog: 'off',
-        ex: [{ id: ids[0], sets: 3, reps: 5, weight: 60 }],
-      },
-      {
-        id: 'core',
-        name: 'Core',
-        emoji: '🧘',
-        prog: 'off',
-        ex: [
-          { id: ids[1], sets: 3, reps: 12, weight: 0 },
-          { id: ids[2], sets: 3, reps: 10, weight: 0 },
-        ],
-      },
-      { id: 'empty', name: 'Empty', emoji: '📝', ex: [] },
-    ]
-    S.workouts = []
-    S.active = {
-      id: 'a',
-      d: '2026-09-06',
-      start: 1,
-      routineIds: ['strength'],
-      name: 'Strength',
-      cur: 0,
-      entries: [{ id: ids[0], rid: 'strength', target: {}, sets: [{ w: 60, r: 5, done: true }] }],
-      workoutView: 'cards',
-    }
-    useStore.setState({ S, user: null })
-  }
-
-  it('appends the picked routine’s entries with rid, updates routineIds + name, toasts', () => {
-    setup()
-    addRoutineToSessionSheet()
-    const host = renderTop()
-    interact(() => {
-      requiredTestValue(rowFor(host, 'Core')).click()
-    })
-
-    const a = useStore.getState().S.active
-    expect(requiredTestValue(a).routineIds).toEqual(['strength', 'core'])
-    expect(requiredTestValue(a).name).toBe('Strength + Core')
-    expect(requiredTestValue(a).entries.map((e) => e.rid)).toEqual(['strength', 'core', 'core'])
-    expect(requiredTestValue(a).cur).toBe(0) // current unit is left where it was
-    expect(useUI.getState().toastMsg).toContain('Core added')
-  })
-
-  it('disables a routine already in the session and one with no exercises', () => {
-    setup()
-    addRoutineToSessionSheet()
-    const host = renderTop()
-    expect(requiredTestValue(rowFor(host, 'Strength')).className).toContain('disabled')
-    expect(requiredTestValue(rowFor(host, 'Strength')).textContent).toContain('already added')
-    expect(requiredTestValue(rowFor(host, 'Empty')).className).toContain('disabled')
-    expect(requiredTestValue(rowFor(host, 'Empty')).textContent).toContain('no exercises')
-  })
-})
+// The Add routine sheet itself: components/sheets/AddRoutineToSession.solid.test.tsx.
 
 describe('WorkoutDetail — per-routine grouping', () => {
   const combined = {

@@ -7,7 +7,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
 import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetEntry } from '../store/useUI.ts'
-import { exerciseNoteSheet, setNoteSheet } from '../sheets.tsx'
+import { exerciseNoteSheet } from '../sheets.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const activeWith = (entry: { id: string; sets: import('./domain-types.ts').SetRow[]; note?: string; notePin?: boolean }) => ({ id: 'w1', d: '2026-08-25', start: 1, routineId: 'r1', name: 'Push', entries: [entry] })
@@ -18,16 +18,6 @@ const mounted: TestRoot[] = []
 
 function renderSheet() {
   exerciseNoteSheet(0)
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(sheet_close(sheet))))
-  return host
-}
-function renderSetNoteSheet(entryIdx = 0, setIdx = 0) {
-  setNoteSheet(entryIdx, setIdx)
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -110,28 +100,5 @@ describe('exercise note sheet', () => {
     expect(e.note).toBeUndefined()
     expect(e.notePin).toBeUndefined()
   })
-
-  it('saves and clears a note on one set', () => {
-    useStore.setState((s) => ({
-      S: { ...s.S, active: activeWith({ id: 'bench', sets: [{ w: 60, r: 5, done: false }] }) },
-    }))
-
-    let host = renderSetNoteSheet()
-    interact(() => {
-      type(host.querySelector('textarea'), 'Paused at the bottom')
-    })
-    interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click()
-    })
-    expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].note).toBe('Paused at the bottom')
-
-    host = renderSetNoteSheet()
-    interact(() => {
-      type(host.querySelector('textarea'), '')
-    })
-    interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Save')).click()
-    })
-    expect(requiredTestValue(requiredTestValue(useStore.getState().S.active).entries[0].sets)[0].note).toBeUndefined()
-  })
+  // A note on one set: components/sheets/SetNoteSheet.solid.test.tsx.
 })

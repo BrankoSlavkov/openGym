@@ -4,15 +4,18 @@ import { requiredTestValue } from './test-required.ts'
 // offers a note on today and past days with nothing logged, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { dayOverrideSheet, dayNoteSheet, calendarSheet } from './sheets.tsx'
+import { dayOverrideSheet, calendarSheet, loadSolidSheets } from './sheets.tsx'
 import Heatmap from './components/Heatmap.tsx'
 import History, { historyRows } from './views/History.tsx'
-import { withDayNote, dayNoteOf } from './lib/day-notes.ts'
+import { withDayNote } from './lib/day-notes.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -31,10 +34,6 @@ const mountTopSheet = () => {
   return mount(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
 }
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const type = (el: HTMLTextAreaElement|null, value: string) => {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
-  requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
-}
 
 function install(extra = {}) {
   const st = clone(DEF)
@@ -101,62 +100,7 @@ describe('the day sheet offers a note', () => {
   })
 })
 
-describe('the note sheet', () => {
-  it('saves a quick pick with a line of text, stamped, and excuses the day', () => {
-    dayNoteSheet('2026-09-14')
-    const host = mountTopSheet()
-    interact(() => {
-      requiredTestValue(button(host, 'Travelling')).click()
-    })
-    interact(() => {
-      type(host.querySelector('textarea'), '  Lisbon, back Thursday ')
-    })
-    interact(() => {
-      requiredTestValue(button(host, 'Save')).click()
-    })
-    expect(dayNoteOf(S(), '2026-09-14')).toEqual({ tag: 'travel', text: 'Lisbon, back Thursday' })
-    expect(S().dayNotes['2026-09-14']._ts).toBeGreaterThan(0)
-    expect(useUI.getState().sheets).toHaveLength(0)
-  })
-
-  it('a second tap on a pick takes it off again; text alone is a note', () => {
-    dayNoteSheet('2026-09-14')
-    const host = mountTopSheet()
-    interact(() => {
-      requiredTestValue(button(host, 'Sick')).click()
-    })
-    interact(() => {
-      requiredTestValue(button(host, 'Sick')).click()
-    })
-    interact(() => {
-      type(host.querySelector('textarea'), 'Wedding')
-    })
-    interact(() => {
-      requiredTestValue(button(host, 'Save')).click()
-    })
-    expect(dayNoteOf(S(), '2026-09-14')).toEqual({ tag: null, text: 'Wedding' })
-  })
-
-  it('saving nothing on a day without a note writes nothing', () => {
-    dayNoteSheet('2026-09-14')
-    const host = mountTopSheet()
-    interact(() => {
-      requiredTestValue(button(host, 'Save')).click()
-    })
-    expect(S().dayNotes).toEqual({})
-  })
-
-  it('Remove takes the note away as a stamped clear, so the removal syncs', () => {
-    install({ dayNotes: withDayNote({}, '2026-09-14', { tag: 'injured' }, 5) })
-    dayNoteSheet('2026-09-14')
-    const host = mountTopSheet()
-    interact(() => {
-      requiredTestValue(button(host, 'Remove note')).click()
-    })
-    expect(dayNoteOf(S(), '2026-09-14')).toBeNull()
-    expect(S().dayNotes['2026-09-14']._ts).toBeGreaterThan(5)
-  })
-})
+// The note sheet itself: components/sheets/DayNoteSheet.solid.test.tsx.
 
 describe('where a noted day shows', () => {
   const notes = withDayNote({}, '2026-09-14', { tag: 'sick', text: 'Flu' }, 5)

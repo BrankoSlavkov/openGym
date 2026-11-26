@@ -1,0 +1,31 @@
+// The openers of the Solid sheets in solid-sheets.ts, same names and arguments, loading that chunk on
+// first use (like glyphPicker in sheets.tsx; migration-plan.md, B1). Once it is loaded a sheet opens
+// at once, in the same tick; the first open waits for the chunk. `loadSolidSheets()` fetches it ahead
+// (tests call it in beforeAll so a sheet is on the stack right after its opener returns).
+import type { LocalExtras } from '../../lib/sync-merge.ts'
+import type { SlotCfg } from '../../lib/history.ts'
+import type { Ex } from './shared/store.ts'
+
+type Sheets = typeof import('./solid-sheets.ts')
+let loaded: Sheets | null = null
+let loading: Promise<Sheets> | null = null
+
+export const loadSolidSheets = (): Promise<Sheets> =>
+  (loading ??= import('./solid-sheets.ts').then((m) => (loaded = m)))
+
+function open(run: (m: Sheets) => void): void {
+  if (loaded) run(loaded)
+  else void loadSolidSheets().then(run)
+}
+
+export const barWeightSheet = (exId: string, cfg?: SlotCfg | null) => open((m) => m.barWeightSheet(exId, cfg))
+export const workoutCompleteSheet = () => open((m) => m.workoutCompleteSheet())
+export const goalSheet = () => open((m) => m.goalSheet())
+export const addToRoutineSheet = (ex: Ex) => open((m) => m.addToRoutineSheet(ex))
+export const setNoteSheet = (entryIdx: number, setIdx: number, title?: string) =>
+  open((m) => m.setNoteSheet(entryIdx, setIdx, title))
+export const addRoutineToSessionSheet = () => open((m) => m.addRoutineToSessionSheet())
+export const dayNoteSheet = (iso: string) => open((m) => m.dayNoteSheet(iso))
+export const barDefaultsSheet = () => open((m) => m.barDefaultsSheet())
+export const dayAssignSheet = (day: number) => open((m) => m.dayAssignSheet(day))
+export const askAddDeviceData = async (extras: LocalExtras) => (await loadSolidSheets()).askAddDeviceData(extras)

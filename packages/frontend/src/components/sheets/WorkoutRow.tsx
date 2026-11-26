@@ -1,17 +1,21 @@
 import { componentStyles } from '../../sheets.styles.ts'
 import * as stylex from '@stylexjs/stylex'
 import { useStore } from '../../store/useStore.ts'
-import { fmtDate, fmtVol, durPart } from '../../lib/format.ts'
-import { sessionVolume, setsDone } from '../../lib/history.ts'
-import { workoutMediaCount } from '../WorkoutMedia.tsx'
 import Icon from '../Icon.tsx'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { tappable } from '../../lib/use-sheet-keyboard.ts'
-import { DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf } from '../../lib/day-notes.ts'
 import type { Workout } from '../../lib/domain-types.ts'
-import { dayNoteSheet } from './DayNoteSheet.tsx'
+import { dayNoteSheet } from './solid-sheets-lazy.ts'
+import {
+  dayNoteRowText,
+  mediaCountLabel,
+  workoutMediaCount,
+  workoutRowLine,
+  type DayNote,
+} from './workout-row-model.ts'
 
-/* shared small workout row (used in lists) */
+/* shared small workout row (used in lists). The Solid side is WorkoutRow.solid.tsx; React stays for
+   the React screens that draw it (History, Stats, the calendar sheet) until they convert. */
 export interface WorkoutRowProps {
   w: Workout
   onClick?: () => void
@@ -28,20 +32,13 @@ export function WorkoutRow({ w, onClick, tour }: WorkoutRowProps) {
       </span>
       <div className="grow">
         <div className="tt">{w.name}</div>
-        <div className="ss">
-          {[
-            fmtDate(w.d, true),
-            ...durPart(Number(w.end) - Number(w.start)),
-            setsDone(w) === 1 ? `${setsDone(w)} set` : `${setsDone(w)} sets`,
-            fmtVol(sessionVolume(w, st), st.unit),
-          ].join(' · ')}
-        </div>
+        <div className="ss">{workoutRowLine(w, st)}</div>
       </div>
       {mediaN > 0 && (
         <span
           className={'wrow-media ' + stylex.props(componentStyles.wrowMedia).className}
-          title={mediaN === 1 ? `${mediaN} photo or video` : `${mediaN} photos or videos`}
-          aria-label={mediaN === 1 ? `${mediaN} photo or video` : `${mediaN} photos or videos`}
+          title={mediaCountLabel(mediaN)}
+          aria-label={mediaCountLabel(mediaN)}
         >
           <Icon name="image" />
           {mediaN}
@@ -59,18 +56,19 @@ export function WorkoutRow({ w, onClick, tour }: WorkoutRowProps) {
 }
 
 /* a day off with a note (#261), as History lists it between the workouts */
-export function DayNoteRow({ iso, note }: { iso: string; note: NonNullable<ReturnType<typeof dayNoteOf>> }) {
+export function DayNoteRow({ iso, note }: { iso: string; note: DayNote }) {
+  const t = dayNoteRowText(iso, note)
   return (
     <div className="item day-note-row" {...tappable(() => dayNoteSheet(iso))}>
       <span
         className="lrow-i"
         style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19, background: 'var(--surface-3)' }}
       >
-        <Icon name={note.tag ? DAY_NOTE_ICON[note.tag] : 'note'} />
+        <Icon name={t.icon} />
       </span>
       <div className="grow">
-        <div className="tt">{note.tag ? DAY_NOTE_LABEL[note.tag] : 'Day note'}</div>
-        <div className="ss">{[fmtDate(iso, true), note.text].filter(Boolean).join(' · ')}</div>
+        <div className="tt">{t.title}</div>
+        <div className="ss">{t.line}</div>
       </div>
       <Icon name="chevronRight" className="chev" />
     </div>

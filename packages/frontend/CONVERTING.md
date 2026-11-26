@@ -30,12 +30,16 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
   components and React modules that Solid code still needs are re-exported from
   **`shell/react-parts.ts`**, and drawn with `<ReactIsland component={X} props={{ ... }} />`. That file
   is the list of what is left; remove a line when you convert its component.
+  Solid **sheets** take theirs from `components/sheets/shared/react-sheet-parts.ts` instead (B1):
+  `shell/react-parts.ts` loads Home, Plan and Workout eagerly, which import `sheets.tsx` back.
 - A converted **screen**: add it to `shell/solid-views.ts` (`lazy(() => import(...))`), remove it from
   `shell/react-views.tsx`, delete the React file. It gets `{ pathname, params }` as props (the edge
   swipe's preview page has its own). `RoutePage` wraps it in `<Errored>` (`ScreenFailed`) and `<Loading>`.
 - A converted **sheet**: keep the opening function's name and signature (`glyphPicker(current, onPick)`),
   open it with `openSolidSheet((close) => ...)` from `shell/solid-sheet.ts`, and point the re-export
-  in `sheets.tsx` at the `.solid.tsx` file.
+  in `sheets.tsx` at the `.solid.tsx` file. Sheets that `sheets.tsx` would otherwise pull into the first load
+  (Lucide comes with `Icon.solid`) go in the lazy chunk `components/sheets/solid-sheets.ts` with an opener in
+  `solid-sheets-lazy.ts`; their tests call `loadSolidSheets()` in `beforeAll` (B1).
 - Icons: `<Icon name="..." />` from `components/Icon.solid.tsx` (Lucide, `@lucide/solid`, under the
   app's names; `components/icon-lucide.solid.ts`). A new icon: add its Lucide name to that map.
 - Menus and confirms from Solid code: `menuSheet` / `confirmSheet` from `sheets/MenuSheet.solid.tsx`
@@ -89,7 +93,8 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
   `mountRoot(host).render(() => <X />)` and driven with `interact()` / `interactAsync()` (`test-mount.ts`).
 - A screen that reads the location: `setAppLocationStore(createMemoryLocationStore([...]))` and
   `setNav(store.navigate)` (see `views/Muscles.solid.test.tsx`).
-- A sheet: open it with its function, then draw the top sheet entry (`GlyphPicker.test.ts`).
+- A sheet: open it with its function, then draw the top sheet entry's `view`: `mountTopSheet(mounted)` in
+  `components/sheets/top-sheet.test-util.ts` (with `typeInto`, `buttonIn`, `unmountAll`).
 - Read the DOM, not component props. Tests that read React element props (`sheetProps`) are rewritten
   by the batch that converts those sheets.
 - Libraries that animate (Sonner) need real time: `await interactAsync(() => new Promise((r) => setTimeout(r, 450)))`.

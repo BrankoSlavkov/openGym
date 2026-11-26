@@ -3,11 +3,14 @@ import { requiredTestValue } from './test-required.ts'
 // A machine's own weight stack (issue #688): the editor under Plate loading writes the weights a
 // machine really has for that exercise, stamped, the way lib/dumbbells.ts stackOf reads them.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { barWeightSheet } from './sheets.tsx'
+import { barWeightSheet, loadSolidSheets } from './sheets.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 const FLY = '0596' // lever seated fly
 const SQUAT = '0043' // barbell
