@@ -1,5 +1,5 @@
-import type { LocalExtras } from '../../lib/sync-merge.ts'
-import { confirmSheet } from './ConfirmSheet.tsx'
+// The sign-in question's words (migration-plan.md, B1: plain, so sheets.tsx exports them without
+// loading the Solid sheets; askAddDeviceData in AddDeviceData.solid.ts asks it).
 
 // "1 workouts and 1 weigh-ins" read wrong: a count of one takes the singular, per noun. Four
 // whole sentences rather than two spliced counts, so every language keeps its own word order.
@@ -25,20 +25,4 @@ export function addDeviceSetupMessage(routines: number | undefined): string {
     : n === 1
       ? `${n} routine was made on this device while signed out. Add it to your profile, or keep the profile exactly as it is on the server.`
       : `${n} routines were made on this device while signed out. Add them to your profile, or keep the profile exactly as it is on the server.`
-}
-export function askAddDeviceData(extras: LocalExtras): Promise<boolean> {
-  const logged = extras.workouts || extras.bodyweight || extras.customEx
-  return new Promise<boolean>((resolve) =>
-    confirmSheet({
-      title: logged ? "Add this device's workouts to your profile?" : "Add this device's plan to your profile?",
-      message: logged
-        ? addDeviceDataMessage(extras.workouts, extras.bodyweight)
-        : addDeviceSetupMessage(extras.routines),
-      confirmText: 'Add them',
-      cancelText: 'Keep profile as is',
-      onConfirm: () => resolve(true),
-      onCancel: () => resolve(false),
-      locked: true,
-    }),
-  )
 }

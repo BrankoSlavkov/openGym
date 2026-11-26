@@ -13,7 +13,7 @@ export { bindUI } from '../components/ui.tsx'
 export { exitWorkoutEdit } from '../sheets.tsx'
 // Used by Solid screens (views/*.solid.tsx) until their own batches convert them.
 export { default as MuscleExplorer } from '../components/MuscleExplorer.tsx'
-export { exerciseDetailSheet, addToRoutineSheet } from '../sheets.tsx'
+export { exerciseDetailSheet } from '../sheets.tsx'
 export { sessionBuilderSheet } from '../components/SessionBuilder.tsx'
 // The exercise animation and thumbnail in the circuit player (CircuitPlayer.solid.tsx), until C2 converts Media.
 export { default as Media, Thumb } from '../components/Media.tsx'

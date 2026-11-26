@@ -8,7 +8,7 @@ import Stepper from '../../Stepper.tsx'
 import { Switch, Segmented, Row } from '../../ui.tsx'
 import type { LoadKind } from '../../../lib/domain-types.ts'
 import type { SlotCfg } from '../../../lib/history.ts'
-import { barDefaultsSheet } from '../BarDefaultsSheet.tsx'
+import { barDefaultsSheet } from '../solid-sheets-lazy.ts'
 import { type Ex, update } from '../shared/store.ts'
 
 /* ============================ plate loading ============================ */

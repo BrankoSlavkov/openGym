@@ -4,7 +4,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
 import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { renameWorkoutSheet, addRoutineToSessionSheet } from '../sheets.tsx'
+import { renameWorkoutSheet } from '../sheets.tsx'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -98,38 +98,5 @@ describe('rename workout', () => {
     expect(requiredTestValue(active).name).toBe('Upper Power')
     expect(requiredTestValue(active).customName).toBe(true)
   })
-
-  it('preserves custom renamed title when another routine is added to the session', () => {
-    useStore.setState((s) => ({
-      S: {
-        ...s.S,
-        routines: [
-          { id: 'r1', name: 'Routine 1', ex: [{ id: 'bench_press' }] },
-          { id: 'r2', name: 'Routine 2', ex: [{ id: 'squat' }] },
-        ],
-        active: {
-          id: 'w1',
-          d: '2026-08-25',
-          start: 1,
-          name: 'My Special Workout',
-          customName: true,
-          routineIds: ['r1'],
-          entries: [{ id: 'bench_press', sets: [] as import('./domain-types.ts').SetRow[] }],
-        },
-      },
-    }))
-
-    const host = render(() => addRoutineToSessionSheet())
-    // Click on Routine 2
-    const items = [...host.querySelectorAll<HTMLElement>('.item')].filter((el) => !el.classList.contains('disabled'))
-    expect(items.length).toBeGreaterThan(0)
-    interact(() => {
-      items[0].click()
-    })
-
-    const active = useStore.getState().S.active
-    // The name should remain 'My Special Workout' instead of being overwritten with 'Routine 1 + Routine 2'
-    expect(requiredTestValue(active).name).toBe('My Special Workout')
-    expect(requiredTestValue(active).routineIds).toContain('r2')
-  })
+  // A custom title kept when a routine is added: components/sheets/AddRoutineToSession.solid.test.tsx.
 })

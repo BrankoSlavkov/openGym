@@ -4,11 +4,15 @@ import { requiredTestValue } from '../test-required.ts'
 // and a tap on that line edits it.
 import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { loadSolidSheets } from '../sheets.tsx'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),

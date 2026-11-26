@@ -2,20 +2,17 @@
 // per file, shared pieces in components/sheets/shared/); this module re-exports them so every
 // existing `import ... from './sheets.tsx'` keeps working.
 export { type ConfirmOptions, confirmSheet } from './components/sheets/ConfirmSheet.tsx'
-export { addDeviceDataMessage, addDeviceSetupMessage, askAddDeviceData } from './components/sheets/AddDeviceData.tsx'
+export { addDeviceDataMessage, addDeviceSetupMessage } from './components/sheets/add-device-text.ts'
 export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './components/sheets/MenuSheet.tsx'
 export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPlan.tsx'
 export { type BwOptions, bwSheet } from './components/sheets/BwSheet.tsx'
 export { weighInsSheet } from './components/sheets/WeighInsSheet.tsx'
-export { bwDeltaColor, goalSheet } from './components/sheets/GoalSheet.tsx'
-export { barWeightSheet } from './components/sheets/BarWeightSheet.tsx'
+export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { plateInventorySheet } from './components/sheets/PlateInventorySheet.tsx'
 export { dumbbellInventorySheet } from './components/sheets/DumbbellInventorySheet.tsx'
-export { barDefaultsSheet } from './components/sheets/BarDefaultsSheet.tsx'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
 export { exerciseDetailSheet } from './components/sheets/ExerciseDetailSheet.tsx'
 export { exerciseHistorySheet } from './components/sheets/ExerciseHistorySheet.tsx'
-export { addToRoutineSheet } from './components/sheets/AddToRoutineSheet.tsx'
 export { customExSheet } from './components/sheets/CustomExSheet.tsx'
 export { deleteCustomEx, mergeExerciseFlow } from './components/sheets/CustomExActions.tsx'
 export { type PickExercise, type ExercisePickerOptions, exercisePicker } from './components/sheets/ExercisePicker.tsx'
@@ -41,8 +38,20 @@ export {
   planImportSheet,
 } from './components/sheets/PlanFile.tsx'
 export { dayOverrideSheet } from './components/sheets/DayOverrideSheet.tsx'
-export { dayNoteSheet } from './components/sheets/DayNoteSheet.tsx'
-export { dayAssignSheet } from './components/sheets/DayAssignSheet.tsx'
+// Solid (B1), loaded on first use: components/sheets/solid-sheets-lazy.ts.
+export {
+  askAddDeviceData,
+  goalSheet,
+  barWeightSheet,
+  barDefaultsSheet,
+  addToRoutineSheet,
+  dayNoteSheet,
+  dayAssignSheet,
+  addRoutineToSessionSheet,
+  setNoteSheet,
+  workoutCompleteSheet,
+  loadSolidSheets,
+} from './components/sheets/solid-sheets-lazy.ts'
 export { workoutDateSheet, workoutDurationSheet } from './components/sheets/WorkoutEditSheets.tsx'
 export { shareWorkoutSheet, workoutDetailSheet } from './components/sheets/WorkoutDetailSheet.tsx'
 export { calendarSheet } from './components/sheets/CalendarSheet.tsx'
@@ -55,12 +64,9 @@ export {
   startBuiltSession,
 } from './components/sheets/StartFlow.tsx'
 export { logPastWorkoutSheet } from './components/sheets/LogPastWorkout.tsx'
-export { addRoutineToSessionSheet } from './components/sheets/AddRoutineToSession.tsx'
 export { exerciseNoteSheet } from './components/sheets/ExerciseNoteSheet.tsx'
-export { setNoteSheet } from './components/sheets/SetNoteSheet.tsx'
 export { sessionNoteSheet, renameWorkoutSheet } from './components/sheets/SessionNotes.tsx'
 export { type SupersetMeta, supersetSheet } from './components/sheets/SupersetSheet.tsx'
-export { workoutCompleteSheet } from './components/sheets/WorkoutComplete.tsx'
 export { saveWorkoutEdits, exitWorkoutEdit } from './components/sheets/WorkoutEditExit.tsx'
 export { type LineSet, setsLine, holdsLine } from './components/sheets/shared/sets-line.ts'
 export { finishWorkout, finishWorkoutSheet, finishWorkoutNow } from './components/sheets/FinishWorkout.tsx'

@@ -37,9 +37,8 @@ const toast = (m: string) => useUI.getState().toast(m)
 // this very sheet may have written it since the caller got its copy.
 const useRecord = (w: Workout) => useStore((s) => (s.S.workouts || []).find((x) => x && sameWorkout(x, w)) || null)
 
-/** The number of photos and videos a workout shows, its sets' form videos included — for the
- *  history row's small badge. */
-export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length + workoutSetVideos(w).length
+// The history row's badge count lives with the row's other text (sheets/workout-row-model.ts).
+export { workoutMediaCount } from './sheets/workout-row-model.ts'
 
 /**
  * Whether a workout may be offered an Add at all, beside the picker's own reasons: signed in, the server has to say it keeps a workout's files (`media.workouts` in

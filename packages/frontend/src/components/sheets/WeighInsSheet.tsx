@@ -15,7 +15,7 @@ import { weeklyWeights } from '../../lib/bodyweight.ts'
 import type { WeighIn, WeightUnit } from '../../lib/domain-types.ts'
 import { bwSheet } from './BwSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
-import { bwDeltaColor } from './GoalSheet.tsx'
+import { bwDeltaColor } from './shared/bw-delta.ts'
 import { ui, update, updateGet } from './shared/store.ts'
 
 // One weigh-in with its delete button, in the log sheet's recent three and in the full list.

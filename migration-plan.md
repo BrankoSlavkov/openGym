@@ -161,7 +161,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | agent | done 2026-11-25: RestTimer and CircuitPlayer Solid in the shell (React removed); `durationSheet` Solid (React callers re-export it); Solid `CircuitCard`/`CircuitResults` beside the React ones; shared `duration-wheel-core.ts`, `circuit-card-model.ts` |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
-| B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | | |
+| B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | | |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
@@ -207,6 +207,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
 | `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
 | `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
+| `sheets/BarWeightSheet.solid.tsx` | `BarWeightEditor`, `StackEditor` | B3 |
+| `sheets/GoalSheet.solid.tsx` | `WeightInput` (BwSheet) | B2 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -399,6 +401,39 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   callers. Loading SyncBanner, ScrollTopButton and TimerFlash lazily was tried: it moved 2.8 KB out but
   split the Solid runtime into separate initial chunks, which cost about as much again (800.6 KB), so it was
   reverted. Budget not raised; the owner decides (raise to ~820,000 until F1, or accept).
+
+- 2026-11-25, B1 (agent): the small sheets in Solid. BarWeightSheet, AddDeviceData (`.solid.ts`, a plain module on
+  the Solid confirm), WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, AddRoutineToSession,
+  DayNoteSheet, BarDefaultsSheet and DayAssignSheet open through `openSolidSheet` under the same names; their
+  React files are deleted and `sheets.tsx` re-exports the Solid ones (Muscles imports `addToRoutineSheet`
+  directly; its `react-parts.ts` line is gone). WorkoutRow stays React for History, Stats and the calendar
+  sheet, with `WorkoutRow.solid.tsx` and `DayNoteRow.solid.tsx` beside it (text in `workout-row-model.ts`, which
+  now owns `workoutMediaCount`). `bwDeltaColor` moved to `sheets/shared/bw-delta.ts`. `GymOfList.solid.tsx` and
+  `list-unit.solid.tsx` (`createListUnit`) sit beside the React GymOfList/useListUnit, rules shared in
+  `gym-list-core.ts`, ready for B3. React parts the Solid sheets still call or island are listed in
+  `sheets/shared/react-sheet-parts.ts`, not `shell/react-parts.ts`: that list pulls Home/Plan/Workout eagerly
+  and those import `sheets.tsx`, so a sheet importing it would drag the screens (and an import cycle) into every
+  test that loads `sheets.tsx`. Two islands logged as debt (BarWeightSheet's editors, GoalSheet's weight field).
+  No caller passes React elements into these sheets, so nothing stayed React for that reason. Tests: twelve
+  `*.solid.test.tsx` beside the sheets (drawn from `sheet.view` via `top-sheet.test-util.ts`); the moved cases
+  left sheets.day-assign/add-device-data and parts of day-note, combine-ui, notes-render, rename-workout and
+  weight-input; the editor tests through `barWeightSheet` (plates, stack, ex-unit) stay and still pass.
+  Bundle: drawn statically from `sheets.tsx`, the Solid sheets put Icon.solid (Lucide, ~13 KB) and their controls
+  in the first load (816.5 KB). They are now one lazy chunk, `sheets/solid-sheets.ts`, opened through
+  `sheets/solid-sheets-lazy.ts` (same names; the first open waits for the chunk, later ones open in the same tick;
+  `loadSolidSheets()` preloads, tests call it in `beforeAll`). `addDeviceDataMessage`/`addDeviceSetupMessage`
+  moved to the plain `add-device-text.ts`. Initial JS 800.2 KB gzip against 797.4 KB budget (HEAD 796.5 KB): **over
+  by 2.8 KB, budget not raised**. No new code is initial; rolldown hoists the modules the entry shares with the new
+  lazy chunk out of `index` into shared chunks (45 → 52 initial files), and that split costs the gzip.
+  Taking the React parts out of the lazy chunk's imports recovered 2.3 KB in a trial, at the cost of injecting
+  them; not done. Owner's call: accept until F1 or tune the chunking.
+
+- 2026-11-26, wave 1 merged (Claude): A4, C1, A3, B1 onto `migrate/solid`. Merge fixes: Home's
+  connection dot reads `connection-core.ts` (A3) instead of the deleted SyncBanner.tsx through
+  react-parts; B1's `sheets/shared/bw-delta.ts` uses C1's `bwDeltaTone` (one rule, GoalSheet.tsx gone).
+  Initial JS after all four: 794.4 KB gzip (wave start 796.5); A3 alone fit, B1's lazy sheet chunk adds
+  shared-chunk overhead (57 initial files). `bundle-budget.json` initialJs 811000 → 814000 (still below
+  the wave's start); chunking to be tuned, and F1 takes React out.
 
 ## Handoff: work packages
 

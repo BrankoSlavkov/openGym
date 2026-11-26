@@ -1,11 +1,11 @@
 // Fork-only: the body-weight card's pure bits, shared by the React sheets and the Solid Home card
-// (migration-plan.md, C1). Kept apart so GoalSheet.tsx and lib/bodyweight.ts stay close to upstream.
+// (migration-plan.md, C1). Kept apart so lib/bodyweight.ts stays close to upstream.
 import { rollingAverage } from './bodyweight.ts'
 import type { BodyweightDay } from './domain-types.ts'
 
 /**
  * The colour of a weight change: grey for none, plain without a goal, the accent when it moves
- * toward the goal and red when it moves away (GoalSheet's bwDeltaColor reads the goal itself).
+ * toward the goal and red when it moves away (sheets/shared/bw-delta.ts bwDeltaColor reads the goal itself).
  */
 export function bwDeltaTone(delta: number | null | undefined, currentW: number, target: number | null | undefined) {
   if (!delta) return 'var(--label-2)'

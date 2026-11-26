@@ -14,7 +14,7 @@ import { activitySheet, ActivityRow } from '../ActivitySheet.tsx'
 import { queueRemaining, pinState } from '../../lib/queue.ts'
 import { DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, canNoteDay } from '../../lib/day-notes.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { dayNoteSheet } from './DayNoteSheet.tsx'
+import { dayNoteSheet } from './solid-sheets-lazy.ts'
 import { logPastWorkoutSheet } from './LogPastWorkout.tsx'
 import { toast, ui, update } from './shared/store.ts'
 

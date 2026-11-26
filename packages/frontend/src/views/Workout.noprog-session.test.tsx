@@ -7,7 +7,7 @@ import { requiredTestValue } from '../test-required.ts'
 // and the #203 editor opens, changes and saves it.
 import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -15,6 +15,10 @@ import { editCompletedSession } from '../lib/session-edit.ts'
 import { lastEntryFor } from '../lib/history.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { loadSolidSheets } from '../sheets.tsx'
+
+// The Solid sheets load on first use; loaded ahead, they open in the same tick.
+beforeAll(() => loadSolidSheets())
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
