@@ -1,71 +1,61 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The tab bar is fixed on screen and re-renders on every store write — once a second for the
-// whole of a rest. Its buttons must survive that: a component declared inside the render body is
-// a new function each time, which React reads as a different type and rebuilds from scratch.
-import React from 'react'
+// The tab bar (Solid). It is fixed on screen and its store slice changes on every write, once a
+// second for the whole of a rest: its buttons must stay the same DOM nodes through that.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import TabBar from './TabBar.tsx'
+import TabBar from './TabBar.solid.tsx'
 import { DEF, useStore, type StoreUser } from '../store/useStore.ts'
+import { requiredTestValue } from '../test-required.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { memoryLocation } from './tabbar.solid.test-util.ts'
 
-const where = vi.hoisted(() => ({ loc: { pathname: '/home' } as { pathname: string; state?: unknown } }))
-vi.mock('../router/hooks.tsx', () => ({
-  useNavigate: () => () => {},
-  useLocation: () => where.loc,
-}))
-
-
-let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: import('../store/useStore.ts').ProfileState, originalUser: StoreUser|null
+let host: HTMLElementTagNameMap['div'],
+  root: TestRoot,
+  originalS: import('../store/useStore.ts').ProfileState,
+  originalUser: StoreUser | null
 
 beforeEach(() => {
   const store = useStore.getState()
   originalS = store.S
   originalUser = store.user
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)), user: { id: '1', name: 'test' } })
+  memoryLocation(['/home'])
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
 })
 
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   useStore.setState({ S: originalS, user: originalUser })
-  where.loc = { pathname: '/home' }
 })
 
+const draw = () => interact(() => root.render(() => <TabBar onStart={() => {}} />))
 const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('#tabbar button')]
 
 describe('the tab bar across a store write', () => {
   it('keeps the very same buttons instead of rebuilding them every tick', () => {
-    interact(() => {
-      root.render(<TabBar onStart={() => {}} />)
-    })
+    draw()
     const before = tabs()
     expect(before).toHaveLength(5)
-
-    // What a rest does once a second: S is replaced, so everything reading it re-renders.
+    // What a rest does once a second: S is replaced, so everything reading it hears of it.
     interact(() => {
       useStore.getState().update((s) => {
         s.restSec = 91
       }, false)
     })
-
     const after = tabs()
     expect(after).toHaveLength(before.length)
     after.forEach((el, i) => expect(el).toBe(before[i]))
   })
 
   it('still lights the tab for the route it is on, and follows a change of state', () => {
-    interact(() => {
-      root.render(<TabBar onStart={() => {}} />)
-    })
+    draw()
     expect(tabs()[0].className).toBe('on')
     expect(tabs()[1].className).toBe('')
     expect(tabs()[2].className).toBe('start')
-
     interact(() => {
       useStore.getState().update((s) => {
         s.active = { id: 'a', entries: [], cur: 0 }
@@ -73,6 +63,12 @@ describe('the tab bar across a store write', () => {
     })
     expect(tabs()[2].className).toBe('start rec')
     expect(tabs()[0].className).toBe('on')
+  })
+
+  it('is not there signed out', () => {
+    useStore.setState({ user: null })
+    draw()
+    expect(host.querySelector('#tabbar')).toBeNull()
   })
 })
 
@@ -83,22 +79,27 @@ describe('the connection dot on Home', () => {
   it('is there for a sync problem only while the banner is switched off', () => {
     const original = useStore.getState().sync
     try {
-      useStore.setState({ sync: { ...useStore.getState().sync, status: 'error', lastError: { status: 502, code: 'server' }, pending: true } })
-      interact(() => {
-        root.render(<TabBar onStart={() => {}} />)
+      useStore.setState({
+        sync: {
+          ...useStore.getState().sync,
+          status: 'error',
+          lastError: { status: 502, code: 'server' },
+          pending: true,
+        },
       })
-      expect(home().querySelector<HTMLElement>('.tab-dot')).toBeNull()
+      draw()
+      expect(home().querySelector('.tab-dot')).toBeNull()
       interact(() => {
         useStore.getState().update((s) => {
           s.connStatus = false
         }, false)
       })
-      expect(home().querySelector<HTMLElement>('.tab-dot')).not.toBeNull()
+      expect(home().querySelector('.tab-dot')).not.toBeNull()
       expect(home().getAttribute('aria-label')).toBe('Home, Connection problem')
       interact(() => {
         useStore.setState({ sync: { ...useStore.getState().sync, status: 'ok', lastError: null, pending: false } })
       })
-      expect(home().querySelector<HTMLElement>('.tab-dot')).toBeNull()
+      expect(home().querySelector('.tab-dot')).toBeNull()
       expect(home().getAttribute('aria-label')).toBeNull()
     } finally {
       useStore.setState({ sync: original })
@@ -112,12 +113,9 @@ describe('the tab icons and labels', () => {
   const icon = (el: HTMLElement) => el.querySelector('svg')?.getAttribute('data-icon')
   const label = (el: ParentNode) => $(el, 'span:last-child').textContent
   it('labels every tab and uses one icon per concept', () => {
-    interact(() => {
-      root.render(<TabBar onStart={() => {}} />)
-    })
+    draw()
     expect(tabs().map(icon)).toEqual(['house', 'calendar', 'play', 'chart', 'dumbbell'])
     expect(tabs().map(label)).toEqual(['Home', 'Plan', 'Start', 'Stats', 'Exercises'])
-
     interact(() => {
       useStore.getState().update((s) => {
         s.active = { id: 'a', entries: [], cur: 0 }
@@ -136,9 +134,7 @@ describe('the tab icons and labels', () => {
           s.active = { id: 'a', entries: [], cur: 0, start: Date.now() - 754_000 }
         }, false)
       })
-      interact(() => {
-        root.render(<TabBar onStart={() => {}} />)
-      })
+      draw()
       const start = tabs()[2]
       expect(label(start)).toBe('12:34')
       expect(start.getAttribute('aria-label')).toBe('Resume')
@@ -147,7 +143,6 @@ describe('the tab icons and labels', () => {
       })
       expect(label(start)).toBe('12:36')
       expect(tabs()[2]).toBe(start) // the same button, only its text ticks
-
       // a past workout being edited has no clock running
       interact(() => {
         useStore.getState().update((s) => {
@@ -177,18 +172,21 @@ describe('the tab a screen without its own lights', () => {
     ['/settings/units', 'Home'],
     ['/muscles', 'Exercises'],
   ])('%s lights %s', (pathname, tab) => {
-    where.loc = { pathname }
-    interact(() => {
-      root.render(<TabBar onStart={() => {}} />)
-    })
+    memoryLocation([pathname])
+    draw()
     expect(lit()).toEqual([tab])
   })
 
   it('Muscles opened from Stats lights Stats, the way its back button goes', () => {
-    where.loc = { pathname: '/muscles', state: { from: '/stats' } }
-    interact(() => {
-      root.render(<TabBar onStart={() => {}} />)
-    })
+    memoryLocation(['/muscles'], { from: '/stats' })
+    draw()
+    expect(lit()).toEqual(['Stats'])
+  })
+
+  it('follows the location as it moves', () => {
+    const loc = memoryLocation(['/home'])
+    draw()
+    interact(() => loc.navigate('/history'))
     expect(lit()).toEqual(['Stats'])
   })
 })

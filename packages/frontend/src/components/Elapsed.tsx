@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
+import { elapsedText } from './elapsed-core.ts'
 
 // A session's running time, "12:34" since `start`. Its own little component so the only thing
 // that re-renders every second is this text: the workout header and the tab bar's Resume button
-// both show it.
+// both show it (the tab bar's is Elapsed.solid.tsx).
 // `pausedAt` (#976, lib/workout-pause.js): a paused workout's clock stands at its pause.
 export default function Elapsed({ start, pausedAt = 0 }: { start: number; pausedAt?: number }) {
   const [t, setT] = useState('0:00')
   useEffect(() => {
-    const tick = () => {
-      const s = Math.max(0, Math.floor(((pausedAt > 0 ? pausedAt : Date.now()) - start) / 1000))
-      setT(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'))
-    }
+    const tick = () => setT(elapsedText(start, pausedAt))
     if (pausedAt > 0) {
       tick()
       return undefined

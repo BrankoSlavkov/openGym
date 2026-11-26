@@ -157,7 +157,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|---|---|---|
 | A1 shared controls | `ui.tsx` (Solid versions beside, `ui.solid.tsx`), `Stepper`, `EmptyState`, `Glyph` | 1,100 | S8 | Claude | done 2026-11-25: `ui.solid.ts` + `ui/*.solid.tsx`, shared `ui-core.ts` |
 | A2 sheet host | `Modals`, `sheets/ConfirmSheet`, `sheets/MenuSheet`, `ErrorBoundary` (Solid one exists: `shell/ScreenFailed`) | 800 | A1 | Claude | done 2026-11-25: `Modals.solid.tsx` + `modals/`; Confirm/Menu Solid beside; React `ErrorBoundary` stays for React pages until F1 |
-| A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | | |
+| A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | agent | done 2026-11-26: TabBar/SyncBanner/ScrollTopButton/TimerFlash Solid in the shell (React removed); Elapsed/BrandLogo Solid beside; OwedSheet Solid; words in `connection-core.ts`; ServerSyncSection stays React (D); initial JS 800.5 KB, 3.1 KB over budget |
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | | |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
@@ -330,6 +330,28 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `sheets/menu-confirm.solid.test.tsx`; Workout.sheet-scroll and Stats.recovery mount the Solid host
   beside the React view. Initial JS 796.5 KB gzip (+0.7 KB: the Solid host with its island helper
   over the React one); `bundle-budget.json` initialJs 815000 → 816500 until F1.
+
+- 2026-11-26, A3 (agent): the shell bar in Solid. `TabBar.solid.tsx`, `SyncBanner.solid.tsx`,
+  `ScrollTopButton.solid.tsx`, `TimerFlash.solid.tsx` are drawn directly by `App.solid.tsx` (their React
+  files and react-parts lines are gone; `signInAgain` is the new react-parts line, passed in as
+  SyncBanner's `signIn`). `Elapsed.solid.tsx` and `BrandLogo.solid.tsx` (BrandMark) sit beside the React
+  ones (WorkoutHeader, Login), sharing `elapsed-core.ts` and `brand-logo.styles.ts`. The connection's
+  words, the indicator rules and leaving the server moved out of ServerSync.tsx/SyncBanner.tsx into
+  framework-free `connection-core.ts`; `create-connection.solid.ts` (Solid) and `use-connection.ts`
+  (React, for Home's dot) read it; `lib/password-on.ts` is shared with PasswordAuth. The tab bar's
+  decisions are in `tab-bar-core.ts`. The sign-out question is `OwedSheet.solid.tsx`, opened lazily by
+  `leaveServer` through `openSolidSheet`. Not converted: `ServerSyncSection`/`KeptChangesRows`, Settings
+  rows that only the React AccountPage draws (a Solid row cannot go inside a React page); batch D does
+  them with AccountPage. Icons: `Icon.solid.tsx` is now `iconFrom()` (`icon-draw.solid.tsx`) over the
+  full map, and the shell bar uses `shell-icon.solid.tsx` (12 icons, same Lucide drawings, parity
+  test), so the 118-icon map stays out of the first load. Tests: TabBar (4 files, the Start-tab test
+  moved from StartSheets.test), SyncBanner (2 files + `sync-banner.test-util.ts`), ScrollTopButton,
+  OwedSheet (2), `shell-bar-bits.solid.test.tsx`. **Bundle: initial JS 800.5 KB gzip, 3.1 KB over the
+  816,500-byte budget** (A2: 796.5 KB). Lucide's runtime and the 12 shell icons (no Lucide was in the
+  first load before) plus the Solid bar, while the React Icon, BrandLogo and Elapsed stay for React
+  callers. Loading SyncBanner, ScrollTopButton and TimerFlash lazily was tried: it moved 2.8 KB out but
+  split the Solid runtime into separate initial chunks, which cost about as much again (800.6 KB), so it was
+  reverted. Budget not raised; the owner decides (raise to ~820,000 until F1, or accept).
 
 ## Handoff: work packages
 

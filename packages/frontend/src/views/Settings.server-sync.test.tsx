@@ -57,6 +57,8 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  // The sign-out question is Solid (OwedSheet.solid.tsx): it reads slices through select.
+  useStore.select = (selector: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => selector(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
