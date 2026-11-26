@@ -1,26 +1,20 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // Discord 'Weight': "click on the body weight log to see the weight history and weekly average".
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { DEF, useStore, type ProfileState } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { bwSheet, weighInsSheet } from './sheets.tsx'
-import { pickDate } from './components/DateField.test-util.ts'
-import { todayISO } from './lib/format.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { bwSheet } from './BwSheet.solid.tsx'
+import { weighInsSheet } from './WeighInsSheet.solid.tsx'
+import { pickDate } from '../DateField.test-util.ts'
+import { todayISO } from '../../lib/format.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { mountAnySheet } from './top-sheet.test-util.ts'
 
 const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">|{ d: string; w: number; t: number }[]) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
-function mountTopSheet() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const mountTopSheet = () => mountAnySheet(mounted)
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 // Two Monday-started weeks: 31 Aug – 6 Sep and 7 – 13 Sep 2026.

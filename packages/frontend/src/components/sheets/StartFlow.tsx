@@ -11,7 +11,7 @@ import { isOn } from '../../lib/modules.ts'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from '../../lib/daily-form.ts'
 import DailyCheckin from '../DailyCheckin.tsx'
 import type { DailyFormLighter, RoutineSlot, Workout } from '../../lib/domain-types.ts'
-import { bwSheet } from './BwSheet.tsx'
+import { bwSheet } from './solid-sheets-lazy.ts'
 import { S, toast, ui, update, updateGet } from './shared/store.ts'
 
 /* ============================ workout lifecycle ============================ */

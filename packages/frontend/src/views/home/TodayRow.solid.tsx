@@ -13,7 +13,8 @@ import { nav } from '../../lib/nav.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
-import { MiniBodyMap, dayOverrideSheet, startOrPreview } from '../../shell/react-parts.ts'
+import { MiniBodyMap, startOrPreview } from '../../shell/react-parts.ts'
+import { dayOverrideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import type { TodayInfo } from './home-today.ts'
 
 const greenTag = { color: 'var(--green)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }

@@ -26,31 +26,24 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import {
+  ISO,
+  clampIso as clamp,
+  dateFieldText,
+  dayOut,
+  isoOf,
+  keyStep,
+  monthKey,
+  monthOut,
+  startDay,
+} from './date-field-core.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-
-const ISO = /^\d{4}-\d{2}-\d{2}$/
-const pad = (n: number) => String(n).padStart(2, '0')
-const isoOf = (y: number, m: number, d: number) => y + '-' + pad(m + 1) + '-' + pad(d)
-const monthKey = (y: number, m: number) => y + '-' + pad(m + 1)
-// Day arithmetic at local noon, so a DST switch can never move it to the day before.
-const addDays = (iso: string, n: number) => {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + n)
-  return isoOf(d.getFullYear(), d.getMonth(), d.getDate())
-}
-const addMonths = (iso: string, n: number) => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number)
-  const first = new Date(y, m - 1 + n, 1, 12)
-  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  return isoOf(first.getFullYear(), first.getMonth(), Math.min(d, last))
-}
-const clamp = (iso: string, min?: string, max?: string) => (min && iso < min ? min : max && iso > max ? max : iso)
 
 function DatePicker({ value, min, max, label, onPick, close }: PickerProps) {
   const ws = weekStartOf(useStore((s) => s.S))
   const today = todayISO()
-  const start = clamp(value && ISO.test(value) ? value : today, min, max)
+  const start = startDay(value, today, min, max)
   const [cur, setCur] = useState(() => ({ y: +start.slice(0, 4), m: +start.slice(5, 7) - 1 }))
   const [view, setView] = useState('days')
   const [focusIso, setFocusIso] = useState(start)
@@ -59,8 +52,8 @@ function DatePicker({ value, min, max, label, onPick, close }: PickerProps) {
   const { y, m } = cur
   const minM = min ? min.slice(0, 7) : null,
     maxM = max ? max.slice(0, 7) : null
-  const outM = (yy: number, mm: number) => !!((minM && monthKey(yy, mm) < minM) || (maxM && monthKey(yy, mm) > maxM))
-  const outD = (iso: string) => !!((min && iso < min) || (max && iso > max))
+  const outM = (yy: number, mm: number) => monthOut(yy, mm, min, max)
+  const outD = (iso: string) => dayOut(iso, min, max)
 
   // The day that keyboard focus lands on: the picked one, or the 1st (in range) of a month
   // reached with the arrows.
@@ -83,17 +76,9 @@ function DatePicker({ value, min, max, label, onPick, close }: PickerProps) {
     setFocusIso(clamp(focusIso.slice(0, 7) === monthKey(ny, nm) ? focusIso : isoOf(ny, nm, 1), min, max))
   }
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const steps: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
-    const step = steps[e.key]
-    let next = null
-    if (step) next = addDays(focusIso, step)
-    else if (e.key === 'PageUp') next = addMonths(focusIso, e.shiftKey ? -12 : -1)
-    else if (e.key === 'PageDown') next = addMonths(focusIso, e.shiftKey ? 12 : 1)
-    else if (e.key === 'Home') next = addDays(focusIso, -weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
-    else if (e.key === 'End') next = addDays(focusIso, 6 - weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
+    const next = keyStep(e.key, e.shiftKey, focusIso, ws, min, max)
     if (!next) return
     e.preventDefault()
-    next = clamp(next, min, max)
     moveFocus.current = true
     setFocusIso(next)
     if (next.slice(0, 7) !== monthKey(y, m)) setCur({ y: +next.slice(0, 4), m: +next.slice(5, 7) - 1 })
@@ -279,7 +264,7 @@ export default function DateField({
   className?: string
 }) {
   useStore((s) => s.S.weekStart) // re-render with the profile, like every other date on screen
-  const text = ISO.test(value || '') ? fmtDate(value, !compact, true) : 'Pick a day'
+  const text = dateFieldText(value, compact)
   return (
     <button
       type="button"

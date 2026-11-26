@@ -3,7 +3,7 @@ import { sheetProps } from './dom.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import StructuralBalance from './StructuralBalance.tsx'
@@ -11,6 +11,9 @@ import Stats from './Stats.tsx'
 import { buildDemoState } from '../lib/demoSeed.ts'
 import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+// The weigh-in sheet is Solid (B2), loaded on first use; loaded ahead, it opens in the same tick.
+beforeAll(() => loadSolidSheets())
 
 const navSpy = vi.fn()
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => navSpy }))

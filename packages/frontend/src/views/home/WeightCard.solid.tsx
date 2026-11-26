@@ -12,7 +12,8 @@ import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import Button from '../../components/Button.solid.tsx'
 import CardHead from '../../components/CardHead.solid.tsx'
-import { LineChart, WeightRate, bwSheet, goalSheet, weighInsSheet } from '../../shell/react-parts.ts'
+import { LineChart, WeightRate } from '../../shell/react-parts.ts'
+import { bwSheet, goalSheet, weighInsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 export default function WeightCard() {
   const S = useStore.select((s) => s.S)

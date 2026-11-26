@@ -1,14 +1,14 @@
 /** @jsxImportSource @solidjs/web */
 /* ============================ target weight ============================ */
 // The goal line through the weight charts (migration-plan.md, B1; was GoalSheet.tsx). The weight
-// input is still React (BwSheet, B2), drawn through an island.
+// input is the body-weight sheet's (WeightInput.solid.tsx, B2).
 import { createSignal, Show } from 'solid-js'
 import { fmtNum } from '../../lib/format.ts'
 import { lastBW } from '../../lib/history.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Button from '../Button.solid.tsx'
-import { bwTooHeavy, WeightInput } from './shared/react-sheet-parts.ts'
+import { bwTooHeavy } from './shared/body-weight.ts'
+import WeightInput from './WeightInput.solid.tsx'
 import { S, toast, update } from './shared/store.ts'
 
 function GoalSheet(props: { close: () => void }) {
@@ -44,7 +44,7 @@ function GoalSheet(props: { close: () => void }) {
         Your goal is drawn as a line through the weight charts, and gains/losses are colored by whether they move toward
         it.
       </div>
-      <ReactIsland component={WeightInput} props={{ value: v(), setValue: (n: number) => setV(n), unit: st.unit }} />
+      <WeightInput value={v()} setValue={(n) => setV(n)} unit={st.unit} />
       <div style={{ height: '14px' }} />
       <Button variant="primary" onClick={save}>
         Save goal

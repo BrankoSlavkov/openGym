@@ -15,7 +15,7 @@ import { recoveryHint, hintText } from '../lib/recovery-hint.ts'
 import { lastBW } from '../lib/history.ts'
 import { activityStimuli } from '../lib/activities.ts'
 import { createDepsMemo } from '../solid/create-deps-memo.ts'
-import { dayOverrideSheet } from '../shell/react-parts.ts'
+import { dayOverrideSheet } from './sheets/solid-sheets-lazy.ts'
 
 type HintState = AppState & { unit?: string; recoveryHint?: boolean; recoveryHintDay?: string | null }
 

@@ -15,6 +15,23 @@ export function mountTopSheet(mounted: TestRoot[]): HTMLDivElement {
   return host
 }
 
+/**
+ * Draws the top sheet whatever it is: Solid from its `view`, or a React sheet (one a Solid sheet
+ * opens, like the workout details) from its `render`. For flows that cross from one to the other (B2).
+ */
+export function mountAnySheet(mounted: TestRoot[]): HTMLDivElement {
+  const sheet = useUI.getState().sheets.at(-1)
+  if (!sheet) throw new Error('no sheet on top')
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = mountRoot(host)
+  mounted.push(root)
+  const close = () => useUI.getState().closeSheet(sheet.id)
+  const view = sheet.view
+  interact(() => root.render(view ? () => view(close) : sheet.render(close)))
+  return host
+}
+
 /** Unmounts every root mountTopSheet made. */
 export const unmountAll = (mounted: TestRoot[]) =>
   interact(() => {
