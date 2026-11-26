@@ -7,13 +7,13 @@ import { requiredTestValue } from './test-required.ts'
 // does only that control's job, a tap on the card opens it, and nothing interactive sits inside
 // anything interactive (the axe rule "nested-interactive", checked here in the DOM).
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/format.ts'
 import { RecapHomeCard } from './components/Recap.tsx'
 import { exercisePicker, workoutDetailSheet } from './sheets.tsx'
-import { calendarSheet } from './components/sheets/solid-sheets-lazy.ts'
+import { calendarSheet, loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import Library from './views/Library.solid.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import MuscleExplorerSolid from './components/MuscleExplorer.solid.tsx'
@@ -51,6 +51,9 @@ const nameOf = (el: Element|null) =>
         .map((id: string) => document.getElementById(id)?.textContent)
         .join(' ')
     : requiredTestValue(el).getAttribute('aria-label') || requiredTestValue(el).textContent.trim()
+
+// The exercise detail and history sheets open from the lazy Solid chunk (B4).
+beforeAll(() => loadSolidSheets())
 
 const mounted: TestRoot[] = []
 const render = (node: import('./test-mount.ts').Renderable) => {

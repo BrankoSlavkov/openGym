@@ -15,7 +15,7 @@ import Thumb from '../../components/Thumb.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import NotHereButton from '../../components/NotHereButton.solid.tsx'
 import { addToRoutineSheet } from '../../components/sheets/AddToRoutineSheet.solid.tsx'
-import { exerciseDetailSheet } from '../../shell/react-parts.ts'
+import { exerciseDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import type { Library } from './create-library.solid.ts'
 
 export default function LibraryRow(props: { ex: Exercise; lib: Library }) {

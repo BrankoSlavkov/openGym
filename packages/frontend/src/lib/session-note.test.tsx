@@ -7,8 +7,7 @@ import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
 import React from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetHandle } from '../store/useUI.ts'
-import { sessionNoteSheet, workoutDetailSheet } from '../sheets.tsx'
-import { buildCompletedWorkout } from './finish-workout.ts'
+import { workoutDetailSheet } from '../sheets.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const mounted: TestRoot[] = []
@@ -19,11 +18,15 @@ function render(open: { (): SheetHandle; (): void }) {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() =>
+    root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))),
+  )
   return host
 }
-const type = (el: HTMLTextAreaElement|null, value: string) => {
-  requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set).call(el, value)
+const type = (el: HTMLTextAreaElement | null, value: string) => {
+  requiredTestValue(
+    requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(el).constructor.prototype, 'value')).set,
+  ).call(el, value)
   requiredTestValue(el).dispatchEvent(new Event('input', { bubbles: true }))
 }
 const unmountAll = () =>
@@ -49,26 +52,7 @@ describe('session note', () => {
   })
   afterEach(unmountAll)
 
-  it('can be written during the workout and survives finishing', () => {
-    useStore.setState((s) => ({
-      S: {
-        ...s.S,
-        active: { id: 'w1', d: '2026-08-25', start: 1, name: 'Push', entries: [{ id: 'bench', sets: [] as import('./domain-types.ts').SetRow[] }] },
-      },
-    }))
-    const host = render(() => sessionNoteSheet())
-    interact(() => {
-      type(host.querySelector('textarea'), 'slept badly, still hit it')
-    })
-    interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => /save/i.test(b.textContent))).click()
-    })
-
-    const A = useStore.getState().S.active
-    expect(requiredTestValue(A).note).toBe('slept badly, still hit it')
-    // The path buildCompletedWorkout already had a test for is now actually reachable.
-    expect(buildCompletedWorkout(requiredTestValue(A), { end: 2 }).note).toBe('slept badly, still hit it')
-  })
+  // Written during the workout: components/sheets/SessionNotes.solid.test.tsx.
 
   it('is kept when the history sheet is dismissed without blurring the field', () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [workout()] } }))

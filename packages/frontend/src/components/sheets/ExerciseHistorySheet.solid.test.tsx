@@ -1,34 +1,34 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The history sheet (issue #43) is the one place the workout screen answers "what did I do
-// on this last time, and the time before" — worth pinning that it reads the log newest
+// on this last time, and the time before": worth pinning that it reads the log newest
 // first, labels sets the way the rest of the app does, and does not pretend an exercise
-// with no sessions has a curve.
-import React from 'react'
+// with no sessions has a curve. (Was sheets.history.test.tsx.)
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { exerciseHistorySheet, exerciseDetailSheet } from './sheets.tsx'
-import { EXIDX } from './lib/exercises.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { EXIDX } from '../../lib/exercises.ts'
+import { requiredTestValue } from '../../test-required.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
+import { exerciseDetailSheet } from './ExerciseDetailSheet.solid.tsx'
+import { mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 
-function renderTop() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const renderTop = () => mountAnySheet(mounted)
 
 const EX = Object.keys(EXIDX).find((id) => (EXIDX[id].bp || '') !== 'cardio' && !('custom' in EXIDX[id]))
 const DAY = 86400000
 const T0 = Date.UTC(2026, 2, 2, 9)
 const iso = (i: number) => new Date(T0 + i * DAY).toISOString().slice(0, 10)
-const session = (i: number, rows: ({ w: number; r: number; done: boolean; phase: string }|{ w: number; r: number; done: boolean; phase?: undefined })[]) => ({
+const session = (
+  i: number,
+  rows: (
+    | { w: number; r: number; done: boolean; phase: string }
+    | { w: number; r: number; done: boolean; phase?: undefined }
+  )[],
+) => ({
   id: 'w' + i,
   d: iso(i),
   start: T0 + i * DAY,
@@ -44,11 +44,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 
-afterEach(() => {
-  interact(() => {
-    mounted.splice(0).forEach((root) => root.unmount())
-  })
-})
+afterEach(() => unmountAll(mounted))
 
 describe('exercise history sheet', () => {
   it('shows an empty state instead of a chart when nothing was logged', () => {
@@ -102,7 +98,9 @@ describe('exercise history sheet', () => {
     }))
     exerciseHistorySheet(requiredTestValue(EX))
     const none = renderTop()
-    expect([...none.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).not.toContain('Bodyweight')
+    expect([...none.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).not.toContain(
+      'Bodyweight',
+    )
 
     useUI.setState({ sheets: [] })
     useStore.setState((s) => ({ S: { ...s.S, workouts: [rel(0, 60, 80), rel(2, 80, 80)] } }))
@@ -126,9 +124,14 @@ describe('exercise history sheet', () => {
     useStore.setState((s) => ({ S: { ...s.S, bodyweight: [], workouts: [bare(0, 5), bare(2, 10)] } }))
     exerciseHistorySheet(requiredTestValue(EX))
     const host = renderTop()
-    expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual(['Max reps', 'Bodyweight'])
+    expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual([
+      'Max reps',
+      'Bodyweight',
+    ])
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight'),
+      ).click()
     })
     // 80 kg moved for 10 reps estimates above body weight, so the best is over 100 % BW.
     const best = Number(host.textContent.match(/Best:\s*([\d.]+) % BW/)?.[1])
@@ -146,7 +149,9 @@ describe('exercise history sheet', () => {
     exerciseHistorySheet(AS)
     const host = renderTop()
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight'),
+      ).click()
     })
     const best = Number(host.textContent.match(/Best:\s*([\d.]+) % BW/)?.[1])
     // The heaviest set, not an extrapolated 1RM: 70 of 80 kg is 87.5 %, so it can never pass 100.
@@ -160,9 +165,14 @@ describe('exercise history sheet', () => {
     useStore.setState((s) => ({ S: { ...s.S, bodyweight: [], workouts: [high(0, 100), high(2, 120)] } }))
     exerciseHistorySheet(requiredTestValue(EX))
     const host = renderTop()
-    expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual(['Top set', 'Bodyweight'])
+    expect([...host.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) => b.textContent)).toEqual([
+      'Top set',
+      'Bodyweight',
+    ])
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight')).click()
+      requiredTestValue(
+        [...host.querySelectorAll<HTMLButtonElement>('.seg button')].find((b) => b.textContent === 'Bodyweight'),
+      ).click()
     })
     expect(Number(host.textContent.match(/Best:\s*([\d.]+) % BW/)?.[1])).toBeCloseTo(150, 1)
     expect(host.textContent).toContain('Heaviest set as a share of body weight, per workout')

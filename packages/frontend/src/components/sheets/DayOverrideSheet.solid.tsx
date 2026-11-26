@@ -19,13 +19,8 @@ import { dayOverrideView } from './day-override/day-override-model.ts'
 import LogBox from './day-override/LogBox.solid.tsx'
 import RoutineRow from './day-override/RoutineRow.solid.tsx'
 import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
-import {
-  ActivityRow,
-  activitySheet,
-  logPastWorkoutSheet,
-  RecoveryRow,
-  recoverySheet,
-} from './shared/react-sheet-parts.ts'
+import { logPastWorkoutSheet } from './LogPastWorkout.solid.tsx'
+import { ActivityRow, activitySheet, RecoveryRow, recoverySheet } from './shared/react-sheet-parts.ts'
 import { S, toast, update } from './shared/store.ts'
 
 function DayOverride(props: { iso: string; close: () => void }) {

@@ -164,7 +164,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | agent | done 2026-11-26: four sheets Solid in the lazy chunk (React files gone), WeighInRow/WeightInput Solid (GoalSheet's island gone); `DateField.solid.tsx` beside React, shared `date-field-core.ts`; initial JS 789.6 KB |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
-| B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
+| B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files and OneRM.tsx gone), parts in `detail/`, `ex-history/`, `log-past/`; FavButton and RecordBadge Solid beside React; editors, form videos, aliases, own media, strength level, community bits and the chart are islands; initial JS 785.0 KB |
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | | |
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
@@ -202,7 +202,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
 | `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
-| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `exerciseDetailSheet`, `customExSheet`, `laddersSheet`, `workoutDetailSheet`, `logPastWorkoutSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | B4, B6, E, B5, B4, F-prep |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `customExSheet`, `laddersSheet`, `workoutDetailSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | B6, E, B5, F-prep |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
@@ -213,6 +213,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 | `sheets/DayOverrideSheet.solid.tsx` | `ActivityRow`, `RecoveryRow` | F-prep |
+| `sheets/ExerciseDetailSheet.solid.tsx` | `ExerciseAliasesEditor`, `OwnExerciseMedia` (called: `openExternal`) | F-prep |
+| `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
+| `sheets/ExerciseDetailSheet.solid.tsx` | `CommunityBits` | C8 |
+| `sheets/ExerciseDetailSheet.solid.tsx` | `StrengthLevelBlock` | D5a/D5b |
+| `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
+| `sheets/detail/DetailSettings.solid.tsx` | `BarWeightEditor`, `StackEditor`, `DbLoadPicker` | B3 |
+| `sheets/detail/DetailSettings.solid.tsx` | `ExUnitRow`, `GymSplitRow` | B7a/B7b |
+| `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/detail/DetailEnd.solid.tsx` (called, not islands) | `customExSheet`, `deleteCustomEx`, `mergeExerciseFlow` | B6 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -506,6 +514,29 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   794.4 KB (57 files) on the same machine, now 58 files; none of this batch's Solid code is in the first load
   (checked by its strings); rolldown regrouped shared chunks (a `media-core` chunk, `sheets` split differently).
   Making LibraryLink's plan import lazy too saved 0.2 KB; reverted. Owner's call, as for A3/B1.
+
+- 2026-11-26, B4 (agent): exercise detail in Solid. `exerciseDetailSheet`, `exerciseHistorySheet`, `exerciseNoteSheet`,
+  `sessionNoteSheet`, `renameWorkoutSheet` and `logPastWorkoutSheet` keep their names and arguments and open from the
+  lazy chunk (`solid-sheets.ts`, `solid-sheets-lazy.ts`); `sheets.tsx` and the React WorkoutDetailSheet re-export or
+  import them from there, and the Solid Library, LibraryRow, Muscles and History import them from there, so their
+  `shell/react-parts.ts` line lost both (debt row updated). DayOverrideSheet opens `logPastWorkoutSheet` directly.
+  React files deleted: ExerciseDetailSheet, ExerciseHistorySheet, ExerciseNoteSheet, SessionNotes, LogPastWorkout,
+  `detail/OneRM.tsx`. Parts: `detail/` (DetailTags, DetailBest, DetailSettings, DetailEnd, OneRM, FavButton; the React
+  FavButton stays for ExConfigSheet, B7), `ex-history/` (plain `history-view.ts` for the curves, options and records;
+  RepRecords, SessionRow, PlaceChips; memos keyed on the slices the React `useMemo`s listed, so a store tick does not
+  redo the history and the chart's points keep their identity), `log-past/` (SameDayChoice, plain `begin-backfill.ts`).
+  `RecordBadge.solid.tsx` beside SetRecord.tsx (words in plain `set-record-core.ts`, which SetRecord.tsx now imports).
+  The steps and descriptions chunk: `lib/exercise-details.ts` exports `subscribeExerciseDetails` /
+  `exerciseDetailsVersion`, read by `primitives/create-exercise-details.ts`. 1RM, history read-back and records go
+  through the same lib helpers, unchanged. Islands (debt table): the equipment editors (B3, B7), form videos (E),
+  other names and own media (F-prep), the strength level and the chart (D5), the community bits (C8); called React:
+  `customExSheet`, `deleteCustomEx`, `mergeExerciseFlow` (B6), `openExternal`; all in `react-sheet-parts.ts`. Tests:
+  `ExerciseDetailSheet.solid.test` (the detail cases of sheets.favourites, library-qa, dbload, custom-edit, plus the
+  Other tags and the 1RM), `.merge` and `.aliases` (from sheets.merge and the detail cases of sheets.aliases),
+  `ExerciseHistorySheet`, `ExerciseNoteSheet` (was lib/notes-render), `SessionNotes` (lib/rename-workout and the first
+  case of lib/session-note), `LogPastWorkout` (sheets.backfill and the backfill case of sheets.workoutview);
+  card-dismiss and sheets.workout-detail preload the chunk. Bundle: initial JS 785.0 KB gzip (60 files), within the
+  814,000-byte budget. Full suite 734 files / 7,266 tests green.
 
 ## Handoff: work packages
 

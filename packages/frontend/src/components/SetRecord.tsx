@@ -2,23 +2,10 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './SetRecord.styles.ts'
 import Icon from './Icon.tsx'
 import { recordHintText, type RecordHint } from '../lib/set-records.ts'
+import { recordKindsText } from './set-record-core.ts'
 
 // The record marks of lib/set-records.js, in the workout, in History and on the day's workout.
 // A record is said in words, not only with the trophy, so each kind reads as the claim it is.
-
-/** The words for one record kind. On an assistance machine the load is help, so less is more. */
-function recordKindLabel(kind: string, assisted = false) {
-  if (kind === 'weight') return assisted ? 'Least help yet' : 'Heaviest yet'
-  if (kind === 'reps') return assisted ? 'Most reps with this help' : 'Most reps at this weight'
-  if (kind === 'e1rm') return 'Best e1RM'
-  if (kind === 'volume') return 'Biggest set'
-  return ''
-}
-const recordKindsText = (kinds: readonly string[] | null | undefined, assisted = false) =>
-  (kinds || [])
-    .map((k) => recordKindLabel(k, assisted))
-    .filter(Boolean)
-    .join(' · ')
 
 /** Under a set row: the trophy and what kind of record the set just set. */
 export function RecordMark({ kinds, assisted }: { kinds?: readonly string[] | null; assisted?: boolean }) {
@@ -50,13 +37,8 @@ export function RecordBadge({ kinds, assisted }: { kinds?: readonly string[] | n
   )
 }
 
-
 /** Under the next open set: how close it is to a record, quietly. */
-export function RecordHintLine({
-  hint,
-}: {
-  hint?: RecordHint | null
-}) {
+export function RecordHintLine({ hint }: { hint?: RecordHint | null }) {
   const text = recordHintText(hint)
   if (!text) return null
   return (
