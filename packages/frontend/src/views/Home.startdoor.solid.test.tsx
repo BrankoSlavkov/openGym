@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -6,16 +7,15 @@ import { requiredTestValue } from '../test-required.ts'
 // screen when nothing is planned. So on any day with a routine, a freestyle session and the
 // "Other routines" list are unreachable — the only other way in, "Choose a different workout"
 // on the weigh-in sheet, does not exist with the weigh-in switched off. Home carries that door.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
 import { startPickerSheet } from '../components/StartSheets.tsx'
-import Home from './Home.tsx'
+import Home from './Home.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const nav = vi.fn()
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => nav }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -33,6 +33,7 @@ const routines = [{ id: 'r1', name: 'Push', emoji: legacyMissingEmoji, ex: [{ id
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
+  setNav(nav)
   nav.mockClear()
   vi.mocked(startFlow).mockClear()
   host = document.createElement('div')
@@ -60,7 +61,7 @@ const setS = (over = {}) =>
     }),
     user: null,
   }))
-const mount = () => interact(() => root.render(<Home />))
+const mount = () => interact(() => root.render(() => <Home />))
 const door = () =>
   [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Choose a different workout'))
 

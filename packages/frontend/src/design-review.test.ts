@@ -290,7 +290,7 @@ describe('Card dismiss pass', () => {
     expect(src('components/Recap.tsx')).toMatch(
       /className="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\)/,
     )
-    expect(src('views/Home.tsx')).toMatch(/className="card tap-host streak-card"/)
+    expect(src('views/home/StreakCard.solid.tsx')).toMatch(/class="card tap-host streak-card"/)
     for (const f of [
       'views/Library.tsx',
       'components/MuscleExplorer.tsx',

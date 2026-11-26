@@ -1,17 +1,14 @@
 import { useState } from 'react'
 import { fmtNum } from '../../lib/format.ts'
 import { lastBW } from '../../lib/history.ts'
+import { bwDeltaTone } from '../../lib/bw-summary.ts'
 import { Button } from '../ui.tsx'
 import { bwTooHeavy, WeightInput } from './BwSheet.tsx'
 import { S, toast, ui, update } from './shared/store.ts'
 
 /* ============================ target weight ============================ */
 export function bwDeltaColor(delta: number | null | undefined, currentW: number): string {
-  if (!delta) return 'var(--label-2)'
-  const target = S().targetW
-  if (!target) return 'var(--label)'
-  const up = target > currentW
-  return delta > 0 === up ? 'var(--acc-ink)' : 'var(--red-ink)'
+  return bwDeltaTone(delta, currentW, S().targetW)
 }
 function GoalSheet({ close }: { close: () => void }) {
   const st = S()

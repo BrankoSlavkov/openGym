@@ -8,7 +8,8 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { starterPlanSheet } from '../sheets.tsx'
-import Home from './Home.tsx'
+import { createComponent } from 'solid-js'
+import Home from './Home.solid.tsx'
 import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -41,12 +42,11 @@ afterEach(() => {
 
 const starterButton = () => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Load starter plan')
 
-describe.each([
-  ['Home', Home],
-  ['Plan', Plan],
-])('%s empty state', (_name, View) => {
+// Home is Solid (C1), drawn as a Solid view; Plan is still React.
+const draw = { Home: () => root.render(() => createComponent(Home, {})), Plan: () => root.render(<Plan />) }
+describe.each([['Home' as const], ['Plan' as const]])('%s empty state', (name) => {
   it('opens the starter plan chooser instead of loading one plan blind', () => {
-    void interact(() => root.render(<View />))
+    void interact(() => draw[name]())
     const button = starterButton()
     expect(button).toBeTruthy()
 
@@ -58,7 +58,7 @@ describe.each([
 
   it('drops the offer once the user has routines', () => {
     useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }] }) }))
-    void interact(() => root.render(<View />))
+    void interact(() => draw[name]())
     expect(starterButton()).toBeFalsy()
   })
 })

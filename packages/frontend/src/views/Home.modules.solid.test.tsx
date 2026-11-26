@@ -1,16 +1,16 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Settings → Modules on Home: a module switched off takes its cards with it, and brings them
 // back when it is on again. Visibility only; what the cards do is their own tests'.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { presetModules } from '../lib/modules.ts'
-import Home from './Home.tsx'
+import Home from './Home.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -24,6 +24,7 @@ vi.mock('../sheets.tsx', () => ({
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
+  setNav(vi.fn())
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
@@ -50,7 +51,7 @@ const mountWith = (modules: Partial<Record<"body"|"effort"|"plates"|"coach"|"str
     }),
     user: null,
   }))
-  void interact(() => root.render(<Home />))
+  void interact(() => root.render(() => <Home />))
 }
 const heads = () => [...host.querySelectorAll<HTMLElement>('.card-head-title')].map((el) => el.textContent)
 
