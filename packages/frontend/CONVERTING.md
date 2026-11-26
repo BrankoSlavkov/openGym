@@ -56,6 +56,7 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
 
 | React | Solid 2 |
 |---|---|
+| `useQuery` / `useMutation` | `query()` / `action()` from `src/data/` |
 | `useStore((s) => s.S.x)` | `const x = useStore.select((s) => s.S.x)`, read `x()` in JSX, memos, effect computes |
 | `useStore.getState()` in a handler | the same (handlers are not tracked) |
 | `useState(v)` | `createSignal(v)`; from a prop: `createSignal(() => props.v)` |
