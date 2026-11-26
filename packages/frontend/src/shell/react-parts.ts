@@ -34,3 +34,6 @@ export { starterPlanSheet } from '../sheets.tsx'
 export { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 export { CustomThumb, MediaView } from '../components/CustomMedia.tsx'
 export { default as Heatmap } from '../components/Heatmap.tsx'
+// Used by the Solid Journal and Measurements (C3) until their own batches convert them.
+export const loadCheckinReminderRow = () =>
+  import('../components/CheckinReminder.tsx').then((m) => m.CheckinReminderRow)

@@ -175,6 +175,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
+| C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | Codex (finished by Claude) | done 2026-11-26: Journal and Measurements Solid screens (+ `journal/`, `measurements/`; React files deleted); units, per-reading unit and CSV export unchanged |
+| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | | |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
@@ -619,6 +621,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   the stream stops on close, on unmount and when permission arrives after unmount); the React files
   are deleted. CustomMedia/CustomMediaField use the shared `media-picker-core.ts` and `media-url-core.ts`.
   Tests moved to `*.solid.test.tsx`. Full suite 740 files / 7,282 tests; initial JS 792.7 KB gzip.
+
+- 2026-11-26, C3 (Codex; checks finished by Claude after Codex's usage limit): Journal and
+  Measurements in Solid. `views/Journal.solid.tsx` (+ `views/journal/`) and `views/Measurements.solid.tsx`
+  (+ `views/measurements/`, incl. ManageMeasurements); the React files are deleted. lib/measurements.ts
+  unchanged (units, per-reading unit, CSV export). `CheckinReminderRow` stays React, loaded lazily
+  through shell/react-parts.ts (F-prep). Tests moved to `*.solid.test.tsx` (the unit and unitless
+  suites kept). Codex smoke-tested Journal search, folders, notes and a check-in in Chromium. Full
+  suite 738 files / 7,276 tests; initial JS 798.0 KB gzip.
 
 ## Handoff: work packages
 

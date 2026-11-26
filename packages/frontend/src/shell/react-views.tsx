@@ -47,8 +47,6 @@ export const VIEWS = {
   Community: lazyView(() => import('../views/Community.tsx')),
   StructuralBalance: lazyView(() => import('../views/StructuralBalance.tsx')),
   Tools: lazyView(() => import('../views/Tools.tsx')),
-  Journal: lazyView(() => import('../views/Journal.tsx')),
-  Measurements: lazyView(() => import('../views/Measurements.tsx')),
   Connect: lazyView(() => import('../views/Connect.tsx')),
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
   CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
