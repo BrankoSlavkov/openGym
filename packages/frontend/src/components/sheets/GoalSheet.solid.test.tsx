@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The target weight: saved from the weight field (still React, in an island), refused when no person
+// The target weight: saved from the weight field, refused when no person
 // weighs that much (the refusal was in sheets.weight-input.test.tsx), and removable.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../../store/useStore.ts'

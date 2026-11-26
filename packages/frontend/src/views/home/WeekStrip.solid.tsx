@@ -6,7 +6,7 @@ import { useStore } from '../../store/useStore.ts'
 import { DAYS, todayISO } from '../../lib/format.ts'
 import { tappable } from '../../solid/tappable.ts'
 import Icon from '../../components/Icon.solid.tsx'
-import { dayOverrideSheet } from '../../shell/react-parts.ts'
+import { dayOverrideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import { weekStrip } from './home-today.ts'
 
 const arrow = { width: '30px', height: '30px', 'font-size': 'var(--fs-subhead)' }

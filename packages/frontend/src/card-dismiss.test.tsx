@@ -12,7 +12,8 @@ import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { todayISO } from './lib/format.ts'
 import { RecapHomeCard } from './components/Recap.tsx'
-import { exercisePicker, workoutDetailSheet, calendarSheet } from './sheets.tsx'
+import { exercisePicker, workoutDetailSheet } from './sheets.tsx'
+import { calendarSheet } from './components/sheets/solid-sheets-lazy.ts'
 import Library from './views/Library.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 import { createComponent } from 'solid-js'
@@ -27,7 +28,10 @@ vi.mock('./router/hooks.tsx', () => ({
   useLocation: () => ({ pathname: '/', state: null, search: '' }),
   useSearchParams: () => [new URLSearchParams()],
 }))
-vi.mock('./sheets.tsx', async (orig) => ({ ...(await orig<typeof import('./sheets.tsx')>()), calendarSheet: vi.fn() }))
+vi.mock('./components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<typeof import('./components/sheets/solid-sheets-lazy.ts')>()),
+  calendarSheet: vi.fn(),
+}))
 
 const BENCH = '0025'
 const INTERACTIVE =

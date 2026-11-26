@@ -3,12 +3,13 @@ import { requiredTestValue } from './test-required.ts'
 // #261: "I want to write a note why I missed today, and see it in the heatmap." The day sheet
 // offers a note on today and past days with nothing logged, the note sheet saves a quick pick
 // and a line of text (or takes it away), and the calendar, heatmap, week strip and History show it.
+// The day sheet and the calendar (Solid, B2): components/sheets/DayOverrideSheet.note.solid.test.tsx.
 import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { TestRouter } from './router/testing.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { dayOverrideSheet, calendarSheet, loadSolidSheets } from './sheets.tsx'
+import { loadSolidSheets } from './sheets.tsx'
 import Heatmap from './components/Heatmap.tsx'
 import History, { historyRows } from './views/History.tsx'
 import { withDayNote } from './lib/day-notes.ts'
@@ -29,11 +30,6 @@ function mount(el: React.ReactNode) {
   interact(() => root.render(el))
   return host
 }
-const mountTopSheet = () => {
-  const sheet = useUI.getState().sheets.at(-1)
-  return mount(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
-}
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 function install(extra = {}) {
   const st = clone(DEF)
@@ -68,58 +64,10 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('the day sheet offers a note', () => {
-  const offered = (iso: string) => {
-    useUI.setState({ sheets: [] })
-    dayOverrideSheet(iso)
-    return mountTopSheet().textContent.includes('Add a note for this day')
-  }
-  it('on today and past days with nothing logged, never on a future day or a trained one', () => {
-    expect(offered('2026-09-14')).toBe(true) // Monday, missed
-    expect(offered('2026-09-15')).toBe(true) // Tuesday, a rest day: any day can say why
-    expect(offered('2026-09-16')).toBe(true) // today
-    expect(offered('2026-09-18')).toBe(false) // Friday, still to come
-    install({ workouts: [{ id: 'w', d: '2026-09-14', start: 1, end: 2, name: 'Push', entries: [], prs: [] }] })
-    expect(offered('2026-09-14')).toBe(false)
-  })
-
-  it('shows a note that is there, and opens it for editing', () => {
-    install({ dayNotes: withDayNote({}, '2026-09-14', { tag: 'sick', text: 'Flu' }, 5) })
-    dayOverrideSheet('2026-09-14')
-    const host = mountTopSheet()
-    expect(host.textContent).toContain('Sick')
-    expect(host.textContent).toContain('Flu')
-    expect(host.textContent).not.toContain('Add a note for this day')
-    interact(() => {
-      requiredTestValue(host.querySelector<HTMLElement>('.day-note-row')).click()
-    })
-    expect(useUI.getState().sheets).toHaveLength(2)
-    const note = mountTopSheet()
-    expect(requiredTestValue(note.querySelector('textarea')).value).toBe('Flu')
-    expect(requiredTestValue(button(note, 'Sick')).getAttribute('aria-pressed')).toBe('true')
-  })
-})
-
+// The day sheet's note row and the calendar's mark: components/sheets/DayOverrideSheet.note.solid.test.tsx.
 // The note sheet itself: components/sheets/DayNoteSheet.solid.test.tsx.
-
 describe('where a noted day shows', () => {
   const notes = withDayNote({}, '2026-09-14', { tag: 'sick', text: 'Flu' }, 5)
-
-  it('the calendar marks it, with the note as its tooltip and a legend entry', () => {
-    install({ dayNotes: notes })
-    calendarSheet('2026-09-01')
-    const host = mountTopSheet()
-    const cell = [...host.querySelectorAll<HTMLElement>('.cal-d')].find((b) => b.textContent === '14')
-    expect(requiredTestValue(cell).className).toContain('noted')
-    expect(requiredTestValue(requiredTestValue(cell).querySelector('i')).className).toBe('noted')
-    expect(requiredTestValue(cell).getAttribute('title')).toBe('Sick · Flu')
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.cal-legend')).textContent).toContain('Day note')
-    // a month without notes has no legend entry for them
-    install()
-    useUI.setState({ sheets: [] })
-    calendarSheet('2026-09-01')
-    expect(requiredTestValue(mountTopSheet().querySelector<HTMLElement>('.cal-legend')).textContent).not.toContain('Day note')
-  })
 
   it('the heatmap outlines it and lets you tap it', () => {
     install({ dayNotes: notes })

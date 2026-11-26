@@ -3,10 +3,13 @@ import { requiredTestValue } from './test-required.ts'
 // "Repeat today" in a saved workout's sheet (#58): a new freestyle session dated today, seeded
 // from this workout; the record itself is left as it is.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { workoutDetailSheet } from './sheets.tsx'
+import { loadSolidSheets, workoutDetailSheet } from './sheets.tsx'
+
+// The weigh-in sheet is Solid (B2), loaded on first use; loaded ahead, it opens in the same tick.
+beforeAll(() => loadSolidSheets())
 import { setNav } from './lib/nav.ts'
 import { EXDB } from './lib/exercises.ts'
 import { todayISO } from './lib/format.ts'

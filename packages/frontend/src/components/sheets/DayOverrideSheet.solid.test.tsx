@@ -1,19 +1,20 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // The day sheet's header names the plan the day would have without its override. In a coach
 // week that is the queue's session for the day, in front of the weekday's own routines — the
 // same answer the Home row gives — not the weekday list alone. The list itself puts the
 // week's remaining sessions first under 'Coach week': picking one pins it to the day (the
 // same per-date override), and one already pinned to another day shows that day.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { dayOverrideSheet } from './sheets.tsx'
-import { todayISO, isoOf, fmtDate, exCount } from './lib/format.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
+import { todayISO, isoOf, fmtDate, exCount } from '../../lib/format.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { mountAnySheet } from './top-sheet.test-util.ts'
 
-const routines: import('./lib/domain-types.ts').Routine[] = [
+const routines: import('../../lib/domain-types.ts').Routine[] = [
   { id: 'd1', name: 'US W1 D1', emoji: '', ex: [{ id: '0025' }] },
   { id: 'd2', name: 'US W1 D2', emoji: '', ex: [{ id: '0025' }] },
   { id: 'own', name: 'Core', emoji: '', ex: [{ id: '0025' }] },
@@ -24,7 +25,7 @@ const daysFromToday = (n: number) => {
   d.setDate(d.getDate() + n)
   return isoOf(d)
 }
-const queue: import('./lib/domain-types.ts').Queue = { ids: ['d1', 'd2'], since: SINCE, startsOn: daysFromToday(-1), label: 'US W1' }
+const queue: import('../../lib/domain-types.ts').Queue = { ids: ['d1', 'd2'], since: SINCE, startsOn: daysFromToday(-1), label: 'US W1' }
 // A finished workout on `id`, started after the apply — the DONE RULE counts it for this week.
 const logged = (id: string) => {
   const start = SINCE + 3600000
@@ -41,22 +42,14 @@ const logged = (id: string) => {
 }
 const mounted: TestRoot[] = []
 
-function renderTop() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const renderTop = () => mountAnySheet(mounted)
 const header = (host: HTMLDivElement) => requiredTestValue(host.querySelector<HTMLElement>('.muted.small')).textContent
 const heading = (host: HTMLDivElement) => host.querySelector<HTMLElement>('h4.sec')?.textContent
 const lists = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('.list')].map((l) => [...l.querySelectorAll<HTMLElement>('.item .tt')].map((e) => e.textContent))
 const rowOf = (host: HTMLDivElement, name: string) =>
   [...host.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
-const setS = (over: Partial<import('./store/useStore.ts').ProfileState> = {}) =>
+const setS = (over: Partial<import('../../store/useStore.ts').ProfileState> = {}) =>
   useStore.setState((s) => ({
     S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue, ...over },
     user: null,

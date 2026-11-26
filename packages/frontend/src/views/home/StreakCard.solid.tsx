@@ -16,7 +16,8 @@ import { createDepsMemo } from '../../solid/create-deps-memo.ts'
 import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import CardHead from '../../components/CardHead.solid.tsx'
-import { StreakFlame, StreakMeta, StreakParty, WeeklySetsHomeLine, calendarSheet } from '../../shell/react-parts.ts'
+import { StreakFlame, StreakMeta, StreakParty, WeeklySetsHomeLine } from '../../shell/react-parts.ts'
+import { calendarSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 // Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link).
 const openLifts = () => nav('/stats?section=lifts')

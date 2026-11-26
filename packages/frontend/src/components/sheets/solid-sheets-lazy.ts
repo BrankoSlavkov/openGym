@@ -5,6 +5,9 @@
 import type { LocalExtras } from '../../lib/sync-merge.ts'
 import type { SlotCfg } from '../../lib/history.ts'
 import type { Ex } from './shared/store.ts'
+import type { BwOptions } from './BwSheet.solid.tsx'
+
+export type { BwOptions }
 
 type Sheets = typeof import('./solid-sheets.ts')
 let loaded: Sheets | null = null
@@ -29,3 +32,8 @@ export const dayNoteSheet = (iso: string) => open((m) => m.dayNoteSheet(iso))
 export const barDefaultsSheet = () => open((m) => m.barDefaultsSheet())
 export const dayAssignSheet = (day: number) => open((m) => m.dayAssignSheet(day))
 export const askAddDeviceData = async (extras: LocalExtras) => (await loadSolidSheets()).askAddDeviceData(extras)
+export const bwSheet = (opts: BwOptions = {}) => open((m) => m.bwSheet(opts))
+export const weighInsSheet = () => open((m) => m.weighInsSheet())
+export const calendarSheet = (start?: string | null, opts: { help?: boolean } = {}) =>
+  open((m) => m.calendarSheet(start, opts))
+export const dayOverrideSheet = (iso: string) => open((m) => m.dayOverrideSheet(iso))

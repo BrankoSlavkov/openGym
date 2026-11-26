@@ -1,16 +1,18 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // #284: "I forgot to check in, so it appears later in the history as a missed day." A planned day
 // in the past with nothing logged offers to log it, from the week strip and the calendar (both
 // open the day sheet), and what gets logged is built like any session of that plan.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { DEF, useStore, type ProfileState } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { dayOverrideSheet, logPastWorkoutSheet, finishWorkout } from './sheets.tsx'
-import { markAllSetsDone } from './lib/backfill.ts'
-import { EXDB } from './lib/exercises-data.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
+import { logPastWorkoutSheet, finishWorkout } from '../../sheets.tsx'
+import { markAllSetsDone } from '../../lib/backfill.ts'
+import { EXDB } from '../../lib/exercises-data.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { mountAnySheet } from './top-sheet.test-util.ts'
 
 const BENCH = '0025'
 const ROW = requiredTestValue(EXDB.find((e) => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell')).id
@@ -18,15 +20,7 @@ const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPaus
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
-function mountTopSheet() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const mountTopSheet = () => mountAnySheet(mounted)
 const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 // Mounted before the click's own interact(): a render nested inside it lands only once it is over.
 function tapInTopSheet(text: string|undefined) {

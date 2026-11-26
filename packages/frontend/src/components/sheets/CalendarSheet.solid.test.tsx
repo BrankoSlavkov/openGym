@@ -1,24 +1,17 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { useStore, type ProfileState } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { todayISO } from './lib/format.ts'
-import { calendarSheet } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { useStore, type ProfileState } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { todayISO } from '../../lib/format.ts'
+import { calendarSheet } from './CalendarSheet.solid.tsx'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { mountAnySheet } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 
-function renderTop() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const renderTop = () => mountAnySheet(mounted)
 
 describe('Calendar canonical workout days', () => {
   let original: ProfileState

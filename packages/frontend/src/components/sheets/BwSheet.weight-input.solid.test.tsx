@@ -1,11 +1,12 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { bwSheet } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { bwSheet } from './BwSheet.solid.tsx'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { mountAnySheet } from './top-sheet.test-util.ts'
 
 // The big weight read-out (body weight, goal, top weight after an exercise) used to be text:
 // the only ways to a number were the slider, ±0.1 and the ±0.5/±1 chips, so 72.3 → 85.7 was a
@@ -22,12 +23,7 @@ function type(el: Element|null, value: string) {
 
 function renderBw() {
   bwSheet()
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  const host = mountAnySheet(mounted)
   const input = host.querySelector<HTMLInputElement>('.bw-read input')
   const slider = host.querySelector<HTMLElement>('.sld')
   const button = (label: string) =>

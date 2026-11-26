@@ -162,7 +162,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | | |
 | A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
-| B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | | |
+| B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | agent | done 2026-11-26: four sheets Solid in the lazy chunk (React files gone), WeighInRow/WeightInput Solid (GoalSheet's island gone); `DateField.solid.tsx` beside React, shared `date-field-core.ts`; initial JS 789.6 KB |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
@@ -208,7 +208,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
 | `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
 | `sheets/BarWeightSheet.solid.tsx` | `BarWeightEditor`, `StackEditor` | B3 |
-| `sheets/GoalSheet.solid.tsx` | `WeightInput` (BwSheet) | B2 |
+| `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
+| `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
+| `sheets/DayOverrideSheet.solid.tsx` | `ActivityRow`, `RecoveryRow` | F-prep |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -434,6 +436,29 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   Initial JS after all four: 794.4 KB gzip (wave start 796.5); A3 alone fit, B1's lazy sheet chunk adds
   shared-chunk overhead (57 initial files). `bundle-budget.json` initialJs 811000 → 814000 (still below
   the wave's start); chunking to be tuned, and F1 takes React out.
+
+- 2026-11-26, B2 (agent): weigh-in and dates in Solid. `bwSheet`, `weighInsSheet`, `calendarSheet` and
+  `dayOverrideSheet` keep their names and arguments and open from the lazy chunk (`solid-sheets.ts`,
+  `solid-sheets-lazy.ts`); `sheets.tsx` re-exports them from there, StartFlow imports `bwSheet` from there, and
+  the Solid Home parts (WeightCard, StreakCard, WeekStrip, TodayRow, RecoveryHint) import them from there
+  too, so their `shell/react-parts.ts` line is down to `starterPlanSheet`. React files deleted: BwSheet,
+  WeighInsSheet, CalendarSheet, DayOverrideSheet. Their parts: `WeightInput.solid.tsx` (GoalSheet draws it
+  directly, island and debt row gone; range and `bwTooHeavy` in plain `shared/body-weight.ts`),
+  `WeighInRow.solid.tsx`, `bw/`, `weigh-ins/`, `calendar/` (the month's cells in plain `calendar-model.ts`,
+  drawn keyed by place so a profile change updates them in place), `day-override/` (`day-override-model.ts`).
+  `DateField.solid.tsx` (+ `date-field/`: DatePicker, PickerHead, DayGrid, MonthGrid) sits beside the React
+  DateField, which ten React files still use; the arithmetic, keyboard steps and text moved to
+  `components/date-field-core.ts`, which `DateField.tsx` now imports. `pickDate` (DateField.test-util) draws a
+  Solid picker from its view. Islands (debt table): the weigh-ins chart, the streak parts in the calendar,
+  the activity and recovery rows; React functions the sheets call (`workoutDetailSheet`,
+  `logPastWorkoutSheet`, `activitySheet`, `recoverySheet`) are in `react-sheet-parts.ts`. Tests: ten
+  `*.solid.test.tsx` (the old `sheets.weight-input/weighin-*/calendar/dayoverride/missed-day` files moved
+  beside the sheets; day-note and StreakCalendar split, their React cases stay); `mountAnySheet` in
+  `top-sheet.test-util.ts` draws a Solid or React top sheet for flows that cross. Body weight values and units
+  go through the same helpers (`lib/weigh-ins.ts`, kg/lb unchanged). Initial JS 789.6 KB gzip (wave start
+  794.4), within the 814,000 budget. `sheets.weighin`, `sheets.repeat-workout` and
+  `StructuralBalance` tests open the check-in through the lazy opener, so they call `loadSolidSheets()` in
+  `beforeAll`. Full suite 728 files / 7,238 tests green.
 
 ## Handoff: work packages
 

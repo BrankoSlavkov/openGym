@@ -5,8 +5,6 @@ export { type ConfirmOptions, confirmSheet } from './components/sheets/ConfirmSh
 export { addDeviceDataMessage, addDeviceSetupMessage } from './components/sheets/add-device-text.ts'
 export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './components/sheets/MenuSheet.tsx'
 export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPlan.tsx'
-export { type BwOptions, bwSheet } from './components/sheets/BwSheet.tsx'
-export { weighInsSheet } from './components/sheets/WeighInsSheet.tsx'
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { plateInventorySheet } from './components/sheets/PlateInventorySheet.tsx'
 export { dumbbellInventorySheet } from './components/sheets/DumbbellInventorySheet.tsx'
@@ -37,9 +35,13 @@ export {
   type PlanBundle,
   planImportSheet,
 } from './components/sheets/PlanFile.tsx'
-export { dayOverrideSheet } from './components/sheets/DayOverrideSheet.tsx'
-// Solid (B1), loaded on first use: components/sheets/solid-sheets-lazy.ts.
+// Solid (B1, B2), loaded on first use: components/sheets/solid-sheets-lazy.ts.
 export {
+  type BwOptions,
+  bwSheet,
+  weighInsSheet,
+  calendarSheet,
+  dayOverrideSheet,
   askAddDeviceData,
   goalSheet,
   barWeightSheet,
@@ -54,7 +56,6 @@ export {
 } from './components/sheets/solid-sheets-lazy.ts'
 export { workoutDateSheet, workoutDurationSheet } from './components/sheets/WorkoutEditSheets.tsx'
 export { shareWorkoutSheet, workoutDetailSheet } from './components/sheets/WorkoutDetailSheet.tsx'
-export { calendarSheet } from './components/sheets/CalendarSheet.tsx'
 export { type WorkoutRowProps, WorkoutRow, DayNoteRow } from './components/sheets/WorkoutRow.tsx'
 export {
   type StartOptions,
