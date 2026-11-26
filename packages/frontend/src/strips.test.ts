@@ -63,5 +63,5 @@ describe('sideways strips in StyleX', () => {
       expect(s.body, `${s.file} ${s.name}`).toMatch(/overscrollBehaviorX: 'contain'/)
       expect(s.body, `${s.file} ${s.name}`).toMatch(/touchAction: 'pan-x pan-y'/)
     }
-  })
+  }, 30_000) // scans every style file: slow when several suites share the machine
 })

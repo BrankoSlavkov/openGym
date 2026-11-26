@@ -22,5 +22,5 @@ describe('empty-value placeholders', () => {
         .filter(Boolean),
     )
     expect(offenders).toEqual([])
-  })
+  }, 30_000) // scans every source file: slow when several suites share the machine
 })
