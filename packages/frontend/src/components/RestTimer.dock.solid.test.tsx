@@ -1,17 +1,16 @@
+/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import RestTimer, { applyRestLeft } from './RestTimer.tsx'
+import RestTimer, { applyRestLeft } from './RestTimer.solid.tsx'
 import { useUI } from '../store/useUI.ts'
 import { useStore, type ProfileState } from '../store/useStore.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: ProfileState|undefined
+let host: HTMLElementTagNameMap['div'], root: TestRoot, originalS: ProfileState | undefined
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -24,7 +23,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  void interact(() => root.render(null))
+  interact(() => root.unmount())
   useUI.getState().stopRest()
   useUI.getState().stopWork()
   useUI.setState({ sheets: [] })
@@ -33,13 +32,14 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const mount = () => interact(() => root.render(<RestTimer />))
+const mount = () => interact(() => root.render(() => <RestTimer />))
 const sheetHost = () => {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const r = mountRoot(el)
   const sheet = useUI.getState().sheets.at(-1)
-  interact(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  const view = requiredTestValue(requiredTestValue(sheet).view)
+  interact(() => r.render(() => view(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
   return { el, r }
 }
 
@@ -47,7 +47,7 @@ const sheetHost = () => {
 describe('the docked rest bar', () => {
   it('is one row: the clock with its label, then −15, +15, pause and Skip', () => {
     interact(() => useUI.getState().startRest(90, 0))
-    void mount()
+    mount()
     const bar = host.querySelector<HTMLElement>('#timer.rest')
     expect($(requiredTestValue(bar), 'button.tclock .t').textContent).toBe('1:30')
     expect($(requiredTestValue(bar), '.tclock .lbl').textContent).toBe('Rest')
@@ -57,7 +57,9 @@ describe('the docked rest bar', () => {
       ),
     ).toEqual(['Less time, 15 seconds', 'More time, 15 seconds', 'Pause', 'Skip'])
     // What is drawn stays the short "15s" on both: only the spoken name tells them apart.
-    expect([...requiredTestValue(bar).querySelectorAll<HTMLElement>('.acts > button.adj')].map((b) => b.textContent.trim())).toEqual(['15s', '15s'])
+    expect(
+      [...requiredTestValue(bar).querySelectorAll<HTMLElement>('.acts > button.adj')].map((b) => b.textContent.trim()),
+    ).toEqual(['15s', '15s'])
     expect($(requiredTestValue(bar), '.tclock').getAttribute('aria-label')).toBe('1:30. Change the time left')
   })
 
@@ -66,9 +68,11 @@ describe('the docked rest bar', () => {
   // carries Dismiss in the same cell, so its width does not change either.
   it('keeps every button in its slot when the rest turns Ready', () => {
     interact(() => useUI.getState().startRest(1, 0))
-    void mount()
+    mount()
     const slots = () =>
-      [...host.querySelectorAll<HTMLElement>('#timer .acts > button')].map((b) => requiredTestValue(b.className.match(/adj|pause-slot|pause|skip/))[0])
+      [...host.querySelectorAll<HTMLElement>('#timer .acts > button')].map(
+        (b) => requiredTestValue(b.className.match(/adj|pause-slot|pause|skip/))[0],
+      )
     expect(slots()).toEqual(['adj', 'adj', 'pause', 'skip'])
     expect($(host, '#timer .t').dataset.alt).toBe('Ready')
     const skipCell = () =>
@@ -76,7 +80,7 @@ describe('the docked rest bar', () => {
         .map((s) => s.textContent)
         .sort((a, b) => (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0))
     expect(skipCell()).toEqual(['Dismiss', 'Skip'])
-    void interact(() => vi.advanceTimersByTime(1000))
+    interact(() => vi.advanceTimersByTime(1000))
     expect($(host, '#timer .t').textContent).toBe('Ready')
     expect(slots()).toEqual(['adj', 'adj', 'pause-slot', 'skip'])
     expect($(host, '#timer .t').dataset.alt).toBe('0:00')
@@ -98,15 +102,15 @@ describe('the docked rest bar', () => {
     }
     try {
       interact(() => useUI.getState().startRest(1, 0))
-      void mount()
+      mount()
       const skip = host.querySelector<HTMLElement>('#timer .skip')
       expect(requiredTestValue(skip).classList.contains('icon-only')).toBe(true)
       expect(requiredTestValue(skip).getAttribute('aria-label')).toBe('Skip')
       expect(requiredTestValue(skip).querySelector<HTMLElement>('.on')).toBeNull()
       expect(requiredTestValue(skip).querySelector('svg')).toBeTruthy()
-      void interact(() => vi.advanceTimersByTime(1000))
+      interact(() => vi.advanceTimersByTime(1000))
       expect($(host, '#timer .skip').getAttribute('aria-label')).toBe('Dismiss')
-      void interact(() => $(host, '#timer .skip').click())
+      interact(() => $(host, '#timer .skip').click())
       expect(useUI.getState().timer).toBeNull()
     } finally {
       Element.prototype.getBoundingClientRect = rect
@@ -115,16 +119,16 @@ describe('the docked rest bar', () => {
 
   it('says Paused under the clock while the rest is held', () => {
     interact(() => useUI.getState().startRest(90, 0))
-    void mount()
-    void interact(() => $(host, '#timer .pause').click())
+    mount()
+    interact(() => $(host, '#timer .pause').click())
     expect($(host, '#timer .tclock .lbl').textContent).toBe('Paused')
   })
 
   it('opens the wheel at the time left, and Done sets the rest to what was picked', () => {
     interact(() => useUI.getState().startRest(90, 3))
-    void mount()
-    void interact(() => vi.advanceTimersByTime(10_000))
-    void interact(() => $(host, '#timer .tclock').click())
+    mount()
+    interact(() => vi.advanceTimersByTime(10_000))
+    interact(() => $(host, '#timer .tclock').click())
     const { el, r } = sheetHost()
     expect($(el, 'h3').textContent).toBe('Time left')
     expect($(el, '.dw-read').textContent).toBe('1:20')
@@ -141,7 +145,7 @@ describe('the docked rest bar', () => {
     expect(useUI.getState().timer).toBeNull()
 
     interact(() => useUI.getState().startRest(1, 2))
-    void interact(() => vi.advanceTimersByTime(1000))
+    interact(() => vi.advanceTimersByTime(1000))
     expect(requiredTestValue(useUI.getState().timer).ready).toBe(true)
     interact(() => applyRestLeft(45))
     expect(useUI.getState().timer).toMatchObject({ left: 45, total: 45, forIdx: 2 })
@@ -151,12 +155,12 @@ describe('the docked rest bar', () => {
   it('Done on an untouched wheel leaves the rest alone', () => {
     // still counting: the seconds that passed while the wheel was open are not given back
     interact(() => useUI.getState().startRest(60, 0))
-    void mount()
-    void interact(() => $(host, '#timer .tclock').click())
-    void interact(() => vi.advanceTimersByTime(10_000))
+    mount()
+    interact(() => $(host, '#timer .tclock').click())
+    interact(() => vi.advanceTimersByTime(10_000))
     let { el, r } = sheetHost()
     interact(() => {
-      ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     interact(() => r.unmount())
     el.remove()
@@ -164,12 +168,12 @@ describe('the docked rest bar', () => {
 
     // ran out meanwhile: no fresh rest nobody asked for
     interact(() => useUI.getState().startRest(5, 2))
-    void interact(() => $(host, '#timer .tclock').click())
-    void interact(() => vi.advanceTimersByTime(5000))
+    interact(() => $(host, '#timer .tclock').click())
+    interact(() => vi.advanceTimersByTime(5000))
     expect(requiredTestValue(useUI.getState().timer).ready).toBe(true)
     ;({ el, r } = sheetHost())
     interact(() => {
-      ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     interact(() => r.unmount())
     el.remove()
@@ -177,12 +181,12 @@ describe('the docked rest bar', () => {
 
     // a switch-sides pause that ended does not turn into a plain rest
     interact(() => useUI.getState().startRest(5, 1, { kind: 'switch' }))
-    void interact(() => $(host, '#timer .tclock').click())
-    void interact(() => vi.advanceTimersByTime(5000))
+    interact(() => $(host, '#timer .tclock').click())
+    interact(() => vi.advanceTimersByTime(5000))
     expect(useUI.getState().timer).toBeNull()
     ;({ el, r } = sheetHost())
     interact(() => {
-      ;requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue([...el.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     interact(() => r.unmount())
     el.remove()
@@ -191,7 +195,7 @@ describe('the docked rest bar', () => {
 
   it('+15 s stops at the wheel maximum of 15:00', () => {
     interact(() => useUI.getState().startRest(890, 0))
-    void mount()
+    mount()
     interact(() => useUI.getState().addRest(15))
     expect(useUI.getState().timer).toMatchObject({ left: 900, total: 900 })
     interact(() => useUI.getState().addRest(15))

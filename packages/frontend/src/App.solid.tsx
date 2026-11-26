@@ -6,6 +6,7 @@
 import { createEffect, createSignal, For, lazy, onSettled, Show, untrack } from 'solid-js'
 import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
+import { useCircuit } from './store/useCircuit.ts'
 import { isOn } from './lib/modules.ts'
 import { setNav } from './lib/nav.ts'
 import { pageMotion } from './lib/page-motion.ts'
@@ -23,9 +24,7 @@ import { createScrollMemory } from './shell/create-scroll-memory.solid.ts'
 import { createShellEffects } from './shell/create-shell-effects.solid.ts'
 import {
   BrandMark,
-  CircuitPlayer,
   Login,
-  RestTimer,
   ScrollTopButton,
   ShellHooks,
   SyncBanner,
@@ -43,6 +42,11 @@ type BridgeStore = ReturnType<typeof createBridgeStore>
 
 const loadToast = () => import('./components/Toast.solid.tsx')
 const Toast = lazy(loadToast)
+// The rest bar and the circuit player (and the Lucide icons they draw): out of the first load too.
+const loadRestTimer = () => import('./components/RestTimer.solid.tsx')
+const RestTimer = lazy(loadRestTimer)
+const loadCircuitPlayer = () => import('./components/CircuitPlayer.solid.tsx')
+const CircuitPlayer = lazy(loadCircuitPlayer)
 
 function Shell(props: { store: BridgeStore }) {
   // The location as the bridge publishes it: path and how we got there, together.
@@ -73,11 +77,25 @@ function Shell(props: { store: BridgeStore }) {
       if (any) setToastWanted(true)
     },
   )
+  // The timers' code: wanted when a clock first runs (or the circuit player opens), else when idle.
+  const [timersWanted, setTimersWanted] = createSignal(false, { ownedWrite: true })
+  const clockOn = useUI.select((s) => !!(s.timer || s.work || s.countIn))
+  const circuitOpen = useCircuit.select((s) => s.open)
+  createEffect(
+    () => clockOn() || circuitOpen(),
+    (any) => {
+      if (any) setTimersWanted(true)
+    },
+  )
   onSettled(() => {
-    const idle = () =>
+    const idle = () => {
       loadToast()
         .then(() => setToastWanted(true))
         .catch(() => {})
+      Promise.all([loadRestTimer(), loadCircuitPlayer()])
+        .then(() => setTimersWanted(true))
+        .catch(() => {})
+    }
     if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(idle, { timeout: 4000 })
     else setTimeout(idle, 1500)
   })
@@ -130,8 +148,10 @@ function Shell(props: { store: BridgeStore }) {
       <Show when={!noTabs() && authed()}>
         <ReactIsland component={ScrollTopButton} props={{ off: pathname() === '/workout', path: pathname() }} />
       </Show>
-      <ReactIsland component={RestTimer} />
-      <ReactIsland component={CircuitPlayer} />
+      <Show when={timersWanted()}>
+        <RestTimer />
+        <CircuitPlayer />
+      </Show>
       <Modals />
       {/* The toast (Sonner) loads with the first toast, or when the app goes idle: not in the first load. */}
       <Show when={toastWanted()}>

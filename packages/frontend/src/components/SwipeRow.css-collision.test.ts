@@ -32,7 +32,7 @@ describe("the swipe panes keep their class names to themselves", () => {
       /cpScreen: \{\s+position: ['"]fixed['"]/,
     );
     expect(
-      readFileSync(resolve(process.cwd(), "src/components/CircuitPlayer.tsx"), "utf8"),
-    ).toMatch(/className=\{'cp-screen ' \+ stylex\.props\(styles\.cpScreen\)/);
+      readFileSync(resolve(process.cwd(), "src/components/CircuitPlayer.solid.tsx"), "utf8"),
+    ).toMatch(/class=\{'cp-screen ' \+ \(stylex\.attrs\(styles\.cpScreen\)/);
   });
 });

@@ -1,14 +1,15 @@
+/** @jsxImportSource @solidjs/web */
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React, { useState } from 'react'
+import { createSignal, untrack, type Element as SolidElement } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-
-const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => React.ReactNode)[], vibrate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ sheets: [] as ((close: () => void) => SolidElement)[], vibrate: vi.fn() }))
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
-    openSheet: (render: (close: () => void) => React.ReactNode) => {
-      mocks.sheets.push(render)
+    // openSolidSheet passes the Solid content as `view`; that is what the host draws.
+    openSheet: (_render: unknown, opts: { view: (close: () => void) => SolidElement }) => {
+      mocks.sheets.push(opts.view)
       return { close: vi.fn() }
     },
   })
@@ -16,9 +17,12 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/sound.ts', () => ({ vibrate: (...a: Parameters<NonNullable<typeof mocks.vibrate>>) => mocks.vibrate(...a) }))
+vi.mock('../lib/sound.ts', () => ({
+  vibrate: (...a: Parameters<NonNullable<typeof mocks.vibrate>>) => mocks.vibrate(...a),
+}))
 
-import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS } from './DurationWheel.tsx'
+import DurationWheel, { durationSheet, type DurationWheelProps } from './DurationWheel.solid.tsx'
+import { WHEEL_ITEM, SETTLE_MS } from './duration-wheel-core.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -31,28 +35,31 @@ beforeEach(() => {
   root = mountRoot(host)
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
 
 // A controlled wheel, the way Settings and the workout use it.
-function Harness({ start, onChange, ...rest }: Omit<React.ComponentProps<typeof DurationWheel>, 'value'> & { start: number }) {
-  const [v, setV] = useState(start)
+type HarnessProps = Omit<DurationWheelProps, 'value' | 'onChange'> & { start: number; onChange: (v: number) => void }
+function Harness(props: HarnessProps) {
+  const [v, setV] = createSignal(untrack(() => props.start))
   return (
     <DurationWheel
-      value={v}
+      value={v()}
       onChange={(x) => {
         setV(x)
-        onChange(x)
+        props.onChange(x)
       }}
-      {...rest}
+      min={props.min}
+      max={props.max}
+      off={props.off}
     />
   )
 }
-const mount = (props: Omit<React.ComponentProps<typeof Harness>, 'onChange'>) => {
+const mount = (props: Omit<HarnessProps, 'onChange'>) => {
   const onChange = vi.fn()
-  void interact(() => root.render(<Harness onChange={onChange} {...props} />))
+  interact(() => root.render(() => <Harness onChange={onChange} {...props} />))
   const [min, sec] = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')
   return { onChange, min, sec }
 }
@@ -105,7 +112,7 @@ describe('DurationWheel', () => {
     const { onChange, sec } = mount({ start: 900 })
     key(sec, 'ArrowUp') // 15:01 → still 15:00, nothing to report
     expect(onChange).not.toHaveBeenCalled()
-    void interact(() => root.unmount())
+    interact(() => root.unmount())
     root = mountRoot(host)
     const b = mount({ start: 10, min: 5, max: 300 })
     expect(b.min.getAttribute('aria-valuemax')).toBe('5')
@@ -165,14 +172,14 @@ describe('durationSheet', () => {
     })
     expect(mocks.sheets).toHaveLength(1)
     const close = vi.fn()
-    void interact(() => root.render(mocks.sheets[0](close)))
+    interact(() => root.render(() => mocks.sheets[0](close)))
     expect($(host, 'h3').textContent).toBe('Rest timer')
     expect($(host, '.dw-read').textContent).toBe('1:45')
     const sec = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')[1]
     key(sec, 'ArrowUp')
     expect($(host, '.dw-read').textContent).toBe('1:46')
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(close).toHaveBeenCalled()
     expect(onDone).toHaveBeenCalledWith(106)
@@ -182,7 +189,7 @@ describe('durationSheet', () => {
     vi.useFakeTimers()
     const onDone = vi.fn()
     durationSheet({ title: 'Rest timer', value: 105, off: 'Off', onDone })
-    void interact(() => root.render(mocks.sheets[0](vi.fn())))
+    interact(() => root.render(() => mocks.sheets[0](vi.fn())))
     const [min] = host.querySelectorAll<HTMLElement>('[role="spinbutton"]')
     const scroller = min.querySelector<HTMLElement>('.dw-scroll')
     interact(() => {
@@ -191,14 +198,14 @@ describe('durationSheet', () => {
     })
     // still rolling: no settle yet, and Done is tapped right away
     interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
+      requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Done')).click()
     })
     expect(onDone).toHaveBeenCalledWith(3 * 60 + 45)
   })
 
   it('reads 0 as Off', () => {
     durationSheet({ title: 'Rest timer', value: 0, off: 'Off', onDone: vi.fn() })
-    void interact(() => root.render(mocks.sheets[0](vi.fn())))
+    interact(() => root.render(() => mocks.sheets[0](vi.fn())))
     expect($(host, '.dw-read').textContent).toBe('Off')
   })
 })
