@@ -6,6 +6,7 @@ import { requiredTestValue } from './test-required.ts'
 // built-in renderer. Every one of those now asks where the exercise lives, not for the flag.
 import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 
 import { registerCustom } from './lib/exercises.ts'
@@ -15,7 +16,7 @@ import { bindUI } from './components/ui.tsx'
 import { Thumb } from './components/Media.tsx'
 import { customExSheet, exConfigSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+import { interact, mountRoot, type Renderable, type TestRoot } from './test-mount.ts'
 
 beforeAll(() => loadSolidSheets())
 
@@ -24,7 +25,7 @@ bindUI(useUI)
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 
-function render(el: React.ReactNode) {
+function render(el: Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -34,7 +35,7 @@ function render(el: React.ReactNode) {
 }
 const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return render(sheetNode(requiredTestValue(sheet)))
 }
 const buttons = (host: HTMLDivElement) => [...host.querySelectorAll('button')].map((b) => b.textContent.trim())
 const click = (host: HTMLDivElement, sel: string, text: string) => {

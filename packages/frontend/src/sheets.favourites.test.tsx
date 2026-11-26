@@ -2,8 +2,8 @@ import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Favourites (issue #6): the config sheet's star writes S.favEx, and the picker floats
 // favourites to the top of its list without disturbing the order of everything else.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -24,7 +24,7 @@ function renderTop() {
   const root = mountRoot(host)
   mounted.push(root)
   interact(() =>
-    root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))),
+    root.render(sheetNode(requiredTestValue(sheet))),
   )
   return host
 }

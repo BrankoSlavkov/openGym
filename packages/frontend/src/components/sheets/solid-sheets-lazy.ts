@@ -4,8 +4,9 @@
 // (tests call it in beforeAll so a sheet is on the stack right after its opener returns).
 import type { LocalExtras } from '../../lib/sync-merge.ts'
 import type { SlotCfg } from '../../lib/history.ts'
+import type { Freestyle } from './config/progression-core.ts'
 import type { Ex } from './shared/store.ts'
-import type { CustomExercise, EquipProfile, Exercise } from '../../lib/domain-types.ts'
+import type { CustomExercise, EquipProfile, Exercise, Routine } from '../../lib/domain-types.ts'
 import type { EffortKind } from '../../lib/history.ts'
 import type { SheetHandle } from '../../store/useUI.ts'
 import type { BwOptions } from './BwSheet.solid.tsx'
@@ -112,3 +113,14 @@ export const supersetSheet = (
   }) => void,
   opts: { single?: boolean } = {},
 ) => openHandle((m) => m.supersetSheet(meta, onSave, opts))
+export const exConfigSheet = (
+  ex: Ex,
+  existing: SlotCfg | null | undefined,
+  onSave: (cfg: SlotCfg) => void,
+  onDelete?: (() => void) | null,
+  routine?: Routine | null,
+  initial?: SlotCfg | null,
+  onReplace?: (() => void) | null,
+  saveLabel?: string,
+  opts: { backups?: boolean; freestyle?: Freestyle | null } = {},
+) => openHandle((m) => m.exConfigSheet(ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts))

@@ -1,8 +1,8 @@
 /** @jsxImportSource @solidjs/web */
-// The plate-loading editor in Solid (migration-plan.md, B3), for the plate-loading sheet: how the
-// weight is loaded, the bar or base weight, "No bar", the bar quick picks and Your bars. The React
-// one (BarWeightEditor.tsx) stays for the exercise detail and config sheets; the rules and words
-// both use are in bar-weight-core.ts, the numbers in lib/plates.ts and lib/bar.ts.
+// The plate-loading editor in Solid (migration-plan.md, B3), for the plate-loading sheet and the
+// exercise detail and config sheets: how the weight is loaded, the bar or base weight, "No bar", the
+// bar quick picks and Your bars. The rules and words are in bar-weight-core.ts, the numbers in
+// lib/plates.ts and lib/bar.ts. (The React one went with the config sheet, B7.)
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { exView } from '../../../lib/ex-unit.ts'

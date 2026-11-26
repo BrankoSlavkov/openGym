@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's: the Solid
-// side of GymOfList.tsx (migration-plan.md, B1; the rules both use are in gym-list-core.ts). Shown
+// Which gym a list belongs to (#808, lib/gym-inventory.ts), and "Copy from" another gym's: in Solid
+// (migration-plan.md, B1; the rules are in gym-list-core.ts; the React one went in B7). Shown
 // only with gyms set up; `exId` narrows the copy to that exercise's machine stack.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'

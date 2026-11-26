@@ -11,7 +11,7 @@ import { buildSessionEntry, plannedConfigOf } from '../../lib/session-start.ts'
 import type { Exercise } from '../../lib/domain-types.ts'
 import { confirmSheet } from './ConfirmSheet.solid.tsx'
 import { exercisePicker } from './ExercisePicker.solid.tsx'
-import { exConfigSheet } from './shared/react-sheet-parts.ts'
+import { exConfigSheet } from './ExConfigSheet.solid.tsx'
 import { S, ui, updateGet } from './shared/store.ts'
 
 /** Start a safe swap for one exact active-workout occurrence. */

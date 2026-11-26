@@ -5,6 +5,7 @@ import { requiredTestValue } from './test-required.ts'
 // "forearm", "hip-flexors") where the detail sheet already said Glutes / Forearms / Hip flexors —
 // and in German "forearm" stayed English, because only the display names have translations.
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
@@ -26,7 +27,7 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 function render(node: import('./test-mount.ts').Renderable) {

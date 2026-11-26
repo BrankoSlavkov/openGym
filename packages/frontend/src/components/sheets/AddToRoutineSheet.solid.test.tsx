@@ -14,10 +14,7 @@ import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 type Save = (cfg: SlotCfg) => void
 const config = vi.hoisted(() => vi.fn())
 const go = vi.hoisted(() => vi.fn())
-vi.mock('./shared/react-sheet-parts.ts', async (load) => ({
-  ...(await load<typeof import('./shared/react-sheet-parts.ts')>()),
-  exConfigSheet: config,
-}))
+vi.mock('./ExConfigSheet.solid.tsx', () => ({ exConfigSheet: config }))
 vi.mock('../../lib/nav.ts', async (load) => ({ ...(await load<typeof import('../../lib/nav.ts')>()), nav: go }))
 const { addToRoutineSheet } = await import('./AddToRoutineSheet.solid.tsx')
 

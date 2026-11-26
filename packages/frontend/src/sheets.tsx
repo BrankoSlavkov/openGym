@@ -23,7 +23,7 @@ export {
   type SupersetMeta,
   supersetSheet,
 } from './components/sheets/solid-sheets-lazy.ts'
-export { exConfigSheet } from './components/sheets/ExConfigSheet.tsx'
+export { exConfigSheet } from './components/sheets/solid-sheets-lazy.ts'
 // Solid, and loaded when opened (its icon set stays out of the first load).
 export const glyphPicker = (current: string | null | undefined, onPick: (glyph: string) => void) =>
   import('./components/sheets/GlyphPicker.solid.tsx').then((m) => m.glyphPicker(current, onPick))

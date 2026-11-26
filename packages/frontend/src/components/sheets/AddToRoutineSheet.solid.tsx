@@ -12,7 +12,7 @@ import type { Routine } from '../../lib/domain-types.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
 import { tappable } from '../../solid/tappable.ts'
 import Icon from '../Icon.solid.tsx'
-import { exConfigSheet } from './shared/react-sheet-parts.ts'
+import { exConfigSheet } from './ExConfigSheet.solid.tsx'
 import { type Ex, S, toast, update } from './shared/store.ts'
 
 function pick(ex: Ex, rid: string, close: () => void) {
