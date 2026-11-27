@@ -34,7 +34,7 @@ export {
   importPlanFile,
   type PlanBundle,
 } from './components/sheets/plan-file.ts'
-export { printPlanSheet, printWholePlan } from './components/sheets/print-plan.tsx'
+export { printPlanSheet, printWholePlan } from './components/sheets/solid-sheets-lazy.ts'
 // Solid (B1, B2, B3, B8), loaded on first use: components/sheets/solid-sheets-lazy.ts.
 export {
   type BwOptions,

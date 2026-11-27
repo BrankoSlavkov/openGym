@@ -178,7 +178,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | agent | done 2026-11-27: Plan Solid screen (`Plan.solid.tsx` + `views/plan/`, lazy chunk fetched when `solid-views.ts` loads; React Plan gone from `react-views.tsx`), undo in plain `plan-undo.ts`; RoutineFolderRow Solid (React gone, editor island gone); share and link-preview sheets Solid in the lazy chunk, links plain (`routine-share/`), RoutineShare.tsx gone; Plan uses the Solid SwipeRow; MiniBodyMap island; initial JS 741.8 KB |
-| C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | | |
+| C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
@@ -228,9 +228,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `start/StartPreview.solid.tsx` (the start preview) | `MiniBodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
-| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `printPlanSheet` (`sheets/print-plan.tsx`, PrintPlanSheet: C7b) (`react-routine-parts.ts`) | C7b |
 | `views/plan/PlanDayRow`, `LoopRow`, `RoutineRow` (`*.solid.tsx`) | `MiniBodyMap` (`plan/react-plan-parts.ts`) | D5a/D5b |
-| `views/Plan.solid.tsx`, `plan/PlanSchedule.solid.tsx` (called, not islands) | `routineFromWorkoutSheet` (RoutineFromWorkout), `printWholePlan` (`sheets/print-plan.tsx`) (`plan/react-plan-parts.ts`) | C7b |
 | `shell/ShellHooks.tsx` (React, S4) | `useRoutineLinks` is a React hook (`lib/use-routine-links.ts`) over plain `routine-share/routine-links.ts` | F1 |
 
 ## Part 3: in order again (F1 to F4)
@@ -769,6 +767,26 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   745 files / 7,289 tests green. Bundle: initial JS 750.8 → 741.8 KB gzip, initial files 94 → 94: taking Plan off the eager
   React import saved 9 KB but did not reduce the startup chunk count (`react-parts` shrank 76.5 → 73.4 KB; the shared-chunk
   split is unchanged). Not checked by hand in `vp dev`.
+
+- 2026-11-27, C7b (agent): programmes in Solid. `views/Programmes.solid.tsx` (the list, starters) and
+  `views/ProgrammeEdit.solid.tsx` (its own route view; params from the shell, remounted per id like React's `key={p.id}` on
+  the goal) are in `shell/solid-views.ts` and gone from `react-views.tsx`; their parts are `views/programmes/RunningCard`,
+  `WeekSheet` (opened with `openSolidSheet`), `PctField`, `ProgrammeGoal` (`*.solid.tsx`), and the summaries, starter copy
+  and `liftsOf` moved unchanged to plain `programme-text.ts`. Every write is the same `lib/programmes.ts` call in the same
+  `update()` draft. The name field is seeded once (React's `defaultValue`), the %1RM rows are keyed by exercise id so a
+  half-typed draft survives the copy each save makes, and the field's leave is `focusout` as React's `onBlur` was.
+  `printPlanSheet`/`printWholePlan` (`components/PrintPlanSheet.solid.tsx`; `printPlan` is called with the same options, so
+  the printout is unchanged), `routineFromWorkoutSheet` (`RoutineFromWorkout.solid.tsx`) and `sessionBuilderSheet`
+  (`SessionBuilder.solid.tsx`; the session is rebuilt only when the state parts the React memo listed change) are in the lazy
+  sheet chunk with openers in `solid-sheets-lazy.ts`; Plan, PlanSchedule, the routine editor's actions, Muscles and
+  `sheets.tsx` take them from there. React files deleted: `views/Programmes.tsx`, `PrintPlanSheet.tsx`,
+  `RoutineFromWorkout.tsx`, `SessionBuilder.tsx`, `sheets/print-plan.tsx`; their lines left `react-plan-parts.ts`,
+  `react-routine-parts.ts` and `shell/react-parts.ts` (two debt rows gone, no new islands). Tests: `Programmes.test` is
+  `Programmes.solid.test.tsx` (the screen drawn again after a write as before, with a non-reactive `select`; the goal case
+  finds the field afresh after a redraw), plus missing-programme, rename, running card and %1RM cases;
+  `PrintPlanSheet.solid.test.tsx` (plus a swiped-away case), `RoutineFromWorkout.solid.test.tsx` (chunk preloaded), new
+  `SessionBuilder.solid.test.tsx`; the Plan and RoutineEdit tests mock the print and routine-from-workout openers at
+  `solid-sheets-lazy.ts`. Full suite 746 files / 7,297 tests green. Initial JS 739.7 KB gzip (C7a: 741.8), within the 818,000 budget. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

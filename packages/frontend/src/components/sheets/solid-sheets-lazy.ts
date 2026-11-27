@@ -148,3 +148,9 @@ export const planImportSheet = (bundle: PlanBundle) => open((m) => m.planImportS
 // Sharing a routine with a friend, and the preview of one that came in (C7a).
 export const shareRoutineSheet = (routine: Routine) => open((m) => m.shareRoutineSheet(routine))
 export const routinePreviewSheet = (parsed: ParsedRoutineLink) => open((m) => m.routinePreviewSheet(parsed))
+// The print step, a routine from a past workout, and the session builder (C7b).
+export const printPlanSheet = (opts: { routineId?: string; name?: string } = {}) => open((m) => m.printPlanSheet(opts))
+export const printWholePlan = () => open((m) => m.printWholePlan())
+export const routineFromWorkoutSheet = (onSaved?: (id: string) => void) =>
+  open((m) => m.routineFromWorkoutSheet(onSaved))
+export const sessionBuilderSheet = (terms: readonly string[]) => open((m) => m.sessionBuilderSheet(terms))

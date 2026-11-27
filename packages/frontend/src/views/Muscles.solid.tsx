@@ -9,8 +9,7 @@ import { useAppLocation, useSearchParam } from '../router/solid-location.solid.t
 import Icon from '../components/Icon.solid.tsx'
 import { addToRoutineSheet } from '../components/sheets/AddToRoutineSheet.solid.tsx'
 import MuscleExplorer from '../components/MuscleExplorer.solid.tsx'
-import { exerciseDetailSheet } from '../components/sheets/solid-sheets-lazy.ts'
-import { sessionBuilderSheet } from '../shell/react-parts.ts'
+import { exerciseDetailSheet, sessionBuilderSheet } from '../components/sheets/solid-sheets-lazy.ts'
 
 export default function Muscles() {
   const loc = useAppLocation()

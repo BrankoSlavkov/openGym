@@ -167,7 +167,7 @@ export function repeatWorkout(w: Workout, close?: () => void) {
   bwSheet({ required: true, onDone: go })
 }
 
-// A built session (components/SessionBuilder.tsx, lib/session-builder.ts) as a freestyle workout
+// A built session (components/SessionBuilder.solid.tsx, lib/session-builder.ts) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
 export function startBuiltSession(cfgs: readonly RoutineSlot[], name: string, close?: () => void) {

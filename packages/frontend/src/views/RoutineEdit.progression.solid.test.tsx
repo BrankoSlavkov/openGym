@@ -16,13 +16,13 @@ vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
 }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
+  printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
 vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
   ...(await orig<object>()),
   BodyMap: () => null,
-  printPlanSheet: sheets.printPlanSheet,
 }))
 
 const clone = (

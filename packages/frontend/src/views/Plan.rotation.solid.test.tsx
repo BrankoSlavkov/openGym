@@ -40,6 +40,7 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => mocks.nav?.(...a) }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
+  printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
@@ -54,7 +55,6 @@ vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
   exportPlanFile: vi.fn(),
   importPlanFile: vi.fn(),
 }))
-vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => false }))
 
