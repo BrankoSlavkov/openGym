@@ -1,7 +1,9 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { workoutDetailSheet } from './sheets.tsx'
@@ -20,10 +22,13 @@ function renderTop() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   document.body.innerHTML = ''

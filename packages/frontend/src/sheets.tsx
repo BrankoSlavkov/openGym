@@ -59,8 +59,9 @@ export {
   equipmentProfileSheet,
   loadSolidSheets,
 } from './components/sheets/solid-sheets-lazy.ts'
-export { workoutDateSheet, workoutDurationSheet } from './components/sheets/WorkoutEditSheets.tsx'
-export { shareWorkoutSheet, workoutDetailSheet } from './components/sheets/WorkoutDetailSheet.tsx'
+// Solid (B5), loaded on first use; the share picture is still React.
+export { workoutDateSheet, workoutDurationSheet, workoutDetailSheet } from './components/sheets/solid-sheets-lazy.ts'
+export { shareWorkoutSheet } from './components/sheets/ShareWorkoutSheet.tsx'
 export { type WorkoutRowProps, WorkoutRow, DayNoteRow } from './components/sheets/WorkoutRow.tsx'
 export {
   type StartOptions,
@@ -75,6 +76,6 @@ export {
   sessionNoteSheet,
   renameWorkoutSheet,
 } from './components/sheets/solid-sheets-lazy.ts'
-export { saveWorkoutEdits, exitWorkoutEdit } from './components/sheets/WorkoutEditExit.tsx'
+export { saveWorkoutEdits, exitWorkoutEdit } from './components/sheets/edit-exit/workout-edit-exit.ts'
 export { type LineSet, setsLine, holdsLine } from './components/sheets/shared/sets-line.ts'
-export { finishWorkout, finishWorkoutSheet, finishWorkoutNow } from './components/sheets/FinishWorkout.tsx'
+export { finishWorkout, finishWorkoutSheet, finishWorkoutNow } from './components/sheets/finish/finish-flow.ts'

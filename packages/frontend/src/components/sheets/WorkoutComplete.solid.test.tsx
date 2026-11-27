@@ -7,8 +7,8 @@ import { interact, type TestRoot } from '../../test-mount.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const finish = vi.hoisted(() => vi.fn())
-vi.mock('./shared/react-sheet-parts.ts', async (load) => ({
-  ...(await load<typeof import('./shared/react-sheet-parts.ts')>()),
+vi.mock('./finish/finish-flow.ts', async (load) => ({
+  ...(await load<typeof import('./finish/finish-flow.ts')>()),
   finishWorkout: finish,
 }))
 const { workoutCompleteSheet } = await import('./WorkoutComplete.solid.tsx')

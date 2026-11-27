@@ -1,9 +1,10 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // A past workout's detail sheet. Discord (rubik_97): drop-set weights were counted in the volume
 // but never listed, and supersets were not shown at all. Discord 'Improvement ideas': an exercise
 // opens its own history from here, and the workout can be copied as text.
-import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
@@ -28,7 +29,7 @@ function mountTopSheet() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 
@@ -241,7 +242,6 @@ describe('export as .fit', () => {
       blobs.push(blob)
       return 'blob:fit'
     })
-    vi.stubGlobal('URL', Object.assign(Object.create(URL), { createObjectURL, revokeObjectURL: vi.fn() }))
     const clicked: string[] = []
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this.download)
@@ -250,6 +250,8 @@ describe('export as .fit', () => {
     useStore.setState((s) => ({ S: { ...s.S, workouts: [w] } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
+    // Stubbed once the sheet is drawn: happy-dom resolves the thumbnail's address through URL.
+    vi.stubGlobal('URL', Object.assign(Object.create(URL), { createObjectURL, revokeObjectURL: vi.fn() }))
     const option = workoutOption(host, 'Export as .fit file')
     await interactAsync(async () => {
       requiredTestValue(option).click()

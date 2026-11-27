@@ -1,9 +1,11 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // P2 (1.4.5 UX round): "Last time and next time" listed lifts, cardio had its own block, and a
 // plank appeared nowhere. Holds now read like the rep lines: "Front Plank: 0:45, 0:45, 0:45".
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkout, holdsLine, workoutDetailSheet } from './sheets.tsx'
@@ -21,7 +23,7 @@ function topSheet() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const hold = (sec: number, more = {}) => ({ sec, w: 0, done: true, ...more })
@@ -45,6 +47,9 @@ function install(entries: import('./lib/domain-types.ts').WorkoutEntry[], { rout
 const block = (host: HTMLDivElement) =>
   [...host.querySelectorAll<HTMLElement>('h4')].find((h) => h.textContent === 'Last time and next time')?.parentElement
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 10, 10, 18) })
   localStorage.clear()

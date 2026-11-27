@@ -1,9 +1,11 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // #592: an exercise added during a routine's session is offered to that routine on the finish
 // summary. One tap adds it; closing the summary without the tap leaves the routine as it was.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkoutNow } from './sheets.tsx'
@@ -20,7 +22,7 @@ function renderTopSheet() {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
 }
 // The photo section asks the media store whether it can keep files; let that answer land.
 const settle = () => interactAsync(async () => {})
@@ -54,6 +56,9 @@ const raise = {
   ],
 }
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   localStorage.clear()
   useUI.setState({ sheets: [], timer: null, work: null })

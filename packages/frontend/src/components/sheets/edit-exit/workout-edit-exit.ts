@@ -1,11 +1,13 @@
-import { useStore } from '../../store/useStore.ts'
-import { useUI } from '../../store/useUI.ts'
-import { nav } from '../../lib/nav.ts'
-import { Button } from '../ui.tsx'
-import { editLeftEmpty, editedRecord, editChangesNothing } from '../../lib/session-edit.ts'
-import { confirmSheet } from './ConfirmSheet.tsx'
-import { S, toast, ui } from './shared/store.ts'
-import { mediaGoesToo } from './WorkoutDetailSheet.tsx'
+// Leaving the editor of a saved workout: save, delete when nothing is left, or the save prompt.
+// A plain module (migration-plan.md, B5; was WorkoutEditExit.tsx) so the shell's route guard and
+// the finish flow decide at once; only the prompts are Solid sheets, from the lazy chunk.
+import { useStore } from '../../../store/useStore.ts'
+import { useUI } from '../../../store/useUI.ts'
+import { nav } from '../../../lib/nav.ts'
+import { editLeftEmpty, editedRecord, editChangesNothing } from '../../../lib/session-edit.ts'
+import { mediaGoesToo } from '../shared/media-goes-too.ts'
+import { S, toast } from '../shared/store.ts'
+import { withSolidSheets } from '../solid-sheets-lazy.ts'
 
 export function saveWorkoutEdits(onExit = () => nav('/history')) {
   // A save decision left open after the editor already closed (a second prompt from a route
@@ -18,22 +20,25 @@ export function saveWorkoutEdits(onExit = () => nav('/history')) {
   // the history would still list and count as a training day. Deleting it is what that edit
   // means; Keep editing goes back to the sets.
   if (editLeftEmpty(S().active)) {
-    confirmSheet({
-      title: 'Delete workout?',
-      message:
-        'No sets are left in this workout, so there is nothing to save. Delete it from your history?' +
-        mediaGoesToo(editedRecord(S())),
-      confirmText: 'Delete workout',
-      cancelText: 'Keep editing',
-      danger: true,
-      onConfirm: () => {
-        useStore.getState().deleteHistoryEdit()
-        useUI.getState().stopRest()
-        useUI.getState().stopWork()
-        toast('Workout deleted')
-        onExit()
-      },
-    })
+    const message =
+      'No sets are left in this workout, so there is nothing to save. Delete it from your history?' +
+      mediaGoesToo(editedRecord(S()))
+    withSolidSheets((m) =>
+      m.confirmSheet({
+        title: 'Delete workout?',
+        message,
+        confirmText: 'Delete workout',
+        cancelText: 'Keep editing',
+        danger: true,
+        onConfirm: () => {
+          useStore.getState().deleteHistoryEdit()
+          useUI.getState().stopRest()
+          useUI.getState().stopWork()
+          toast('Workout deleted')
+          onExit()
+        },
+      }),
+    )
     return
   }
   try {
@@ -51,14 +56,17 @@ export function saveWorkoutEdits(onExit = () => nav('/history')) {
 // can both ask in the same moment (the X, then the route change its tap set off); a second
 // prompt stacked under the first came back after Save changes and asked all over again
 // (QA 10-06). The second ask now joins the open prompt and only says where to go after it.
+// `id` is PENDING while the sheets' chunk loads (the first prompt of a session), which counts as open.
+const PENDING = Symbol('pending')
 interface SavePrompt {
-  id: string | null | undefined
+  id: string | typeof PENDING | null
   onExit: () => void
 }
 let savePrompt: SavePrompt | null = null
 const promptOpen = (): boolean => {
   const open = savePrompt
-  return !!open && useUI.getState().sheets.some((x) => x.id === open.id)
+  if (!open) return false
+  return open.id === PENDING || useUI.getState().sheets.some((x) => x.id === open.id)
 }
 
 export function exitWorkoutEdit(onExit = () => nav('/history')) {
@@ -70,7 +78,7 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
     savePrompt.onExit = onExit
     return
   }
-  const prompt: SavePrompt = { id: null, onExit }
+  const prompt: SavePrompt = { id: PENDING, onExit }
   const done = () => prompt.onExit()
   const leave = () => {
     // A stale prompt's Don't save must not throw away whatever is in S.active by now.
@@ -88,36 +96,8 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
     leave()
     return
   }
-  prompt.id = ui().openSheet(
-    (close) => (
-      <>
-        <h3>Save workout changes?</h3>
-        <p className="muted">Save your edits to this workout, or keep the original record.</p>
-        <Button
-          variant="primary"
-          onClick={() => {
-            close()
-            saveWorkoutEdits(done)
-          }}
-        >
-          Save changes
-        </Button>
-        <div style={{ height: 8 }} />
-        <Button
-          onClick={() => {
-            close()
-            leave()
-          }}
-        >
-          Don't save
-        </Button>
-        <div style={{ height: 8 }} />
-        <Button variant="ghost" className="dim" onClick={close}>
-          Keep editing
-        </Button>
-      </>
-    ),
-    { kind: 'center' },
-  )?.id
   savePrompt = prompt
+  withSolidSheets((m) => {
+    prompt.id = m.saveEditsPromptSheet({ onSave: () => saveWorkoutEdits(done), onLeave: leave })?.id ?? null
+  })
 }

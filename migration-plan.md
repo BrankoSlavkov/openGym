@@ -167,7 +167,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | | |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | | |
 | B4 exercise detail | `sheets/` ExerciseNoteSheet, SessionNotes, ExerciseHistorySheet, ExerciseDetailSheet, `detail/*`, LogPastWorkout | 1,050 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files and OneRM.tsx gone), parts in `detail/`, `ex-history/`, `log-past/`; FavButton and RecordBadge Solid beside React; editors, form videos, aliases, own media, strength level, community bits and the chart are islands; initial JS 785.0 KB |
-| B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
+| B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | agent | done 2026-11-27: finish summary, save prompt, date/duration and workout detail Solid in the lazy chunk (React files gone); the finish and edit-exit decisions plain modules (`finish/finish-flow.ts`, `edit-exit/workout-edit-exit.ts`), lib/finish-workout.ts unchanged; islands BodyMap, WorkoutMediaSection, share sheet React; initial JS 783.3 KB |
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files gone), picker in `picker/` (a memo per filter step, keyed rows), save logic in `custom-ex/custom-ex-save.ts`; KitChips Solid (React gone), React MuscleExplorer, GymHiddenLine, ExerciseViewToggle, useAutoMore gone; `sheetProps` gone; CustomMediaField island; initial JS 782.0 KB |
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | | |
 | B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
@@ -205,7 +205,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 |---|---|---|
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
 | `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
-| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `workoutDetailSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, B5, F-prep |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, F-prep |
+| `sheets/finish/FinishSummary.solid.tsx` | `BodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
+| `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
+| `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
+| `sheets/workout-detail/workout-actions.ts`, `WorkoutDetailSheet.solid.tsx` (called) | `shareRoutineSheet` (C7a), `repeatWorkout` (B8) (`react-sheet-parts.ts`) | C7a, B8 |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
@@ -670,6 +674,28 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   their modules, so the onPick/onSave cases read as before), `SwipeRow.solid.test.tsx` (the layout and pointer-up cases);
   design-review and unknown-exercise-ids point at the Solid files. Initial JS 784.6 KB gzip (784.2 on the base: RoutineShare
   is now a chunk of its own, shared with the editor's), within the 818,000 budget. Not checked by hand in `vp dev`.
+
+- 2026-11-27, B5 (agent): finish and edit in Solid. `finishWorkout`, `finishWorkoutSheet`, `finishWorkoutNow`,
+  `saveWorkoutEdits` and `exitWorkoutEdit` keep their names and arguments in plain modules (`sheets/finish/finish-flow.ts`,
+  `sheets/edit-exit/workout-edit-exit.ts`), so the session is still reduced into state at once through
+  lib/finish-workout.ts (unchanged) and the shell's route guard decides at once; only their sheets (the Solid confirm and
+  menu, the locked finish summary, the save prompt) open from the lazy chunk through the new `withSolidSheets`. A save
+  prompt still loading counts as open, so a second ask joins it as before. `workoutDetailSheet`, `workoutDateSheet` and
+  `workoutDurationSheet` open from the chunk with `openHandle` (they returned a handle); `sheets.tsx` re-exports them, the
+  Solid History row, Journal note sheet and day calendar call the Solid ones (their `react-parts.ts` /
+  `react-sheet-parts.ts` lines and debt row gone; `exitWorkoutEdit` left `react-parts.ts`, the shell imports the plain
+  module). React files deleted: FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet.
+  Parts: `finish/` (FinishSummary, LastAndNext + CardioDone on plain `finish-lines.ts`, KeepInRoutine), `edit-exit/`
+  (SaveEditsPrompt), `workout-edit/` (WorkoutDateSheet, WorkoutDurationSheet), `workout-detail/` (WorkoutDetailSheet,
+  DetailEntries, DetailEntryRow, DetailSets on plain `detail-model.ts`, `workout-actions.ts` for the options menu,
+  `create-detail-note.solid.ts` for the note flushed on close), `shared/media-goes-too.ts`. `shareWorkoutSheet` stays React
+  in `ShareWorkoutSheet.tsx` (ShareWorkout is F-prep). Islands (debt table): BodyMap (D5), WorkoutMediaSection (E); called:
+  shareWorkoutSheet, shareRoutineSheet, repeatWorkout. Tests: the finish, detail, date, edit-exit, combine, set-trend,
+  session-routine/note and repeat files are `*.solid.test.tsx` drawing the top sheet with `sheetNode`; the files that
+  open these sheets preload the chunk; two harness changes: the .fit case stubs `URL` after the sheet is drawn (happy-dom
+  resolves the thumbnail through it), and the never-blurred note case fires `blur` (Solid's onBlur) instead of React's
+  `focusout`. Modals history tests unchanged and green. Initial JS 783.3 KB gzip (94 files), within the 818,000 budget.
+  Full suite 743 files / 7,286 tests green. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

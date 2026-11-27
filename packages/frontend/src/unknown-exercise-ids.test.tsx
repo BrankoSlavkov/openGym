@@ -1,3 +1,4 @@
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Forward compatibility with a newer exercise catalogue. v1.4.0 brings thousands of exercise ids
@@ -8,7 +9,8 @@ import { requiredTestValue } from './test-required.ts'
 // nothing may drop or rewrite it: once the app updates, the same id is a real exercise again.
 import React from 'react'
 import { TestRouter } from './router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, restoredStateFor, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { EXIDX, exOr } from './lib/exercises.ts'
@@ -159,9 +161,14 @@ function renderSolid(view: import('./test-mount.ts').SolidView) {
 const renderHome = () => renderSolid(() => createComponent(Home, {}))
 function mountTopSheet() {
   const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  // A Solid sheet (its view) draws on its own; a React one inside the test router.
+  const node = sheetNode(requiredTestValue(sheet))
+  return typeof node === 'function' ? renderSolid(node as import('./test-mount.ts').SolidView) : render(node)
 }
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null, timer: null, work: null })
   document.body.innerHTML = ''

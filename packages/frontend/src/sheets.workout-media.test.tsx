@@ -1,3 +1,4 @@
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // A logged workout's photos and videos in its detail sheet and the history row: a picked file
@@ -5,7 +6,8 @@ import { requiredTestValue } from './test-required.ts'
 // own tests), lands in the local store as pending and on the saved record, stamped; the grid shows
 // posters and opens the full-screen viewer, where one can be removed; a seventh is refused.
 import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 
 const h = vi.hoisted(() => ({ ingest: vi.fn<typeof import('./lib/media-ingest.ts').ingestMediaFile>() }))
 vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
@@ -50,7 +52,7 @@ const refOf = (n: number, kind = 'image'): import('./lib/domain-types.ts').Media
         at: 1727000000000,
       }
 
-function render(el: React.ReactNode) {
+function render(el: import('./test-mount.ts').Renderable) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -60,7 +62,7 @@ function render(el: React.ReactNode) {
 }
 function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
-  return Object.assign(render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))), { sheet })
+  return Object.assign(render(sheetNode(requiredTestValue(sheet))), { sheet })
 }
 const settle = async () => {
   for (let i = 0; i < 6; i++)
@@ -102,6 +104,9 @@ const workout = (extra: Partial<import('./lib/domain-types.ts').Workout> = {}): 
 })
 
 let media: ReturnType<typeof createMediaStore>, next: number
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: { ...structuredClone(DEF), workouts: [workout()] }, user: null, config: null })

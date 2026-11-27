@@ -1,24 +1,29 @@
-import { useCircuit } from '../../store/useCircuit.ts'
-import { useUI } from '../../store/useUI.ts'
-import { EXIDX, beatsWeight, isCustomEx } from '../../lib/exercises.ts'
-import { bestWeightForEntry, workoutVolume, setsDoneActive, setUnitsTotal } from '../../lib/history.ts'
-import { beep } from '../../lib/sound.ts'
-import { applyProgramAdvances, withoutAdvances } from '../../lib/circuit.ts'
-import { markUsed } from '../../lib/session-targets.ts'
-import { isGymSplit, brandAt } from '../../lib/gym-split.ts'
-import { exerciseMuscleSnapshot } from '../../lib/muscles.ts'
-import { sessionPrs, buildCompletedWorkout, sessionEnd } from '../../lib/finish-workout.ts'
-import { refillAfter } from '../../lib/rotation.ts'
-import { routineAdditions } from '../../lib/session-routines.ts'
-import { backfillEnd, completeBackfill } from '../../lib/backfill.ts'
-import { rebuildPrHistory } from '../../lib/workout-date.ts'
-import { stampWorkout } from '../../lib/sync-merge.ts'
-import type { Workout } from '../../lib/domain-types.ts'
-import { confirmSheet } from './ConfirmSheet.tsx'
-import { FinishSummary } from './FinishSummary.tsx'
-import { menuSheet } from './MenuSheet.tsx'
-import { S, snd, ui, update } from './shared/store.ts'
-import { saveWorkoutEdits } from './WorkoutEditExit.tsx'
+// Finishing a workout: the questions before, the session reduced back into state
+// (lib/finish-workout.ts, unchanged), then the summary. A plain module (migration-plan.md, B5; was
+// FinishWorkout.tsx) so the save happens at once; the confirm, the menu and the summary are Solid
+// sheets from the lazy chunk.
+import { useCircuit } from '../../../store/useCircuit.ts'
+import { useUI } from '../../../store/useUI.ts'
+import { EXIDX, beatsWeight, isCustomEx } from '../../../lib/exercises.ts'
+import { bestWeightForEntry, workoutVolume, setsDoneActive, setUnitsTotal } from '../../../lib/history.ts'
+import { beep } from '../../../lib/sound.ts'
+import { applyProgramAdvances, withoutAdvances } from '../../../lib/circuit.ts'
+import { markUsed } from '../../../lib/session-targets.ts'
+import { isGymSplit, brandAt } from '../../../lib/gym-split.ts'
+import { exerciseMuscleSnapshot } from '../../../lib/muscles.ts'
+import { sessionPrs, buildCompletedWorkout, sessionEnd } from '../../../lib/finish-workout.ts'
+import { refillAfter } from '../../../lib/rotation.ts'
+import { routineAdditions } from '../../../lib/session-routines.ts'
+import { backfillEnd, completeBackfill } from '../../../lib/backfill.ts'
+import { rebuildPrHistory } from '../../../lib/workout-date.ts'
+import { stampWorkout } from '../../../lib/sync-merge.ts'
+import type { Workout } from '../../../lib/domain-types.ts'
+import { S, snd, update } from '../shared/store.ts'
+import { type SolidSheets as Sheets, withSolidSheets } from '../solid-sheets-lazy.ts'
+import { saveWorkoutEdits } from '../edit-exit/workout-edit-exit.ts'
+
+const confirmSheet = (o: Parameters<Sheets['confirmSheet']>[0]) => withSolidSheets((m) => m.confirmSheet(o))
+const menuSheet = (o: Parameters<Sheets['menuSheet']>[0]) => withSolidSheets((m) => m.menuSheet(o))
 
 export function finishWorkout() {
   if (S().active?.editingWorkoutId) {
@@ -150,9 +155,5 @@ function doFinishWorkout() {
   beep(snd(), 880, 0.15)
   beep(snd(), 1100, 0.15, 0.18)
   beep(snd(), 1320, 0.3, 0.36)
-  ui().openSheet((close) => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, {
-    kind: 'center',
-    locked: true,
-    wide: true,
-  })
+  withSolidSheets((m) => m.finishSummarySheet({ w: shown, prs, e1prs, additions }))
 }

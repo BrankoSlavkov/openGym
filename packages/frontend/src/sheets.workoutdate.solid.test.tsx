@@ -1,10 +1,12 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Editing when a saved workout happened (#218). The sets are the record and are never touched;
 // what moves is where the session sits in history — which is also what the PR badges and the
 // legacy sync key depend on, so both are checked from the sheet, not just from the helper.
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
-import React from 'react'
+import { beforeAll, describe, expect, it, beforeEach, afterEach, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { useStore } from './store/useStore.ts'
 import { useUI, type SheetHandle } from './store/useUI.ts'
 import { workoutDateSheet, workoutDetailSheet, workoutDurationSheet } from './sheets.tsx'
@@ -23,7 +25,7 @@ function render(open: () => unknown) {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const type = (el: Element|null, value: string) => {
@@ -44,6 +46,9 @@ const workout = (id: string, d: string, time: string|null|undefined, min: number
 const history = () => useStore.getState().S.workouts
 const setHistory = (workouts: { id: string; d: string; start: number; end: number; name: string; vol: number; entries: { id: string; sets: { w: number; r: number; done: boolean }[] }[]; prs: never[] }[]|(Workout|{ d: string; start: number; end: number; name: string; vol: number; entries: never[]; prs: never[] })[]) => useStore.setState((s) => ({ S: { ...s.S, workouts } }))
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 describe('changing the date of a saved workout', () => {
   beforeEach(() => {
     useUI.setState({ sheets: [], toastMsg: '', toastAction: null, toast: vi.fn() })
@@ -221,7 +226,7 @@ describe('changing the date of a saved workout', () => {
       type(host.querySelector('textarea'), 'felt strong')
     })
     interact(() => {
-      requiredTestValue(host.querySelector('textarea')).dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      requiredTestValue(host.querySelector('textarea')).dispatchEvent(new FocusEvent('blur'))
     })
     expect(history()).toHaveLength(1)
     expect(history()[0].note).toBe('felt strong')

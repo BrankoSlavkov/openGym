@@ -11,6 +11,7 @@ import type { SheetHandle } from '../../store/useUI.ts'
 import type { BwOptions } from './BwSheet.solid.tsx'
 import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
 import type { SupersetMeta } from './SupersetSheet.solid.tsx'
+import type { Workout } from '../../lib/domain-types.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -25,6 +26,10 @@ function open(run: (m: Sheets) => void): void {
   if (loaded) run(loaded)
   else void loadSolidSheets().then(run)
 }
+
+/** Runs `run` with the chunk: at once when it is loaded, else once it is (plain modules that open its sheets, B5). */
+export const withSolidSheets: (run: (m: Sheets) => void) => void = open
+export type SolidSheets = Sheets
 
 /**
  * For openers whose callers keep the sheet's handle (`picker.close()` from inside onPick): the handle
@@ -112,3 +117,8 @@ export const supersetSheet = (
   }) => void,
   opts: { single?: boolean } = {},
 ) => openHandle((m) => m.supersetSheet(meta, onSave, opts))
+export const workoutDateSheet = (w: Workout, onDone?: (() => void) | null) =>
+  openHandle((m) => m.workoutDateSheet(w, onDone))
+export const workoutDurationSheet = (w: Workout, onDone?: (() => void) | null) =>
+  openHandle((m) => m.workoutDurationSheet(w, onDone))
+export const workoutDetailSheet = (w: Workout) => openHandle((m) => m.workoutDetailSheet(w))
