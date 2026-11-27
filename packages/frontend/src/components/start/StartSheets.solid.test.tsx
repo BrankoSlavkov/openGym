@@ -1,30 +1,31 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // #930: Start can pick which workout, today's first; #976: a planned session can open on a preview
-// with Start at its foot. Neither starts anything on its own.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { DEF, useStore } from '../store/useStore.ts'
-import { useUI } from '../store/useUI.ts'
-import { bindUI } from './ui.tsx'
-import { todayISO } from '../lib/format.ts'
+// with Start at its foot. Neither starts anything on its own. #985: the exercises a last session did
+// not get to are offered once. (Was components/StartSheets.test.tsx; migration-plan.md, B8.)
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { DEF, useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { todayISO } from '../../lib/format.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { mountTopSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
 
 const started = vi.hoisted(() => [] as unknown[])
-const menus = vi.hoisted(() => [] as Parameters<typeof import('../sheets.tsx').menuSheet>[0][])
-vi.mock('../sheets.tsx', () => ({
-  startFlow: (ids: Parameters<typeof import('../sheets.tsx').startFlow>[0], opts?: Parameters<typeof import('../sheets.tsx').startFlow>[1]) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map((x) => x.id) } : ids),
-  menuSheet: (m: Parameters<typeof import('../sheets.tsx').menuSheet>[0]) => menus.push(m),
+vi.mock('./start-flow.ts', () => ({
+  startFlow: (ids: readonly string[], opts?: { lead?: { ex: { id: string }[] } | null }) =>
+    started.push(opts?.lead ? { ids, lead: opts.lead.ex.map((x) => x.id) } : ids),
 }))
-import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.tsx'
-import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { startPickerSheet, startOrPreview, previewSheet } from './start-sheets.ts'
 
-bindUI(useUI)
-let host: HTMLElementTagNameMap['div'], root: TestRoot
+const mounted: TestRoot[] = []
+let host: HTMLDivElement
 const wd = new Date(todayISO() + 'T12:00:00').getDay()
+beforeAll(async () => {
+  await loadSolidSheets()
+})
 beforeEach(() => {
   started.length = 0
-  menus.length = 0
   const S = structuredClone(DEF)
   S.routines = [
     { id: 'push', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] },
@@ -35,25 +36,25 @@ beforeEach(() => {
   S.weighIn = false
   useStore.setState({ S, user: { id: '1', name: 'x' } })
   useUI.setState({ sheets: [], toastMsg: '' })
-  host = document.createElement('div')
-  document.body.append(host)
-  root = mountRoot(host)
+  document.body.innerHTML = ''
 })
-afterEach(() => {
-  void interact(() => root.unmount())
-  host.remove()
-})
+afterEach(() => unmountAll(mounted))
+
 const renderTop = () => {
-  const sh = useUI.getState().sheets.at(-1)
-  void interact(() => root.render(requiredTestValue(sh).render(() => useUI.getState().closeSheet(requiredTestValue(sh).id))))
+  unmountAll(mounted)
+  host = mountTopSheet(mounted)
 }
 const rowTitles = (sel: string) => [...host.querySelectorAll<HTMLElement>(sel + ' .lrow-t')].map((e) => e.textContent)
 const click = (text: string) =>
   interact(() =>
-    requiredTestValue([...host.querySelectorAll('button')]
-      .find((b) => b.textContent.trim() === text || b.querySelector<HTMLElement>('.lrow-t')?.textContent === text))
+    [...host.querySelectorAll('button')]
+      .find((b) => b.textContent.trim() === text || b.querySelector<HTMLElement>('.lrow-t')?.textContent === text)!
       .click(),
   )
+// A menu row by its label, and the menu's labels.
+const menuRow = (label: string) =>
+  [...host.querySelectorAll<HTMLElement>('.menu-item')].find((el) => el.querySelector('.tt')?.textContent === label)
+const menuLabels = () => [...host.querySelectorAll<HTMLElement>('.menu-item .tt')].map((el) => el.textContent)
 
 describe('the start picker (#930)', () => {
   it('has today first, then every other routine (unscheduled ones too), then freestyle', () => {
@@ -62,7 +63,7 @@ describe('the start picker (#930)', () => {
     expect(rowTitles('.start-today')).toEqual(['Push'])
     const all = rowTitles('.menu-list')
     expect(all).toEqual(['Push', 'Pull', 'Morning mobility', 'Freestyle workout (pick as you go)'])
-    void click('Morning mobility')
+    click('Morning mobility')
     expect(started).toEqual([['mob']])
     expect(useUI.getState().sheets).toHaveLength(0)
   })
@@ -80,19 +81,19 @@ describe('the preview (#976)', () => {
     startOrPreview(['push'])
     expect(started).toHaveLength(1)
     renderTop()
-    expect($(host, 'h3').textContent).toBe('Push')
+    expect(host.querySelector('h3')!.textContent).toBe('Push')
     const items = [...host.querySelectorAll<HTMLElement>('.preview-list li')]
     expect(items).toHaveLength(1)
-    expect(requiredTestValue(items[0].querySelector<HTMLElement>('.lrow-s')).textContent).toMatch(/^3 sets · /)
-    void click('Start Push')
+    expect(items[0].querySelector<HTMLElement>('.lrow-s')!.textContent).toMatch(/^3 sets · /)
+    click('Start Push')
     expect(started).toEqual([['push'], ['push']])
   })
   it('can swap to another workout from the preview', () => {
     previewSheet(['pull'])
     renderTop()
-    void click('Choose a different workout')
+    click('Choose a different workout')
     renderTop()
-    expect($(host, 'h3').textContent).toBe('What are we training?')
+    expect(host.querySelector('h3')!.textContent).toBe('What are we training?')
   })
 })
 
@@ -120,29 +121,33 @@ describe('the exercises you didn’t get to (#985)', () => {
         ],
       },
     }))
+  const sheets = () => useUI.getState().sheets.length
 
   it('Start asks once: with them first, then today; the answer is remembered', () => {
     leftPull()
     startOrPreview(['push'])
     expect(started).toEqual([])
-    const m = menus.at(-1)
-    expect(requiredTestValue(m).title).toBe('You didn’t get to 2 exercises last time')
-    expect(requiredTestValue(requiredTestValue(m).items!.filter((item): item is import('../sheets.tsx').MenuItem => !!item)[0]).label).toBe('Start with the 2 exercises you didn’t get to')
-    requiredTestValue(requiredTestValue(m).items!.filter((item): item is import('../sheets.tsx').MenuItem => !!item)[0]).onClick?.()
+    renderTop()
+    expect(host.querySelector('h3')!.textContent).toBe('You didn’t get to 2 exercises last time')
+    expect(menuLabels()[0]).toBe('Start with the 2 exercises you didn’t get to')
+    interact(() => menuRow('Start with the 2 exercises you didn’t get to')!.click())
     expect(started).toEqual([{ ids: ['push'], lead: ['0029', '0031'] }])
     expect(useStore.getState().S.leftoverSeen).toBe('w9')
+    expect(sheets()).toBe(0)
     startOrPreview(['push'])
     expect(started.at(-1)).toEqual(['push']) // no second ask
-    expect(menus).toHaveLength(1)
+    expect(sheets()).toBe(0)
   })
 
   it('"Just today’s plan" lets them go, and today’s own routine is never offered twice', () => {
     leftPull()
     startOrPreview(['pull']) // the same routine again: it has them anyway
-    expect(menus).toHaveLength(0)
+    expect(sheets()).toBe(0)
     expect(started).toEqual([['pull']])
     startOrPreview(['push'])
-    requiredTestValue(requiredTestValue(menus.at(-1)).items!.filter((item): item is import('../sheets.tsx').MenuItem => !!item)[1]).onClick?.()
+    renderTop()
+    expect(menuLabels()[1]).toBe('Just today’s plan')
+    interact(() => menuRow('Just today’s plan')!.click())
     expect(started.at(-1)).toEqual(['push'])
     expect(useStore.getState().S.leftoverSeen).toBe('w9')
   })
@@ -153,7 +158,7 @@ describe('the exercises you didn’t get to (#985)', () => {
     renderTop()
     expect(host.textContent).toContain('Start with the 2 exercises you didn’t get to')
     expect(host.textContent).toContain('then Push')
-    void click('Start with the 2 exercises you didn’t get to')
+    click('Start with the 2 exercises you didn’t get to')
     expect(started).toEqual([{ ids: ['push'], lead: ['0029', '0031'] }])
   })
 })

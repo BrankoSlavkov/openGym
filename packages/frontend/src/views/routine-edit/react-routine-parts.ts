@@ -5,4 +5,4 @@
 export { default as BodyMap } from '../../components/BodyMap.tsx' // D5a/D5b
 export { RoutineFolderRow } from '../../components/RoutineFolder.tsx' // C7a
 export { shareRoutineSheet } from '../../components/RoutineShare.tsx' // C7a
-export { printPlanSheet } from '../../components/sheets/PlanFile.tsx' // B8
+export { printPlanSheet } from '../../components/sheets/print-plan.tsx' // C7b (PrintPlanSheet)

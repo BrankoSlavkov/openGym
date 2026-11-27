@@ -10,7 +10,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { startFlow } from '../sheets.tsx'
-import { startPickerSheet } from '../components/StartSheets.tsx'
+import { startPickerSheet } from '../components/start/start-sheets.ts'
 import Home from './Home.solid.tsx'
 import { setNav } from '../lib/nav.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -27,7 +27,7 @@ vi.mock('../sheets.tsx', () => ({
   weighInsSheet: vi.fn(),
 }))
 
-vi.mock('../components/StartSheets.tsx', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
+vi.mock('../components/start/start-sheets.ts', () => ({ startPickerSheet: vi.fn(), startOrPreview: vi.fn() }))
 
 const routines = [{ id: 'r1', name: 'Push', emoji: legacyMissingEmoji, ex: [{ id: '0025' }] }]
 
@@ -63,7 +63,9 @@ const setS = (over = {}) =>
   }))
 const mount = () => interact(() => root.render(() => <Home />))
 const door = () =>
-  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Choose a different workout'))
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+    b.textContent.includes('Choose a different workout'),
+  )
 
 describe('Home — the way to the Start screen when a plan already owns today', () => {
   it('offers the door on a planned day, where the Start button would start the plan', () => {
@@ -110,7 +112,9 @@ describe('Home — the way to the Start screen when a plan already owns today', 
     setS({ active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] } })
     void mount()
     const row = host.querySelector<HTMLElement>('.today-row')
-    expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.ttl')).textContent).toBe('Push (in progress)')
+    expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.ttl')).textContent).toBe(
+      'Push (in progress)',
+    )
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.tag')).textContent).toBe('Resume')
   })
 })

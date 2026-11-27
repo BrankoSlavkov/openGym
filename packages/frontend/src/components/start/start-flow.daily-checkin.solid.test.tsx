@@ -1,29 +1,104 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The daily-form check-in before a workout (v1.4.5, lib/daily-form.ts): only when switched on,
 // every answer optional, "go lighter" offered on a rough day and never picked for you.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { DEF, useStore, type ProfileState } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { startFlow } from './sheets.tsx'
-import { isWarmupRow } from './lib/workout-model.ts'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+// (Was sheets.daily-checkin.test.tsx; the check-in sheet is Solid, migration-plan.md B8.)
+import { requiredTestValue } from '../../test-required.ts'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { isWarmupRow } from '../../lib/workout-model.ts'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { mountTopSheet as mountSheet, unmountAll } from '../sheets/top-sheet.test-util.ts'
+import { startFlow } from './start-flow.ts'
 
 const BENCH = '0025'
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
-function mountTopSheet() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
-const button = (host: Element|null, text: string) => [...requiredTestValue(host).querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const pip = (host: HTMLDivElement, row: number, n: number) => host.querySelectorAll<HTMLElement>('.dfc-scale')[row].querySelectorAll('button')[n - 1]
+const mountTopSheet = () => mountSheet(mounted)
+const button = (host: Element | null, text: string) =>
+  [...requiredTestValue(host).querySelectorAll('button')].find((b) => b.textContent.trim() === text)
+const pip = (host: HTMLDivElement, row: number, n: number) =>
+  host.querySelectorAll<HTMLElement>('.dfc-scale')[row].querySelectorAll('button')[n - 1]
 
 function install(extra = {}) {
   const st = clone(DEF)
@@ -42,13 +117,14 @@ function install(extra = {}) {
   useStore.setState({ S: st, user: null })
 }
 
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-11-06T12:00:00'))
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
 })
 afterEach(() => {
-  mounted.splice(0).forEach((r) => interact(() => r.unmount()))
+  unmountAll(mounted)
   document.body.innerHTML = ''
   vi.useRealTimers()
 })
@@ -95,12 +171,15 @@ describe('the daily check-in on Start', () => {
     const light = host.querySelector<HTMLElement>('.dfc-light')
     expect(light).not.toBeNull()
     expect(
-      requiredTestValue(light).querySelector<HTMLElement>('[aria-checked="true"], .on, [aria-pressed="true"]')?.textContent || 'As planned',
+      requiredTestValue(light).querySelector<HTMLElement>('[aria-checked="true"], .on, [aria-pressed="true"]')
+        ?.textContent || 'As planned',
     ).toMatch(/As planned/)
     void interact(() => requiredTestValue(button(light, 'One set fewer')).click())
     void interact(() => requiredTestValue(button(host, 'Start workout')).click())
     expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 2, lighter: 'sets' })
-    expect(requiredTestValue(requiredTestValue(S().active).entries[0].sets).filter((r) => !isWarmupRow(r))).toHaveLength(2)
+    expect(
+      requiredTestValue(requiredTestValue(S().active).entries[0].sets).filter((r) => !isWarmupRow(r)),
+    ).toHaveLength(2)
     expect(requiredTestValue(S().active).noProg).toBe(true)
     expect(S().routines[0].ex[0].sets).toBe(3)
     expect(useUI.getState().toastMsg).toMatch(/one set fewer/i)

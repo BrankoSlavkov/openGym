@@ -1,5 +1,5 @@
-// The Solid sheets of batches B1 to B7, one chunk loaded on first use (solid-sheets-lazy.ts), so their icons
-// (Lucide) and controls stay out of the first load. migration-plan.md, B1 to B7.
+// The Solid sheets of batches B1 to B8, one chunk loaded on first use (solid-sheets-lazy.ts), so their icons
+// (Lucide) and controls stay out of the first load. migration-plan.md, B1 to B8.
 export { barWeightSheet } from './BarWeightSheet.solid.tsx'
 export { askAddDeviceData } from './AddDeviceData.solid.ts'
 export { workoutCompleteSheet } from './WorkoutComplete.solid.tsx'
@@ -37,3 +37,9 @@ export { saveEditsPromptSheet } from './edit-exit/SaveEditsPrompt.solid.tsx'
 export { workoutDateSheet } from './workout-edit/WorkoutDateSheet.solid.tsx'
 export { workoutDurationSheet } from './workout-edit/WorkoutDurationSheet.solid.tsx'
 export { workoutDetailSheet } from './workout-detail/WorkoutDetailSheet.solid.tsx'
+export { dailyCheckinSheet } from '../start/DailyCheckinSheet.solid.tsx'
+export { askLeftovers } from '../start/ask-leftovers.solid.ts'
+export { startPickerSheet } from '../start/StartPicker.solid.tsx'
+export { previewSheet } from '../start/StartPreview.solid.tsx'
+export { starterPlanSheet } from './StarterPlan.solid.tsx'
+export { planImportSheet } from './PlanImport.solid.tsx'

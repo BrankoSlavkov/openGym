@@ -14,6 +14,12 @@ import Plan from './Plan.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
+// Home (Solid) opens the chooser from the lazy sheet chunk, Plan (React) through sheets.tsx: one spy for both.
+const chooser = vi.hoisted(() => ({ fn: null as null | (() => void) }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<typeof import('../components/sheets/solid-sheets-lazy.ts')>()),
+  starterPlanSheet: () => chooser.fn?.(),
+}))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -30,7 +36,11 @@ vi.mock('../sheets.tsx', () => ({
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   vi.mocked(starterPlanSheet).mockClear()
-  useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], week: {}, active: null }), user: null }))
+  chooser.fn = starterPlanSheet
+  useStore.setState((s) => ({
+    S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [], week: {}, active: null }),
+    user: null,
+  }))
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
@@ -40,7 +50,8 @@ afterEach(() => {
   host.remove()
 })
 
-const starterButton = () => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Load starter plan')
+const starterButton = () =>
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Load starter plan')
 
 // Home is Solid (C1), drawn as a Solid view; Plan is still React.
 const draw = { Home: () => root.render(() => createComponent(Home, {})), Plan: () => root.render(<Plan />) }
@@ -57,7 +68,12 @@ describe.each([['Home' as const], ['Plan' as const]])('%s empty state', (name) =
   })
 
   it('drops the offer once the user has routines', () => {
-    useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }] }) }))
+    useStore.setState((s) => ({
+      S: legacyProfileFixture({
+        ...requiredTestValue(s.S),
+        routines: [{ id: 'r', name: 'Mine', emoji: 'star', ex: [] }],
+      }),
+    }))
     void interact(() => draw[name]())
     expect(starterButton()).toBeFalsy()
   })

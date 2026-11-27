@@ -1,6 +1,6 @@
 // A routines-library plan opened from a URL or QR code uses the same preview as a plan file. A plain
 // module on the Solid confirm sheet (migration-plan.md, C2; was LibraryLink.tsx); the plan preview is
-// still React (PlanFile.tsx, B8), called through react-sheet-parts.ts.
+// the Solid import sheet (PlanImport.solid.tsx, B8), from the lazy chunk.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import {
@@ -10,7 +10,7 @@ import {
   type LibraryFetchOptions,
   type LibraryRoutineLink,
 } from '../lib/library-link.ts'
-import { planImportSheet } from './sheets/shared/react-sheet-parts.ts'
+import { planImportSheet } from './sheets/solid-sheets-lazy.ts'
 
 const ui = () => useUI.getState()
 

@@ -10,7 +10,7 @@ import { requiredTestValue } from '../test-required.ts'
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import { startFlow } from '../sheets.tsx'
+import { startFlow } from '../components/start/start-flow.ts'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 import Home from './Home.solid.tsx'
 import { setNav } from '../lib/nav.ts'
@@ -25,6 +25,8 @@ vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   bwDeltaColor: () => '',
 }))
+// Start goes through components/start/start-sheets.ts, which starts the session from start-flow.ts.
+vi.mock('../components/start/start-flow.ts', () => ({ startFlow: vi.fn() }))
 
 const routines = [
   { id: 'd1', name: 'US W1 D1', emoji: legacyMissingEmoji, ex: [{ id: '0025' }] },
@@ -96,7 +98,9 @@ const chipTexts = () => chips().map((c) => c.textContent)
 const status = () => host.querySelector<HTMLElement>('.queue .queue-status')?.textContent
 const todayTitle = () => host.querySelector<HTMLElement>('.today-row .ttl')?.textContent
 const card = () =>
-  [...host.querySelectorAll<HTMLElement>('.card .card-head-sub')].map((e) => e.textContent).find((x) => x.includes('this week'))
+  [...host.querySelectorAll<HTMLElement>('.card .card-head-sub')]
+    .map((e) => e.textContent)
+    .find((x) => x.includes('this week'))
 
 describe('Home — coach week progress row', () => {
   it('replaces the weekday dots with one chip per session, in slot order, and lights the first', () => {
@@ -161,7 +165,9 @@ describe('Home — coach week progress row', () => {
     expect(status()).toBe('Next week starts ' + fmtDate(startsOn, true))
     expect(chipTexts()[0]).toBe('US W1 D1Up next')
     expect(todayTitle()).toBe('Rest day')
-    expect(requiredTestValue(host.querySelector<HTMLElement>('.today-row .ss')).textContent).toMatch(/^Next session: \w+, US W1 D1$/)
+    expect(requiredTestValue(host.querySelector<HTMLElement>('.today-row .ss')).textContent).toMatch(
+      /^Next session: \w+, US W1 D1$/,
+    )
   })
 
   it('a rotation-managed queue never names a weekday on its empty gap — the row above already says what is next', () => {
@@ -369,7 +375,7 @@ describe('Home — a session pinned to a day', () => {
 // while the progress row and Start already named the next one for today.
 describe("Home — the today row follows today's plan, not just the last session", () => {
   const today = todayISO()
-  const at = (id: string|null, start: string|number, name?: string|undefined) => ({
+  const at = (id: string | null, start: string | number, name?: string | undefined) => ({
     id: 'w-' + id + start,
     d: today,
     start,

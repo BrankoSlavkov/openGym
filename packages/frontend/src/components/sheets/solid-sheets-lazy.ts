@@ -13,6 +13,9 @@ import type { BwOptions } from './BwSheet.solid.tsx'
 import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
 import type { SupersetMeta } from './SupersetSheet.solid.tsx'
 import type { Workout } from '../../lib/domain-types.ts'
+import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.solid.tsx'
+import type { Leftovers } from '../../lib/leftovers.ts'
+import type { PlanBundle } from './plan-file.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -134,3 +137,10 @@ export const workoutDateSheet = (w: Workout, onDone?: (() => void) | null) =>
 export const workoutDurationSheet = (w: Workout, onDone?: (() => void) | null) =>
   openHandle((m) => m.workoutDurationSheet(w, onDone))
 export const workoutDetailSheet = (w: Workout) => openHandle((m) => m.workoutDetailSheet(w))
+// The start flow's sheets and the plan sheets (B8).
+export const dailyCheckinSheet = (opts: DailyCheckinOptions) => open((m) => m.dailyCheckinSheet(opts))
+export const askLeftovers = (left: Leftovers, ids: string[]) => open((m) => m.askLeftovers(left, ids))
+export const startPickerSheet = () => open((m) => m.startPickerSheet())
+export const previewSheet = (ids?: string | readonly string[] | null) => open((m) => m.previewSheet(ids))
+export const starterPlanSheet = () => open((m) => m.starterPlanSheet())
+export const planImportSheet = (bundle: PlanBundle) => open((m) => m.planImportSheet(bundle))
