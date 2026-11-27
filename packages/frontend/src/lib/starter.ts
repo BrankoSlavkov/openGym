@@ -152,7 +152,7 @@ export const buildStarterPlan = (id: unknown, equipment?: readonly string[] | nu
 
 // Starter programmes (#159): a starter plan's routines run as a block, as data. Generic shapes
 // written for this app, not any published programme: the weeks are the numbers, the names and
-// descriptions are in views/Programmes.tsx. A
+// descriptions are in views/programmes/programme-text.ts. A
 // target is keyed by exercise id (lib/programmes.js), a %1RM only on the barbell lifts.
 const BARBELL = ['0043', '0025', '0027', '0085', '0047']
 const pcts = (pct: number, rpe: number): ProgrammeWeek => ({ rpe, t: Object.fromEntries(BARBELL.map((id) => [id, { pct }])) })

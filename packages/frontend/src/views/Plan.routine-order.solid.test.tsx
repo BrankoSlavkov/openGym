@@ -16,6 +16,7 @@ const nav = vi.fn()
 vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => nav(...a) }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
+  printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
@@ -30,7 +31,6 @@ vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
   exportPlanFile: vi.fn(),
   importPlanFile: vi.fn(),
 }))
-vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
 import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'

@@ -1,7 +1,7 @@
 // Plan files: export the whole plan or one programme, and read a picked file into the import sheet
 // (lib/plan-share.ts, file format unchanged). A plain module (migration-plan.md, B8; was part of
-// PlanFile.tsx): the import sheet is Solid (PlanImport.solid.tsx, lazy chunk), the print step React
-// (print-plan.tsx).
+// PlanFile.tsx): the import sheet is Solid (PlanImport.solid.tsx, lazy chunk), and so is the print step
+// (PrintPlanSheet.solid.tsx).
 import { useStore, type ProfileState } from '../../store/useStore.ts'
 import { todayISO } from '../../lib/format.ts'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan } from '../../lib/plan-share.ts'

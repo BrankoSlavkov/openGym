@@ -58,7 +58,7 @@ export default function MuscleExplorer(props: {
             <Segmented value={x.match()} onChange={(v) => x.setMatch(v)} options={MATCH_OPTIONS} />
           </div>
         </Show>
-        {/* Tap muscles, get a session (components/SessionBuilder.tsx), on the Library's explorer only. */}
+        {/* Tap muscles, get a session (components/SessionBuilder.solid.tsx), on the Library's explorer only. */}
         <Show when={props.onBuild && selected()}>
           <Button
             variant="primary"

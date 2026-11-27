@@ -28,6 +28,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon:
 const confirmSheet = vi.hoisted(() => vi.fn())
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
+  printWholePlan: vi.fn(),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
 }))
@@ -39,7 +40,6 @@ vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
   exportPlanFile: vi.fn(),
   importPlanFile: vi.fn(),
 }))
-vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const routine = (id: string, name: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }] })

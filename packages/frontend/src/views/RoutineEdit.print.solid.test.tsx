@@ -11,13 +11,13 @@ vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
 }))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
+  printPlanSheet: sheets.printPlanSheet,
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
 vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
   ...(await orig<object>()),
   BodyMap: () => null,
-  printPlanSheet: sheets.printPlanSheet,
 }))
 
 import { DEF, useStore } from '../store/useStore.ts'
@@ -45,7 +45,7 @@ afterEach(() => {
 })
 
 // The print itself (the browser's dialog, with or without pictures) is the
-// print sheet's: components/PrintPlanSheet.test.jsx, lib/plan-print.test.js printPlan.
+// print sheet's: components/PrintPlanSheet.solid.test.tsx, lib/plan-print.test.js printPlan.
 describe('RoutineEdit — print this routine (#282)', () => {
   it('opens the print step for this routine alone, named after it', () => {
     mount([{ id: '0025', sets: 3, mode: 'reps', reps: 5, weight: 80 }])
