@@ -4,7 +4,8 @@ import { requiredTestValue } from '../../test-required.ts'
 // #284: "I forgot to check in, so it appears later in the history as a missed day." A planned day
 // in the past with nothing logged offers to log it, from the week strip and the calendar (both
 // open the day sheet), and what gets logged is built like any session of that plan.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
@@ -53,6 +54,9 @@ function install(extra = {}) {
   useStore.setState({ S: st, user: null })
 }
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   // Wednesday 16 September 2026, midday.
   vi.useFakeTimers({ toFake: ['Date'] })

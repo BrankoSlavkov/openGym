@@ -4,7 +4,8 @@ import { requiredTestValue } from './test-required.ts'
 // real store: beginWorkout → tick the rows → finishWorkout → edit the routine the way the routine
 // editor saves it → beginWorkout again. Nothing here calls the prescription directly: the rows are
 // what the workout screen would render.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { beginWorkout, finishWorkout } from './sheets.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
@@ -46,6 +47,9 @@ function trainActive(day: string, typedReps?: number|null|undefined) {
   useUI.setState({ sheets: [] })
 }
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   localStorage.clear()

@@ -10,7 +10,8 @@ import { wireCircuit, restoreCircuit } from '../store/useCircuit.ts'
 import { installViewportGuard } from '../lib/viewport-guard.ts'
 import { installChipDrag } from '../lib/hchips.ts'
 import { syncPushSubscription } from '../lib/push.ts'
-import { exitWorkoutEdit, openDeviceLinkRedeem } from './react-parts.ts'
+import { openDeviceLinkRedeem } from './react-parts.ts'
+import { exitWorkoutEdit } from '../components/sheets/edit-exit/workout-edit-exit.ts'
 import type { LocationSnapshot, NavigateFn } from '../router/location-store.ts'
 
 export function createShellEffects(opts: {

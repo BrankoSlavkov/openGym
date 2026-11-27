@@ -7,7 +7,7 @@ import WorkoutRow from '../../components/sheets/WorkoutRow.solid.tsx'
 import DayNoteRow from '../../components/sheets/DayNoteRow.solid.tsx'
 import RecoveryRow from '../../components/RecoveryRow.solid.tsx'
 import ActivityRow from '../../components/ActivityRow.solid.tsx'
-import { workoutDetailSheet } from '../../shell/react-parts.ts'
+import { workoutDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 export default function HistoryRowView(props: { row: HistoryRow; first: boolean }) {
   const pick = <K extends 'w' | 'rec' | 'act' | 'note'>(k: K) => {

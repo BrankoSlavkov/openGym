@@ -22,7 +22,8 @@ import CalendarGrid from './calendar/CalendarGrid.solid.tsx'
 import CalendarLegend from './calendar/CalendarLegend.solid.tsx'
 import DayWorkouts from './calendar/DayWorkouts.solid.tsx'
 import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
-import { StreakLegend, StreakSummary, WeekNote, workoutDetailSheet } from './shared/react-sheet-parts.ts'
+import { StreakLegend, StreakSummary, WeekNote } from './shared/react-sheet-parts.ts'
+import { workoutDetailSheet } from './workout-detail/WorkoutDetailSheet.solid.tsx'
 
 // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
 // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the

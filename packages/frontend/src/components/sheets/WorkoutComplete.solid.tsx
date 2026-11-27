@@ -9,7 +9,7 @@ import { useUI } from '../../store/useUI.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
 import Icon from '../Icon.solid.tsx'
 import Button from '../Button.solid.tsx'
-import { finishWorkout } from './shared/react-sheet-parts.ts'
+import { finishWorkout } from './finish/finish-flow.ts'
 
 function WorkoutComplete(props: { close: () => void }) {
   return (

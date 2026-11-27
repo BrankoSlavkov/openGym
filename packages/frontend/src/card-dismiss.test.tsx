@@ -1,3 +1,4 @@
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Card dismiss pass (1.4.4): a card or row that opens something and also holds a control of its own
@@ -65,7 +66,7 @@ const render = (node: import('./test-mount.ts').Renderable) => {
 }
 const renderTop = () => {
   const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
+  return render(sheetNode(requiredTestValue(sheet)))
 }
 const sheets = () => useUI.getState().sheets.length
 const bench = (d: string, extra = {}) => ({

@@ -1,10 +1,12 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The session note shipped with a hole in it: buildCompletedWorkout read `active.note` and
 // nothing in the app ever wrote it, so the only way to get one was after the fact — and that
 // path threw the text away unless you happened to tab out of the field first.
-import { describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
-import React from 'react'
+import { beforeAll, describe, expect, it, beforeEach, afterEach } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI, type SheetHandle } from '../store/useUI.ts'
 import { workoutDetailSheet } from '../sheets.tsx'
@@ -19,7 +21,7 @@ function render(open: { (): SheetHandle; (): void }) {
   const root = mountRoot(host)
   mounted.push(root)
   interact(() =>
-    root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))),
+    root.render(sheetNode(requiredTestValue(sheet))),
   )
   return host
 }
@@ -45,6 +47,9 @@ const workout = () => ({
   prs: [],
 })
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 describe('session note', () => {
   beforeEach(() => {
     useUI.setState({ sheets: [] })

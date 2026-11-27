@@ -6,8 +6,6 @@ export { default as LineChart } from '../../LineChart.tsx' // D5a/D5b
 export { StreakLegend, StreakSummary, WeekMark, WeekNote } from '../../StreakCalendar.tsx' // F-prep
 export { activitySheet } from '../../ActivitySheet.tsx' // F-prep
 export { recoverySheet } from '../../RecoverySheet.tsx' // F-prep
-export { workoutDetailSheet } from '../WorkoutDetailSheet.tsx' // B5
-export { finishWorkout } from '../FinishWorkout.tsx' // B5
 export { planImportSheet } from '../PlanFile.tsx' // B8 (LibraryLink.solid.ts, C2)
 // The exercise detail and history sheets (B4).
 export { default as OwnExerciseMedia } from '../../OwnExerciseMedia.tsx' // F-prep
@@ -22,3 +20,9 @@ export type { CustomMediaChange } from '../../CustomMediaField.tsx'
 export { backupsSheet } from '../BackupsSheet.tsx' // B8
 export { tempoSheet } from '../../Tempo.tsx' // E (Tempo)
 export { BandChips } from '../../Bands.tsx' // E (Bands)
+// The finish summary and the workout detail (B5).
+export { default as BodyMap } from '../../BodyMap.tsx' // D5a/D5b
+export { default as WorkoutMediaSection } from '../../WorkoutMedia.tsx' // E
+export { shareWorkoutSheet } from '../ShareWorkoutSheet.tsx' // F-prep
+export { shareRoutineSheet } from '../../RoutineShare.tsx' // C7a
+export { repeatWorkout } from '../StartFlow.tsx' // B8

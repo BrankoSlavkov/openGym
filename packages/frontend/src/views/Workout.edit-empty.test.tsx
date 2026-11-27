@@ -1,3 +1,4 @@
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Saving the #203 editor with every set unticked or removed: it would save a workout with nothing
@@ -5,7 +6,8 @@ import { requiredTestValue } from '../test-required.ts'
 // workout instead, with Keep editing as the way back to the sets.
 import React from 'react'
 import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import Workout from './Workout.tsx'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -74,7 +76,7 @@ function renderTopSheet() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return sheetContainer
 }
 // Sheets render through nested interact() calls, so they are opened before an interact() that taps them.
@@ -92,6 +94,9 @@ const untickAll = () =>
   )
 const tapSave = () => interact(() => requiredTestValue(requiredTestValue(container).querySelector<HTMLButtonElement>('button[aria-label="Save changes"]')).click())
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()

@@ -1,10 +1,12 @@
+/** @jsxImportSource @solidjs/web */
+import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { requiredTestValue } from './test-required.ts'
 // @vitest-environment happy-dom
 // Finishing a workout while a timed hold counts down. Discard has stopped the hold since GL!59;
 // Finish stopped only the rest timer, so the hold bar (app-wide, App.tsx) went on counting over
 // the summary and Home, chimed at zero, and its callback then wrote into a workout that was gone.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkout, finishWorkoutSheet } from './sheets.tsx'
@@ -22,7 +24,7 @@ function tapInTopSheet(text: string|undefined) {
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => root.render(sheetNode(requiredTestValue(sheet))))
   const target = [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
   expect(target, text).toBeTruthy()
   interact(() => {
@@ -53,6 +55,9 @@ const holdInto = (set: number) =>
     }),
   )
 
+
+// The workout sheets open from the lazy Solid chunk (B5).
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
@@ -109,7 +114,7 @@ describe('the Finish sheet', () => {
     document.body.appendChild(host)
     const root = mountRoot(host)
     mounted.push(root)
-    interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    interact(() => root.render(sheetNode(requiredTestValue(sheet))))
     return host
   }
   const tapItem = (host: HTMLDivElement, text: string) =>
