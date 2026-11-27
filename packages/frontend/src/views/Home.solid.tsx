@@ -18,8 +18,8 @@ import {
   StreakRuleWelcome,
   TrainerNotice,
   WrappedHomeCard,
-  starterPlanSheet,
 } from '../shell/react-parts.ts'
+import { starterPlanSheet } from '../components/sheets/solid-sheets-lazy.ts'
 import type { ScreenProps } from '../shell/solid-views.ts'
 import HomeHeader from './home/HomeHeader.solid.tsx'
 import PlanCard from './home/PlanCard.solid.tsx'

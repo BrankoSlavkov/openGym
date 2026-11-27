@@ -170,7 +170,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | B5 finish, edit | `sheets/` FinishWorkout, FinishSummary, WorkoutEditExit, WorkoutEditSheets, WorkoutDetailSheet (split it) | 1,350 | A2 | | |
 | B6 picker | `sheets/ExercisePicker` (split it), CustomExSheet, CustomExActions, EffortPicker, ActiveSwap, SupersetSheet; the `sheetProps` tests (Carried) | 1,500 | A2 | agent | done 2026-11-26: six sheets Solid in the lazy chunk (React files gone), picker in `picker/` (a memo per filter step, keyed rows), save logic in `custom-ex/custom-ex-save.ts`; KitChips Solid (React gone), React MuscleExplorer, GymHiddenLine, ExerciseViewToggle, useAutoMore gone; `sheetProps` gone; CustomMediaField island; initial JS 782.0 KB |
 | B7a/B7b exercise config | `sheets/ExConfigSheet` (1,571, split properly), `config/ProgressionFields`, `config/GymSplitRow`, `config/ExUnitRow`, `WarmupConfig` | 2,200 | A2, B6 | agent | done 2026-11-26: `exConfigSheet` Solid in the lazy chunk (React gone), parts in `ex-config/` (state in `create-ex-config.solid.ts`, save in plain `config-save.ts`); ProgressionFields, GymSplitRow, ExUnitRow, WarmupConfig replaced (DetailSettings' islands gone); React BarWeightEditor, StackEditor, DbLoadPicker, WeightListPaste, GymOfList, FavButton gone; BandChips island; initial JS 771.1 KB |
-| B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | | |
+| B8 start, plans | `sheets/StartFlow`, `StartSheets`, `sheets/StarterPlan`, `sheets/PlanFile`, `sheets/BackupsSheet` | 1,050 | A2 | agent | done 2026-11-26: start flow and Start's entry plain (`start/start-flow.ts`, `start/start-sheets.ts`; the shell's tab bar imports them, no React); check-in, leftovers question, picker, preview, starter plan, plan import and backups sheets Solid in the lazy chunk (React files and React DailyCheckin gone); plan files plain (`plan-file.ts`), print step React (`print-plan.tsx`, C7b); MiniBodyMap island; initial JS 760.1 KB |
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | Codex (finished by Claude) | done 2026-11-26: Journal and Measurements Solid screens (+ `journal/`, `measurements/`; React files deleted); units, per-reading unit and CSV export unchanged |
@@ -222,11 +222,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ExerciseDetailSheet.solid.tsx` | `StrengthLevelBlock` | D5a/D5b |
 | `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
-| `sheets/ex-config/BackupsRow.solid.tsx` (config sheet) | called: `backupsSheet` (`BackupsSheet.tsx`, `react-sheet-parts.ts`) | B8 |
+| `start/StartPreview.solid.tsx` (the start preview) | `MiniBodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
 | `views/routine-edit/RoutineSettings.solid.tsx` | `RoutineFolderRow` (`react-routine-parts.ts`) | C7a |
-| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `shareRoutineSheet` (C7a), `printPlanSheet` (B8) (`react-routine-parts.ts`) | C7a, B8 |
+| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `shareRoutineSheet` (C7a), `printPlanSheet` (`sheets/print-plan.tsx`, PrintPlanSheet: C7b) (`react-routine-parts.ts`) | C7a, C7b |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -694,6 +694,26 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 - 2026-11-26, B7 merged (Claude): the routine editor (D8) opens B7's Solid `exConfigSheet` from
   `solid-sheets-lazy.ts` (its debt row gone); the RoutineEdit tests mock it there.
+
+- 2026-11-26, B8 (agent): start and plans in Solid. The workout lifecycle (`startFlow`, `beginWorkout`, `repeatWorkout`,
+  `startBuiltSession`) is the plain `components/start/start-flow.ts` and Start's entry (`startOrPreview`) the plain
+  `start/start-sheets.ts`; App.solid.tsx (the tab bar), the Solid Home's PlanCard/TodayRow/SplitRows and the React
+  StartChooser import them directly, so `shell/react-parts.ts` lost its start and `starterPlanSheet` lines. A start with
+  nothing to ask goes straight in; the sheets load the lazy chunk on first use (no Lucide in the first load):
+  `dailyCheckinSheet` (`start/DailyCheckinSheet.solid.tsx`, C1's Solid DailyCheckin; the React one deleted),
+  `askLeftovers` (`start/ask-leftovers.solid.ts`, Solid menu), `startPickerSheet` (`start/StartPicker.solid.tsx`),
+  `previewSheet` (`start/StartPreview.solid.tsx`, MiniBodyMap island), `starterPlanSheet` (`sheets/StarterPlan.solid.tsx`;
+  loader and plan names in plain `starter-plan-load.ts`), `planImportSheet` (`sheets/PlanImport.solid.tsx`). Plan file
+  export/import moved unchanged to plain `sheets/plan-file.ts` (lib/plan-share.ts untouched); `printPlanSheet` stays React
+  with PrintPlanSheet (C7b) in `sheets/print-plan.tsx`. `backupsSheet` is `sheets/BackupsSheet.solid.tsx`, opened directly
+  by the config sheet's BackupsRow (debt row gone). The Solid Home and LibraryLink open the starter plan and plan import from
+  `solid-sheets-lazy.ts` (`react-sheet-parts.ts` lines gone). `sheets.tsx` keeps every name. React files deleted:
+  StartFlow, StartSheets, StarterPlan, PlanFile, BackupsSheet, DailyCheckin. Tests: StartSheets, sheets.daily-checkin,
+  sheets.starter and sheets.plan-import-toast moved to `start/StartSheets.solid.test.tsx`,
+  `start/start-flow.daily-checkin.solid.test.tsx`, `sheets/StarterPlan.solid.test.tsx`, `sheets/PlanImport.solid.test.tsx`
+  (chunk preloaded; the leftovers question is read and tapped in the DOM instead of through a mocked menuSheet);
+  Home.queue, Home.startdoor and starter-entry mock the new modules. Full suite 744 files / 7,286 tests green. Initial JS
+  760.1 KB gzip (88 files; B7: 771.1), within the 818,000 budget. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

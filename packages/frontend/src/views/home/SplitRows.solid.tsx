@@ -9,7 +9,8 @@ import { glyphOf } from '../../lib/glyphs.ts'
 import { tappable } from '../../solid/tappable.ts'
 import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
-import { MiniBodyMap, startOrPreview } from '../../shell/react-parts.ts'
+import { MiniBodyMap } from '../../shell/react-parts.ts'
+import { startOrPreview } from '../../components/start/start-sheets.ts'
 import type { daySessionsStatus } from '../../lib/day-sessions.ts'
 
 type Session = ReturnType<typeof daySessionsStatus>[number]

@@ -8,7 +8,7 @@ import { startFlow } from '../../sheets.tsx'
 import Icon from '../../components/Icon.tsx'
 import { Button } from '../../components/ui.tsx'
 import { glyphOf } from '../../lib/glyphs.ts'
-import { startOrPreview } from '../../components/StartSheets.tsx'
+import { startOrPreview } from '../../components/start/start-sheets.ts'
 
 /* ---------- start chooser (no active workout) ---------- */
 export default function StartChooser() {

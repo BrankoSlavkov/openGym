@@ -4,7 +4,7 @@
 export { type ConfirmOptions, confirmSheet } from './components/sheets/ConfirmSheet.tsx'
 export { addDeviceDataMessage, addDeviceSetupMessage } from './components/sheets/add-device-text.ts'
 export { type MenuItem, type MenuSection, type MenuOptions, menuSheet } from './components/sheets/MenuSheet.tsx'
-export { loadStarterPlan, starterPlanSheet } from './components/sheets/StarterPlan.tsx'
+export { loadStarterPlan } from './components/sheets/starter-plan-load.ts'
 export { bwDeltaColor } from './components/sheets/shared/bw-delta.ts'
 export { type DetailTag, detailTags } from './components/sheets/detail/detail-tags.ts'
 export { exerciseDetailSheet, exerciseHistorySheet } from './components/sheets/solid-sheets-lazy.ts'
@@ -31,13 +31,11 @@ export {
   planHasRoutines,
   exportPlanFile,
   exportProgrammeFile,
-  printPlanSheet,
-  printWholePlan,
   importPlanFile,
   type PlanBundle,
-  planImportSheet,
-} from './components/sheets/PlanFile.tsx'
-// Solid (B1, B2, B3), loaded on first use: components/sheets/solid-sheets-lazy.ts.
+} from './components/sheets/plan-file.ts'
+export { printPlanSheet, printWholePlan } from './components/sheets/print-plan.tsx'
+// Solid (B1, B2, B3, B8), loaded on first use: components/sheets/solid-sheets-lazy.ts.
 export {
   type BwOptions,
   bwSheet,
@@ -57,6 +55,8 @@ export {
   plateInventorySheet,
   dumbbellInventorySheet,
   equipmentProfileSheet,
+  starterPlanSheet,
+  planImportSheet,
   loadSolidSheets,
 } from './components/sheets/solid-sheets-lazy.ts'
 export { workoutDateSheet, workoutDurationSheet } from './components/sheets/WorkoutEditSheets.tsx'
@@ -68,7 +68,7 @@ export {
   beginWorkout,
   repeatWorkout,
   startBuiltSession,
-} from './components/sheets/StartFlow.tsx'
+} from './components/start/start-flow.ts'
 export {
   logPastWorkoutSheet,
   exerciseNoteSheet,

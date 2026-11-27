@@ -28,15 +28,8 @@ import ScrollTopButton from './components/ScrollTopButton.solid.tsx'
 import TimerFlash from './components/TimerFlash.solid.tsx'
 import { BrandMark } from './components/BrandLogo.solid.tsx'
 import { SignedOut } from './shell/SignedOut.solid.tsx'
-import {
-  ShellHooks,
-  WrappedLayer,
-  bindUI,
-  prefetchViews,
-  signInAgain,
-  startOrPreview,
-  startPickerSheet,
-} from './shell/react-parts.ts'
+import { ShellHooks, WrappedLayer, bindUI, prefetchViews, signInAgain } from './shell/react-parts.ts'
+import { startOrPreview, startPickerSheet } from './components/start/start-sheets.ts'
 
 type BridgeStore = ReturnType<typeof createBridgeStore>
 

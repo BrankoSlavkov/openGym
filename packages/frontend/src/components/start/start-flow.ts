@@ -1,3 +1,6 @@
+// The workout lifecycle: Start (the check-in, the weigh-in, the session built), Repeat and a built
+// session. A plain module (migration-plan.md, B8; was components/sheets/StartFlow.tsx): the check-in
+// and the weigh-in are Solid sheets from the lazy chunk, so the tab bar's Start stays light.
 import { useUI } from '../../store/useUI.ts'
 import { todayISO, uid } from '../../lib/format.ts'
 import { modeOf, isPerSide } from '../../lib/history.ts'
@@ -9,10 +12,9 @@ import { buildCombinedEntries, deriveSessionName } from '../../lib/session-merge
 import { leadEntries, type Leftovers } from '../../lib/leftovers.ts'
 import { isOn } from '../../lib/modules.ts'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from '../../lib/daily-form.ts'
-import DailyCheckin from '../DailyCheckin.tsx'
 import type { DailyFormLighter, RoutineSlot, Workout } from '../../lib/domain-types.ts'
-import { bwSheet } from './solid-sheets-lazy.ts'
-import { S, toast, ui, update, updateGet } from './shared/store.ts'
+import { bwSheet, dailyCheckinSheet } from '../sheets/solid-sheets-lazy.ts'
+import { S, toast, update, updateGet } from '../sheets/shared/store.ts'
 
 /* ============================ workout lifecycle ============================ */
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
@@ -31,7 +33,7 @@ export function startFlow(routineIds: RoutineIds, opts: StartOptions = {}) {
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.ts): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) {
-    dailyCheckinSheet(routineIds, opts)
+    askDailyCheckin(routineIds, opts)
     return
   }
   // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
@@ -43,30 +45,24 @@ export function startFlow(routineIds: RoutineIds, opts: StartOptions = {}) {
   }
   bwSheet({ required: true, onDone: (bw) => beginWorkout(routineIds, bw, opts) })
 }
-function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOptions) {
+function askDailyCheckin(routineIds: RoutineIds, opts: StartOptions) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
   const preview = { entries: buildCombinedEntries(st, routineIds).entries }
   const lighter = LIGHTER_KINDS.filter((k) => canGoLighter(preview, k))
   const go = (more: StartOptions) => startFlow(routineIds, { ...opts, checked: true, ...more })
-  ui().openSheet((close) => (
-    <DailyCheckin
-      lighter={lighter}
-      onDone={({ form, lighter: kind }) => {
-        close()
-        if (readForm(form))
-          update((s) => {
-            s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind })
-          })
-        go(kind ? { lighter: kind } : {})
-      }}
-      onSkip={() => {
-        close()
-        go({})
-      }}
-    />
-  ))
+  dailyCheckinSheet({
+    lighter,
+    onDone: ({ form, lighter: kind }) => {
+      if (readForm(form))
+        update((s) => {
+          s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind })
+        })
+      go(kind ? { lighter: kind } : {})
+    },
+    onSkip: () => go({}),
+  })
 }
 export function beginWorkout(
   routineIds: RoutineIds,

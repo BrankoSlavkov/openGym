@@ -44,7 +44,7 @@ import { confirmSheet } from './ConfirmSheet.tsx'
 import { exerciseDetailSheet, exerciseHistorySheet } from './solid-sheets-lazy.ts'
 import { menuSheet } from './MenuSheet.tsx'
 import { type CssVars, S, toast, ui, updateGet } from './shared/store.ts'
-import { repeatWorkout } from './StartFlow.tsx'
+import { repeatWorkout } from '../start/start-flow.ts'
 import { workoutDateSheet, workoutDurationSheet } from './WorkoutEditSheets.tsx'
 
 function WorkoutDetail({ w, close }: { w: Workout; close: () => void }) {

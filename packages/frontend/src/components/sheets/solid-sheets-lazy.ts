@@ -12,6 +12,9 @@ import type { SheetHandle } from '../../store/useUI.ts'
 import type { BwOptions } from './BwSheet.solid.tsx'
 import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
 import type { SupersetMeta } from './SupersetSheet.solid.tsx'
+import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.solid.tsx'
+import type { Leftovers } from '../../lib/leftovers.ts'
+import type { PlanBundle } from './plan-file.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -124,3 +127,10 @@ export const exConfigSheet = (
   saveLabel?: string,
   opts: { backups?: boolean; freestyle?: Freestyle | null } = {},
 ) => openHandle((m) => m.exConfigSheet(ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts))
+// The start flow's sheets and the plan sheets (B8).
+export const dailyCheckinSheet = (opts: DailyCheckinOptions) => open((m) => m.dailyCheckinSheet(opts))
+export const askLeftovers = (left: Leftovers, ids: string[]) => open((m) => m.askLeftovers(left, ids))
+export const startPickerSheet = () => open((m) => m.startPickerSheet())
+export const previewSheet = (ids?: string | readonly string[] | null) => open((m) => m.previewSheet(ids))
+export const starterPlanSheet = () => open((m) => m.starterPlanSheet())
+export const planImportSheet = (bundle: PlanBundle) => open((m) => m.planImportSheet(bundle))

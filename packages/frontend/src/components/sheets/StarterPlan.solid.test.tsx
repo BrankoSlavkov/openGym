@@ -1,34 +1,33 @@
-import { requiredTestValue } from './test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // The chooser is where a starter plan can quietly do the wrong thing: overwrite a weekday
 // without asking, ask when there was nothing to overwrite, or apply a plan the user cancelled.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { useStore } from './store/useStore.ts'
-import { useUI } from './store/useUI.ts'
-import { loadStarterPlan, starterPlanSheet } from './sheets.tsx'
-import { interact, mountRoot, type TestRoot } from './test-mount.ts'
+// (Was sheets.starter.test.tsx; the chooser is Solid, migration-plan.md B8.)
+import { requiredTestValue } from '../../test-required.ts'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
+import { useStore } from '../../store/useStore.ts'
+import { useUI } from '../../store/useUI.ts'
+import { loadStarterPlan, starterPlanSheet } from '../../sheets.tsx'
+import { interact, type TestRoot } from '../../test-mount.ts'
+import { loadSolidSheets } from './solid-sheets-lazy.ts'
+import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 
 const S = () => useStore.getState().S
 // S.week[day] is a routine-id list now; the starter plan writes a one-element list per day.
-const nameOn = (day: number) => S().routines.find((r) => r.id === (Array.isArray(S().week[day]) ? S().week[day] : [S().week[day]])?.[0])?.name
+const nameOn = (day: number) =>
+  S().routines.find((r) => r.id === (Array.isArray(S().week[day]) ? S().week[day] : [S().week[day]])?.[0])?.name
 
 // Renders whatever sheet is on top and returns its host element.
-function renderTop() {
-  const sheet = useUI.getState().sheets.at(-1)
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
-  return host
-}
+const renderTop = () => mountTopSheet(mounted)
 
 const rowFor = (host: HTMLDivElement, name: string) =>
-  [...host.querySelectorAll<HTMLElement>('.item')].find((el) => el.querySelector<HTMLElement>('.tt')?.textContent === name)
-const buttonFor = (host: HTMLDivElement, label: string) => [...host.querySelectorAll('button')].find((b) => b.textContent === label)
+  [...host.querySelectorAll<HTMLElement>('.item')].find(
+    (el) => el.querySelector<HTMLElement>('.tt')?.textContent === name,
+  )
+const buttonFor = (host: HTMLDivElement, label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent === label)
 
 // Opens the chooser and taps one of its rows.
 function choose(name: string) {
@@ -39,6 +38,7 @@ function choose(name: string) {
   })
 }
 
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState((s) => ({
@@ -55,11 +55,7 @@ beforeEach(() => {
   document.body.innerHTML = ''
 })
 
-afterEach(() => {
-  interact(() => {
-    mounted.splice(0).forEach((root) => root.unmount())
-  })
-})
+afterEach(() => unmountAll(mounted))
 
 describe('starter plan chooser', () => {
   it('lists every plan with its day count', () => {
@@ -75,10 +71,14 @@ describe('starter plan chooser', () => {
       'Resistance bands',
       'Hotel room',
     ])
-    expect(requiredTestValue(requiredTestValue(rowFor(host, 'Upper / Lower')).querySelector<HTMLElement>('.ss')).textContent).toContain('4 days per week')
+    expect(
+      requiredTestValue(requiredTestValue(rowFor(host, 'Upper / Lower')).querySelector<HTMLElement>('.ss')).textContent,
+    ).toContain('4 days per week')
     // The four for training away from the gym sit under their own heading.
     expect(host.textContent).toContain('Away from the gym')
-    expect(requiredTestValue(requiredTestValue(rowFor(host, 'Hotel room')).querySelector<HTMLElement>('.ss')).textContent).toContain('2 days per week')
+    expect(
+      requiredTestValue(requiredTestValue(rowFor(host, 'Hotel room')).querySelector<HTMLElement>('.ss')).textContent,
+    ).toContain('2 days per week')
   })
 
   it('loads straight away when the plan’s weekdays are free, without asking', () => {
@@ -147,7 +147,8 @@ describe('starter plan chooser', () => {
 
 describe('starter plan chooser, fitted to equipment', () => {
   const home = { id: 'home', name: 'Home', equipment: ['dumbbell'] }
-  const chip = (host: HTMLDivElement, label: string) => [...host.querySelectorAll<HTMLElement>('.chip')].find((b) => b.textContent === label)
+  const chip = (host: HTMLDivElement, label: string) =>
+    [...host.querySelectorAll<HTMLElement>('.chip')].find((b) => b.textContent === label)
   const exIds = () =>
     S()
       .routines.slice(1)
