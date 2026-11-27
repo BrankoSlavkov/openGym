@@ -2,7 +2,7 @@
 // (lib/routine-link.ts) through the browser's share sheet, and a link that comes back in opens a
 // preview with "Add to my routines". The routine rides in the link's fragment, so no server ever
 // sees it; a routine too big for a link goes as a plan file instead.
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { todayISO, exerciseNameText, exCount } from '../lib/format.ts'
@@ -15,15 +15,12 @@ import { copyText } from '../lib/clipboard.ts'
 import { buildPlanBundle } from '../lib/plan-share.ts'
 import {
   routineLink,
-  routinePayloadFromUrl,
   decodePayload,
   readRoutineBundle,
   importRoutineLink,
   FROM_MAX,
 } from '../lib/routine-link.ts'
-import { libraryLinkFromUrl, type LibraryLink } from '../lib/library-link.ts'
 import type { AppState, Routine } from '../lib/domain-types.ts'
-import { openLibraryLink } from './LibraryLink.solid.ts'
 import { Button, Switch } from './ui.tsx'
 import Icon from './Icon.tsx'
 
@@ -238,71 +235,9 @@ export async function openRoutinePayload(payload: string | null | undefined, now
   }
 }
 
-// A web app opened at <server>/#/r/<payload> (the website's "Open in the web app"): read before
-// the router turns the unknown route into /home, and the address put back on the plan.
-const BOOT = (() => {
-  try {
-    const p = routinePayloadFromUrl(globalThis.location?.href || '')
-    if (p && globalThis.location.hash.startsWith('#/r/'))
-      history.replaceState(history.state, '', location.pathname + location.search + '#/plan')
-    return p ? { payload: p } : null
-  } catch {
-    return null
-  }
-})()
-
-/** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
-type Incoming = { payload: string } | { link: LibraryLink }
-export function incomingLink(url: unknown, indexAddress: string | null = null): Incoming | null {
-  const payload = routinePayloadFromUrl(url)
-  if (payload) return { payload }
-  const link = libraryLinkFromUrl(url, indexAddress)
-  return link ? { link } : null
-}
-const openIncoming = (item: Incoming) => ('payload' in item ? openRoutinePayload(item.payload) : openLibraryLink(item.link))
-
-/**
- * Listens for routine links for the whole app: the one the web app opened with, a later
- * #/r/... in the address bar, and https://opengym.ch/r#...
- * plus a whole library routine, https://opengym.ch/routines/<slug>/ (lib/library-link.js).
- * One that arrives before the app is set up waits until it is.
- */
-export function useRoutineLinks(ready: boolean) {
-  const readyRef = useRef(ready)
-  const pending = useRef<Incoming | null>(BOOT)
-  readyRef.current = ready
-  useEffect(() => {
-    const take = (item: Incoming) => {
-      if (readyRef.current) void openIncoming(item)
-      else pending.current = item
-    }
-    const got = (url: string) => {
-      const item = incomingLink(url)
-      if (item) {
-        take(item)
-        return 'payload' in item
-      }
-      return false
-    }
-    const onHash = () => {
-      if (got(location.href)) {
-        try {
-          history.replaceState(history.state, '', location.pathname + location.search + '#/plan')
-        } catch {
-          /* fine */
-        }
-      }
-    }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
-  useEffect(() => {
-    if (!ready || !pending.current) return
-    const item = pending.current
-    pending.current = null
-    setTimeout(() => openIncoming(item), 0)
-  }, [ready])
-}
+// Links that open the app (the address bar, the website) are read in lib/routine-links.ts and
+// listened for by primitives/create-routine-links.ts, called from the shell.
+export { incomingLink } from '../lib/routine-links.ts'
 
 export function _resetRoutineLinksForTests() {
   lastOpened = { payload: null, at: 0 }

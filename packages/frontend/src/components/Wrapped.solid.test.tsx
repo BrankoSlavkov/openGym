@@ -1,23 +1,98 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// Your year in openGym: the Home card's season, the Stats row, and the stories themselves.
-import React from 'react'
+// Your year in openGym (Solid): the Home card's season, the Stats row, and the stories themselves.
+import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.ts'
 import { NOW_KEY } from '../lib/wrapped.ts'
-import { WrappedHomeCard } from './WrappedEntry.tsx'
-import Wrapped from './Wrapped.tsx'
+import WrappedHomeCard from './WrappedHomeCard.solid.tsx'
+import Wrapped from './Wrapped.solid.tsx'
+import WrappedLayer from './WrappedLayer.solid.tsx'
+import { setNav } from '../lib/nav.ts'
+import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({
-  useNavigate: () => vi.fn(),
-  useLocation: () => ({ pathname: '/home', search: '' }),
-}))
-
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
+const clone = (
+  v: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(v))
 const W = (d: string, hh = '18:00') => {
   const start = new Date(d + 'T' + hh + ':00').getTime()
   return {
@@ -50,7 +125,7 @@ function seed(over = {}) {
   useStore.setState({ S: st, user: null })
 }
 const S = () => useStore.getState().S
-const render = (el: React.JSX.Element) => interact(() => root.render(el))
+const render = (view: SolidView) => interact(() => root.render(view))
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find(
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,
@@ -65,29 +140,34 @@ beforeEach(() => {
   root = mountRoot(host)
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   document.body.innerHTML = ''
 })
 
 describe('Home: the December card', () => {
-  const Card = () => <WrappedHomeCard S={useStore((s) => s.S)} />
+  const Card = () => {
+    const S = useStore.select((s) => s.S)
+    return <WrappedHomeCard S={S()} />
+  }
   it('shows from Dec 1 for a year with workouts, and opens the stories', () => {
     seed()
     localStorage.setItem(NOW_KEY, '2026-11-30')
-    void render(<Card />)
+    render(() => <Card />)
     expect(host.querySelector<HTMLElement>('[data-wrapped-home]')).toBeNull()
     localStorage.setItem(NOW_KEY, '2026-12-01')
-    void render(<Card key="2" />)
+    interact(() => root.unmount())
+    root = mountRoot(host)
+    render(() => <Card />)
     expect(host.textContent).toContain('Your 2026 in openGym is ready 🎉')
-    void interact(() => requiredTestValue(button('Show me my year')).click())
+    interact(() => requiredTestValue(button('Show me my year')).click())
     expect(useWrappedUI.getState().year).toBe(2026)
   })
   it('goes for the year once put away, and stays away', () => {
     seed()
     localStorage.setItem(NOW_KEY, '2027-01-20')
-    void render(<Card />)
-    void interact(() => requiredTestValue(button('Not now')).click())
+    render(() => <Card />)
+    interact(() => requiredTestValue(button('Not now')).click())
     expect(requiredTestValue(S().wrapped).dismissed).toEqual([2026])
     expect(host.querySelector<HTMLElement>('[data-wrapped-home]')).toBeNull()
   })
@@ -98,8 +178,8 @@ describe('Home: the December card', () => {
 describe('the stories', () => {
   it('open as a labelled dialog, step through with buttons and keys, and close with Escape', async () => {
     seed()
-    void interact(() => openWrapped(2026))
-    void render(<Wrapped />)
+    interact(() => openWrapped(2026))
+    render(() => <Wrapped />)
     const dialog = host.querySelector('[role="dialog"]')
     expect(requiredTestValue(dialog).getAttribute('aria-label')).toBe('Your 2026 in openGym')
     expect(requiredTestValue(S().wrapped).opened).toEqual([2026])
@@ -108,25 +188,25 @@ describe('the stories', () => {
     expect(total).toBeGreaterThanOrEqual(8)
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`1 of ${total}`)
     expect(requiredTestValue(button('Previous card')).disabled).toBe(true)
-    void interact(() => requiredTestValue(button('Next card')).click())
+    interact(() => requiredTestValue(button('Next card')).click())
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`2 of ${total}`)
-    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
+    interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`3 of ${total}`)
-    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })))
+    interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })))
     expect(requiredTestValue(group()).getAttribute('aria-label')).toBe(`2 of ${total}`)
-    void interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    interact(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
     expect(useWrappedUI.getState().year).toBeNull()
   })
 
   it('ends on the summary with Share my year, and every card can be shared', () => {
     seed()
-    void interact(() => openWrapped(2026))
-    void render(<Wrapped />)
+    interact(() => openWrapped(2026))
+    render(() => <Wrapped />)
     const total = host.querySelectorAll<HTMLElement>('.wr-progress span').length
-    for (let i = 1; i < total; i++) void interact(() => requiredTestValue(button('Next card')).click())
+    for (let i = 1; i < total; i++) interact(() => requiredTestValue(button('Next card')).click())
     expect(host.querySelector<HTMLElement>('.wr-summary')).toBeTruthy()
     expect(button('Share my year')).toBeTruthy()
-    void interact(() => requiredTestValue(button('Share my year')).click())
+    interact(() => requiredTestValue(button('Share my year')).click())
     expect(useUI.getState().sheets).toHaveLength(1)
     // The glow holds still under the sheet, so the picture draws fast on phones (#1103).
     expect(host.querySelector<HTMLElement>('.wrapped.covered')).toBeTruthy()
@@ -134,11 +214,28 @@ describe('the stories', () => {
 
   it('leaves body weight out when asked, for good', () => {
     seed()
-    void interact(() => openWrapped(2026))
-    void render(<Wrapped />)
-    for (let i = 0; i < 20 && !host.querySelector<HTMLElement>('.wr-body .wr-hide'); i++) void interact(() => requiredTestValue(button('Next card')).click())
-    void interact(() => $(host, '.wr-hide').click())
+    interact(() => openWrapped(2026))
+    render(() => <Wrapped />)
+    for (let i = 0; i < 20 && !host.querySelector<HTMLElement>('.wr-body .wr-hide'); i++)
+      interact(() => requiredTestValue(button('Next card')).click())
+    interact(() => $(host, '.wr-hide').click())
     expect(S().wrappedBody).toBe(false)
     expect(host.querySelector<HTMLElement>('.wr-hide')).toBeNull()
+  })
+})
+
+describe('the shell layer', () => {
+  it('opens the stories from a ?wrapped= link once the app is set up, and puts the address back', async () => {
+    seed()
+    const loc = createMemoryLocationStore(['/stats?wrapped=2026'])
+    setAppLocationStore(loc)
+    setNav(loc.navigate)
+    render(() => <WrappedLayer ready={true} />)
+    expect(useWrappedUI.getState().year).toBe(2026)
+    expect(loc.getSnapshot().location.search).toBe('')
+    expect(loc.getSnapshot().location.pathname).toBe('/stats')
+    // The stories load on first open.
+    await vi.waitFor(() => expect(host.querySelector('[role="dialog"]')).not.toBeNull())
+    expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Your 2026 in openGym')
   })
 })

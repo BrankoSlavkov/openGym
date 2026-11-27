@@ -1,14 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// Your month in openGym (v1.4.5): the year's stories for one month, and the Daily form card.
+// The Daily form card (v1.4.5). Your month as stories is MonthStory.solid.test.tsx.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { useWrappedUI, openMonthStory } from '../lib/wrapped-ui.ts'
-import Wrapped from './Wrapped.tsx'
 import DailyFormCard from './DailyFormCard.tsx'
-import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../router/hooks.tsx', () => ({
@@ -53,7 +50,6 @@ const button = (text: string) =>
 
 beforeEach(() => {
   useUI.setState({ sheets: [] })
-  useWrappedUI.setState({ year: null, month: null })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
@@ -62,25 +58,6 @@ afterEach(() => {
   void interact(() => root.unmount())
   host.remove()
   document.body.innerHTML = ''
-})
-
-describe('the month as stories', () => {
-  it('opens on the month, steps through its cards and closes, without marking the year as seen', () => {
-    seed({ workouts: ['2026-10-02', '2026-10-09', '2026-10-16'].map((d) => W(d)) })
-    void interact(() => openMonthStory('2026-10'))
-    void render(<Wrapped />)
-    expect($(host, '.wr-year').textContent).toBe('October 2026')
-    expect(host.textContent).toContain('Your month in openGym')
-    void interact(() => requiredTestValue(button('Next card')).click())
-    expect(host.textContent).toContain('Workouts this month')
-    expect(S().wrapped?.opened || []).toEqual([])
-    void interact(() => requiredTestValue(button('Close')).click())
-    expect(useWrappedUI.getState().month).toBeNull()
-  })
-  it('ignores a month that is not one', () => {
-    void interact(() => openMonthStory('october'))
-    expect(useWrappedUI.getState().month).toBeNull()
-  })
 })
 
 describe('Stats: the Daily form card', () => {

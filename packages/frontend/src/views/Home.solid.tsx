@@ -1,7 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // Home = what to do now + a quick glance; deep charts and history live in Stats. In Solid
 // (migration-plan.md, C1; was Home.tsx). The cards still in React (the trainer's notice, the recap,
-// the year in openGym, the challenges, the streak rule) are drawn through islands.
+// the challenges, the streak rule) are drawn through islands.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
@@ -12,12 +12,12 @@ import Button from '../components/Button.solid.tsx'
 import CardHead from '../components/CardHead.solid.tsx'
 import { DeloadCard } from '../components/DeloadCard.solid.tsx'
 import RecoveryHint from '../components/RecoveryHint.solid.tsx'
+import WrappedHomeCard from '../components/WrappedHomeCard.solid.tsx'
 import {
   ChallengesCard,
   RecapHomeCard,
   StreakRuleWelcome,
   TrainerNotice,
-  WrappedHomeCard,
   starterPlanSheet,
 } from '../shell/react-parts.ts'
 import type { ScreenProps } from '../shell/solid-views.ts'
@@ -42,7 +42,7 @@ export default function Home(_props: Partial<ScreenProps>) {
 
       {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
       <Show when={on('motivation')}>
-        <ReactIsland component={WrappedHomeCard} props={{ S: S() }} />
+        <WrappedHomeCard S={S()} />
       </Show>
 
       {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}

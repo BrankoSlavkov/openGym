@@ -160,7 +160,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | A3 shell bar | `TabBar`, `Elapsed`, `SyncBanner`, `ServerSync`, `ScrollTopButton`, `TimerFlash`, `BrandLogo` | 1,100 | A1 | agent | done 2026-11-26: TabBar/SyncBanner/ScrollTopButton/TimerFlash Solid in the shell (React removed); Elapsed/BrandLogo Solid beside; OwedSheet Solid; words in `connection-core.ts`; ServerSyncSection stays React (D); initial JS 800.5 KB, 3.1 KB over budget |
 | A4 timers | `RestTimer`, `DurationWheel`, `CircuitPlayer`, `CircuitCard` | 1,350 | A1 | agent | done 2026-11-25: RestTimer and CircuitPlayer Solid in the shell (React removed); `durationSheet` Solid (React callers re-export it); Solid `CircuitCard`/`CircuitResults` beside the React ones; shared `duration-wheel-core.ts`, `circuit-card-model.ts` |
 | A5 sign-in | `views/Login`, `PasswordAuth`, `LostAccess` | 1,400 | A1 | agent | done 2026-11-26: `Login.solid.tsx` + `views/login/`, drawn lazily by `shell/SignedOut.solid.tsx` (React Login, LostAccess, BrandLogo gone); sign-in/sign-up password sheets Solid in `components/password/` (lazy opener for React callers), shared rules in `password-core.ts`; Settings parts of PasswordAuth stay React (D) |
-| A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | | |
+| A6 tour, wrapped | `Tour`, `WrappedEntry`, `Wrapped`; replace `shell/ShellHooks.tsx` with the S7 primitives (+ a `createRoutineLinks`) | 1,500 | A1 | agent | done 2026-11-27: Tour (+ `tour/`), Wrapped (+ `wrapped/`), WrappedLayer, WrappedHomeCard Solid (React Tour, Wrapped, WrappedEntry, ShellHooks gone); shell work in `shell/create-shell-work.solid.ts`, new `createRoutineLinks` + `lib/routine-links.ts`; islands BodyMap, called shareCardSheet, beginWorkout; initial JS 752.4 KB |
 | B1 small sheets | `sheets/` BarWeightSheet, AddDeviceData, WorkoutComplete, GoalSheet, AddToRoutineSheet, SetNoteSheet, WorkoutRow, AddRoutineToSession, DayNoteSheet, BarDefaultsSheet, DayAssignSheet | 1,000 | A2 | agent | done 2026-11-25: ten sheets Solid (React files gone); WorkoutRow/DayNoteRow Solid beside React; GymOfList + list unit Solid beside; React parts sheets use in `sheets/shared/react-sheet-parts.ts`; lazy chunk, initial JS 2.8 KB over budget (see Log) |
 | B2 weigh-in, dates | `sheets/BwSheet`, `sheets/WeighInsSheet`, `DateField` (Solid beside), `sheets/CalendarSheet`, `sheets/DayOverrideSheet` | 1,250 | A2 | agent | done 2026-11-26: four sheets Solid in the lazy chunk (React files gone), WeighInRow/WeightInput Solid (GoalSheet's island gone); `DateField.solid.tsx` beside React, shared `date-field-core.ts`; initial JS 789.6 KB |
 | B3 equipment | `sheets/` Plate/Dumbbell/EquipmentProfile sheets, `config/StackEditor`, `config/BarWeightEditor`, `config/DbLoadPicker`, `config/WeightListPaste`, `MachinePicker`, `Bands` | 1,300 | A2 | agent | done 2026-11-26: plates, dumbbells, equipment profile, bands and machine sheets Solid in the lazy chunk (React sheets gone); BarWeightSheet's editor islands gone; StackEditor/BarWeightEditor/DbLoadPicker/WeightListPaste Solid beside React (shared `bar-weight-core.ts`, `weight-list-core.ts`, `db-load-core.ts`); KitChips island; initial JS 787.1 KB |
@@ -211,7 +211,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
 | `sheets/workout-detail/workout-actions.ts`, `WorkoutDetailSheet.solid.tsx` (called) | `shareRoutineSheet` (C7a), `repeatWorkout` (B8) (`react-sheet-parts.ts`) | C7a, B8 |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
-| `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
+| `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
+| `components/wrapped/WrappedCard.solid.tsx` (year and month stories) | `BodyMap` (`wrapped/react-wrapped-parts.ts`) | D5a/D5b |
+| `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
+| `components/tour/tour-sandbox.ts` (called) | `beginWorkout` (`sheets.tsx`, `tour/react-tour-parts.ts`) | B8 |
+| `shell/create-shell-work.solid.ts` (called, lazily) | `openRoutinePayload` (`RoutineShare.tsx`, `loadRoutineShare` in `shell/react-parts.ts`) | C7a |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
 | `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
 | `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
@@ -720,6 +724,28 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   resolves the thumbnail through it), and the never-blurred note case fires `blur` (Solid's onBlur) instead of React's
   `focusout`. Modals history tests unchanged and green. Initial JS 783.3 KB gzip (94 files), within the 818,000 budget.
   Full suite 743 files / 7,286 tests green. Not checked by hand in `vp dev`.
+
+- 2026-11-27, A6 (agent): tour and wrapped in Solid, and the shell's last React hooks gone. `shell/ShellHooks.tsx` (a React
+  island) is replaced by `shell/create-shell-work.solid.ts`, called from the Solid shell: createDailyWebdav, createWakeLock,
+  createTourOffer and the new `createRoutineLinks` (`primitives/create-routine-links.ts`, with a test). The routine-link
+  reading moved out of RoutineShare.tsx into plain `lib/routine-links.ts` (`incomingLink`, the link the app opened with,
+  read when the shell's module graph loads as before, and the hashchange watch); RoutineShare keeps the preview and
+  re-exports `incomingLink`, and a friend's routine opens it through a lazy `loadRoutineShare` (C7a). createTourOffer's
+  effect compute returned an array; it now returns one number for due and synced. `Tour.solid.tsx` is its own lazy chunk,
+  drawn by the shell while `createTour()` has a state and the user is signed in: `tour/` has TourQuestion, TourRun (the
+  dimmed card) and TourBar (the free stops), the run in `create-tour-run.solid.ts` (stops and moves, signals written from
+  effects are `ownedWrite`, the location read from the store so a stop sees its own navigation at once) and
+  `create-tour-follow.solid.ts` (spotlight loop, scroll block, focus, tap, waiting rules, each keyed on one memo), the card
+  keys in `create-card-keys.solid.ts`; copy, sandboxes and frame are plain modules moved unchanged (lib/tour.ts, the steps,
+  texts and data-tour anchors unchanged). `WrappedLayer.solid.tsx` is small and in the first load (the ?wrapped= and ?month=
+  links); the stories (`Wrapped.solid.tsx`, `wrapped/` WrappedCard, createWrapped, createCountUp, wrapped-image) load on
+  first open. `WrappedHomeCard.solid.tsx` replaces Home's island. React files deleted: Tour, Wrapped, WrappedEntry,
+  ShellHooks; `ShellHooks`, `WrappedLayer`, `WrappedHomeCard` left `shell/react-parts.ts`. Still React (debt table):
+  BodyMap (island in the story card), `shareCardSheet` (a new opener in ShareCard.tsx), `beginWorkout` (B8),
+  `openRoutinePayload` (C7a). Tests: Tour.test is `Tour.solid.test.tsx` (Solid stand-in screens on a memory location
+  store, sheets drawn from their `view`), Wrapped.test is `Wrapped.solid.test.tsx`, the month cases of MonthStory.test are
+  `MonthStory.solid.test.tsx` (its Daily form cases stay React); the shell layer's ?wrapped= link has a new case. Full suite 746 files / 7,291 tests green (run twice). Initial JS 752.4 KB gzip (101 files; B5: 783.3): Lucide's
+  map stays out of the first load; ShellHooks had pulled RoutineShare and its React UI in. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

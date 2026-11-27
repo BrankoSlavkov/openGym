@@ -1,14 +1,14 @@
 // The React components and React modules that Solid code still uses (migration-plan.md, S4/S8),
 // drawn through <ReactIsland> or called. One list, so what is left to convert is in one place: a
 // batch that converts one of these removes it here and imports the Solid version. Empty, and deleted, in F1.
-export { WrappedLayer } from '../components/WrappedEntry.tsx'
-export { ShellHooks } from './ShellHooks.tsx'
 export { VIEWS, prefetchViews, pageWrap } from './react-views.tsx'
 // Not components, but React modules the shell calls into.
 export { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
 export { openDeviceLinkRedeem } from '../components/Passkeys.tsx'
 export { signInAgain } from '../components/ServerSync.tsx'
 export { bindUI } from '../components/ui.tsx'
+// A friend's routine link opens its preview (shell/create-shell-work.solid.ts), fetched when one comes.
+export const loadRoutineShare = () => import('../components/RoutineShare.tsx') // C7a
 // Used by the Solid Library and History (C2) until their own batches convert them.
 export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
 export { reportSheet } from '../components/ReportSheet.tsx' // F-prep
@@ -24,7 +24,6 @@ export { default as MiniBodyMap } from '../components/MiniBodyMap.tsx'
 export { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 export { RecapHomeCard } from '../components/Recap.tsx'
 export { default as WeightRate } from '../components/WeightRate.tsx'
-export { WrappedHomeCard } from '../components/WrappedEntry.tsx'
 export { ChallengesCard } from '../components/Challenges.tsx'
 export { starterPlanSheet } from '../sheets.tsx'
 // Used by the Solid progress-photo gallery and camera until their own batches convert them.
