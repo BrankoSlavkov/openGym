@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, Segmented } from './ui.tsx'
+import { useUI } from '../store/useUI.ts'
 import { shareImage, saveImage, type Toast } from '../lib/share-image.ts'
 
 import { FORMAT_IDS, STYLE_IDS, type CardFormat, type CardStyle } from '../lib/card-draw.ts'
@@ -136,3 +137,8 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
     </>
   )
 }
+
+/** The sheet opened from Solid code (the year and month stories, Wrapped.solid.tsx), which cannot
+    draw this React component itself: the same props, `close` given by the sheet. F-prep converts it. */
+export const shareCardSheet = (props: Omit<Parameters<typeof ShareCardSheet>[0], 'close' | 'children'>) =>
+  useUI.getState().openSheet((close) => <ShareCardSheet {...props} close={close} />)

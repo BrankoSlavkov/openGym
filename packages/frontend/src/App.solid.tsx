@@ -11,13 +11,11 @@ import { isOn } from './lib/modules.ts'
 import { setNav } from './lib/nav.ts'
 import { pageMotion } from './lib/page-motion.ts'
 import { installEdgeSwipeBack } from './lib/edge-swipe-back.ts'
-import { wantsWakeLock } from './lib/wakelock.ts'
 import { createAppRouter } from './router/app-routes.ts'
 import { appHashHistory } from './router/app-history.ts'
 import { createBridgeStore, parseTo, setAppLocationStore, type LocationSnapshot } from './router/location-store.ts'
 import { RouterBridge } from './router/RouterBridge.solid.tsx'
 import Modals from './components/Modals.solid.tsx'
-import { ReactIsland } from './solid/ReactIsland.solid.tsx'
 import { Page, RoutePage } from './shell/Page.solid.tsx'
 import { createAppPrefs } from './shell/create-app-prefs.solid.ts'
 import { createScrollMemory } from './shell/create-scroll-memory.solid.ts'
@@ -28,7 +26,10 @@ import ScrollTopButton from './components/ScrollTopButton.solid.tsx'
 import TimerFlash from './components/TimerFlash.solid.tsx'
 import { BrandMark } from './components/BrandLogo.solid.tsx'
 import { SignedOut } from './shell/SignedOut.solid.tsx'
-import { ShellHooks, WrappedLayer, bindUI, prefetchViews, signInAgain } from './shell/react-parts.ts'
+import { createShellWork } from './shell/create-shell-work.solid.ts'
+import { createTour } from './primitives/create-tour.ts'
+import WrappedLayer from './components/WrappedLayer.solid.tsx'
+import { bindUI, prefetchViews, signInAgain } from './shell/react-parts.ts'
 import { startOrPreview, startPickerSheet } from './components/start/start-sheets.ts'
 
 type BridgeStore = ReturnType<typeof createBridgeStore>
@@ -40,6 +41,9 @@ const loadRestTimer = () => import('./components/RestTimer.solid.tsx')
 const RestTimer = lazy(loadRestTimer)
 const loadCircuitPlayer = () => import('./components/CircuitPlayer.solid.tsx')
 const CircuitPlayer = lazy(loadCircuitPlayer)
+// The app tour's overlay (components/Tour.solid.tsx): fetched when it opens, never before.
+const loadTour = () => import('./components/Tour.solid.tsx')
+const Tour = lazy(loadTour)
 
 function Shell(props: { store: BridgeStore }) {
   // The location as the bridge publishes it: path and how we got there, together.
@@ -94,6 +98,9 @@ function Shell(props: { store: BridgeStore }) {
   })
 
   createAppPrefs()
+  // The daily WebDAV copy, the wake lock, routine links and the tour offer (was ShellHooks, React).
+  createShellWork({ ready, authed, loadTour })
+  const tour = createTour()
   createShellEffects({ snap, navigate: props.store.navigate, authed, inWorkout })
   const scroll = createScrollMemory(snap)
 
@@ -151,9 +158,11 @@ function Shell(props: { store: BridgeStore }) {
         <Toast />
       </Show>
       <TimerFlash />
-      <ReactIsland component={ShellHooks} props={{ ready: ready(), authed: authed(), wakeLock: wantsWakeLock(S()) }} />
+      <Show when={tour() && authed()}>
+        <Tour />
+      </Show>
       <Show when={authed() && isOn(S(), 'motivation')}>
-        <ReactIsland component={WrappedLayer} props={{ ready: authed() && ready() }} />
+        <WrappedLayer ready={authed() && ready()} />
       </Show>
     </Show>
   )

@@ -1,12 +1,11 @@
-// Routine links that open the app (migration-plan.md, C7a; was in RoutineShare.tsx): a friend's
-// routine (#/r/<payload>, https://opengym.ch/r#...) opens a preview with "Add to my routines"
-// (RoutinePreviewSheet.solid.tsx, in the lazy sheet chunk), a whole library routine opens through
-// LibraryLink.solid.ts. lib/use-routine-links.ts listens for them for the whole app.
+// Opening a routine link (migration-plan.md, C7a; was in RoutineShare.tsx): a friend's routine
+// (#/r/<payload>, https://opengym.ch/r#...) opens a preview with "Add to my routines"
+// (RoutinePreviewSheet.solid.tsx, in the lazy sheet chunk). Reading the links and the address is
+// lib/routine-links.ts; the shell listens through primitives/create-routine-links.ts (A6).
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { routinePayloadFromUrl, decodePayload, readRoutineBundle } from '../../lib/routine-link.ts'
-import { libraryLinkFromUrl, type LibraryLink } from '../../lib/library-link.ts'
-import { openLibraryLink } from '../LibraryLink.solid.ts'
+import { decodePayload, readRoutineBundle } from '../../lib/routine-link.ts'
+export { incomingLink, type Incoming } from '../../lib/routine-links.ts'
 import { routinePreviewSheet } from '../sheets/solid-sheets-lazy.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
@@ -40,30 +39,6 @@ export async function openRoutinePayload(payload: string | null | undefined, now
     return false
   }
 }
-
-/** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
-export type Incoming = { payload: string } | { link: LibraryLink }
-export function incomingLink(url: unknown, indexAddress: string | null = null): Incoming | null {
-  const payload = routinePayloadFromUrl(url)
-  if (payload) return { payload }
-  const link = libraryLinkFromUrl(url, indexAddress)
-  return link ? { link } : null
-}
-export const openIncoming = (item: Incoming) =>
-  'payload' in item ? openRoutinePayload(item.payload) : openLibraryLink(item.link)
-
-// A web app opened at <server>/#/r/<payload> (the website's "Open in the web app"): read before
-// the router turns the unknown route into /home, and the address put back on the plan.
-export const BOOT_LINK: Incoming | null = (() => {
-  try {
-    const p = routinePayloadFromUrl(globalThis.location?.href || '')
-    if (p && globalThis.location.hash.startsWith('#/r/'))
-      history.replaceState(history.state, '', location.pathname + location.search + '#/plan')
-    return p ? { payload: p } : null
-  } catch {
-    return null
-  }
-})()
 
 export function _resetRoutineLinksForTests() {
   lastOpened = { payload: null, at: 0 }

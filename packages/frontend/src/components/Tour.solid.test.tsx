@@ -1,19 +1,23 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-/* The app tour's overlay: the first-run question and the resume question, the stops in order,
-   Back / Next / Skip, a tap on the highlighted element, Escape and the focus trap, reduced motion,
-   the practice workout that is never saved, the ways between screens that wait for the real tap,
-   the spotlight that follows its element, and the tutorials (a plan built in a copy until Save,
-   the data tutorial's pretend copy, the exercise form). The screens are stand-ins carrying the
-   anchors. */
-import { TestRouter } from '../router/testing.tsx'
-import { useLocation, useNavigate } from '../router/hooks.tsx'
+/* The app tour's overlay (Solid, Tour.solid.tsx): the first-run question and the resume question,
+   the stops in order, Back / Next / Skip, a tap on the highlighted element, Escape and the focus
+   trap, reduced motion, the practice workout that is never saved, the ways between screens that
+   wait for the real tap, the spotlight that follows its element, and the tutorials (a plan built in
+   a copy until Save, the data tutorial's pretend copy, the exercise form). The screens are
+   stand-ins carrying the anchors. */
+import { For, Show } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { requiredTestValue } from '../test-required.ts'
+import { nav, setNav } from '../lib/nav.ts'
+import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
+import { useAppLocation } from '../router/solid-location.solid.ts'
+import { openSolidSheet } from '../shell/solid-sheet.ts'
 
-
-vi.mock('../sheets.tsx', async () => {
+vi.mock('./start/start-flow.ts', async (orig) => {
   const { useStore } = await import('../store/useStore.ts')
   return {
+    ...(await orig<object>()),
     beginWorkout: vi.fn((ids) =>
       useStore.getState().update((s) => {
         s.active = {
@@ -32,7 +36,7 @@ vi.mock('../sheets.tsx', async () => {
 
 import { useStore, DEF, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { beginWorkout } from '../sheets.tsx'
+import { beginWorkout } from './start/start-flow.ts'
 import {
   openTour,
   closeTour,
@@ -42,11 +46,88 @@ import {
   SAMPLE_ROUTINE_ID,
   SAMPLE_WORKOUT_ID,
 } from '../lib/tour.ts'
-import Tour, { _setAnchorWait } from './Tour.tsx'
+import Tour, { _setAnchorWait } from './Tour.solid.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const clone = (o: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(o))
+const clone = (
+  o: Pick<
+    ProfileState,
+    | 'week'
+    | 'rotation'
+    | 'unit'
+    | 'restSec'
+    | 'restPauseSec'
+    | 'sound'
+    | 'soundOnSilent'
+    | 'timerFlash'
+    | 'timedSetOvertime'
+    | 'keepAwake'
+    | 'theme'
+    | 'accent'
+    | 'body'
+    | 'targetW'
+    | 'rateGoal'
+    | 'bodyweight'
+    | 'routines'
+    | 'dayPlan'
+    | 'dayNotes'
+    | 'dayForm'
+    | 'measurements'
+    | 'measurementEnabled'
+    | 'customMeasurements'
+    | 'measureUnit'
+    | 'queue'
+    | 'scheduleMode'
+    | 'programmes'
+    | 'programme'
+    | 'exWeights'
+    | 'workouts'
+    | 'active'
+    | 'customEx'
+    | 'gifSize'
+    | 'heatmapMetric'
+    | 'volumeWarmups'
+    | 'volumeBodyweight'
+    | 'workoutView'
+    | 'collapseCompleted'
+    | 'exerciseView'
+    | 'wc'
+    | 'hints'
+    | 'reminder'
+    | 'effort'
+    | 'equipProfiles'
+    | 'activeEquipId'
+    | 'equipFilterOn'
+    | 'exNotes'
+    | 'exAliases'
+    | 'exShownName'
+    | 'favEx'
+    | 'weekStart'
+    | 'wdec'
+    | 'speedUnit'
+    | 'barWeights'
+    | 'plates'
+    | 'loadKind'
+    | 'dbLoad'
+    | 'dumbbells'
+    | 'stackWeights'
+    | 'exUnit'
+    | 'showWeightCard'
+    | 'weighIn'
+    | 'connStatus'
+    | 'shareMap'
+    | 'shareHide'
+    | 'connLocal'
+    | 'startFrom'
+    | 'warmupAuto'
+    | 'lastFrom'
+    | 'progDefault'
+    | 'logRef'
+    | 'balanceTemplate'
+    | 'balanceOverrides'
+  >,
+) => JSON.parse(JSON.stringify(o))
 const ANCHORS = [
   'today',
   'start',
@@ -77,13 +158,17 @@ const TABS: Record<string, string> = {
   'tab-library': '/library',
   'settings-gear': '/settings',
 }
-let root: TestRoot, host: HTMLElementTagNameMap['div'], where: string, tapped: string|null, made: number
-function Screens({ skip = [] }: { skip?: string[] }) {
-  const nav = useNavigate()
-  where = useLocation().pathname
-  const S = useStore((s) => s.S)
-  const rid = where.startsWith('/plan/r/') ? where.split('/').pop() : null
-  const r = rid && S.routines.find((x) => x.id === rid)
+let root: TestRoot, host: HTMLElementTagNameMap['div'], tapped: string | null, made: number
+let loc: ReturnType<typeof createMemoryLocationStore>
+const where = () => loc.getSnapshot().location.pathname
+function Screens(props: { skip?: string[] }) {
+  const here = useAppLocation()
+  const S = useStore.select((s) => s.S)
+  const r = () => {
+    const path = here().pathname
+    const rid = path.startsWith('/plan/r/') ? path.split('/').pop() : null
+    return rid ? S().routines.find((x) => x.id === rid) : undefined
+  }
   const newRoutine = () => {
     const id = 'r' + ++made
     useStore.getState().update((s) => {
@@ -93,41 +178,46 @@ function Screens({ skip = [] }: { skip?: string[] }) {
   }
   return (
     <div>
-      {ANCHORS.filter((a) => !skip.includes(a)).map((a) => (
-        <button
-          key={a}
-          data-tour={a}
-          aria-label={'the ' + a}
-          onClick={() => {
-            tapped = a
-            if (TABS[a]) nav(TABS[a], { replace: true })
-          }}
-        >
-          {a}
-        </button>
-      ))}
-      {where === '/plan' && (
+      <For each={ANCHORS.filter((a) => !(props.skip || []).includes(a))}>
+        {(a) => (
+          <button
+            data-tour={a}
+            aria-label={'the ' + a}
+            onClick={() => {
+              tapped = a
+              if (TABS[a]) nav(TABS[a], { replace: true })
+            }}
+          >
+            {a}
+          </button>
+        )}
+      </For>
+      <Show when={here().pathname === '/plan'}>
         <button data-tour="plan-new" onClick={newRoutine}>
           new routine
         </button>
-      )}
-      {where === '/library' && (
-        <button data-tour="lib-new" onClick={() => useUI.getState().openSheet(() => <ExForm />)}>
+      </Show>
+      <Show when={here().pathname === '/library'}>
+        <button data-tour="lib-new" onClick={() => openSolidSheet(() => <ExForm />)}>
           create
         </button>
-      )}
-      {r && (
-        <>
-          <input data-tour="routine-name" aria-label="Routine name" />
-          <button data-tour="routine-add" onClick={() => useUI.getState().openSheet(() => <div>picker</div>)}>
-            add exercise
-          </button>
-          <button data-tour="routine-back" onClick={() => nav('/plan')}>
-            back
-          </button>
-          {r.ex.length > 0 && <div data-tour="routine-ex">{r.ex.length} exercises</div>}
-        </>
-      )}
+      </Show>
+      <Show when={r()}>
+        {(rt) => (
+          <>
+            <input data-tour="routine-name" aria-label="Routine name" />
+            <button data-tour="routine-add" onClick={() => openSolidSheet(() => <div>picker</div>)}>
+              add exercise
+            </button>
+            <button data-tour="routine-back" onClick={() => nav('/plan')}>
+              back
+            </button>
+            <Show when={rt().ex.length > 0}>
+              <div data-tour="routine-ex">{rt().ex.length} exercises</div>
+            </Show>
+          </>
+        )}
+      </Show>
     </div>
   )
 }
@@ -156,27 +246,25 @@ function ExForm() {
     </div>
   )
 }
+// The open sheets, drawn as the Solid sheet host draws them (their `view`).
 function Sheets() {
-  const sheets = useUI((s) => s.sheets)
+  const sheets = useUI.select((s) => s.sheets)
   return (
-    <>
-      {sheets.map((x) => (
-        <div key={x.id} className="sheet">
-          {x.render(() => useUI.getState().closeSheet(x.id))}
-        </div>
-      ))}
-    </>
+    <For each={sheets()}>{(x) => <div class="sheet">{x.view?.(() => useUI.getState().closeSheet(x.id))}</div>}</For>
   )
 }
-const render = async (props = {}, at = '/home') => {
+const render = async (props: { skip?: string[] } = {}, at = '/home') => {
+  loc = createMemoryLocationStore([at])
+  setAppLocationStore(loc)
+  setNav(loc.navigate)
   await interactAsync(async () => {
-    root.render(
-      <TestRouter initialEntries={[at]}>
+    root.render(() => (
+      <>
         <Screens {...props} />
         <Sheets />
         <Tour />
-      </TestRouter>,
-    )
+      </>
+    ))
   })
   await settle()
 }
@@ -187,9 +275,10 @@ const settle = async (ms = 150) => {
 }
 const card = () => document.querySelector<HTMLElement>('.tour-card')
 const step = () => document.querySelector<HTMLElement>('.tour')?.getAttribute('data-step')
-const btn = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('.tour-card button')].find((b) => b.textContent === label)
+const btn = (label: string) =>
+  [...document.querySelectorAll<HTMLButtonElement>('.tour-card button')].find((b) => b.textContent === label)
 const anchor = (name: string) => document.querySelector<HTMLElement>(`[data-tour="${name}"]`)
-const click = async (el: HTMLElement|null|undefined) => {
+const click = async (el: HTMLElement | null | undefined) => {
   await interactAsync(async () => {
     requiredTestValue(el).click()
   })
@@ -201,7 +290,7 @@ const key = async (k: string, opts = {}) => {
   })
   await settle(30)
 }
-const run = async (at: string | null, flow?: import('../lib/tour.ts').Tutorial | null, path?: string|undefined) => {
+const run = async (at: string | null, flow?: import('../lib/tour.ts').Tutorial | null, path?: string) => {
   await interactAsync(async () => {
     openTour(flow ? { kind: 'run', at, flow } : { kind: 'run', at })
   })
@@ -268,7 +357,11 @@ describe('the first-run question', () => {
     await click(radios[0])
     expect(requiredTestValue(useStore.getState().S.modules).body).toBe(false)
     expect(requiredTestValue(useStore.getState().S.modules).effort).toBe(true)
-    expect(requiredTestValue(requiredTestValue(card()).querySelector<HTMLElement>('[data-preset="training"]')).getAttribute('aria-checked')).toBe('true')
+    expect(
+      requiredTestValue(requiredTestValue(card()).querySelector<HTMLElement>('[data-preset="training"]')).getAttribute(
+        'aria-checked',
+      ),
+    ).toBe('true')
     // the choice holds whichever way the card closes, and the tour question is still there
     await click(btn('Skip'))
     expect(requiredTestValue(useStore.getState().S.modules).body).toBe(false)
@@ -289,7 +382,7 @@ describe('the first-run question', () => {
     await render()
     await click(btn('Show me'))
     expect(step()).toBe('today')
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
     await interactAsync(async () => {
       openTour({ kind: 'offer' })
     })
@@ -307,7 +400,7 @@ describe('the first-run question', () => {
     expect(readTour().resumeAsked).toBe(true)
     await click(btn('Continue'))
     expect(step()).toBe('lib-search')
-    expect(where).toBe('/library')
+    expect(where()).toBe('/library')
   })
 })
 
@@ -326,7 +419,9 @@ describe('the stops', () => {
   it('describes the highlighted element for a screen reader and moves focus to the card each time', async () => {
     await run('plan-menu')
     expect(requiredTestValue(card()).getAttribute('role')).toBe('dialog')
-    expect(requiredTestValue(requiredTestValue(card()).querySelector<HTMLElement>('.tour-sr')).textContent).toContain('the plan-menu')
+    expect(requiredTestValue(requiredTestValue(card()).querySelector<HTMLElement>('.tour-sr')).textContent).toContain(
+      'the plan-menu',
+    )
     expect(document.activeElement).toBe(card())
   })
   it('Tab stays inside the card, Escape ends the tour and marks it seen', async () => {
@@ -368,16 +463,15 @@ describe('the stops', () => {
   it('the closing card offers the tutorials, and Let’s go ends it and goes Home', async () => {
     await run('done', null, '/settings')
     expect(requiredTestValue(card()).textContent).toContain('Want more?')
-    expect([...requiredTestValue(card()).querySelectorAll<HTMLElement>('.tour-tut')].map((b) => $(b, '.tour-tut-t').textContent)).toEqual([
-      'Build your first plan',
-      'Create your own exercise',
-      'Edit your data',
-      'Export & import',
-    ])
+    expect(
+      [...requiredTestValue(card()).querySelectorAll<HTMLElement>('.tour-tut')].map(
+        (b) => $(b, '.tour-tut-t').textContent,
+      ),
+    ).toEqual(['Build your first plan', 'Create your own exercise', 'Edit your data', 'Export & import'])
     expect(document.querySelector<HTMLElement>('.tour-hole')).toBe(null)
     await click(btn('Let’s go'))
     expect(tourState()).toBe(null)
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
   })
   it('a tutorial from the closing card runs from its start, and the tour counts as seen', async () => {
     await run('done', null, '/settings')
@@ -388,7 +482,7 @@ describe('the stops', () => {
     expect(requiredTestValue(card()).textContent).toContain('This one is for real')
   })
   it('with reduced motion the spotlight jumps instead of gliding', async () => {
-    vi.stubGlobal('matchMedia', (q: string|string[]) => ({
+    vi.stubGlobal('matchMedia', (q: string | string[]) => ({
       matches: q.includes('reduce'),
       media: q,
       addEventListener(this: void) {},
@@ -402,7 +496,7 @@ describe('the stops', () => {
 describe('the ways between screens', () => {
   it('points at the real tab and waits for the tap, then goes on on the new screen', async () => {
     await run('go-plan')
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
     expect(requiredTestValue(card()).textContent).toContain('Tap Plan')
     expect(btn('Next')).toBeUndefined()
     expect(btn('Show me')).toBeTruthy()
@@ -412,18 +506,18 @@ describe('the ways between screens', () => {
     expect(step()).toBe('go-plan') // it waits
     await click(anchor('tab-plan'))
     expect(tapped).toBe('tab-plan')
-    expect(where).toBe('/plan')
+    expect(where()).toBe('/plan')
     expect(step()).toBe('plan-mode')
     // Back takes the tour to the screen the way started from, to be shown again
     await click(btn('Back'))
     expect(step()).toBe('go-plan')
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
   })
   it('Show me taps it for you', async () => {
     await run('go-stats')
     await click(btn('Show me'))
     expect(tapped).toBe('tab-stats')
-    expect(where).toBe('/stats')
+    expect(where()).toBe('/stats')
     expect(step()).toBe('stats')
   })
   it('Settings is shown the way it is reached: Home first, then the gear', async () => {
@@ -434,7 +528,7 @@ describe('the ways between screens', () => {
     await click(anchor('tab-home'))
     expect(step()).toBe('go-settings')
     await click(anchor('settings-gear'))
-    expect(where).toBe('/settings')
+    expect(where()).toBe('/settings')
     // top to bottom, as the screen lists them since #1105: Units & language comes before Look & Home
     expect(step()).toBe('units')
   })
@@ -445,7 +539,8 @@ describe('the spotlight follows its element', () => {
     let top = 200
     await run('today')
     const el = anchor('today')
-    requiredTestValue(el).getBoundingClientRect = () => ({ toJSON() {},
+    requiredTestValue(el).getBoundingClientRect = () => ({
+      toJSON() {},
       top,
       left: 20,
       width: 200,
@@ -477,7 +572,8 @@ describe('the spotlight follows its element', () => {
     let top = 5000
     await run('today')
     const el = anchor('today')
-    requiredTestValue(el).getBoundingClientRect = () => ({ toJSON() {},
+    requiredTestValue(el).getBoundingClientRect = () => ({
+      toJSON() {},
       top,
       left: 20,
       width: 200,
@@ -539,14 +635,14 @@ describe('the practice workout', () => {
     await click(document.querySelector<HTMLElement>('.tour-skip'))
     expect(useStore.getState().tourSandbox).toBe(false)
     expect(useStore.getState().S.active).toBeFalsy()
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
   })
   it('the practice is over before the way to Stats, on Home', async () => {
     await run('finish')
     await click(btn('Next'))
     expect(step()).toBe('go-stats')
     expect(useStore.getState().tourSandbox).toBe(false)
-    expect(where).toBe('/home')
+    expect(where()).toBe('/home')
   })
 })
 
@@ -562,7 +658,7 @@ describe('Build your first plan', () => {
     expect(step()).toBe('p-new')
     expect(useStore.getState().tourSandbox).toBe(true)
     await click(anchor('plan-new'))
-    expect(where).toBe('/plan/r/r1')
+    expect(where()).toBe('/plan/r/r1')
     expect(step()).toBe('p-name')
     // the name field takes typing: no pane over it
     expect(document.querySelectorAll<HTMLElement>('.tour-block').length).toBe(4)
@@ -601,7 +697,7 @@ describe('Build your first plan', () => {
     expect(useStore.getState().S.routines.map((r) => r.id)).toEqual(['mine'])
     expect(localStorage.getItem('gym_state_v1')).toBe(saved)
     // the routine's screen had nothing left to show: back to Plan
-    expect(where).toBe('/plan')
+    expect(where()).toBe('/plan')
   })
   it('quitting halfway (Escape on the name) leaves nothing either, and keeps no resume point', async () => {
     await run(null, 'plan')
@@ -623,7 +719,7 @@ describe('Build your first plan', () => {
     expect(st.S.routines[0].ex).toHaveLength(1)
     expect(step()).toBe('p-back')
     await click(anchor('routine-back'))
-    expect(where).toBe('/plan')
+    expect(where()).toBe('/plan')
   })
   it('Save waits for an exercise, and closing the picker empty goes back to Add exercise', async () => {
     await run(null, 'plan')

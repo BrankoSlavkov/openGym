@@ -24,10 +24,12 @@ export function createTourOffer(ready: () => boolean, { S, synced, preload }: To
     isSynced()
     return ready() && !asked && !!S() && !!offerDue()
   })
+  // One number for both (0 not due, 1 due, 2 due and synced): a new sync state restarts the watch,
+  // and an array here would be a new value on every run.
   createEffect(
-    () => [due(), isSynced()] as const,
-    ([isDue]) => {
-      if (!isDue || asked) return
+    () => (due() ? (isSynced() ? 2 : 1) : 0),
+    (key) => {
+      if (!key || asked) return
       return watchTourOffer({
         onAsked: () => {
           asked = true
