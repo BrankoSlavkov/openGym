@@ -25,7 +25,7 @@ import {
 } from './sheets.tsx'
 import { createComponent } from 'solid-js'
 import Home from './views/Home.solid.tsx'
-import Plan from './views/Plan.tsx'
+import Plan from './views/Plan.solid.tsx'
 import RoutineEdit from './views/RoutineEdit.solid.tsx'
 import Workout from './views/Workout.tsx'
 import History from './views/History.solid.tsx'
@@ -188,7 +188,7 @@ describe('exercise ids this build does not know', () => {
   it('Home, the plan, the routine editor and the Library draw it', () => {
     seed()
     expect(renderHome().textContent).toContain('Push')
-    render(<Plan />)
+    renderSolid(() => createComponent(Plan, {}))
     const edit = renderSolid(() => createComponent(RoutineEdit, { pathname: '/plan/r/r1', params: { id: 'r1' } }))
     expect(edit.textContent).toContain('Unknown exercise')
     renderSolid(() => createComponent(Library, {}))
@@ -203,7 +203,7 @@ describe('exercise ids this build does not know', () => {
       scheduleMode: 'rotation',
     })
     renderHome()
-    render(<Plan />)
+    renderSolid(() => createComponent(Plan, {}))
     expectKept(useStore.getState().S)
   })
 

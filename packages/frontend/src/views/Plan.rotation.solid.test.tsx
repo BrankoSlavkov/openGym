@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { rectFixture } from './dom.test-util.ts'
 import { menuItemsOf } from '../lib/menu-items.ts'
 import { legacyMissingEmoji } from './profile.test-util.ts'
@@ -9,47 +10,57 @@ import { requiredTestValue } from '../test-required.ts'
 // with the weekdays that still hold a routine beside it. An externally written queue is read-only
 // until adopted, and a malformed one offers recovery.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-
 const mocks = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null, nav: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)> ,
-snapshot: () => ({
-    S: state.S,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-    config: {},
-    user: null,
-  }),
-}
+  const state = {
+    S: null as import('../lib/domain-types.ts').AppState | null,
+    nav: null as null | import('vite-plus/test').Mock<(...args: unknown[]) => unknown>,
+    snapshot: () => ({
+      S: state.S,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+      config: {},
+      user: null,
+    }),
+  }
 
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) =>
+    selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
+  useStore.select = (sel: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => sel(mocks.snapshot())
   return { useStore }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => mocks.nav?.(...a) }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
-  menuSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+  ...(await orig<object>()),
   confirmSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
+  ...(await orig<object>()),
   planHasRoutines: () => true,
   exportPlanFile: vi.fn(),
-  printWholePlan: vi.fn(),
   importPlanFile: vi.fn(),
 }))
+vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => false }))
 
-import Plan from './Plan.tsx'
-import { menuSheet, confirmSheet } from '../sheets.tsx'
+import Plan from './Plan.solid.tsx'
+import { menuSheet } from '../components/sheets/MenuSheet.solid.tsx'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -95,12 +106,17 @@ afterEach(() => {
 // the mocked store is not reactive: re-mount to see a write render
 const mount = (over: Partial<import('../lib/domain-types.ts').AppState> = {}) => {
   mocks.S = baseS(over)
-  void interact(() => root.render(<Plan />))
+  void interact(() => root.render(() => <Plan />))
 }
-const remount = () => interact(() => root.render(<Plan key={Math.random()} />))
+const remount = () => {
+  interact(() => root.unmount())
+  root = mountRoot(host)
+  interact(() => root.render(() => <Plan />))
+}
 const rows = () => [...host.querySelectorAll<HTMLElement>('.rotation-row')]
 const names = () => rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.tt')).textContent)
-const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
+const click = (el: HTMLElement | null | undefined) =>
+  interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
 const byLabel = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('button')].find(
     (b) => b.getAttribute('aria-label') === label || b.textContent.trim() === label,
@@ -108,7 +124,8 @@ const byLabel = (label: string) =>
 const modeButtons = () => [...host.querySelectorAll<HTMLButtonElement>('.plan-mode .seg button')]
 const pickMode = (label: string) => click(modeButtons().find((b) => b.textContent === label))
 const selectedMode = () => modeButtons().find((b) => b.className.includes('on'))?.textContent
-const headings = () => [...host.querySelectorAll<HTMLElement>('h4.sec')].map((h) => requiredTestValue(h.firstChild).textContent)
+const headings = () =>
+  [...host.querySelectorAll<HTMLElement>('h4.sec')].map((h) => requiredTestValue(h.firstChild).textContent)
 const subtitle = () => requiredTestValue(host.querySelector<HTMLElement>('.hdr .sub')).textContent
 
 describe('Plan — How you train', () => {
@@ -141,7 +158,9 @@ describe('Plan — How you train', () => {
     mount({ scheduleMode: 'rotation' })
     const acts = host.querySelector<HTMLElement>('.rotation .plan-sec-h > .plan-sec-acts')
     expect(acts).toBeTruthy()
-    expect(requiredTestValue(acts).querySelector<HTMLButtonElement>('button[aria-label="Add routine to the rotation"]')).toBeTruthy()
+    expect(
+      requiredTestValue(acts).querySelector<HTMLButtonElement>('button[aria-label="Add routine to the rotation"]'),
+    ).toBeTruthy()
     const { readFileSync: _readFileSync } = await import('node:fs')
     const css = appCss
     expect(css).toMatch(/^\.plan-sec-h\{[^}]*flex-wrap:wrap/m)
@@ -181,7 +200,10 @@ describe('Plan — the loop', () => {
   it('lists the live pass in order with its state, and keeps the weekdays that hold a routine', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     expect(names()).toEqual(['A', 'B'])
-    expect(rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent)).toEqual(['Up next', 'Later'])
+    expect(rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent)).toEqual([
+      'Up next',
+      'Later',
+    ])
     expect(requiredTestValue(rows()[0].querySelector<HTMLElement>('.plan-order')).className).toContain('next')
     expect(host.textContent).toContain('0 of 2 done this round.')
     // week[1] = ['c'] rides along beside the pass (effectiveRoutineIds), so it stays in sight
@@ -218,7 +240,10 @@ describe('Plan — the loop', () => {
         },
       ],
     })
-    expect(rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent)).toEqual(['Done', 'Up next'])
+    expect(rows().map((r) => requiredTestValue(r.querySelector<HTMLElement>('.ss')).textContent)).toEqual([
+      'Done',
+      'Up next',
+    ])
     expect(host.textContent).toContain('1 of 2 done this round.')
   })
 
@@ -261,13 +286,17 @@ describe('Plan — the loop', () => {
         left: 0,
         right: 300,
         width: 300,
-      x: 0, y: 0, toJSON: () => ({}),
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
       })
     })
     const h = rows()[2].querySelector<HTMLElement>('[data-reorder-handle]')
     const fire = (type: string, y: number) =>
       interact(() => {
-        requiredTestValue(h).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientY: y }))
+        requiredTestValue(h).dispatchEvent(
+          new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientY: y }),
+        )
       })
     fire('pointerdown', 166)
     fire('pointermove', 20)
@@ -279,7 +308,9 @@ describe('Plan — the loop', () => {
     mount({ queue: live({ ids: ['a'], rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['a'], label: 'My split' } })
     void click(byLabel('Edit'))
     const minus = rows()[0].querySelector<HTMLElement>('.plan-minus')
-    expect(requiredTestValue(minus).getAttribute('aria-label')).toBe('Remove ' + requiredTestValue(routines.find((r) => r.id === 'a')).name) // named for its routine
+    expect(requiredTestValue(minus).getAttribute('aria-label')).toBe(
+      'Remove ' + requiredTestValue(routines.find((r) => r.id === 'a')).name,
+    ) // named for its routine
     expect(host.textContent).toContain('Drag to reorder. Tap the minus to take one out.')
     void click(minus)
     expect(requiredTestValue(mocks.S).queue).toBe(null)
@@ -292,7 +323,11 @@ describe('Plan — the loop', () => {
     // swapping the only routine: add another one back in, same rotation id
     void click(byLabel('Add routine to the rotation'))
     void interact(() =>
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'B')).onClick)(),
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'B'),
+        ).onClick,
+      )(),
     )
     expect(requiredTestValue(mocks.S).rotation).toMatchObject({ id: 'r1', sequence: ['b'] })
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['b'])
@@ -302,7 +337,11 @@ describe('Plan — the loop', () => {
     mount({ scheduleMode: 'rotation' })
     void click(byLabel('Add routine to the rotation'))
     void interact(() =>
-      requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'A')).onClick)(),
+      requiredTestValue(
+        requiredTestValue(
+          menuItemsOf(requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]).find((item) => item.label === 'A'),
+        ).onClick,
+      )(),
     )
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a'])
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).label).toBe('')
@@ -354,7 +393,9 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(requiredTestValue(mocks.S).rotation).toBe(null) // not adopted yet — waiting on the confirm
     void interact(() => requiredTestValue(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].onConfirm)())
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b'])
-    expect(requiredTestValue(requiredTestValue(mocks.S).queue).rotationId).toBe(requiredTestValue(requiredTestValue(mocks.S).rotation).id)
+    expect(requiredTestValue(requiredTestValue(mocks.S).queue).rotationId).toBe(
+      requiredTestValue(requiredTestValue(mocks.S).rotation).id,
+    )
     // Adopting drops the planner's name ("My split"): refillAfter would otherwise repeat it on
     // every pass this app generates on its own. It saves no name at all, so Home shows the word
     // in whatever language is on screen (QA 2026-10-06: a saved 'Rotation' stayed English).
@@ -372,7 +413,9 @@ describe('Plan — someone else’s queue, and a broken one', () => {
       scheduleMode: 'rotation',
     })
     void click(byLabel('Use this rotation'))
-    expect(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].message).toMatch(/ Your own loop gets replaced\.$/)
+    expect(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].message).toMatch(
+      / Your own loop gets replaced\.$/,
+    )
     // the same sessions in the same order: nothing of yours is lost, nothing to warn about
     mount({
       queue: live({ ids: ['a', 'b'] }),
@@ -391,7 +434,11 @@ describe('Plan — someone else’s queue, and a broken one', () => {
   })
 
   it('Discard it leaves a clear way back in: Rotation starts the saved loop again', () => {
-    mount({ queue: { label: '', startsOn: '', ids: ['gone'], since: Date.now() }, rotation: saved, scheduleMode: 'rotation' })
+    mount({
+      queue: { label: '', startsOn: '', ids: ['gone'], since: Date.now() },
+      rotation: saved,
+      scheduleMode: 'rotation',
+    })
     void click(byLabel('Discard it'))
     expect(requiredTestValue(mocks.S).queue).toBe(null)
     expect(requiredTestValue(mocks.S).scheduleMode).toBe('week')
@@ -402,7 +449,12 @@ describe('Plan — someone else’s queue, and a broken one', () => {
   })
 
   it('every routine in the loop deleted still leaves a way back in, not a locked editor', () => {
-    mount({ routines: [], queue: { label: '', startsOn: '', ids: ['a', 'b'], since: Date.now() }, rotation: saved, scheduleMode: 'rotation' })
+    mount({
+      routines: [],
+      queue: { label: '', startsOn: '', ids: ['a', 'b'], since: Date.now() },
+      rotation: saved,
+      scheduleMode: 'rotation',
+    })
     expect(host.textContent).toContain('This rotation couldn’t be read')
     void click(byLabel('Discard it'))
     expect(requiredTestValue(mocks.S).scheduleMode).toBe('week')
@@ -428,14 +480,15 @@ describe('Plan — Schedule extras', () => {
 
   it('switches to Routines and remembers it for next time', () => {
     mount()
-    const seg = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.plan-views button')].find((b) => b.textContent === label)
+    const seg = (label: string) =>
+      [...host.querySelectorAll<HTMLButtonElement>('.plan-views button')].find((b) => b.textContent === label)
     void click(seg('Routines'))
     expect(localStorage.getItem('gym_plan_view')).toBe('routines')
     expect(host.querySelector<HTMLElement>('.plan-mode')).toBe(null)
     expect(host.querySelector<HTMLElement>('.plan-routines')).toBeTruthy()
     void interact(() => root.unmount())
     root = mountRoot(host)
-    void interact(() => root.render(<Plan />))
+    void interact(() => root.render(() => <Plan />))
     expect(requiredTestValue(seg('Routines')).className).toContain('on')
     void click(seg('Schedule'))
     expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
@@ -455,7 +508,9 @@ describe('Plan — Schedule extras', () => {
       'Programmes',
     ])
     // #1010: off until there is a workout to start from.
-    expect(requiredTestValue(items.find((i) => i && i.label === 'Routine from a past workout')).disabled).toBe(!(requiredTestValue(mocks.S).workouts || []).length)
+    expect(requiredTestValue(items.find((i) => i && i.label === 'Routine from a past workout')).disabled).toBe(
+      !(requiredTestValue(mocks.S).workouts || []).length,
+    )
   })
 })
 
@@ -465,7 +520,12 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
   it('a routine already in the loop goes in again, and the loop runs as segments', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     void click(byLabel('Add routine to the rotation'))
-    void interact(() => requiredTestValue(requiredTestValue(menuItemsOf(vi.mocked(menuSheet).mock.calls[0][0]).find((item) => item.label === 'A')).onClick)())
+    void interact(() =>
+      requiredTestValue(
+        requiredTestValue(menuItemsOf(vi.mocked(menuSheet).mock.calls[0][0]).find((item) => item.label === 'A'))
+          .onClick,
+      )(),
+    )
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['a', 'b', 'a'])
     expect(requiredTestValue(requiredTestValue(mocks.S).queue).ids).toEqual(['a', 'b'])
     void remount()
@@ -485,12 +545,9 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'a', 'rest'], at: 0 } })
     void click(byLabel('Edit'))
     // A routine that is in the loop twice says its place, so the two buttons differ (P4).
-    expect([...host.querySelectorAll<HTMLButtonElement>('button.plan-minus')].map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Remove 1. A',
-      'Remove B',
-      'Remove 3. A',
-      'Remove Rest day',
-    ])
+    expect(
+      [...host.querySelectorAll<HTMLButtonElement>('button.plan-minus')].map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Remove 1. A', 'Remove B', 'Remove 3. A', 'Remove Rest day'])
     void click(host.querySelector<HTMLButtonElement>('button.plan-minus[aria-label="Remove 1. A"]')) // the first one
     expect(requiredTestValue(requiredTestValue(mocks.S).rotation).sequence).toEqual(['b', 'a', 'rest'])
   })

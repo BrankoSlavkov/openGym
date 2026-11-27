@@ -8,7 +8,7 @@ import { useDailyWebdav } from '../lib/use-daily-webdav.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { useTour } from '../lib/tour.ts'
 import { useTourOffer } from '../lib/tour-offer.ts'
-import { useRoutineLinks } from '../components/RoutineShare.tsx'
+import { useRoutineLinks } from '../lib/use-routine-links.ts'
 
 // The app tour's overlay (components/Tour.tsx): fetched when it opens, never before.
 const loadTour = () => import('../components/Tour.tsx')
@@ -29,7 +29,7 @@ export function ShellHooks(props: ShellHooksProps) {
   // Bound to the workout, not to the route: checking Stats mid-session keeps the screen on.
   useWakeLock(props.wakeLock)
   const setupDone = props.authed && props.ready
-  // A friend's routine link (components/RoutineShare.tsx), once the first setup is through.
+  // A friend's routine link (components/routine-share/routine-links.ts), once the first setup is through.
   useRoutineLinks(setupDone)
   // "Want a 1-minute tour?" once, in the first idle moment after the screen settles (lib/tour-offer.ts).
   useTourOffer(setupDone, loadTour)

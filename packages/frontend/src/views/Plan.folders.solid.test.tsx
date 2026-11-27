@@ -1,27 +1,40 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Q11 (Discord, D#858): routines in folders. Loose ones on top, each folder a header that folds
 // its routines away, Archive folded to begin with, the choice remembered on the device.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
-import Plan from './Plan.tsx'
+import Plan from './Plan.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: vi.fn() }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+  ...(await orig<object>()),
   confirmSheet: vi.fn(),
-  menuSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
+  ...(await orig<object>()),
   planHasRoutines: () => true,
   exportPlanFile: vi.fn(),
-  printWholePlan: vi.fn(),
   importPlanFile: vi.fn(),
 }))
+vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
-const routine = (id: string, name: string, folder?: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }], ...(folder ? { folder } : {}) })
+const routine = (id: string, name: string, folder?: string) => ({
+  id,
+  name,
+  emoji: legacyMissingEmoji,
+  ex: [{ id: '0025' }],
+  ...(folder ? { folder } : {}),
+})
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
   localStorage.clear()
@@ -49,9 +62,11 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => interact(() => root.render(<Plan />))
-const names = () => [...host.querySelectorAll<HTMLElement>('.plan-routines .plan-routine .tt')].map((e) => e.textContent)
-const folder = (name: string) => [...host.querySelectorAll<HTMLElement>('.plan-folder')].find((b) => b.textContent.includes(name))
+const mount = () => interact(() => root.render(() => <Plan />))
+const names = () =>
+  [...host.querySelectorAll<HTMLElement>('.plan-routines .plan-routine .tt')].map((e) => e.textContent)
+const folder = (name: string) =>
+  [...host.querySelectorAll<HTMLElement>('.plan-folder')].find((b) => b.textContent.includes(name))
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
   interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))

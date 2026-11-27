@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyProfileFixture, legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -6,26 +7,32 @@ import { requiredTestValue } from '../test-required.ts'
 // here moves it everywhere. Since v1.3.11 the order changes in the Routines view's Edit mode,
 // like on an iPhone: a handle to drag (or to move with the arrow keys) and a red minus that
 // deletes behind a confirmation. No ▲▼ on every row any more.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import Plan from './Plan.tsx'
+import Plan from './Plan.solid.tsx'
 
 const nav = vi.fn()
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => nav }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => nav(...a) }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+  ...(await orig<object>()),
   confirmSheet: vi.fn(),
-  menuSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
+  ...(await orig<object>()),
   planHasRoutines: () => true,
   exportPlanFile: vi.fn(),
-  printWholePlan: vi.fn(),
   importPlanFile: vi.fn(),
 }))
+vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
-import { confirmSheet } from '../sheets.tsx'
+import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const routine = (id: string, name: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }] })
@@ -53,11 +60,12 @@ afterEach(() => {
   localStorage.removeItem('gym_plan_view')
 })
 
-const mount = () => interact(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(() => <Plan />))
 const rows = () => [...host.querySelectorAll<HTMLElement>('.plan-routines .plan-routine')]
 const names = () => rows().map((e) => requiredTestValue(e.querySelector('.tt')).textContent)
 const stored = () => useStore.getState().S.routines.map((r) => r.name)
-const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
+const button = (text: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
   interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -74,7 +82,9 @@ const layOut = () =>
       left: 0,
       right: 300,
       width: 300,
-      x: 0, y: 0, toJSON: () => ({}),
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
     })
   })
 const pointer = (el: { dispatchEvent: (arg0: PointerEvent) => void }, type: string, y: number) =>
@@ -175,7 +185,9 @@ describe('routine order', () => {
   })
 
   it('leaves the handle out when there is nothing to reorder', () => {
-    useStore.setState((s) => ({ S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [routine('a', 'Only one')] }) }))
+    useStore.setState((s) => ({
+      S: legacyProfileFixture({ ...requiredTestValue(s.S), routines: [routine('a', 'Only one')] }),
+    }))
     void mount()
     edit()
     expect(handles()).toEqual([])

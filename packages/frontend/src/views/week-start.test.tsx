@@ -6,7 +6,8 @@ import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
-import Plan from './Plan.tsx'
+import { createComponent } from 'solid-js'
+import Plan from './Plan.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 
@@ -35,6 +36,7 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  useStore.select = (sel: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => sel(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -122,7 +124,8 @@ describe('Settings — week starts on', () => {
 })
 
 describe('Plan — the week schedule follows the setting', () => {
-  const mount = () => interact(() => root.render(<Plan />))
+  // Plan is Solid (C7a), drawn as a Solid view.
+  const mount = () => interact(() => root.render(() => createComponent(Plan, {})))
   const planDays = () => [...host.querySelectorAll<HTMLElement>('.plan-day')].map((e) => e.getAttribute('aria-label'))
 
   it('runs Monday to Sunday by default', () => {
@@ -149,7 +152,8 @@ describe('Plan — the week schedule follows the setting', () => {
 })
 
 describe('Plan — a combined day (combine routines)', () => {
-  const mount = () => interact(() => root.render(<Plan />))
+  // Plan is Solid (C7a), drawn as a Solid view.
+  const mount = () => interact(() => root.render(() => createComponent(Plan, {})))
   const day = (name: string) => [...host.querySelectorAll<HTMLElement>('.plan-day')].find((el) => el.getAttribute('aria-label') === name)
 
   beforeEach(() => {

@@ -1,21 +1,22 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Swipe actions on Plan (v1.3.11). The routines list: toward the start deletes with an Undo (no
 // confirm), toward the end duplicates. The loop: toward the start takes the routine out, with an
 // Undo, and nothing on the other side. Weekday rows do not swipe. The rows stay keyboard buttons.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { closeOpenRow } from '../lib/use-swipe-row.ts'
+import { closeOpenRow } from '../lib/swipe-row-core.ts'
 import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.ts'
-import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
+import Plan from './Plan.solid.tsx'
+import { deleteRoutineWithUndo, takeOutOfLoop } from './plan/plan-undo.ts'
 import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const nav = vi.fn()
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => nav }))
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => nav(...a) }))
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
   chime: vi.fn(),
@@ -25,16 +26,20 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 const confirmSheet = vi.hoisted(() => vi.fn())
-vi.mock('../sheets.tsx', () => ({
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
   starterPlanSheet: vi.fn(),
-  menuSheet: vi.fn(),
-  confirmSheet,
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), confirmSheet }))
+vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
+  ...(await orig<object>()),
   planHasRoutines: () => true,
   exportPlanFile: vi.fn(),
-  printWholePlan: vi.fn(),
   importPlanFile: vi.fn(),
 }))
+vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
 const routine = (id: string, name: string) => ({ id, name, emoji: legacyMissingEmoji, ex: [{ id: '0025' }] })
@@ -56,7 +61,7 @@ function mount(view: string, extra: Partial<ProfileState> = {}) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
-  void interact(() => requiredTestValue(root).render(<Plan />))
+  void interact(() => requiredTestValue(root).render(() => <Plan />))
 }
 const S = () => useStore.getState().S
 const swrows = () => [...requiredTestValue(host).querySelectorAll<HTMLElement>('.swrow')]
@@ -72,7 +77,7 @@ const click = (target: { dispatchEvent: (arg0: MouseEvent) => void }) =>
   interact(() => {
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   })
-function swipe(target: HTMLElement|undefined, x0: number, x1: number) {
+function swipe(target: HTMLElement | undefined, x0: number, x1: number) {
   pointer(requiredTestValue(target), 'pointerdown', x0)
   pointer(requiredTestValue(target), 'pointermove', (x0 + x1) / 2)
   pointer(requiredTestValue(target), 'pointermove', x1)
@@ -137,7 +142,9 @@ describe('the routines list', () => {
       expect(pane.hasAttribute('inert')).toBe(true)
       expect(requiredTestValue(pane.querySelector('button')).tabIndex).toBe(-1)
     }
-    expect(requiredTestValue(requiredTestValue(rowOf('Push A')).querySelector<HTMLElement>('.swpane.cp')).textContent).toBe('Duplicate')
+    expect(
+      requiredTestValue(requiredTestValue(rowOf('Push A')).querySelector<HTMLElement>('.swpane.cp')).textContent,
+    ).toBe('Duplicate')
   })
 
   it('a long swipe toward the start deletes without a confirm, and Undo puts everything back', () => {
@@ -200,7 +207,9 @@ describe('the routines list', () => {
   it('Edit’s minus deletes the same way, with the Undo in place of the confirm', () => {
     mount('routines')
     click(requiredTestValue(requiredTestValue(host).querySelector<HTMLElement>('.plan-textbtn')))
-    click(requiredTestValue(requiredTestValue(host).querySelector<HTMLButtonElement>('button[aria-label="Delete Legs"]')))
+    click(
+      requiredTestValue(requiredTestValue(host).querySelector<HTMLButtonElement>('button[aria-label="Delete Legs"]')),
+    )
     expect(confirmSheet).not.toHaveBeenCalled()
     expect(S().routines.map((r) => r.id)).toEqual(['a', 'b'])
     undo()
@@ -229,7 +238,9 @@ describe('the loop', () => {
     expect(swrows()).toHaveLength(3)
     // remove-only: no copy pane, and a swipe toward the end does nothing
     expect(requiredTestValue(rowOf('Pull A')).querySelector<HTMLElement>('.swpane.cp')).toBeNull()
-    expect(requiredTestValue(requiredTestValue(rowOf('Pull A')).querySelector<HTMLElement>('.swpane.del')).textContent).toBe('Remove')
+    expect(
+      requiredTestValue(requiredTestValue(rowOf('Pull A')).querySelector<HTMLElement>('.swpane.del')).textContent,
+    ).toBe('Remove')
     swipe(rowOf('Pull A'), 60, 330)
     expect(requiredTestValue(S().queue).ids).toEqual(['a', 'b', 'c'])
 
@@ -346,8 +357,18 @@ describe('the loop', () => {
 
   it('the edit-mode minus has the same Undo, and weekday rows never swipe', () => {
     mount('schedule', { ...clone(loop), week: { 1: ['c'], 2: ['a'] } })
-    click(requiredTestValue([...requiredTestValue(host).querySelectorAll<HTMLElement>('.plan-textbtn')].find((b) => b.textContent === 'Edit')))
-    click(requiredTestValue(requiredTestValue(host).querySelector<HTMLButtonElement>('button.plan-minus[aria-label="Remove Legs"]')))
+    click(
+      requiredTestValue(
+        [...requiredTestValue(host).querySelectorAll<HTMLElement>('.plan-textbtn')].find(
+          (b) => b.textContent === 'Edit',
+        ),
+      ),
+    )
+    click(
+      requiredTestValue(
+        requiredTestValue(host).querySelector<HTMLButtonElement>('button.plan-minus[aria-label="Remove Legs"]'),
+      ),
+    )
     expect(requiredTestValue(S().queue).ids).toEqual(['a', 'b'])
     undo()
     expect(requiredTestValue(S().queue).ids).toEqual(['a', 'b', 'c'])

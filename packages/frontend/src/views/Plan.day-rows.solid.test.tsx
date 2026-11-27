@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -6,45 +7,56 @@ import { requiredTestValue } from '../test-required.ts'
 // all of it (one routine, several for a combined day, or a rest day), so every day is one
 // tappable row that opens it, planned or not. The Coach, once a banner over the week, is the
 // last entry of the Plan menu.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.tsx'
-import { dayAssignSheet, menuSheet } from '../sheets.tsx'
+import Plan from './Plan.solid.tsx'
+import { dayAssignSheet } from '../components/sheets/solid-sheets-lazy.ts'
+import { menuSheet } from '../components/sheets/MenuSheet.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
 const mocks = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null, coach: false, nav: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)> ,
-snapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-}
+  const state = {
+    S: null as import('../lib/domain-types.ts').AppState | null,
+    coach: false,
+    nav: null as null | import('vite-plus/test').Mock<(...args: unknown[]) => unknown>,
+    snapshot: () => ({
+      S: state.S,
+      user: null,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+  }
 
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) =>
+    selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
+  useStore.select = (sel: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => sel(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: (...a: unknown[]) => mocks.nav?.(...a) }))
 vi.mock('../lib/coach.ts', () => ({ coachAvailable: () => mocks.coach }))
-vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(),
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
-  menuSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async (orig) => ({ ...(await orig<object>()), menuSheet: vi.fn() }))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async (orig) => ({
+  ...(await orig<object>()),
   confirmSheet: vi.fn(),
+}))
+vi.mock('../components/sheets/plan-file.ts', async (orig) => ({
+  ...(await orig<object>()),
   planHasRoutines: (s: import('../lib/domain-types.ts').AppState) => (s.routines || []).some((r) => r.ex.length),
   exportPlanFile: vi.fn(),
-  printWholePlan: vi.fn(),
   importPlanFile: vi.fn(),
 }))
+vi.mock('./plan/react-plan-parts.ts', async (orig) => ({ ...(await orig<object>()), printWholePlan: vi.fn() }))
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
 beforeEach(() => {
@@ -72,7 +84,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => interact(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(() => <Plan />))
 const day = (name: string) => host.querySelector<HTMLElement>(`.plan-day[aria-label="${name}"]`)
 
 describe('Plan — the weekday rows', () => {
@@ -105,19 +117,22 @@ describe('Plan — the weekday rows', () => {
 
 describe('Plan — the menu', () => {
   const openMenu = () => {
-    void interact(() => requiredTestValue(host.querySelector<HTMLButtonElement>('button[aria-label="Plan options"]')).click())
+    void interact(() =>
+      requiredTestValue(host.querySelector<HTMLButtonElement>('button[aria-label="Plan options"]')).click(),
+    )
     return requiredTestValue(vi.mocked(menuSheet).mock.calls.at(-1))[0]
   }
 
-  const coachButton = () => [...host.querySelectorAll<HTMLButtonElement>('.hdr button')].find((b) => b.textContent === 'Coach')
+  const coachButton = () =>
+    [...host.querySelectorAll<HTMLButtonElement>('.hdr button')].find((b) => b.textContent === 'Coach')
 
   it('has its own Coach button in the header when the Coach is available, not a menu entry', () => {
     mocks.coach = true
     void mount()
     expect(host.textContent).not.toContain('Plan design and reviews')
     expect(
-      requiredTestValue(openMenu()
-        .items).filter((value) => !!value)
+      requiredTestValue(openMenu().items)
+        .filter((value) => !!value)
         .map((i) => requiredTestValue(i).label),
     ).not.toContain('Coach')
     void interact(() => requiredTestValue(coachButton()).click())
@@ -128,8 +143,8 @@ describe('Plan — the menu', () => {
     void mount()
     expect(coachButton()).toBeUndefined()
     expect(
-      requiredTestValue(openMenu()
-        .items).filter((value) => !!value)
+      requiredTestValue(openMenu().items)
+        .filter((value) => !!value)
         .map((i) => requiredTestValue(i).label),
     ).not.toContain('Coach')
   })
@@ -137,7 +152,10 @@ describe('Plan — the menu', () => {
   it('greys out share and print while there is nothing to share, and says why', () => {
     void mount()
     const menu = openMenu()
-    const item = (label: string) => requiredTestValue(menu.items).filter((value) => !!value).find((i) => i && i.label === label)
+    const item = (label: string) =>
+      requiredTestValue(menu.items)
+        .filter((value) => !!value)
+        .find((i) => i && i.label === label)
     expect(requiredTestValue(item('Export plan file')).disabled).toBe(true)
     expect(requiredTestValue(item('Print / Save as PDF')).disabled).toBe(true)
     expect(requiredTestValue(item('Import a plan file')).disabled).toBeFalsy()

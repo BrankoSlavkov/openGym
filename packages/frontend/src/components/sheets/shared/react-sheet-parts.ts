@@ -23,4 +23,3 @@ export { BandChips } from '../../Bands.tsx' // E (Bands)
 export { default as BodyMap } from '../../BodyMap.tsx' // D5a/D5b
 export { default as WorkoutMediaSection } from '../../WorkoutMedia.tsx' // E
 export { shareWorkoutSheet } from '../ShareWorkoutSheet.tsx' // F-prep
-export { shareRoutineSheet } from '../../RoutineShare.tsx' // C7a

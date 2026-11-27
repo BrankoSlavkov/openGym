@@ -177,7 +177,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
-| C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
+| C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | agent | done 2026-11-27: Plan Solid screen (`Plan.solid.tsx` + `views/plan/`, lazy chunk fetched when `solid-views.ts` loads; React Plan gone from `react-views.tsx`), undo in plain `plan-undo.ts`; RoutineFolderRow Solid (React gone, editor island gone); share and link-preview sheets Solid in the lazy chunk, links plain (`routine-share/`), RoutineShare.tsx gone; Plan uses the Solid SwipeRow; MiniBodyMap island; initial JS 741.8 KB |
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | | |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
@@ -209,7 +209,6 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/finish/FinishSummary.solid.tsx` | `BodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
-| `sheets/workout-detail/workout-actions.ts` (called) | `shareRoutineSheet` (`react-sheet-parts.ts`) | C7a |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `WrappedHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep (A6 for Wrapped) |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
@@ -229,8 +228,10 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `start/StartPreview.solid.tsx` (the start preview) | `MiniBodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
-| `views/routine-edit/RoutineSettings.solid.tsx` | `RoutineFolderRow` (`react-routine-parts.ts`) | C7a |
-| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `shareRoutineSheet` (C7a), `printPlanSheet` (`sheets/print-plan.tsx`, PrintPlanSheet: C7b) (`react-routine-parts.ts`) | C7a, C7b |
+| `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `printPlanSheet` (`sheets/print-plan.tsx`, PrintPlanSheet: C7b) (`react-routine-parts.ts`) | C7b |
+| `views/plan/PlanDayRow`, `LoopRow`, `RoutineRow` (`*.solid.tsx`) | `MiniBodyMap` (`plan/react-plan-parts.ts`) | D5a/D5b |
+| `views/Plan.solid.tsx`, `plan/PlanSchedule.solid.tsx` (called, not islands) | `routineFromWorkoutSheet` (RoutineFromWorkout), `printWholePlan` (`sheets/print-plan.tsx`) (`plan/react-plan-parts.ts`) | C7b |
+| `shell/ShellHooks.tsx` (React, S4) | `useRoutineLinks` is a React hook (`lib/use-routine-links.ts`) over plain `routine-share/routine-links.ts` | F1 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -745,6 +746,29 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   sheet calls B8's plain `repeatWorkout` (`components/start/start-flow.ts`), so that React call and
   its debt entry are gone. Initial JS after B8: see the B8 entry; the startup bundle's file count
   (98 after B5) makes chunk tuning a must before F3.
+
+- 2026-11-27, C7a (agent): Plan in Solid. `views/Plan.solid.tsx` (header, menu, Schedule | Routines, programme strip) with its
+  parts in `views/plan/`: `PlanSchedule`, `PlanLoop`, `LoopRow`, `PlanDayRow`, `PlanRoutines`, `RoutineGroups`, `RoutineRow`
+  (`*.solid.tsx`); the loop's reading is plain `plan-model.ts` (`loopModel`, `loopItemAt`, `routineSub`, the remembered view,
+  `newRoutine`), the two Undos (`deleteRoutineWithUndo`, `takeOutOfLoop` and their undos) moved unchanged to `plan-undo.ts`.
+  Every store write is the same `update()` draft as before. Reorder is `primitives/create-list-reorder.ts`; routine rows are
+  keyed by id (`keyed={(r) => r.id}`, so a swipe's open row and the duplicate's flash survive the copy `update()` makes), loop
+  rows by place as React's keys were (`i:id` in a loop with rests or repeats, else id). Plan uses `SwipeRow.solid.tsx` (the
+  React SwipeRow is left for the workout's SetSwipe). Plan is in `shell/solid-views.ts` as a lazy chunk whose import starts when
+  that module loads (like Home), and gone from `react-views.tsx`, where it was imported eagerly. `RoutineFolderRow` is
+  `components/RoutineFolder.solid.tsx` (its folder sheet through `openSolidSheet`); the routine editor draws it directly (island
+  and React file gone). `RoutineShare.tsx` is gone: `shareRoutineSheet` and the incoming link's preview
+  (`routine-share/ShareRoutineSheet.solid.tsx`, `RoutinePreviewSheet.solid.tsx`) are in the lazy sheet chunk (openers in
+  `solid-sheets-lazy.ts`; the workout detail imports the sheet directly, the routine editor the opener), sending is plain
+  `share-send.ts`, the links (`openRoutinePayload`, `incomingLink`, the boot link) plain `routine-links.ts`, and the shell's
+  React hook `lib/use-routine-links.ts`. Islands: MiniBodyMap (D5); called: routineFromWorkoutSheet, printWholePlan (C7b),
+  in `plan/react-plan-parts.ts`. Tests: the nine `Plan.*.test.tsx` are `*.solid.test.tsx` (the mocked stores gained a
+  non-reactive `select`, the rotation test remounts as before; sheets mocked at their new modules), `RoutineShare.test` is
+  `routine-share/RoutineShare.solid.test.tsx` (chunk preloaded), new `RoutineFolder.solid.test.tsx`; week-start,
+  starter-entry, legacy-state and unknown-exercise-ids draw the Solid Plan, undo-concurrent imports `plan-undo.ts`. Full suite
+  745 files / 7,289 tests green. Bundle: initial JS 750.8 → 741.8 KB gzip, initial files 94 → 94: taking Plan off the eager
+  React import saved 9 KB but did not reduce the startup chunk count (`react-parts` shrank 76.5 → 73.4 KB; the shared-chunk
+  split is unchanged). Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

@@ -1,38 +1,41 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // A weekday with one routine read "1 routines" (QA copy): the header formatted the count
 // with the plural key only, although both forms have been in every pack for a long time.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Plan from './Plan.tsx'
+import Plan from './Plan.solid.tsx'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
 const mocks = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null ,
-snapshot: () => ({
-    S: state.S,
-    user: null,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-}
+  const state = {
+    S: null as import('../lib/domain-types.ts').AppState | null,
+    snapshot: () => ({
+      S: state.S,
+      user: null,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+  }
 
   return state
 })
 vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
+  const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) =>
+    selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
+  useStore.select = (sel: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => sel(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
-vi.mock('../sheets.tsx', () => ({
-  starterPlanSheet: vi.fn(),
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: () => {} }))
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
+  ...(await orig<object>()),
   dayAssignSheet: vi.fn(),
+  starterPlanSheet: vi.fn(),
 }))
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
@@ -57,7 +60,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => interact(() => root.render(<Plan />))
+const mount = () => interact(() => root.render(() => <Plan />))
 // a single routine says how many exercises it has; a combined day says how many routines
 const countOn = (day: string) => host.querySelector<HTMLElement>(`.plan-day[aria-label="${day}"] .ss`)?.textContent
 
