@@ -17,7 +17,8 @@ import type { Routine, Workout } from '../../../lib/domain-types.ts'
 import { confirmSheet } from '../ConfirmSheet.solid.tsx'
 import { menuSheet } from '../MenuSheet.solid.tsx'
 import { mediaGoesToo } from '../shared/media-goes-too.ts'
-import { shareRoutineSheet, shareWorkoutSheet } from '../shared/react-sheet-parts.ts'
+import { shareWorkoutSheet } from '../shared/react-sheet-parts.ts'
+import { shareRoutineSheet } from '../../routine-share/ShareRoutineSheet.solid.tsx'
 import { S, toast, update, updateGet } from '../shared/store.ts'
 import { workoutDateSheet } from '../workout-edit/WorkoutDateSheet.solid.tsx'
 import { workoutDurationSheet } from '../workout-edit/WorkoutDurationSheet.solid.tsx'
@@ -99,7 +100,7 @@ export function workoutActions(ctx: DetailContext) {
       },
     })
   // "Do the workout I just did": the session as a routine (the one Save as routine makes, never
-  // saved here) behind a link (components/RoutineShare.tsx).
+  // saved here) behind a link (components/routine-share/).
   const shareWithFriend = () => {
     let routine: Routine
     try {

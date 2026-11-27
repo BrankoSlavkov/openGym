@@ -1,3 +1,4 @@
+/** @jsxImportSource @solidjs/web */
 import { legacyMissingEmoji } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
@@ -8,11 +9,11 @@ import { requiredTestValue } from '../test-required.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { deleteRoutineWithUndo } from './Plan.tsx'
+import { deleteRoutineWithUndo } from './plan/plan-undo.ts'
 import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 import type { AppState } from '../lib/domain-types.ts'
 
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
   chime: vi.fn(),
@@ -23,8 +24,14 @@ vi.mock('../lib/sound.ts', () => ({
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value))
-const routine = (id: string, name: string, ts: number) => ({ id, name, emoji: legacyMissingEmoji, _ts: ts, ex: [{ id: '0025', sets: 3, reps: 5 }] })
-const ids = (list: import("../lib/domain-types.ts").Routine[] | undefined) => requiredTestValue(list).map((r) => r.id)
+const routine = (id: string, name: string, ts: number) => ({
+  id,
+  name,
+  emoji: legacyMissingEmoji,
+  _ts: ts,
+  ex: [{ id: '0025', sets: 3, reps: 5 }],
+})
+const ids = (list: import('../lib/domain-types.ts').Routine[] | undefined) => requiredTestValue(list).map((r) => r.id)
 const S = () => useStore.getState().S
 const undo = () => useUI.getState().runToastAction()
 
@@ -36,7 +43,7 @@ const shared = () =>
     week: { 1: ['a', 'b'], 3: ['b'], 5: ['c'] },
   })
 // Another device's change, stamped the way its store would stamp it.
-const change = <T extends AppState,>(prev: T, fn: (state: T) => void, wall?: number) => {
+const change = <T extends AppState>(prev: T, fn: (state: T) => void, wall?: number) => {
   const next = clone(requiredTestValue(prev))
   fn(next)
   next._ts = stampChange(prev, next, wall)

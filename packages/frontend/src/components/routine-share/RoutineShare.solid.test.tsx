@@ -1,37 +1,43 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
+import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
 // "Share with a friend": the sheet builds the link and hands it to the share sheet (weights and
 // name only when switched on), a routine too big for a link goes as a plan file, and a link that
 // comes in opens a preview whose Add puts a new routine next to the ones already there.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-
+import type { Element as SolidElement } from 'solid-js'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const m = vi.hoisted(() => {
-  const state = { S: null as import('../lib/domain-types.ts').AppState | null, sheets: [] as ((close: () => void) => React.ReactNode)[], toasts: [] as string[], navs: [] as Parameters<typeof import('../lib/nav.ts').nav>[0][], user: null as null | { name: string; } ,
-store: () => ({
-    S: state.S,
-    user: state.user,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(requiredTestValue(next))
-      state.S = next
-    },
-  }),
-}
+  const state = {
+    S: null as import('../../lib/domain-types.ts').AppState | null,
+    sheets: [] as ((close: () => void) => SolidElement)[],
+    toasts: [] as string[],
+    navs: [] as Parameters<typeof import('../../lib/nav.ts').nav>[0][],
+    user: null as null | { name: string },
+    store: () => ({
+      S: state.S,
+      user: state.user,
+      update: (mut: (arg0: import('../../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(requiredTestValue(next))
+        state.S = next
+      },
+    }),
+  }
 
   return state
 })
 
-vi.mock('../store/useStore.ts', () => {
+vi.mock('../../store/useStore.ts', () => {
   const useStore = (sel?: (state: ReturnType<typeof m.store>) => unknown) => (sel ? sel(m.store()) : m.store())
   useStore.getState = m.store
+  useStore.select = (sel: (state: ReturnType<typeof m.store>) => unknown) => () => sel(m.store())
   return { useStore }
 })
-vi.mock('../store/useUI.ts', () => {
+vi.mock('../../store/useUI.ts', () => {
   const ui = {
-    openSheet: (render: (close: () => void) => React.ReactNode) => {
-      m.sheets.push(render)
+    openSheet: (_render: unknown, opts?: { view?: (close: () => void) => SolidElement }) => {
+      if (opts?.view) m.sheets.push(opts.view)
       return { close: vi.fn() }
     },
     toast: (msg: string) => m.toasts.push(msg),
@@ -40,14 +46,18 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = () => ui
   return { useUI }
 })
-vi.mock('../lib/nav.ts', () => ({ nav: (to: Parameters<typeof import('../lib/nav.ts').nav>[0]) => m.navs.push(to) }))
+vi.mock('../../lib/nav.ts', () => ({
+  nav: (to: Parameters<typeof import('../../lib/nav.ts').nav>[0]) => m.navs.push(to),
+}))
 
-import { shareRoutineSheet, openRoutinePayload, incomingLink, _resetRoutineLinksForTests } from './RoutineShare.tsx'
-import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle } from '../lib/routine-link.ts'
-import { parsePlan } from '../lib/plan-share.ts'
-import { EXIDX } from '../lib/exercises.ts'
-import { $ } from '../test-dom.test-util.ts'
-import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
+import { shareRoutineSheet } from './ShareRoutineSheet.solid.tsx'
+import { openRoutinePayload, incomingLink, _resetRoutineLinksForTests } from './routine-links.ts'
+import { loadSolidSheets } from '../sheets/solid-sheets-lazy.ts'
+import { routinePayloadFromUrl, decodePayload, encodePayload, routineLinkBundle } from '../../lib/routine-link.ts'
+import { parsePlan } from '../../lib/plan-share.ts'
+import { EXIDX } from '../../lib/exercises.ts'
+import { $ } from '../../test-dom.test-util.ts'
+import { interact, interactAsync, mountRoot, type TestRoot } from '../../test-mount.ts'
 
 const BENCH = '0025'
 let host: HTMLElementTagNameMap['div'], root: TestRoot
@@ -55,15 +65,12 @@ const flush = () =>
   interactAsync(async () => {
     for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0))
   })
-const render = async (el: React.JSX.Element) => {
+const openSheet = async () => {
+  const view = requiredTestValue(m.sheets.at(-1))
   await interactAsync(async () => {
-    root.render(el)
+    root.render(() => view(vi.fn()))
   })
   await flush()
-}
-const openSheet = async () => {
-  const r = m.sheets.at(-1)
-  await render(<>{requiredTestValue(r)(vi.fn())}</>)
 }
 const click = async (el: { click: () => void }) => {
   await interactAsync(async () => {
@@ -74,6 +81,8 @@ const click = async (el: { click: () => void }) => {
 const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.includes(text))
 const push = { id: 'r1', name: 'Push Day', ex: [{ id: BENCH, sets: 3, reps: 8, weight: 80 }] }
 
+// The preview opens from the lazy sheet chunk: loaded ahead, so it is on the stack right away.
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   m.S = { unit: 'kg', routines: [push], week: {}, customEx: [], workouts: [] }
   m.sheets = []

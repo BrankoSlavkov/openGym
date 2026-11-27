@@ -16,6 +16,7 @@ import type { Workout } from '../../lib/domain-types.ts'
 import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.solid.tsx'
 import type { Leftovers } from '../../lib/leftovers.ts'
 import type { PlanBundle } from './plan-file.ts'
+import type { ParsedRoutineLink } from '../routine-share/RoutinePreviewSheet.solid.tsx'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -144,3 +145,6 @@ export const startPickerSheet = () => open((m) => m.startPickerSheet())
 export const previewSheet = (ids?: string | readonly string[] | null) => open((m) => m.previewSheet(ids))
 export const starterPlanSheet = () => open((m) => m.starterPlanSheet())
 export const planImportSheet = (bundle: PlanBundle) => open((m) => m.planImportSheet(bundle))
+// Sharing a routine with a friend, and the preview of one that came in (C7a).
+export const shareRoutineSheet = (routine: Routine) => open((m) => m.shareRoutineSheet(routine))
+export const routinePreviewSheet = (parsed: ParsedRoutineLink) => open((m) => m.routinePreviewSheet(parsed))

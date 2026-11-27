@@ -14,6 +14,9 @@ export interface ScreenProps {
 // would otherwise join the entry), fetched the moment the shell loads rather than when its route
 // first draws, so it downloads alongside the boot instead of after it.
 const loadHome = import('../views/Home.solid.tsx')
+// Plan the same way (C7a): it was imported eagerly while it was React, so it is fetched at start
+// as before, but as its own chunk beside the boot instead of inside it.
+const loadPlan = import('../views/Plan.solid.tsx')
 
 export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Home: lazy(() => loadHome),
@@ -26,4 +29,5 @@ export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Journal: lazy(() => import('../views/Journal.solid.tsx')),
   Measurements: lazy(() => import('../views/Measurements.solid.tsx')),
   RoutineEdit: lazy(() => import('../views/RoutineEdit.solid.tsx')),
+  Plan: lazy(() => loadPlan),
 }

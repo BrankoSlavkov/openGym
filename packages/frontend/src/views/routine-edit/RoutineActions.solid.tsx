@@ -5,7 +5,8 @@ import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import { copyRoutine, deleteRoutine } from '../../lib/routines.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { printPlanSheet, shareRoutineSheet } from './react-routine-parts.ts'
+import { shareRoutineSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { printPlanSheet } from './react-routine-parts.ts'
 
 // The routine's own actions (P4): copy, share and print in one grouped list, and Delete on its own
 // below it.
@@ -43,7 +44,7 @@ export default function RoutineActions(props: { r: Routine; id: string }) {
             <span class="lrow-t">Copy routine</span>
           </span>
         </button>
-        {/* A link a friend taps to add this routine to their own openGym (components/RoutineShare.tsx). */}
+        {/* A link a friend taps to add this routine to their own openGym (components/routine-share/). */}
         <button type="button" class="lrow tap" disabled={!props.r.ex.length} onClick={() => shareRoutineSheet(props.r)}>
           <Icon name="share" class="re-act-i" />
           <span class="lrow-m">

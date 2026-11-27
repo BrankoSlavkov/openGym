@@ -6,7 +6,7 @@ import { requiredTestValue } from './test-required.ts'
  * with no mode, cardio as minutes and speed, `exWeights` as { w, d }. The app overlays that on
  * today's DEF and every reader copes with the old shapes on its own; nothing migrates it in one
  * place. So this file holds a v1.0.0 state built from that release's own writers
- * (sheets.tsx doFinishWorkout, Plan.tsx, RoutineEdit.tsx at the tag) and checks what the user
+ * (sheets.tsx doFinishWorkout, Plan.tsx, RoutineEdit.tsx at the tag; Plan.solid.tsx now) and checks what the user
  * would notice: the history is there and readable, the numbers are the same, the plan still
  * starts the right routine, and the next save, a sync and a backup keep all of it.
  */
@@ -99,7 +99,8 @@ const V1_STATE = {
 let useStore: typeof import('./store/useStore.ts').useStore
 let DEF: typeof import('./store/useStore.ts').DEF
 let H: typeof import('./lib/history.ts')
-let views: Record<'Stats' | 'Plan', React.ComponentType>
+let views: Record<'Stats', React.ComponentType>
+let Plan: typeof import('./views/Plan.solid.tsx').default
 let History: typeof import('./views/History.solid.tsx').default
 const mounted: TestRoot[] = []
 const render = (el: React.JSX.Element) => {
@@ -119,8 +120,8 @@ beforeAll(async () => {
   History = (await import('./views/History.solid.tsx')).default
   views = {
     Stats: (await import('./views/Stats.tsx')).default,
-    Plan: (await import('./views/Plan.tsx')).default,
   }
+  Plan = (await import('./views/Plan.solid.tsx')).default
 }, 120000)
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -163,7 +164,7 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
   })
 
   it('draws History, Stats and the plan without throwing, with the old workouts in them', () => {
-    const { Stats, Plan } = views
+    const { Stats } = views
     const host = document.createElement('div')
     document.body.appendChild(host)
     const root = mountRoot(host)
@@ -172,7 +173,12 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
     expect(host.textContent).toContain('Push day')
     expect(host.textContent).toContain('Legs')
     expect(render(<Stats />).textContent.length).toBeGreaterThan(0)
-    expect(render(<Plan />).textContent).toContain('Push day')
+    const planHost = document.createElement('div')
+    document.body.appendChild(planHost)
+    const planRoot = mountRoot(planHost)
+    mounted.push(planRoot)
+    interact(() => planRoot.render(() => createComponent(Plan, {})))
+    expect(planHost.textContent).toContain('Push day')
   })
 
   // Last: it saves a change.
