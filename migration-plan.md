@@ -174,7 +174,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C1 home | `views/Home`, `BodyWeightNow`, `CardHead`, `QueueRow`, `DailyFormCard`, `DeloadCard`, `RecoveryHint`, `DailyCheckin` | 1,500 | A1 | agent | done 2026-11-25: `Home.solid.tsx` + `views/home/`; QueueRow, RecoveryHint, BodyWeightNow, the Deload card replaced; CardHead, DailyFormCard, DailyCheckin Solid beside |
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | | |
-| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
+| C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
 | C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | | |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | | |
@@ -203,6 +203,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | Where | Island of | Remove in batch |
 |---|---|---|
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
+| `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
+| `views/ProgressPhotos.solid.tsx` | `Heatmap` (`shell/react-parts.ts`) | D5a/D5b |
+| `views/ProgressPhotos.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 settings |
 | `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
 | `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `customExSheet`, `laddersSheet`, `workoutDetailSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | B6, E, B5, F-prep |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
@@ -593,7 +596,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `components/PhotoCompare.solid.tsx` (+ `photo-compare/`) and `PhotoCamera.solid.tsx` (+ `photo-camera/`;
   the stream stops on close, on unmount and when permission arrives after unmount); the React files
   are deleted. CustomMedia/CustomMediaField use the shared `media-picker-core.ts` and `media-url-core.ts`.
-  Tests moved to `*.solid.test.tsx`. Full suite 740 files / 7,282 tests; initial JS 792.7 KB gzip.
+  Tests moved to `*.solid.test.tsx`. Full suite 740 files / 7,282 tests; initial JS 811,692 bytes
+  gzip. Browser smoke test in the local demo verified upload, comparison, camera overlay, capture
+  and save with synthetic images and a canvas-backed camera stream.
 
 ## Handoff: work packages
 
