@@ -17,7 +17,7 @@ vi.mock('../lib/sound.ts', () => ({
 }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
-vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
+vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'

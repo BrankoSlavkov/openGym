@@ -4,7 +4,7 @@
 // last sessions set by set, so "what did I do last month" is answered without leaving the workout
 // for Stats. migration-plan.md, B4; was ExerciseHistorySheet.tsx. Each part is a memo over the slice
 // it reads, so a store tick in a running session does not redo the history, and the curve keeps its
-// identity: the chart (still React, an island) drops its hover whenever `points` changes.
+// identity: the chart drops its hover whenever `points` changes.
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exView } from '../../lib/ex-unit.ts'
@@ -24,7 +24,8 @@ import { curveOptions, metricUnit, relCurve, sessionRecords } from './ex-history
 import PlaceChips from './ex-history/PlaceChips.solid.tsx'
 import RepRecords from './ex-history/RepRecords.solid.tsx'
 import SessionRow from './ex-history/SessionRow.solid.tsx'
-import { FormVideosSection, LineChart } from './shared/react-sheet-parts.ts'
+import LineChart from '../LineChart.solid.tsx'
+import { FormVideosSection } from './shared/react-sheet-parts.ts'
 
 function ExerciseHistory(props: { exId: string }) {
   const exId = props.exId
@@ -109,15 +110,7 @@ function ExerciseHistory(props: { exId: string }) {
         />
       </Show>
       <div class="chart" style={{ 'margin-top': '8px' }}>
-        <ReactIsland
-          component={LineChart}
-          props={{
-            points: points(),
-            h: 140,
-            unit: onRel() ? '% BW' : onE1() ? unitOf() : unit(),
-            color: 'var(--blue)',
-          }}
-        />
+        <LineChart points={points()} h={140} unit={onRel() ? '% BW' : onE1() ? unitOf() : unit()} color="var(--blue)" />
       </div>
       <div class="small row" style={{ margin: '6px 0 4px', gap: '5px' }}>
         <Icon name="trophy" style={{ 'font-size': '14px', color: 'var(--gold-ink)' }} />

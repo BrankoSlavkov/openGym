@@ -14,9 +14,8 @@ import { exOr } from '../../lib/exercises.ts'
 import { speedUnitOf } from '../../lib/speed.ts'
 import type { SpeedUnit, WorkoutEntry } from '../../lib/domain-types.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Button from '../Button.solid.tsx'
-import { MiniBodyMap } from '../sheets/shared/react-sheet-parts.ts'
+import MiniBodyMap from '../MiniBodyMap.solid.tsx'
 import { startFlow } from './start-flow.ts'
 import { startPickerSheet } from './StartPicker.solid.tsx'
 
@@ -58,7 +57,7 @@ function Preview(props: { ids: readonly string[]; close: () => void }) {
           <h3 style={{ 'margin-bottom': '2px' }}>{name()}</h3>
           <div class="muted small">{exCount(built().entries.length)}</div>
         </div>
-        <ReactIsland component={MiniBodyMap} props={{ routines: built().routines, body: body() }} />
+        <MiniBodyMap routines={built().routines} body={body()} />
       </div>
       <Show
         when={built().entries.length}

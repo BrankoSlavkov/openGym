@@ -15,10 +15,7 @@ vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
-  ...(await orig<object>()),
-  BodyMap: () => null,
-}))
+vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'

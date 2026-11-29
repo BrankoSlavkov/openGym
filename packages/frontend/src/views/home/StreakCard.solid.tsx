@@ -16,7 +16,8 @@ import { createDepsMemo } from '../../solid/create-deps-memo.ts'
 import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import CardHead from '../../components/CardHead.solid.tsx'
-import { StreakFlame, StreakMeta, StreakParty, WeeklySetsHomeLine } from '../../shell/react-parts.ts'
+import { WeeklySetsHomeLine } from '../../components/WeeklySets.solid.tsx'
+import { StreakFlame, StreakMeta, StreakParty } from '../../shell/react-parts.ts'
 import { calendarSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 // Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link).
@@ -53,7 +54,7 @@ export default function StreakCard() {
       fallback={
         <Show when={muscleSets()}>
           <div class="card wsets-solo">
-            <ReactIsland component={WeeklySetsHomeLine} props={{ S: S(), onOpen: openLifts }} />
+            <WeeklySetsHomeLine S={S()} onOpen={openLifts} />
           </div>
         </Show>
       }
@@ -86,7 +87,7 @@ export default function StreakCard() {
         {/* Settings → Look & Home → Weekly sets on Home (lib/muscle-targets.js): the muscle with the
           most room this week, one tap from the Stats card. */}
         <Show when={muscleSets()}>
-          <ReactIsland component={WeeklySetsHomeLine} props={{ S: S(), onOpen: openLifts }} />
+          <WeeklySetsHomeLine S={S()} onOpen={openLifts} />
         </Show>
       </div>
     </Show>

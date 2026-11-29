@@ -36,9 +36,9 @@ type BarRowProps = Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> & {
 //   ChartLegend  swatches that are the marks themselves, scaled down
 //
 // Pure presentation: the callers work the numbers out. Fractions are 0..1 of the row's scale.
+// The scale and the swatch rules are stat-bars-core.ts, shared with StatBars.solid.tsx (D5a).
 import { tappable } from '../lib/use-sheet-keyboard.ts'
-
-const pct = (f: number) => (Math.max(0, Math.min(1, Number(f) || 0)) * 100).toFixed(2).replace(/\.?0+$/, '') + '%'
+import { bandBox, barRowClass, pct, stackLabel, swatchStyle, tickStart } from './stat-bars-core.ts'
 
 /**
  * One amount on a shared scale. `tone` colours the fill: 'neutral' (grey, the default for lists
@@ -64,7 +64,7 @@ export function BarRow({
   const press = onClick ? tappable(onClick) : {}
   return (
     <div
-      className={'sbar-row ' + tone + (onClick ? ' tap' : '') + (className ? ' ' + className : '')}
+      className={barRowClass(tone, !!onClick, className)}
       role={onClick ? 'button' : 'group'}
       aria-label={ariaLabel}
       {...press}
@@ -73,16 +73,13 @@ export function BarRow({
       <span className={'sbar-n' + (labelClass ? ' ' + labelClass : '')}>{label}</span>
       <span className={'sbar-t ' + stylex.props(styles.sbarT).className} aria-hidden="true">
         {band && (
-          <span
-            className="sbar-band"
-            style={{ insetInlineStart: pct(band[0]), width: pct(Math.max(0, band[1] - band[0])) }}
-          />
+          <span className="sbar-band" style={{ insetInlineStart: bandBox(band).start, width: bandBox(band).width }} />
         )}
         <span className="sbar-f" style={{ width: pct(fill) }} />
         {tick != null && (
           <span
             className={'sbar-tick ' + stylex.props(styles.sbarTick).className}
-            style={{ insetInlineStart: `calc(${pct(tick)} - 1px)` }}
+            style={{ insetInlineStart: tickStart(tick) }}
           />
         )}
       </span>
@@ -112,7 +109,7 @@ export function StackBar({
       <div
         className={'sstack-bar ' + stylex.props(componentStyles.sstackBar).className}
         role="img"
-        aria-label={ariaLabel + ': ' + parts.map((p) => p.label + ' ' + (fmtValue(p) as string)).join(', ')}
+        aria-label={stackLabel(ariaLabel, parts, fmtValue)}
       >
         {shown.map((p) => (
           <span key={p.key} style={{ flexGrow: p.share, background: p.color, opacity: p.opacity }} />
@@ -139,6 +136,11 @@ export function StackBar({
  * with the bar's ends, 'band' the pale target span, 'tick' the 2px plan mark, 'dot' a line chart's
  * point), its label, and optionally its value right after it.
  */
+const swatchCss = (color?: string, opacity?: number) => {
+  const st = swatchStyle(color, opacity)
+  return st ? ({ '--m': st.m, opacity: st.opacity } as CSSProperties) : undefined
+}
+
 export function ChartLegend({ items, className = '' }: { items: LegendItem[]; className?: string }) {
   return (
     <ul className={'slegend' + (className ? ' ' + className : '')}>
@@ -146,9 +148,7 @@ export function ChartLegend({ items, className = '' }: { items: LegendItem[]; cl
         <li key={it.key || it.label} className={it.muted ? 'muted' : undefined}>
           <span
             className={'slegend-m ' + (it.mark || 'fill')}
-            style={
-              it.color || it.opacity != null ? ({ '--m': it.color, opacity: it.opacity } as CSSProperties) : undefined
-            }
+            style={swatchCss(it.color, it.opacity)}
             aria-hidden="true"
           />
           <span className="slegend-l">{it.label}</span>

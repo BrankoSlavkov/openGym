@@ -154,3 +154,8 @@ export const printWholePlan = () => open((m) => m.printWholePlan())
 export const routineFromWorkoutSheet = (onSaved?: (id: string) => void) =>
   open((m) => m.routineFromWorkoutSheet(onSaved))
 export const sessionBuilderSheet = (terms: readonly string[]) => open((m) => m.sessionBuilderSheet(terms))
+// The sheets behind the Stats cards: strength levels, cardio goals, set ranges, the weight rate (D5a).
+export const aboutYouSheet = () => open((m) => m.aboutYouSheet())
+export const cardioGoalsSheet = () => open((m) => m.cardioGoalsSheet())
+export const muscleTargetsSheet = () => open((m) => m.muscleTargetsSheet())
+export const rateGoalSheet = () => open((m) => m.rateGoalSheet())

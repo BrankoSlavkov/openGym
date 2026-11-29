@@ -7,9 +7,8 @@ import { useStore } from '../../store/useStore.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { tappable } from '../../solid/tappable.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
-import { MiniBodyMap } from '../../shell/react-parts.ts'
+import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
 import { startOrPreview } from '../../components/start/start-sheets.ts'
 import type { daySessionsStatus } from '../../lib/day-sessions.ts'
 
@@ -50,7 +49,7 @@ export default function SplitRows(props: { sessions: Session[] }) {
               }
             >
               <span class="row" style={{ gap: '8px' }}>
-                <ReactIsland component={MiniBodyMap} props={{ routines: x().routines, body: body() }} />
+                <MiniBodyMap routines={x().routines} body={body()} />
                 <span class="tag acc">Start</span>
               </span>
             </Show>

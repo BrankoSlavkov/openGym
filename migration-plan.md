@@ -182,7 +182,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
-| D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | | |
+| D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b (`views/stats/*`) still open |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | | |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
@@ -204,34 +204,21 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | Where | Island of | Remove in batch |
 |---|---|---|
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
-| `components/MuscleExplorer.solid.tsx` | `BodyMap` (`muscle-explorer/react-explorer-parts.ts`) | D5a/D5b |
 | `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, F-prep |
-| `sheets/finish/FinishSummary.solid.tsx` | `BodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
-| `components/wrapped/WrappedCard.solid.tsx` (year and month stories) | `BodyMap` (`wrapped/react-wrapped-parts.ts`) | D5a/D5b |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
-| `views/home/StreakCard.solid.tsx` | `WeeklySetsHomeLine` | D5a/D5b |
-| `views/home/WeightCard.solid.tsx` | `LineChart`, `WeightRate` | D5a/D5b |
-| `views/home/TodayRow.solid.tsx`, `SplitRows.solid.tsx` | `MiniBodyMap` | D5a/D5b |
-| `sheets/WeighInsSheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 
 | `sheets/DayOverrideSheet.solid.tsx` | `ActivityRow`, `RecoveryRow` | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx` | `ExerciseAliasesEditor`, `OwnExerciseMedia` (called: `openExternal`) | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
 | `sheets/ExerciseDetailSheet.solid.tsx` | `CommunityBits` | C8 |
-| `sheets/ExerciseDetailSheet.solid.tsx` | `StrengthLevelBlock` | D5a/D5b |
-| `sheets/ExerciseHistorySheet.solid.tsx` | `LineChart` | D5a/D5b |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
-| `start/StartPreview.solid.tsx` (the start preview) | `MiniBodyMap` (`react-sheet-parts.ts`) | D5a/D5b |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
-| `views/routine-edit/RoutineCoverage.solid.tsx` | `BodyMap` (`routine-edit/react-routine-parts.ts`) | D5a/D5b |
-| `views/plan/PlanDayRow`, `LoopRow`, `RoutineRow` (`*.solid.tsx`) | `MiniBodyMap` (`plan/react-plan-parts.ts`) | D5a/D5b |
-| `views/Plan.solid.tsx`, `plan/PlanSchedule.solid.tsx` (called, not islands) | `routineFromWorkoutSheet` (RoutineFromWorkout), `printWholePlan` (`sheets/print-plan.tsx`) (`plan/react-plan-parts.ts`) | C7b |
 | `shell/ShellHooks.tsx` (React, S4) | `useRoutineLinks` is a React hook (`lib/use-routine-links.ts`) over plain `routine-share/routine-links.ts` | F1 |
 
 ## Part 3: in order again (F1 to F4)
@@ -821,6 +808,25 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `PrintPlanSheet.solid.test.tsx` (plus a swiped-away case), `RoutineFromWorkout.solid.test.tsx` (chunk preloaded), new
   `SessionBuilder.solid.test.tsx`; the Plan and RoutineEdit tests mock the print and routine-from-workout openers at
   `solid-sheets-lazy.ts`. Full suite 746 files / 7,297 tests green. Initial JS 739.7 KB gzip (C7a: 741.8), within the 818,000 budget. Not checked by hand in `vp dev`.
+
+- 2026-11-27, D5a (agent): the shared charts and body map in Solid. `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`
+  (block and card), `WeeklySets` (Home line), `CardioWeek`, `BodyMap`, `MiniBodyMap` and `WeightRate` are `*.solid.tsx`
+  beside the React ones, which stay for Stats (D5b), the workout (E) and the Coach chat (D6). Everything they draw or say is
+  worked out once, in plain modules both use: `line-chart-core.ts` (scales, ticks, paths) and `line-chart-hover.ts`,
+  `heatmap-core.ts`, `stat-bars-core.ts`, `strength-level-core.ts`, `weekly-sets-core.ts`, `cardio-week-core.ts`,
+  `body-map-core.ts` (one geometry cache for both kinds) and `weight-rate-core.ts`. Each Solid chart is one memo over its
+  inputs with keyed lists, so a profile edit writes the attributes that changed instead of rebuilding the SVG. A hover
+  belongs to the line chart model it was taken on, so new points clear it without an effect that writes state. The four
+  sheets behind them are Solid only, in the lazy chunk (`components/stats-sheets/`): `aboutYouSheet`, `rateGoalSheet`,
+  `muscleTargetsSheet` and `cardioGoalsSheet` (was private to CardioWeek); the React components and Settings open them
+  through `solid-sheets-lazy.ts`, the first three under the names they had. All of D5's islands are gone, with two the debt
+  table did not list (LineChart in Measurements, Heatmap in ProgressPhotos). `react-explorer-parts.ts`,
+  `react-routine-parts.ts` and `react-plan-parts.ts` were empty and are deleted; C7b's leftover debt row went too. Tests:
+  eight `*.solid.test.tsx` (BodyMap's covers MiniBodyMap). The chart ones compare the whole drawing with React's, element by
+  element (tag, namespace, attributes, text; `chart-parity.test-util.ts`); the icon-bearing cards compare their text and key
+  attributes. The sheets' cases moved to them, Home.weight-chart reads the drawn chart and its tooltips, and the RoutineEdit
+  files and undo-concurrent mock `BodyMap.solid.tsx`. Initial JS 731.5 KB gzip (106 files; C7b: 739.7), no chart in the
+  first load. Full suite 756 files / 7,352 tests green. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

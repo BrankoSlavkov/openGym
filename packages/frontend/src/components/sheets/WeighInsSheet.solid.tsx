@@ -5,16 +5,15 @@
 // weekly means, since the swing from one morning to the next is what makes a single weigh-in
 // hard to read. The weeks start on the profile's first day of the week. A day with several
 // weigh-ins (#859) lists them all with their times, under the day's value.
-// migration-plan.md, B2; was WeighInsSheet.tsx. The chart is still React (LineChart, D5), in an island.
+// migration-plan.md, B2; was WeighInsSheet.tsx.
 import { createMemo, For, Show } from 'solid-js'
 import { weeklyWeights } from '../../lib/bodyweight.ts'
 import { weekStartOf } from '../../lib/format.ts'
 import { allReadings, dailyModeOf } from '../../lib/weigh-ins.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { useStore } from '../../store/useStore.ts'
 import Icon from '../Icon.solid.tsx'
-import { LineChart } from './shared/react-sheet-parts.ts'
+import LineChart from '../LineChart.solid.tsx'
 import WeekGroup from './weigh-ins/WeekGroup.solid.tsx'
 
 function WeighIns() {
@@ -50,7 +49,7 @@ function WeighIns() {
         {n() === 1 ? `${n()} weigh-in` : `${n()} weigh-ins`}
       </div>
       <div class="chart">
-        <ReactIsland component={LineChart} props={{ points: points(), h: 140, unit: unit(), goal: targetW() }} />
+        <LineChart points={points()} h={140} unit={unit()} goal={targetW()} />
       </div>
       <div class="small dim" style={{ 'margin-top': '6px' }}>
         Weekly average

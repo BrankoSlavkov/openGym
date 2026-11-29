@@ -13,7 +13,8 @@ import { nav } from '../lib/nav.ts'
 import { COMPARE_MAX } from '../lib/photo-compare.ts'
 import { photoDateOfFile } from '../lib/photo-date.ts'
 import { monthGroups, photoCounts, photoNudge, type PhotoNudge } from '../lib/photo-gallery.ts'
-import { CheckinReminderRow, CustomThumb, Heatmap } from '../shell/react-parts.ts'
+import Heatmap from '../components/Heatmap.solid.tsx'
+import { CheckinReminderRow, CustomThumb } from '../shell/react-parts.ts'
 import { openSolidSheet } from '../shell/solid-sheet.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { sx } from '../solid/sx.ts'
@@ -188,10 +189,7 @@ export default function ProgressPhotos() {
         <Show when={photos().length > 0}>
           <div class="card pp-activity">
             <h2>Photo days (last 12 months)</h2>
-            <ReactIsland
-              component={Heatmap}
-              props={{ S: S(), counts: counts(), onDay: jumpTo, legend: ['Fewer', 'More'], countLabel: photoCount }}
-            />
+            <Heatmap S={S()} counts={counts()} onDay={jumpTo} legend={['Fewer', 'More']} countLabel={photoCount} />
           </div>
         </Show>
       </Show>

@@ -12,13 +12,12 @@ import { copyRoutine, deleteRoutine } from '../../lib/routines.ts'
 import { isFavRoutine } from '../../lib/routine-favs.ts'
 import { workoutControls } from '../../lib/workout-controls.ts'
 import { tappable } from '../../solid/tappable.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import SwipeRow from '../../components/SwipeRow.solid.tsx'
 import type { Routine } from '../../lib/domain-types.ts'
 import { routineSub } from './plan-model.ts'
 import { deleteRoutineWithUndo } from './plan-undo.ts'
-import { MiniBodyMap } from './react-plan-parts.ts'
+import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
 
 // The swipe's other side: a copy right below the original, named the way "Copy routine" names
 // one, and staying on this list rather than opening it. With its own Undo: the toast takes the
@@ -60,7 +59,7 @@ export default function RoutineRow(props: { r: Routine; flash: number; onCopied:
         </div>
         <div class="ss">{routineSub(S(), props.r, false)}</div>
       </div>
-      <ReactIsland component={MiniBodyMap} props={{ routines: [props.r], body: body() }} />
+      <MiniBodyMap routines={[props.r]} body={body()} />
       <Icon name="chevronRight" class="chev" />
     </div>
   )

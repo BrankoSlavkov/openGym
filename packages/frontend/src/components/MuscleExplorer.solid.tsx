@@ -2,19 +2,18 @@
 // One explorer for the Library and every catalogue picker, in Solid (migration-plan.md, C2; the React
 // one, MuscleExplorer.tsx, went with B6; the rules are
 // muscle-explorer-model.ts). Supplying `onPick` turns a result into a selection; without it the
-// explorer behaves like the normal Library. The body map is still React (D5), drawn in an island.
+// explorer behaves like the normal Library.
 import { Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import type { Exercise } from '../lib/domain-types.ts'
 import type { TermMode } from '../lib/muscle-filter.ts'
 import { sx } from '../solid/sx.ts'
-import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { styles } from './MuscleExplorer.styles.ts'
 import { Segmented } from './ui.solid.ts'
 import Button from './Button.solid.tsx'
 import Icon from './Icon.solid.tsx'
 import EquipShowing from './exercise-list/EquipShowing.solid.tsx'
-import { BodyMap } from './muscle-explorer/react-explorer-parts.ts'
+import BodyMap from './BodyMap.solid.tsx'
 import { createExplorer } from './muscle-explorer/create-explorer.solid.ts'
 import MuscleChips from './muscle-explorer/MuscleChips.solid.tsx'
 import ExplorerResults from './muscle-explorer/ExplorerResults.solid.tsx'
@@ -42,10 +41,7 @@ export default function MuscleExplorer(props: {
         {(p) => <EquipShowing name={p().name} showAll={x.showAll()} onToggle={() => x.toggleShowAll()} />}
       </Show>
       <div class="card">
-        <ReactIsland
-          component={BodyMap}
-          props={{ className: 'tappable', body: body(), selected: x.lit(), onMuscle: x.pick }}
-        />
+        <BodyMap class="tappable" body={body()} selected={x.lit()} onMuscle={(slug) => x.pick(slug)} />
         <MuscleChips
           terms={x.terms()}
           openGroup={x.openGroup()}

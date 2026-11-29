@@ -7,11 +7,10 @@ import { DAYN, DAYS, exCount, routineCount } from '../../lib/format.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { deriveSessionName } from '../../lib/session-merge.ts'
 import { tappable } from '../../solid/tappable.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import { dayAssignSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import type { Routine } from '../../lib/domain-types.ts'
-import { MiniBodyMap } from './react-plan-parts.ts'
+import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
 
 export default function PlanDayRow(props: { day: number; routines: Routine[]; today: boolean }) {
   const body = useStore.select((s) => s.S.body)
@@ -40,7 +39,7 @@ export default function PlanDayRow(props: { day: number; routines: Routine[]; to
         </div>
       </div>
       <Show when={rs().length > 0}>
-        <ReactIsland component={MiniBodyMap} props={{ routines: rs(), body: body(), tour: 'plan-body' }} />
+        <MiniBodyMap routines={rs()} body={body()} tour="plan-body" />
       </Show>
       <Icon name="chevronRight" class="chev" />
     </div>

@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store/useStore.ts'
 import Home from './Home.solid.tsx'
 import { setNav } from '../lib/nav.ts'
+import { $ } from '../test-dom.test-util.ts'
+import { fmtDate } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const mocks = vi.hoisted(() => ({ charts: [] as import('../components/LineChart.tsx').LineChartProps[] }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   bwSheet: vi.fn(),
@@ -21,12 +22,6 @@ vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   bwDeltaColor: () => '',
   weighInsSheet: vi.fn(),
-}))
-vi.mock('../components/LineChart.tsx', () => ({
-  default: (props: import('../components/LineChart.tsx').LineChartProps) => {
-    mocks.charts.push(props)
-    return null
-  },
 }))
 
 let host: HTMLElementTagNameMap['div'], root: TestRoot
@@ -39,7 +34,6 @@ beforeEach(() => {
 afterEach(() => {
   void interact(() => root.unmount())
   host.remove()
-  mocks.charts = []
 })
 
 const noonOf = (d: string) => new Date(d + 'T12:00:00').getTime()
@@ -60,9 +54,23 @@ describe('Home body-weight card points', () => {
       { d: '2022-12-01', w: 76.3, t: stamp },
     ]
     mountWith(imported)
-    const chart = mocks.charts.find((c) => c.h === 130) // the weight card's chart
-    expect(requiredTestValue(requiredTestValue(chart).points).map((p) => p.t)).toEqual(imported.map((b) => noonOf(b.d)))
-    expect(requiredTestValue(requiredTestValue(chart).points).map((p) => p.y)).toEqual([90, 89, 76.3])
-    expect(requiredTestValue(requiredTestValue(chart).points).map((p) => p.d)).toEqual(imported.map((b) => b.d))
+    const chart = $(host, '.chart-i svg[viewBox="0 0 340 130"]') // the weight card's chart
+    const xs = requiredTestValue($(chart, 'polyline').getAttribute('points'))
+      .split(' ')
+      .map((xy) => Number(xy.split(',')[0]))
+    expect(xs).toHaveLength(3)
+    // spaced along the axis by their days
+    const [a, b, c] = imported.map((w) => noonOf(w.d)) as [number, number, number]
+    const [xa, xb, xc] = xs as [number, number, number]
+    expect((xb - xa) / (xc - xa)).toBeCloseTo((b - a) / (c - a), 2)
+    // and each one says its own day and weight
+    const tips = xs.map((clientX) => {
+      interact(() => chart.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX })))
+      return $(host, '.ctip').textContent
+    })
+    // (the second and third add their running average as a note)
+    expect(tips.map((tip) => tip?.split(' · ').slice(0, 2))).toEqual(
+      imported.map((w) => [fmtDate(w.d, true, true), `${w.w} kg`]),
+    )
   })
 })
