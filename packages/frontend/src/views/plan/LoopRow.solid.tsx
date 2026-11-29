@@ -12,12 +12,11 @@ import { REST } from '../../lib/rotation.ts'
 import type { QueueItem } from '../../lib/queue.ts'
 import type { createListReorder } from '../../primitives/create-list-reorder.ts'
 import { sx } from '../../solid/sx.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import SwipeRow from '../../components/SwipeRow.solid.tsx'
 import { styles } from '../Plan.styles.ts'
 import { loopItemAt, type LoopModel } from './plan-model.ts'
-import { MiniBodyMap } from './react-plan-parts.ts'
+import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
 
 const stateWord = (item: QueueItem) =>
   item.state === 'pinned' ? fmtDate(item.on, true) : { done: 'Done', next: 'Up next', later: 'Later' }[item.state]
@@ -75,9 +74,7 @@ export default function LoopRow(props: {
         <div class="tt">{name()}</div>
         <div class="ss">{sub()}</div>
       </div>
-      <Show when={!props.editing && r()}>
-        {(rt) => <ReactIsland component={MiniBodyMap} props={{ routines: [rt()], body: body() }} />}
-      </Show>
+      <Show when={!props.editing && r()}>{(rt) => <MiniBodyMap routines={[rt()]} body={body()} />}</Show>
       <Show when={props.editing && props.m.seq.length > 1}>
         <button
           {...sx('plan-handle', styles.planHandle)}

@@ -1,8 +1,8 @@
 /** @jsxImportSource @solidjs/web */
 // An exercise's own page: picture, tags, what you did best, the settings that belong to the exercise,
 // the estimated 1RM, the steps, and what makes it go away (migration-plan.md, B4; was
-// ExerciseDetailSheet.tsx). The parts still React (own media, form videos, other names, the strength
-// level, the community bits, the equipment editors) are islands, listed in react-sheet-parts.ts.
+// ExerciseDetailSheet.tsx). The parts still React (own media, form videos, other names,
+// the community bits, the equipment editors) are islands, listed in react-sheet-parts.ts.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exView } from '../../lib/ex-unit.ts'
@@ -33,8 +33,8 @@ import {
   FormVideosSection,
   openExternal,
   OwnExerciseMedia,
-  StrengthLevelBlock,
 } from './shared/react-sheet-parts.ts'
+import { StrengthLevelBlock } from '../StrengthLevel.solid.tsx'
 import { type Ex, ownEx } from './shared/store.ts'
 
 function ExerciseDetail(props: { ex: Ex; close: () => void }) {
@@ -91,7 +91,7 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
       <DetailSettings ex={props.ex} st={st()} />
       {/* Beginner to Elite for the main lifts, from the best estimated 1RM against body weight
         (lib/strength-level.ts). Hidden without a weigh-in. */}
-      <ReactIsland component={StrengthLevelBlock} props={{ exId: props.ex.id }} />
+      <StrengthLevelBlock exId={props.ex.id} />
       {/* No one-rep max on an assistance machine: the load is the help you were given, so the
         calculator would answer "your 1RM is 23 kg" about a number that gets smaller as you get
         stronger (issue #232). Cardio has none for the same kind of reason. */}

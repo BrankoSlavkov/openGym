@@ -8,11 +8,11 @@ import { fmtNum, fmtDate } from '../../lib/format.ts'
 import { lastBW } from '../../lib/history.ts'
 import { weighInAt, recentAverage, rollingAverage } from '../../lib/bodyweight.ts'
 import { bwAvgOverlay, bwDeltaTone } from '../../lib/bw-summary.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
 import Button from '../../components/Button.solid.tsx'
 import CardHead from '../../components/CardHead.solid.tsx'
-import { LineChart, WeightRate } from '../../shell/react-parts.ts'
+import LineChart from '../../components/LineChart.solid.tsx'
+import WeightRate from '../../components/WeightRate.solid.tsx'
 import { bwSheet, goalSheet, weighInsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 export default function WeightCard() {
@@ -131,13 +131,10 @@ export default function WeightCard() {
               </b>
             </div>
             <div class="chart" style={{ 'margin-top': '8px' }}>
-              <ReactIsland
-                component={LineChart}
-                props={{ points: chart().points, h: 130, unit: unit(), goal: target(), overlay: chart().overlay }}
-              />
+              <LineChart points={chart().points} h={130} unit={unit()} goal={target()} overlay={chart().overlay} />
             </div>
             {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-            <ReactIsland component={WeightRate} props={{ S: S() }} />
+            <WeightRate S={S()} />
             <div class="row between" style={{ 'margin-top': '4px' }}>
               {/* the goal and how far it is, at the foot of the card; a tap changes it */}
               <Button

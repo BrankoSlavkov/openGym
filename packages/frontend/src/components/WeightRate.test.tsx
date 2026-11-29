@@ -1,12 +1,13 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// #759: the weekly rate on the body-weight card, and the corridor it is held against.
+// #759: the weekly rate on the body-weight card, and the corridor it is held against (the sheet that
+// sets it is Solid: WeightRate.solid.test.tsx).
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { isoOf } from '../lib/format.ts'
-import WeightRate, { rateGoalSheet } from './WeightRate.tsx'
+import WeightRate from './WeightRate.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -19,16 +20,6 @@ function render(node: React.ReactNode) {
   interact(() => root.render(node))
   return host
 }
-const topSheet = () => {
-  const sheet = useUI.getState().sheets.at(-1)
-  return render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id)))
-}
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
-const type = (input: HTMLInputElement|null, value: string) =>
-  interact(() => {
-    requiredTestValue(requiredTestValue(Object.getOwnPropertyDescriptor(requiredTestValue(input).constructor.prototype, 'value')).set).call(input, value)
-    requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
-  })
 
 // Losing 0.1 kg a day, weighed every other day for three weeks: -0.7 kg a week, about -0.85 %.
 // Counted in calendar days from today's local noon: stepping back 24 h from just after midnight
@@ -87,33 +78,5 @@ describe('weekly rate on the body-weight card', () => {
   it('in pounds, says pounds', () => {
     install({ unit: 'lb', bodyweight: cut.map((b) => ({ ...b, w: Math.round(b.w * 22.046) / 10 })) })
     expect(requiredTestValue(render(<Card />).querySelector<HTMLElement>('.bw-rate')).textContent).toMatch(/Trend -1\.5\d? lb a week/)
-  })
-
-  it('sets a corridor from the sheet, and removes it again', () => {
-    const host = render(<Card />)
-    void interact(() => $(host, '.bw-rate').click())
-    const sheet = topSheet()
-    void interact(() => requiredTestValue(button(sheet, 'Gain')).click())
-    void interact(() => requiredTestValue(button(sheet, 'kg')).click())
-    type(sheet.querySelector<HTMLInputElement>('input[aria-label="From"]'), '0.1')
-    type(sheet.querySelector<HTMLInputElement>('input[aria-label="To"]'), '0.25')
-    void interact(() => requiredTestValue(button(sheet, 'Save')).click())
-    expect(useStore.getState().S.rateGoal).toEqual({ dir: 'gain', by: 'w', lo: 0.1, hi: 0.25 })
-    expect($(host, '.bw-rate b').textContent).toBe('Slower than planned')
-
-    rateGoalSheet()
-    const again = topSheet()
-    expect($<HTMLInputElement>(again, 'input[aria-label="From"]').value).toBe('0.1')
-    void interact(() => requiredTestValue(button(again, 'Remove range')).click())
-    expect(useStore.getState().S.rateGoal).toBeNull()
-  })
-
-  it('a hold keeps within plus or minus one number', () => {
-    rateGoalSheet()
-    const sheet = topSheet()
-    void interact(() => requiredTestValue(button(sheet, 'Hold')).click())
-    type(sheet.querySelector<HTMLInputElement>('input[aria-label="Within ±"]'), '0.25')
-    void interact(() => requiredTestValue(button(sheet, 'Save')).click())
-    expect(useStore.getState().S.rateGoal).toEqual({ dir: 'hold', by: '%', lo: 0, hi: 0.25 })
   })
 })

@@ -1,12 +1,11 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Strength level per lift: the exercise-details block, the Stats card, hidden without a weigh-in,
-// and the About you sheet that the levels read.
+// and the sex the levels read (the About you sheet is Solid: StrengthLevel.solid.test.tsx).
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
-import { useUI } from '../store/useUI.ts'
-import { StrengthLevelBlock, StrengthLevelsCard, aboutYouSheet } from './StrengthLevel.tsx'
+import { StrengthLevelBlock, StrengthLevelsCard } from './StrengthLevel.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -38,7 +37,6 @@ const seed = (extra: Partial<ProfileState> = {}) =>
     user: null,
   })
 beforeEach(() => {
-  useUI.setState({ sheets: [] })
   seed()
 })
 afterEach(() => {
@@ -63,16 +61,10 @@ describe('strength level per lift', () => {
     seed()
     expect(render(<StrengthLevelBlock exId="0001" />).textContent).toBe('')
   })
-  it('the Stats card lists the lifts; About you sets the sex the levels read', () => {
+  it('the Stats card lists the lifts, and the levels read the sex set in About you', () => {
     expect(render(<StrengthLevelsCard S={useStore.getState().S} />).querySelectorAll<HTMLElement>('.slevel-row')).toHaveLength(1)
-    aboutYouSheet()
-    const sheet = useUI.getState().sheets.at(-1)
-    const host = render(requiredTestValue(sheet).render(() => {}))
-    interact(() => requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Female')).click())
-    expect(useStore.getState().S.sex).toBe('female')
-    expect(requiredTestValue(render(<StrengthLevelBlock exId={BENCH} />).querySelector<HTMLElement>('.slevel-name')).textContent).toBe(
-      'Advanced lifter',
-    )
+    seed({ sex: 'female' })
+    expect($(render(<StrengthLevelBlock exId={BENCH} />), '.slevel-name').textContent).toBe('Advanced lifter')
   })
 
   it('the Stats card names the lift in full and in title case, the level and ratio on the same line', () => {
@@ -81,19 +73,5 @@ describe('strength level per lift', () => {
     expect($(requiredTestValue(row), '.slevel-meta').textContent).toBe('Intermediate lifter · 1.25×')
     // the whole line in words for a screen reader, the ratio said as a ratio of body weight
     expect(requiredTestValue(row).getAttribute('aria-label')).toBe('Barbell Bench Press: Intermediate lifter, 1.25 × body weight')
-  })
-  it('About you: the unset year reads as a suggestion, its hint on one line, the sex choice named', () => {
-    aboutYouSheet()
-    const host = render(
-      requiredTestValue(useUI
-        .getState()
-        .sheets.at(-1))
-        .render(() => {}),
-    )
-    expect(host.querySelector<HTMLElement>('.stp.unset')).not.toBeNull()
-    expect($(host, '.about-hint').textContent).toBe('Not set')
-    const seg = host.querySelector<HTMLElement>('.seg')
-    expect(requiredTestValue(seg).getAttribute('role')).toBe('group')
-    expect(requiredTestValue(host.querySelector<HTMLElement>('#' + requiredTestValue(seg).getAttribute('aria-labelledby'))).textContent).toBe('Sex')
   })
 })

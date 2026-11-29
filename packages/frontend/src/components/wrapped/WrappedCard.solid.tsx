@@ -7,10 +7,9 @@ import type { StoryCard } from '../../lib/wrapped-cards.ts'
 import type { MuscleLoad } from '../../lib/muscles.ts'
 import type { AppState } from '../../lib/domain-types.ts'
 import { sx } from '../../solid/sx.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { styles as x } from '../Wrapped.styles.ts'
 import { createCountUp } from './create-count-up.solid.ts'
-import { BodyMap } from './react-wrapped-parts.ts'
+import BodyMap from '../BodyMap.solid.tsx'
 
 export interface WrappedCardProps {
   card: StoryCard
@@ -92,7 +91,7 @@ export default function WrappedCard(props: WrappedCardProps) {
         </For>
         <Show when={props.card.map}>
           <div {...sx(null, x.map, ...up())} style={delay(4)} aria-hidden="true">
-            <ReactIsland component={BodyMap} props={{ load: props.load, body: props.body, className: mapClass }} />
+            <BodyMap load={props.load} body={props.body} class={mapClass} />
           </div>
         </Show>
         <Show when={props.card.bars}>

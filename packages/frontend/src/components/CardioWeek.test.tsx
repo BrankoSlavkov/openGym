@@ -1,26 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// The cardio card with goals of your own (1.4.5): the first one big, the others as small rows, and
-// the sheet that adds, changes, moves and removes them.
+// The cardio card with goals of your own (1.4.5): the first one big, the others as small rows (the
+// sheet that changes them is Solid: CardioWeek.solid.test.tsx).
 import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const mocks = vi.hoisted(() => ({ S: null as import('../lib/domain-types.ts').AppState | null }))
-vi.mock('../store/useStore.ts', () => ({
-  useStore: (selector: (state: { S: import('../lib/domain-types.ts').AppState | null; update: (fn: (state: import('../lib/domain-types.ts').AppState) => void) => void }) => unknown) =>
-    selector({
-      S: mocks.S,
-      update: (fn: (state: import('../lib/domain-types.ts').AppState) => void) => {
-        const next = JSON.parse(JSON.stringify(mocks.S))
-        fn(next)
-        mocks.S = next
-      },
-    }),
-}))
-vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
-
-import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
-import { cardioGoalsOf } from '../lib/cardio-goals.ts'
+import CardioWeekCard from './CardioWeek.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -43,8 +29,6 @@ const run = (min: number, km: number) => ({
   end: Date.now(),
   entries: [{ id: '0685', sets: [{ min, km, done: true }] }],
 })
-const click = (el: HTMLElement|null|undefined) => interact(() => requiredTestValue(el).dispatchEvent(new MouseEvent('click', { bubbles: true })))
-const button = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 
 describe('the card', () => {
   it('shows an old minutes goal the way it did', () => {
@@ -83,64 +67,5 @@ describe('the card', () => {
     mocks.S = { unit: 'kg', cardioGoals: [{ kind: 'swim', unit: 'km', v: 2 }], workouts: [] }
     render(<CardioWeekCard S={requiredTestValue(mocks.S)} />)
     expect($(host, '.cardio-num').textContent).toBe('0 of 2,000 m')
-  })
-})
-
-describe('the sheet', () => {
-  it('adds a goal of any number of minutes, then a swim in metres', () => {
-    mocks.S = { unit: 'kg', workouts: [] }
-    render(<GoalSheet />)
-    expect(host.textContent).toContain('No goal yet')
-    void click(button('Add a goal'))
-    const input = host.querySelector<HTMLInputElement>('.stp input')
-    expect(requiredTestValue(input).value).toBe('150')
-    interact(() => {
-      // oxlint-disable-next-line typescript/unbound-method -- The mock method is inspected or restored here; it is not called without its receiver.
-      const set = requiredTestValue(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set
-      requiredTestValue(set).call(input, '170')
-      requiredTestValue(input).dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    void click(button('Add'))
-    expect(requiredTestValue(mocks.S).cardioGoal).toBe(170)
-    expect(cardioGoalsOf(mocks.S)).toEqual([{ kind: 'any', unit: 'min', v: 170 }])
-    void click(button('Add a goal'))
-    void click(host.querySelector<HTMLElement>('[data-kind="swim"]'))
-    void click(button('Distance'))
-    expect($<HTMLInputElement>(host, '.stp input').value).toBe('1000')
-    expect($(host, '.stp .val i').textContent).toBe('m')
-    void click(host.querySelectorAll<HTMLButtonElement>('.stp button')[1])
-    void click(button('Add'))
-    expect(cardioGoalsOf(mocks.S)).toEqual([
-      { kind: 'any', unit: 'min', v: 170 },
-      { kind: 'swim', unit: 'km', v: 1.25 },
-    ])
-  })
-  it('moves a goal first and removes one, the old number going with it', () => {
-    mocks.S = {
-      unit: 'kg',
-      cardioGoal: 150,
-      cardioGoals: [
-        { kind: 'any', unit: 'min', v: 150 },
-        { kind: 'ride', unit: 'n', v: 2 },
-      ],
-      workouts: [],
-    }
-    render(<GoalSheet />)
-    void click(host.querySelectorAll<HTMLElement>('.lrow')[1])
-    void click(button('Show first'))
-    expect(cardioGoalsOf(mocks.S).map((g) => g.kind)).toEqual(['ride', 'any'])
-    void click(host.querySelectorAll<HTMLElement>('.lrow')[1])
-    void click(button('Remove goal'))
-    expect(cardioGoalsOf(mocks.S)).toEqual([{ kind: 'ride', unit: 'n', v: 2 }])
-    expect(requiredTestValue(mocks.S).cardioGoal).toBe(0)
-  })
-  it('offers distance only where it means something', () => {
-    mocks.S = { unit: 'kg', workouts: [] }
-    render(<GoalSheet initial={{ at: -1, kind: 'any', unit: 'min', val: 150 }} />)
-    expect(button('Distance')).toBeUndefined()
-    void click(host.querySelector<HTMLElement>('[data-kind="run"]'))
-    expect(button('Distance')).toBeDefined()
-    void click(host.querySelector<HTMLElement>('[data-kind="stairs"]'))
-    expect(button('Distance')).toBeUndefined()
   })
 })

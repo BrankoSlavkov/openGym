@@ -16,10 +16,7 @@ vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   exercisePicker: sheets.exercisePicker,
   exConfigSheet: sheets.exConfigSheet,
 }))
-vi.mock('./routine-edit/react-routine-parts.ts', async (orig) => ({
-  ...(await orig<object>()),
-  BodyMap: () => null,
-}))
+vi.mock('../components/BodyMap.solid.tsx', () => ({ default: () => null }))
 
 import { ROUTINE_LONG_PRESS_MS } from './routine-edit/reorder.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

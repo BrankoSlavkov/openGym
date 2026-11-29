@@ -15,7 +15,8 @@ import {
   measurementSeries,
 } from '../lib/measurements.ts'
 import type { MeasurementEntry } from '../lib/domain-types.ts'
-import { loadCheckinReminderRow, LineChart } from '../shell/react-parts.ts'
+import LineChart from '../components/LineChart.solid.tsx'
+import { loadCheckinReminderRow } from '../shell/react-parts.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import Icon from '../components/Icon.solid.tsx'
 import { Button, Segmented, SelectRow } from '../components/ui.solid.ts'
@@ -190,7 +191,7 @@ export default function Measurements() {
           ]}
         />
         <div class="chart">
-          <ReactIsland component={LineChart} props={chart()} />
+          <LineChart {...chart()} />
         </div>
         <Show when={isBp()}>
           <div class="cal-legend" style={{ 'justify-content': 'center' }}>

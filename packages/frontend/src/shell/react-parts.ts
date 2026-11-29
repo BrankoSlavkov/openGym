@@ -16,16 +16,11 @@ export { activitySheet } from '../components/ActivitySheet.tsx' // F-prep
 export { default as TrainerNotice } from '../components/TrainerNotice.tsx'
 export { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.tsx'
 export { StreakRuleWelcome } from '../components/StreakRule.tsx'
-export { default as LineChart } from '../components/LineChart.tsx'
-export { default as MiniBodyMap } from '../components/MiniBodyMap.tsx'
-export { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 export { RecapHomeCard } from '../components/Recap.tsx'
-export { default as WeightRate } from '../components/WeightRate.tsx'
 export { ChallengesCard } from '../components/Challenges.tsx'
 // Used by the Solid progress-photo gallery and camera until their own batches convert them.
 export { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 export { CustomThumb, MediaView } from '../components/CustomMedia.tsx'
-export { default as Heatmap } from '../components/Heatmap.tsx'
 // Used by the Solid Journal and Measurements (C3) until their own batches convert them.
 export const loadCheckinReminderRow = () =>
   import('../components/CheckinReminder.tsx').then((m) => m.CheckinReminderRow)

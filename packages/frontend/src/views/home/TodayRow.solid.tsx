@@ -11,9 +11,8 @@ import { effectiveRoutineIds } from '../../lib/history.ts'
 import { glyphOf } from '../../lib/glyphs.ts'
 import { nav } from '../../lib/nav.ts'
 import { tappable } from '../../solid/tappable.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
-import { MiniBodyMap } from '../../shell/react-parts.ts'
+import MiniBodyMap from '../../components/MiniBodyMap.solid.tsx'
 import { startOrPreview } from '../../components/start/start-sheets.ts'
 import { dayOverrideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import type { TodayInfo } from './home-today.ts'
@@ -93,7 +92,7 @@ export default function TodayRow(props: { info: TodayInfo }) {
         </Match>
         <Match when={routine()}>
           <span class="row" style={{ gap: '8px' }}>
-            <ReactIsland component={MiniBodyMap} props={{ routines: props.info.routines, body: body() }} />
+            <MiniBodyMap routines={props.info.routines} body={body()} />
             <span class="tag acc">Start</span>
           </span>
         </Match>

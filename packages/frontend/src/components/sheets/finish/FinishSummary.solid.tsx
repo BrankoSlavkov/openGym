@@ -1,7 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // The summary after Finish: the numbers, the records, the way out right under them, then the body
 // map, what is next, the routine offer and the photo corner. Locked: only its buttons leave it.
-// migration-plan.md, B5; was FinishSummary.tsx. The body map and the media corner are React islands.
+// migration-plan.md, B5; was FinishSummary.tsx. The media corner is a React island.
 import { createMemo, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../../store/useStore.ts'
 import { EXIDX } from '../../../lib/exercises.ts'
@@ -20,7 +20,8 @@ import { componentStyles } from '../../../sheets.styles.ts'
 import CircuitResults from '../../CircuitResults.solid.tsx'
 import Icon from '../../Icon.solid.tsx'
 import { Button } from '../../ui.solid.ts'
-import { BodyMap, shareWorkoutSheet, WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
+import BodyMap from '../../BodyMap.solid.tsx'
+import { shareWorkoutSheet, WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
 import { S } from '../shared/store.ts'
 import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.solid.tsx'
 import { CardioDone, LastAndNext } from './LastAndNext.solid.tsx'
@@ -40,7 +41,7 @@ const recordIcon = { 'font-size': 'var(--fs-footnote)', 'margin-top': '2px', fle
 
 function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
   const st = useStore.select((s) => s.S)
-  // The island redraws only when what it shows changes: the body choice (the workout is fixed).
+  // The map redraws only when what it shows changes: the body choice (the workout is fixed).
   const body = useStore.select((s) => s.S.body)
   const load = loadOfWorkouts([untrack(() => props.w)])
   const volume = createMemo(() => fmtVol(sessionVolume(props.w, st()), st().unit))
@@ -130,7 +131,7 @@ function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
       <h4 class="sec" style={{ 'text-align': 'start' }}>
         What you just trained
       </h4>
-      <ReactIsland component={BodyMap} props={{ load, body: body() }} />
+      <BodyMap load={load} body={body()} />
       <div style={{ height: '14px' }} />
       <LastAndNext st={st()} w={props.w} />
       <CardioDone st={st()} w={props.w} />

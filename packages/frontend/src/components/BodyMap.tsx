@@ -1,41 +1,35 @@
-import type { KeyboardEvent } from 'react'
-import type { BodyGeometry, BodyView } from '../lib/body-geometry.ts'
-
-type Selection = string | readonly string[] | null
-type BodyMapProps = {
-  load?: Record<string, number>
-  thresholds?: readonly { at: number; level: number; exclusive?: boolean }[]
-  levels?: Record<string, number>
-  body?: string
-  onMuscle?: (slug: string) => void
-  selected?: Selection
-  className?: string
-}
-import { useEffect, useState } from 'react'
-import { MUSCLES, INERT, MUSCLE_NAME, levelsOf } from '../lib/muscles.ts'
-import { regionLevel } from '../lib/body-geometry-level.ts'
+import { useEffect, useMemo, useState } from 'react'
+import { levelsOf } from '../lib/muscles.ts'
+import type { BodyView } from '../lib/body-geometry.ts'
+import {
+  activateMuscle,
+  cachedBodyPaths,
+  isSel,
+  loadBodyPaths,
+  muscleClass,
+  muscleName,
+  viewShapes,
+  type BodyMapOptions,
+  type Selection,
+} from './body-map-core.ts'
 
 // Front and back views of a body, each muscle shaded by how hard it was worked.
 //
 // The five shade steps are the same ones the activity heatmap uses (.hm-c.l0…l4), so
 // "more accent = more training" means one thing everywhere in the app rather than two.
 //
-// The geometry is ~90 KB and only some screens show a map, so it is fetched on first
-// render instead of riding along in the main bundle. Until it lands the component
-// renders nothing but keeps its height, so nothing below it jumps on arrival.
-
-let CACHE: BodyGeometry | null = null // shared across every mounted map
-let PENDING: Promise<BodyGeometry> | null = null
-
+// The geometry is fetched on first render (body-map-core.ts, shared with BodyMap.solid.tsx). Until it
+// lands the component renders nothing but keeps its height, so nothing below it jumps on arrival.
 function useBodyPaths() {
-  const [paths, setPaths] = useState(CACHE)
+  const [paths, setPaths] = useState(cachedBodyPaths)
   useEffect(() => {
-    if (CACHE) return
+    if (cachedBodyPaths()) return
     let alive = true
-    PENDING = PENDING || import('../lib/body-geometry.ts').then((m) => (CACHE = m.default))
-    PENDING.then((p) => {
-      if (alive) setPaths(p)
-    }).catch(() => {})
+    loadBodyPaths()
+      .then((p) => {
+        if (alive) setPaths(p)
+      })
+      .catch(() => {})
     return () => {
       alive = false
     }
@@ -43,12 +37,6 @@ function useBodyPaths() {
   return paths
 }
 
-// `selected`: one muscle, or several (the explorer's filter, #885).
-const isSel = (selected: Selection | undefined, slug: string) =>
-  Array.isArray(selected) ? selected.includes(slug) : selected === slug
-// A muscle is drawn as several shapes (two forearms, six serratus slips, and again on the back):
-// every one takes a tap, but only one of them is the button a keyboard and a screen reader meet,
-// so the map has one "Forearms" and not fourteen (P4). `silent`: muscles the other view names.
 function View({
   view,
   levels,
@@ -60,35 +48,33 @@ function View({
   levels: Record<string, number>
   onMuscle?: (slug: string) => void
   selected?: Selection
-  silent?: (slug: string) => boolean
+  silent?: BodyView
 }) {
-  const heard = (slug: string, i: number) => !!onMuscle && i === 0 && !silent?.(slug)
-  const activate = (event: KeyboardEvent<SVGPathElement>, slug: string) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    if (event.key === ' ') event.preventDefault()
-    onMuscle?.(slug)
-  }
+  const shapes = useMemo(() => viewShapes(view, silent && ((slug) => !!silent.p[slug]?.length)), [view, silent])
   return (
     <svg className="bm-v" viewBox={view.vb} role={onMuscle ? 'group' : 'img'}>
-      {INERT.map((slug) => (view.p[slug] || []).map((d, i) => <path key={slug + i} className="bm-sil" d={d} />))}
-      {MUSCLES.map((slug) =>
-        (view.p[slug] || []).map((d, i) => (
+      {shapes.outline.map((s) => (
+        <path key={s.key} className="bm-sil" d={s.d} />
+      ))}
+      {shapes.muscles.map((s) => {
+        const heard = !!onMuscle && s.lead
+        return (
           <path
-            key={slug + i}
-            className={'bm-m l' + regionLevel(levels, slug, view) + (isSel(selected, slug) ? ' sel' : '')}
-            d={d}
-            onClick={onMuscle ? () => onMuscle(slug) : undefined}
-            onKeyDown={heard(slug, i) ? (event) => activate(event, slug) : undefined}
-            role={heard(slug, i) ? 'button' : undefined}
-            tabIndex={heard(slug, i) ? 0 : undefined}
-            aria-label={heard(slug, i) ? MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME] : undefined}
-            aria-pressed={heard(slug, i) ? isSel(selected, slug) : undefined}
-            aria-hidden={onMuscle && !heard(slug, i) ? 'true' : undefined}
+            key={s.key}
+            className={muscleClass(levels, s.slug, view, selected)}
+            d={s.d}
+            onClick={onMuscle ? () => onMuscle(s.slug) : undefined}
+            onKeyDown={heard ? (event) => activateMuscle(event, s.slug, onMuscle) : undefined}
+            role={heard ? 'button' : undefined}
+            tabIndex={heard ? 0 : undefined}
+            aria-label={heard ? muscleName(s.slug) : undefined}
+            aria-pressed={heard ? isSel(selected, s.slug) : undefined}
+            aria-hidden={onMuscle && !heard ? 'true' : undefined}
           >
-            <title>{MUSCLE_NAME[slug as keyof typeof MUSCLE_NAME]}</title>
+            <title>{muscleName(s.slug)}</title>
           </path>
-        )),
-      )}
+        )
+      })}
     </svg>
   )
 }
@@ -109,7 +95,7 @@ export default function BodyMap({
   onMuscle,
   selected,
   className = '',
-}: BodyMapProps) {
+}: BodyMapOptions & { className?: string }) {
   const paths = useBodyPaths()
   const levels = given || levelsOf(load, thresholds)
   const g = paths && (paths[body] || paths.male)
@@ -118,13 +104,7 @@ export default function BodyMap({
       {g ? (
         <>
           <View view={g.front} levels={levels} onMuscle={onMuscle} selected={selected} />
-          <View
-            view={g.back}
-            levels={levels}
-            onMuscle={onMuscle}
-            selected={selected}
-            silent={(slug) => !!g.front.p[slug]?.length}
-          />
+          <View view={g.back} levels={levels} onMuscle={onMuscle} selected={selected} silent={g.front} />
         </>
       ) : (
         <div className="bm-ph" aria-hidden="true" />

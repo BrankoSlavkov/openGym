@@ -48,3 +48,7 @@ export { routinePreviewSheet } from '../routine-share/RoutinePreviewSheet.solid.
 export { printPlanSheet, printWholePlan } from '../PrintPlanSheet.solid.tsx'
 export { routineFromWorkoutSheet } from '../RoutineFromWorkout.solid.tsx'
 export { sessionBuilderSheet } from '../SessionBuilder.solid.tsx'
+export { aboutYouSheet } from '../stats-sheets/AboutYouSheet.solid.tsx'
+export { cardioGoalsSheet } from '../stats-sheets/CardioGoalsSheet.solid.tsx'
+export { muscleTargetsSheet } from '../stats-sheets/MuscleTargetsSheet.solid.tsx'
+export { rateGoalSheet } from '../stats-sheets/RateGoalSheet.solid.tsx'
