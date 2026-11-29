@@ -31,3 +31,22 @@ export const drawable = (w: unknown): w is ShownWorkout =>
   'entries' in w &&
   Array.isArray(w.entries) &&
   w.entries.every((e: unknown) => !!e && typeof e === 'object' && 'sets' in e && Array.isArray(e.sets))
+
+/** One gym on GET /api/admin/gyms, with its leads and trainers. */
+export interface GymStaff {
+  userId: string
+  name: string
+  role: string
+}
+export interface AdminGym {
+  id: string
+  name: string
+  contact?: string
+  disabled?: boolean
+  counts: { members: number }
+  staff: GymStaff[]
+}
+export interface GymsAnswer {
+  gyms: AdminGym[]
+  freeTrainers?: { name: string }[]
+}

@@ -11,6 +11,7 @@ import { iconStyles } from './Icon.styles.ts'
 
 export interface IconProps extends Omit<ComponentProps<'svg'>, 'children' | 'class'> {
   name: string
+  title?: string
   /** A plain class string: Lucide merges it with its own. */
   class?: string
   size?: number | string

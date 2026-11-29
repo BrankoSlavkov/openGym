@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test'
-import { adminShared, getShared, listShared, withdrawShared } from './shared-api.ts'
+import { getShared, listShared, withdrawShared } from './shared-api.ts'
 import { queryClient } from './query-client.ts'
 
 const fetcher = vi.fn(async () => Response.json({ items: [] }))
@@ -46,10 +46,8 @@ test('a library write invalidates cached lists and details', async () => {
   expect(fetcher).toHaveBeenCalledTimes(5)
 })
 
-test('owner and moderation lists always fetch fresh', async () => {
+test('the owner’s management list always fetches fresh', async () => {
   await listShared({ mine: true })
   await listShared({ mine: true })
-  await adminShared()
-  await adminShared()
-  expect(fetcher).toHaveBeenCalledTimes(4)
+  expect(fetcher).toHaveBeenCalledTimes(2)
 })

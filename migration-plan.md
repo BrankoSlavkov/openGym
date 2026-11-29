@@ -182,7 +182,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
-| D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | | |
+| D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | | |
 | E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
@@ -219,6 +219,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
+| `components/OidcSheet.solid.tsx` | `ProveOwner` (`components/PasswordAuth.tsx`, shared with React Account flows) | D1 to D4 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -938,6 +939,16 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   two `<Show>`s around `<Detail>` (`trainer/Dashboard.solid.tsx`): without it all four tests fail.
   Not every line was compared. Initial JS 727.4 KB gzip in 110 files. Still React: Settings,
   CoachChat, Admin (lazy) and Workout.
+
+- 2026-11-29, D7a/D7b (Codex). Admin routes directly to Solid, including Coach setup, moderation and
+  identity provider status. React Settings draws the OIDC Account row through a lazy SolidIsland,
+  and the sheet reuses the shared React owner-proof form. Admin requests go through `src/data/`.
+  User detail is keyed by account ID, drops late responses and contains rendering errors in the
+  sheet. Both switch regressions fail without the key. The non-admin route redirect now leaves
+  the current Solid flush before navigating. Chromium smoke-tested the gate, delete confirmations,
+  moderation and OIDC with fixture responses. Both typechecks, lint, Solid checks and the build
+  passed. The full suite passed 7,383 tests in 766 files with default timeouts in 393.73 s.
+  Initial JS was 749,976 bytes gzip in 110 files.
 
 ## Handoff: work packages
 
