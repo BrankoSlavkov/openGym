@@ -842,7 +842,11 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   link, so the next typecheck generated another. Fixed: the symlink is untracked and ignored, the
   step is gone from AGENTS.md, the scans skip dot folders (0.25 s with all 149 still there), and the
   three 30 s timeouts are reverted. Three typechecks in a row now add no copy; the old ones in the
-  main checkout are deleted. Agent worktrees keep theirs until they are removed.
+  main checkout are deleted. Agent worktrees keep theirs until they are removed. There was a second
+  source: `scripts/api-client.test.ts` publishes three clients at once, so every full suite run left
+  three. `generateApiClient()` now removes generations more than a day old after it publishes, never
+  the current one (tested). Full suite on `4ea609a90`: 756 files / 7,352 tests, exit 0. Also merged:
+  the C3 follow-up, an `untrack` around a one-time read in the measurement form.
 
 ## Handoff: work packages
 

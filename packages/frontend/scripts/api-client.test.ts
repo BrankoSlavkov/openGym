@@ -1,9 +1,19 @@
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
-import { ensureApiClient, generateApiClient } from './api-client.ts'
+import { ensureApiClient, generateApiClient, pruneGenerations } from './api-client.ts'
 
 const frontend = new URL('..', import.meta.url).pathname
 const generated = join(frontend, 'src/generated')
@@ -37,6 +47,38 @@ describe('API client publication', () => {
     expect(failures).toEqual([])
     expect(readFileSync(join(frontend, 'src', previous, 'api.ts'), 'utf8')).toBe(original)
   }, 120_000)
+
+  it('removes generations older than a day, never the current one or anything else', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'opengym-prune-'))
+    try {
+      const old = new Date(Date.now() - 25 * 60 * 60 * 1000)
+      const names = ['.generated-legacy-1234', '.generated-aaaaaa', '.generated-bbbbbb', '.generated-cccccc']
+      for (const name of [...names, 'views']) {
+        mkdirSync(join(dir, name))
+        writeFileSync(join(dir, name, 'api.ts'), '')
+        if (name !== '.generated-cccccc') utimesSync(join(dir, name), old, old)
+      }
+      symlinkSync('.generated-aaaaaa', join(dir, 'generated'), 'dir')
+      pruneGenerations(dir)
+      // bbbbbb went; aaaaaa is current, cccccc is new, the others are not generations.
+      expect(readdirSync(dir).sort()).toEqual(
+        ['.generated-aaaaaa', '.generated-cccccc', '.generated-legacy-1234', 'generated', 'views'].sort(),
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('leaves everything alone when there is no current generation', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'opengym-prune-'))
+    try {
+      mkdirSync(join(dir, '.generated-bbbbbb'))
+      pruneGenerations(dir, Date.now() + 100 * 60 * 60 * 1000)
+      expect(readdirSync(dir)).toEqual(['.generated-bbbbbb'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 
   it('preserves the published client when Orval fails', () => {
     const previous = readlinkSync(generated)

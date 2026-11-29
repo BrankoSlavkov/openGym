@@ -1,5 +1,6 @@
 // Publish complete, immutable generations through one atomically replaced symlink.
-// Old generations stay available to processes that already resolved their imports.
+// Old generations stay available to processes that already resolved their imports, for a day:
+// each publication then removes the older ones (the concurrency test alone leaves three per run).
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import {
@@ -7,6 +8,8 @@ import {
   lstatSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  readlinkSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -34,6 +37,24 @@ function inputs() {
     .update(readFileSync(join(frontend, '../../bun.lock')))
     .digest('hex')
   return { document, fingerprint }
+}
+
+const KEEP_MS = 24 * 60 * 60 * 1000
+
+/** Removes generations in `dir` older than a day, never the one `generated` points at. */
+export function pruneGenerations(dir = source, now = Date.now()) {
+  try {
+    const current = readlinkSync(join(dir, 'generated'))
+    for (const name of readdirSync(dir)) {
+      // mkdtemp's names only: not the links being published, nor a legacy folder.
+      if (!/^\.generated-[A-Za-z0-9]{6}$/.test(name) || name === current) continue
+      const full = join(dir, name)
+      const stat = lstatSync(full)
+      if (stat.isDirectory() && now - stat.mtimeMs > KEEP_MS) rmSync(full, { recursive: true, force: true })
+    }
+  } catch {
+    /* Tidying up never fails a publication (another generator may be pruning too). */
+  }
 }
 
 export function generateApiClient() {
@@ -73,6 +94,7 @@ export function generateApiClient() {
       rmSync(staging, { recursive: true, force: true })
     }
   }
+  pruneGenerations()
 }
 
 export function ensureApiClient() {
