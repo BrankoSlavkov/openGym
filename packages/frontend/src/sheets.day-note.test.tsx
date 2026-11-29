@@ -9,7 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { loadSolidSheets } from './sheets.tsx'
-import Heatmap from './components/Heatmap.tsx'
+import Heatmap from './components/Heatmap.solid.tsx'
 import History from './views/History.solid.tsx'
 import { historyRows } from './views/history-rows.ts'
 import { createComponent } from 'solid-js'
@@ -73,7 +73,7 @@ describe('where a noted day shows', () => {
   it('the heatmap outlines it and lets you tap it', () => {
     install({ dayNotes: notes })
     const onDay = vi.fn()
-    const host = mount(<Heatmap S={S()} onDay={onDay} />)
+    const host = mount(() => createComponent(Heatmap, { S: S(), onDay }))
     const cell = [...host.querySelectorAll<HTMLElement>('.hm-c')].find((c) => c.getAttribute('title')?.startsWith('2026-09-14'))
     expect(requiredTestValue(cell).className).toContain('noted')
     expect(requiredTestValue(cell).getAttribute('title')).toBe('2026-09-14 · Sick · Flu')

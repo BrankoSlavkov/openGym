@@ -1,5 +1,4 @@
-// The strength level's words and rows, for StrengthLevel.tsx (React) and StrengthLevel.solid.tsx
-// (Solid) (migration-plan.md, D5a). The levels themselves are lib/strength-level.ts.
+// The strength level's words and rows for StrengthLevel.solid.tsx (migration-plan.md, D5a). The levels themselves are lib/strength-level.ts.
 import type { AppState } from '../lib/domain-types.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText, fmtNum } from '../lib/format.ts'

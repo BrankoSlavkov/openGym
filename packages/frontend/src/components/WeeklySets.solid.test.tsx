@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// Weekly sets per muscle in Solid (migration-plan.md, D5a): the Home line, worded as the React one,
-// and the sheet with each muscle's range (moved here from WeeklySets.test.tsx).
-import { createElement } from 'react'
+// Weekly sets per muscle in Solid (migration-plan.md, D5a): the Home line, and the sheet with
+// each muscle's range (the Stats bars are tested with the Muscles card, Stats.redesign.solid.test).
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { todayISO } from '../lib/format.ts'
 import { DEF, useStore } from '../store/useStore.ts'
@@ -11,7 +10,6 @@ import { $, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
 import { loadSolidSheets, muscleTargetsSheet } from './sheets/solid-sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import * as ReactSets from './WeeklySets.tsx'
 import { WeeklySetsHomeLine } from './WeeklySets.solid.tsx'
 
 const mounted: TestRoot[] = []
@@ -44,7 +42,6 @@ describe('weekly sets per muscle (Solid)', () => {
     const onOpen = vi.fn()
     const host = render(() => <WeeklySetsHomeLine S={S} onOpen={onOpen} />)
     expect(host.textContent).toMatch(/^Most room this week: .+, 0 of \d+–\d+ sets$/)
-    expect(host.textContent).toBe(render(createElement(ReactSets.WeeklySetsHomeLine, { S, onOpen })).textContent)
     interact(() => $(host, 'button.wsets-home').click())
     expect(onOpen).toHaveBeenCalledTimes(1)
     expect(render(() => <WeeklySetsHomeLine S={{ ...S, workouts: [] }} onOpen={onOpen} />).textContent).toBe('')

@@ -1,15 +1,12 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid Stats bars (migration-plan.md, D5a): the cases of StatBars.test.tsx, and the same markup
-// as the React bars for the same values.
-import { createElement } from 'react'
+// The Solid Stats bars (migration-plan.md, D5a): a BarRow (fill, target band, plan tick, value), a
+// StackBar (one 100% bar, its key carrying every figure) and the legend whose swatches are the marks.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { BarRow, ChartLegend, StackBar } from './StatBars.solid.tsx'
-import * as ReactBars from './StatBars.tsx'
 import { $, $$ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { svgShape } from './chart-parity.test-util.ts'
 
 let host: HTMLDivElement, root: TestRoot
 beforeEach(() => {
@@ -22,15 +19,6 @@ afterEach(() => {
   host.remove()
 })
 const draw = (view: Renderable) => interact(() => root.render(view))
-/** What React draws for `node`. */
-function reactShape(node: Renderable) {
-  const el = document.createElement('div')
-  const r = mountRoot(el)
-  interact(() => r.render(node))
-  const out = svgShape(el)
-  interact(() => r.unmount())
-  return out
-}
 
 const parts = [
   { key: '0', label: 'RIR 0', n: 3, share: 0.75, color: 'var(--gold-ink)', opacity: 1 },
@@ -40,7 +28,7 @@ const parts = [
 const fmtValue = (p: { n: number; share: number }) => (p.n ? p.n + ' · ' + Math.round(p.share * 100) + '%' : '–')
 
 describe('BarRow (Solid)', () => {
-  it('draws what the React row draws: fill, band, tick, value and passed-on attributes', () => {
+  it('places the fill, the band and the tick on the row scale, from the inline start, and passes attributes on', () => {
     const props = {
       label: 'Chest',
       value: '8 / 10–20',
@@ -52,8 +40,16 @@ describe('BarRow (Solid)', () => {
       'data-muscle': 'chest',
     }
     draw(() => <BarRow {...props} />)
-    expect(svgShape(host)).toEqual(reactShape(createElement(ReactBars.BarRow, props)))
-    expect($(host, '.sbar-row').className).toBe('sbar-row below')
+    const row = $(host, '.sbar-row')
+    expect(row.className).toBe('sbar-row below')
+    expect(row.getAttribute('role')).toBe('group')
+    expect(row.getAttribute('aria-label')).toBe('Chest: 8 sets')
+    expect(row.getAttribute('data-muscle')).toBe('chest')
+    expect($(row, '.sbar-band').style.insetInlineStart).toBe('50%')
+    expect($(row, '.sbar-band').style.width).toBe('50%')
+    expect($(row, '.sbar-t').getAttribute('aria-hidden')).toBe('true')
+    expect($(row, '.sbar-n').textContent).toBe('Chest')
+    expect($(row, '.sbar-v').textContent).toBe('8 / 10–20')
     expect($(host, '.sbar-f').style.width).toBe('40%')
     expect($(host, '.sbar-tick').style.insetInlineStart).toBe('calc(60% - 1px)')
   })
@@ -82,12 +78,15 @@ describe('BarRow (Solid)', () => {
 })
 
 describe('StackBar and ChartLegend (Solid)', () => {
-  it('draws the parts with a share and says every part in words, as React does', () => {
+  it('draws the parts with a share and says every part in words', () => {
     draw(() => <StackBar parts={parts} ariaLabel="Where the sets land" fmtValue={fmtValue} />)
-    expect(svgShape(host)).toEqual(
-      reactShape(createElement(ReactBars.StackBar, { parts, ariaLabel: 'Where the sets land', fmtValue })),
-    )
-    expect($$(host, '.sstack-bar > span')).toHaveLength(2)
+    const segs = $$(host, '.sstack-bar > span')
+    expect(segs).toHaveLength(2)
+    expect(segs[0]!.style.flexGrow).toBe('0.75')
+    expect(segs[1]!.style.opacity).toBe('0.72')
+    const key = $$(host, '.sstack-legend li')
+    expect(key[2]!.classList.contains('muted')).toBe(true)
+    expect($(key[1]!, '.slegend-m').style.opacity).toBe('0.72')
     expect($(host, '.sstack-bar').getAttribute('aria-label')).toBe(
       'Where the sets land: RIR 0 3 · 75%, RIR 1 1 · 25%, RIR 4+ –',
     )
@@ -105,9 +104,9 @@ describe('StackBar and ChartLegend (Solid)', () => {
       { key: '1', mark: 'dot', color: 'var(--blue)', label: 'Set 1' },
     ]
     draw(() => <ChartLegend items={items} />)
-    expect(svgShape(host)).toEqual(reactShape(createElement(ReactBars.ChartLegend, { items })))
     const marks = $$(host, '.slegend-m')
     expect(marks.map((m) => m.className)).toEqual(['slegend-m band', 'slegend-m tick', 'slegend-m dot'])
+    expect(marks.every((m) => m.getAttribute('aria-hidden') === 'true')).toBe(true)
     expect(marks[2]!.style.getPropertyValue('--m')).toBe('var(--blue)')
   })
 })

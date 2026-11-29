@@ -1,5 +1,5 @@
-// The Stats bar system's shared rules (migration-plan.md, D5a): the scale as a CSS percentage, the
-// row's classes and the legend swatch's style, for StatBars.tsx (React) and StatBars.solid.tsx (Solid).
+// The Stats bar system's rules (migration-plan.md, D5a): the scale as a CSS percentage, the
+// row's classes and the legend swatch's style, for StatBars.solid.tsx.
 
 /** A 0..1 fraction as a CSS percentage, clamped, without trailing zeros: 0.4 → "40%". */
 export const pct = (f: number) =>

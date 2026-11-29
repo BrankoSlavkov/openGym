@@ -1,7 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid body map and its thumbnail (migration-plan.md, D5a): the cases of BodyMap.test.tsx and
-// MiniBodyMap.test.tsx, the same shapes as the React map, and shapes that stay put when levels change.
+// The Solid body map and its thumbnail (migration-plan.md, D5a): the cases of BodyMap.test.tsx,
+// the same shapes as the React map, and shapes that stay put when levels change.
 import { createElement } from 'react'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'

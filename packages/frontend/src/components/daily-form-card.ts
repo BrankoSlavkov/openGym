@@ -1,6 +1,5 @@
-// The words and numbers of Stats → Overview → Daily form (lib/form-insights.js), shared by the React
-// card (DailyFormCard.tsx) and the Solid one (DailyFormCard.solid.tsx) while both exist
-// (migration-plan.md, C1). Framework-free.
+// The words and numbers of Stats → Overview → Daily form (lib/form-insights.js), for
+// DailyFormCard.solid.tsx (migration-plan.md, C1). Framework-free.
 import { fmtNum } from '../lib/format.ts'
 import { formInsights, workoutPerformance } from '../lib/form-insights.ts'
 import { displayScale } from '../lib/effort.ts'

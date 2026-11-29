@@ -1,6 +1,5 @@
 // The activity heatmap's data (migration-plan.md, D5a): the days counted, their shade, the grid of 53
-// weeks and its labels, shared by Heatmap.tsx (React) and Heatmap.solid.tsx (Solid) so both draw the
-// same cells with the same titles.
+// weeks and its labels, for Heatmap.solid.tsx.
 import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.ts'

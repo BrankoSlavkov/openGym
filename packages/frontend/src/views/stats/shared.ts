@@ -22,14 +22,14 @@ export const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(
 
 // The date range buttons under Body weight, and since issue #511 under Exercise progress too.
 // In days, 0 = everything.
-export const rangeOptions = () => [
+export const RANGE_OPTIONS = [
   { value: 30, label: '1M' },
   { value: 90, label: '3M' },
   { value: 365, label: '1Y' },
   { value: 0, label: 'All' },
 ]
-// Where a range starts, in ms. Worked out once per pick rather than from each render's clock, so
-// the memoised chart arrays below keep their identity (LineChart drops its hover on a new one).
+// Where a range starts, in ms. Worked out once per pick (a memo), so the chart's points keep their
+// identity (LineChart drops its hover on a new one).
 export const rangeStart = (days: number) => (days ? Date.now() - days * 86400000 : 0)
 // Recent workouts on Overview: three, then History has them all.
 export const RECENT_ROWS = 3

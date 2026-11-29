@@ -5,13 +5,13 @@ import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../l
 
 // Stats is split into ./stats/ (one card per file); the contract reads the view and its parts as one.
 const source = [
-  readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8'),
+  readFileSync(new URL('./Stats.solid.tsx', import.meta.url), 'utf8'),
   ...readdirSync(new URL('./stats/', import.meta.url))
     .filter((f) => !/\.test\./.test(f))
     .sort()
     .map((f) => readFileSync(new URL('./stats/' + f, import.meta.url), 'utf8')),
 ].join('\n')
-const uiSource = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8')
+const selectSource = readFileSync(new URL('../components/ui/select.solid.tsx', import.meta.url), 'utf8')
 const cssSource = appCss
 
 describe('Stats mixed-entry metric contract', () => {
@@ -30,16 +30,10 @@ describe('Stats mixed-entry metric contract', () => {
   })
 
   it('renders one clickable muscle exercise list rather than a duplicate non-clickable copy', () => {
-    expect(
-      (
-        source.match(
-          /muscleExercises\.length\s*\?\s*\(?\s*<div className=\{'sbar-list '[^}]*\}>\s*\{muscleExercises\.map\(\(row\) =>/g,
-        ) || []
-      ).length,
-    ).toBe(1)
+    expect(source.match(/<ExerciseRow\b/g)).toHaveLength(1)
     // The handler must be one that exists: the previous `onExercise` was never defined and
     // every tap threw (QA C13), so the row opens the exercise history sheet instead.
-    expect(source).toContain('onClick={() => exerciseHistorySheet(row.id)}')
+    expect(source).toContain('onClick={() => exerciseHistorySheet(props.row.id)}')
     expect(source).not.toContain('onExercise')
   })
 
@@ -53,9 +47,9 @@ describe('Stats mixed-entry metric contract', () => {
   })
 
   it('stacks the Stats exercise selector value without changing shared SelectRow defaults', () => {
-    expect(source).toMatch(/onChange=\{setExId\}\s+stackedValue/)
-    expect(uiSource).toMatch(/sheetTitle,\s*stackedValue = false/)
-    expect(uiSource).toContain("className={stackedValue ? 'lrow-stack-value' : ''}")
+    expect(source).toMatch(/onChange=\{x\.setExId\}\s+stackedValue/)
+    expect(selectSource).toContain('stackedValue?: boolean')
+    expect(selectSource).toContain("class={props.stackedValue ? 'lrow-stack-value' : ''}")
     expect(cssSource).toContain('.lrow.lrow-stack-value .lrow-m{grid-column:1;grid-row:1}')
     expect(cssSource).toContain(
       '.lrow.lrow-stack-value .lrow-v{grid-column:1;grid-row:2;width:100%;max-width:none;text-align:start}',

@@ -9,7 +9,8 @@ import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vite
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import StructuralBalance from './StructuralBalance.tsx'
-import Stats from './Stats.tsx'
+import { drawStats } from './stats-screen.test-util.ts'
+import { setNav } from '../lib/nav.ts'
 import { buildDemoState } from '../lib/demoSeed.ts'
 import { TEMPLATE_LIST } from '../lib/structuralBalanceTemplates.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -23,12 +24,12 @@ vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => navSpy }))
 const clone = (value: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(value))
 
 const mounted: TestRoot[] = []
-function render(View = StructuralBalance) {
+function render() {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
-  interact(() => root.render(<View />))
+  interact(() => root.render(<StructuralBalance />))
   return host
 }
 
@@ -233,8 +234,18 @@ describe('StructuralBalance view', () => {
 })
 
 describe('the way in from Stats', () => {
+  // Stats is Solid (D5b).
+  const renderStats = () => {
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = mountRoot(host)
+    mounted.push(root)
+    setNav(navSpy)
+    drawStats(root, useStore.getState().S)
+    return host
+  }
   it("is a row in Stats' list of pages that opens the screen, once there is a workout to read", () => {
-    const host = render(Stats)
+    const host = renderStats()
     const row = [...host.querySelectorAll<HTMLButtonElement>('[data-stats-links] button')].find(
       (b) => b.querySelector<HTMLElement>('.lrow-t')?.textContent === 'Structural balance',
     )
@@ -246,7 +257,7 @@ describe('the way in from Stats', () => {
 
   it('is not offered before the first workout', () => {
     useStore.setState({ S: clone(DEF), user: null })
-    const host = render(Stats)
+    const host = renderStats()
     expect(host.textContent).not.toContain('Structural balance')
   })
 })

@@ -1,15 +1,13 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The cardio card in Solid (migration-plan.md, D5a): what the React card shows, and the sheet that
-// adds, changes, moves and removes the goals (moved here from CardioWeek.test.tsx).
-import { createElement } from 'react'
+// The cardio card in Solid (migration-plan.md, D5a): the first goal big, the others as small rows, and
+// the sheet that adds, changes, moves and removes the goals.
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { cardioGoalsOf } from '../lib/cardio-goals.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import ReactCard from './CardioWeek.tsx'
 import CardioWeekCard from './CardioWeek.solid.tsx'
 import { cardioGoalsSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
@@ -50,47 +48,70 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-/** What the card says and draws, the icons aside (Lucide here, openGym's own in React). */
-const shape = (host: Element) => ({
-  text: host.textContent,
-  bars: $$(host, '.cardio-bar').map((b) => [b.className, b.style.getPropertyValue('--h')]),
-  line: host.querySelector<HTMLElement>('.cardio-goal')?.style.getPropertyValue('--g'),
-  label: host.querySelector('.cardio-bars')?.getAttribute('aria-label'),
-  progress: $$(host, '[role="progressbar"]').map((p) => [
-    p.tagName,
-    p.getAttribute('aria-label'),
-    p.getAttribute('aria-valuemin'),
-    p.getAttribute('aria-valuemax'),
-    p.getAttribute('aria-valuenow'),
-    $(p, 'i').style.getPropertyValue('--p'),
-  ]),
-  rows: $$(host, '.cardio-goal-row').map((r) => [r.className, r.getAttribute('data-goal')]),
-})
+const num = (host: Element) => $(host, '.cardio-num').textContent
+const bar = (root: Element) => $(root, '[role="progressbar"]')
 
 describe('the cardio card (Solid)', () => {
-  it.each<[string, Partial<ProfileState>]>([
-    ['an old minutes goal', { cardioGoal: 150, workouts: [run(45, 7)] }],
-    ['a goal reached', { cardioGoal: 30, workouts: [run(45, 7)] }],
-    ['cardio and no goal', { workouts: [run(45, 7)] }],
-    ['a goal alone', { cardioGoals: [{ kind: 'swim', unit: 'km', v: 2 }] }],
-    ['nothing', {}],
-    [
-      'several goals, in miles',
-      {
-        unit: 'lb',
-        cardioGoals: [
-          { kind: 'run', unit: 'km', v: 16.093 },
-          { kind: 'any', unit: 'min', v: 150 },
-          { kind: 'run', unit: 'n', v: 3 },
-        ],
-        workouts: [run(45, 8.047)],
-      },
-    ],
-  ])('shows what the React card shows: %s', (name, patch) => {
-    seed(patch)
+  it('shows an old minutes goal the way it did', () => {
+    seed({ cardioGoal: 150, workouts: [run(45, 7)] })
     const host = render(() => <Card />)
-    expect(shape(host)).toEqual(shape(render(createElement(ReactCard, { S: useStore.getState().S }))))
-    expect(host.querySelector('[data-cardio-week]') === null).toBe(name === 'nothing')
+    expect(num(host)).toBe('45 of 150 min')
+    expect(bar(host).tagName).toBe('DIV')
+    expect(bar(host).getAttribute('aria-label')).toBe('Cardio this week')
+    expect(bar(host).getAttribute('aria-valuemax')).toBe('150')
+    expect(bar(host).getAttribute('aria-valuenow')).toBe('45')
+    expect($(host, '.pbar i').style.getPropertyValue('--p')).toBe('0.3')
+    expect($(host, '.cardio-goal').style.getPropertyValue('--g')).toBe('1')
+    expect($$(host, '.cardio-bar')).toHaveLength(8)
+    expect($(host, '.cardio-bar.now').style.getPropertyValue('--h')).toBe('0.3')
+    expect($(host, '.cardio-bars').getAttribute('aria-label')).toMatch(/: 0 min, .+: 45 min$/)
+    expect(host.querySelector('.cardio-goals')).toBeNull()
+    expect(host.textContent).not.toContain('Goal reached')
+  })
+
+  it('says when the goal is reached, and shows cardio with no goal', () => {
+    seed({ cardioGoal: 30, workouts: [run(45, 7)] })
+    const reached = render(() => <Card />)
+    expect(reached.textContent).toContain('Goal reached. Your heart says thanks.')
+    expect(bar(reached).getAttribute('aria-valuenow')).toBe('30')
+    seed({ workouts: [run(45, 7)] })
+    const host = render(() => <Card />)
+    expect(num(host)).toBe('45 min')
+    expect(buttonIn(host, 'Goal')).toBeDefined()
+    expect(host.querySelector('[role="progressbar"]')).toBeNull()
+    expect(host.querySelector('.cardio-goal')).toBeNull()
+  })
+
+  it('puts the first goal big and the others in small rows, in the profile unit', () => {
+    seed({
+      unit: 'lb',
+      cardioGoal: 150,
+      cardioGoals: [
+        { kind: 'run', unit: 'km', v: 16.093 },
+        { kind: 'any', unit: 'min', v: 150 },
+        { kind: 'run', unit: 'n', v: 3 },
+      ],
+      workouts: [run(45, 8.047)],
+    })
+    const host = render(() => <Card />)
+    expect($(host, '.cardio-kind').textContent).toBe('Run')
+    expect(num(host)).toBe('5 of 10 mi')
+    const rows = $$(host, '.cardio-goal-row')
+    expect(rows.map((r) => $(r, '.cg-num').textContent)).toEqual(['45 of 150 min', '1 of 3 sessions'])
+    expect(rows.map((r) => r.getAttribute('data-goal'))).toEqual(['any-min', 'run-n'])
+    expect(rows.map((r) => [bar(r).tagName, bar(r).getAttribute('aria-valuenow')])).toEqual([
+      ['SPAN', '45'],
+      ['SPAN', '1'],
+    ])
+    expect($$(host, '.cardio-bar')).toHaveLength(8)
+    expect(buttonIn(host, 'Goals')).toBeDefined()
+  })
+
+  it('stays away with no cardio and no goal, and shows with a goal alone', () => {
+    seed({})
+    expect(render(() => <Card />).querySelector('[data-cardio-week]')).toBeNull()
+    seed({ cardioGoals: [{ kind: 'swim', unit: 'km', v: 2 }] })
+    expect(num(render(() => <Card />))).toBe('0 of 2,000 m')
   })
 
   it('keeps its bars and rows when a goal is met', () => {

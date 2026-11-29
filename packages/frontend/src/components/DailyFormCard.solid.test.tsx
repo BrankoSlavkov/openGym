@@ -1,11 +1,12 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Daily form card in Solid (the React card's perf test, DailyFormCard.perf.test.tsx, for the
-// Solid one): the one-time offer and its answers, no card when switched off, and the history walk
+// The Daily form card in Solid (QA 1.4.5: it walked the whole history, ~120 ms over 2,000
+// workouts, on every visit to Stats, also for the one-time offer): the one-time offer and its answers, no card when switched off, and the history walk
 // only for the card that shows the comparison.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { cachedPerformance } from './daily-form-card.ts'
 
 const perfSpy = vi.fn()
 vi.mock('../lib/form-insights.ts', async (orig) => {
@@ -78,5 +79,18 @@ describe('Daily form card (Solid)', () => {
     expect(calls).toBeLessThanOrEqual(1)
     interact(() => useStore.setState((s) => ({ S: { ...s.S, theme: 'dark' } })))
     expect(perfSpy.mock.calls.length).toBe(calls)
+  })
+  it('switched on: computed once per workout list, again for a new 1RM formula', () => {
+    const S = { ...clone(DEF), workouts: clone(workouts), dailyForm: true }
+    useStore.setState({ S })
+    interact(() => root.render(() => <Card />))
+    interact(() => root.unmount())
+    root = mountRoot(host)
+    interact(() => root.render(() => <Card />))
+    expect(perfSpy).toHaveBeenCalledTimes(1)
+    cachedPerformance({ ...S, oneRmFormula: 'brzycki' })
+    expect(perfSpy).toHaveBeenCalledTimes(2)
+    cachedPerformance({ ...S, workouts: [...S.workouts] })
+    expect(perfSpy).toHaveBeenCalledTimes(3)
   })
 })

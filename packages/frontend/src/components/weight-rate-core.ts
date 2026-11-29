@@ -1,4 +1,4 @@
-// The weekly weight rate's words (migration-plan.md, D5a), for WeightRate.tsx (React),
+// The weekly weight rate's words (migration-plan.md, D5a), for
 // WeightRate.solid.tsx and its sheet. The trend and the corridor are lib/bodyweight.ts.
 import { weightRate, rateCorridor, rateStatus, type WeightRate as Rate } from '../lib/bodyweight.ts'
 import type { AppState, RateGoal } from '../lib/domain-types.ts'
