@@ -1,17 +1,15 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// The Solid activity heatmap (migration-plan.md, D5a): the cases of Heatmap.test.tsx (metric switch,
-// day taps, week start, given counts) and the same grid as the React heatmap for the same profile.
-import { createElement } from 'react'
+// The Solid activity heatmap (migration-plan.md, D5a): the metric switch, day taps, week start,
+// what a day counts, and given counts.
 import { createSignal } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Heatmap, { type HeatmapProps } from './Heatmap.solid.tsx'
-import ReactHeatmap from './Heatmap.tsx'
 import type { AppState } from '../lib/domain-types.ts'
 import { isoOf } from '../lib/format.ts'
+import { workoutDay } from '../lib/history.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
-import { svgShape } from './chart-parity.test-util.ts'
 
 let host: HTMLDivElement, root: TestRoot
 beforeEach(() => {
@@ -49,14 +47,70 @@ const dayLabels = () => $$(host, '.hm-days span').map((s) => s.textContent)
 const lastColumn = () => [...must($$(host, '.hm-grid .hm-col').at(-1), 'column').querySelectorAll<HTMLElement>('.hm-c')]
 
 describe('Heatmap (Solid)', () => {
-  it('draws the same grid as the React heatmap', () => {
-    const a = document.createElement('div')
-    const ra = mountRoot(a)
-    interact(() => ra.render(createElement(ReactHeatmap, { S, onDay: () => {} })))
+  it('draws 53 weeks, a noted day off among them, and leaves the profile as it was', () => {
+    const before = structuredClone(S)
     draw({ S, onDay: () => {} })
-    expect(svgShape(host)).toEqual(svgShape(a))
     expect($$(host, '.hm-col')).toHaveLength(53)
-    interact(() => ra.unmount())
+    expect($$(host, '.hm-grid .hm-c')).toHaveLength(53 * 7)
+    expect($$(host, '.hm-months span')).toHaveLength(53)
+    expect(cell(isoOf(daysAgo(0))).classList.contains('today')).toBe(true)
+    expect(cell(isoOf(daysAgo(6))).classList.contains('noted')).toBe(true)
+    expect(cell(isoOf(daysAgo(6))).title).toContain('Sick')
+    expect(S).toEqual(before)
+  })
+
+  it('uses the local session day and canonical completed volume', () => {
+    const start = daysAgo(1)
+    start.setHours(8, 0, 0, 0)
+    const day = isoOf(start)
+    const workout = {
+      d: 'not-a-day',
+      start: +start,
+      end: +start + 15 * 60000,
+      vol: 999,
+      entries: [
+        {
+          sets: [
+            { w: 100, r: 10, done: true, phase: 'warmup' },
+            {
+              w: 14,
+              r: 16,
+              done: true,
+              sides: { L: { w: 14, r: 10, done: true }, R: { w: 12.5, r: 6, done: true } },
+            },
+          ],
+        },
+      ],
+    }
+    expect(workoutDay(workout)).toBe(day)
+    draw({ S: { workouts: [workout], unit: 'lb' } as unknown as AppState })
+    expect(cell(day).title).toContain('15 min · 215 lb')
+    interact(() => button('Volume').click())
+    expect(cell(day).classList.contains('l4')).toBe(true)
+  })
+
+  it('keeps a valid saved day ahead of a mismatched timestamp', () => {
+    const saved = isoOf(daysAgo(2))
+    expect(workoutDay({ d: saved, start: +daysAgo(3) })).toBe(saved)
+  })
+
+  it('leaves malformed history out of the activity map', () => {
+    draw({
+      S: { workouts: [{ d: 'not-a-day', start: NaN, end: NaN, vol: 100 }], unit: 'kg' } as unknown as AppState,
+    })
+    expect($$(host, '.hm-grid .hm-c:not(.l0)')).toHaveLength(0)
+  })
+
+  it.each([0, 1])('keeps week start %i when the activity metric is switched', (weekStart) => {
+    draw({ S: { workouts: [], unit: 'kg', weekStart } as unknown as AppState })
+    const firstDay = must(lastColumn()[0], 'cell').title.slice(0, 10)
+    const labels = dayLabels()
+    expect(lastColumn().map((c) => c.title.slice(0, 10))).toContain(isoOf(new Date()))
+    interact(() => button('Volume').click())
+    expect(must(lastColumn()[0], 'cell').title.slice(0, 10)).toBe(firstDay)
+    expect(new Date(firstDay + 'T12:00:00').getDay()).toBe(weekStart)
+    expect(dayLabels()).toEqual(labels)
+    expect(host.textContent).toContain('More volume')
   })
 
   it('changes shading and legend by metric and keeps day taps', () => {
@@ -119,7 +173,8 @@ describe('Heatmap (Solid)', () => {
     expect($(host, '.hm-legend').textContent).toContain('Fewer')
     expect(cell(day(2)).title).toBe(day(2) + ' · 4 photos')
     expect(cell(day(2)).classList.contains('l4')).toBe(true)
-    expect(cell(day(5)).classList.contains('l0')).toBe(true)
+    expect(cell(day(3)).classList.contains('l0')).toBe(true)
+    expect(cell(day(5)).classList.contains('l0')).toBe(true) // a workout is not a photo
     interact(() => cell(day(1)).click())
     expect(onDay).toHaveBeenCalledWith(day(1))
   })

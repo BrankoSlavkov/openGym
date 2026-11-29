@@ -302,7 +302,7 @@ describe('Card dismiss pass', () => {
     // with nothing nested, no control has to stop its click from reaching a card any more
     for (const f of [
       'components/Recap.tsx',
-      'components/WeeklySets.tsx',
+      'components/WeeklySets.solid.tsx',
       'views/library/LibraryRow.solid.tsx',
       'components/sheets/picker/PickRow.solid.tsx',
       'components/muscle-explorer/ExplorerRow.solid.tsx',

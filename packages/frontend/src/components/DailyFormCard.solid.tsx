@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
-// Stats → Overview → Daily form, in Solid (migration-plan.md, C1), beside the React card
-// (DailyFormCard.tsx) until Stats converts: what your check-ins say about how the workouts went
+// Stats → Overview → Daily form, in Solid (migration-plan.md, C1): what your check-ins say about how the workouts went
 // (lib/form-insights.js). Patterns only once there is enough to compare, with the counts on both
-// sides and a plain word on how sure it is. The words are in daily-form-card.ts, shared.
+// sides and a plain word on how sure it is. The words are in daily-form-card.ts.
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import { styles } from './DailyFormCard.styles.ts'
 import { sx } from '../solid/sx.ts'

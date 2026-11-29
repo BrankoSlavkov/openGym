@@ -1,18 +1,14 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Strength level per lift in Solid (migration-plan.md, D5a): the exercise-details block and the Stats
-// card, as the React ones draw them, and the About you sheet the levels read (moved here from
-// StrengthLevel.test.tsx).
-import { createElement } from 'react'
+// card, hidden without a weigh-in, and the About you sheet the levels read.
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { svgShape } from './chart-parity.test-util.ts'
-import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { aboutYouSheet, loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
 import { buttonIn, mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
-import * as ReactLevel from './StrengthLevel.tsx'
 import { StrengthLevelBlock, StrengthLevelsCard } from './StrengthLevel.solid.tsx'
 
 const BENCH = '0025'
@@ -55,15 +51,19 @@ afterEach(() => {
 })
 
 describe('strength level per lift (Solid)', () => {
-  it.each<[string, Partial<ProfileState>]>([
-    ['sex not set', {}],
-    ['sex set', { sex: 'female' }],
-  ])('draws the block React draws: %s', (_name, patch) => {
-    seed(patch)
+  it('shows the level, the ratio and the next step, with the men’s-table hint until sex is set', () => {
     const host = block()
-    expect(svgShape(host)).toEqual(svgShape(render(createElement(ReactLevel.StrengthLevelBlock, { exId: BENCH }))))
-    expect($$(host, '.slevel-bar span')).toHaveLength(5)
+    expect($(host, '.slevel-name').textContent).toBe('Intermediate lifter')
     expect(host.textContent).toContain('1.25 × body weight')
+    expect(host.textContent).toContain('Advanced lifter from an estimated 1RM of 120 kg')
+    expect($$(host, '.slevel-bar span')).toHaveLength(5)
+    expect($$(host, '.slevel-bar .on')).toHaveLength(3)
+    expect(host.textContent).toContain('Using the men’s table')
+    seed({ sex: 'female' })
+    const female = block()
+    expect($(female, '.slevel-name').textContent).toBe('Advanced lifter')
+    expect(female.textContent).toContain('Against published strength standards, worked out on this device.')
+    expect(female.querySelector('.slevel-about')).toBeNull()
   })
 
   it('is hidden without a weigh-in, for a lift with no standard, and with the module off', () => {
@@ -77,9 +77,9 @@ describe('strength level per lift (Solid)', () => {
   it('the Stats card names the lift in full, the level and ratio on the same line', () => {
     const S = useStore.getState().S
     const host = render(() => <StrengthLevelsCard S={S} />)
-    const react = render(createElement(ReactLevel.StrengthLevelsCard, { S }))
-    expect(host.textContent).toBe(react.textContent)
+    expect($$(host, '.slevel-row')).toHaveLength(1)
     const row = $(host, '.slevel-row')
+    expect($(row, '.slevel-ex').textContent).toBe('Barbell Bench Press')
     expect(row.getAttribute('aria-label')).toBe('Barbell Bench Press: Intermediate lifter, 1.25 × body weight')
     expect($(row, '.slevel-meta').textContent).toBe('Intermediate lifter · 1.25×')
   })
@@ -95,7 +95,7 @@ describe('strength level per lift (Solid)', () => {
   })
 
   it('About you: the unset year reads as a suggestion, its hint on one line, the sex choice named', () => {
-    ReactLevel.aboutYouSheet()
+    aboutYouSheet()
     const host = mountTopSheet(mounted)
     expect(host.querySelector('.stp.unset')).not.toBeNull()
     expect($(host, '.about-hint').textContent).toBe('Not set')

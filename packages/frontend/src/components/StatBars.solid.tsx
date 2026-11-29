@@ -1,7 +1,14 @@
 /** @jsxImportSource @solidjs/web */
-// The Stats bar system in Solid (migration-plan.md, D5a), beside StatBars.tsx until Stats (D5b) is
-// Solid: BarRow, StackBar and ChartLegend with the same classes, scale and accessible names. The
-// scale, the classes and the swatch rules are stat-bars-core.ts, shared with the React one.
+// The one bar system of Stats (stats redesign), in Solid (migration-plan.md, D5a). Every list of
+// amounts is a BarRow and every share of a whole is one StackBar, both with the same track, the same
+// 4px ends and one legend style (ChartLegend), so a reader learns the marks once.
+//
+//   BarRow    name | track (fill, optional target band, optional tick) | value
+//   StackBar  one 100% bar split by 2px seams, its legend under it
+//   ChartLegend  swatches that are the marks themselves, scaled down
+//
+// Pure presentation: the callers work the numbers out. Fractions are 0..1 of the row's scale. The
+// scale, the classes and the swatch rules are stat-bars-core.ts.
 import { For, omit, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { sx } from '../solid/sx.ts'
@@ -35,7 +42,13 @@ type BarRowProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'onClick'> & {
 
 const num = (v: number | undefined) => (v == null ? undefined : String(v))
 
-/** One amount on a shared scale (see StatBars.tsx for the tones, the band and the tick). */
+/**
+ * One amount on a shared scale. `tone` colours the fill: 'neutral' (grey, the default for lists
+ * that support the screen), 'acc' (the accent, the card's main series), or a status of a target
+ * range: 'below' (grey, room left), 'in' (green ink), 'above' (orange ink). `band` draws the target
+ * range as a pale span behind the fill, `tick` a 2px mark (a plan, a comparison). The value column
+ * is right-aligned with tabular figures, so the numbers line up digit for digit.
+ */
 export function BarRow(props: BarRowProps) {
   const rest = omit(
     props,

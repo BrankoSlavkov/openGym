@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
-// #759 in Solid (migration-plan.md, D5a): the weekly rate on the body-weight card, drawn as the React
-// one draws it, and the sheet that sets its corridor (moved here from WeightRate.test.tsx).
-import { createElement } from 'react'
+// #759 in Solid (migration-plan.md, D5a): the weekly rate on the body-weight card, the corridor it
+// is held against, and the sheet that sets it.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { isoOf } from '../lib/format.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
@@ -11,7 +10,6 @@ import { $, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
 import { loadSolidSheets, rateGoalSheet } from './sheets/solid-sheets-lazy.ts'
 import { buttonIn, mountTopSheet, typeInto, unmountAll } from './sheets/top-sheet.test-util.ts'
-import ReactWeightRate from './WeightRate.tsx'
 import WeightRate from './WeightRate.solid.tsx'
 
 const mounted: TestRoot[] = []
@@ -55,26 +53,41 @@ afterEach(() => {
 })
 
 describe('weekly rate on the body-weight card (Solid)', () => {
-  it.each<[string, Partial<ProfileState>]>([
-    ['the trend alone', {}],
-    ['on pace', { rateGoal: { dir: 'lose', by: '%', lo: 0.5, hi: 1 } }],
-    ['too fast', { rateGoal: { dir: 'lose', by: 'w', lo: 0.25, hi: 0.5 } }],
-    ['too slow', { rateGoal: { dir: 'gain', by: '%', lo: 0.25, hi: 0.5 } }],
-    [
-      'a corridor and too few weigh-ins',
-      { bodyweight: cut.slice(0, 3), rateGoal: { dir: 'hold', by: '%', lo: 0, hi: 1 } },
-    ],
-    ['nothing at all', { bodyweight: cut.slice(0, 3) }],
-  ])('says what the React card says: %s', (_name, patch) => {
-    install(patch)
-    const solid = render(() => <Card />)
-    const react = render(createElement(ReactWeightRate, { S: useStore.getState().S }))
-    expect(solid.textContent).toBe(react.textContent)
-    expect(solid.querySelector('button')?.className).toBe(react.querySelector('button')?.className)
-    expect(solid.querySelector('button')?.getAttribute('aria-label')).toBe(
-      react.querySelector('button')?.getAttribute('aria-label'),
+  it('shows the trend in the profile unit and in percent', () => {
+    expect(
+      $(
+        render(() => <Card />),
+        '.bw-rate',
+      ).textContent,
+    ).toMatch(/Trend -0\.7 kg a week \(-0\.8\d %\)/)
+    install({ unit: 'lb', bodyweight: cut.map((b) => ({ ...b, w: Math.round(b.w * 22.046) / 10 })) })
+    expect(
+      $(
+        render(() => <Card />),
+        '.bw-rate',
+      ).textContent,
+    ).toMatch(/Trend -1\.5\d? lb a week/)
+  })
+
+  it('stays out of the way with too few weigh-ins, unless there is a corridor', () => {
+    install({ bodyweight: cut.slice(0, 3) })
+    expect(render(() => <Card />).querySelector('.bw-rate')).toBeNull()
+    install({ bodyweight: cut.slice(0, 3), rateGoal: { dir: 'hold', by: '%', lo: 0, hi: 1 } })
+    expect(render(() => <Card />).querySelector('.bw-rate')).not.toBeNull()
+  })
+
+  it.each<[string, ProfileState['rateGoal']]>([
+    ['On pace', { dir: 'lose', by: '%', lo: 0.5, hi: 1 }],
+    ['Losing faster than planned', { dir: 'lose', by: 'w', lo: 0.25, hi: 0.5 }],
+    ['Slower than planned', { dir: 'gain', by: '%', lo: 0.25, hi: 0.5 }],
+  ])('says whether it is on pace: %s', (text, rateGoal) => {
+    install({ rateGoal })
+    const status = $(
+      render(() => <Card />),
+      '.bw-rate b',
     )
-    expect(solid.querySelector('b')?.style.color).toBe(react.querySelector('b')?.style.color)
+    expect(status.textContent).toBe(text)
+    expect(status.style.color).not.toBe('')
   })
 
   it('sets a corridor from the sheet, and removes it again', () => {

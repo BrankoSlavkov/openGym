@@ -29,7 +29,7 @@ import Plan from './views/Plan.solid.tsx'
 import RoutineEdit from './views/RoutineEdit.solid.tsx'
 import Workout from './views/Workout.tsx'
 import History from './views/History.solid.tsx'
-import Stats from './views/Stats.tsx'
+import Stats from './views/Stats.solid.tsx'
 import Library from './views/Library.solid.tsx'
 import StructuralBalance from './views/StructuralBalance.solid.tsx'
 import type { AppState } from './lib/domain-types.ts'
@@ -230,9 +230,9 @@ describe('exercise ids this build does not know', () => {
 
   it('Stats draws it, and its exercise picker leaves out the id it has no name for', () => {
     seed()
-    const host = render(<Stats />)
+    const host = renderSolid(() => createComponent(Stats, {}))
     // Exercise progress opens on the known lift: an id with no name to show is left out of
-    // the picker (Stats.tsx exHist), not charted as a bare number.
+    // the picker (stats/exercise-progress-model.ts), not charted as a bare number.
     expect(host.textContent).toContain('Barbell Full Squat · 100 kg')
     expectKept(useStore.getState().S)
   })

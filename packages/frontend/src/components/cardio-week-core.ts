@@ -1,5 +1,5 @@
 // The weekly cardio card and its goals (migration-plan.md, D5a): what the card shows, for
-// CardioWeek.tsx (React) and CardioWeek.solid.tsx (Solid), and the edits its sheet makes. The sums
+// CardioWeek.solid.tsx, and the edits its sheet makes. The sums
 // and the goals themselves are lib/cardio-goals.ts.
 import { fmtDate, fmtNum } from '../lib/format.ts'
 import {

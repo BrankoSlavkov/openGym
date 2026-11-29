@@ -37,7 +37,6 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
 /** What each route in router/app-routes.ts draws, while it is React (Solid ones: solid-views.ts). */
 export const VIEWS = {
   Workout,
-  Stats: lazyView(() => import('../views/Stats.tsx')),
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
   CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
   Admin: lazyView(() => import('../views/Admin.tsx')),

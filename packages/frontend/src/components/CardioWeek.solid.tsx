@@ -1,6 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// Stats' weekly cardio card in Solid (migration-plan.md, D5a), beside CardioWeek.tsx until Stats (D5b)
-// is Solid: the first goal big with its bars, the others as small rows. What it shows is
+// Stats' weekly cardio card in Solid (migration-plan.md, D5a): the first goal big with its bars, the others as small rows. What it shows is
 // cardio-week-core.ts; the goals sheet is stats-sheets/CardioGoalsSheet.solid.tsx.
 import { createMemo, For, Show } from 'solid-js'
 import type { AppState } from '../lib/domain-types.ts'

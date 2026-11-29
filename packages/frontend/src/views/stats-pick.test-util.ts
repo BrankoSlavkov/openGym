@@ -1,10 +1,8 @@
 // Test helper for Stats' picker rows and menu buttons (the chart of an exercise, the muscles'
 // period): they open the shared picker sheet, which these tests render on their own and pick from.
-import { bindUI } from '../components/ui.tsx'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot } from '../test-mount.ts'
-
-bindUI(useUI)
 
 const opener = (scope: ParentNode, title: string): HTMLButtonElement | undefined =>
   [...scope.querySelectorAll('button')].find(
@@ -15,13 +13,13 @@ const opener = (scope: ParentNode, title: string): HTMLButtonElement | undefined
 function withSheet<T>(scope: ParentNode, title: string, fn: (host: HTMLDivElement | null) => T): T {
   const btn = opener(scope, title)
   if (!btn) return fn(null)
-  void interact(() => btn.click())
+  interact(() => btn.click())
   const sheet = useUI.getState().sheets.at(-1)
   if (!sheet) throw new Error('the ' + title + ' picker opened no sheet')
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
-  interact(() => root.render(sheet.render(() => {})))
+  interact(() => root.render(sheetNode(sheet)))
   try {
     return fn(host)
   } finally {
@@ -45,5 +43,5 @@ export const pickFrom = (scope: ParentNode, title: string, label: string): void 
       (b.textContent ?? '').trim().startsWith(label),
     )
     if (!opt) throw new Error('no option ' + label + ' in ' + title)
-    void interact(() => opt.click())
+    interact(() => opt.click())
   })

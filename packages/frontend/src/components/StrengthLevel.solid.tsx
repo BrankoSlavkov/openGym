@@ -1,7 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// Strength level per lift in Solid (migration-plan.md, D5a), beside StrengthLevel.tsx until Stats (D5b)
-// is Solid: the block in an exercise's details and the Stats card. The words and rows are
-// strength-level-core.ts, shared with the React one; the sheet is stats-sheets/AboutYouSheet.solid.tsx.
+// Strength level per lift in Solid (migration-plan.md, D5a): the block in an exercise's details and the Stats card. The words and rows are
+// strength-level-core.ts; the sheet is stats-sheets/AboutYouSheet.solid.tsx.
 import { createMemo, createSignal, For, Show } from 'solid-js'
 import { nameIn } from '../lib/a11y-name.ts'
 import type { AppState } from '../lib/domain-types.ts'

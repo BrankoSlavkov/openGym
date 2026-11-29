@@ -10,8 +10,6 @@ import { requiredTestValue } from './test-required.ts'
  * would notice: the history is there and readable, the numbers are the same, the plan still
  * starts the right routine, and the next save, a sync and a backup keep all of it.
  */
-import React from 'react'
-import { TestRouter } from './router/testing.tsx'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createComponent } from 'solid-js'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
@@ -99,18 +97,10 @@ const V1_STATE = {
 let useStore: typeof import('./store/useStore.ts').useStore
 let DEF: typeof import('./store/useStore.ts').DEF
 let H: typeof import('./lib/history.ts')
-let views: Record<'Stats', React.ComponentType>
+let Stats: typeof import('./views/Stats.solid.tsx').default
 let Plan: typeof import('./views/Plan.solid.tsx').default
 let History: typeof import('./views/History.solid.tsx').default
 const mounted: TestRoot[] = []
-const render = (el: React.JSX.Element) => {
-  const host = document.createElement('div')
-  document.body.appendChild(host)
-  const root = mountRoot(host)
-  mounted.push(root)
-  interact(() => root.render(<TestRouter>{el}</TestRouter>))
-  return host
-}
 // The store reads the saved copy when it is first imported, as on an app start: once, for all.
 beforeAll(async () => {
   localStorage.clear()
@@ -118,9 +108,7 @@ beforeAll(async () => {
   ;({ useStore, DEF } = await import('./store/useStore.ts'))
   H = await import('./lib/history.ts')
   History = (await import('./views/History.solid.tsx')).default
-  views = {
-    Stats: (await import('./views/Stats.tsx')).default,
-  }
+  Stats = (await import('./views/Stats.solid.tsx')).default
   Plan = (await import('./views/Plan.solid.tsx')).default
 }, 120000)
 beforeEach(() => {
@@ -164,7 +152,6 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
   })
 
   it('draws History, Stats and the plan without throwing, with the old workouts in them', () => {
-    const { Stats } = views
     const host = document.createElement('div')
     document.body.appendChild(host)
     const root = mountRoot(host)
@@ -172,7 +159,12 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
     interact(() => root.render(() => createComponent(History, {})))
     expect(host.textContent).toContain('Push day')
     expect(host.textContent).toContain('Legs')
-    expect(render(<Stats />).textContent.length).toBeGreaterThan(0)
+    const statsHost = document.createElement('div')
+    document.body.appendChild(statsHost)
+    const statsRoot = mountRoot(statsHost)
+    mounted.push(statsRoot)
+    interact(() => statsRoot.render(() => createComponent(Stats, {})))
+    expect(statsHost.textContent).toContain('Barbell Bench Press')
     const planHost = document.createElement('div')
     document.body.appendChild(planHost)
     const planRoot = mountRoot(planHost)

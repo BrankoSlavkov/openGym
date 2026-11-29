@@ -180,7 +180,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
-| D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b (`views/stats/*`) still open |
+| D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | | |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
@@ -210,6 +210,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
+| `views/stats/StatsOverview.solid.tsx` | `StreakCard`, `ChallengesStatsCard` (`views/stats/react-stats-parts.ts`) | F-prep |
+| `views/Stats.solid.tsx` (called, not an island) | `reportSheet` (`views/stats/react-stats-parts.ts`) | F-prep |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 
@@ -885,6 +887,25 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   **To watch:** C8 needed `--hookTimeout=30000` because `beforeAll(loadSolidSheets)` timed out in two
   files. Not diagnosed: `sheets.workoutdate` alone took 8.6 s, then 3.4 s with a warm cache. 73 test
   files load that chunk. Do not raise the timeout before measuring the import itself.
+
+- 2026-11-29, D5b (agent): Stats in Solid. `views/Stats.solid.tsx` with its cards in `views/stats/*.solid.tsx`; the exercise
+  chart's, the per-set, body-weight and weekly-sets readings are plain (`exercise-progress-model.ts`, `per-set-model.ts`,
+  `relative-strength-model.ts`, `muscle-sets-model.ts`), kept a memo per step by `create-exercise-progress.solid.ts` and
+  `create-muscle-sets.solid.ts`. New `solid/create-profile-view.ts`: the profile as a new object only when one of a list of
+  fields changes (`daily`: also with the first edit of a new day), so D5a's charts and every memo given one skip unrelated
+  edits. The lists are `stats-fields.ts`; `stats-fields.test.ts` runs each calculation over a profile that records its reads
+  and fails on a field its list misses. `createCountedProfile` keeps one counted history until the workouts or the deload
+  routines change (countedS makes a new one per copy of the profile). `Stats.recompute.solid.test.tsx` counts the history
+  walks per edit; it caught a prop expression (`metric={props.S.x ...}`) that made the heatmap follow the whole profile:
+  a prop getter carries everything it reads, so pass a memo. Fatigue and strength are worked out only in their own view.
+  Deleted: the React screen and its cards, and React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap,
+  WeightRate and DailyFormCard (Settings opens the About you and ranges sheets from `solid-sheets-lazy.ts`). React LineChart
+  stays for the Coach chat (D6), BodyMap for the workout (E), CardHead for Recap and Challenges (F-prep). Islands: StreakCard,
+  ChallengesStatsCard; called: reportSheet, all in `stats/react-stats-parts.ts`, not in the shell's list. Tests: nine Stats
+  files are `*.solid.test.tsx` on the real store, reading the drawn charts by their tooltips (`stats-screen.test-util.ts`);
+  the recovery and redesign ones stand in for the body map with one that writes its figures out as attributes. The deleted
+  charts' React cases moved into their Solid tests in place of the comparison with React. Initial JS 731.8 KB gzip
+  (109 files; D5a: 731.5), Stats its own chunk. Full suite 750 files / 7,344 tests green. Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

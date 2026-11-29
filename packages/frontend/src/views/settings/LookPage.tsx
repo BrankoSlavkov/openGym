@@ -207,7 +207,7 @@ export function LookPage({ S, update, user, on }: LookPageProps) {
             />
           </Row>
         )}
-        {/* This week's sets for the muscle with the most room, under the streak (components/WeeklySets.tsx). */}
+        {/* This week's sets for the muscle with the most room, under the streak (components/WeeklySets.solid.tsx). */}
         <Row
           icon="figureStrength"
           iconTint="var(--teal)"
