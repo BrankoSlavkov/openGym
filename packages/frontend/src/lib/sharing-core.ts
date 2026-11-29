@@ -1,64 +1,9 @@
-// Trainer & gym sharing (docs/TRAINERS.md): the member's side of /api/sharing, plus the pure
-// helpers the Settings page renders with. Only signed-in profiles on a server with TRAINERS on
-// ever reach this (config.trainers), so nothing here runs for guests or phones on their own.
-import { queryClient } from './query-client.ts'
-import {
-  getSharingOverviewQueryOptions,
-  getSharingOverviewQueryKey,
-  getSharingLogQueryKey,
-  getSharingLogQueryOptions,
-  getSharingExportQueryOptions,
-  sharingCode,
-  sharingConnect,
-  sharingDecline,
-  sharingDisconnect,
-  sharingLeave,
-  sharingUpdate,
-} from '../generated/api.ts'
-import type { GetConfig200, SharingConnectBody, SharingUpdateBody } from '../generated/models/index.ts'
 import type { ApiError } from './api.ts'
+import type { GetConfig200 } from '../generated/models/index.ts'
 import { CATEGORIES, LEVELS, rank } from './sharing-scopes.ts'
 import { categoryLabel } from './sharing-labels.ts'
 
-async function changed<T>(request: Promise<T>): Promise<T> {
-  const result = await request
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: getSharingOverviewQueryKey() }),
-    queryClient.invalidateQueries({ queryKey: getSharingLogQueryKey() }),
-  ])
-  return result
-}
-
-export const sharingOn = (config?: GetConfig200 | null | undefined) => !!config?.trainers?.on
-export const getSharing = () => queryClient.fetchQuery(getSharingOverviewQueryOptions())
-export const checkCode = (code: string) => sharingCode({ code })
-export const connectTrainer = ({
-  code,
-  scopes,
-  leadScopes,
-  consent,
-  lang,
-}: SharingConnectBody & {
-  consent: NonNullable<SharingConnectBody['consent']>
-}) => changed(sharingConnect({ code, scopes, leadScopes, consent: { v: consent.v, hash: consent.hash }, lang }))
-export const declineCode = (code: string) => changed(sharingDecline({ code }))
-export const updateGrant = ({
-  id,
-  scopes,
-  consent,
-  lang,
-}: SharingUpdateBody & {
-  consent: NonNullable<SharingUpdateBody['consent']>
-}) => changed(sharingUpdate({ id, scopes, consent: { v: consent.v, hash: consent.hash }, lang }))
-export const disconnectGrant = (id: string) => changed(sharingDisconnect({ id }))
-export const leaveGym = (gymId: string) => changed(sharingLeave({ gymId }))
-export const sharingLog = (before?: number | null) =>
-  queryClient.fetchQuery(getSharingLogQueryOptions({ limit: 50, ...(before ? { before } : {}) }))
-export const sharingExport = () => queryClient.fetchQuery(getSharingExportQueryOptions())
-
-// The words for each category and level: in a plain module, so Solid code reads them without the
-// React Query client (migration-plan.md, C5).
-export { categoryLabel, levelLabel } from './sharing-labels.ts'
+export const sharingOn = (config?: GetConfig200 | null) => !!config?.trainers?.on
 
 /** The levels one category can be set to, never past `cap` (the gym lead row: view). */
 export function levelsFor(catId: string, cap = 'apply') {
@@ -77,14 +22,14 @@ export function summarize(scopes: Record<string, string> | null | undefined, lev
 // the server's text is a newer one than this copy knows, the page shows the server's own words.
 export const TRAINER_CONSENT =
   'You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read.'
-export const consentWords = (consent?: { text?: string } | null | undefined) =>
+export const consentWords = (consent?: { text?: string } | null) =>
   consent?.text === TRAINER_CONSENT ? TRAINER_CONSENT : consent?.text || ''
 
 /** One line of the sharing log as a sentence. A deleted trainer reads as "A former trainer". */
 type LogPerson = { name?: string; kind?: string }
 type SharingLogEntry = { ev?: string; actor?: LogPerson; peer?: LogPerson; cat?: string }
-export function logLine(e?: SharingLogEntry | null | undefined): string {
-  const who = (p?: LogPerson | undefined) => (p?.name ? p.name : p?.kind === 'gym' ? 'a gym' : 'A former trainer')
+export function logLine(e?: SharingLogEntry | null): string {
+  const who = (p?: LogPerson) => (p?.name ? p.name : p?.kind === 'gym' ? 'a gym' : 'A former trainer')
   switch (e?.ev) {
     case 'grant.create':
       return `You connected ${who(e.peer)}`
@@ -139,7 +84,7 @@ export function logLine(e?: SharingLogEntry | null | undefined): string {
 }
 
 /** Why a request came back refused, in the app's words. */
-export function sharingError(e?: Pick<ApiError, 'data' | 'message'> | null | undefined) {
+export function sharingError(e?: Pick<ApiError, 'data' | 'message'> | null) {
   const code = e?.data?.code
   if (code === 'code-invalid') return 'That code is wrong, used up or expired.'
   if (code === 'code-paused' || code === 'rate-limited') return 'Too many tries. Give it a few minutes.'

@@ -35,5 +35,6 @@ export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   ProgrammeEdit: lazy(() => import('../views/ProgrammeEdit.solid.tsx')),
   StructuralBalance: lazy(() => import('../views/StructuralBalance.solid.tsx')),
   Tools: lazy(() => import('../views/Tools.solid.tsx')),
+  Trainer: lazy(() => import('../views/Trainer.solid.tsx')),
   Connect: lazy(() => import('../views/Connect.solid.tsx')),
 }

@@ -2,7 +2,7 @@
 // (api/trainers/routes.ts, dashboard-routes.ts, projections.ts). The generated client types these
 // answers as loose records, so each one is read here, once, as the shape the server sends: the
 // trust boundary of these screens. Nothing here is stored; member data stays in component state.
-import type { ChangeSummary, CustomExerciseName, MemberFlag } from '../lib/trainer-api.ts'
+import type { ChangeSummary, CustomExerciseName, MemberFlag } from '../lib/trainer-core.ts'
 
 /** Someone on the server, by id and name. */
 export type Person = { id: string; name: string }

@@ -1,12 +1,16 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
+import { requiredTestValue } from '../test-required.ts'
 // Progress photos in the trainer dashboard: each file comes through the scope-checked trainer
 // route, lives in an object URL only while shown, and the member's preview reads their own files.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-
-const mocks = vi.hoisted(() => ({ blobs: [] as string[], store: [] as Array<string>, released: [] as string[], fail: false }))
+const mocks = vi.hoisted(() => ({
+  blobs: [] as string[],
+  store: [] as Array<string>,
+  released: [] as string[],
+  fail: false,
+}))
 vi.mock('../lib/api.ts', () => ({
   api: () => Promise.resolve({}),
   apiBlob: (path: string) => {
@@ -26,7 +30,7 @@ vi.mock('../lib/media-store.ts', () => ({
   },
 }))
 
-import TrainerPhotos from './TrainerPhotos.tsx'
+import TrainerPhotos from './TrainerPhotos.solid.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -35,7 +39,7 @@ const photos = {
   count: 12,
   last: '2026-11-01',
   items: Array.from({ length: 12 }, (_, i) => ({
-    hash: H('abcdef0123456789'[i]),
+    hash: H('abcdef0123456789'.charAt(i)),
     d: `2026-10-${String(20 - i).padStart(2, '0')}`,
   })),
 }
@@ -45,7 +49,7 @@ const flush = async () => {
       await Promise.resolve()
     })
 }
-let host: HTMLElementTagNameMap['div'], root: TestRoot, made: number, revoked
+let host: HTMLDivElement, root: TestRoot, made: number, revoked: string[]
 beforeEach(() => {
   mocks.blobs.length = 0
   mocks.store.length = 0
@@ -60,13 +64,13 @@ beforeEach(() => {
   root = mountRoot(host)
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
 })
 
 describe('TrainerPhotos', () => {
   it('a trainer loads each shown photo through the trainer route, nine at a time, and frees them on the way out', async () => {
-    await interactAsync(async () => root.render(<TrainerPhotos photos={photos} memberId="u_lea" />))
+    await interactAsync(async () => root.render(() => <TrainerPhotos photos={photos} memberId="u_lea" />))
     await flush()
     expect(mocks.blobs).toHaveLength(9)
     expect(mocks.blobs[0]).toBe(`/api/trainer/member/photo?id=u_lea&hash=${H('a')}`)
@@ -81,7 +85,7 @@ describe('TrainerPhotos', () => {
     expect(host.querySelector<HTMLElement>('.tr-ph-big img')).toBeTruthy()
     await interactAsync(async () => $(host, '.tr-ph-big .tr-x').click())
     expect(host.querySelector<HTMLElement>('.tr-ph-big')).toBeNull()
-    void interact(() => root.unmount())
+    interact(() => root.unmount())
     expect(revoked.length).toBe(made)
     root = mountRoot(host)
   })
@@ -89,7 +93,9 @@ describe('TrainerPhotos', () => {
   it('a refused file shows a placeholder and cannot be opened', async () => {
     mocks.fail = true
     await interactAsync(async () =>
-      root.render(<TrainerPhotos photos={{ count: 1, items: [photos.items[0]] }} memberId="u_lea" />),
+      root.render(() => (
+        <TrainerPhotos photos={{ count: 1, items: [requiredTestValue(photos.items[0])] }} memberId="u_lea" />
+      )),
     )
     await flush()
     const b = host.querySelector<HTMLButtonElement>('.tr-ph')
@@ -99,18 +105,20 @@ describe('TrainerPhotos', () => {
 
   it('in the preview the member sees their own files, this device first, then their own media route', async () => {
     await interactAsync(async () =>
-      root.render(<TrainerPhotos photos={{ count: 2, items: photos.items.slice(0, 2) }} memberId={null} />),
+      root.render(() => <TrainerPhotos photos={{ count: 2, items: photos.items.slice(0, 2) }} memberId={null} />),
     )
     await flush()
     expect(mocks.store).toEqual([H('a'), H('b')])
     expect(mocks.blobs).toEqual([`/api/media/${H('b')}`])
-    void interact(() => root.unmount())
+    interact(() => root.unmount())
     expect(mocks.released).toEqual([H('a')])
     root = mountRoot(host)
   })
 
   it('says so when there is nothing yet', async () => {
-    await interactAsync(async () => root.render(<TrainerPhotos photos={{ count: 0, items: [] }} memberId="u_lea" />))
+    await interactAsync(async () =>
+      root.render(() => <TrainerPhotos photos={{ count: 0, items: [] }} memberId="u_lea" />),
+    )
     expect(host.textContent).toContain('No progress photos yet.')
   })
 })

@@ -1,0 +1,108 @@
+export const today = new Date().toISOString().slice(0, 10)
+export const lv = (o = {}) => ({
+  metrics: 'view',
+  workouts: 'view',
+  plans: 'apply',
+  bodyweight: 'off',
+  measurements: 'off',
+  photos: 'off',
+  notes: 'off',
+  ...o,
+})
+
+export const trainerAnswers = () => ({
+  '/api/trainer/members': {
+    today,
+    leads: [],
+    requests: 0,
+    members: [
+      {
+        grantId: 'g1',
+        member: { id: 'u_lea', name: 'Lea Sommer' },
+        gym: null,
+        levels: lv(),
+        paused: null,
+        since: 1,
+        exNames: [],
+        summary: {
+          shares: ['metrics'],
+          lastWorkout: today,
+          streak: 11,
+          week: { done: 2, planned: 4 },
+          flags: [{ kind: 'pr', n: 2 }],
+        },
+      },
+      {
+        grantId: 'g2',
+        member: { id: 'u_tim', name: 'Tim Roth' },
+        gym: null,
+        levels: lv({ plans: 'suggest' }),
+        paused: null,
+        since: 1,
+        exNames: [],
+        summary: {
+          shares: ['metrics'],
+          lastWorkout: '2026-10-01',
+          streak: 0,
+          week: { done: 0, planned: 2 },
+          flags: [{ kind: 'inactive', days: 30 }],
+        },
+      },
+      {
+        grantId: 'g3',
+        member: { id: 'u_jo', name: 'Jo Keller' },
+        gym: null,
+        levels: lv({ plans: 'off' }),
+        paused: 'left-gym',
+        since: 1,
+        exNames: [],
+        summary: { flags: [] },
+      },
+    ],
+  },
+  '/api/trainer': {
+    gyms: [],
+    canInviteFree: true,
+    codes: [],
+    requests: [{ id: 'gr9', member: { id: 'u_mia', name: 'Mia' }, scopes: { metrics: 'view' } }],
+    members: [],
+  },
+  '/api/trainer/member': {
+    member: { id: 'u_lea', name: 'Lea Sommer' },
+    today,
+    levels: lv(),
+    grants: [{ id: 'g1', kind: 'trainer', gym: null }],
+    shared: ['metrics', 'workouts', 'plans'],
+    unit: 'kg',
+    customEx: [],
+    metrics: {
+      lastWorkout: today,
+      streak: 11,
+      week: { done: 2, planned: 4 },
+      perWeek: 2.5,
+      flags: [],
+      stats: { weeks: [{ week: today, sessions: 2 }] },
+    },
+    workouts: {
+      list: [{ id: 'w1', d: today, name: 'Push A', entries: [], prs: [], volume: 900, sets: 6, mins: 45 }],
+      next: null,
+    },
+    plans: {
+      routines: [
+        {
+          id: 'tr_1',
+          name: 'Strong 5x5',
+          ex: [{ id: '0025' }],
+          _by: { kind: 'trainer', name: 'Marco' },
+          origin: { kind: 'trainer' },
+        },
+      ],
+      week: { 1: ['tr_1'] },
+      dayPlan: {},
+      weekStart: 1,
+    },
+    comments: [{ id: 'c1', workoutId: 'w1', text: 'Lovely bench', at: 1, seen: true }],
+    suggestions: [],
+    changes: [],
+  },
+})

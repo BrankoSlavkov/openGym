@@ -1,5 +1,4 @@
-// The words for each sharing and token category and level (was in sharing-api.ts, which brings the
-// React Query client; migration-plan.md, C5). sharing-api.ts re-exports them.
+// The labels for each sharing and token category and level.
 export const categoryLabel = (id: string): string => {
   const labels: Record<string, string> = {
     metrics: 'Key numbers',

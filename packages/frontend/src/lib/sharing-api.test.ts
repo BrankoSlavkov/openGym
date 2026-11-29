@@ -1,11 +1,19 @@
 import { describe, it, expect } from 'vite-plus/test'
-import { levelsFor, summarize, logLine, sharingError, consentWords, TRAINER_CONSENT, sharingOn } from './sharing-api.ts'
+import {
+  levelsFor,
+  summarize,
+  logLine,
+  sharingError,
+  consentWords,
+  TRAINER_CONSENT,
+  sharingOn,
+} from './sharing-core.ts'
 import { CONSENT_TEXTS } from '../../../api/consent.ts'
 import type { ApiError } from './api.ts'
 import type { GetConfig200 } from '../generated/models/index.ts'
 
 // A refusal as the api client hands it over: only the parts sharingError reads.
-const refusal = (code: string) => ({ data: { code }, message: '' } satisfies Pick<ApiError, 'data' | 'message'>)
+const refusal = (code: string) => ({ data: { code }, message: '' }) satisfies Pick<ApiError, 'data' | 'message'>
 
 describe('sharing helpers', () => {
   it('offers only the levels a category can reach, and the lead row only See', () => {
