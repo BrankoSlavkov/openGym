@@ -35,6 +35,9 @@ export default function StreakCard() {
         s.workouts,
         s.weekStart,
         s.streakRule,
+        // A sick, travel or injury note can excuse a missed week, up to a yearly cap.
+        s.dayNotes,
+        s.streakExcuse,
         s.recoverySessions,
         s.recoveryStreak,
         s.activities,

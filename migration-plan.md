@@ -907,6 +907,20 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   charts' React cases moved into their Solid tests in place of the comparison with React. Initial JS 731.8 KB gzip
   (109 files; D5a: 731.5), Stats its own chunk. Full suite 750 files / 7,344 tests green. Not checked by hand in `vp dev`.
 
+- 2026-11-29, D5b merged (Claude). `85059913c` (with C5 and C8) passed the full suite with default
+  timeouts: 762 files / 7,374 tests, no hook timeout. C5 had moved the two "Stats opens Structural
+  balance" tests to a file of their own and D5b had converted them in the old one: they are now
+  `Stats.balance-link.solid.test.tsx`. Initial JS 731.9 KB gzip in 111 files. Still React: Settings,
+  CoachChat, Admin, Trainer (lazy) and Workout.
+- 2026-11-29, **bug fix, not a conversion** (Claude; found by D5b's agent). Home's streak did not
+  update after a day note that excuses a missed week, or after a change to the yearly cap
+  (`streakExcuse`). `StreakCard.solid.tsx` listed its inputs without `dayNotes` and `streakExcuse`;
+  C1 had copied the list from the React Home, which had the same gap. Both are listed now;
+  `StreakCard.solid.test.tsx` failed before (Home said 2 for a streak of 5) and passes after.
+  **For F-prep:** CalendarSheet's `weeks` and ShareWorkout's `model` list their streak inputs by hand
+  and miss some (`STATS_FIELDS.streak` has them all). The calendar closes before a day opens, so it
+  could only be out of date if a note synced while it was open; ShareWorkout was not examined further.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
