@@ -31,7 +31,7 @@ import Workout from './views/Workout.tsx'
 import History from './views/History.solid.tsx'
 import Stats from './views/Stats.tsx'
 import Library from './views/Library.solid.tsx'
-import StructuralBalance from './views/StructuralBalance.tsx'
+import StructuralBalance from './views/StructuralBalance.solid.tsx'
 import type { AppState } from './lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
@@ -192,7 +192,7 @@ describe('exercise ids this build does not know', () => {
     const edit = renderSolid(() => createComponent(RoutineEdit, { pathname: '/plan/r/r1', params: { id: 'r1' } }))
     expect(edit.textContent).toContain('Unknown exercise')
     renderSolid(() => createComponent(Library, {}))
-    render(<StructuralBalance />)
+    renderSolid(() => createComponent(StructuralBalance, {}))
     expectKept(useStore.getState().S)
   })
 

@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // Back to the top, in the app itself: the floating button over a long page, the re-tapped tab,
 // neither of them on the workout screen, and the route's remembered scroll position untouched.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { cancelGlideCheck } from './lib/scroll-top.ts'
 import App from './App.solid.tsx'
 import { DEF, useStore, type ProfileState } from './store/useStore.ts'
@@ -19,6 +19,12 @@ vi.mock('./lib/api.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./lib/api.ts')>()
   return { ...actual, api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }
 })
+
+// The shell fetches Plan as it loads (solid-views.ts) and nothing here waits for it: on a busy machine
+// the file ended first, and the import failed the run after the environment was gone.
+afterAll(async () => {
+  await import('./views/Plan.solid.tsx')
+}, 60_000)
 
 let host: HTMLElementTagNameMap['div']
 let root: TestRoot

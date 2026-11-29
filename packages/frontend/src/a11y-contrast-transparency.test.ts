@@ -188,7 +188,7 @@ describe('status colours as words use their ink shade (light theme, QA 1.4.5)', 
     const home = src('views/home/TodayRow.solid.tsx')
     expect(home).toMatch(/const orangeTag = \{ color: 'var\(--orange-ink\)'/)
     expect(home).toMatch(/class="tag" style=\{orangeTag\}/)
-    const sb = src('views/StructuralBalance.tsx')
+    const sb = src('views/structural-balance/BalanceRow.solid.tsx')
     for (const ink of ['--green-ink', '--gold-ink', '--red-ink']) expect(sb).toContain(`var(${ink})`)
     expect(sb).not.toMatch(/balanced: 'var\(--green\)'/)
   })

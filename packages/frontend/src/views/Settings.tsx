@@ -32,11 +32,10 @@ import {
   type SettingsHit,
 } from './settings-pages.ts'
 import { pathBefore, historyIndex } from '../lib/nav.ts'
-import ConnectionsPage from './Connections.tsx'
-import ApiTokensPage from './ApiTokens.tsx'
+import { SolidIsland } from '../shell/SolidIsland.tsx'
+import { SOLID_SETTINGS_PAGES } from './settings-solid-pages.solid.tsx'
 import MyTrainerPage from './MyTrainer.tsx'
 import { libraryOn } from '../lib/shared-api.ts'
-import ModulesPage from './Modules.tsx'
 import { isOn, presetOf } from '../lib/modules.ts'
 import { presetCopy } from '../lib/modules-copy.ts'
 import { SettingsRoot, type Preview } from './settings/SettingsRoot.tsx'
@@ -230,9 +229,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   /* ---------------- the pages (views/settings/) ---------------- */
   const pages = {
-    modules: () => <ModulesPage />,
-    connections: () => <ConnectionsPage />,
-    'api-tokens': () => <ApiTokensPage />,
+    // Solid pages (C5), drawn through a SolidIsland until Settings is Solid (D).
+    modules: () => <SolidIsland view={SOLID_SETTINGS_PAGES.modules} />,
+    connections: () => <SolidIsland view={SOLID_SETTINGS_PAGES.connections} />,
+    'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
     trainer: () => <MyTrainerPage />,
     voice: () => <VoiceSettings />,
     workout: () => <WorkoutPage S={S} update={update} on={on} layout={layout} wakeOK={wakeOK} open={open} />,

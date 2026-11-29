@@ -175,7 +175,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C2 library | `views/History`, `views/Library`, `MuscleExplorer`, `ExerciseViewToggle`, `LibraryLink`, `Media` | 1,300 | A1 | agent | done 2026-11-26: History and Library Solid screens (React gone); Solid MuscleExplorer, ExerciseViewToggle, Media/Thumb, GymHiddenLine, NotHereButton, Recovery/ActivityRow beside the React ones (shared `media-core.ts`, `muscle-explorer-model.ts`, `not-at-my-gym.ts`, `log-row-lines.ts`); `LibraryLink.solid.ts`; initial JS 798.3 KB, 3.4 KB over budget (chunk split) |
 | C3 body | `views/Journal`, `views/Measurements` | 1,300 | A1, B2 | Codex (finished by Claude) | done 2026-11-26: Journal and Measurements Solid screens (+ `journal/`, `measurements/`; React files deleted); units, per-reading unit and CSV export unchanged |
 | C4 photos | `views/ProgressPhotos`, `PhotoCompare`, `PhotoCamera` | 1,260 | A1 | Codex (finished by Claude) | done 2026-11-26: ProgressPhotos Solid screen (+ `progress-photos/`), Solid PhotoCompare/PhotoCamera (React files deleted); shared `media-picker-core.ts`, `media-url-core.ts` |
-| C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | | |
+| C5 tools | `views/Tools`, `views/StructuralBalance`, `views/Modules`, `views/Connections`, `views/Connect`, `views/ApiTokens` | 1,400 | A1 | agent | done 2026-11-27: Tools, StructuralBalance, Connect Solid screens; Modules, Connections, ApiTokens Solid pages the React Settings draws through a SolidIsland (lazy, `settings-solid-pages.solid.tsx`); all six React files gone; token helpers plain (`lib/api-tokens-core.ts`, `lib/sharing-labels.ts`), connector sign-in in `src/data/connector.solid.ts`; called: React `calendarSheet` (CalendarFeed, D); initial JS 740.2 KB |
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | agent | done 2026-11-27: Plan Solid screen (`Plan.solid.tsx` + `views/plan/`, lazy chunk fetched when `solid-views.ts` loads; React Plan gone from `react-views.tsx`), undo in plain `plan-undo.ts`; RoutineFolderRow Solid (React gone, editor island gone); share and link-preview sheets Solid in the lazy chunk, links plain (`routine-share/`), RoutineShare.tsx gone; Plan uses the Solid SwipeRow; MiniBodyMap island; initial JS 741.8 KB |
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | | |
@@ -233,6 +233,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/routine-edit/RoutineActions.solid.tsx` (called, not islands) | `printPlanSheet` (`sheets/print-plan.tsx`, PrintPlanSheet: C7b) (`react-routine-parts.ts`) | C7b |
 | `views/plan/PlanDayRow`, `LoopRow`, `RoutineRow` (`*.solid.tsx`) | `MiniBodyMap` (`plan/react-plan-parts.ts`) | D5a/D5b |
 | `views/Plan.solid.tsx`, `plan/PlanSchedule.solid.tsx` (called, not islands) | `routineFromWorkoutSheet` (RoutineFromWorkout), `printWholePlan` (`sheets/print-plan.tsx`) (`plan/react-plan-parts.ts`) | C7b |
+| `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -597,6 +598,30 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 - 2026-11-26, B4 merged (Claude): the detail sheet's settings draw B3's Solid `BarWeightEditor`,
   `StackEditor` and `DbLoadPicker` (three islands and their debt row gone); the day sheet keeps the
   Solid activity/recovery rows and opens the Solid `logPastWorkoutSheet`.
+
+- 2026-11-27, C5 (agent): tools in Solid. `Tools.solid.tsx` (+ `views/tools/`: one file per card, `create-lift.solid.ts`
+  for a card's lift and 1RM, `tools-model.ts` for the lift list, the total and the last tape reading; the 1RMs recompute only when the log does),
+  `StructuralBalance.solid.tsx` (+ `structural-balance/BalanceRow.solid.tsx`, rows keyed by role) and `Connect.solid.tsx`
+  are in `shell/solid-views.ts` and out of `react-views.tsx`. Modules, Connections and API tokens are Settings pages the
+  React Settings draws: they are Solid now too (`Modules.solid.tsx` + `modules/connection-notes.ts`,
+  `Connections.solid.tsx`, `ApiTokens.solid.tsx` + `api-tokens/` with the token sheet, the new-token sheet and the scope
+  and Ends rows Connect shares), drawn through the existing `SolidIsland` from `views/settings-solid-pages.solid.tsx`:
+  one stable view per page, with its own `<Errored>` (React's boundary cannot see into it; a Settings re-render keeps the page; tested), each page lazy under `<Loading>`, so the data
+  layer and its store subscription come with the page, not with Settings (the Settings tests mock the store). Settings.tsx
+  changed only where it draws them and their imports; D takes them over. All six React files are gone. Server data through `src/data/`:
+  tokens and the calendar feed as C6 (read on purpose, fresh, outside an owner), and new `connector.solid.ts`
+  (`getConnectorRequest`, `answerConnector`; the generated client has no id or body for the oauth routes, so they use the
+  same `apiClient` mutator) with its own test. `lib/api-tokens.ts` keeps the React Query reads and writes (React CalendarFeed
+  uses the calendar ones) and re-exports `webcalUrl`; the pure helpers are `lib/api-tokens-core.ts` (Assistants imports them
+  from there), `categoryLabel`/`levelLabel` moved to `lib/sharing-labels.ts` (sharing-api.ts re-exports them), so the token
+  helpers no longer bring the React Query client (Library and Modules still get `libraryOn` from `shared-api.ts`: C8). Called, not an island: the React calendar feed sheet (debt table). Calculations in
+  lib/ unchanged. Tests: `Tools.solid.test` (+ a typed pace, the back button), `StructuralBalance.solid.test` (all cases;
+  the two "way in from Stats" cases stay React in `Stats.balance-link.test.tsx`), `Modules.solid.test` (real store, the
+  preset sheet drawn), `Connect.solid.test` (+ the loopback note, home from an expired request), `ApiTokens.solid.test`
+  (+ refusing an empty token, revoke all, retry), new `Connections.solid.test`, `settings-solid-pages.test`,
+  `lib/api-tokens-core.test`, `data/connector.solid.test`. `App.scroll-top.solid.test` now waits for the shell's
+  eager Plan import (C7a): on a busy machine it ended first and the run failed on teardown. Initial JS 740.2 KB gzip
+  in 100 files (C7a: 741.8 KB). Full suite 752 files / 7,307 tests green. Not checked by hand in `vp dev`.
 
 - 2026-11-26, C6 (agent): coach setup in Solid. `Assistants.solid.tsx` (+ `views/assistants/`: AssistantCards,
   AssistantDetail, Unavailable, `create-connectors.solid.ts`, styles moved unchanged) and `CoachIntake.solid.tsx` (+

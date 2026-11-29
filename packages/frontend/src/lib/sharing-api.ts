@@ -18,6 +18,7 @@ import {
 import type { GetConfig200, SharingConnectBody, SharingUpdateBody } from '../generated/models/index.ts'
 import type { ApiError } from './api.ts'
 import { CATEGORIES, LEVELS, rank } from './sharing-scopes.ts'
+import { categoryLabel } from './sharing-labels.ts'
 
 async function changed<T>(request: Promise<T>): Promise<T> {
   const result = await request
@@ -55,28 +56,9 @@ export const sharingLog = (before?: number | null) =>
   queryClient.fetchQuery(getSharingLogQueryOptions({ limit: 50, ...(before ? { before } : {}) }))
 export const sharingExport = () => queryClient.fetchQuery(getSharingExportQueryOptions())
 
-// The words for each category and level.
-export const categoryLabel = (id: string): string => {
-  const labels: Record<string, string> = {
-    metrics: 'Key numbers',
-    workouts: 'Workouts',
-    plans: 'Plans & routines',
-    bodyweight: 'Body weight',
-    measurements: 'Body measurements',
-    photos: 'Progress photos',
-    notes: 'Notes',
-  }
-  return labels[id] || id
-}
-export const levelLabel = (level: string): string => {
-  const labels: Record<string, string> = {
-    off: 'Off',
-    view: 'See',
-    suggest: 'Suggest',
-    apply: 'Change directly',
-  }
-  return labels[level] || level
-}
+// The words for each category and level: in a plain module, so Solid code reads them without the
+// React Query client (migration-plan.md, C5).
+export { categoryLabel, levelLabel } from './sharing-labels.ts'
 
 /** The levels one category can be set to, never past `cap` (the gym lead row: view). */
 export function levelsFor(catId: string, cap = 'apply') {
