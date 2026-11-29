@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // An exercise's own page: picture, tags, what you did best, the settings that belong to the exercise,
 // the estimated 1RM, the steps, and what makes it go away (migration-plan.md, B4; was
-// ExerciseDetailSheet.tsx). The parts still React (own media, form videos, other names,
-// the community bits, the equipment editors) are islands, listed in react-sheet-parts.ts.
+// ExerciseDetailSheet.tsx). The remaining islands are listed in react-sheet-parts.ts.
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exView } from '../../lib/ex-unit.ts'
@@ -17,6 +16,7 @@ import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../../sheets.styles.ts'
 import Button from '../Button.solid.tsx'
+import CommunityBits from '../CommunityBits.solid.tsx'
 import Media from '../Media.solid.tsx'
 import { addToRoutineSheet } from './AddToRoutineSheet.solid.tsx'
 import DetailBest from './detail/DetailBest.solid.tsx'
@@ -27,13 +27,7 @@ import FavButton from './detail/FavButton.solid.tsx'
 import OneRM from './detail/OneRM.solid.tsx'
 import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
 import { customExSheet } from './CustomExSheet.solid.tsx'
-import {
-  CommunityBits,
-  ExerciseAliasesEditor,
-  FormVideosSection,
-  openExternal,
-  OwnExerciseMedia,
-} from './shared/react-sheet-parts.ts'
+import { ExerciseAliasesEditor, FormVideosSection, openExternal, OwnExerciseMedia } from './shared/react-sheet-parts.ts'
 import { StrengthLevelBlock } from '../StrengthLevel.solid.tsx'
 import { type Ex, ownEx } from './shared/store.ts'
 
@@ -114,7 +108,7 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
         )}
       </Show>
       {/* The community library: where a copy came from, and tips from people on this server. */}
-      <ReactIsland component={CommunityBits} props={{ ex: props.ex }} />
+      <CommunityBits ex={props.ex} />
       <DetailEnd ex={props.ex} st={st()} close={props.close} />
     </>
   )

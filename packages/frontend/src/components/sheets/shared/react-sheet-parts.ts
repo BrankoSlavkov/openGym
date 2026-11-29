@@ -10,7 +10,6 @@ export { default as OwnExerciseMedia } from '../../OwnExerciseMedia.tsx' // F-pr
 export { default as ExerciseAliasesEditor } from '../../ExerciseAliases.tsx' // F-prep
 export { openExternal } from '../../CustomMedia.tsx' // F-prep
 export { FormVideosSection } from '../../SetVideo.tsx' // E
-export { default as CommunityBits } from '../../CommunityBits.tsx' // C8
 export { default as CustomMediaField } from '../../CustomMediaField.tsx' // F-prep (CustomExSheet.solid.tsx, B6)
 export type { CustomMediaChange } from '../../CustomMediaField.tsx'
 // The exercise config sheet (ExConfigSheet.solid.tsx, B7).
