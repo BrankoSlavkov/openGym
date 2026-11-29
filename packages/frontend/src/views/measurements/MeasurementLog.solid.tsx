@@ -147,7 +147,8 @@ function MeasurementLog(props: { sourceDate: string | null; close: () => void })
         <div {...sx('measure-form', styles.measureForm)}>
           <For each={formFields()} keyed={(f) => f.key}>
             {(field) =>
-              field().key === 'bpSys' ? (
+              // The row keeps this key for its lifetime. Its label and unit can still change.
+              untrack(() => field().key) === 'bpSys' ? (
                 <div class="measure-field measure-bp" role="group" aria-label="Blood pressure">
                   <span>Blood pressure</span>
                   <span class="measure-input">
