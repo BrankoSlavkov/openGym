@@ -9,7 +9,9 @@ const SRC = join(process.cwd(), 'src')
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((n) => {
     const p = join(dir, n)
-    if (statSync(p).isDirectory()) return ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
+    // `.generated-*`: the API client's old generations (scripts/api-client.ts), not app code.
+    if (statSync(p).isDirectory())
+      return n.startsWith('.') || ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
     return /\.(ts|tsx)$/.test(n) && !/\.test\./.test(n) ? [p] : []
   })
 
@@ -22,5 +24,5 @@ describe('empty-value placeholders', () => {
         .filter(Boolean),
     )
     expect(offenders).toEqual([])
-  }, 30_000) // scans every source file: slow when several suites share the machine
+  })
 })

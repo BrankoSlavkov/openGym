@@ -18,8 +18,9 @@ Instructions for coding agents (Codex, Claude Code or any other) working in this
      `node node_modules/.bun/oxfmt@0.79.0*/node_modules/oxfmt/bin/oxfmt -c <that file> <files>`.
    - The pre-commit hook (`.vite-hooks/pre-commit`) is known broken for the same reason; commit with
      `git commit --no-verify`.
-   - `bun run typecheck` regenerates `packages/frontend/src/generated` (a symlink git tracks); do not
-     commit that change: `git checkout -- packages/frontend/src/generated`.
+   - `packages/frontend/src/generated` is a git-ignored symlink to the current generated API client.
+     Leave it alone: never `git checkout` or `git add -f` it. Pointing it back at an old client makes
+     the next typecheck generate another copy (`src/.generated-*`).
    - Solid files are `*.solid.tsx` / `*.solid.ts` with `/** @jsxImportSource @solidjs/web */` first.
      A test that exercises Solid reactivity needs `// @vitest-environment happy-dom`.
 4. Commit messages end with a `Co-Authored-By:` line for the agent that wrote the change. Do not push

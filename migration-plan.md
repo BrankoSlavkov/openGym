@@ -832,6 +832,18 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   files and undo-concurrent mock `BodyMap.solid.tsx`. Initial JS 731.5 KB gzip (106 files; C7b: 739.7), no chart in the
   first load. Full suite 756 files / 7,352 tests green. Not checked by hand in `vp dev`.
 
+- 2026-11-29, C7b and D5a merged (Claude), and **the real cause of the "flaky" scan tests**. The
+  full suite had 1 failure in 7,352: `a11y-contrast-transparency` timed out, and it also failed
+  alone (34.7 s). This replaces the 2026-11-26 explanation (load from parallel suites): load made it
+  worse, but the cause was 149 old API clients in `src/.generated-*` (735 MB, about 65,000 files)
+  that `stylexSources()` and `empty-placeholder` read. They piled up because `src/generated` was a
+  tracked symlink (the ignore rule `generated/` matches only directories), and the
+  `git checkout -- src/generated` step in AGENTS.md and every agent brief kept restoring a stale
+  link, so the next typecheck generated another. Fixed: the symlink is untracked and ignored, the
+  step is gone from AGENTS.md, the scans skip dot folders (0.25 s with all 149 still there), and the
+  three 30 s timeouts are reverted. Three typechecks in a row now add no copy; the old ones in the
+  main checkout are deleted. Agent worktrees keep theirs until they are removed.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:

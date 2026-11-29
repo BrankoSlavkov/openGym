@@ -143,5 +143,5 @@ describe('color-mix() in StyleX has a fallback too', () => {
       }
     }
     expect(bare).toEqual([])
-  }, 30_000) // scans every style file: slow when several suites share the machine
+  })
 })

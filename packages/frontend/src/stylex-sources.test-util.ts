@@ -18,7 +18,8 @@ export function stylexSources(dir = SRC): StylexSource[] {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) {
-      if (!SKIP.has(name)) out.push(...stylexSources(full))
+      // `.generated-*`: the API client's old generations (scripts/api-client.ts), not app code.
+      if (!SKIP.has(name) && !name.startsWith('.')) out.push(...stylexSources(full))
       continue
     }
     if (!/\.(ts|tsx|jsx|js)$/.test(name) || /\.test\./.test(name)) continue

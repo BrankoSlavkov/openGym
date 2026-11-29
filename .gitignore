@@ -61,7 +61,8 @@ packages/frontend/ios/App/WatchCore/.build/
 .taste-skill/
 
 # Orval client, generated from api/openapi.json (packages/frontend/scripts/api-client.ts)
-packages/frontend/src/generated/
+# (no trailing slash: it is a symlink, and `generated/` only matches a directory)
+packages/frontend/src/generated
 
 # Playwright artifacts
 /test-results/
