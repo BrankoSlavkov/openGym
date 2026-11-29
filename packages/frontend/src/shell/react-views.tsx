@@ -39,7 +39,6 @@ export const VIEWS = {
   Workout,
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
   CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
-  Admin: lazyView(() => import('../views/Admin.tsx')),
 } satisfies Partial<Record<ViewName, ComponentType>>
 
 let viewsPrefetched = false

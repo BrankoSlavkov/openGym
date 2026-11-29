@@ -7,22 +7,17 @@ import { queryClient } from './query-client.ts'
 import {
   getListSharedQueryOptions,
   getGetSharedQueryOptions,
-  getAdminListSharedQueryOptions,
   publishShared as publish,
   editShared as edit,
   withdrawShared as withdraw,
   importShared as importItem,
   reportShared as report,
-  adminModerateShared,
-  adminBanSharing,
 } from '../generated/api.ts'
 import type {
   ListSharedParams,
   PublishSharedBody,
   EditSharedBody,
   ReportSharedBody,
-  AdminListSharedParams,
-  AdminModerateSharedBody,
 } from '../generated/models/index.ts'
 
 export {
@@ -83,20 +78,3 @@ export const reportShared = (id: string, reason: ReportSharedBody['reason'], not
   changed(report(id, { reason, note }))
 export const sharedMediaBlob = (hash: string, size?: number) =>
   apiBlob('/api/shared/media/' + hash, { expectSize: size })
-
-export const adminShared = ({
-  status,
-  reported,
-  type,
-}: Omit<AdminListSharedParams, 'reported'> & { reported?: boolean } = {}) =>
-  queryClient.fetchQuery(
-    getAdminListSharedQueryOptions({
-      ...(status ? { status } : {}),
-      ...(reported ? { reported: '1' } : {}),
-      ...(type ? { type } : {}),
-    }),
-  )
-export const moderateShared = (id: string, action: AdminModerateSharedBody['action'], reason: string) =>
-  changed(adminModerateShared(id, { action, reason }))
-export const banSharing = (uid: string, banned: boolean, reason?: string) =>
-  changed(adminBanSharing(uid, { banned, reason }))

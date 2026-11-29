@@ -82,7 +82,17 @@ export function Page(props: PageProps) {
 
 /** Goes to `to` once drawn (as react-router's <Navigate> did, after paint). */
 function Redirect(props: { to: string }) {
-  onSettled(() => nav(props.to, { replace: true }))
+  onSettled(() => {
+    const to = untrack(() => props.to)
+    let active = true
+    // The router bridge flushes synchronously. Leave the current Solid flush first.
+    queueMicrotask(() => {
+      if (active) nav(to, { replace: true })
+    })
+    return () => {
+      active = false
+    }
+  })
   return null
 }
 
@@ -116,11 +126,13 @@ export function RoutePage(props: { pathname: string }) {
           // One stable component that follows the view (Solid 2's dynamic()).
           const Screen = dynamic(() => SOLID_VIEWS[(d() as Shown).view])
           return (
-            <Errored fallback={(err) => (
-              <Loading fallback={null}>
-                <ScreenFailed error={err()} />
-              </Loading>
-            )}>
+            <Errored
+              fallback={(err) => (
+                <Loading fallback={null}>
+                  <ScreenFailed error={err()} />
+                </Loading>
+              )}
+            >
               <Loading fallback={null}>
                 <Screen pathname={props.pathname} params={(d() as Shown).params} />
               </Loading>

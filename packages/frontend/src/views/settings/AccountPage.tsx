@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ProfileState, SignOutResult, StoreState, StoreUser } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { showsDashboard } from '../../lib/trainer-core.ts'
+import { oidcOn } from '../../lib/oidc.ts'
 import { webauthnOK } from '../../lib/api.ts'
 import { DEMO, REPO } from '../../lib/demo.ts'
 import { confirmSheet } from '../../sheets.tsx'
@@ -10,7 +11,7 @@ import { ServerSyncSection, KeptChangesRows, leaveServer, passkeySignIn } from '
 import type { LeaveKind } from '../../components/ServerSync.tsx'
 import { PasswordRow, openPasswordSignIn, openPasswordRegister } from '../../components/PasswordAuth.tsx'
 import { usePasskeys, PasskeysRow, DeviceLinkRow, openDeviceLinkRedeem } from '../../components/Passkeys.tsx'
-import { OidcRow } from '../../components/OidcAccount.tsx'
+import OidcAccountIsland from './OidcAccountIsland.tsx'
 import { DeleteAccountRow } from '../../components/DeleteAccount.tsx'
 import { AvatarSection } from '../../components/Avatar.tsx'
 import { Section, Row } from '../../components/ui.tsx'
@@ -183,7 +184,7 @@ export function AccountPage(props: AccountPageProps) {
               />
             )}
             <PasskeysRow state={passkeys.st} changed={credsChanged} />
-            <OidcRow state={passkeys.st} changed={credsChanged} />
+            {oidcOn(config) && <OidcAccountIsland state={passkeys.st} changed={credsChanged} />}
             <DeviceLinkRow state={passkeys.st} />
             {pwOn && <PasswordRow version={credsV} />}
             <Row icon="signOut" iconTint="var(--red)" title="Sign out" danger onClick={signOutHere} />
