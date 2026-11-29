@@ -10,14 +10,13 @@ import type {
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtDate, isoOf } from '../lib/format.ts'
-import { libraryOf, adminShared, moderateShared, banSharing } from '../lib/shared-api.ts'
+import { libraryOf, sharedDay } from '../lib/shared-library.ts'
+import { adminShared, moderateShared, banSharing } from '../lib/shared-api.ts'
 import { TYPE } from '../lib/shared-items.ts'
 import { Button } from '../components/ui.tsx'
 import { sx } from '../lib/sx.ts'
 import { styles as adm, pill } from './Admin.styles.ts'
 
-const day = (ms?: number) => fmtDate(isoOf(new Date(ms || 0)))
 const REASON: Readonly<Record<string, string>> = {
   spam: 'spam',
   offensive: 'rude or not okay',
@@ -173,7 +172,7 @@ export default function AdminCommunity({ tick }: { tick: number }) {
           </div>
           <div className="dim" style={{ fontSize: 'var(--fs-caption2)' }}>
             {(TYPE[it.type]?.one || it.type).toLowerCase()} by {it.owner.name || 'a deleted profile'}
-            {it.owner.banned ? ' (paused)' : ''}, {day(it.createdAt)}, {it.importers} took a copy
+            {it.owner.banned ? ' (paused)' : ''}, {sharedDay(it.createdAt)}, {it.importers} took a copy
             {it.mod ? `, last: ${it.mod.action} by ${it.mod.by || 'auto'} (${it.mod.reason || ''})` : ''}
           </div>
           {it.desc && (
@@ -185,7 +184,7 @@ export default function AdminCommunity({ tick }: { tick: number }) {
             <ul className="small" style={{ margin: '4px 0', paddingInlineStart: 18 }}>
               {it.reports.map((r, i) => (
                 <li key={i}>
-                  <b>{REASON[r.reason] || r.reason}</b> from {r.by || 'a deleted profile'}, {day(r.at)}
+                  <b>{REASON[r.reason] || r.reason}</b> from {r.by || 'a deleted profile'}, {sharedDay(r.at)}
                   {r.note ? ': ' + r.note : ''}
                 </li>
               ))}

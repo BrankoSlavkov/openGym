@@ -10,7 +10,7 @@
 import { createMemo, For } from 'solid-js'
 import type { ModuleChoices, ModuleId, ModuleState, PresetId } from '../lib/modules.ts'
 import { useStore } from '../store/useStore.ts'
-import { libraryOn } from '../lib/shared-api.ts'
+import { libraryOn } from '../lib/shared-library.ts'
 import {
   MODULES,
   GROUPS,

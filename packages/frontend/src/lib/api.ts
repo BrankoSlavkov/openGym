@@ -167,7 +167,8 @@ export async function apiBlob(
     expectSize,
     idleMs = 30000,
     fetchImpl = globalThis.fetch,
-  }: { expectSize?: number; idleMs?: number; fetchImpl?: MediaFetch } = {},
+    signal,
+  }: { expectSize?: number; idleMs?: number; fetchImpl?: MediaFetch; signal?: AbortSignal } = {},
 ): Promise<Blob> {
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
@@ -194,14 +195,23 @@ export async function apiBlob(
     p.catch(() => {})
     return Promise.race([p, stall])
   }
+  const abort = () => {
+    ctl?.abort(signal?.reason)
+    stalled(signal?.reason)
+  }
+  if (signal?.aborted) throw signal.reason
+  signal?.addEventListener('abort', abort, { once: true })
+  const transportSignal = ctl?.signal ?? signal
   arm()
   try {
-    const r = await orStall(fetchImpl(mediaUrl(path), { cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
+    const r = await orStall(fetchImpl(mediaUrl(path), { cache: 'no-store', signal: transportSignal }))
     if (!r.ok) {
       let body = null
       try {
-        body = await r.json()
+        body = await orStall(r.json())
       } catch {
+        if (signal?.aborted) throw signal.reason
+        if (idle) throw timedOut()
         /* not JSON: a proxy's page */
       }
       throw Object.assign(new Error(refusal(r.status, body)), {
@@ -240,6 +250,7 @@ export async function apiBlob(
     throw e
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
   }
 }
 

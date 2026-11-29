@@ -38,8 +38,6 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
 export const VIEWS = {
   Workout,
   Stats: lazyView(() => import('../views/Stats.tsx')),
-  // The community library of the server: only with LIBRARY=on and the module on.
-  Community: lazyView(() => import('../views/Community.tsx')),
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
   CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
   Admin: lazyView(() => import('../views/Admin.tsx')),

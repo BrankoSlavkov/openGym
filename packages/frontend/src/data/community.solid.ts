@@ -1,6 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 import * as api from '../generated/fetch.ts'
 import type { AdminListSharedParams, EditSharedBody, ListSharedParams } from '../generated/models/index.ts'
+import { apiBlob } from '../lib/api.ts'
 import { dataAction, dataQuery } from './session.solid.ts'
 
 export const listShared = dataQuery('/api/shared', (signal, params: ListSharedParams = {}) => {
@@ -12,7 +13,12 @@ export const listAdminShared = dataQuery('/api/admin/shared', (signal, params?: 
   api.adminListShared(params, { signal }),
 )
 
-const communityKeys = [listShared.key, listAdminShared.key]
+// Keep the same size and idle-time checks as the app's other media downloads.
+export const getSharedMedia = dataQuery('/api/shared/media', (signal, hash: string, size?: number) =>
+  apiBlob('/api/shared/media/' + hash, { expectSize: size, signal }),
+)
+
+const communityKeys = [listShared.key, listAdminShared.key, getShared.key]
 export const publishShared = dataAction(api.publishShared, ...communityKeys)
 export const editShared = dataAction(
   (id: string, rev: number, body: EditSharedBody) =>

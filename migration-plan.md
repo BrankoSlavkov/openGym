@@ -177,7 +177,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C6 coach setup | `views/Assistants`, `views/CoachIntake`, `CoachConsentSheet`, `CoachSees` | 1,300 | A1, WP-S5 | agent | done 2026-11-26: Assistants and CoachIntake Solid screens (React gone), reads/writes through `src/data/`; `askAiConsent` Solid; HourMinuteWheel Solid (React one gone); AiConsentSection/CoachSeesSection Solid beside React (CoachMenu, D6); no island; initial JS 798.7 KB |
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | agent | done 2026-11-27: Plan Solid screen (`Plan.solid.tsx` + `views/plan/`, lazy chunk fetched when `solid-views.ts` loads; React Plan gone from `react-views.tsx`), undo in plain `plan-undo.ts`; RoutineFolderRow Solid (React gone, editor island gone); share and link-preview sheets Solid in the lazy chunk, links plain (`routine-share/`), RoutineShare.tsx gone; Plan uses the Solid SwipeRow; MiniBodyMap island; initial JS 741.8 KB |
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
-| C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | | |
+| C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b (`views/stats/*`) still open |
@@ -215,7 +215,6 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | `sheets/ExerciseDetailSheet.solid.tsx` | `ExerciseAliasesEditor`, `OwnExerciseMedia` (called: `openExternal`) | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
-| `sheets/ExerciseDetailSheet.solid.tsx` | `CommunityBits` | C8 |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
@@ -868,6 +867,24 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   three. `generateApiClient()` now removes generations more than a day old after it publishes, never
   the current one (tested). Full suite on `4ea609a90`: 756 files / 7,352 tests, exit 0. Also merged:
   the C3 follow-up, an `untrack` around a one-time read in the measurement form.
+
+- 2026-11-29, C8 (Codex). Community and its sheets use the Solid community data layer. Exercise
+  detail draws `CommunityBits.solid.tsx` directly and loads tips when the library and module are
+  enabled. Library gates and copy are shared in `lib/shared-library.ts`. `AdminCommunity.tsx` stays
+  with its React Admin caller (D7). The full suite passed 7,359 tests in 757 files with a 30-second
+  hook timeout after workout-date and RoutineShare setup timeouts. Initial JS was 749,303 bytes gzip.
+
+- 2026-11-29, C5 and C8 merged (Claude). The Solid Modules page takes `libraryOn` from C8's
+  `lib/shared-library.ts`, so no Solid file imports `lib/shared-api.ts` (React Query) any more.
+  Connect shows "Off" for a permission a request leaves out: checked against the api, which grants
+  `off` for it (`tokens.ts` cleanTokenScopes). Five routed screens are still lazy React views (Stats,
+  Settings, CoachChat, Admin, Trainer), plus Workout, imported eagerly. Initial JS 731.6 KB gzip in
+  108 files. **Merging this file:** "keep both sides" brings back finished rows. Removed three stale
+  debt rows (ShellHooks, the day sheet's rows, and the ones C5's branch still had) and the duplicate
+  B3/B4 tracker rows. Keep both sides of the Log only; check table rows against the code.
+  **To watch:** C8 needed `--hookTimeout=30000` because `beforeAll(loadSolidSheets)` timed out in two
+  files. Not diagnosed: `sheets.workoutdate` alone took 8.6 s, then 3.4 s with a warm cache. 73 test
+  files load that chunk. Do not raise the timeout before measuring the import itself.
 
 ## Handoff: work packages
 

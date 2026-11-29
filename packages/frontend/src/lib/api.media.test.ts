@@ -43,6 +43,22 @@ describe('apiBlob', () => {
     await expect(apiBlob('/api/media/abc', { expectSize: 500, fetchImpl })).rejects.toMatchObject({ code: 'too-large' })
   })
 
+  it('forwards cancellation and stops waiting for a stalled download', async () => {
+    const account = new AbortController()
+    const reason = new Error('signed out')
+    let transport: AbortSignal | null | undefined
+    const pending = apiBlob('/api/shared/media/abc', {
+      signal: account.signal,
+      fetchImpl: (_url, options) => {
+        transport = options.signal
+        return new Promise(() => {})
+      },
+    })
+    account.abort(reason)
+    await expect(pending).rejects.toBe(reason)
+    expect(transport?.aborted).toBe(true)
+  })
+
   it("carries the server's code on a refusal, and counts a stall as a timeout", async () => {
     await expect(
       apiBlob('/api/media/abc', {

@@ -5,7 +5,7 @@
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { EXDB } from '../lib/exercises.ts'
-import { libraryOn } from '../lib/shared-api.ts'
+import { libraryOn } from '../lib/shared-library.ts'
 import { isOn } from '../lib/modules.ts'
 import { nav } from '../lib/nav.ts'
 import type { Exercise } from '../lib/domain-types.ts'
@@ -24,7 +24,7 @@ import LibraryRow from './library/LibraryRow.solid.tsx'
 
 export default function Library() {
   const lib = createLibrary()
-  // The server's community library (views/Community.tsx), where it has one.
+  // The server's community library (views/Community.solid.tsx), where it has one.
   const community = useStore.select((s) => libraryOn(s.config, s.user) && isOn(s.S, 'community'))
   const cards = useStore.select((s) => s.S.exerciseView === 'cards')
   // Your own exercises, counted the way the list shows them (allExercises puts every custom entry in
