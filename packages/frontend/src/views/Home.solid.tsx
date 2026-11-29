@@ -13,7 +13,8 @@ import CardHead from '../components/CardHead.solid.tsx'
 import { DeloadCard } from '../components/DeloadCard.solid.tsx'
 import RecoveryHint from '../components/RecoveryHint.solid.tsx'
 import WrappedHomeCard from '../components/WrappedHomeCard.solid.tsx'
-import { ChallengesCard, RecapHomeCard, StreakRuleWelcome, TrainerNotice } from '../shell/react-parts.ts'
+import { ChallengesCard, RecapHomeCard, StreakRuleWelcome } from '../shell/react-parts.ts'
+import TrainerNotice from '../components/TrainerNotice.solid.tsx'
 import { starterPlanSheet } from '../components/sheets/solid-sheets-lazy.ts'
 import type { ScreenProps } from '../shell/solid-views.ts'
 import HomeHeader from './home/HomeHeader.solid.tsx'
@@ -29,7 +30,7 @@ export default function Home(_props: Partial<ScreenProps>) {
   return (
     <div class="narrow">
       <HomeHeader />
-      <ReactIsland component={TrainerNotice} />
+      <TrainerNotice />
       <PlanCard />
 
       {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}

@@ -13,7 +13,6 @@ export { reportSheet } from '../components/ReportSheet.tsx' // F-prep
 export { recoverySheet } from '../components/RecoverySheet.tsx' // F-prep
 export { activitySheet } from '../components/ActivitySheet.tsx' // F-prep
 // Used by the Solid Home (views/Home.solid.tsx, C1) until their own batches convert them.
-export { default as TrainerNotice } from '../components/TrainerNotice.tsx'
 export { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.tsx'
 export { StreakRuleWelcome } from '../components/StreakRule.tsx'
 export { RecapHomeCard } from '../components/Recap.tsx'

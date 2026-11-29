@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 import { query, revalidate } from '@solidjs/router'
-import { action } from 'solid-js'
+import { action, runWithOwner } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 
 const prefix = 'openGym:'
@@ -54,5 +54,16 @@ export function dataAction<Args extends unknown[], T>(request: (...args: Args) =
     if (signal.aborted) throw signal.reason
     if (keys.length) revalidate(keys)
     return result
+  })
+}
+
+/** Explicit reads fetch again, without making the calling owner subscribe to the router cache. */
+export function readFresh<Args extends unknown[], T>(
+  read: ((...args: Args) => T) & { keyFor: (...args: Args) => string },
+  ...args: Args
+): T {
+  return runWithOwner(null, () => {
+    revalidate(read.keyFor(...args))
+    return read(...args)
   })
 }

@@ -15,7 +15,7 @@ import {
   trainerError,
   initials,
   attentionOf,
-} from './trainer-api.ts'
+} from './trainer-core.ts'
 import { mergeStates } from './sync-merge.ts'
 import { applyOps, cleanOps } from '../../../api/trainers/ops.ts'
 
@@ -85,7 +85,9 @@ describe('words', () => {
     expect(assignResult({ applied: 2, suggested: 1, skipped: 0 })).toBe('2 added directly, 1 sent as a suggestion')
   })
   it('errors and initials', () => {
-    expect(trainerError({ message: '', data: { code: 'not-shared' } })).toBe('They do not share that with you any more.')
+    expect(trainerError({ message: '', data: { code: 'not-shared' } })).toBe(
+      'They do not share that with you any more.',
+    )
     expect(initials('Lea Sommer')).toBe('LS')
     expect(initials('lea')).toBe('L')
   })
@@ -94,10 +96,20 @@ describe('words', () => {
 describe('showsDashboard', () => {
   it('only for a trainer or gym lead on a server with trainers on', () => {
     expect(showsDashboard(null)).toBe(false)
-    expect(showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: false, lead: false } } })).toBe(false)
-    expect(showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: true, lead: false } } })).toBe(true)
-    expect(showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: false, lead: true } } })).toBe(true)
-    expect(trainerRoles({ trainers: { on: false, roles: { trainer: true } } } as unknown as Parameters<typeof trainerRoles>[0]).trainer).toBe(false)
+    expect(
+      showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: false, lead: false } } }),
+    ).toBe(false)
+    expect(
+      showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: true, lead: false } } }),
+    ).toBe(true)
+    expect(
+      showsDashboard({ trainers: { on: true, leadAccess: 'invite', roles: { trainer: false, lead: true } } }),
+    ).toBe(true)
+    expect(
+      trainerRoles({ trainers: { on: false, roles: { trainer: true } } } as unknown as Parameters<
+        typeof trainerRoles
+      >[0]).trainer,
+    ).toBe(false)
   })
 })
 

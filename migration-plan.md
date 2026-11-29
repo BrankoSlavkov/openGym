@@ -178,7 +178,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C7a plan | `views/Plan`, `RoutineFolder`, `RoutineShare` | 1,400 | A1 | agent | done 2026-11-27: Plan Solid screen (`Plan.solid.tsx` + `views/plan/`, lazy chunk fetched when `solid-views.ts` loads; React Plan gone from `react-views.tsx`), undo in plain `plan-undo.ts`; RoutineFolderRow Solid (React gone, editor island gone); share and link-preview sheets Solid in the lazy chunk, links plain (`routine-share/`), RoutineShare.tsx gone; Plan uses the Solid SwipeRow; MiniBodyMap island; initial JS 741.8 KB |
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
-| C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | | |
+| C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | Codex | done 2026-11-29: Solid trainer dashboard, member projection, sheets, photos and Home notice. Trainer & gym is Solid inside React Settings. Initial JS 744,529 bytes gzip. |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
@@ -207,7 +207,6 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
-| `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
 | `views/stats/StatsOverview.solid.tsx` | `StreakCard`, `ChallengesStatsCard` (`views/stats/react-stats-parts.ts`) | F-prep |
@@ -920,6 +919,25 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   **For F-prep:** CalendarSheet's `weeks` and ShareWorkout's `model` list their streak inputs by hand
   and miss some (`STATS_FIELDS.streak` has them all). The calendar closes before a day opens, so it
   could only be out of date if a note synced while it was open; ShareWorkout was not examined further.
+
+- 2026-11-29, C9a/C9b (Codex). The trainer dashboard routes directly to Solid. Trainer & gym
+  uses Settings’ existing lazy SolidIsland, and Home draws the trainer notice directly. Both
+  dashboard and preview use the same member projection. Trainer and sharing reads and writes
+  use `src/data/`; photos retain the per-request grant check and release their URLs when closed.
+  The converted DOM tests cover permissions, consent, assignments, edits and photos. Chromium
+  smoke-tested the dashboard, Home notice and Settings consent against fixture API responses.
+  Both typechecks, lint, Solid rules and the build passed. Full suite with default timeouts:
+  763 files / 7,376 tests in 604.85 s. Initial JS 744,529 bytes gzip, within the 818,000-byte budget.
+
+- 2026-11-29, C9 merged (Claude); track C is done. `132d52321` passed the full suite: 757 files /
+  7,368 tests. C9 shows other people's data, so its data layer, photo loading, consent sheets and
+  member page were compared with the React code: the same six confirmations and the same connect and
+  update request fields; photo requests are cancelled when a photo leaves the screen, and a member's
+  photo also when the account changes. `Trainer.switch.solid.test.tsx` (new): a member's late reply
+  is never drawn on another member's page, in the phone and wide layouts. It rests on `keyed` on the
+  two `<Show>`s around `<Detail>` (`trainer/Dashboard.solid.tsx`): without it all four tests fail.
+  Not every line was compared. Initial JS 727.4 KB gzip in 110 files. Still React: Settings,
+  CoachChat, Admin (lazy) and Workout.
 
 ## Handoff: work packages
 

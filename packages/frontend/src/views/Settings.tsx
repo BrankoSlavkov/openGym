@@ -34,7 +34,6 @@ import {
 import { pathBefore, historyIndex } from '../lib/nav.ts'
 import { SolidIsland } from '../shell/SolidIsland.tsx'
 import { SOLID_SETTINGS_PAGES } from './settings-solid-pages.solid.tsx'
-import MyTrainerPage from './MyTrainer.tsx'
 import { libraryOn } from '../lib/shared-api.ts'
 import { isOn, presetOf } from '../lib/modules.ts'
 import { presetCopy } from '../lib/modules-copy.ts'
@@ -229,11 +228,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   /* ---------------- the pages (views/settings/) ---------------- */
   const pages = {
-    // Solid pages (C5), drawn through a SolidIsland until Settings is Solid (D).
+    // Solid pages (C5, C9), drawn through a SolidIsland until Settings is Solid (D).
     modules: () => <SolidIsland view={SOLID_SETTINGS_PAGES.modules} />,
     connections: () => <SolidIsland view={SOLID_SETTINGS_PAGES.connections} />,
     'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
-    trainer: () => <MyTrainerPage />,
+    trainer: () => <SolidIsland view={SOLID_SETTINGS_PAGES.trainer} />,
     voice: () => <VoiceSettings />,
     workout: () => <WorkoutPage S={S} update={update} on={on} layout={layout} wakeOK={wakeOK} open={open} />,
     advanced: () => <AdvancedPage S={S} update={update} />,

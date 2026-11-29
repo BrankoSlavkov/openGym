@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ProfileState, SignOutResult, StoreState, StoreUser } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { showsDashboard } from '../../lib/trainer-api.ts'
+import { showsDashboard } from '../../lib/trainer-core.ts'
 import { webauthnOK } from '../../lib/api.ts'
 import { DEMO, REPO } from '../../lib/demo.ts'
 import { confirmSheet } from '../../sheets.tsx'

@@ -1,14 +1,22 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
+import { mountTopSheet } from '../components/sheets/top-sheet.test-util.ts'
+import { useUI } from '../store/useUI.ts'
+import { requiredTestValue } from '../test-required.ts'
 // Settings → Trainer & gym, the inbox half: a suggestion to take, the offer to stay with a trainer
 // privately, undoing a trainer change (asking first when it moved since), a gym join code.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import MyTrainerPage from './MyTrainer.tsx'
-import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import MyTrainerPage from './MyTrainer.solid.tsx'
+import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
+import { interact, mountRoot, type SolidView, type TestRoot } from '../test-mount.ts'
 
-
-const mocks = vi.hoisted(() => ({ answers: {} as Record<string, unknown> & { '/api/sharing'?: { connections: { status?: string; [field: string]: unknown }[]; [field: string]: unknown } }, posts: [] as [string, { consent: unknown; scopes: Record<string, string>; leadScopes?: unknown }][], sheets: [] as import('../store/useUI.ts').SheetEntry['render'][], toasts: [] as string[], search: '' }))
+const mocks = vi.hoisted(() => ({
+  answers: {} as Record<string, unknown> & {
+    '/api/sharing'?: { connections: { status?: string; [field: string]: unknown }[]; [field: string]: unknown }
+  },
+  posts: [] as [string, { consent: unknown; scopes: Record<string, string>; leadScopes?: unknown }][],
+  search: '',
+}))
 vi.mock('../lib/api.ts', () => ({
   api: (path: string, opts: { method: string; body: string }) => {
     const key = path.split('?')[0]
@@ -21,26 +29,24 @@ vi.mock('../lib/api.ts', () => ({
   },
 }))
 vi.mock('../store/useStore.ts', () => {
-  const snap = () => ({ user: { id: 'lea', name: 'Lea' }, S: { lang: 'en' } })
+  const snap = () => ({ user: { id: 'lea', name: 'Lea' }, config: { trainers: { on: true } }, S: { lang: 'en' } })
   const useStore = (selector?: (state: ReturnType<typeof snap>) => unknown) => (selector ? selector(snap()) : snap())
   useStore.getState = snap
+  useStore.select =
+    <T,>(selector: (state: ReturnType<typeof snap>) => T) =>
+    () =>
+      selector(snap())
+  useStore.subscribe = () => () => {}
   return { useStore }
 })
-vi.mock('../store/useUI.ts', () => {
-  const snap = () => ({ toast: (m: string) => mocks.toasts.push(m), openSheet: (render: import('../store/useUI.ts').SheetEntry['render']) => mocks.sheets.push(render) })
-  const useUI = (selector?: (state: ReturnType<typeof snap>) => unknown) => (selector ? selector(snap()) : snap())
-  useUI.getState = snap
-  return { useUI }
-})
-vi.mock('../router/hooks.tsx', () => ({ useLocation: () => ({ search: mocks.search }) }))
-vi.mock('../sheets.tsx', () => ({ confirmSheet: vi.fn() }))
 
 const mounted: TestRoot[] = []
-function render(el: React.ReactNode) {
+function render(el: SolidView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
   mounted.push(root)
+  setAppLocationStore(createMemoryLocationStore([`/settings/trainer${mocks.search}`]))
   interact(() => root.render(el))
   return host
 }
@@ -130,17 +136,18 @@ const inbox = () => ({
 beforeEach(() => {
   document.body.innerHTML = ''
   mocks.posts.length = 0
-  mocks.sheets.length = 0
-  mocks.toasts.length = 0
+  useUI.getState().closeAll()
   mocks.search = ''
   mocks.answers = { '/api/sharing': sharing, '/api/sharing/log': { log: [] }, '/api/sharing/inbox': inbox() }
 })
 afterEach(() => {
   interact(() => {
     mounted.splice(0).forEach((root) => root.unmount())
+    useUI.getState().closeAll()
   })
 })
-const button = (host: HTMLDivElement, text: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
+const button = (host: HTMLDivElement, text: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.trim() === text)
 const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
   interact(() => {
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -148,7 +155,7 @@ const click = (el: { dispatchEvent: (arg0: MouseEvent) => void }) =>
 
 describe('the inbox in Trainer & gym', () => {
   it('shows what is waiting, marks it seen, and takes a suggestion', async () => {
-    const page = render(<MyTrainerPage />)
+    const page = render(() => <MyTrainerPage />)
     await settle()
     const text = page.textContent
     expect(text).toContain('Marco suggests')
@@ -164,7 +171,7 @@ describe('the inbox in Trainer & gym', () => {
     expect(mocks.posts).toContainEqual(['/api/sharing/inbox/answer', { id: 'i1', accept: true }])
   })
   it('keeps a trainer privately with the current consent', async () => {
-    const page = render(<MyTrainerPage />)
+    const page = render(() => <MyTrainerPage />)
     await settle()
     await Promise.resolve(click(requiredTestValue(button(page, 'Stay connected'))))
     expect(mocks.posts).toContainEqual([
@@ -173,16 +180,15 @@ describe('the inbox in Trainer & gym', () => {
     ])
   })
   it('undoes a trainer change, and asks first when it moved since', async () => {
-    const { confirmSheet } = await import('../sheets.tsx')
     mocks.answers['POST /api/sharing/undo'] = Object.assign(new Error('changed'), { data: { code: 'changed-since' } })
-    const page = render(<MyTrainerPage />)
+    const page = render(() => <MyTrainerPage />)
     await settle()
     expect(page.textContent).toContain('What your trainers changed')
     await Promise.resolve(click(requiredTestValue(button(page, 'Undo'))))
     await settle()
     expect(mocks.posts).toContainEqual(['/api/sharing/undo', { id: 'u1', force: false }])
-    expect(confirmSheet).toHaveBeenCalled()
-    expect(requiredTestValue(vi.mocked(confirmSheet).mock.calls.at(-1))[0].title).toBe('Undo anyway?')
+    const confirmation = mountTopSheet(mounted)
+    expect(confirmation.querySelector('h3')?.textContent).toBe('Undo anyway?')
   })
   it('a gym code opens the join screen with the lead row only', async () => {
     mocks.answers['POST /api/sharing/code'] = {
@@ -199,10 +205,10 @@ describe('the inbox in Trainer & gym', () => {
       },
     }
     mocks.search = '?code=GY-AAAAA-BBBBB'
-    render(<MyTrainerPage />)
+    render(() => <MyTrainerPage />)
     await settle()
     await settle()
-    const sheet = render(requiredTestValue(mocks.sheets.at(-1))(() => {}))
+    const sheet = mountTopSheet(mounted)
     expect(sheet.textContent).toContain('Join FitBox?')
     expect(sheet.textContent).toContain('Gym lead (Anna)')
     await Promise.resolve(click(requiredTestValue(button(sheet, 'Join'))))

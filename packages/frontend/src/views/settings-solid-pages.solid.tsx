@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The Settings pages that are Solid (migration-plan.md, C5), for the React Settings to draw through a
+// The Settings pages that are Solid, for the React Settings to draw through a
 // SolidIsland. Each view is made once here, so a Settings re-render hands the island the same
 // function and the page is not drawn afresh. Each page is its own chunk, fetched when it is opened
 // (the data layer it reads comes with it, not with Settings). A page that throws is caught here: the
@@ -23,6 +23,7 @@ const page = (Page: Component) => () => (
 )
 
 export const SOLID_SETTINGS_PAGES = {
+  trainer: page(lazy(() => import('./MyTrainer.solid.tsx'))),
   modules: page(lazy(() => import('./Modules.solid.tsx'))),
   connections: page(lazy(() => import('./Connections.solid.tsx'))),
   'api-tokens': page(lazy(() => import('./ApiTokens.solid.tsx'))),
