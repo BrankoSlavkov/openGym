@@ -82,9 +82,13 @@ export default function UserActions(props: UserActionsProps) {
     })
   // Password sign-in (#118): the server only sends `password` when the instance offers it. The
   // code comes back once, is shown once, and is never stored anywhere but as a hash.
+  // Both codes below take effect on the server at once, so the code is always shown, even when this
+  // person's sheet was closed meanwhile: it names them itself. `isCurrent` only guards the sending;
+  // after an account change the request itself rejects (data/admin.solid.ts adminPost).
   const pwInstance = createMemo(() => typeof props.u.password === 'boolean')
-  const resetPassword = () =>
-    confirmSheet({
+  const resetPassword = () => {
+    const email = props.u.email
+    return confirmSheet({
       title: 'Reset ' + props.u.name + '’s password?',
       message:
         'You get a one-time code to hand them. Their current password stops working now and they are signed out everywhere; their passkeys keep working. They set a new password with the code under “Sign in with password”. It is shown once and is valid for 24 hours.',
@@ -95,13 +99,12 @@ export default function UserActions(props: UserActionsProps) {
         resetAdminPassword({ id: props.id })
           .then((r) => {
             props.onChanged()
-            if (!props.isCurrent()) return
             props.close()
             openSolidSheet(
               (done) => (
                 <ResetCodeSheet
                   name={r.name ?? ''}
-                  email={props.u.email}
+                  email={email}
                   code={r.code ?? ''}
                   expires={r.expires ?? 0}
                   close={done}
@@ -112,6 +115,7 @@ export default function UserActions(props: UserActionsProps) {
           })
           .catch((e) => toast(e.message)),
     })
+  }
   // A recovery code (#584): any admin for a profile that is not an admin, the owner for an admin;
   // the owner's own comes from the server command (recover.js). Not for oneself.
   const canRecover = createMemo(
@@ -129,7 +133,6 @@ export default function UserActions(props: UserActionsProps) {
         createAdminRecoveryCode({ id: props.id })
           .then((r) => {
             props.onChanged()
-            if (!props.isCurrent()) return
             props.close()
             openSolidSheet(
               (done) => (

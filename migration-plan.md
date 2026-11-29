@@ -950,6 +950,22 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   passed. The full suite passed 7,383 tests in 766 files with default timeouts in 393.73 s.
   Initial JS was 749,976 bytes gzip in 110 files.
 
+- 2026-11-29, D7 merged (Claude). `df8095940` (with C9) passed the full suite: 759 files / 7,374
+  tests. Compared with the React code: all 14 confirmations are identical; provider keys, passwords
+  and codes never go into the router cache; a user's reply must carry the id that was asked for.
+  Not every line was compared. Two bugs:
+  - **D7 could lose a one-time code (fixed here).** It dropped a reset or recovery code's reply if
+    the person's sheet had closed meanwhile, but creating a code takes effect on the server at once
+    (a reset stops the old password; both sign the person out). The code is now always shown.
+    `isCurrent` still guards the sending, and `adminPost` rejects after an account change. Tested both
+    ways in `Admin.code.solid.test.tsx`.
+  - **S4's redirect threw (fixed by D7).** `Redirect` in `shell/Page.solid.tsx` called `nav()`, which
+    flushes, inside `onSettled`, where `flush()` throws. A direct link to a page the person cannot open
+    failed instead of going Home (the page itself was not shown). It is deferred with `queueMicrotask`
+    now. `Admin.gate.solid.test.tsx` fails with the old code. Any `nav()` in `onSettled` needs this.
+  - Left as it was: ReasonSheet's button stays disabled after a failed request (the React one too).
+  Initial JS 732.4 KB gzip in 110 files. Still React: Settings, CoachChat (lazy) and Workout.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:
