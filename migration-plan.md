@@ -207,6 +207,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, F-prep |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
+| `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
+| `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
 | `views/Home.solid.tsx` | `TrainerNotice` | C9a/C9b |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
@@ -616,6 +618,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   the stream stops on close, on unmount and when permission arrives after unmount); the React files
   are deleted. CustomMedia/CustomMediaField use the shared `media-picker-core.ts` and `media-url-core.ts`.
   Tests moved to `*.solid.test.tsx`. Full suite 740 files / 7,282 tests; initial JS 792.7 KB gzip.
+  Codex later smoke-tested upload, compare, the camera overlay, capture and save in the local demo
+  with synthetic images.
 
 - 2026-11-26, C3 (Codex; checks finished by Claude after Codex's usage limit): Journal and
   Measurements in Solid. `views/Journal.solid.tsx` (+ `views/journal/`) and `views/Measurements.solid.tsx`
