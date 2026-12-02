@@ -38,16 +38,9 @@ import { libraryOn } from '../lib/shared-api.ts'
 import { isOn, presetOf } from '../lib/modules.ts'
 import { presetCopy } from '../lib/modules-copy.ts'
 import { SettingsRoot, type Preview } from './settings/SettingsRoot.tsx'
-import { WorkoutPage } from './settings/WorkoutPage.tsx'
-import { AdvancedPage } from './settings/AdvancedPage.tsx'
 import { AlertsPage } from './settings/AlertsPage.tsx'
 import { NotificationsCard } from './settings/NotificationsCard.tsx'
-import { PlanPage } from './settings/PlanPage.tsx'
-import { UnitsPage } from './settings/UnitsPage.tsx'
-import { EquipmentCard } from './settings/EquipmentCard.tsx'
-import { LookPage } from './settings/LookPage.tsx'
 import { DataPage } from './settings/DataPage.tsx'
-import { AboutPage } from './settings/AboutPage.tsx'
 import { AccountPage } from './settings/AccountPage.tsx'
 import * as backup from './settings/backup-actions.ts'
 import { standalone, APPLE_UA } from './settings/device.ts'
@@ -129,7 +122,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     update,
     importConflict: _importConflict,
     importBackup: _importBackup,
-    setUnit,
     resetEverything: resetAll,
     setUser,
     pullState,
@@ -185,7 +177,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: (id) => isOn(S, id),
   }
-  const on = (id: string) => isOn(S, id)
   const mode = scheduleModeOf(S)
   const layout: WorkoutView =
     S.workoutView === 'list' || S.workoutView === 'compact' || S.workoutView === 'focus' ? S.workoutView : 'cards'
@@ -234,18 +225,18 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
     trainer: () => <SolidIsland view={SOLID_SETTINGS_PAGES.trainer} />,
     voice: () => <VoiceSettings />,
-    workout: () => <WorkoutPage S={S} update={update} on={on} layout={layout} wakeOK={wakeOK} open={open} />,
-    advanced: () => <AdvancedPage S={S} update={update} />,
+    workout: () => <SolidIsland view={SOLID_SETTINGS_PAGES.workout} />,
+    advanced: () => <SolidIsland view={SOLID_SETTINGS_PAGES.advanced} />,
     alerts: () => <AlertsPage S={S} update={update} canVibrate={canVibrate} nav={nav} />,
     reminders: () => (
       <>
         <NotificationsCard S={S} update={update} toast={toast} />
       </>
     ),
-    plan: () => <PlanPage S={S} update={update} liveQ={liveQ} externalQ={externalQ} mode={mode} nav={nav} />,
-    units: () => <UnitsPage S={S} update={update} setUnit={setUnit} toast={toast} on={on} />,
-    equipment: () => <EquipmentCard S={S} update={update} />,
-    look: () => <LookPage S={S} update={update} user={user} on={on} />,
+    plan: () => <SolidIsland view={SOLID_SETTINGS_PAGES.plan} />,
+    units: () => <SolidIsland view={SOLID_SETTINGS_PAGES.units} />,
+    equipment: () => <SolidIsland view={SOLID_SETTINGS_PAGES.equipment} />,
+    look: () => <SolidIsland view={SOLID_SETTINGS_PAGES.look} />,
     data: () => (
       <DataPage
         user={user}
@@ -257,7 +248,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         doExportZip={doExportZip}
       />
     ),
-    about: () => <AboutPage user={user} toast={toast} />,
+    about: () => <SolidIsland view={SOLID_SETTINGS_PAGES.about} />,
     account: () => (
       <AccountPage
         S={S}

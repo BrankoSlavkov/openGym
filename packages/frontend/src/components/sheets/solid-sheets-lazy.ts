@@ -167,3 +167,6 @@ export const loadWorkoutCoachSheet = (): Promise<CoachSheet> =>
   (coachSheet ??= import('../WorkoutCoachSheet.solid.tsx'))
 export const workoutCoachSheet = (entryIdx: number, reason: string | null = null) =>
   void loadWorkoutCoachSheet().then((m) => m.workoutCoachSheet(entryIdx, reason))
+// Look and workout defaults (D3).
+export const streakRuleSheet = () => open((m) => m.streakRuleSheet())
+export const newExDefaultsSheet = () => open((m) => m.newExDefaultsSheet())

@@ -10,10 +10,11 @@ import { nav } from '../lib/nav.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import Button from '../components/Button.solid.tsx'
 import CardHead from '../components/CardHead.solid.tsx'
+import { StreakRuleWelcome } from '../components/StreakRuleWelcome.solid.tsx'
 import { DeloadCard } from '../components/DeloadCard.solid.tsx'
 import RecoveryHint from '../components/RecoveryHint.solid.tsx'
 import WrappedHomeCard from '../components/WrappedHomeCard.solid.tsx'
-import { ChallengesCard, RecapHomeCard, StreakRuleWelcome } from '../shell/react-parts.ts'
+import { ChallengesCard, RecapHomeCard } from '../shell/react-parts.ts'
 import TrainerNotice from '../components/TrainerNotice.solid.tsx'
 import { starterPlanSheet } from '../components/sheets/solid-sheets-lazy.ts'
 import type { ScreenProps } from '../shell/solid-views.ts'
@@ -69,7 +70,7 @@ export default function Home(_props: Partial<ScreenProps>) {
 
       {/* A new profile picks how forgiving its streak is, once, right under the plan it starts with. */}
       <Show when={on('motivation') && S().streakRuleAsk === true && !S().streakRule}>
-        <ReactIsland component={StreakRuleWelcome} />
+        <StreakRuleWelcome />
       </Show>
 
       <Show when={on('body') && S().showWeightCard !== false}>

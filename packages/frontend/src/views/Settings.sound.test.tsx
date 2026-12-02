@@ -32,6 +32,7 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  useStore.select = (select: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => select(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -175,8 +176,9 @@ describe('Settings — Play a sound unlocks audio from the tap', () => {
 })
 
 describe('Settings — optional timed-set overtime', () => {
-  it('offers the opt-in in Fine-tuning and writes the preference', () => {
+  it('offers the opt-in in Fine-tuning and writes the preference', async () => {
     void mount('advanced')
+    await vi.waitFor(() => expect(rowTitled('Keep timing after target')).toBeTruthy())
     const row = rowTitled('Keep timing after target')
     expect(row).toBeTruthy()
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.lrow-s')).textContent).toBe(

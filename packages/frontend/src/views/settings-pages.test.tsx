@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => {
     config: null,
     push: false,
     pushOn: false,
-    sheets: [] as import('../store/useUI.ts').SheetEntry['render'][],
+    sheets: [] as Pick<import('../store/useUI.ts').SheetEntry, 'render' | 'view'>[],
     navs: [] as unknown[][],
     toast: null as null | import('vite-plus/test').Mock<((...args: unknown[]) => unknown)>,
 
@@ -47,13 +47,14 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  useStore.select = (select: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => select(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: mocks.toast,
-    openSheet: (render: import('../store/useUI.ts').SheetEntry['render']) => {
-      mocks.sheets.push(render)
+    openSheet: (render: import('../store/useUI.ts').SheetEntry['render'], opts?: Partial<import('../store/useUI.ts').SheetEntry>) => {
+      mocks.sheets.push({ render, view: opts?.view })
       return { close: vi.fn() }
     },
   })
@@ -93,8 +94,6 @@ vi.mock('../sheets.tsx', () => ({
 
 import Settings from './Settings.tsx'
 import { FLOWS } from '../lib/tour.ts'
-import { bindUI } from '../components/ui.tsx'
-import { useUI } from '../store/useUI.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
 globalThis.__APP_VERSION__ ??= 'test'
@@ -138,6 +137,11 @@ afterEach(() => {
 
 const mount = (page: Parameters<typeof Settings>[0]['page'] = null, find: string | null = null, via: string | null = null) =>
   interact(() => root.render(<Settings page={page} find={find} via={via} />))
+const mountPage = async (page: 'workout' | 'advanced' | 'equipment', find?: string) => {
+  await interactAsync(async () => mount(page, find))
+  const ready = { workout: 'Rest timer', advanced: 'Default progression', equipment: 'Plates' }[page]
+  await vi.waitFor(() => expect(rowTitled(ready)).toBeTruthy())
+}
 const rowTitled = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
 const titles = () => [...host.querySelectorAll<HTMLElement>('.lrow .lrow-t')].map((e) => e.textContent)
@@ -180,8 +184,8 @@ describe('the search query', () => {
 })
 
 describe('the pages', () => {
-  it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
-    void mount('workout')
+  it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', async () => {
+    await mountPage('workout')
     expect([...host.querySelectorAll<HTMLElement>('.sect-t')].map((e) => e.textContent)).toEqual([
       'Warm-ups',
       'Rest',
@@ -218,7 +222,7 @@ describe('the pages', () => {
     expect(requiredTestValue(requiredTestValue(rowTitled('Keep screen awake')).querySelector<HTMLElement>('.lrow-s')).textContent).toMatch(/^The screen stays on/)
     expect(requiredTestValue(rowTitled('Exercise animations')).querySelector<HTMLElement>('.lrow-s')).toBeNull()
     expect([...host.querySelectorAll<HTMLElement>('.sect-f')].some((f) => /screen stays on/.test(f.textContent))).toBe(false)
-    void mount('advanced')
+    await mountPage('advanced')
     expect(titles()).toEqual([
       'Default progression',
       'Deload weeks',
@@ -237,15 +241,14 @@ describe('the pages', () => {
     ])
   })
 
-  it('Default progression shows linear on an older profile and writes S.progDefault', () => {
-    bindUI(useUI) // SelectRow opens its sheet through the bound store (the mock above)
-    void mount('advanced')
+  it('Default progression shows linear on an older profile and writes S.progDefault', async () => {
+    await mountPage('advanced')
     expect(requiredTestValue(requiredTestValue(rowTitled('Default progression')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Linear progression')
     void interact(() => requiredTestValue(rowTitled('Default progression')).click())
     const h = document.createElement('div')
     document.body.appendChild(h)
     const r = mountRoot(h)
-    interact(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
+    interact(() => r.render(() => requiredTestValue(requiredTestValue(mocks.sheets.at(-1)).view)(vi.fn())))
     const off = [...h.querySelectorAll<HTMLElement>('button, [role="button"], .lrow')].find((e) =>
       e.textContent.startsWith('No automatic progression'),
     )
@@ -255,8 +258,8 @@ describe('the pages', () => {
     h.remove()
   })
 
-  it("Collapse completed exercises is saved for every session and drops a running session's own choice", () => {
-    void mount('workout')
+  it("Collapse completed exercises is saved for every session and drops a running session's own choice", async () => {
+    await mountPage('workout')
     requiredTestValue(mocks.S).active = { collapseCompleted: false, entries: [] }
     const sw = requiredTestValue(rowTitled('Collapse completed exercises')).querySelector<HTMLElement>('[role="switch"]')
     expect(requiredTestValue(sw).getAttribute('aria-checked')).toBe('false')
@@ -265,8 +268,8 @@ describe('the pages', () => {
     expect('collapseCompleted' in requiredTestValue(requiredTestValue(mocks.S).active)).toBe(false)
   })
 
-  it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', () => {
-    void mount('advanced')
+  it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', async () => {
+    await mountPage('advanced')
     void interact(() => requiredTestValue(requiredTestValue(rowTitled('Superset buttons in the exercise header')).querySelector<HTMLElement>('[role="switch"]')).click())
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).pairButtons).toBe(true)
     // the chip row at the top of a workout (#323) is on by default; its switch turns it off
@@ -281,15 +284,20 @@ describe('the pages', () => {
     expect(requiredTestValue(requiredTestValue(mocks.S).wc).muscleMap).toBe(false)
   })
 
-  it('a sub-page names where back goes; Fine-tuning goes back to Workout', () => {
+  it('a sub-page names where back goes; Fine-tuning goes back to Workout', async () => {
     void mount('alerts')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).textContent).toBe('Settings')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).hasAttribute('aria-label')).toBe(false) // its name is the word it shows
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-title')).textContent).toBe('Timer alerts')
-    void mount('advanced')
+    await mountPage('advanced')
     expect(requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).textContent).toBe('Workout')
     void interact(() => requiredTestValue(host.querySelector<HTMLElement>('.sp-back')).click())
     expect(mocks.navs.at(-1)).toEqual(['/settings/workout', { replace: true }])
+  })
+
+  it('a search hit flashes its row in a lazy Solid page', async () => {
+    await mountPage('advanced', 'Deload weeks')
+    await vi.waitFor(() => expect(rowTitled('Deload weeks')?.classList.contains('sp-flash')).toBe(true))
   })
 
   it('a search hit flashes its row', () => {
@@ -321,16 +329,16 @@ describe('the tour on Settings', () => {
 })
 
 describe('the rest wheels', () => {
-  const doneIn = (sheet: import('../store/useUI.ts').SheetEntry['render']) => {
+  const doneIn = (sheet: Pick<import('../store/useUI.ts').SheetEntry, 'view'>) => {
     const close = vi.fn()
     const h = document.createElement('div')
     document.body.appendChild(h)
     const r = mountRoot(h)
-    interact(() => r.render(sheet(close)))
+    interact(() => r.render(() => requiredTestValue(sheet.view)(close)))
     return { h, r, close }
   }
-  it('Rest timer opens the wheel and stores any value as seconds in restSec', () => {
-    void mount('workout')
+  it('Rest timer opens the wheel and stores any value as seconds in restSec', async () => {
+    await mountPage('workout')
     expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:30')
     void interact(() => requiredTestValue(rowTitled('Rest timer')).click())
     const { h, r } = doneIn(requiredTestValue(mocks.sheets.at(-1)))
@@ -349,18 +357,19 @@ describe('the rest wheels', () => {
     expect(requiredTestValue(mocks.S).restSec).toBe(101)
     interact(() => r.unmount())
     h.remove()
-    void mount('workout')
+    interact(() => root.render(null))
+    await mountPage('workout')
     expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('1:41')
   })
 
-  it('0:00 is the timer off', () => {
+  it('0:00 is the timer off', async () => {
     requiredTestValue(mocks.S).restSec = 0
-    void mount('workout')
+    await mountPage('workout')
     expect(requiredTestValue(requiredTestValue(rowTitled('Rest timer')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Off')
   })
 
-  it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {
-    void mount('workout')
+  it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', async () => {
+    await mountPage('workout')
     void interact(() => requiredTestValue(rowTitled('Rest-pause rest')).click())
     const { h, r } = doneIn(requiredTestValue(mocks.sheets.at(-1)))
     const [min, sec] = h.querySelectorAll<HTMLElement>('[role="spinbutton"]')
@@ -385,8 +394,7 @@ describe('root groups', () => {
 
 // Equipment per gym (#808): the active gym at the top, its switcher swaps the lists below.
 describe('the equipment page with two gyms', () => {
-  it('shows the active gym first and switching it loads that gym’s plates, with a toast', () => {
-    bindUI(useUI)
+  it('shows the active gym first and switching it loads that gym’s plates, with a toast', async () => {
     const homePlates = { kg: { 20: 1, _ts: 5 } }
     mocks.S = {
       ...mocks.S,
@@ -405,7 +413,7 @@ describe('the equipment page with two gyms', () => {
         },
       ],
     }
-    void mount('equipment')
+    await mountPage('equipment')
     expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
     expect(requiredTestValue(requiredTestValue(rowTitled('Active gym')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Home')
     expect([...host.querySelectorAll<HTMLElement>('.sect-h, h2, .sect-t')].map((e) => e.textContent)).toContain('Equipment at Home')
@@ -413,7 +421,7 @@ describe('the equipment page with two gyms', () => {
     const h = document.createElement('div')
     document.body.appendChild(h)
     const r = mountRoot(h)
-    interact(() => r.render(requiredTestValue(mocks.sheets.at(-1))(vi.fn())))
+    interact(() => r.render(() => requiredTestValue(requiredTestValue(mocks.sheets.at(-1)).view)(vi.fn())))
     const big = [...h.querySelectorAll<HTMLElement>('button, [role="button"], .lrow')].find((e) =>
       e.textContent.startsWith('Big gym'),
     )
