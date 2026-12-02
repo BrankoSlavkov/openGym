@@ -4,10 +4,10 @@
  * document (openapi/document.ts) that /api/openapi.json serves and the frontend's Orval client is
  * generated from. Request bodies are validated against these schemas (http-app.ts). */
 export const INFO = {
-  title: 'openGym API',
+  title: 'RepLedger API',
   version: '1.4.5',
-  summary: 'Passkey (WebAuthn) auth + per-user state storage for openGym',
-  description: `The backend of [openGym](https://opengym.ch), a free, open-source
+  summary: 'Passkey (WebAuthn) auth + per-user state storage for RepLedger',
+  description: `The backend of RepLedger, based on [openGym](https://opengym.ch), a free, open-source
 gym & body-weight tracker. A Bun server routed by Hono, JSON-file storage,
 HMAC-signed session cookies. This document is generated from the route definitions in
 \`api/openapi/\` and served at \`/api/openapi.json\`; \`/api/docs\` browses it.
@@ -119,7 +119,7 @@ exempt for the same reason: a hostile page knows a valid name and password of it
 };
 
 export const SERVERS = [
-  { url: '/', description: 'Same origin as the openGym web app (the normal deployment)' },
+  { url: '/', description: 'Same origin as the RepLedger web app (the normal deployment)' },
   { url: 'https://opengym.example.com', description: 'Your self-hosted instance' }
 ];
 

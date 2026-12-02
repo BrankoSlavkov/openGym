@@ -149,7 +149,7 @@ export function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKe
                     className="sp-root-row"
                   />
                 )}
-                {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
+                {/* Claude, ChatGPT or Gemini on the plan people already pay for, with RepLedger as their
               connector (views/Assistants.jsx). Everywhere but the demo. */}
                 {g.title === 'Connections' && !DEMO && (
                   <Row
@@ -163,7 +163,7 @@ export function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKe
                 )}
               </Section>
             ))}
-          <div className="dim small sp-version">openGym v{__APP_VERSION__}</div>
+          <div className="dim small sp-version">RepLedger v{__APP_VERSION__}</div>
         </>
       )}
     </div>

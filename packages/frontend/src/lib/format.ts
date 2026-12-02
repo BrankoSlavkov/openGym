@@ -260,7 +260,7 @@ export const uid = (): string => Date.now().toString(36) + Math.random().toStrin
 // NEW_ACCENT); 'lime' is the iOS green every profile wore before 1.4.5, kept as "Classic green"
 // and still what a profile that never picked one draws (DEFAULT_ACCENT).
 export const ACCENT_NAMES: Record<string, string> = {
-  brand: 'openGym green',
+  brand: 'RepLedger green',
   lime: 'Classic green',
   sky: 'Blue',
   orange: 'Orange',

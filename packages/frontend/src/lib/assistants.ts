@@ -29,10 +29,10 @@ export const ASSISTANTS = [
       'Any Claude plan. Free has room for one custom connector; on Team and Enterprise an Owner adds it first.',
     steps: () => [
       'Open Claude’s connector settings and choose Add custom connector.',
-      'Name it openGym and paste the server address. Leave the OAuth fields empty.',
-      'Press Connect. openGym asks what Claude may see and change, you say Allow.',
+      'Name it RepLedger and paste the server address. Leave the OAuth fields empty.',
+      'Press Connect. RepLedger asks what Claude may see and change, you say Allow.',
     ],
-    tryIt: () => 'Ask Claude: “Look at my last month in openGym and plan my next week.”',
+    tryIt: () => 'Ask Claude: “Look at my last month in RepLedger and plan my next week.”',
   },
   {
     id: 'chatgpt',
@@ -43,10 +43,10 @@ export const ASSISTANTS = [
       'A paid ChatGPT plan, on the web. Business and Enterprise workspaces decide whether members may add their own.',
     steps: () => [
       'Open ChatGPT’s plugins, press the plus and choose Add custom MCP server.',
-      'Name it openGym, paste the server address and pick OAuth.',
-      'Sign in when ChatGPT sends you to openGym, choose what it may use, then Allow.',
+      'Name it RepLedger, paste the server address and pick OAuth.',
+      'Sign in when ChatGPT sends you to RepLedger, choose what it may use, then Allow.',
     ],
-    tryIt: () => 'Ask ChatGPT: “Using openGym, how did my bench press go this month?”',
+    tryIt: () => 'Ask ChatGPT: “Using RepLedger, how did my bench press go this month?”',
   },
   {
     id: 'gemini',
@@ -59,9 +59,9 @@ export const ASSISTANTS = [
     steps: () => [
       'In the Gemini web app open Settings & help, then Connected apps.',
       'Choose Add a custom app and paste the server address.',
-      'Sign in to openGym when Gemini asks, pick what it may use and Allow.',
+      'Sign in to RepLedger when Gemini asks, pick what it may use and Allow.',
     ],
-    tryIt: () => 'Ask Gemini: “Make me a 3-day routine in openGym with what I already train.”',
+    tryIt: () => 'Ask Gemini: “Make me a 3-day routine in RepLedger with what I already train.”',
   },
 ]
 export const assistantById = (id?: string | null | undefined) => ASSISTANTS.find((a) => a.id === id) || null

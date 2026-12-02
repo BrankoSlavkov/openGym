@@ -125,8 +125,8 @@ export function StreakIconPicker({ kind }: StreakIconPickerProps) {
       </div>
       <div className="small muted sip-cap">The colors around it follow your pick, in light and dark.</div>
 
-      <div className="sip-h small muted">openGym icons</div>
-      <div className="glyph-grid sip-grid" role="radiogroup" aria-label="openGym icons">
+      <div className="sip-h small muted">RepLedger icons</div>
+      <div className="glyph-grid sip-grid" role="radiogroup" aria-label="RepLedger icons">
         {choicesFor(kind).map((ch) => {
           const on = ch.def ? current === 'def' : current === 'icon:' + ch.v
           const tint: CssVars = { '--sip-c': ch.c, '--sip-cl': inkFor(ch.c, 'light') }

@@ -90,7 +90,7 @@ export default function NewToken(props: {
       {(t) => (
         <>
           <h3>Your new token</h3>
-          <p class="intg-lead">Copy it now: this is the only time openGym shows it. Treat it like a password.</p>
+          <p class="intg-lead">Copy it now: this is the only time RepLedger shows it. Treat it like a password.</p>
           <div class="intg-secret" role="group" aria-label="Your new token" translate="no">
             {t()}
           </div>

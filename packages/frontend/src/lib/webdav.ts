@@ -224,7 +224,7 @@ export function errorText(e: unknown) {
     case 'auth':
       return 'The server did not take that name and password. An app password usually works best.'
     case 'missing':
-      return 'That folder is not there, and openGym could not make it. Make it on the server first.'
+      return 'That folder is not there, and RepLedger could not make it. Make it on the server first.'
     case 'forbidden':
       return 'The server says this account may not write there.'
     case 'full':
@@ -234,7 +234,7 @@ export function errorText(e: unknown) {
     case 'no-password':
       return 'Type the password again: this device does not have it.'
     case 'not-backup':
-      return 'That file is not an openGym backup.'
+      return 'That file is not a RepLedger backup.'
     case 'empty':
       return 'Nothing to back up yet: log a workout first.'
     case 'foreign':

@@ -199,7 +199,7 @@ export default function PhotoCamera(props: PhotoCameraProps) {
               <Icon name="camera" />
               <p>
                 {status() === 'denied'
-                  ? 'The camera is switched off for openGym. Allow it in your settings, or use the camera app instead.'
+                  ? 'The camera is switched off for RepLedger. Allow it in your settings, or use the camera app instead.'
                   : 'No live camera here (a browser only offers one on HTTPS). The camera app still works.'}
               </p>
               <Button variant="tinted" icon="camera" onClick={() => fileInput?.click()}>

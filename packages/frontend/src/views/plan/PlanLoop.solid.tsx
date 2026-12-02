@@ -86,7 +86,7 @@ export default function PlanLoop(props: {
     confirmSheet({
       title: 'Use this rotation?',
       message:
-        'Your coach gives up control of this week: openGym owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.' +
+        'Your coach gives up control of this week: RepLedger owns the queue from here on and repeats these sessions by itself once they are all done. A new week from the coach’s app would replace this rotation.' +
         (replacesOwn ? ' ' + 'Your own loop gets replaced.' : ''),
       confirmText: 'Use this rotation',
       onConfirm: () =>

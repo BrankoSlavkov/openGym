@@ -49,7 +49,7 @@ describe('boot watchdog', () => {
     expect(requiredTestValue(b).querySelector('svg')).toBeNull()
     expect(requiredTestValue(b).getAttribute('role')).toBe('alert')
     expect(requiredTestValue(b).hasAttribute('aria-hidden')).toBe(false)
-    expect(requiredTestValue(b).textContent).toContain('openGym could not start on this browser.')
+    expect(requiredTestValue(b).textContent).toContain('RepLedger could not start on this browser.')
     expect(requiredTestValue(requiredTestValue(b).querySelector('code')).textContent).toContain(
       'Invalid regular expression: invalid group specifier name at media-refs-CaxawJNr.js:1',
     )
@@ -83,7 +83,7 @@ describe('boot watchdog', () => {
     )
     expect(requiredTestValue(boot()).className).toBe('')
     vi.advanceTimersByTime(10000)
-    expect(requiredTestValue(boot()).textContent).toContain('openGym could not start on this browser.')
+    expect(requiredTestValue(boot()).textContent).toContain('RepLedger could not start on this browser.')
     expect(requiredTestValue(requiredTestValue(boot()).querySelector('code')).textContent).toContain(
       "undefined is not an object (evaluating 'a.b') at x.js:3",
     )
@@ -93,7 +93,7 @@ describe('boot watchdog', () => {
     vi.advanceTimersByTime(9999)
     expect(requiredTestValue(boot()).querySelector('svg')).not.toBeNull()
     vi.advanceTimersByTime(1)
-    expect(requiredTestValue(boot()).textContent).toContain('openGym is taking too long to start.')
+    expect(requiredTestValue(boot()).textContent).toContain('RepLedger is taking too long to start.')
   })
 
   it('waits for the boot screen when the failure comes before the page is there', () => {

@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// The openGym logo in Solid (the React one went with Login, A5): the mark (five plain rectangles on a
-// 352×174 grid, square corners, brand green) and the lockup (mark, then "open" plus "Gym" in brand
+// The RepLedger logo in Solid (the React one went with Login, A5): the mark (five plain rectangles on a
+// 352×174 grid, square corners, brand green) and the lockup (mark, then "Rep" plus "Ledger" in brand
 // green). Brand colours, not the accent: the accent is the user's, the logo is not. Never mirrored in RTL.
 import * as stylex from '@stylexjs/stylex'
 import { For, merge } from 'solid-js'
@@ -33,7 +33,7 @@ export function BrandMark(props: { height?: number; color?: string; class?: stri
 
 /**
  * The lockup at `size` px type: mark 1.07× the type high, a gap of 0.2×, the mark's middle at
- * 0.36× above the baseline (opengym-logo-dark.svg). "open" follows the theme.
+ * 0.36× above the baseline (opengym-logo-dark.svg). "Rep" follows the theme.
  */
 export default function BrandLogo(props: { size?: number; as?: string; class?: string; style?: JSX.CSSProperties }) {
   const p = merge({ size: 34, as: 'span' }, props)
@@ -48,8 +48,8 @@ export default function BrandLogo(props: { size?: number; as?: string; class?: s
       >
         <Rects />
       </svg>
-      <span {...stylex.attrs(styles.open)}>open</span>
-      <span {...stylex.attrs(styles.gym)}>Gym</span>
+      <span {...stylex.attrs(styles.open)}>Rep</span>
+      <span {...stylex.attrs(styles.gym)}>Ledger</span>
     </Tag>
   )
 }

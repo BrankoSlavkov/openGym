@@ -18,7 +18,7 @@ export function LoginWays(props: { sso: boolean; pwOn: boolean; canGuest: boolea
         <Show when={!props.sso}>
           <div class="card small muted" style={{ 'text-align': 'start' }}>
             {props.canGuest
-              ? "This browser doesn't do passkeys, but you can still use openGym locally on this device."
+              ? "This browser doesn't do passkeys, but you can still use RepLedger locally on this device."
               : // Without passkeys and without the guest entrance there is no way in from this browser,
                 // so say that plainly instead of offering a local profile that cannot be created.
                 "This browser doesn't support passkeys, and this instance requires an account. Try a browser or device with passkey support."}

@@ -33,7 +33,7 @@ function ShareRoutine(props: { routine: Routine; close: () => void }) {
         await shareAsPlanFile(st, routine)
         return
       }
-      await shareLink(link.url, `Here’s my ${name()} on openGym 💪`, name())
+      await shareLink(link.url, `Here’s my ${name()} on RepLedger 💪`, name())
     } catch {
       setBusy(false)
       toast('Couldn’t make a link for this one.')
@@ -43,7 +43,7 @@ function ShareRoutine(props: { routine: Routine; close: () => void }) {
     <>
       <h3>Share with a friend</h3>
       <div class="dim small" style={{ 'margin-bottom': '14px', 'line-height': 1.4 }}>
-        {`A link to “${name()}”. Your friend taps it and adds it to their own openGym. The routine rides inside the link, no server in between.`}
+        {`A link to “${name()}”. Your friend taps it and adds it to their own RepLedger. The routine rides inside the link, no server in between.`}
       </div>
       <div class="row between" style={line}>
         <div>

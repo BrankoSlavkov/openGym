@@ -40,7 +40,7 @@ export function restTimerPush(next: unknown = null) {
 export const cleanNext = (v: unknown) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : '');
 
 export function testPush() {
-  return { title: 'openGym', body: COPY.testBody, tag: 'test' };
+  return { title: 'RepLedger', body: COPY.testBody, tag: 'test' };
 }
 
 type RoutineLike = { emoji?: string | null; name?: string } | null | undefined;
@@ -59,6 +59,6 @@ const isTone = (t: unknown): t is keyof typeof NUDGE_COPY => typeof t === 'strin
 export function nudgePush(tone: unknown, routine: RoutineLike, iso: string) {
   const copy = NUDGE_COPY[isTone(tone) ? tone : 'friendly'];
   const line = copy.lines[lineIndex(iso, copy.lines.length)];
-  const name = routine?.name || 'openGym';
+  const name = routine?.name || 'RepLedger';
   return { title: copy.title, body: line.replace('{0}', () => name), tag: 'nudge' };
 }

@@ -99,7 +99,7 @@ describe('API tokens page', () => {
       },
     ])
     expect(requiredTestValue(sheet.querySelector('.intg-secret')).textContent).toBe('ogt_' + 'x'.repeat(43))
-    expect(sheet.textContent).toContain('only time openGym shows it')
+    expect(sheet.textContent).toContain('only time RepLedger shows it')
     expect(host.textContent).toContain('Claude')
   })
 

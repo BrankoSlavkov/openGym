@@ -15,7 +15,7 @@ export default function HomeHeader() {
   return (
     <div class="hdr">
       <div>
-        <h1>{signedIn() ? `Hi ${name()}` : 'openGym'}</h1>
+        <h1>{signedIn() ? `Hi ${name()}` : 'RepLedger'}</h1>
         <div class="sub">{today}</div>
       </div>
       <button

@@ -646,7 +646,7 @@ export const SEARCH: SettingsEntry[] = [
   },
   {
     page: 'reminders',
-    title: 'Your year in openGym',
+    title: 'Your year in RepLedger',
     icon: 'sparkles',
     tint: 'var(--acc)',
     mod: 'motivation',

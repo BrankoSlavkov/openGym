@@ -55,7 +55,7 @@ export default function AssistantDetail(props: DetailProps) {
               <Icon name="hourglass" {...sx(null, x.statusIcon)} />
               <span>
                 <b {...sx(null, x.statusTitle)}>Not connected yet</b>
-                {`This turns green by itself once ${a().name} has signed in and used openGym.`}
+                {`This turns green by itself once ${a().name} has signed in and used RepLedger.`}
               </span>
             </>
           }

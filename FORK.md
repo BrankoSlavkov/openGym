@@ -1,6 +1,6 @@
 # This fork
 
-A personal, web-only, English-only build of [openGym](https://github.com/DuarteSantos8/openGym),
+RepLedger is a personal, web-only, English-only build of [openGym](https://github.com/DuarteSantos8/openGym),
 used in a browser on a laptop and a phone. It follows upstream: new features are merged in from
 time to time, and our own changes are developed on top.
 

@@ -74,7 +74,7 @@ export const MODULES = [
     icon: 'flame',
     tint: 'var(--orange)',
     title: 'Motivation',
-    desc: 'Streaks, challenges, badges, recaps and your year in openGym.',
+    desc: 'Streaks, challenges, badges, recaps and your year in RepLedger.',
   },
   {
     id: 'coach',

@@ -45,7 +45,7 @@ const failure = (message: string, code: string, status?: number) => Object.assig
 // what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.js).
 function refusal(status: number | undefined, body: ApiDocument | null) {
   if (body && body.code === 'origin-mismatch')
-    return `This server only takes changes made at ${String(body.expected || '?')}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).`
+    return `This server only takes changes made at ${String(body.expected || '?')}. If you opened RepLedger at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).`
   return (body && body.error) || 'HTTP ' + status
 }
 
@@ -117,7 +117,7 @@ async function exchange<T>(url: string, init: RequestInit, responseType: Respons
   if (!r.ok) {
     throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, data: body || {} })
   }
-  if (!body) throw failure('The server answered with something other than openGym data.', 'bad-response', r.status)
+  if (!body) throw failure('The server answered with something other tha RepLedger data.', 'bad-response', r.status)
   return body
 }
 
@@ -326,7 +326,7 @@ export function apiUpload(
       if (body && typeof body !== 'object') body = null
       if (xhr.status >= 200 && xhr.status < 300) {
         if (body) resolve(body)
-        else reject(failure('The server answered with something other than openGym data.', 'bad-response', xhr.status))
+        else reject(failure('The server answered with something other tha RepLedger data.', 'bad-response', xhr.status))
         return
       }
       if (xhr.status === 413 && !body) {

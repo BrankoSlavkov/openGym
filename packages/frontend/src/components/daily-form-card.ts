@@ -82,7 +82,7 @@ export function isoBack(iso: string, n: number) {
 }
 
 export const OFFER_SUB =
-  'Four taps on sleep, energy, soreness and stress. On a rough day openGym offers to go lighter, and after a few weeks you see what your good days have in common.'
+  'Four taps on sleep, energy, soreness and stress. On a rough day RepLedger offers to go lighter, and after a few weeks you see what your good days have in common.'
 export const FLAT_NOTE = 'So far your good and rough days end in about the same workouts. Nice and steady.'
 export const PROOF_NOTE = 'Patterns, not proof. Sleep is rarely the only thing that changed that day.'
 export const progressNote = (have: number, need: number) =>

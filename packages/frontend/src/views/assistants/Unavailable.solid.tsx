@@ -28,7 +28,7 @@ export default function Unavailable() {
       </div>
       <Section
         title="What works right now"
-        footer="These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours."
+        footer="These run the RepLedger Coach with an AI of your choice. Nothing goes through a server of ours."
       >
         <Row
           icon="sparkles"
@@ -57,7 +57,7 @@ export default function Unavailable() {
         <Row
           icon="rocket"
           iconTint="var(--purple)"
-          title="Run your own openGym server"
+          title="Run your own RepLedger server"
           subtitle="Then the connectors work too. About ten minutes with Docker."
           accessory="chevron"
           onClick={() => openTab(SELF_HOSTING_DOCS)}

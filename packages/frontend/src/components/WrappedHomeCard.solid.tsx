@@ -20,8 +20,8 @@ export default function WrappedHomeCard(props: { S: AppState }) {
         <div class="card wr-home" data-wrapped-home>
           <CardHead
             icon="sparkles"
-            eyebrow="Your year in openGym"
-            title={<EmojiText text={`Your ${String(y())} in openGym is ready 🎉`} />}
+            eyebrow="Your year in RepLedger"
+            title={<EmojiText text={`Your ${String(y())} in RepLedger is ready 🎉`} />}
             sub="Workouts, records and one very honest personality test. Tap to see your year."
             action={
               <button

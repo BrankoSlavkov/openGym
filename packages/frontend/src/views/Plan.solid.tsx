@@ -52,7 +52,7 @@ export default function Plan(_props: Partial<ScreenProps>) {
         {
           icon: 'share',
           label: 'Export plan file',
-          sub: 'A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.',
+          sub: 'A small file a friend can import into their own RepLedger. Routines only, none of your workouts or weigh-ins.',
           disabled: !has,
           onClick: exportPlanFile,
         },

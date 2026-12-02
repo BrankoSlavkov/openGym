@@ -156,7 +156,7 @@ export const COPY: Record<string, () => [string, string]> = {
   'b-up2': () => ['One more', 'Syncing lives under your account. Tap back to Settings.'],
   'b-sync': () => [
     'Your own server',
-    'Syncing your devices through your own openGym server lives under your account. No server? Everything still works on this device.',
+    'Syncing your devices through your own RepLedger server lives under your account. No server? Everything still works on this device.',
   ],
   'b-done': () => ['That’s the lot', 'Your data, your call. Back it up now and then, future you will be grateful.'],
 }

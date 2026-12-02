@@ -296,7 +296,7 @@ worker.addEventListener('push', (e) => {
       try {
         for (const n of await worker.registration.getNotifications({ tag })) n.close()
       } catch {}
-      await worker.registration.showNotification(data.title || 'openGym', {
+      await worker.registration.showNotification(data.title || 'RepLedger', {
         body: data.body || '',
         icon: 'icon-512.png',
         // The status bar draws the badge as a mask: the mark in white on clear, not the square icon.

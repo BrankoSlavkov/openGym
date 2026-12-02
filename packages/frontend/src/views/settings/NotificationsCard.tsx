@@ -25,7 +25,7 @@ function WrappedNotifyRow({ S, update }: ProfileProps) {
     <Row
       icon="sparkles"
       iconTint="var(--acc)"
-      title="Your year in openGym"
+      title="Your year in RepLedger"
       subtitle="One notification on 1 December when your year is ready."
     >
       <Switch
@@ -35,7 +35,7 @@ function WrappedNotifyRow({ S, update }: ProfileProps) {
             s.wrappedNotify = !on
           })
         }
-        aria-label="Your year in openGym"
+        aria-label="Your year in RepLedger"
       />
     </Row>
   )
@@ -160,7 +160,7 @@ function PushCard({ S, update, toast }: ProfileToastProps) {
           icon="bell"
           iconTint="var(--red)"
           title="Push notifications"
-          subtitle="Rest-timer alerts, even if openGym is closed."
+          subtitle="Rest-timer alerts, even if RepLedger is closed."
         >
           <Switch checked={on} disabled={busy} onChange={toggle} />
         </Row>

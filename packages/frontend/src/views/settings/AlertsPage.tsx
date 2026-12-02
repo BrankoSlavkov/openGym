@@ -78,7 +78,7 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
             sound (Discord, asierlama). iOS has no navigator.vibrate: the row stays, greyed out,
             and says so, instead of an iPhone user looking for a setting that is not there. */}
       <Section
-        footer={!canVibrate && iPhone ? 'iPhone doesn’t let openGym vibrate. A sound or a flash does the job.' : null}
+        footer={!canVibrate && iPhone ? 'iPhone doesn’t let RepLedger vibrate. A sound or a flash does the job.' : null}
       >
         <Row
           icon="vibrate"

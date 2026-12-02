@@ -113,7 +113,7 @@ const FLAGS = ['assisted', 'bodyweight', 'side', 'backoff', 'lastToFailure', 'ne
 const planUnit = (value: unknown): WeightUnit | null =>
   value === 'lbs' ? 'lb' : value === 'kg' || value === 'lb' ? value : null
 const unitError = (): never => {
-  throw new Error('this isn’t an openGym plan file')
+  throw new Error('this isn’t a RepLedger plan file')
 }
 
 function declaredPlanUnit(data: { unit?: unknown; weightUnit?: unknown }) {
@@ -426,7 +426,7 @@ export function buildProgrammeBundle(S: AppState, id: string) {
 
 /** Validate and normalize a plan file. Legacy plans can omit a unit and use a single routine id per day. */
 export function parsePlan(raw: unknown, destinationUnit: unknown = 'kg') {
-  const notPlan = () => Object.assign(new Error('this isn’t an openGym plan file'), { code: 'not-plan' })
+  const notPlan = () => Object.assign(new Error('this isn’t a RepLedger plan file'), { code: 'not-plan' })
   let data: unknown = raw
   if (typeof raw === 'string') {
     try {

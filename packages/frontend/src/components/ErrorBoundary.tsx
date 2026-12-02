@@ -29,7 +29,7 @@ export default class ErrorBoundary extends Component<PropsWithChildren, { failed
     return { failed: true }
   }
   override componentDidCatch(err: Error) {
-    console.error('openGym render error:', err)
+    console.error('RepLedger render error:', err)
   }
 
   override render() {
@@ -45,7 +45,7 @@ export default class ErrorBoundary extends Component<PropsWithChildren, { failed
           This screen could not be drawn. Your data is safe on this device.
         </div>
         <Button variant="primary" icon="reset" onClick={() => location.reload()}>
-          Reload openGym
+          Reload RepLedger
         </Button>
         {active && (
           <>

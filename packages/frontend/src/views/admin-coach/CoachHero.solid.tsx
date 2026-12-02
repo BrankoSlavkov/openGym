@@ -30,7 +30,7 @@ export default function CoachHero(props: { busy: boolean; patch: Patch }) {
             <Icon name="chat" {...sx(null, hero.heroFeatIcon)} />
             <span {...sx(null, hero.heroFeatText)}>
               <b {...sx(null, hero.heroFeatTitle)}>Or skip the key.</b> With <code>MCP=on</code> everyone can add
-              openGym to the Claude, ChatGPT or Gemini they already pay for: Settings, Use your subscription.
+              RepLedger to the Claude, ChatGPT or Gemini they already pay for: Settings, Use your subscription.
             </span>
           </div>
           <div {...sx(null, hero.heroFeat)}>

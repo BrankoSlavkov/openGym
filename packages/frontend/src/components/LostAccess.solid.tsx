@@ -24,7 +24,7 @@ const STEPS: [string, string, string][] = [
   [
     'person',
     'Ask your admin',
-    'Whoever runs your openGym server can make you a recovery code in the admin dashboard. Enter it with “I have a code”, and this device gets a new passkey.',
+    'Whoever runs your RepLedger server can make you a recovery code in the admin dashboard. Enter it with “I have a code”, and this device gets a new passkey.',
   ],
   [
     'wrench',

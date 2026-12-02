@@ -46,5 +46,5 @@ test('owed once per user and year, with a workout that year, not switched off', 
 });
 
 test('the push is fixed words and the year: nothing from the profile rides along', () => {
-  assert.deepEqual(wrappedPush(2026), { title: 'Your 2026 in openGym is ready 🎉', body: 'Workouts, records and one very honest personality test. Tap to see your year.', tag: 'wrapped' });
+  assert.deepEqual(wrappedPush(2026), { title: 'Your 2026 in RepLedger is ready 🎉', body: 'Workouts, records and one very honest personality test. Tap to see your year.', tag: 'wrapped' });
 });

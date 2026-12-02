@@ -89,7 +89,7 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
       {step === 'name' ? (
         <>
           <div className="small" style={{ marginBottom: 8 }}>
-            Want a copy first? Export a backup. You can import it into openGym anytime.
+            Want a copy first? Export a backup. You can import it into RepLedger anytime.
           </div>
           {hasMedia && exportBackupZip ? (
             <Button icon="share" onClick={exportBackupZip}>

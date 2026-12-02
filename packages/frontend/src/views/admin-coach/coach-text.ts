@@ -91,4 +91,4 @@ export const failureTitle = (cls: string | null | undefined) => (cls && FAILURE_
 // where it is pasted: Anthropic's terms allow it in Claude Code only
 // (code.claude.com/docs/en/agent-sdk/overview, "Authentication").
 export const SETUP_TOKEN_RISK =
-  "Anthropic's terms only allow this token in Claude Code; using it here can get your Claude account limited. An API key, or openGym as a connector inside Claude (Use your subscription), is the safe way."
+  "Anthropic's terms only allow this token in Claude Code; using it here can get your Claude account limited. An API key, or RepLedger as a connector inside Claude (Use your subscription), is the safe way."

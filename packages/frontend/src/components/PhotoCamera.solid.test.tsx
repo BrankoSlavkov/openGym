@@ -69,7 +69,7 @@ describe('PhotoCamera', () => {
       close = vi.fn()
     interact(() => root.render(() => <PhotoCamera photos={[photo(1)]} close={close} onUse={onUse} />))
     await flush()
-    expect(host.textContent).toContain('The camera is switched off for openGym')
+    expect(host.textContent).toContain('The camera is switched off for RepLedger')
     const input = host.querySelector<HTMLElement>('input[type=file]')
     const f = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
     Object.defineProperty(input, 'files', { value: [f], configurable: true })

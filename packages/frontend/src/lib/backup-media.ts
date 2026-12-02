@@ -50,7 +50,7 @@ export const BACKUP_JSON = 'opengym-backup.json'
 // .wav: a sound of one's own (lib/user-sounds.js), exported since v1.4.5 but read back only now.
 const MEDIA_ENTRY = /^media\/([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|mov|webm|wav)$/
 
-const README = `openGym backup with photos and videos
+const README = `RepLedger backup with photos and videos
 =====================================
 
 opengym-backup.json  your data - the same file "Export backup (JSON)" writes.
@@ -58,7 +58,7 @@ media/               the photos, GIFs and videos of your own exercises and of yo
                      workouts, each named by its SHA-256, plus the small previews
                      shown in lists.
 
-To bring it back: openGym -> Settings -> Data & backup -> Import backup, and pick this .zip as it is.
+To bring it back: RepLedger -> Settings -> Data & backup -> Import backup, and pick this .zip as it is.
 Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
 `
 
@@ -153,7 +153,7 @@ const isBackup = (d: unknown): d is AppState =>
   'routines' in d &&
   Array.isArray(d.routines)
 
-const notBackup = () => Object.assign(new Error('not an openGym backup'), { code: 'not-backup' })
+const notBackup = () => Object.assign(new Error('not a RepLedger backup'), { code: 'not-backup' })
 
 /**
  * What to tell someone whose pick did not import, in their language. The thrown messages are for
@@ -163,7 +163,7 @@ export function backupImportError(e: unknown): string {
   const code = e && typeof e === 'object' && 'code' in e ? e.code : undefined
   if (code === 'compressed') return 'That zip was repacked. Import the original backup file.'
   if (code === 'not-backup' || code === 'not-zip' || code === 'encrypted' || e instanceof SyntaxError)
-    return 'That file isn’t an openGym backup.'
+    return 'That file isn’t a RepLedger backup.'
   return 'Couldn’t read that file.'
 }
 

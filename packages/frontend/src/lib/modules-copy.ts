@@ -8,7 +8,7 @@ export const moduleCopy = () => ({
   videos: ['Form videos', 'Film a set and watch it back right under the row.'],
   body: ['Body', 'Weigh-ins, measurements, progress photos and your weight goal.'],
   health: ['Health', 'Daily check-ins and recovery tips.'],
-  motivation: ['Motivation', 'Streaks, challenges, badges, recaps and your year in openGym.'],
+  motivation: ['Motivation', 'Streaks, challenges, badges, recaps and your year in RepLedger.'],
   coach: ['AI Coach', 'Reviews your training and suggests changes. You still say yes or no.'],
   community: ['Community', 'Exercises, plans and sounds people on your server shared, and a way to share yours.'],
 })

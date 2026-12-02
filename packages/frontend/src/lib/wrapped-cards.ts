@@ -210,7 +210,7 @@ export function wrappedCards(st: YearStats | null, S: AppState): StoryCard[] {
 
   cards.push({
     id: 'intro',
-    kicker: 'Your year in openGym',
+    kicker: 'Your year in RepLedger',
     big: String(y),
     bigKind: 'number',
     title: 'Grab a shake. This one is all about you.',
@@ -396,7 +396,7 @@ export function wrappedCards(st: YearStats | null, S: AppState): StoryCard[] {
   ]
   cards.push({
     id: 'summary',
-    kicker: `Your ${String(y)} in openGym`,
+    kicker: `Your ${String(y)} in RepLedger`,
     big: '',
     bigKind: 'none',
     title: `That is a wrap. See you in ${String(y + 1)}.`,

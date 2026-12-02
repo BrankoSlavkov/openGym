@@ -100,7 +100,7 @@ export function authServerMetadata(issuer: string) {
 }
 /** `issuer` is ORIGIN plus BASE_PATH; the resource is the address the person pastes. */
 export function protectedResourceMetadata(issuer: string, mcpPath = '/mcp') {
-  return { resource: issuer + mcpPath, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'openGym', resource_documentation: 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md' };
+  return { resource: issuer + mcpPath, authorization_servers: [issuer], scopes_supported: SCOPES, bearer_methods_supported: ['header'], resource_name: 'RepLedger', resource_documentation: 'https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md' };
 }
 
 /* A redirect URI a client may register: https anywhere, or http on the loopback (Claude Code,

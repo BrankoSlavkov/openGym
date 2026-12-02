@@ -235,7 +235,7 @@ describe('passkeyError', () => {
 // browser refuses every write, and the app used to show "cross-origin request refused".
 describe('a write refused for the wrong address', () => {
   const KEY =
-    'This server only takes changes made at {0}. If you opened openGym at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).'
+    'This server only takes changes made at {0}. If you opened RepLedger at another address, whoever runs the server can set ORIGIN and RP_ID to match it (the self-hosting guide shows how).'
   afterEach(() => {
     vi.unstubAllGlobals()
   })

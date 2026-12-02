@@ -47,13 +47,13 @@ export function LookPage({ S, update, user, on }: LookPageProps) {
           <AccentSwatches S={S} update={update} />
         </div>
         {/* The little pictures in the app (the streak flame, medals, and freezes):
-            openGym's own icons by default, which follow the accent and the theme, or the system's
+            RepLedger's own icons by default, which follow the accent and the theme, or the system's
             emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}
         <Row icon="sparkles" iconTint="var(--orange)" title="Icons" subtitle="The flame, the medals and friends.">
           <Segmented
             className="seg-inline"
             options={[
-              { value: 'opengym', label: 'openGym' },
+              { value: 'opengym', label: 'RepLedger' },
               { value: 'emoji', label: 'Emoji' },
             ]}
             value={S.icons === 'emoji' ? 'emoji' : 'opengym'}

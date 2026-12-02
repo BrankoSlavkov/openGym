@@ -136,7 +136,7 @@ export function AccountPage(props: AccountPageProps) {
             <Row
               icon="rocket"
               iconTint="var(--indigo)"
-              title="Self-host openGym"
+              title="Self-host RepLedger"
               subtitle="Passkey sign-in, sync across your devices, your own data."
               accessory="chevron"
               onClick={() => window.open(REPO, '_blank', 'noopener')}

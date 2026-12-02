@@ -92,14 +92,14 @@ const INK_NAMED = { white: '#ffffff', black: '#000000', brand: BRAND.green }
 const HI_NAMED = { brand: BRAND.green, white: '#ffffff', black: '#000000' }
 const SWATCH_LABEL = () => ({
   auto: 'Auto',
-  brand: 'openGym dark',
+  brand: 'RepLedger dark',
   black: 'Black',
   white: 'White',
   accent: 'Accent',
   clear: 'See-through',
 })
-const INK_LABEL = () => ({ auto: 'Auto', white: 'White', black: 'Black', brand: 'openGym green' })
-const HI_LABEL = () => ({ auto: 'Accent', brand: 'openGym green', white: 'White', black: 'Black' })
+const INK_LABEL = () => ({ auto: 'Auto', white: 'White', black: 'Black', brand: 'RepLedger green' })
+const HI_LABEL = () => ({ auto: 'Accent', brand: 'RepLedger green', white: 'White', black: 'Black' })
 
 /** One row of colour swatches, with a custom colour at its end. Each swatch carries its name, not
  *  only its colour, so the row reads without colour vision. */
@@ -438,7 +438,7 @@ export default function ShareWorkout({ w, close }: { w: Workout; close?: () => v
     const done = await how(
       blob,
       `opengym-workout-${day}${pref.template === 'sticker' ? '-sticker' : ''}.png`,
-      w.name || 'openGym',
+      w.name || 'RepLedger',
       toast,
     )
     setBusy(false)

@@ -102,7 +102,7 @@ export default function ApiTokensPage() {
       <Show when={mcp()}>
         <Section
           title="MCP address"
-          footer="Add it as a custom connector in Claude or ChatGPT and sign in with openGym when it asks. Other assistants take a token from below."
+          footer="Add it as a custom connector in Claude or ChatGPT and sign in with RepLedger when it asks. Other assistants take a token from below."
         >
           <Row
             icon="plug"

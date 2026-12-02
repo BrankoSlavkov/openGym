@@ -32,7 +32,7 @@ export default function Wrapped() {
       title: 'Share this card',
       toast: (m) => useUI.getState().toast(m),
       name: `opengym-${month || w.year()}-${c.id}.png`,
-      shareTitle: `Your ${month ? monthLabel(month) : String(w.year())} in openGym`,
+      shareTitle: `Your ${month ? monthLabel(month) : String(w.year())} in RepLedger`,
       render: (pref) => wrappedCardImage(c, { ...pref, year: label, body }),
     })
   }
@@ -47,7 +47,7 @@ export default function Wrapped() {
         {...sx(['wrapped', w.still && 'still', w.covered() && 'covered'], x.root, ...anim())}
         role="dialog"
         aria-modal="true"
-        aria-label={`Your ${w.label()} in openGym`}
+        aria-label={`Your ${w.label()} in RepLedger`}
       >
         <div {...sx(null, x.glow)} aria-hidden="true">
           <i {...sx(null, x.disc, x.disc1, ...anim())} />

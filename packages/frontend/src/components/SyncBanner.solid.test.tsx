@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 /* The connection indicator (Solid): every way the app can be without its server gets a line that stays
    while the condition lasts — offline, an error with its HTTP code, a server that refuses this
-   device, an answer that is not openGym's, a guest in a browser — and says what to do about it.
+   device, an answer that is not RepLedger's, a guest in a browser — and says what to do about it.
    Never in the public demo, and a change merely
    waiting for its push does not flash it. The store is a stand-in: its `sync` is what each test
    sets, and a test draws the banner again after changing it; connection-core.ts (the words and the
@@ -138,11 +138,11 @@ describe('not connected — it says so, and what to do', () => {
     expect(requiredTestValue(bar()).className).toContain('bad')
   })
 
-  it("an answer that is not openGym's (a proxy's login page) is named as such", () => {
+  it("an answer that is not RepLedger's (a proxy's login page) is named as such", () => {
     mocks.sync = sync('error', { lastError: { status: 200, code: 'bad-response' } })
     render()
     expect(text()).toBe(
-      'Your server’s address answered with something other than openGym (HTTP 200). Your changes are kept here.',
+      'Your server’s address answered with something other tha RepLedger (HTTP 200). Your changes are kept here.',
     )
   })
 

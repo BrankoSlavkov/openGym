@@ -50,8 +50,7 @@ export function probeMarks(probe?: boolean): Record<'s' | 'e' | 'h', (id: string
   return { s: (id) => mark('s', id), e: (id) => mark('e', id), h: (id) => mark('h', id) }
 }
 
-// The logo's mark (assets/logo/opengym-mark.svg): five plain rectangles in brand green, beside "open"
-// plus "Gym" in brand green, the light lockup of assets/logo/opengym-logo-light.svg.
+// The wordmark pairs the original five-rectangle mark with “Rep” and “Ledger”.
 export const LOGO_SVG =
   '<svg class="logo-mark" viewBox="80 169 352 174" aria-hidden="true">' +
   '<g fill="#a3e635"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>' +
@@ -178,13 +177,13 @@ export function printShell({
 ${css}</style></head>
 <body><div class="doc">
   <header class="mast keep">
-    <div class="mast-top"><div class="brand">${LOGO_SVG}<span>open<span class="g">Gym</span></span></div><div class="mast-meta">${meta}</div></div>
+    <div class="mast-top"><div class="brand">${LOGO_SVG}<span>Rep<span class="g">Ledger</span></span></div><div class="mast-meta">${meta}</div></div>
     ${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ''}
     <h1>${esc(title)}</h1>
     ${factLine ? `<div class="facts">${factLine}</div>` : ''}
   </header>
   ${body}
-  <div class="end keep">${esc('Made with openGym')} · opengym.ch${credit ? `<div class="credit">${esc(credit)}</div>` : ''}</div>
+  <div class="end keep">${esc('Made with RepLedger')} · opengym.ch${credit ? `<div class="credit">${esc(credit)}</div>` : ''}</div>
 </div></body></html>`
 }
 

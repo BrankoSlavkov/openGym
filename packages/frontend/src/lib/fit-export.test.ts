@@ -101,7 +101,7 @@ describe('the FIT CRC', () => {
     expect(fitCrc(new TextEncoder().encode('123456789'))).toBe(0xbb3d)
     expect(fitCrc(new Uint8Array(0))).toBe(0)
     // It can be fed in pieces.
-    const bytes = new TextEncoder().encode('openGym .fit')
+    const bytes = new TextEncoder().encode('RepLedger .fit')
     expect(fitCrc(bytes.subarray(5), fitCrc(bytes.subarray(0, 5)))).toBe(fitCrc(bytes))
   })
 })
@@ -131,7 +131,7 @@ describe('encodeFit', () => {
       global: MSG.deviceInfo,
       fields: [
         [0, 'uint8', 0],
-        [27, 'string', 'openGym', 16],
+        [27, 'string', 'RepLedger', 16],
       ],
     },
   ])
@@ -151,7 +151,7 @@ describe('encodeFit', () => {
     expect(d.definitions.map((x) => x.global)).toEqual([MSG.fileId, MSG.deviceInfo])
     expect(d.messages).toEqual([
       { global: MSG.fileId, local: 0, f: { 0: 4, 1: 255, 3: 1234, 4: 1000 } },
-      { global: MSG.deviceInfo, local: 1, f: { 0: 0, 27: 'openGym' } },
+      { global: MSG.deviceInfo, local: 1, f: { 0: 0, 27: 'RepLedger' } },
     ])
   })
 
@@ -273,7 +273,7 @@ describe('a strength workout as FIT', () => {
   const sets = of(d, MSG.set)
   const active = sets.filter((s: Record<number, number | string>) => s[5] === 1)
 
-  it('is a valid activity file from openGym', () => {
+  it('is a valid activity file from RepLedger', () => {
     expect(fitCrc(workoutFit(strength))).toBe(0)
     const [id] = of(d, MSG.fileId)
     expect(id[0]).toBe(4) // activity
@@ -281,7 +281,7 @@ describe('a strength workout as FIT', () => {
     expect(id[3]).toBeGreaterThan(0) // serial, stable per workout
     expect(id[4]).toBe(fitTime(T0))
     expect(of(d, MSG.fileCreator)[0][0]).toBe(104)
-    expect(of(d, MSG.deviceInfo)[0][27]).toBe('openGym')
+    expect(of(d, MSG.deviceInfo)[0][27]).toBe('RepLedger')
     expect(requiredTestValue(decode(workoutFit(strength)).messages.find((m) => m.global === MSG.fileId)).f[3]).toBe(id[3])
   })
 

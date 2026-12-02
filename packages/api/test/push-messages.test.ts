@@ -4,7 +4,7 @@ import { dayReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } fro
 
 test('the server-generated notifications', () => {
   assert.deepEqual(restTimerPush(), { title: 'Rest over 💪', body: 'Time for your next set.', tag: 'rest-timer' });
-  assert.deepEqual(testPush(), { title: 'openGym', body: 'Test notification ✅ This is what alerts look like.', tag: 'test' });
+  assert.deepEqual(testPush(), { title: 'RepLedger', body: 'Test notification ✅ This is what alerts look like.', tag: 'test' });
   assert.deepEqual(dayReminderPush({ name: 'Day A', emoji: '💪' }), { title: '💪 Day A today', body: "It's on your plan. Let's go 💪", tag: 'day-reminder' });
   assert.equal(dayReminderPush(null).title, 'Workout planned today');
 });

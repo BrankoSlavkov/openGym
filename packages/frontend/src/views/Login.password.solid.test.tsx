@@ -80,7 +80,7 @@ describe('Login with password sign-in', () => {
     mocks.webauthn = false
     const noPasskeys = mount(() => <Login />)
     expect(noPasskeys.textContent).toContain(
-      "This browser doesn't do passkeys, but you can still use openGym locally on this device.",
+      "This browser doesn't do passkeys, but you can still use RepLedger locally on this device.",
     )
     expect(buttons(noPasskeys)).not.toContain('Sign in with password')
   })

@@ -242,7 +242,7 @@ describe('Settings — vibrate', () => {
     expect(requiredTestValue(requiredTestValue(row).querySelector<HTMLElement>('.lrow-s')).textContent).toBe('Not on iPhone')
     expect(requiredTestValue(switchIn(row)).hasAttribute('disabled')).toBe(true)
     expect(requiredTestValue(switchIn(row)).getAttribute('aria-checked')).toBe('false')
-    expect(host.textContent).toContain('iPhone doesn’t let openGym vibrate. A sound or a flash does the job.')
+    expect(host.textContent).toContain('iPhone doesn’t let RepLedger vibrate. A sound or a flash does the job.')
   })
 
   it('a desktop browser without vibration shows it disabled as not supported, with no iPhone footer', () => {
@@ -253,7 +253,7 @@ describe('Settings — vibrate', () => {
     })
     void mount()
     expect(requiredTestValue(requiredTestValue(rowTitled('Vibrate')).querySelector<HTMLElement>('.lrow-s')).textContent).toBe('Not supported in this browser.')
-    expect(host.textContent).not.toContain('iPhone doesn’t let openGym vibrate')
+    expect(host.textContent).not.toContain('iPhone doesn’t let RepLedger vibrate')
   })
 })
 

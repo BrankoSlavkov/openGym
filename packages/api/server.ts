@@ -75,7 +75,7 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
-const RP_NAME = process.env.RP_NAME || 'openGym';
+const RP_NAME = process.env.RP_NAME || 'RepLedger';
 // Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
 // INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
 // self-hosted instance stays open.
@@ -2514,13 +2514,13 @@ function oauthRoutes(): RouteMap {
       const opts: Parameters<typeof oauth.startAuthorize>[4] = { issuer: OAUTH_ORIGIN, resource: MCP_RESOURCE };
       if (oauth.isCimdId(q.get('client_id'))) {
         const c = await oauth.resolveCimd(q.get('client_id'), { lookup: CIMD_LOOKUP });
-        if (!c.ok) return respond(res, 400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, 'openGym could not start this sign-in: ' + c.error);
+        if (!c.ok) return respond(res, 400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, 'RepLedger could not start this sign-in: ' + c.error);
         opts.client = c.client;
       }
       const r = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts);
       if (r.ok && r.request) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`);
       if (r.redirect) return redirectTo(res, r.redirect);
-      respond(res, 400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, 'openGym could not start this sign-in: ' + r.error);
+      respond(res, 400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }, 'RepLedger could not start this sign-in: ' + r.error);
     },
     'GET /api/oauth/request': async (req, res) => {
       const user = readSession(req);

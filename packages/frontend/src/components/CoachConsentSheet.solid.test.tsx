@@ -52,7 +52,7 @@ describe('asking (Solid)', () => {
     const sheet = mountTopSheet(mounted)
     const text = sheet.textContent
     expect(text).toContain('Send your training to Google Gemini?')
-    expect(text).toContain('through your openGym server to Google Gemini')
+    expect(text).toContain('through your RepLedger server to Google Gemini')
     expect(text).toContain('your server’s admin picked')
     for (const line of [
       'Your plan',

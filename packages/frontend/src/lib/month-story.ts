@@ -248,7 +248,7 @@ export function monthCards(
   const cards: StoryCard[] = []
   cards.push({
     id: 'intro',
-    kicker: 'Your month in openGym',
+    kicker: 'Your month in RepLedger',
     big: name,
     bigKind: 'text',
     title: st.running ? 'The month so far, the short version.' : 'One month, the short version.',
@@ -390,7 +390,7 @@ export function monthCards(
   ]
   cards.push({
     id: 'summary',
-    kicker: `Your ${name} in openGym`,
+    kicker: `Your ${name} in RepLedger`,
     big: '',
     bigKind: 'none',
     title: funLine(st),

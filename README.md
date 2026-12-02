@@ -1,3 +1,7 @@
+# RepLedger
+
+RepLedger is the web-only fork of [openGym](https://github.com/DuarteSantos8/openGym).
+
 <div align="center">
 
 <p>
@@ -165,7 +169,7 @@ Traefik and nginx, and there are separate guides for
 | `PORT` | Port the API listens on; the web container proxies to the same value | `3000` |
 | `POSTGRES_PASSWORD` | Password for the PostgreSQL service bundled with Compose | *(required)* |
 | `DATABASE_URL` | PostgreSQL connection URL for the API | Constructed by Compose from `POSTGRES_PASSWORD` |
-| `RP_NAME` | Name shown in the passkey prompt | `openGym` |
+| `RP_NAME` | Name shown in the passkey prompt | `RepLedger` |
 | `SESSION_DAYS` | How long a sign-in lasts, in days | `90` |
 | `ADMIN_UIDS` | User ids that get the admin dashboard, comma-separated | *(none)* |
 | `FIRST_USER_ADMIN` | `1`: the first profile created on an empty instance becomes its admin | *(off)* |

@@ -51,8 +51,8 @@ export default function Assistants() {
         </div>
       </div>
       <p {...sx(null, x.lead)}>
-        Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and
-        writes routines, on the plan you already have. No API key, no second bill.
+        Already paying for Claude, ChatGPT or Gemini? Add RepLedger to that app as a connector. It reads your training
+        and writes routines, on the plan you already have. No API key, no second bill.
       </p>
 
       <Show when={mcp()} fallback={<Unavailable />}>
@@ -64,7 +64,7 @@ export default function Assistants() {
             ) : (
               <span {...sx(null, x.warn)}>
                 {reach === 'http'
-                  ? 'This address is plain http. The assistants only connect over https, so put openGym behind https first.'
+                  ? 'This address is plain http. The assistants only connect over https, so put RepLedger behind https first.'
                   : 'This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.'}
               </span>
             )

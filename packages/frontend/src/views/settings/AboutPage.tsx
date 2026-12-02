@@ -58,10 +58,7 @@ export function AboutPage({ user, toast }: AboutPageProps) {
         })}
       </Section>
       {/* Support: the project's own donation pages. Plain links, no pop-up asking for anything. */}
-      <Section
-        title="Support openGym"
-        footer="openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way."
-      >
+      <Section title="Support upstream openGym" footer="Support the openGym project that RepLedger is based on.">
         <Row
           icon="heart"
           iconTint="var(--pink)"
@@ -101,7 +98,7 @@ export function AboutPage({ user, toast }: AboutPageProps) {
                   : 'In Chrome or Edge: the install icon in the address bar'
             }
             subtitle={
-              'to install openGym as a full-screen app.' +
+              'to install RepLedger as a full-screen app.' +
               ' ' +
               (user
                 ? 'Your data syncs with your profile. Sign in anywhere and it’s there.'
@@ -112,7 +109,7 @@ export function AboutPage({ user, toast }: AboutPageProps) {
       )}
       {/* The version, where the support template tells people to look for it. */}
       <div className="dim small sp-version">
-        openGym v{__APP_VERSION__} · {'free & open source (AGPL v3)'}
+        RepLedger v{__APP_VERSION__} · {'free & open source (AGPL v3)'}
         <br />
         <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener">
           <span>Source code</span>

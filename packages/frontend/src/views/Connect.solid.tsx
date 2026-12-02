@@ -101,7 +101,7 @@ export default function Connect(props: Partial<ScreenProps>) {
         <div {...sx('narrow', styles.page)}>
           <h1>This sign-in has expired</h1>
           <p class="intg-lead">Start it again from the assistant. It only waits ten minutes.</p>
-          <Button onClick={() => nav('/home')}>Back to openGym</Button>
+          <Button onClick={() => nav('/home')}>Back to RepLedger</Button>
         </div>
       </Match>
       <Match when={!req() || !scopes()}>
@@ -116,7 +116,7 @@ export default function Connect(props: Partial<ScreenProps>) {
               <span {...sx(null, styles.icon)}>
                 <Icon name="plug" />
               </span>
-              <h1 {...sx(null, styles.title)}>{`${r().client} wants to use your openGym`}</h1>
+              <h1 {...sx(null, styles.title)}>{`${r().client} wants to use your RepLedger`}</h1>
               <p class="intg-lead">
                 {`After you say yes, it goes back to ${r().redirectHost}. Only say yes if you just started this there.`}
               </p>

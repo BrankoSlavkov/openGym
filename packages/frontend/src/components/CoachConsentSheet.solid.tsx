@@ -48,8 +48,8 @@ function ConsentSheet(props: { target: ConsentTarget; onAnswer: (allowed: boolea
       <h3>{`Send your training to ${name()}?`}</h3>
       <p class="muted" style={{ 'line-height': '1.5', margin: '6px 0 12px' }}>
         {props.target.via === 'server'
-          ? `To answer, the Coach sends this through your openGym server to ${name()}, an AI service outside openGym that your server’s admin picked:`
-          : `To answer, this device sends this straight to ${name()}, an AI service outside openGym, with your API key:`}
+          ? `To answer, the Coach sends this through your RepLedger server to ${name()}, an AI service outside RepLedger that your server’s admin picked:`
+          : `To answer, this device sends this straight to ${name()}, an AI service outside RepLedger, with your API key:`}
       </p>
       <div {...sx(null, ob.consent)}>
         <For each={sharedLines()}>

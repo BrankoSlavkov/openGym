@@ -16,7 +16,7 @@ const styles = stylex.create({
 })
 
 export function ScreenFailed(props: { error: unknown }) {
-  onSettled(() => console.error('openGym render error:', props.error))
+  onSettled(() => console.error('RepLedger render error:', props.error))
   const active = useStore.select((s) => !!s.S.active)
   return (
     <div class="narrow">
@@ -28,7 +28,7 @@ export function ScreenFailed(props: { error: unknown }) {
         This screen could not be drawn. Your data is safe on this device.
       </div>
       <Button variant="primary" icon="reset" onClick={() => location.reload()}>
-        Reload openGym
+        Reload RepLedger
       </Button>
       <Show when={active()}>
         <div {...sx(null, styles.actionGap)} />

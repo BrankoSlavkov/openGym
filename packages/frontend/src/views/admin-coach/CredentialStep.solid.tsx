@@ -190,7 +190,7 @@ export default function CredentialStep(props: CredentialStepProps) {
           </div>
           <Show when={props.meta.signIn === 'pkce'}>
             <div {...sx(null, adm.hint)} style={{ margin: '6px 0 0' }}>
-              OpenRouter's own sign-in (OAuth PKCE): you approve openGym on openrouter.ai and it hands back a key of
+              OpenRouter's own sign-in (OAuth PKCE): you approve RepLedger on openrouter.ai and it hands back a key of
               your own, billed to your OpenRouter credits. One key for Claude, GPT, Gemini and the rest.
             </div>
           </Show>

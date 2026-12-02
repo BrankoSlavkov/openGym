@@ -75,7 +75,7 @@ const fmtX = (n: number) => `${Math.round(n * 100) / 100}×`
 /** Why the microphone could not be used, as a sentence. */
 export function micErrorText(e: unknown) {
   if (e && typeof e === 'object' && 'name' in e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))
-    return 'The microphone is off for openGym. Allow microphone access in your browser settings and try again.'
+    return 'The microphone is off for RepLedger. Allow microphone access in your browser settings and try again.'
   return 'No microphone here. Pick a file instead.'
 }
 
@@ -477,7 +477,7 @@ function MomentClips({ moment }: MomentProps) {
           />
         ))}
       {/* Your own voice from somewhere else, or someone else's (beta 11-08): any audio file this
-        device decodes, cut to CLIP_SEC and kept like a recording. openGym ships no voices of its own. */}
+        device decodes, cut to CLIP_SEC and kept like a recording. RepLedger ships no voices of its own. */}
       {!full && !rec && (
         <Row
           icon="folder"

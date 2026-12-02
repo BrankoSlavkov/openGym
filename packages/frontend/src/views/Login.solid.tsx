@@ -59,7 +59,7 @@ export default function Login() {
           </Button>
           <div class="card small muted" style={{ 'text-align': 'start', 'margin-top': '16px' }}>
             This demo runs entirely in your browser on example data. Nothing is sent anywhere. Passkey sign-in and sync
-            across your devices come with the openGym server, which you get by self-hosting it.
+            across your devices come with the RepLedger server, which you get by self-hosting it.
           </div>
           <div class="dim small" style={{ 'margin-top': '22px', 'line-height': '1.6' }}>
             <a href={REPO} target="_blank" rel="noopener">

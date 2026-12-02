@@ -62,10 +62,10 @@ describe('the logo', () => {
     expect(svg.querySelectorAll('rect')).toHaveLength(5)
   })
 
-  it('draws the lockup as "openGym", left to right, at its type size', () => {
+  it('draws the lockup as "RepLedger", left to right, at its type size', () => {
     interact(() => root.render(() => <BrandLogo size={20} as="h1" class="x" />))
     const h1 = host.querySelector('h1')!
-    expect(h1.textContent).toBe('openGym')
+    expect(h1.textContent).toBe('RepLedger')
     expect(h1.getAttribute('dir')).toBe('ltr')
     expect(h1.style.fontSize).toBe('20px')
     expect(h1.classList.contains('x')).toBe(true)

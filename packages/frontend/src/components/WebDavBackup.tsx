@@ -256,7 +256,7 @@ function WebDavManage({ cfg, close }: SheetProps & { cfg: ConfigView }) {
     }
     setBusy(false)
     if (!list.length) {
-      toast('No openGym backups in that folder yet.')
+      toast('No RepLedger backups in that folder yet.')
       return
     }
     useUI.getState().openSheet((c) => <RestoreList list={list} close={c} />)

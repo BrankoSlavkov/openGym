@@ -1,6 +1,6 @@
 {
-  "name": "openGym",
-  "short_name": "openGym",
+  "name": "RepLedger",
+  "short_name": "RepLedger",
   "description": "Personal gym & body weight tracker",
   "start_url": "./",
   "scope": "./",

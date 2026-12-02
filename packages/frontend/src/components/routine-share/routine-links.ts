@@ -11,8 +11,8 @@ import { routinePreviewSheet } from '../sheets/solid-sheets-lazy.ts'
 const toast = (m: string) => useUI.getState().toast(m)
 
 const LINK_ERRORS = {
-  'too-new': () => 'This link is from a newer openGym. Update the app to open it.',
-  'no-inflate': () => 'This browser can’t open this link. Try it in the openGym app.',
+  'too-new': () => 'This link is from a newer version of RepLedger. Update the app to open it.',
+  'no-inflate': () => 'This browser can’t open this link. Try it in the RepLedger app.',
   empty: () => 'Nothing in this routine works here, sorry.',
 }
 

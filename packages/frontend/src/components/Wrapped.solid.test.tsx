@@ -159,7 +159,7 @@ describe('Home: the December card', () => {
     interact(() => root.unmount())
     root = mountRoot(host)
     render(() => <Card />)
-    expect(host.textContent).toContain('Your 2026 in openGym is ready 🎉')
+    expect(host.textContent).toContain('Your 2026 in RepLedger is ready 🎉')
     interact(() => requiredTestValue(button('Show me my year')).click())
     expect(useWrappedUI.getState().year).toBe(2026)
   })
@@ -181,7 +181,7 @@ describe('the stories', () => {
     interact(() => openWrapped(2026))
     render(() => <Wrapped />)
     const dialog = host.querySelector('[role="dialog"]')
-    expect(requiredTestValue(dialog).getAttribute('aria-label')).toBe('Your 2026 in openGym')
+    expect(requiredTestValue(dialog).getAttribute('aria-label')).toBe('Your 2026 in RepLedger')
     expect(requiredTestValue(S().wrapped).opened).toEqual([2026])
     const group = () => host.querySelector('.wr-card[role="group"]')
     const total = host.querySelectorAll<HTMLElement>('.wr-progress span').length
@@ -236,6 +236,6 @@ describe('the shell layer', () => {
     expect(loc.getSnapshot().location.pathname).toBe('/stats')
     // The stories load on first open.
     await vi.waitFor(() => expect(host.querySelector('[role="dialog"]')).not.toBeNull())
-    expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Your 2026 in openGym')
+    expect(host.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Your 2026 in RepLedger')
   })
 })
