@@ -55,8 +55,8 @@ describe('the recap picture', () => {
         '2',
         '6',
         'Most work: Chest, 14 sets',
-        'open',
-        'Gym',
+        'Rep',
+        'Ledger',
       ]),
     )
   })
