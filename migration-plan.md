@@ -1131,6 +1131,12 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   its shell and root (D4). Remaining debt rows: the Data page's report, CSV and delete-workouts sheets
   (F-prep) and the workout screen's parts (E).
 
+- 2026-12-02 (Claude): the full suite on `580955281` (all of Settings and F-prep) had one failure in
+  7,548: `Tour.solid.test` "the form's own Create makes it". It passes alone. Cause: the stand-in
+  form has no media field, so the optional `c-media` stop waits `anchorWait` (120 ms in the test) for
+  it before passing over it, and the test checked after a fixed 150 ms settle; under load the tour's
+  60 ms retry timers fire late. The test now waits for `c-save`. No app change.
+
 ## Handoff: work packages
 
 Written 2026-11-25 so any agent (Codex, Claude Code) can carry on. Each package is self-contained:

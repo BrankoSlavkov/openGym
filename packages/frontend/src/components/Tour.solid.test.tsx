@@ -810,7 +810,9 @@ describe('Create your own exercise', () => {
   it('the form’s own Create makes it, and the tour follows', async () => {
     await toForm()
     for (let k = 0; k < 3; k++) await click(btn('Next'))
-    expect(step()).toBe('c-save')
+    // The optional media stop waits anchorWait (120 ms here) for an element this stand-in form does
+    // not have before it passes over it: under load that outlasts a fixed settle.
+    await vi.waitFor(() => expect(step()).toBe('c-save'))
     await click(anchor('cx-save'))
     await settle(300)
     expect(useStore.getState().S.customEx.map((c) => c.id)).toEqual(['cmine'])
