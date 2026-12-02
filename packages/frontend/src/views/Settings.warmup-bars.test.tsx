@@ -1,4 +1,3 @@
-import { menuItemsOf } from '../lib/menu-items.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
@@ -101,34 +100,8 @@ afterEach(() => {
 const mount = (page?: React.ComponentProps<typeof Settings>['page']) => interact(() => root.render(<Settings page={page} />))
 const row = (title: string) =>
   [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.querySelector<HTMLElement>('.lrow-t')?.textContent === title)
-const pick = (label: string) => interact(() => requiredTestValue(requiredTestValue(menuItemsOf(requiredTestValue(mocks.menu)).find((i) => i.label === label)).onClick)())
 
-// Discord (seals187): one warm-up rest for every exercise without its own.
-describe('Settings: rest between warm-ups', () => {
-  it('an older profile reads like the work sets and stores nothing', () => {
-    void mount('workout')
-    expect(requiredTestValue(requiredTestValue(row('Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('Like the work sets')
-    expect('warmupRestSec' in requiredTestValue(mocks.S)).toBe(false)
-  })
-
-  it('no timer is a 0, a picked time its seconds, and like the work sets takes the key away', () => {
-    void mount('workout')
-    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
-    void pick('No timer')
-    expect(requiredTestValue(mocks.S).warmupRestSec).toBe(0)
-    void mount('workout')
-    expect(requiredTestValue(requiredTestValue(row('Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('No timer')
-    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
-    void pick('Pick a time')
-    void interact(() => requiredTestValue(mocks.wheel).onDone(30))
-    expect(requiredTestValue(mocks.S).warmupRestSec).toBe(30)
-    void mount('workout')
-    expect(requiredTestValue(requiredTestValue(row('Rest between warm-ups')).querySelector<HTMLElement>('.lrow-v')).textContent).toBe('30s')
-    void interact(() => requiredTestValue(row('Rest between warm-ups')).click())
-    void pick('Like the work sets')
-    expect('warmupRestSec' in requiredTestValue(mocks.S)).toBe(false)
-  })
-})
+// Rest between warm-ups moved with the Solid RestSection (views/settings/RestSection.solid.test.tsx).
 
 // Discord (adam934912): Your bars sits next to the plates and says which bars are yours.
 describe('Settings: your bars', () => {

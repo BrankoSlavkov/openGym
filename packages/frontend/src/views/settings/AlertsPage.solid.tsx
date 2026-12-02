@@ -1,20 +1,23 @@
+/** @jsxImportSource @solidjs/web */
+import { Show } from 'solid-js'
 import { unlock, playOnSilentSupported, appleTouchDevice } from '../../lib/sound.ts'
 import { restSoundOf } from '../../lib/rest-sounds.ts'
 import { slotSound } from '../../lib/user-sounds.ts'
 import { speak, speechSupported, voiceOpts } from '../../lib/speech.ts'
 import { STYLE_COPY, cueStyleOf } from '../../lib/voice-styles.ts'
 import { sampleCue } from '../../lib/spoken-cues.ts'
-import { Section, Row, Switch } from '../../components/ui.tsx'
+import { Section, Row, Switch } from '../../components/ui.solid.ts'
 import { REST_SOUND_LABEL } from './rest-sound-copy.ts'
-import { restSoundSheet } from './RestSoundSheet.tsx'
-import type { Nav, ProfileProps } from './page-props.ts'
+import { restSoundSheet } from '../../components/sheets/settings-sheets-lazy.ts'
+import { nav } from '../../lib/nav.ts'
+import { useStore } from '../../store/useStore.ts'
+import { vibrateSupported } from '../../lib/sound.ts'
 
-interface AlertsPageProps extends ProfileProps {
-  canVibrate: boolean
-  nav: Nav
-}
 // Settings → Timer alerts.
-export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
+export default function AlertsPage() {
+  const S = useStore.select((s) => s.S)
+  const update = useStore.getState().update
+  const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   return (
     <>
@@ -23,7 +26,7 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
           {/* Turning the sound on is a tap: unlock the audio context now so a timer that ends
                 before the next set check can already sound (iOS, #152). */}
           <Switch
-            checked={!!S.sound}
+            checked={!!S().sound}
             onChange={(v) => {
               if (v) unlock(true)
               update((s) => {
@@ -36,21 +39,21 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
               is not an improvement for everyone: louder is a cost with headphones or in a quiet
               room, and some want a sound that feels like theirs (#306). The chime by default; the
               sheet plays each one as you tap it (restSoundSheet). */}
-        {S.sound && (
+        <Show when={S().sound}>
           <Row
             icon="speaker"
             iconTint="var(--pink)"
             title="Sound"
-            value={slotSound(S, 'rest')?.name || REST_SOUND_LABEL[restSoundOf(S)]}
+            value={slotSound(S(), 'rest')?.name || REST_SOUND_LABEL[restSoundOf(S())]}
             accessory="chevron"
             onClick={restSoundSheet}
           />
-        )}
+        </Show>
         {/* iOS only (WebKit's audio-session API, iOS 17+): with it off the ring/silent switch
               mutes the timer. On, in Safari the phone treats the timer like a music player
               (exclusive, and the music app is not told it may resume), so it is a choice, off by
               default (lib/sound.ts setPlayOnSilent). */}
-        {S.sound && playOnSilentSupported() && (
+        <Show when={S().sound && playOnSilentSupported()}>
           <Row
             icon="speaker"
             iconTint="var(--orange)"
@@ -64,7 +67,7 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
             }
           >
             <Switch
-              checked={!!S.soundOnSilent}
+              checked={!!S().soundOnSilent}
               onChange={(v) =>
                 update((s) => {
                   s.soundOnSilent = v
@@ -72,7 +75,7 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
               }
             />
           </Row>
-        )}
+        </Show>
       </Section>
       {/* The buzz at the end of a rest or a hold and on a set tick, on its own switch like the
             sound (Discord, asierlama). iOS has no navigator.vibrate: the row stays, greyed out,
@@ -84,11 +87,11 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
           icon="vibrate"
           iconTint="var(--indigo)"
           title="Vibrate"
-          className={canVibrate ? '' : 'dis'}
+          class={canVibrate ? '' : 'dis'}
           subtitle={canVibrate ? null : iPhone ? 'Not on iPhone' : 'Not supported in this browser.'}
         >
           <Switch
-            checked={canVibrate && S.vibrate !== false}
+            checked={canVibrate && S().vibrate !== false}
             disabled={!canVibrate}
             onChange={(v) =>
               update((s) => {
@@ -99,7 +102,7 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
         </Row>
         <Row icon="sun" iconTint="var(--yellow)" title="Flash the screen">
           <Switch
-            checked={!!S.timerFlash}
+            checked={!!S().timerFlash}
             onChange={(v) =>
               update((s) => {
                 s.timerFlash = v
@@ -122,33 +125,33 @@ export function AlertsPage({ S, update, canVibrate, nav }: AlertsPageProps) {
           icon="chat"
           iconTint="var(--teal)"
           title="Spoken cues"
-          className={speechSupported() ? '' : 'dis'}
+          class={speechSupported() ? '' : 'dis'}
           subtitle="Says your next set, “10 seconds” and “Rest is over”, and counts holds down."
         >
           <Switch
             aria-label="Spoken cues"
-            checked={S.spokenCues === true}
+            checked={S().spokenCues === true}
             disabled={!speechSupported()}
             onChange={(v) => {
               update((s) => {
                 s.spokenCues = v
               })
-              if (v) void speak(sampleCue(S.unit), voiceOpts(S))
+              if (v) void speak(sampleCue(S().unit), voiceOpts(S()))
             }}
           />
         </Row>
         {/* Settings → Timer alerts → Voice (components/VoiceSettings.jsx, v1.4.5): the voice,
               speed and pitch, a style, and lines and clips of your own per moment. */}
-        {S.spokenCues === true && (
+        <Show when={S().spokenCues === true}>
           <Row
             icon="chat"
             iconTint="var(--teal)"
             title="Voice"
-            value={STYLE_COPY[cueStyleOf(S)][0]}
+            value={STYLE_COPY[cueStyleOf(S())][0]}
             accessory="chevron"
             onClick={() => nav('/settings/voice')}
           />
-        )}
+        </Show>
       </Section>
     </>
   )

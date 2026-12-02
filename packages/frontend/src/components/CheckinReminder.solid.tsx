@@ -1,11 +1,14 @@
+/** @jsxImportSource @solidjs/web */
+import { SettingsSession } from './SettingsSession.solid.tsx'
+import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { For, Show, createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
-import { useUI } from '../store/useUI.ts'
 import { todayISO } from '../lib/format.ts'
 
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.ts'
 import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.ts'
 import { isOn } from '../lib/modules.ts'
-import { Button, Row, Section, SelectRow, Switch } from './ui.tsx'
+import { Button, Row, Section, SelectRow, Switch } from './ui.solid.ts'
 import type { AppState, CheckinReminder as Reminder } from '../lib/domain-types.ts'
 
 // Check-in reminders (lib/checkin-reminder.js): one interval per thing you track, one time of day,
@@ -40,43 +43,43 @@ function reminderKeys(S: AppState) {
 const everyLabel = (d: number) =>
   d === 7 ? 'Every week' : d === 14 ? 'Every 2 weeks' : d === 28 ? 'Every 4 weeks' : `Every ${d} days`
 
-function CheckinReminder({ close }: { close: () => void }) {
-  const S = useStore((s) => s.S)
-  const update = useStore((s) => s.update)
-  const r = reminderOf(S)
+function CheckinReminder(props: { close: () => void }) {
+  const S = useStore.select((s) => s.S)
+  const update = useStore.getState().update
+  const r = createMemo(() => reminderOf(S()))
   const save = (patch: Reminder) => {
     update((s) => {
       s.checkinReminder = { ...withReminder(s, patch), tz: zone() }
     })
   }
   const setEvery = (key: string, every: number) => {
-    const items = { ...r.items }
+    const items = { ...r().items }
     if (!every) delete items[key]
     else items[key] = { every, since: items[key]?.since || todayISO() }
-    save({ items, ...(every && !r.on ? { on: true } : {}) })
+    save({ items, ...(every && !r().on ? { on: true } : {}) })
   }
-  const keys = reminderKeys(S)
+  const keys = createMemo(() => reminderKeys(S()))
   const choices = [{ value: 0, label: 'Off' }, ...EVERY_CHOICES.map((d) => ({ value: d, label: everyLabel(d) }))]
-  const anySet = Object.keys(r.items).length > 0
+  const anySet = () => Object.keys(r().items).length > 0
   return (
     <>
       <h3>Check-in reminders</h3>
-      <div className="muted small" style={{ marginBottom: 12 }}>
+      <div class="muted small" style={{ 'margin-bottom': '12px' }}>
         Pick how often for each one. On a day something is due you get one notification for all of it, not a pile of
         pings.
       </div>
-      <div className="sect-b" style={{ marginBottom: 14 }}>
+      <div class="sect-b" style={{ 'margin-bottom': '14px' }}>
         <Row icon="bell" iconTint="var(--orange)" title="Remind me">
           <Switch
-            checked={r.on}
+            checked={r().on}
             onChange={(on) =>
               save({
                 on,
-                ...(on && !anySet
+                ...(on && !anySet()
                   ? {
                       items: {
                         photos: { every: 28, since: todayISO() },
-                        ...(isOn(S, 'body') ? { weight: { every: 7, since: todayISO() } } : {}),
+                        ...(isOn(S(), 'body') ? { weight: { every: 7, since: todayISO() } } : {}),
                       },
                     }
                   : {}),
@@ -85,7 +88,7 @@ function CheckinReminder({ close }: { close: () => void }) {
             aria-label="Remind me"
           />
         </Row>
-        {r.on && (
+        <Show when={r().on}>
           <Row
             icon="clock"
             iconTint="var(--purple)"
@@ -94,63 +97,57 @@ function CheckinReminder({ close }: { close: () => void }) {
           >
             <input
               type="time"
-              className="timef"
-              value={r.time}
+              class="timef"
+              value={r().time}
               aria-label="Time"
-              onChange={(e) => e.target.value && save({ time: e.target.value })}
+              onChange={(e) => e.currentTarget.value && save({ time: e.currentTarget.value })}
             />
           </Row>
-        )}
+        </Show>
       </div>
-      {r.on && (
+      <Show when={r().on}>
         <Section title="What and how often">
-          {keys.map((k) => {
-            const label = checkinLabel(S, k)
-            if (!label) return null
-            const cur = r.items[k]?.every || 0
-            return (
-              <SelectRow
-                key={k}
-                title={label}
-                sheetTitle={label}
-                value={cur}
-                options={
-                  choices.some((c) => c.value === cur) ? choices : [...choices, { value: cur, label: everyLabel(cur) }]
-                }
-                onChange={(v) => setEvery(k, Number(v) || 0)}
-              />
-            )
-          })}
+          <For each={keys()}>
+            {(k) => {
+              const label = createMemo(() => checkinLabel(S(), k))
+              const cur = () => r().items[k]?.every || 0
+              return (
+                <Show when={label()} keyed>
+                  {(title) => (
+                    <SelectRow
+                      title={title}
+                      sheetTitle={title}
+                      value={cur()}
+                      options={
+                        choices.some((c) => c.value === cur())
+                          ? choices
+                          : [...choices, { value: cur(), label: everyLabel(cur()) }]
+                      }
+                      onChange={(v) => setEvery(k, Number(v) || 0)}
+                    />
+                  )}
+                </Show>
+              )
+            }}
+          </For>
         </Section>
-      )}
-      {r.on && (
-        <div className="muted small" style={{ margin: '4px 4px 14px', lineHeight: 1.45 }}>
+      </Show>
+      <Show when={r().on}>
+        <div class="muted small" style={{ margin: '4px 4px 14px', 'line-height': '1.45' }}>
           Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in
           to a server. Log the thing and that reminder resets.
         </div>
-      )}
-      <Button variant="primary" onClick={close}>
+      </Show>
+      <Button variant="primary" onClick={props.close}>
         Done
       </Button>
     </>
   )
 }
 
-const checkinReminderSheet = () => useUI.getState().openSheet((close) => <CheckinReminder close={close} />)
-
-/** The row in Settings → Notifications. */
-export function CheckinReminderRow() {
-  const S = useStore((s) => s.S)
-  const r = reminderOf(S)
-  const on = r.on && Object.keys(r.items).length > 0
-  return (
-    <Row
-      icon={on ? 'bell' : 'bellSlash'}
-      iconTint="var(--orange)"
-      title="Check-in reminders"
-      accessory="chevron"
-      value={on ? 'On' : 'Off'}
-      onClick={checkinReminderSheet}
-    />
-  )
-}
+export const checkinReminderSheet = () =>
+  openSolidSheet((close) => (
+    <SettingsSession close={close}>
+      <CheckinReminder close={close} />
+    </SettingsSession>
+  ))

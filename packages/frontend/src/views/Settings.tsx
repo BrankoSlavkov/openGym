@@ -12,7 +12,6 @@ import { activeProfile as activeEquipment } from '../lib/equipment.ts'
 import { playOnSilentSupported, vibrateSupported } from '../lib/sound.ts'
 import { scheduleModeOf } from '../lib/rotation.ts'
 import { queueOf } from '../lib/queue.ts'
-import VoiceSettings from '../components/VoiceSettings.tsx'
 import { webauthnOK, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
@@ -40,22 +39,15 @@ import { presetCopy } from '../lib/modules-copy.ts'
 import { SettingsRoot, type Preview } from './settings/SettingsRoot.tsx'
 import { WorkoutPage } from './settings/WorkoutPage.tsx'
 import { AdvancedPage } from './settings/AdvancedPage.tsx'
-import { AlertsPage } from './settings/AlertsPage.tsx'
-import { NotificationsCard } from './settings/NotificationsCard.tsx'
 import { PlanPage } from './settings/PlanPage.tsx'
 import { UnitsPage } from './settings/UnitsPage.tsx'
 import { EquipmentCard } from './settings/EquipmentCard.tsx'
 import { LookPage } from './settings/LookPage.tsx'
-import { DataPage } from './settings/DataPage.tsx'
 import { AboutPage } from './settings/AboutPage.tsx'
 import { AccountPage } from './settings/AccountPage.tsx'
 import * as backup from './settings/backup-actions.ts'
 import { standalone, APPLE_UA } from './settings/device.ts'
 import { useFindFlash } from './settings/useFindFlash.ts'
-
-// Moved to views/settings/ (S6); named here still for the importers that know them from here.
-export { pickRestSound, RestSoundSheet } from './settings/RestSoundSheet.tsx'
-export { RestKindSheet } from './settings/RestKindSheet.tsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -130,7 +122,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     importConflict: _importConflict,
     importBackup: _importBackup,
     setUnit,
-    resetEverything: resetAll,
     setUser,
     pullState,
     pushState,
@@ -233,30 +224,16 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     connections: () => <SolidIsland view={SOLID_SETTINGS_PAGES.connections} />,
     'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
     trainer: () => <SolidIsland view={SOLID_SETTINGS_PAGES.trainer} />,
-    voice: () => <VoiceSettings />,
+    voice: () => <SolidIsland view={SOLID_SETTINGS_PAGES.voice} />,
     workout: () => <WorkoutPage S={S} update={update} on={on} layout={layout} wakeOK={wakeOK} open={open} />,
     advanced: () => <AdvancedPage S={S} update={update} />,
-    alerts: () => <AlertsPage S={S} update={update} canVibrate={canVibrate} nav={nav} />,
-    reminders: () => (
-      <>
-        <NotificationsCard S={S} update={update} toast={toast} />
-      </>
-    ),
+    alerts: () => <SolidIsland view={SOLID_SETTINGS_PAGES.alerts} />,
+    reminders: () => <SolidIsland view={SOLID_SETTINGS_PAGES.reminders} />,
     plan: () => <PlanPage S={S} update={update} liveQ={liveQ} externalQ={externalQ} mode={mode} nav={nav} />,
     units: () => <UnitsPage S={S} update={update} setUnit={setUnit} toast={toast} on={on} />,
     equipment: () => <EquipmentCard S={S} update={update} />,
     look: () => <LookPage S={S} update={update} user={user} on={on} />,
-    data: () => (
-      <DataPage
-        user={user}
-        hasMedia={hasMedia}
-        resetAll={resetAll}
-        toast={toast}
-        nav={nav}
-        doExport={doExport}
-        doExportZip={doExportZip}
-      />
-    ),
+    data: () => <SolidIsland view={SOLID_SETTINGS_PAGES.data} />,
     about: () => <AboutPage user={user} toast={toast} />,
     account: () => (
       <AccountPage

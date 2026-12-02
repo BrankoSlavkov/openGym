@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-import { createMemo, createSignal, For, lazy, Loading, Show, untrack } from 'solid-js'
+import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { nav } from '../lib/nav.ts'
 import { fmtDate, fmtNum } from '../lib/format.ts'
@@ -16,8 +16,7 @@ import {
 } from '../lib/measurements.ts'
 import type { MeasurementEntry } from '../lib/domain-types.ts'
 import LineChart from '../components/LineChart.solid.tsx'
-import { loadCheckinReminderRow } from '../shell/react-parts.ts'
-import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
+import { CheckinReminderRow } from '../components/CheckinReminderRow.solid.tsx'
 import Icon from '../components/Icon.solid.tsx'
 import { Button, Segmented, SelectRow } from '../components/ui.solid.ts'
 import { confirmSheet } from '../components/sheets/ConfirmSheet.solid.tsx'
@@ -25,12 +24,6 @@ import { manageMeasurementsSheet } from './measurements/ManageMeasurements.solid
 import { measurementLogSheet } from './measurements/MeasurementLog.solid.tsx'
 import MeasurementHistoryRow from './measurements/MeasurementHistoryRow.solid.tsx'
 import { fieldUnit, sameMeasurementState, toast, update, withUnit } from './measurements/measurement-view.ts'
-
-// Also used by Progress Photos and Settings. Keep the React reminder out of the initial load.
-const CheckinReminder = lazy(async () => {
-  const component = await loadCheckinReminderRow()
-  return { default: () => <ReactIsland component={component} /> }
-})
 
 export default function Measurements() {
   const S = useStore.select((s) => s.S, sameMeasurementState)
@@ -209,9 +202,7 @@ export default function Measurements() {
 
       {/* Check-in reminders: how often, bundled into one notification. */}
       <div class="sect-b" style={{ 'margin-bottom': '14px' }}>
-        <Loading>
-          <CheckinReminder />
-        </Loading>
+        <CheckinReminderRow />
       </div>
 
       <Show when={!available().length}>

@@ -1,7 +1,8 @@
 import type { WorkoutView } from '../../lib/domain-types.ts'
 import { warmupAutoOf } from '../../lib/warmup-ramp.ts'
 import { Section, Row, SelectRow, Switch, Segmented } from '../../components/ui.tsx'
-import { RestSection } from './RestSection.tsx'
+import { SolidIsland } from '../../shell/SolidIsland.tsx'
+import { SOLID_SETTINGS_PAGES } from '../settings-solid-pages.solid.tsx'
 import { WorkoutLogging } from './WorkoutLogging.tsx'
 import type { ModuleOn, ProfileProps } from './page-props.ts'
 
@@ -49,7 +50,7 @@ export function WorkoutPage({ S, update, on, layout, wakeOK, open }: WorkoutPage
           />
         </Section>
       )}
-      <RestSection S={S} update={update} />
+      <SolidIsland view={SOLID_SETTINGS_PAGES.rest} />
       <WorkoutLogging S={S} update={update} on={on} layout={layout} />
       <Section title="Before and during">
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which

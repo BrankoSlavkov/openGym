@@ -3,12 +3,11 @@ import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import Settings from './Settings.tsx'
-import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 
-// "Reset everything" is one dialog with two truths. A guest's data lives in this browser only.
-// A signed-in profile pushes the empty state to the server like any other change, so the wipe
-// reaches every device that syncs with it — and the Coach's own file on the server has to go too.
+// The About page's footer. "Reset everything" moved with the Solid Data page
+// (views/settings/DataPage.solid.test.tsx).
 const mocks = vi.hoisted(() => {
   const state = { S: null as import('../lib/domain-types.ts').AppState | null, user: null as null | { uid: string; name: string; } ,
 replaceState: vi.fn(),
@@ -40,6 +39,8 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  // data/session.solid.ts (imported through Settings' backup actions) listens for account changes.
+  useStore.subscribe = () => () => {}
   return { useStore, DEF: { reminder: { time: '17:30' }, workouts: [] }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -100,64 +101,6 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => interact(() => root.render(<Settings page="data" />))
-const resetRow = () => [...host.querySelectorAll<HTMLElement>('.lrow')].find((r) => r.textContent.includes('Reset everything'))
-const openDialog = () => {
-  interact(() => {
-    requiredTestValue(resetRow()).click()
-  })
-  expect(mocks.confirmSheet).toHaveBeenCalledTimes(1)
-  return mocks.confirmSheet.mock.calls[0][0]
-}
-const serverForgetCalls = () => mocks.api.mock.calls.filter(([path]) => path === '/api/coach/forget')
-
-describe('Settings — reset everything', () => {
-  it('guest: says the wipe is local, resets to the defaults, never calls the Coach', () => {
-    void mount()
-    const dialog = openDialog()
-    expect(dialog.title).toBe('Reset everything?')
-    expect(dialog.message).toBe(
-      'Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.',
-    )
-    interact(() => {
-      requiredTestValue(dialog.onConfirm)()
-    })
-    // the store's reset: the empty copy, stamped (useStore resetEverything)
-    expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
-    expect(serverForgetCalls()).toHaveLength(0)
-    expect(mocks.toast).toHaveBeenCalledWith('All data reset')
-  })
-
-  it('signed in: says the wipe reaches the server and every device, and forgets the Coach on the server too', () => {
-    mocks.user = { uid: 'u1', name: 'Ana' }
-    void mount()
-    const dialog = openDialog()
-    expect(dialog.message).toBe(
-      'Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.',
-    )
-    interact(() => {
-      requiredTestValue(dialog.onConfirm)()
-    })
-    expect(serverForgetCalls()).toHaveLength(1)
-    expect(serverForgetCalls()[0][1]).toEqual({ method: 'POST', body: '{}' })
-    expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
-    expect(mocks.toast).toHaveBeenCalledWith('All data reset')
-  })
-
-  it('signed in: a failing Coach call does not block the reset', async () => {
-    mocks.user = { uid: 'u1', name: 'Ana' }
-    mocks.api.mockRejectedValueOnce(new Error('offline'))
-    void mount()
-    const dialog = openDialog()
-    await interactAsync(async () => {
-      requiredTestValue(dialog.onConfirm)()
-      await Promise.resolve()
-    })
-    expect(serverForgetCalls()).toHaveLength(1)
-    expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
-    expect(mocks.toast).toHaveBeenCalledWith('All data reset')
-  })
-})
 
 describe('Settings — footer', () => {
   it('links the source code to its home on GitHub, on About & updates', () => {

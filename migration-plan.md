@@ -179,7 +179,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | Codex | done 2026-11-29: Solid trainer dashboard, member projection, sheets, photos and Home notice. Trainer & gym is Solid inside React Settings. Initial JS 744,529 bytes gzip. |
-| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
+| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | D2: Codex, finished by Claude | D2 done 2026-12-02: Data, Timer alerts, Reminders and Voice pages and the rest rows Solid through `SOLID_SETTINGS_PAGES` (React DataPage, MediaRow, AlertsPage, NotificationsCard, RestSection, RestKindSheet, RestSoundSheet, CheckinReminder, OwnSounds, VoiceSettings, WebDavBackup gone; CheckinReminderRow island gone); CSV, delete-workouts and report sheets called React (F-prep) |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | agent | done 2026-12-02: CoachChat Solid screen (`CoachChat.solid.tsx` + `views/coach-chat/*.solid.tsx`, out of `react-views.tsx`); requests in `components/coach/coach-requests.ts` over `src/data/`, poll `create-coach-status.solid.ts`; WorkoutCoachSheet Solid in the lazy chunk; React CoachChat, ChatInput, CoachActions, WorkoutCoachSheet, LineChart, CoachSees, CoachConsentSheet, MachinePicker, `lib/coach-api.ts` gone; `dataAction` no longer a core action (it held back same-tick writes); no island; initial JS 724.2 KB |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
@@ -206,7 +206,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
-| `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
+| `views/settings/DataPage.solid.tsx` (called, not islands) | `reportSheet`, `csvExportSheet`, `deleteWorkoutsSheet` (`shell/react-parts.ts`) | F-prep |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
 | `views/stats/StatsOverview.solid.tsx` | `StreakCard`, `ChallengesStatsCard` (`views/stats/react-stats-parts.ts`) | F-prep |
@@ -1030,6 +1030,31 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   ("keeps the previous generation readable") fails with ENOENT when the worktree's current client is more than a day
   old: its own generate() prunes that client (08be5edd4) as soon as a new one is published, then the test reads it. A
   fresh client passes (2.1 to 3.3 s alone); the test should keep the previous folder fresh or skip pruning.
+
+- 2026-12-02, D2 (Codex, finished by Claude). Settings → Data, Timer alerts, Reminders, Voice and the Workout page's
+  rest rows are Solid, drawn by the React Settings through `SOLID_SETTINGS_PAGES` (C5's lazy SolidIsland); the WebDAV,
+  check-in reminder and rest sound sheets are a lazy chunk of their own (`sheets/settings-sheets.ts`). Push goes through
+  `src/data/settings.solid.ts`, the Coach forget call through the generated client. lib/backup*.ts and lib/webdav.ts are
+  untouched; the backup file, what is uploaded, the restore confirmations, the password's place (page memory only) and
+  push permission (asked only from the switch) are as before. `webdav-run.ts` takes an abort signal and keeps a run's
+  status only on the folder and account it started with. Claude reviewed Codex's diff and fixed: **own voice lines**
+  (`MomentLines`) were reset on any profile change (a derived `createSignal` re-ran: a trailing space was trimmed while
+  typing and an added empty line vanished), now seeded once as the React state was, with a test; **push**: an enable
+  cut short by an account change left the browser subscribed but unregistered, so the next account's Reminders page would
+  register it unasked; it is unsubscribed now (`push.test.ts`); **sound unlock** in OwnSounds and the clip sheet moved
+  back to where React had it, and the record row no longer says "Loading…" while the microphone is asked;
+  **Settings sheets** (`SettingsSession`) now close on an account change instead of staying open empty; the
+  session-guarded import and reset actions moved to `views/settings/data-actions.ts`, because importing
+  `data/session.solid.ts` from `backup-actions.ts` broke every React Settings test whose store mock has no `subscribe`.
+  React tests of the converted pages moved to Solid: `NotificationsCard.solid.test.tsx` (was Settings.push and
+  Settings.nudge), `DataPage.solid.test.tsx` (Settings.media and the reset cases of Settings.reset), the warm-up rest
+  cases into `RestSection.solid.test.tsx`. **Late replies** (each test fails with its guard removed, checked): the push
+  check and a refusal (session check and per-account remount, either suffices), turning push on (also `dataAction`'s
+  abort check), the WebDAV restore listing, Back up now (toast and saved status, two guards each pinned), a confirmed
+  import, and the WebDAV change-password form closing with what was typed. Initial JS 727.1 KB gzip in 108 files. Full
+  suite 778 files / 7,512 tests green with default timeouts (a run before had one unhandled EnvironmentTeardownError in
+  `App.swipe-preview.solid.test.tsx`, a lazy Plan import landing after teardown on a loaded machine; not D2's, gone in
+  the final run). Not checked by hand in `vp dev`.
 
 ## Handoff: work packages
 

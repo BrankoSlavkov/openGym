@@ -1,23 +1,29 @@
+/** @jsxImportSource @solidjs/web */
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../../lib/duration.ts'
-import { menuSheet } from '../../sheets.tsx'
-import { durationSheet } from '../../components/DurationWheel.tsx'
-import { Section, Row } from '../../components/ui.tsx'
-import type { ProfileProps } from './page-props.ts'
+import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
+import { durationSheet } from '../../components/DurationWheel.solid.tsx'
+import { Section, Row } from '../../components/ui.solid.ts'
+import { useStore } from '../../store/useStore.ts'
 
 // Settings → Workout → Rest: the rest timer, the warm-ups' and the next exercise's rest, and the
 // rest-pause burst's.
-export function RestSection({ S, update }: ProfileProps) {
+export default function RestSection() {
+  const rest = useStore.select((s) => s.S.restSec)
+  const restPause = useStore.select((s) => s.S.restPauseSec || 15)
+  const warmAll = useStore.select((s) => (typeof s.S.warmupRestSec === 'number' ? s.S.warmupRestSec : null))
+  const nextAll = useStore.select((s) => (typeof s.S.nextRestSec === 'number' ? s.S.nextRestSec : null))
+  const update = useStore.getState().update
   const restRow = (
     <Row
       icon="timer"
       iconTint="var(--orange)"
       title="Rest timer"
-      value={fmtRest(S.restSec)}
+      value={fmtRest(rest())}
       accessory="chevron"
       onClick={() =>
         durationSheet({
           title: 'Rest timer',
-          value: S.restSec,
+          value: rest(),
           max: REST_MAX,
           off: 'Off',
           footer: 'Scroll to 0:00 to turn the rest timer off.',
@@ -38,12 +44,12 @@ export function RestSection({ S, update }: ProfileProps) {
       icon="bolt"
       iconTint="var(--orange)"
       title="Rest-pause rest"
-      value={fmtDuration(S.restPauseSec || 15)}
+      value={fmtDuration(restPause())}
       accessory="chevron"
       onClick={() =>
         durationSheet({
           title: 'Rest-pause rest',
-          value: S.restPauseSec || 15,
+          value: restPause(),
           min: REST_PAUSE_MIN,
           max: REST_PAUSE_MAX,
           footer: 'The short break between the bursts of a rest-pause set.',
@@ -58,7 +64,6 @@ export function RestSection({ S, update }: ProfileProps) {
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
   // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.js warmupRestSecFor).
-  const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
   const setWarm = (v: number | null) =>
     update((s) => {
       if (v === null) delete s.warmupRestSec
@@ -71,21 +76,21 @@ export function RestSection({ S, update }: ProfileProps) {
       title="Rest between warm-ups"
       accessory="chevron"
       subtitle="The last warm-up still gets the full rest before your first work set."
-      value={warmAll === null ? 'Like the work sets' : warmAll > 0 ? fmtRest(warmAll) : 'No timer'}
+      value={warmAll() === null ? 'Like the work sets' : (warmAll() ?? 0) > 0 ? fmtRest(warmAll() ?? 0) : 'No timer'}
       onClick={() =>
         menuSheet({
           title: 'Rest between warm-ups',
           items: [
-            { icon: 'timer', label: 'Like the work sets', on: warmAll === null, onClick: () => setWarm(null) },
-            { icon: 'pause', label: 'No timer', on: warmAll === 0, onClick: () => setWarm(0) },
+            { icon: 'timer', label: 'Like the work sets', on: warmAll() === null, onClick: () => setWarm(null) },
+            { icon: 'pause', label: 'No timer', on: warmAll() === 0, onClick: () => setWarm(0) },
             {
               icon: 'clock',
               label: 'Pick a time',
-              on: warmAll !== null && warmAll > 0,
+              on: warmAll() !== null && (warmAll() ?? 0) > 0,
               onClick: () =>
                 durationSheet({
                   title: 'Rest between warm-ups',
-                  value: warmAll !== null && warmAll > 0 ? warmAll : 30,
+                  value: warmAll() !== null && (warmAll() ?? 0) > 0 ? (warmAll() ?? 0) : 30,
                   max: REST_MAX,
                   off: 'No timer',
                   onDone: (v) => setWarm(v > 0 ? v : 0),
@@ -99,7 +104,6 @@ export function RestSection({ S, update }: ProfileProps) {
 
   // The rest into the next exercise for every exercise without its own (D#487). Absent is like
   // the work sets, 0 no timer (lib/supersetFlow.js transitionRestFor).
-  const nextAll = typeof S.nextRestSec === 'number' ? S.nextRestSec : null
   const setNext = (v: number | null) =>
     update((s) => {
       if (v === null) delete s.nextRestSec
@@ -112,21 +116,21 @@ export function RestSection({ S, update }: ProfileProps) {
       title="Rest before the next exercise"
       accessory="chevron"
       subtitle="After the last set of an exercise, while you walk to the next machine."
-      value={nextAll === null ? 'Like the work sets' : nextAll > 0 ? fmtRest(nextAll) : 'No timer'}
+      value={nextAll() === null ? 'Like the work sets' : (nextAll() ?? 0) > 0 ? fmtRest(nextAll() ?? 0) : 'No timer'}
       onClick={() =>
         menuSheet({
           title: 'Rest before the next exercise',
           items: [
-            { icon: 'timer', label: 'Like the work sets', on: nextAll === null, onClick: () => setNext(null) },
-            { icon: 'pause', label: 'No timer', on: nextAll === 0, onClick: () => setNext(0) },
+            { icon: 'timer', label: 'Like the work sets', on: nextAll() === null, onClick: () => setNext(null) },
+            { icon: 'pause', label: 'No timer', on: nextAll() === 0, onClick: () => setNext(0) },
             {
               icon: 'clock',
               label: 'Pick a time',
-              on: nextAll !== null && nextAll > 0,
+              on: nextAll() !== null && (nextAll() ?? 0) > 0,
               onClick: () =>
                 durationSheet({
                   title: 'Rest before the next exercise',
-                  value: nextAll !== null && nextAll > 0 ? nextAll : 120,
+                  value: nextAll() !== null && (nextAll() ?? 0) > 0 ? (nextAll() ?? 0) : 120,
                   max: REST_MAX,
                   off: 'No timer',
                   onDone: (v) => setNext(v > 0 ? v : 0),
