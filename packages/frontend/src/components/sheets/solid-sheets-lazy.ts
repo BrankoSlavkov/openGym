@@ -9,6 +9,7 @@ import type { Ex } from './shared/store.ts'
 import type { CustomExercise, EquipProfile, Exercise, Routine } from '../../lib/domain-types.ts'
 import type { EffortKind } from '../../lib/history.ts'
 import type { SheetHandle } from '../../store/useUI.ts'
+import type { LogOptions } from '../ActivitySheet.solid.tsx'
 import type { BwOptions } from './BwSheet.solid.tsx'
 import type { ExercisePickerOptions, PickExercise } from './ExercisePicker.solid.tsx'
 import type { SupersetMeta } from './SupersetSheet.solid.tsx'
@@ -80,6 +81,8 @@ export const bwSheet = (opts: BwOptions = {}) => open((m) => m.bwSheet(opts))
 export const weighInsSheet = () => open((m) => m.weighInsSheet())
 export const calendarSheet = (start?: string | null, opts: { help?: boolean } = {}) =>
   open((m) => m.calendarSheet(start, opts))
+export const activitySheet = (opts: LogOptions = {}) => openHandle((m) => m.activitySheet(opts))
+export const recoverySheet = (opts: LogOptions = {}) => openHandle((m) => m.recoverySheet(opts))
 export const dayOverrideSheet = (iso: string) => open((m) => m.dayOverrideSheet(iso))
 export const plateInventorySheet = () => open((m) => m.plateInventorySheet())
 export const dumbbellInventorySheet = () => open((m) => m.dumbbellInventorySheet())

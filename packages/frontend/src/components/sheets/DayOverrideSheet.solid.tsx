@@ -2,8 +2,7 @@
 /* ============================ day override / assign ============================ */
 // One date: what the weekly plan has on it, and what to train instead (a routine, a coach week's
 // session pinned here, rest, or back to the plan); a missed planned day can be logged, and the day's
-// note, activities and recovery are here too. migration-plan.md, B2; was DayOverrideSheet.tsx. The
-// activity and recovery rows and their log sheets are still React (F-prep), in islands.
+// note, activities and recovery are here too. migration-plan.md, B2 and F-prep.
 import { createMemo, For, Show } from 'solid-js'
 import type { Routine } from '../../lib/domain-types.ts'
 import { fmtDate, todayISO } from '../../lib/format.ts'
@@ -21,7 +20,7 @@ import { dayNoteSheet } from './DayNoteSheet.solid.tsx'
 import ActivityRow from '../ActivityRow.solid.tsx'
 import RecoveryRow from '../RecoveryRow.solid.tsx'
 import { logPastWorkoutSheet } from './LogPastWorkout.solid.tsx'
-import { activitySheet, recoverySheet } from './shared/react-sheet-parts.ts'
+import { activitySheet, recoverySheet } from './solid-sheets-lazy.ts'
 import { S, toast, update } from './shared/store.ts'
 
 function DayOverride(props: { iso: string; close: () => void }) {

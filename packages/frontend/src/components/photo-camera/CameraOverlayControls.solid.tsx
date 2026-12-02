@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 import { For, Show } from 'solid-js'
 import { fmtDate } from '../../lib/format.ts'
-import { CustomThumb } from '../../shell/react-parts.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
+import { CustomThumb } from '../CustomThumb.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import Icon from '../Icon.solid.tsx'
 import type { CameraPhoto } from '../PhotoCamera.solid.tsx'
@@ -44,7 +43,7 @@ export default function CameraOverlayControls(props: OverlayControlsProps) {
                 class={['pc-pick', props.ghost === index() && 'on']}
                 onClick={() => props.choose(index())}
               >
-                <ReactIsland component={CustomThumb} props={{ ex: { custom: true, media: photo().m } }} />
+                <CustomThumb ex={{ custom: true, media: photo().m }} />
               </button>
             )}
           </For>

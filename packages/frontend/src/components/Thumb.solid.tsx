@@ -3,14 +3,12 @@
 // that will not load (offline and never cached, a lapsed session on a gated instance, a CDN hiccup)
 // gets the same neutral tile as an exercise without media, instead of the browser's broken-image
 // glyph in a list of them (#281). The failure is remembered per image, so a list that redraws does
-// not ask again; a new exercise in the same slot tries its own. A custom exercise's own media, and
-// your own media on a built-in, are still React (CustomThumb), drawn through an island.
+// not ask again; a new exercise in the same slot tries its own.
 import { createMemo, createSignal, Match, Switch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { figureOf, imgSrc, isCustomEx } from '../lib/exercises.ts'
-import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import Icon from './Icon.solid.tsx'
-import { CustomThumb } from './react-media-parts.ts'
+import { CustomThumb } from './CustomThumb.solid.tsx'
 import { ownMediaId, ownMediaOf, type ThumbExercise } from './media-core.ts'
 
 export type { ThumbExercise } from './media-core.ts'
@@ -54,11 +52,9 @@ export default function Thumb(props: { ex: ThumbExercise }) {
   })
   return (
     <Switch fallback={<BuiltinThumb ex={props.ex} />}>
-      <Match when={ownMedia()}>
-        {(m) => <ReactIsland component={CustomThumb} props={{ ex: { custom: true, media: m() } }} />}
-      </Match>
+      <Match when={ownMedia()}>{(m) => <CustomThumb ex={{ custom: true, media: m() }} />}</Match>
       <Match when={isCustomEx(props.ex)}>
-        <ReactIsland component={CustomThumb} props={{ ex: props.ex }} />
+        <CustomThumb ex={props.ex} />
       </Match>
     </Switch>
   )

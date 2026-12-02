@@ -2,7 +2,7 @@
 /* ============================ custom exercises (issue #11, Solid) ============================ */
 // migration-plan.md B6 (was CustomExSheet.tsx). Name + body part is all it takes; the exercise then
 // behaves like any built-in one. A photo, GIF or video of your own, and a link, are optional
-// (components/CustomMediaField.tsx, still React, in an island): the state keeps a small reference to
+// (components/CustomMediaField.solid.tsx): the state keeps a small reference to
 // the file, never the file itself. The checks and the write are custom-ex/custom-ex-save.ts.
 import { createSignal, For, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
@@ -12,12 +12,12 @@ import { mediaOf } from '../../lib/media-refs.ts'
 import { normalizeAliases } from '../../lib/exercise-aliases.ts'
 import type { CustomExercise, Exercise } from '../../lib/domain-types.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { createSheetKeyboard } from '../../primitives/create-sheet-keyboard.ts'
 import Button from '../Button.solid.tsx'
 import KitChips from '../KitChips.solid.tsx'
 import { ExerciseAliasesField, ExerciseAliasesLink } from '../ExerciseAliasesField.solid.tsx'
-import { CustomMediaField, type CustomMediaChange } from './shared/react-sheet-parts.ts'
+import CustomMediaField from '../CustomMediaField.solid.tsx'
+import type { CustomMediaChange } from '../media-picker-core.ts'
 import { deleteCustomEx } from './CustomExActions.solid.ts'
 import { saveCustomEx, seedPrimaries, seedSecondaries } from './custom-ex/custom-ex-save.ts'
 import CustomExMuscles from './custom-ex/CustomExMuscles.solid.tsx'
@@ -152,7 +152,7 @@ function CustomExForm(props: {
         onInput={(e) => setDesc(e.currentTarget.value)}
       />
       <div data-tour="cx-media">
-        <ReactIsland component={CustomMediaField} props={{ media: media(), url: url(), onChange: onMedia }} />
+        <CustomMediaField media={media()} url={url()} onChange={onMedia} />
       </div>
       <div style={{ height: '14px' }} />
       <Button variant="primary" data-tour="cx-save" onClick={save}>

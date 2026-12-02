@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { styles } from './YouTubeVideo.styles.ts'
 import type { MouseEvent } from 'react'
 import { useState } from 'react'
+import { linkCardClass, openYouTube, youTubeEmbed } from './custom-media-core.ts'
 import Icon from './Icon.tsx'
 
 // No iframe, thumbnail or YouTube request until the user chooses to watch. The card says where the
@@ -20,10 +21,9 @@ export default function YouTubeVideo({
   mini?: boolean
 }) {
   const [playing, setPlaying] = useState(false)
-  const inline = true
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
-    window.open('https://www.youtube.com/watch?v=' + videoId, '_blank', 'noopener,noreferrer')
+    openYouTube(videoId)
   }
   return (
     <div className={'youtube-video' + (compact ? ' compact' : '')} data-swipe-ignore>
@@ -31,7 +31,7 @@ export default function YouTubeVideo({
         <>
           <iframe
             title={'Watch video' + ' · YouTube'}
-            src={'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&playsinline=1'}
+            src={youTubeEmbed(videoId)}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -55,12 +55,10 @@ export default function YouTubeVideo({
       ) : (
         <button
           type="button"
-          className={'exlink-card' + (mini ? ' mini' : '')}
+          className={linkCardClass(false, mini)}
           onClick={(e) => {
-            if (inline) {
-              e.stopPropagation()
-              setPlaying(true)
-            } else open(e)
+            e.stopPropagation()
+            setPlaying(true)
           }}
         >
           <span className="exlink-icon">
@@ -68,11 +66,7 @@ export default function YouTubeVideo({
           </span>
           <span className="exlink-meta">
             <span className="exlink-title">Watch video</span>
-            {!mini && (
-              <span className="exlink-sub">
-                {inline ? 'Plays from YouTube, and only once you tap' : 'Opens in YouTube'}
-              </span>
-            )}
+            {!mini && <span className="exlink-sub">Plays from YouTube, and only once you tap</span>}
           </span>
           <Icon name="chevronRight" className="exlink-arr" />
         </button>

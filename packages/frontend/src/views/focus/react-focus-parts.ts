@@ -4,4 +4,3 @@
 export { TempoTag, tempoGuideSheet } from '../../components/Tempo.tsx' // E (Tempo)
 export { BandChips } from '../../components/Bands.tsx' // E (Bands)
 export { default as CardioEffortChip } from '../../components/CardioEffortChip.tsx' // E
-export { openExternal } from '../../components/CustomMedia.tsx' // F-prep

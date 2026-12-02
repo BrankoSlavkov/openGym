@@ -6,8 +6,7 @@ import { fmtDate, todayISO } from '../../lib/format.ts'
 import { removeWorkoutMedia, restoreWorkoutMedia } from '../../lib/workout-media.ts'
 import { removeDayPhoto, restoreDayPhoto, moveProgressPhoto, serverTakesDayPhotos } from '../../lib/day-photos.ts'
 import { sameWorkout } from '../../lib/workout-date.ts'
-import { MediaView } from '../../shell/react-parts.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
+import { MediaView } from '../../components/MediaView.solid.tsx'
 import { Button } from '../../components/ui.solid.ts'
 import { datePickerSheet } from '../../components/DateField.solid.tsx'
 import Icon from '../../components/Icon.solid.tsx'
@@ -94,7 +93,7 @@ export default function PhotoView(props: { p: ProgressPhotoEntry; close: () => v
         </button>
       </div>
       <div class="mviewer-stage">
-        <ReactIsland component={MediaView} props={{ m: props.p.m, cls: 'exmedia viewer' }} />
+        <MediaView m={props.p.m} cls="exmedia viewer" />
       </div>
       <Show when={asking()}>
         <div class="mviewer-ask">

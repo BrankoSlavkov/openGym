@@ -27,7 +27,10 @@ import FavButton from './detail/FavButton.solid.tsx'
 import OneRM from './detail/OneRM.solid.tsx'
 import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
 import { customExSheet } from './CustomExSheet.solid.tsx'
-import { ExerciseAliasesEditor, FormVideosSection, openExternal, OwnExerciseMedia } from './shared/react-sheet-parts.ts'
+import { FormVideosSection } from './shared/react-sheet-parts.ts'
+import ExerciseAliasesEditor from '../ExerciseAliases.solid.tsx'
+import OwnExerciseMedia from '../OwnExerciseMedia.solid.tsx'
+import { openExternal } from '../custom-media-core.ts'
 import { StrengthLevelBlock } from '../StrengthLevel.solid.tsx'
 import { type Ex, ownEx } from './shared/store.ts'
 
@@ -52,10 +55,10 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
       </div>
       <Media ex={props.ex} />
       <DetailTags ex={props.ex} />
-      <ReactIsland component={ExerciseAliasesEditor} props={{ ex: props.ex }} />
+      <ExerciseAliasesEditor ex={props.ex} />
       {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
-        or beside it, private to your account (components/OwnExerciseMedia.tsx). */}
-      <ReactIsland component={OwnExerciseMedia} props={{ ex: props.ex }} />
+        or beside it, private to your account (components/OwnExerciseMedia.solid.tsx). */}
+      <OwnExerciseMedia ex={props.ex} />
       <Show when={desc()}>
         <div class="exnote">{desc()}</div>
       </Show>
