@@ -6,32 +6,21 @@ import { useUI } from '../store/useUI.ts'
 import { exOr } from '../lib/exercises.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.ts'
 import { exerciseNameClass, exerciseNameFor } from '../lib/exercise-name.ts'
-import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.ts'
-import { EFFORT, effortOf, modeOf } from '../lib/history.ts'
-import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.ts'
-import { effortColor, rirOf } from '../lib/effort.ts'
+import { fmtDate, exerciseNameText } from '../lib/format.ts'
+import { effortOf } from '../lib/history.ts'
+import { lastEntryFor, pinnedNoteFor } from '../lib/history.ts'
 import { progressionGuidance } from '../lib/progression-copy.ts'
 import {
-  addCluster,
-  addDrop,
-  addSideCluster,
-  addSideDrop,
-  clustersOf,
-  dropsOf,
   isClusterSet,
   isFailureSet,
   isSideSet,
   isWarmupRow,
-  nextBurstReps,
-  toggleFailure,
-  nextDropWeight,
-  setClusterAt,
   setDropAt,
   setSideClusterAt,
   setSideDropAt,
   setSideField,
 } from '../lib/workout-model.ts'
-import { weightIncrement, stepWeight } from '../lib/progression.ts'
+import { weightIncrement } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.ts'
 import {
   effortPickerSheet,
@@ -41,12 +30,6 @@ import {
   menuSheet,
   barWeightSheet,
 } from '../sheets.tsx'
-import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
-import { usesBar } from '../lib/bar.ts'
-import { plateText } from '../lib/plate-text.ts'
-import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
-import { sessionGymView } from '../lib/gym-inventory.ts'
-import { exView } from '../lib/ex-unit.ts'
 import Icon from '../components/Icon.tsx'
 import { BandChips } from '../components/Bands.tsx'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.ts'
@@ -54,69 +37,31 @@ import Glyph from '../components/Glyph.tsx'
 import { Button, Stepper } from '../components/ui.tsx'
 import { sx } from '../lib/sx.ts'
 import { styles as x } from './FocusView.styles.ts'
-import { youtubeSearchUrl } from '../lib/youtube.ts'
 import { openExternal } from '../components/CustomMedia.tsx'
 import { isOn } from '../lib/modules.ts'
 import CardioEffortChip from '../components/CardioEffortChip.tsx'
 import type { ReactNode } from 'react'
-import type { ActiveEntry, AppState, EntryTarget, ExerciseMode, SetRow } from '../lib/domain-types.ts'
-import type { BlockCallbacks, FocusProgress, LiveEntry, Side } from './workout-block-types.ts'
-
-const firstIncomplete = (entry: LiveEntry) => {
-  const index = entry.sets.findIndex((set) => !set.done)
-  return index < 0 ? Math.max(0, entry.sets.length - 1) : index
-}
-
-const clampSet = (entry: LiveEntry, index: number) => Math.min(Math.max(index, 0), Math.max(0, entry.sets.length - 1))
-
-const supersetSequence = (entries: readonly ActiveEntry[], unit: readonly number[]) => {
-  const rounds = Math.max(0, ...unit.map((index) => entries[index]?.sets?.length || 0))
-  return Array.from({ length: rounds }, (_, setIdx) =>
-    unit.filter((entryIdx) => entries[entryIdx]?.sets?.[setIdx]).map((entryIdx) => ({ entryIdx, setIdx })),
-  ).flat()
-}
-
-const toggleWarmup = (row: SetRow): SetRow => {
-  const next = { ...row }
-  if (isWarmupRow(next)) {
-    delete next.phase
-    delete next.warmup
-  } else {
-    next.phase = 'warmup'
-    // A warm-up is never taken to failure (isFailureSet ignores it anyway); dropping the mark
-    // keeps it from coming back if the row is made a work set again.
-    delete next.failure
-  }
-  return next
-}
-
-// The planned drop's percentage, when the slot plans a drop set.
-const dropPct = (target: EntryTarget | null | undefined) =>
-  target?.intensifier?.type === 'dropset' ? target.intensifier.pct : undefined
-
-const addDropTo = (row: SetRow, target: EntryTarget | null | undefined): SetRow => {
-  if (isSideSet(row)) return addSideDrop(row, dropPct(target))
-  const drops = dropsOf(row).length ? dropsOf(row) : row.drops || []
-  const base = drops.at(-1)?.w ?? row.w ?? 0
-  return addDrop(row, { w: nextDropWeight(base, dropPct(target)), r: row.r || 0 })
-}
-
-// The rest between bursts a rest-pause or cluster slot plans (undefined: its own default).
-// Null when the slot plans neither, so the profile's rest-pause rest applies.
-const restOfBursts = (target: EntryTarget | null | undefined): number | undefined | null => {
-  const it = target?.intensifier
-  return it && (it.type === 'restpause' || it.type === 'cluster') ? it.restSec : null
-}
-
-const addBurstTo = (row: SetRow, restSec: number | undefined): SetRow => {
-  if (isSideSet(row)) return addSideCluster(row, restSec)
-  const clusters = clustersOf(row).length ? clustersOf(row) : row.clusters || []
-  const reps = nextBurstReps(clusters.at(-1)?.r ?? row.r ?? 0)
-  return { ...addCluster(row, { r: reps, restSec }), r: (row.r || 0) + reps }
-}
-
-// Ranges nothing in the app writes today; read when a target carries them.
-type ShownTarget = EntryTarget & { weightMax?: number; rpeMin?: number; rpeMax?: number }
+import type { AppState, ExerciseMode, SetRow } from '../lib/domain-types.ts'
+import type { LiveEntry, Side } from './workout-block-types.ts'
+// What Focus shows, says and does is in views/focus/, shared with FocusView.solid.tsx.
+import { focusActions, type FocusSnapshot } from './focus/focus-actions.ts'
+import { exerciseMenu, setMenu } from './focus/focus-menus.ts'
+import { firstIncomplete, noPointers, shownSetIndex } from './focus/focus-pointers.ts'
+import type { FocusViewProps } from './focus/focus-props.ts'
+import {
+  autoSetAt,
+  burstRows,
+  dropRows,
+  focusEntry,
+  focusMode,
+  focusProfile,
+  loadStepper,
+  sequenceIndex,
+  setBurstReps,
+  slotOf,
+  supersetSequence,
+} from './focus/focus-sets.ts'
+import { effortCell, planBadge, plateBadge, prescriptionBadges, supersetNames } from './focus/focus-text.ts'
 
 interface PrescriptionProps {
   entry: LiveEntry
@@ -127,28 +72,12 @@ interface PrescriptionProps {
 }
 
 function Prescription({ entry, setIdx, unit, fallbackRest, children }: PrescriptionProps) {
-  const target: ShownTarget = entry.target || {}
-  const { repsMin = 0, reps: tReps = 0, weight = 0, weightMax = 0, rpeMin = 0, rpeMax = 0 } = target
-  const reps = repsMin > 0 ? `${repsMin}–${target.reps}` : tReps > 0 ? String(tReps) : ''
-  const load = weight > 0 ? `@ ${fmtNum(weight)}${weightMax > weight ? `–${fmtNum(weightMax)}` : ''} ${unit}` : ''
-  const rpe = rpeMin > 0 ? `RPE ${fmtNum(rpeMin)}${rpeMax > rpeMin ? `–${fmtNum(rpeMax)}` : ''}` : ''
-  // An exercise on 'No timer' (restOff) shows no rest, whatever the default is.
-  const rest =
-    target.restOff === true
-      ? ''
-      : (target.restSec ?? 0) > 0
-        ? `Rest ${target.restSec}s`
-        : (fallbackRest ?? 0) > 0
-          ? `Rest ${fallbackRest}s`
-          : ''
-  const badges = [reps && `${reps} Reps`, load, rpe, rest, target.tempo].filter(Boolean)
-
   return (
     <div {...sx('focus-prescription', x.prescription)}>
       <span {...sx('focus-badge', x.badge, x.progress)}>
         {setIdx + 1}/{entry.sets.length}
       </span>
-      {badges.map((label) => (
+      {prescriptionBadges(entry, unit, fallbackRest).map((label) => (
         <span {...sx('focus-badge', x.badge)} key={label}>
           {label}
         </span>
@@ -159,116 +88,43 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }: Prescript
 }
 
 function PlanBadge({ entry, mode }: { entry: LiveEntry; mode: ExerciseMode }) {
-  const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
-  if (!planned) return null
-  const today: EntryTarget = entry.target || {}
-  const todaySets = today.sets || planned.sets || 1
-  const inPlan =
-    mode === 'time'
-      ? today.sec == null || today.sec === planned.sec
-      : today.reps == null ||
-        ((planned.repsMin ?? 0) > 0
-          ? today.reps >= (planned.repsMin ?? 0) && today.reps <= (planned.reps ?? NaN)
-          : today.reps === planned.reps)
-  if (todaySets === (planned.sets || 1) && inPlan)
-    return entry.carried ? (
-      <span {...sx('focus-badge plan', x.badge, x.badgePlan)}>reps from your last session</span>
-    ) : null
-  return <span {...sx('focus-badge plan', x.badge, x.badgePlan)}>{`Plan: ${setsRepsOf({ ...planned, mode })}`}</span>
+  const text = planBadge(entry, mode)
+  return text ? <span {...sx('focus-badge plan', x.badge, x.badgePlan)}>{text}</span> : null
 }
 
 function PlateBadge({ S, entry, set }: { S: AppState; entry: LiveEntry; set: SetRow }) {
-  if (!isOn(S, 'plates')) return null // Settings → Modules: Plates and warm-ups off
-  if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
-  const base = baseWeightFor(S, entry.id)
-  const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))
-  if (!load) return null
-  // One set at a time here, so the bar it counts with is always named (lib/plate-text.ts).
-  const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
+  const plates = plateBadge(S, entry, set)
+  if (!plates) return null
   return (
     <span {...sx('focus-badge plate', x.badge)}>
       <Icon name="plate" {...sx(null, x.badgeIcon)} />
-      {text}
-      {load.missing > 0 && (
+      {plates.text}
+      {plates.short && (
         <>
           {' '}
-          · <span {...sx(null, x.short)}>{`${fmtPlate(load.missing) + ' ' + S.unit} short`}</span>
+          · <span {...sx(null, x.short)}>{plates.short}</span>
         </>
       )}
     </span>
   )
 }
 
-interface FocusViewProps extends Pick<
-  BlockCallbacks,
-  | 'onToggle'
-  | 'onToggleSide'
-  | 'onField'
-  | 'onMutateSet'
-  | 'onStartTimed'
-  | 'onAddSet'
-  | 'onAddWarmup'
-  | 'onRemoveSetAt'
-  | 'onProgressionSettings'
-  | 'onSwap'
-  | 'onRemoveExercise'
-  | 'onNoProg'
-  | 'busy'
-> {
-  entryIdx: number
-  /** The exercise's superset unit: its entry indexes, just [entryIdx] when it stands alone. */
-  unit: readonly number[]
-  onSelectEntry: (idx: number) => void
-  onAdvanceUnit: () => void
-  onPairPrev?: (() => void) | null
-  onPairNext?: (() => void) | null
-  onUnpair: () => void
-  /** Bumped when entries move, so stored set pointers are dropped. */
-  pointerEpoch: number
-}
-
-export default function FocusView({
-  entryIdx,
-  unit,
-  onToggle,
-  onToggleSide,
-  onField,
-  onMutateSet,
-  onStartTimed,
-  onAddSet,
-  onAddWarmup,
-  onRemoveSetAt,
-  onProgressionSettings,
-  onSwap,
-  onRemoveExercise,
-  onNoProg,
-  busy,
-  onSelectEntry,
-  onAdvanceUnit,
-  onPairPrev,
-  onPairNext,
-  onUnpair,
-  pointerEpoch,
-}: FocusViewProps) {
-  // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
+export default function FocusView(props: FocusViewProps) {
+  const { entryIdx, unit, onField, onMutateSet, onProgressionSettings, onNoProg, busy, onUnpair, pointerEpoch } = props
   const live = useStore((state) => state.S)
-  const S: AppState = exView(sessionGymView(live), live.active?.entries[entryIdx]?.id) ?? live
+  const S: AppState = focusProfile(live, entryIdx)
   const speedUnit = speedUnitOf(S)
   const entries = S.active?.entries ?? []
   const shown = entries[entryIdx]
   // The parent only shows Focus on an exercise of the running session; the stand-in keeps the
   // hooks below in order for the render that returns nothing (after them) when it is gone.
-  const entry: LiveEntry = { ...shown, id: shown?.id ?? '', sets: shown?.sets ?? [] }
+  const entry: LiveEntry = focusEntry(shown)
   const ex = exOr(entry.id)
   const last = lastEntryFor(S, entry.id)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
-  // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
-  // of letting a moved, removed, or newly inserted entry inherit one.
-  const [pointerState, setPointerState] = useState(() => ({ epoch: pointerEpoch, pointers: new Map<number, number>() }))
-  const pointers = pointerState.epoch === pointerEpoch ? pointerState.pointers : new Map<number, number>()
-  const stored = pointers.get(entryIdx)
-  const setIdx = clampSet(entry, stored !== undefined && Number.isInteger(stored) ? stored : firstIncomplete(entry))
+  const [pointerState, setPointerState] = useState(() => noPointers(pointerEpoch))
+  const setIdx = shownSetIndex(pointerState, pointerEpoch, entryIdx, entry)
   const shownSet = entry.sets[setIdx]
   const set: SetRow = shownSet ?? {}
   const firstOpenSet = firstIncomplete(entry)
@@ -279,68 +135,29 @@ export default function FocusView({
   const numClassName = readOnly ? sx(null, x.numDim).className : ''
   const stp = { wrapClassName: sx(null, x.stepper).className, numClassName }
   const stpExtra = { labelClassName: sx(null, x.extraLabel).className, numClassName }
-  const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  const mode = focusMode(entry)
   const effort = effortOf(S)
-  const effortDef = effort === 'none' ? null : EFFORT[effort]
-  const effortField = effortDef?.f
-  const effortValue = effortField ? (set[effortField] ?? null) : null
-  const effortTint = effortValue == null || !effortField ? null : effortColor(rirOf({ [effortField]: effortValue }))
-  const loadStep = weightIncrement({ ...(entry.target || {}), id: entry.id }, S.unit)
-  // Bell to bell over the dumbbells you own, when the profile lists them (issue #376).
-  const owned = mode === 'reps' ? ownedWeightsFor(S, { ...(entry.target || {}), id: entry.id }) : null
-  const stepLoad = owned ? (v: number, _step: number, dir: number) => stepOwned(owned, v, dir) : stepWeight
-  const selectSet = (index: number) =>
-    setPointerState((current) => {
-      const next = new Map<number, number>(current.epoch === pointerEpoch ? current.pointers : [])
-      next.set(entryIdx, clampSet(entry, index))
-      return { epoch: pointerEpoch, pointers: next }
-    })
+  const effortShown = effortCell(effort, set)
+  const loadStep = weightIncrement(slotOf(entry), S.unit)
+  const stepLoad = loadStepper(S, entry, mode)
+  // What is on screen now; every tap works on it (focus-actions.ts).
+  const at: FocusSnapshot = { ...props, S, entries, entry, mode, setIdx, set, changePointers: setPointerState }
+  const act = focusActions(at)
   // Holds that run themselves (lib/auto-holds.js): the set on screen follows the one the chain is
   // counting in or holding, which no tap here moved to.
-  const autoAt = useUI((s) => {
-    const o = s.countIn?.owner || (s.work?.auto ? s.work.owner : null)
-    return o && o.idx === entryIdx ? o.i : null
-  })
+  const autoAt = useUI((s) => autoSetAt(s, entryIdx))
   useEffect(() => {
-    if (autoAt != null && autoAt !== setIdx) selectSet(autoAt)
+    if (autoAt != null && autoAt !== setIdx) act.selectSet(autoAt)
   }, [autoAt])
   if (!shown || !shownSet) return null
-  const sequence = unit.length > 1 ? supersetSequence(entries, unit) : []
-  const sequenceIdx = sequence.findIndex((item) => item.entryIdx === entryIdx && item.setIdx === setIdx)
-  const clearPointer = (index: number | undefined) =>
-    setPointerState((current) => {
-      if (current.epoch !== pointerEpoch) return { epoch: pointerEpoch, pointers: new Map<number, number>() }
-      if (index === undefined) return current
-      if (!current.pointers.has(index)) return current
-      const next = new Map(current.pointers)
-      next.delete(index)
-      return { epoch: pointerEpoch, pointers: next }
-    })
-  const selectSequence = (index: number) => {
-    const item = sequence[index]
-    if (!item) return
-    setPointerState((current) => {
-      const next = new Map<number, number>(current.epoch === pointerEpoch ? current.pointers : [])
-      next.set(item.entryIdx, item.setIdx)
-      return { epoch: pointerEpoch, pointers: next }
-    })
-    onSelectEntry(item.entryIdx)
-  }
-  const drops = dropsOf(set).length ? dropsOf(set) : Array.isArray(set.drops) ? set.drops : []
-  const bursts = clustersOf(set).length ? clustersOf(set) : Array.isArray(set.clusters) ? set.clusters : []
+  const sequence = supersetSequence(entries, unit)
+  const sequenceIdx = sequenceIndex(sequence, entryIdx, setIdx)
 
   const sideFields = (side: Side) => {
     // Only called for a per-side row (the render below checks).
     if (!isSideSet(set)) return null
-    const sides = set.sides
-    const sideSet = sides[side]
+    const sideSet = set.sides[side]
     const change = (field: string, value: number) => onMutateSet(setIdx, (row) => setSideField(row, side, field, value))
-    const sideDrops = dropsOf(sideSet).length ? dropsOf(sideSet) : Array.isArray(sideSet.drops) ? sideSet.drops : []
-    const sideBursts = clustersOf(sideSet).length
-      ? clustersOf(sideSet)
-      : Array.isArray(sideSet.clusters)
-        ? sideSet.clusters
-        : []
     return (
       <section {...sx(null, x.side)} data-focus-side={side}>
         <div {...sx(null, x.sideHeader)}>
@@ -348,9 +165,7 @@ export default function FocusView({
           <button
             aria-label={side === 'L' ? 'Complete left side' : 'Complete right side'}
             {...sx(null, x.sideCheck, sideSet.done && x.sideCheckDone)}
-            onClick={() =>
-              onToggleSide(setIdx, side, !sideSet.done && (sides.L.done || sides.R.done) ? onProgress : undefined)
-            }
+            onClick={() => act.completeSide(side)}
           >
             <Icon name="check" />
           </button>
@@ -376,7 +191,7 @@ export default function FocusView({
           onChange={(value) => change('r', value)}
         />
         <div {...sx(null, x.extras)}>
-          {sideDrops.map((drop, index) => (
+          {dropRows(sideSet).map((drop, index) => (
             <div {...sx('focus-extra', x.extra)} key={`drop-${index}`}>
               <span {...sx(null, x.extraName)}>{`Drop ${index + 1}`}</span>
               <Stepper
@@ -401,7 +216,7 @@ export default function FocusView({
               />
             </div>
           ))}
-          {sideBursts.map((burst, index) => (
+          {burstRows(sideSet).map((burst, index) => (
             <div {...sx('focus-extra', x.extra)} key={`burst-${index}`}>
               <span {...sx(null, x.extraName)}>
                 {set.cluster === true ? `Mini-set ${index + 1}` : `Burst ${index + 1}`}
@@ -424,177 +239,9 @@ export default function FocusView({
     )
   }
 
-  const onProgress: FocusProgress = ({ unitDone }) => {
-    const active = useStore.getState().S.active
-    if (!active) return
-    if (unitDone) {
-      onAdvanceUnit()
-      const nextEntryIdx = useStore.getState().S.active?.cur
-      if (nextEntryIdx !== entryIdx) clearPointer(nextEntryIdx)
-    } else if (unit.length === 1) selectSet(setIdx + 1)
-    else clearPointer(active.cur)
-  }
-
-  const complete = () => {
-    if (!isSideSet(set)) return onToggle(setIdx, onProgress)
-    const both: Side[] = ['L', 'R']
-    const sides = set.done ? both : both.filter((side) => !set.sides[side].done)
-    sides.forEach((side, index) => onToggleSide(setIdx, side, index === sides.length - 1 ? onProgress : undefined))
-  }
-
-  const openEffort = () => {
-    if (effort === 'none') return // the cell is drawn only for a profile that logs effort
-    effortPickerSheet(effort, effortValue, (value: number | null) => {
-      if (effortField) onField(setIdx, effortField, value)
-    })
-  }
-
-  // One more set, or a warm-up in front, like the Cards layout's buttons (Discord: "how do I add an
-  // extra set?"). The set on screen goes back to the next one to do, which is the new set once the
-  // others are done; a stored pointer would also sit on the wrong row after a warm-up goes in front.
-  const addRow = (add: () => void) => () => {
-    add()
-    clearPointer(entryIdx)
-  }
-  // Laid out like the Cards layout's menu (Workout.tsx): what you do mid-set first, the rest under
-  // More, Remove last. Details is the ⓘ beside the ⋯ in the card's header, so it is not here twice.
   const openExerciseMenu = () =>
-    menuSheet({
-      title: exerciseNameFor(exOr(entry.id)),
-      // Title-cased like the card's own heading and the Cards layout's menu, not the stored lower case.
-      titleClass: exerciseNameClass(exOr(entry.id)),
-      sections: [
-        {
-          items: [
-            { icon: 'plus', label: 'Add set', onClick: addRow(onAddSet) },
-            { icon: 'sunrise', label: 'Add warm-up set', onClick: addRow(onAddWarmup) },
-            {
-              icon: 'note',
-              label: entry.note ? 'Edit note' : 'Add note',
-              onClick: () => exerciseNoteSheet(entryIdx),
-            },
-            { icon: 'swap', label: 'Swap exercise', onClick: onSwap, disabled: busy },
-            { icon: 'history', label: 'History', onClick: () => exerciseHistorySheet(entry.id) },
-          ],
-        },
-        {
-          more: [
-            {
-              title: 'Exercise',
-              items: [
-                onProgressionSettings && {
-                  icon: 'slider',
-                  label: 'Exercise settings',
-                  sub: 'Sets, reps, rest, progression',
-                  onClick: onProgressionSettings,
-                },
-                mode === 'reps' && {
-                  icon: 'plate',
-                  label: 'Plate loading',
-                  onClick: () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }),
-                },
-                youtubeSearchUrl(exOr(entry.id)) && {
-                  icon: 'play',
-                  label: 'Watch on YouTube',
-                  sub: 'Opens a search for good form',
-                  onClick: () => openExternal(youtubeSearchUrl(exOr(entry.id))),
-                },
-              ],
-            },
-            {
-              title: 'Order and supersets',
-              items: [
-                onPairPrev && { icon: 'link', label: 'Make superset with previous', onClick: onPairPrev },
-                onPairNext && { icon: 'link', label: 'Make superset with next', onClick: onPairNext },
-              ],
-            },
-            {
-              title: 'This session',
-              items: [
-                onNoProg && {
-                  icon: 'chartLineSlash',
-                  label: 'Don’t count for progression',
-                  sub: 'This exercise, this session only',
-                  on: entry.noProg === true,
-                  onClick: () => onNoProg(entry.noProg !== true),
-                },
-              ],
-            },
-          ],
-        },
-        {
-          items: [{ icon: 'trash', label: 'Remove exercise', onClick: onRemoveExercise, danger: true, disabled: busy }],
-        },
-      ],
-    })
-
-  // In the same order as the Cards layout's set menu: effort, then what goes on top of the set,
-  // the phase under More, Delete last.
-  const burstRest = restOfBursts(entry.target)
-  const openSetMenu = () =>
-    menuSheet({
-      title: `Set ${setIdx + 1}`,
-      sections: [
-        {
-          items: [
-            !isWarmupRow(set) &&
-              mode !== 'cardio' && {
-                icon: 'gauge',
-                label: 'Taken to failure',
-                sub: 'Nothing left in the tank',
-                on: isFailureSet(set),
-                onClick: () => onMutateSet(setIdx, toggleFailure),
-              },
-            // Cardio rates in RPE from here, as in the list's set menu (Workout.tsx): no column to spare.
-            !isWarmupRow(set) &&
-              mode === 'cardio' && {
-                icon: 'gauge',
-                label: 'How hard it felt',
-                sub: set.rpe != null ? EFFORT.rpe.hd + ' ' + fmtNum(set.rpe) : 'Not rated yet',
-                onClick: () =>
-                  effortPickerSheet('rpe', set.rpe ?? null, (value: number | null) => onField(setIdx, 'rpe', value), {
-                    cardio: true,
-                  }),
-              },
-            {
-              icon: 'arrowDown',
-              label: 'Add drop set',
-              onClick: () => onMutateSet(setIdx, (row) => addDropTo(row, entry.target)),
-            },
-            {
-              icon: 'bolt',
-              label: 'Add burst',
-              onClick: () =>
-                onMutateSet(setIdx, (row) => addBurstTo(row, burstRest === null ? S.restPauseSec || 15 : burstRest)),
-            },
-          ],
-        },
-        {
-          more: [
-            {
-              items: [
-                {
-                  icon: 'flame',
-                  label: isWarmupRow(set) ? 'Mark as work set' : 'Mark as warm-up',
-                  onClick: () => onMutateSet(setIdx, toggleWarmup),
-                },
-              ],
-            },
-          ],
-        },
-        {
-          items: [
-            {
-              icon: 'trash',
-              label: 'Delete set',
-              danger: true,
-              disabled: entry.sets.length <= 1,
-              onClick: () => onRemoveSetAt(setIdx),
-            },
-          ],
-        },
-      ],
-    })
+    menuSheet(exerciseMenu(at, { exerciseNoteSheet, exerciseHistorySheet, barWeightSheet, openExternal }))
+  const openSetMenu = () => menuSheet(setMenu(at, effortPickerSheet))
 
   return (
     <div {...sx(null, x.view)} data-testid="focus-view">
@@ -602,9 +249,7 @@ export default function FocusView({
         {unit.length > 1 && (
           <div {...sx('focus-superset-inline', x.supersetInline)}>
             <Icon name="reset" {...sx(null, x.supersetIcon)} />
-            <strong {...sx(null, x.supersetName)}>
-              Superset: {unit.map((index) => exerciseNameFor(exOr(entries[index]?.id ?? ''))).join(' + ')}
-            </strong>
+            <strong {...sx(null, x.supersetName)}>Superset: {supersetNames(entries, unit)}</strong>
             <span {...sx(null, x.supersetRound)}>
               {`Round ${setIdx + 1}`} · {`Exercise ${unit.indexOf(entryIdx) + 1} of ${unit.length}`}
             </span>
@@ -623,7 +268,7 @@ export default function FocusView({
                 {...sx(null, x.supersetNavBtn)}
                 aria-label="Previous superset set"
                 disabled={sequenceIdx <= 0}
-                onClick={() => selectSequence(sequenceIdx - 1)}
+                onClick={() => act.selectSequence(sequenceIdx - 1)}
               >
                 <Icon name="chevronLeft" />
               </button>
@@ -631,7 +276,7 @@ export default function FocusView({
                 {...sx(null, x.supersetNavBtn)}
                 aria-label="Next superset set"
                 disabled={sequenceIdx < 0 || sequenceIdx >= sequence.length - 1}
-                onClick={() => selectSequence(sequenceIdx + 1)}
+                onClick={() => act.selectSequence(sequenceIdx + 1)}
               >
                 <Icon name="chevronRight" />
               </button>
@@ -795,7 +440,7 @@ export default function FocusView({
                         icon="play"
                         aria-label="Start set"
                         disabled={readOnly || busy}
-                        onClick={() => onStartTimed(setIdx, onProgress)}
+                        onClick={act.startHold}
                       >
                         Start
                       </Button>
@@ -828,7 +473,7 @@ export default function FocusView({
             </>
           )}
           <div {...sx(null, x.extras)}>
-            {drops.map((drop, index) => (
+            {dropRows(set).map((drop, index) => (
               <div {...sx('focus-extra', x.extra)} key={`drop-${index}`}>
                 <span {...sx(null, x.extraName)}>{`Drop ${index + 1}`}</span>
                 <Stepper
@@ -853,7 +498,7 @@ export default function FocusView({
                 />
               </div>
             ))}
-            {bursts.map((burst, index) => (
+            {burstRows(set).map((burst, index) => (
               <div {...sx('focus-extra', x.extra)} key={`burst-${index}`}>
                 <span {...sx(null, x.extraName)}>
                   {isClusterSet(set) ? `Mini-set ${index + 1}` : `Burst ${index + 1}`}
@@ -866,12 +511,7 @@ export default function FocusView({
                   step={1}
                   decimal={false}
                   disabled={readOnly}
-                  onChange={(value) =>
-                    onMutateSet(setIdx, (row) => {
-                      const delta = (Number(value) || 0) - (clustersOf(row)[index]?.r ?? row.clusters?.[index]?.r ?? 0)
-                      return { ...setClusterAt(row, index, { r: value }), r: Math.max(0, (row.r || 0) + delta) }
-                    })
-                  }
+                  onChange={(value) => onMutateSet(setIdx, (row) => setBurstReps(row, index, value))}
                 />
                 <span className="dim small">{burst.restSec}s</span>
               </div>
@@ -888,23 +528,23 @@ export default function FocusView({
               }}
             />
           )}
-          {mode === 'reps' && effortField && (
+          {mode === 'reps' && effortShown && (
             <button
-              {...sx(['effcell', effortValue == null && 'is-empty'], x.effort)}
+              {...sx(['effcell', effortShown.value == null && 'is-empty'], x.effort)}
               style={
-                effortTint
+                effortShown.tint
                   ? {
-                      color: effortTint,
-                      borderColor: effortTint,
-                      background: `color-mix(in srgb, ${effortTint} 20%, var(--surface-2))`,
+                      color: effortShown.tint,
+                      borderColor: effortShown.tint,
+                      background: `color-mix(in srgb, ${effortShown.tint} 20%, var(--surface-2))`,
                     }
                   : undefined
               }
-              aria-label={effortDef?.hd}
+              aria-label={effortShown.label}
               disabled={readOnly}
-              onClick={openEffort}
+              onClick={() => act.rateEffort(effort, effortPickerSheet)}
             >
-              {effortValue == null ? effortDef?.hd : fmtNum(effortValue)}
+              {effortShown.text}
             </button>
           )}
           {/* Cardio: how hard it felt, on the card (Q5). Rated after the fact too, so a done set
@@ -915,11 +555,7 @@ export default function FocusView({
                 {...sx(null, x.cardioEffChip)}
                 value={set.rpe ?? null}
                 disabled={locked}
-                onOpen={() =>
-                  effortPickerSheet('rpe', set.rpe ?? null, (value: number | null) => onField(setIdx, 'rpe', value), {
-                    cardio: true,
-                  })
-                }
+                onOpen={() => act.rateCardio(effortPickerSheet)}
               />
             </div>
           )}
@@ -930,7 +566,7 @@ export default function FocusView({
           icon="check"
           data-tour="tick"
           aria-label="Complete set"
-          onClick={complete}
+          onClick={act.complete}
         >
           {set.done ? 'Completed' : 'Complete'}
         </Button>
@@ -939,7 +575,7 @@ export default function FocusView({
             {...sx(null, x.skip)}
             aria-label="Skip set"
             disabled={setIdx >= entry.sets.length - 1}
-            onClick={() => selectSet(setIdx + 1)}
+            onClick={() => act.selectSet(setIdx + 1)}
           >
             <Icon name="play" />
             Skip
@@ -955,7 +591,7 @@ export default function FocusView({
           {...sx(null, x.pagerBtn)}
           aria-label="Previous set"
           disabled={setIdx === 0}
-          onClick={() => selectSet(setIdx - 1)}
+          onClick={() => act.selectSet(setIdx - 1)}
         >
           <Icon name="chevronLeft" />
         </button>
@@ -970,7 +606,7 @@ export default function FocusView({
                 index === setIdx && x.dotActive,
                 row.done && x.dotDone,
               )}
-              onClick={() => selectSet(index)}
+              onClick={() => act.selectSet(index)}
             />
           ))}
         </div>
@@ -978,7 +614,7 @@ export default function FocusView({
           {...sx(null, x.pagerBtn)}
           aria-label="Next set"
           disabled={setIdx === entry.sets.length - 1}
-          onClick={() => selectSet(setIdx + 1)}
+          onClick={() => act.selectSet(setIdx + 1)}
         >
           <Icon name="chevronRight" />
         </button>

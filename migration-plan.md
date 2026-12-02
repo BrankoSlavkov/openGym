@@ -184,7 +184,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
-| D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | | |
+| D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
 | E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
 | F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | | |
 
@@ -218,6 +218,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
 | `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
+| `views/focus/FocusSet.solid.tsx` (not drawn yet) | `BandChips`, `CardioEffortChip` (`views/focus/react-focus-parts.ts`) | E |
+| `views/focus/FocusContext.solid.tsx` (not drawn yet) | `TempoTag`; called: `tempoGuideSheet` (`react-focus-parts.ts`) | E |
+| `views/focus/FocusHeader.solid.tsx` (not drawn yet; called) | `openExternal` (`react-focus-parts.ts`) | F-prep |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
 | `components/OidcSheet.solid.tsx` | `ProveOwner` (`components/PasswordAuth.tsx`, shared with React Account flows) | D1 to D4 |
 
@@ -967,6 +970,35 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
     now. `Admin.gate.solid.test.tsx` fails with the old code. Any `nav()` in `onSettled` needs this.
   - Left as it was: ReasonSheet's button stays disabled after a failed request (the React one too).
   Initial JS 732.4 KB gzip in 110 files. Still React: Settings, CoachChat (lazy) and Workout.
+
+- 2026-12-02, D9 (agent): Focus and the card swipe in Solid, beside the React ones; nothing on screen changed. Option (a).
+  Only `workout/WorkoutCards.tsx` draws them, with closures over each React render (blockProps, a ref for the pointer
+  epoch), and SwipeCards wraps React ExerciseBlocks and draws React previews, so a SolidIsland could not keep every prop
+  reactive or keep the cards' state. Shared and already used by the React ones: `swipe-cards-core.ts` (the whole gesture,
+  settle and swallowed click) and `views/focus/`: `focus-sets.ts` (row changes, superset order, the hold chain's set),
+  `focus-pointers.ts` (the set looked at, by epoch), `focus-text.ts`, `focus-menus.ts`, `focus-actions.ts`. The actions
+  and menus work on one snapshot taken at the tap: a hold that ends later, the effort picker and a menu still write the
+  set they were opened for. React closures did that by themselves; Solid props are live. The Solid view keeps a memo per
+  reading (`create-focus.solid.ts`); "last time" and the pinned note walk the history only for a new workout, exercise or
+  gym. Tests: `SwipeCards{,.touch}.solid.test.tsx`; `FocusView{,.card,.flow,.later}.solid.test.tsx` draw Focus on
+  the workout's real edits, toggles and navigation (`focus/focus-screen.test-util.ts`); `swipe-cards-core.test.ts` took the
+  React test's axis and commit cases; the React component tests stay. 50 of 51 deliberate breaks of the gesture, flow
+  and memo code fail a Solid or core test; the other changed nothing (a memo already dropped the repeat). Markup compared
+  once with the original React view (11 sessions, also one set on): the same but for icon drawings and island wrappers.
+  **For E:** swap both in WorkoutCards and delete the React files and their tests (own-exercise-name and
+  edge-swipe-back.coexist name them; the Solid coexist case is in `SwipeCards.solid.test.tsx`); convert the three islands.
+  Bind callbacks to their index, as blockProps does, but read the session, profile and units when they run. Pass
+  `pointerEpoch` as a signal under the ref (the test util does): a plain ref never reaches Solid. React saw a new epoch
+  only at its next render, so opening Swap left the set looked at until then; with a signal it drops at once. Decide
+  which to keep. `renderPreview` runs in tracked JSX: read signals inside the components it returns, or the preview is
+  rebuilt. FocusView and SwipeCards stay mounted between exercises. Focus imports Icon and the Solid MenuSheet, so it
+  must not come in with the first load. Not checked by hand in `vp dev` or on a phone (nothing new is drawn): check
+  swipe, focus and scrolling on a phone at the swap.
+  Initial JS 732.3 KB gzip (111 files; the Solid files are not in any chunk yet), within the 818,000 budget. Full suite
+  765 files / 7,450 tests green with default timeouts. **Not D9's, found on the way:** `scripts/api-client.test.ts`
+  ("keeps the previous generation readable") fails with ENOENT when the worktree's current client is more than a day
+  old: its own generate() prunes that client (08be5edd4) as soon as a new one is published, then the test reads it. A
+  fresh client passes (2.1 to 3.3 s alone); the test should keep the previous folder fresh or skip pruning.
 
 ## Handoff: work packages
 
