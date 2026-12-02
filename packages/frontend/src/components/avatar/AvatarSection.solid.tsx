@@ -10,7 +10,6 @@ import { avatarOf, setAvatarPreset, clearAvatar, AVATAR_PRESETS } from '../../li
 import { streakInfo } from '../../lib/streak.ts'
 import { isOn } from '../../lib/modules.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../Avatar.styles.ts'
 import Glyph from '../Glyph.solid.tsx'
@@ -19,7 +18,8 @@ import Button from '../Button.solid.tsx'
 import { Section, Row } from '../ui.solid.ts'
 import { AvatarFace } from './AvatarFace.solid.tsx'
 import { AvatarCropSheet } from './AvatarCropSheet.solid.tsx'
-import { PinnedBadges, profileBadgesSheet } from './react-avatar-parts.ts'
+import { PinnedBadges } from '../ProfileBadges.solid.tsx'
+import { profileBadgesSheet } from '../sheets/solid-sheets-lazy.ts'
 
 const toast = (m: string) => useUI.getState().toast(m)
 
@@ -76,7 +76,7 @@ export function AvatarSection(props: { name?: string | null; signedIn?: boolean 
           iconTint="var(--yellow)"
           title="Badges on your profile"
           accessory="chevron"
-          value={<ReactIsland component={PinnedBadges} props={{}} />}
+          value={<PinnedBadges />}
           onClick={() => profileBadgesSheet(streakInfo(useStore.getState().S))}
         />
       </Show>

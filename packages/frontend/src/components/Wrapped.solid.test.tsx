@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // Your year in openGym (Solid): the Home card's season, the Stats row, and the stories themselves.
 import { requiredTestValue } from '../test-required.ts'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.ts'
@@ -10,6 +10,7 @@ import { NOW_KEY } from '../lib/wrapped.ts'
 import WrappedHomeCard from './WrappedHomeCard.solid.tsx'
 import Wrapped from './Wrapped.solid.tsx'
 import WrappedLayer from './WrappedLayer.solid.tsx'
+import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
 import { setNav } from '../lib/nav.ts'
 import { createMemoryLocationStore, setAppLocationStore } from '../router/location-store.ts'
 import { $ } from '../test-dom.test-util.ts'
@@ -131,6 +132,8 @@ const button = (text: string) =>
     (b) => b.textContent.trim() === text || b.getAttribute('aria-label') === text,
   )
 
+// The share sheet is in the lazy Solid sheets chunk: loaded once, it opens in the same tick.
+beforeAll(() => loadSolidSheets())
 beforeEach(() => {
   localStorage.clear()
   useUI.setState({ sheets: [] })

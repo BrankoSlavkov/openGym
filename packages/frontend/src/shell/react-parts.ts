@@ -9,10 +9,7 @@ export { bindUI } from '../components/ui.tsx'
 export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
 export { reportSheet } from '../components/ReportSheet.tsx' // F-prep
 // Used by the Solid Home (views/Home.solid.tsx, C1) until their own batches convert them.
-export { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.tsx'
-export { StreakRuleWelcome } from '../components/StreakRule.tsx'
-export { RecapHomeCard } from '../components/Recap.tsx'
-export { ChallengesCard } from '../components/Challenges.tsx'
+export { StreakRuleWelcome, streakRuleSheet } from '../components/StreakRule.tsx'
 // Used by the Solid progress-photo gallery and camera until their own batches convert them.
 export { CheckinReminderRow } from '../components/CheckinReminder.tsx'
 // Used by the Solid Journal and Measurements (C3) until their own batches convert them.

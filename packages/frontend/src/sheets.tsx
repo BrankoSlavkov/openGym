@@ -59,9 +59,9 @@ export {
   planImportSheet,
   loadSolidSheets,
 } from './components/sheets/solid-sheets-lazy.ts'
-// Solid (B5), loaded on first use; the share picture is still React.
+// Solid workout sheets, loaded on first use.
 export { workoutDateSheet, workoutDurationSheet, workoutDetailSheet } from './components/sheets/solid-sheets-lazy.ts'
-export { shareWorkoutSheet } from './components/sheets/ShareWorkoutSheet.tsx'
+export { shareWorkoutSheet } from './components/sheets/solid-sheets-lazy.ts'
 export { type WorkoutRowProps, WorkoutRow, DayNoteRow } from './components/sheets/WorkoutRow.tsx'
 export {
   type StartOptions,

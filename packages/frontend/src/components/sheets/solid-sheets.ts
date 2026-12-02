@@ -54,3 +54,6 @@ export { muscleTargetsSheet } from '../stats-sheets/MuscleTargetsSheet.solid.tsx
 export { rateGoalSheet } from '../stats-sheets/RateGoalSheet.solid.tsx'
 export { activitySheet } from '../ActivitySheet.solid.tsx'
 export { recoverySheet } from '../RecoverySheet.solid.tsx'
+export { shareWorkoutSheet } from './ShareWorkoutSheet.solid.tsx'
+export { shareCardSheet } from '../ShareCard.solid.tsx'
+export { profileBadgesSheet } from '../ProfileBadges.solid.tsx'

@@ -21,7 +21,8 @@ import CircuitResults from '../../CircuitResults.solid.tsx'
 import Icon from '../../Icon.solid.tsx'
 import { Button } from '../../ui.solid.ts'
 import BodyMap from '../../BodyMap.solid.tsx'
-import { shareWorkoutSheet, WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
+import { WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
+import { shareWorkoutSheet } from '../solid-sheets-lazy.ts'
 import { S } from '../shared/store.ts'
 import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.solid.tsx'
 import { CardioDone, LastAndNext } from './LastAndNext.solid.tsx'
@@ -114,7 +115,7 @@ function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
         <Button variant="primary" onClick={leave}>
           Nice!
         </Button>
-        {/* The workout as a picture for a Story or a chat (components/ShareCard.tsx), the same
+        {/* The workout as a picture for a Story or a chat (components/ShareWorkout.solid.tsx), the same
           card History's Share as image makes. */}
         <Show when={isOn(st(), 'motivation')}>
           <Button

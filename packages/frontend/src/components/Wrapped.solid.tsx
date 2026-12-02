@@ -19,7 +19,7 @@ import Icon from './Icon.solid.tsx'
 import WrappedCard from './wrapped/WrappedCard.solid.tsx'
 import { createWrapped } from './wrapped/create-wrapped.solid.ts'
 import { wrappedCardImage } from './wrapped/wrapped-image.ts'
-import { shareCardSheet } from './wrapped/react-wrapped-parts.ts'
+import { shareCardSheet } from './sheets/solid-sheets-lazy.ts'
 
 export default function Wrapped() {
   const w = createWrapped()

@@ -1,3 +1,5 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- Include the Vite virtual module declaration in path-scoped lint runs.
+/// <reference path="./env.d.ts" />
 import { requiredTestValue } from './test-required.ts'
 // The text inks the 1.4.5 design review settled on, measured from index.css: every grey that
 // carries words, the accent as text (--acc-ink) and the gold as text (--gold-ink) reach 4.5:1 on
@@ -5,7 +7,7 @@ import { requiredTestValue } from './test-required.ts'
 // on purpose: it is for placeholders, disabled controls and hairline icons, not for reading.
 import appCss from 'virtual:opengym-selector-css'
 import { describe, expect, it } from 'vite-plus/test'
-import { readFileSync, readdirSync, statSync, type PathLike } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const css = appCss.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -287,8 +289,8 @@ describe('Card dismiss pass', () => {
   })
   it('the cards and rows that hold a control use the stretched primary', () => {
     const src = (f: string) => readFileSync(resolve(SRC, f), 'utf8')
-    expect(src('components/Recap.tsx')).toMatch(
-      /className="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\)/,
+    expect(src('components/Recap.solid.tsx')).toMatch(
+      /class="card tap-host recap-card"[\s\S]*open=\{\{ onClick: \(\) => recapSheet\(r\(\)\)/,
     )
     expect(src('views/home/StreakCard.solid.tsx')).toMatch(/class="card tap-host streak-card"/)
     for (const f of [
@@ -298,10 +300,10 @@ describe('Card dismiss pass', () => {
       'components/sheets/picker/PickRow.solid.tsx',
     ])
       expect(src(f), f).toMatch(/class="grow item-open tap-main"/)
-    expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)
+    expect(src('components/CardHead.solid.tsx')).toMatch(/class="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
     for (const f of [
-      'components/Recap.tsx',
+      'components/Recap.solid.tsx',
       'components/WeeklySets.solid.tsx',
       'views/library/LibraryRow.solid.tsx',
       'components/sheets/picker/PickRow.solid.tsx',
