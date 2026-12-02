@@ -14,7 +14,7 @@ import { exerciseNameText } from './lib/format.ts'
 import { shareCardModel } from './lib/share-card.ts'
 import { workoutText } from './lib/workout-text.ts'
 
-const read = (f: string|URL) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
+const read = (f: string | URL) => readFileSync(fileURLToPath(new URL(f, import.meta.url)), 'utf8')
 const BENCH = Object.values(EXIDX).find((e) => e.n === 'barbell bench press')
 afterEach(() => registerCustom([]))
 
@@ -23,7 +23,12 @@ describe('own exercise names are shown as typed', () => {
     // a plan import before 1.3.8 stored its exercises without the flag (isCustomEx)
     registerCustom([
       { id: 'c-turm', n: 'am Turm', bp: 'back', eq: 'cable', custom: true },
-      ({ id: 'c-old', n: 'iPhone curl von unten', bp: 'arms', eq: 'cable' } as import('./lib/domain-types.ts').CustomExercise),
+      {
+        id: 'c-old',
+        n: 'iPhone curl von unten',
+        bp: 'arms',
+        eq: 'cable',
+      } as import('./lib/domain-types.ts').CustomExercise,
     ])
     for (const id of ['c-turm', 'c-old']) {
       const ex = EXIDX[id]
@@ -57,7 +62,12 @@ describe('own exercise names are shown as typed', () => {
         { id: requiredTestValue(BENCH).id, target: { mode: 'reps', sets: 2, reps: 10, weight: 40 }, sets },
       ],
     }
-    const S: import('./lib/domain-types.ts').AppState = { unit: 'kg', workouts: [w], routines: [], customEx: [EXIDX['c-turm'] as import('./lib/domain-types.ts').CustomExercise] }
+    const S: import('./lib/domain-types.ts').AppState = {
+      unit: 'kg',
+      workouts: [w],
+      routines: [],
+      customEx: [EXIDX['c-turm'] as import('./lib/domain-types.ts').CustomExercise],
+    }
     const nameOf = (e: import('./lib/domain-types.ts').WorkoutEntry) => exerciseNameFor(EXIDX[requiredTestValue(e.id)])
     const card = shareCardModel(w, { state: S, unit: 'kg', nameOf })
     expect(card.lifts.map((l) => l.name)).toEqual(['am Turm', 'Barbell Bench Press'])
@@ -79,9 +89,12 @@ describe('own exercise names are shown as typed', () => {
     expect(read('./views/FocusView.styles.ts')).not.toMatch(/title: \{[^}]*capitalize/)
     // the views that hard-coded it take the class per exercise now
     expect(read('./views/FocusView.tsx')).toMatch(/<h2 \{\.\.\.sx\(exerciseNameClass\(ex\), x\.title\)\}>/)
-    for (const f of ['./views/Workout.tsx', ...readdirSync(new URL('./views/workout/', import.meta.url)).map((n) => './views/workout/' + n)])
+    for (const f of [
+      './views/Workout.tsx',
+      ...readdirSync(new URL('./views/workout/', import.meta.url)).map((n) => './views/workout/' + n),
+    ])
       expect(read(f), f).not.toMatch(/textTransform: 'capitalize'/)
     expect(read('./coach.styles.ts')).toMatch(/ownName: \{ textTransform: 'none' \}/)
-    expect(read('./views/coach-chat/RoutineBlock.tsx')).toMatch(/typed\(e\.id\) && pcard\.ownName/)
+    expect(read('./views/coach-chat/RoutineBlock.solid.tsx')).toMatch(/typed\(e\(\)\.id\) && pcard\.ownName/)
   })
 })

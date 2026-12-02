@@ -8,27 +8,44 @@ export const getCoachCohort = dataQuery('/api/coach/cohort', (signal) => api.get
 export const getCoachDisclosure = dataQuery('/api/coach/disclosure', (signal) => api.getCoachDisclosure({ signal }))
 
 type ConfirmConsent = (target: ConsentTarget) => Promise<boolean>
+/** A request's body, or what builds it once the data may leave (what it holds is read then, not before). */
+type CoachBody<Body> = Body | (() => Body | Promise<Body>)
 
-function coachJob<Body, Result>(request: (body: Body) => Promise<Result>) {
-  return dataAction(async (body: Body, confirmConsent: ConfirmConsent) => {
-    const signal = sessionSignal()
-    // Provider settings can change between jobs. Ask for fresh disclosure before sending training data.
-    const target = consentTarget(await api.getCoachDisclosure({ signal }), 'server')
+const bodyOf = <Body extends object>(body: CoachBody<Body>) =>
+  typeof body === 'function' ? (body as () => Body | Promise<Body>)() : body
+
+/**
+ * The one question before anything leaves for an AI provider: the provider and host come from a
+ * fresh disclosure (provider settings can change between jobs), a yes is kept per provider and host
+ * on this device (lib/coach-consent.ts), and a model on the server's own network is not asked about.
+ * "Not now" rejects with code 'declined' and `quiet`, which the screens let pass without a toast.
+ */
+export async function ensureCoachConsent(confirmConsent: ConfirmConsent): Promise<void> {
+  const signal = sessionSignal()
+  const target = consentTarget(await api.getCoachDisclosure({ signal }), 'server')
+  if (signal.aborted) throw signal.reason
+  if (target && !target.local && !(await hasAiConsent(target))) {
     if (signal.aborted) throw signal.reason
-    if (target && !target.local && !(await hasAiConsent(target))) {
-      if (signal.aborted) throw signal.reason
-      if (!(await confirmConsent(target))) {
-        throw Object.assign(new Error('Okay, nothing was sent.'), {
-          code: 'declined',
-          quiet: true,
-          data: { code: 'declined' },
-        })
-      }
-      if (signal.aborted) throw signal.reason
-      await allowAi(target)
+    if (!(await confirmConsent(target))) {
+      throw Object.assign(new Error('Okay, nothing was sent.'), {
+        code: 'declined',
+        quiet: true,
+        data: { code: 'declined' },
+      })
     }
     if (signal.aborted) throw signal.reason
-    return request(body)
+    await allowAi(target)
+  }
+  if (signal.aborted) throw signal.reason
+}
+
+function coachJob<Body extends object, Result>(request: (body: Body) => Promise<Result>) {
+  return dataAction(async (body: CoachBody<Body>, confirmConsent: ConfirmConsent) => {
+    const signal = sessionSignal()
+    await ensureCoachConsent(confirmConsent)
+    const ready = await bodyOf(body)
+    if (signal.aborted) throw signal.reason
+    return request(ready)
   }, getCoachStatus.key)
 }
 

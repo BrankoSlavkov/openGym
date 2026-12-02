@@ -1,0 +1,66 @@
+import * as stylex from '@stylexjs/stylex'
+
+// What the Coach offered to do, under its answer, and where it looked (was in coach.css).
+export const styles = stylex.create({
+  acts: { display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8, width: '100%' },
+  act: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    width: '100%',
+    padding: '11px 12px',
+    borderRadius: 14,
+    border: '1px solid var(--sep)',
+    backgroundColor: { default: 'var(--surface)', ':active': 'var(--surface-2)' },
+    color: 'var(--label)',
+    font: 'inherit',
+    textAlign: 'start',
+    cursor: 'pointer',
+    transition: {
+      default: 'transform 140ms cubic-bezier(.23,1,.32,1),background-color 160ms ease',
+      '@media (prefers-reduced-motion:reduce)': 'background-color 160ms ease',
+    },
+    transform: {
+      default: null,
+      ':active': { default: 'scale(.98)', '@media (prefers-reduced-motion:reduce)': 'none' },
+    },
+  },
+  actIcon: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: 'var(--acc-soft)',
+    color: 'var(--acc)',
+    flex: 'none',
+  },
+  actText: { display: 'flex', flexDirection: 'column', minWidth: 0, flex: 1 },
+  actTitle: { fontWeight: 600, fontSize: 'var(--fs-subhead)' },
+  actSub: {
+    fontSize: 'var(--fs-footnote)',
+    color: 'var(--label-2)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical',
+  },
+  src: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '6px 10px',
+    marginTop: 6,
+    fontSize: 'var(--fs-footnote)',
+    color: 'var(--label-2)',
+  },
+  srcLink: {
+    color: 'var(--acc-ink)',
+    textDecoration: { default: 'none', ':hover': 'underline' },
+    maxWidth: '16rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+})

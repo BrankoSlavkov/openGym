@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 import { memoryHistory } from '@solidjs/router'
 import { Loading } from '@solidjs/web'
-import { createMemo } from 'solid-js'
+import { createMemo, createSignal } from 'solid-js'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
 import { apiClient } from '../lib/api-client.ts'
 import { createAppRouter } from '../router/app-routes.ts'
@@ -163,5 +163,46 @@ it('rolls an optimistic calendar toggle back when the write fails', async () => 
     expect(request).toHaveBeenCalledTimes(2)
   } finally {
     root.unmount()
+  }
+})
+
+// A core action() held these back until its request was answered: "busy" showed only at the end, so
+// the button could be pressed twice (found in D6).
+it('shows what a screen writes just before a write at once, not when its request is answered', async () => {
+  let finish!: () => void
+  request.mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve({ ok: true }))))
+
+  function Revoke() {
+    const [busy, setBusy] = createSignal(false)
+    const name = useStore.select((s) => s.user?.name)
+    const revoke = async () => {
+      setBusy(true)
+      useStore.setState({ user: { id: 'first', name: 'Ana' } })
+      await revokeToken('old')
+      setBusy(false)
+    }
+    return (
+      <button disabled={busy()} onClick={() => void revoke()}>
+        {name()}
+      </button>
+    )
+  }
+
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = mountRoot(host)
+  try {
+    root.render(() => <Revoke />)
+    const button = host.querySelector('button')
+    button?.click()
+    await new Promise((r) => setTimeout(r))
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(button?.disabled).toBe(true)
+    expect(button?.textContent).toBe('Ana')
+    finish()
+    await vi.waitFor(() => expect(button?.disabled).toBe(false))
+  } finally {
+    root.unmount()
+    host.remove()
   }
 })

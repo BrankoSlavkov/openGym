@@ -16,7 +16,7 @@ const KEY = 'gym_coach_ai_consent'
 
 /** Where a request would send training data: 'server' (its admin's provider) or 'device'. */
 export type ConsentVia = 'server' | 'device' | (string & {})
-/** A provider as coach-api.ts disclosure() describes it. */
+/** A provider as the coach's disclosure describes it. */
 export interface ProviderInfo {
   provider?: string | null
   host?: string | null
@@ -90,7 +90,7 @@ export function isLocalHost(host: unknown): boolean {
 }
 
 /**
- * What a disclosure (coach-api.ts `disclosure()`) amounts to, for asking and for remembering.
+ * What a disclosure (/api/coach/disclosure) amounts to, for asking and for remembering.
  * `via` is 'server' (the paired or signed-in server runs it with its admin's provider) or
  * 'device' (this phone, with its own key). Null when there is nothing to ask about.
  */

@@ -2,8 +2,7 @@
 // route view. Each batch that converts a screen to Solid takes it out of here and the shell draws
 // the Solid component directly. Removed in F1.
 //
-// Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
-// balance check) are their own chunks rather than part of the code every start parses. The service
+// Screens most sessions never open (the admin dashboard, the trainer's) are their own chunks rather than part of the code every start parses. The service
 // worker caches the chunks for offline use. Fetching them when the app first goes idle lets these
 // screens render immediately on later visits (prefetchViews).
 import { Suspense, lazy, type ComponentType, type ReactNode } from 'react'
@@ -38,7 +37,6 @@ function lazyView(load: () => Promise<ScreenModule>): ComponentType {
 export const VIEWS = {
   Workout,
   Settings: lazyView(() => import('../views/Settings.tsx').then((m) => ({ default: m.SettingsRoute }))),
-  CoachChat: lazyView(() => import('../views/CoachChat.tsx')),
   Admin: lazyView(() => import('../views/Admin.tsx')),
   // The trainer dashboard: only for sessions that train someone or lead a gym.
   Trainer: lazyView(() => import('../views/Trainer.tsx')),

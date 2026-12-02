@@ -1,12 +1,10 @@
 // The Coach's proposals and log entries as the chat reads them (moved out of views/CoachChat.tsx).
 import { EXIDX, isCustomEx } from '../../lib/exercises.ts'
-import type { CoachLiveStatus } from '../../lib/coach-api.ts'
+import type { CoachLiveStatus } from '../../components/coach/coach-requests.ts'
 import type { DateWindow } from '../../lib/coach-insights.ts'
 import type { BundleSlot, CoachProposalLike, PlanBundle, ReviewChange } from '../../lib/coach.ts'
 import type { CoachLogEntry, CoachProfile, EntryTarget } from '../../lib/domain-types.ts'
 import type { AdaptChange } from '../../lib/coach-adapt.ts'
-import type { DemoCohort } from '../../lib/coach-demo.ts'
-import type { CoachCohort } from '../../generated/models/index.ts'
 
 // The Coach names exercises in English, title-cased by its CSS: your own keep the casing you typed.
 export const typed = (id: string | null | undefined) => (id && isCustomEx(EXIDX[id]) ? ' nocap' : '')
@@ -140,8 +138,6 @@ export const logViewOf = (e: CoachLogEntry): LogView => {
   }
 }
 
-/** The cohort comparison, from the server or the demo. */
-export type CohortView = CoachCohort | DemoCohort | { ok: false; sharing?: undefined; people?: undefined }
 /** The waiting proposal (as the status poll hands it over) in the shape the cards read. */
 export const proposalOf = (p: NonNullable<CoachLiveStatus['pending']>): CoachProposalLike => ({
   ...p,
