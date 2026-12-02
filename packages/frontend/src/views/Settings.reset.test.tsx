@@ -40,6 +40,7 @@ snapshot: () => ({
 vi.mock('../store/useStore.ts', () => {
   const useStore = (selector?: (state: ReturnType<typeof mocks.snapshot>) => unknown) => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
   useStore.getState = mocks.snapshot
+  useStore.select = (select: (state: ReturnType<typeof mocks.snapshot>) => unknown) => () => select(mocks.snapshot())
   return { useStore, DEF: { reminder: { time: '17:30' }, workouts: [] }, hasData: () => false }
 })
 vi.mock('../store/useUI.ts', () => {
@@ -160,8 +161,9 @@ describe('Settings — reset everything', () => {
 })
 
 describe('Settings — footer', () => {
-  it('links the source code to its home on GitHub, on About & updates', () => {
+  it('links the source code to its home on GitHub, on About & updates', async () => {
     void interact(() => root.render(<Settings page="about" />))
+    await vi.waitFor(() => expect(host.querySelector('.sp-version')).toBeTruthy())
     const link = [...host.querySelectorAll<HTMLAnchorElement>('a')].find((a) => a.textContent === 'Source code')
     expect(requiredTestValue(link).getAttribute('href')).toBe('https://github.com/DuarteSantos8/openGym')
   })

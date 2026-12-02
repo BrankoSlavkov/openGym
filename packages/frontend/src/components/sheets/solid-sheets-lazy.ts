@@ -176,3 +176,6 @@ export const shareCardSheet = (options: import('../ShareCard.solid.tsx').ShareCa
   openHandle((m) => m.shareCardSheet(options))
 export const profileBadgesSheet = (info?: import('../../lib/levels.ts').StreakBadgesInfo | null) =>
   openHandle((m) => m.profileBadgesSheet(info))
+// Look and workout defaults (D3).
+export const streakRuleSheet = () => open((m) => m.streakRuleSheet())
+export const newExDefaultsSheet = () => open((m) => m.newExDefaultsSheet())

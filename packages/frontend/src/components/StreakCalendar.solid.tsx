@@ -6,7 +6,7 @@ import { createMemo, createSignal, For, Match, Show, Switch, untrack } from 'sol
 import { useStore } from '../store/useStore.ts'
 import { fmtDate } from '../lib/format.ts'
 import { explainWeek, explainMissedDay, freezeLine, ruleNote } from '../lib/streak-explain.ts'
-import { streakRuleSheet } from '../shell/react-parts.ts'
+import { streakRuleSheet } from './sheets/solid-sheets-lazy.ts'
 import { StreakFlame, Freezes, FreezeGlyph } from './Streak.solid.tsx'
 import Icon from './Icon.solid.tsx'
 import { Button } from './ui.solid.ts'

@@ -28,4 +28,11 @@ export const SOLID_SETTINGS_PAGES = {
   connections: page(lazy(() => import('./Connections.solid.tsx'))),
   'api-tokens': page(lazy(() => import('./ApiTokens.solid.tsx'))),
   account: page(lazy(() => import('./settings/AccountPage.solid.tsx'))),
+  workout: page(lazy(() => import('./settings/WorkoutPage.solid.tsx'))),
+  advanced: page(lazy(() => import('./settings/AdvancedPage.solid.tsx'))),
+  plan: page(lazy(() => import('./settings/PlanPage.solid.tsx'))),
+  units: page(lazy(() => import('./settings/UnitsPage.solid.tsx'))),
+  equipment: page(lazy(() => import('./settings/EquipmentCard.solid.tsx'))),
+  look: page(lazy(() => import('./settings/LookPage.solid.tsx'))),
+  about: page(lazy(() => import('./settings/AboutPage.solid.tsx'))),
 }

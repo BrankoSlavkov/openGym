@@ -54,8 +54,8 @@ describe('tap targets of small controls', () => {
   it('the words of an About link lie above its neighbours’ targets', () => {
     expect(rulesFor('.sp-version').join(';')).toMatch(/z-index:0/)
     expect(rulesFor('.sp-version a>span').join(';')).toMatch(/position:relative;z-index:1/)
-    const jsx = readFileSync(fileURLToPath(new URL('./views/settings/AboutPage.tsx', import.meta.url)), 'utf8')
-    const block = jsx.match(/<div className="[^"]*\bsp-version"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? ''
+    const jsx = readFileSync(fileURLToPath(new URL('./views/settings/AboutPage.solid.tsx', import.meta.url)), 'utf8')
+    const block = jsx.match(/<div class="[^"]*\bsp-version"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? ''
     const links = block.match(/<a [^>]*>[\s\S]*?<\/a>/g) || []
     expect(links.length).toBe(3)
     for (const a of links) expect(a).toMatch(/>\s*<span>.*<\/span>\s*<\/a>$/)

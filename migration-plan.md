@@ -179,7 +179,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | Codex | done 2026-11-29: Solid trainer dashboard, member projection, sheets, photos and Home notice. Trainer & gym is Solid inside React Settings. Initial JS 744,529 bytes gzip. |
-| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | agent (D1) | D1 done 2026-12-02: the Account page Solid (`settings/AccountPage.solid.tsx` + `settings/account/`, through a SolidIsland), passkeys, password, e-mail, delete, server & sync, avatar editor and OIDC row Solid; requests per account in `data/account-auth.solid.ts`; 12 React files gone; React `AvatarFace` stays for SettingsRoot (D4); initial JS 716.6 KB |
+| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | agent (D1); Codex, finished by Claude (D3) | D1 done 2026-12-02: the Account page Solid (`settings/AccountPage.solid.tsx` + `settings/account/`, through a SolidIsland), passkeys, password, e-mail, delete, server & sync, avatar editor and OIDC row Solid; requests per account in `data/account-auth.solid.ts`; 12 React files gone; React `AvatarFace` stays for SettingsRoot (D4); initial JS 716.6 KB D3 done: 2026-12-02 (Codex, finished by Claude): Look, Units, Equipment, Workout, Plan, Fine-tuning and About are Solid pages in `SOLID_SETTINGS_PAGES` (React files, React DisplayRows, StreakIconPicker, StreakRule rows, NewExDefaultsSheet, EffortHelpSheet, DeloadRows gone; Home's StreakRuleWelcome island gone); islands StreakFlame, Freezes, FreezeGlyph; initial JS 724.1 KB |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | agent | done 2026-12-02: CoachChat Solid screen (`CoachChat.solid.tsx` + `views/coach-chat/*.solid.tsx`, out of `react-views.tsx`); requests in `components/coach/coach-requests.ts` over `src/data/`, poll `create-coach-status.solid.ts`; WorkoutCoachSheet Solid in the lazy chunk; React CoachChat, ChatInput, CoachActions, WorkoutCoachSheet, LineChart, CoachSees, CoachConsentSheet, MachinePicker, `lib/coach-api.ts` gone; `dataAction` no longer a core action (it held back same-tick writes); no island; initial JS 724.2 KB |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
@@ -204,7 +204,6 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet` (`shell/react-parts.ts`) | E, F-prep |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
-| `views/Home.solid.tsx`, `components/StreakCalendar.solid.tsx` (rule picker called) | `StreakRuleWelcome`, `streakRuleSheet` | D3 |
 | `views/Stats.solid.tsx` (called, not an island) | `reportSheet` (`views/stats/react-stats-parts.ts`) | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
@@ -1075,6 +1074,27 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   their tracker rows are one "parts a and b done" row; D1's avatar draws F-prep a's Solid
   `PinnedBadges` and opens the lazy `profileBadgesSheet` (`react-avatar-parts.ts` deleted). Initial JS
   685.0 KB gzip in 103 files.
+
+- 2026-12-02, D3 (Codex, finished by Claude): the Look and training Settings pages in Solid, drawn by the React Settings
+  through `SolidIsland` (lazy, `settings-solid-pages.solid.tsx`): Look (+ `AccentSwatches`, `DisplayRows`,
+  `StreakIconRows`/`StreakIconPicker`, `StreakRule` rows and sheet), Units, Equipment, Workout (+ `RestSection`,
+  `WorkoutLogging`, `EffortHelpSheet`, `NewExDefaultsSheet` in the lazy sheets), Plan, Fine-tuning (+ `DeloadRows`),
+  About. Each page selects only the fields it shows; values and write moments checked against the React code (unit
+  switch menu, step per unit, accent commit on change/rest/close, deload, week start, bench, gyms). `StreakRule.tsx` only
+  re-exports the Solid sheet's opener for React StreakCalendar (F-prep). Fixed in Codex's work: the streak icon picker
+  and its row values selected `iconChoice`, a new object on every store write, so they updated on every edit (now
+  compared by value, `sameChoice`); `App.back-button.solid.test.tsx` tapped "Fine-tuning" before the lazy Workout page
+  had drawn it. Under a machine load of 16 on 4 cores the first full run also timed out
+  `Stats.recovery.solid.test.tsx`'s `beforeAll(loadSolidSheets)` (10 s hook); that import takes about 3 s alone
+  and the file passes alone; D3 added two small sheets to that chunk. The second full run, after the fixes: 781 files /
+  7,506 tests green with default timeouts. Initial JS 724.1 KB gzip, within the 818,000 budget.
+
+- 2026-12-02, D3 merged (Claude). Each side still listed the other's converted islands; resolved to the
+  Solid side everywhere (Home: Solid Recap, Challenges and StreakRuleWelcome; Settings draws About and
+  Account as Solid pages). The streak icon picker draws F-prep a's Solid StreakFlame, Freezes and
+  FreezeGlyph (its debt row gone); CalendarSheet opens the lazy `streakRuleSheet`; `StreakRule.tsx`
+  deleted. React `Streak.tsx` stays for SettingsRoot's `PinnedBadges` (D4) and `Glyph.test`, and React
+  `StreakCalendar.tsx` only for `StreakCalendar.rule.test.tsx`. Initial JS 677.4 KB gzip in 95 files.
 
 ## Handoff: work packages
 
