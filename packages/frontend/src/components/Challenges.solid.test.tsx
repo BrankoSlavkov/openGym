@@ -1,21 +1,21 @@
+/** @jsxImportSource @solidjs/web */
+// @vitest-environment happy-dom
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-// @vitest-environment happy-dom
 // The monthly challenges on Home and Stats (components/Challenges.jsx, lib/challenges.js).
-import React from 'react'
+import type { JSX } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
-import { ChallengesCard, ChallengesStatsCard } from './Challenges.tsx'
+import { ChallengesCard, ChallengesStatsCard } from './Challenges.solid.tsx'
 import { monthKeyOf, shiftMonth } from '../lib/challenges.ts'
 import { searchSettings } from '../views/settings-pages.ts'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 // Mid-month, so the "new month" line stays out of it unless a test wants it.
 const NOW = new Date(2026, 10, 15, 12)
 const KEY = monthKeyOf(NOW)
-const pad = (n: string|number|undefined) => String(n).padStart(2, '0')
+const pad = (n: string | number | undefined) => String(n).padStart(2, '0')
 const wo = (day: number, id = '0025') => ({
   id: 'w' + day + id,
   d: `${KEY}-${pad(day)}`,
@@ -33,15 +33,15 @@ let root: TestRoot,
   host: HTMLElementTagNameMap['div'],
   matches = false
 function Home() {
-  const S = useStore((s) => s.S)
-  return <ChallengesCard S={S} now={NOW} />
+  const S = useStore.select((s) => s.S)
+  return <ChallengesCard S={S()} now={NOW} />
 }
 function Stats() {
-  const S = useStore((s) => s.S)
-  return <ChallengesStatsCard S={S} now={NOW} />
+  const S = useStore.select((s) => s.S)
+  return <ChallengesStatsCard S={S()} now={NOW} />
 }
-const render = (C: () => React.JSX.Element = Home) => {
-  void interact(() => root.render(<C />))
+const render = (C: () => JSX.Element = Home) => {
+  interact(() => root.render(() => <C />))
   return host
 }
 const setS = (patch: Partial<ProfileState>) => useStore.setState({ S: { ...useStore.getState().S, ...patch } })
@@ -49,16 +49,16 @@ const S = () => useStore.getState().S
 
 beforeEach(() => {
   matches = false
-  globalThis["matchMedia"] = () => mediaQueryFixture(matches)
+  globalThis['matchMedia'] = () => mediaQueryFixture(matches)
   host = document.createElement('div')
   document.body.appendChild(host)
   root = mountRoot(host)
-  const s = clone(DEF)
+  const s = structuredClone(DEF)
   Object.assign(s, { unit: 'kg', workouts: [wo(2), wo(4)], routines: [], week: {}, dayPlan: {} })
   useStore.setState({ S: s, user: null, tourSandbox: false })
 })
 afterEach(() => {
-  void interact(() => root.unmount())
+  interact(() => root.unmount())
   host.remove()
   Reflect.deleteProperty(globalThis, 'matchMedia')
 })
@@ -94,9 +94,11 @@ describe('Home card', () => {
     expect(requiredTestValue(party).querySelector<HTMLElement>('.medal-bronze')).toBeTruthy()
     expect(requiredTestValue(party).querySelectorAll<HTMLElement>('.burst i').length).toBeGreaterThan(6)
     // the bar carries its true ratio, done in full
-    expect(requiredTestValue(requiredTestValue(row()).querySelector<HTMLElement>('.pbar i')).style.getPropertyValue('--p')).toBe('1')
+    expect(
+      requiredTestValue(requiredTestValue(row()).querySelector<HTMLElement>('.pbar i')).style.getPropertyValue('--p'),
+    ).toBe('1')
     expect(requiredTestValue(row()).querySelector<HTMLElement>('.ch-ok')).toBeTruthy()
-    void interact(() => requiredTestValue(party).click())
+    interact(() => requiredTestValue(party).click())
     expect(el.querySelector<HTMLElement>('.streak-party')).toBeNull()
   })
 
@@ -130,11 +132,11 @@ describe('Home card', () => {
 
   it('folds to a line, and the × hides it until next month', () => {
     const el = render()
-    void interact(() => $(el, '.card-head-toggle').click())
+    interact(() => $(el, '.card-head-toggle').click())
     expect(S().challengesFold).toBe(true)
     expect(el.querySelector<HTMLElement>('.ch-list')).toBeNull()
     expect(el.querySelectorAll<HTMLElement>('.ch-mini span')).toHaveLength(3)
-    void interact(() => $(el, 'button[aria-label="Hide until next month"]').click())
+    interact(() => $(el, 'button[aria-label="Hide until next month"]').click())
     expect(S().challengesHidden).toBe(KEY)
     expect(el.querySelector<HTMLElement>('[data-challenges]')).toBeNull()
     setS({ challengesHidden: shiftMonth(KEY, -1) })
@@ -160,8 +162,8 @@ describe('Home card', () => {
     setS({ challenges: { [prev]: { picked: PICKED, done: [], at: 1 } } })
     const early = new Date(2026, 10, 2, 9)
     function Early() {
-      const st = useStore((s) => s.S)
-      return <ChallengesCard S={st} now={early} />
+      const st = useStore.select((s) => s.S)
+      return <ChallengesCard S={st()} now={early} />
     }
     const el = render(Early)
     expect(el.textContent).toContain('New month, new challenges.')
@@ -176,7 +178,7 @@ describe('Home card', () => {
 // On Stats the card is folded to one line (stats redesign); a tap opens the rows and the shelf.
 const unfold = (el: HTMLDivElement) => {
   const fold = el.querySelector<HTMLElement>('.card-fold')
-  if (requiredTestValue(fold).getAttribute('aria-expanded') !== 'true') void interact(() => requiredTestValue(fold).click())
+  if (requiredTestValue(fold).getAttribute('aria-expanded') !== 'true') interact(() => requiredTestValue(fold).click())
   return el
 }
 
@@ -209,7 +211,9 @@ describe('Stats', () => {
     expect(months[0].getAttribute('aria-label')).toMatch(/^Gold month: .*3 of 3 challenges$/)
     // a medal per challenge done, bronze first, and an empty slot for each still open
     expect(months[1].querySelectorAll<HTMLElement>('.ch-medals > .got')).toHaveLength(1)
-    expect(requiredTestValue(months[1].querySelector<HTMLElement>('.ch-medals > .got')).classList.contains('medal-bronze')).toBe(true)
+    expect(
+      requiredTestValue(months[1].querySelector<HTMLElement>('.ch-medals > .got')).classList.contains('medal-bronze'),
+    ).toBe(true)
     expect(months[1].querySelectorAll<HTMLElement>('.ch-medals > .ch-slot')).toHaveLength(2)
     expect(months[0].querySelectorAll<HTMLElement>('.ch-medals > .medal-gold')).toHaveLength(3)
     expect(months[0].querySelector<HTMLElement>('.ch-crown')).toBeTruthy()
@@ -220,7 +224,7 @@ describe('Stats', () => {
     let el = unfold(render(Stats))
     expect(el.querySelectorAll<HTMLElement>('.ch-row')).toHaveLength(0)
     expect(el.querySelectorAll<HTMLElement>('.ch-month')).toHaveLength(1)
-    setS({ monthlyChallenges: true, challenges: undefined })
+    interact(() => setS({ monthlyChallenges: true, challenges: undefined }))
     el = unfold(render(Stats))
     expect(el.textContent).toContain('Every challenge you finish puts a badge here')
     expect(el.querySelectorAll<HTMLElement>('.ch-shelf-empty .medal-locked')).toHaveLength(3)

@@ -1,16 +1,26 @@
 /** @jsxImportSource @solidjs/web */
-// One header for every card on Home, in Solid (migration-plan.md, C1); the React one (CardHead.tsx)
-// stays for the React cards and carries the design notes. The same markup and classes:
+// One header for every card on Home (redesign 1.4.5, P2; in Solid since C1, the React one went with
+// F-prep). Home used to show five header styles on one screen: Recovery a tinted square and a 13px
+// line, Challenges an eyebrow over a 16/600 title, Check-in two equal lines, Body weight a grey 13px
+// label, the streak a 22px headline. Now each card asks its question the same way:
 //
-//   [icon]  eyebrow          .lbl2: what kind of card this is, or when
-//           Title            the card's one answer
-//           subtitle         optional
-//                    [action]  at most one trailing control
+//   [icon]  eyebrow          13px, secondary grey (.lbl2): what kind of card this is, or when
+//           Title            17/600: the card's one answer
+//           subtitle         13-15px, secondary grey (optional)
+//                    [action]  at most one trailing control (×, a chevron, Log)
 //
-// `icon` is a glyph in the app's tinted square (`tint`), or `glyph` any element drawn bare. `toggle`
-// makes the lead, text and a chevron one button that folds the card. `open` makes the text the card's
-// stretched primary button (.tap-host / .tap-main), named by the title and described by the eyebrow
-// and subtitle; the trailing control stays a sibling above it, never inside it.
+// `icon` is a glyph name drawn in the app's tinted square (`tint`, default the accent), or `glyph`
+// any element drawn bare (the streak's flame). `toggle` makes the icon, text and a chevron one button
+// that folds the card (Challenges). The heading is a div, not an h2: the cards are peers on a
+// scrolling page and the screen's one heading is the page title.
+//
+// `open` makes the card open something (the recap's sheet, the streak's calendar, Check in) without
+// the card itself being a button (card dismiss pass, 1.4.4). The text becomes the card's one primary
+// button, named by the title and described by the eyebrow and subtitle, and its ::after stretches
+// over the whole card (index.css .tap-host / .tap-main). The trailing control is a sibling layered
+// above it, never inside it: a tap on the × only puts the card away, the card's press scale answers
+// only the primary, and a screen reader meets two plain buttons instead of a button in a button.
+// The card that uses it carries `tap-host`. open = { onClick, haspopup }.
 import { children, createUniqueId, Match, Show, Switch, type Element as SolidElement } from 'solid-js'
 import { styles } from './CardHead.styles.ts'
 import { sx } from '../solid/sx.ts'

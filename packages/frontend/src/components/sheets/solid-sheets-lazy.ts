@@ -167,3 +167,9 @@ export const loadWorkoutCoachSheet = (): Promise<CoachSheet> =>
   (coachSheet ??= import('../WorkoutCoachSheet.solid.tsx'))
 export const workoutCoachSheet = (entryIdx: number, reason: string | null = null) =>
   void loadWorkoutCoachSheet().then((m) => m.workoutCoachSheet(entryIdx, reason))
+
+export const shareWorkoutSheet = (w: Workout) => openHandle((m) => m.shareWorkoutSheet(w))
+export const shareCardSheet = (options: import('../ShareCard.solid.tsx').ShareCardOptions) =>
+  openHandle((m) => m.shareCardSheet(options))
+export const profileBadgesSheet = (info?: import('../../lib/levels.ts').StreakBadgesInfo | null) =>
+  openHandle((m) => m.profileBadgesSheet(info))

@@ -1,12 +1,14 @@
 /** @jsxImportSource @solidjs/web */
-import { requiredTestValue } from '../../test-required.ts'
 // @vitest-environment happy-dom
+// oxlint-disable-next-line typescript/triple-slash-reference -- Include the Vite virtual module declaration in path-scoped lint runs.
+/// <reference path="../../env.d.ts" />
+import { requiredTestValue } from '../../test-required.ts'
 // The streak explained in the calendar (CalendarSheet.solid.tsx, its marks and notes from
-// components/StreakCalendar.tsx): a mark per week, the frozen week washed, a tapped week's reason,
+// components/StreakCalendar.solid.tsx): a mark per week, the frozen week washed, a tapped week's reason,
 // the how-to once; missed and moved planned days. Moved from StreakCalendar.test.tsx (B2).
 import appCss from 'virtual:opengym-selector-css'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { DEF, useStore, type ProfileState } from '../../store/useStore.ts'
+import { DEF, useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { isoOf, todayISO, weekKey } from '../../lib/format.ts'
 import { $ } from '../../test-dom.test-util.ts'
@@ -14,7 +16,6 @@ import { interact, type TestRoot } from '../../test-mount.ts'
 import { calendarSheet } from './CalendarSheet.solid.tsx'
 import { mountAnySheet } from './top-sheet.test-util.ts'
 
-const clone = (v: Pick<ProfileState,"week"|"rotation"|"unit"|"restSec"|"restPauseSec"|"sound"|"soundOnSilent"|"timerFlash"|"timedSetOvertime"|"keepAwake"|"theme"|"accent"|"body"|"targetW"|"rateGoal"|"bodyweight"|"routines"|"dayPlan"|"dayNotes"|"dayForm"|"measurements"|"measurementEnabled"|"customMeasurements"|"measureUnit"|"queue"|"scheduleMode"|"programmes"|"programme"|"exWeights"|"workouts"|"active"|"customEx"|"gifSize"|"heatmapMetric"|"volumeWarmups"|"volumeBodyweight"|"workoutView"|"collapseCompleted"|"exerciseView"|"wc"|"hints"|"reminder"|"effort"|"equipProfiles"|"activeEquipId"|"equipFilterOn"|"exNotes"|"exAliases"|"exShownName"|"favEx"|"weekStart"|"wdec"|"speedUnit"|"barWeights"|"plates"|"loadKind"|"dbLoad"|"dumbbells"|"stackWeights"|"exUnit"|"showWeightCard"|"weighIn"|"connStatus"|"shareMap"|"shareHide"|"connLocal"|"startFrom"|"warmupAuto"|"lastFrom"|"progDefault"|"logRef"|"balanceTemplate"|"balanceOverrides">) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
 const renderTop = () => mountAnySheet(mounted)
 const plus = (iso: string, n: number) => {
@@ -26,7 +27,7 @@ const plus = (iso: string, n: number) => {
 // This week open, last week frozen, the four weeks before trained (they earned the freeze).
 const thisWeek = weekKey(todayISO(), 1)
 const seeded = () => ({
-  ...clone(DEF),
+  ...structuredClone(DEF),
   weekStart: 1,
   workouts: [2, 3, 4, 5].map((k, i) => ({
     id: 'w' + i,
@@ -61,15 +62,35 @@ describe('the calendar explains the streak', () => {
     expect(requiredTestValue(frozen).getAttribute('aria-label')).toMatch(/Frozen$/)
     expect(el.querySelectorAll<HTMLElement>('.cal-d.wk-frozen').length).toBeGreaterThan(0)
     expect($(el, '[data-wk-note]').textContent).toMatch(/Tap a week's mark/)
-    void interact(() => requiredTestValue(frozen).click())
+    interact(() => requiredTestValue(frozen).click())
     expect(requiredTestValue(frozen).getAttribute('aria-pressed')).toBe('true')
     expect($(el, '[data-wk-note]').textContent).toMatch(/a freeze covered it/)
     const open = el.querySelector<HTMLElement>(`.cal-wk[data-wk="${thisWeek}"]`)
     if (open) {
-      void interact(() => open.click())
+      interact(() => open.click())
       expect($(el, '[data-wk-note]').textContent).toMatch(/Still open/)
     }
     expect($(el, '[data-wk-legend]').textContent).toMatch(/Counted.*Frozen.*Missed.*Still open/)
+  })
+
+  it('updates the visible week when its day note or the annual excuse cap changes', () => {
+    const week = plus(thisWeek, -7)
+    calendarSheet(week)
+    const el = renderTop()
+    const mark = () => $(el, `.cal-wk[data-wk="${week}"]`)
+    expect(mark().getAttribute('aria-label')).toMatch(/Frozen$/)
+    interact(() =>
+      useStore.getState().update((s) => {
+        s.dayNotes = { [week]: { tag: 'sick', _ts: 1 } }
+      }),
+    )
+    expect(mark().getAttribute('aria-label')).toMatch(/Excused$/)
+    interact(() =>
+      useStore.getState().update((s) => {
+        s.streakExcuse = 0
+      }),
+    )
+    expect(mark().getAttribute('aria-label')).toMatch(/Frozen$/)
   })
 
   it('shows the how-to until Got it, remembered in the synced state, and on demand after', () => {
@@ -87,7 +108,7 @@ describe('the calendar explains the streak', () => {
     calendarSheet()
     el = renderTop()
     expect(el.querySelector<HTMLElement>('[data-streak-howto]')).toBe(null)
-    void interact(() => $(el, '.streak-sum-i').click())
+    interact(() => $(el, '.streak-sum-i').click())
     expect(el.querySelector<HTMLElement>('[data-streak-howto]')).toBeTruthy()
     useUI.setState({ sheets: [] })
     calendarSheet(undefined, { help: true })
@@ -131,12 +152,12 @@ describe('missed and moved planned days', () => {
     expect($(requiredTestValue(wed), 'i').className).toBe('miss')
     expect(requiredTestValue(wed).getAttribute('aria-label')).toMatch(/Missed plan$/)
     expect($(el, '.cal-legend').textContent).toContain('Missed plan')
-    void interact(() => requiredTestValue(wed).click())
+    interact(() => requiredTestValue(wed).click())
     // It stays on the calendar: the line explains, and opens the day on request.
     expect(useUI.getState().sheets).toHaveLength(1)
     expect(requiredTestValue(wed).getAttribute('aria-pressed')).toBe('true')
     expect($(el, '[data-wk-note]').textContent).toMatch(/Planned, not trained\. No harm done/)
-    void interact(() => $(el, '.wk-note-a').click())
+    interact(() => $(el, '.wk-note-a').click())
     expect(useUI.getState().sheets.length).toBeGreaterThan(0)
   })
 

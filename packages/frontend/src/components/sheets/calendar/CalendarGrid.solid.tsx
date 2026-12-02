@@ -1,12 +1,10 @@
 /** @jsxImportSource @solidjs/web */
 // The training calendar's grid: weekday heads, the month's cells (calendar-model.ts) and, with the
 // streak shown, a mark closing each week's row (migration-plan.md, B2; was in CalendarSheet.tsx).
-// The cells are keyed by their place, so a profile change updates them in place. The week marks are
-// still React (StreakCalendar.tsx, F-prep), each in an island.
+// The cells are keyed by their place, so a profile change updates them in place.
 import { For, Match, Show, Switch as Choice } from 'solid-js'
 import { DAYS, fmtDate, weekOrder } from '../../../lib/format.ts'
-import { ReactIsland } from '../../../solid/ReactIsland.solid.tsx'
-import { WeekMark } from '../shared/react-sheet-parts.ts'
+import { WeekMark } from '../../StreakCalendar.solid.tsx'
 import type { Cell, DayCell } from './calendar-model.ts'
 
 export interface CalendarGridProps {
@@ -52,14 +50,11 @@ export default function CalendarGrid(props: CalendarGridProps) {
             </Match>
             <Match when={c().kind === 'wk' && (c() as Extract<Cell, { kind: 'wk' }>)}>
               {(w) => (
-                <ReactIsland
-                  component={WeekMark}
-                  props={{
-                    wk: w().wk,
-                    entry: w().entry,
-                    selected: props.selWk === w().wk,
-                    onSelect: props.onSelectWeek,
-                  }}
+                <WeekMark
+                  wk={w().wk}
+                  entry={w().entry}
+                  selected={props.selWk === w().wk}
+                  onSelect={props.onSelectWeek}
                 />
               )}
             </Match>

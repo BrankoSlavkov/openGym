@@ -1,11 +1,13 @@
+/** @jsxImportSource @solidjs/web */
 // The sheet every shared picture goes out through: a preview of the picture, 9:16 or 1:1, dark or
-// light, and Share. The workout card (after a workout, and in History) and Your year both use it,
+// light, and Share. the recap and Your year both use it,
 // so a picture looks and leaves the same way wherever it was made. The picture is drawn on the
 // device (`render`), shown before it goes anywhere, and handed to the share sheet as a PNG.
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { Button, Segmented } from './ui.tsx'
-import { useUI } from '../store/useUI.ts'
+import { createEffect, createSignal, onSettled } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { Button, Segmented } from './ui.solid.ts'
+import { openSolidSheet } from '../shell/solid-sheet.ts'
+import { createDepsMemo } from '../solid/create-deps-memo.ts'
 import { shareImage, saveImage, type Toast } from '../lib/share-image.ts'
 
 import { FORMAT_IDS, STYLE_IDS, type CardFormat, type CardStyle } from '../lib/card-draw.ts'
@@ -40,30 +42,38 @@ function writePref(p: CardPreference) {
  * are what else should redraw it (a switch in `children`). `name` is the file name, `shareTitle`
  * what the share sheet is told it is.
  */
-export default function ShareCardSheet({ title, render, deps = [], name, shareTitle, close, toast, children }: {
-  title: ReactNode
+type ShareCardProps = {
+  title: JSX.Element
   render: (pref: CardPreference) => Blob | null | Promise<Blob | null>
   deps?: readonly unknown[]
   name: string
   shareTitle?: string
   close?: () => void
   toast?: Toast
-  children?: ReactNode
-}) {
-  const [pref, setPref] = useState(readPref)
-  const [img, setImg] = useState<{ blob?: Blob; url?: string; failed?: boolean } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const shown = useRef<string | null>(null)
+  children?: JSX.Element
+}
+
+export default function ShareCardSheet(props: ShareCardProps) {
+  const [pref, setPref] = createSignal(readPref())
+  const [img, setImg] = createSignal<{ blob?: Blob; url?: string; failed?: boolean } | null>(null)
+  const [busy, setBusy] = createSignal(false)
+  let shown: string | null = null
   const set = (patch: Partial<CardPreference>) =>
     setPref((p) => {
       const next = { ...p, ...patch }
       writePref(next)
       return next
     })
-  useEffect(() => {
+  const redraw = createDepsMemo(
+    () => [pref().format, pref().style, ...(props.deps ?? [])],
+    () => Symbol(),
+  )
+  createEffect(redraw, () => {
+    const value = pref()
+    const render = props.render
     let alive = true
     Promise.resolve()
-      .then(() => render(pref))
+      .then(() => render(value))
       .then((blob) => {
         if (!alive) return
         if (!blob) {
@@ -71,9 +81,9 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
           return
         }
         // The last picture stays up while the next one is drawn, so a toggle never blanks the sheet.
-        if (shown.current) URL.revokeObjectURL(shown.current)
-        shown.current = URL.createObjectURL(blob)
-        setImg({ blob, url: shown.current })
+        if (shown) URL.revokeObjectURL(shown)
+        shown = URL.createObjectURL(blob)
+        setImg({ blob, url: shown })
       })
       .catch(() => {
         if (alive) setImg((prev) => ({ ...prev, failed: true }))
@@ -81,35 +91,33 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
     return () => {
       alive = false
     }
-  }, [pref.format, pref.style, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(
-    () => () => {
-      if (shown.current) URL.revokeObjectURL(shown.current)
-    },
-    [],
-  )
+  })
+  onSettled(() => () => {
+    if (shown) URL.revokeObjectURL(shown)
+  })
   const share = async (how = shareImage) => {
-    if (!img?.blob) return
+    const blob = img()?.blob
+    if (!blob) return
     setBusy(true)
-    const done = await how(img.blob, name, shareTitle, toast)
+    const done = await how(blob, props.name, props.shareTitle, props.toast)
     setBusy(false)
-    if (done !== false) close?.()
+    if (done !== false) props.close?.()
   }
   return (
     <>
-      <h3>{title}</h3>
-      <div className={'share-card share-' + pref.format}>
-        {img?.url ? (
-          <img src={img.url} alt="Preview of the image to share" />
-        ) : img?.failed ? (
-          <div className="share-card-ph small muted">Could not create the image</div>
+      <h3>{props.title}</h3>
+      <div class={'share-card share-' + pref().format}>
+        {img()?.url ? (
+          <img src={img()?.url} alt="Preview of the image to share" />
+        ) : img()?.failed ? (
+          <div class="share-card-ph small muted">Could not create the image</div>
         ) : (
-          <div className="share-card-ph" aria-hidden="true" />
+          <div class="share-card-ph" aria-hidden="true" />
         )}
       </div>
-      <div className="share-opts">
+      <div class="share-opts">
         <Segmented
-          value={pref.format}
+          value={pref().format}
           onChange={(format) => set({ format })}
           options={[
             { value: 'story', label: 'Story 9:16' },
@@ -117,7 +125,7 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
           ]}
         />
         <Segmented
-          value={pref.style}
+          value={pref().style}
           onChange={(style) => set({ style })}
           options={[
             { value: 'dark', icon: 'moon', label: 'Dark' },
@@ -125,12 +133,12 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
           ]}
         />
       </div>
-      {children}
-      <div className="sharew-actions">
-        <Button icon="download" disabled={!img?.blob || busy} onClick={() => share(saveImage)}>
+      {props.children}
+      <div class="sharew-actions">
+        <Button icon="download" disabled={!img()?.blob || busy()} onClick={() => share(saveImage)}>
           Save image
         </Button>
-        <Button variant="primary" icon="share" disabled={!img?.blob || busy} onClick={() => share()}>
+        <Button variant="primary" icon="share" disabled={!img()?.blob || busy()} onClick={() => share()}>
           Share
         </Button>
       </div>
@@ -138,7 +146,6 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
   )
 }
 
-/** The sheet opened from Solid code (the year and month stories, Wrapped.solid.tsx), which cannot
-    draw this React component itself: the same props, `close` given by the sheet. F-prep converts it. */
-export const shareCardSheet = (props: Omit<Parameters<typeof ShareCardSheet>[0], 'close' | 'children'>) =>
-  useUI.getState().openSheet((close) => <ShareCardSheet {...props} close={close} />)
+export type ShareCardOptions = Omit<ShareCardProps, 'close' | 'children'>
+export const shareCardSheet = (props: ShareCardOptions) =>
+  openSolidSheet((close) => <ShareCardSheet {...props} close={close} />)
