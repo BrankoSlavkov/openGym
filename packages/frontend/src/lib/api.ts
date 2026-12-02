@@ -117,7 +117,7 @@ async function exchange<T>(url: string, init: RequestInit, responseType: Respons
   if (!r.ok) {
     throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, data: body || {} })
   }
-  if (!body) throw failure('The server answered with something other tha RepLedger data.', 'bad-response', r.status)
+  if (!body) throw failure('The server answered with something other than RepLedger data.', 'bad-response', r.status)
   return body
 }
 
@@ -326,7 +326,7 @@ export function apiUpload(
       if (body && typeof body !== 'object') body = null
       if (xhr.status >= 200 && xhr.status < 300) {
         if (body) resolve(body)
-        else reject(failure('The server answered with something other tha RepLedger data.', 'bad-response', xhr.status))
+        else reject(failure('The server answered with something other than RepLedger data.', 'bad-response', xhr.status))
         return
       }
       if (xhr.status === 413 && !body) {

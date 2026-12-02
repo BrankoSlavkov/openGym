@@ -111,7 +111,7 @@ export function connectionView(
             icon: 'warning',
             action: 'retry',
             line: `Not a RepLedger answer (HTTP ${err.status})`,
-            banner: `Your server’s address answered with something other tha RepLedger (HTTP ${err.status}). Your changes are kept here.`,
+            banner: `Your server’s address answered with something other than RepLedger (HTTP ${err.status}). Your changes are kept here.`,
           }
         : {
             tone: 'bad',

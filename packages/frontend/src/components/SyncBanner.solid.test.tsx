@@ -142,7 +142,7 @@ describe('not connected — it says so, and what to do', () => {
     mocks.sync = sync('error', { lastError: { status: 200, code: 'bad-response' } })
     render()
     expect(text()).toBe(
-      'Your server’s address answered with something other tha RepLedger (HTTP 200). Your changes are kept here.',
+      'Your server’s address answered with something other than RepLedger (HTTP 200). Your changes are kept here.',
     )
   })
 
