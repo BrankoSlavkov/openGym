@@ -79,6 +79,7 @@ describe('own exercise names are shown as typed', () => {
     expect(read('./views/FocusView.styles.ts')).not.toMatch(/title: \{[^}]*capitalize/)
     // the views that hard-coded it take the class per exercise now
     expect(read('./views/FocusView.tsx')).toMatch(/<h2 \{\.\.\.sx\(exerciseNameClass\(ex\), x\.title\)\}>/)
+    expect(read('./views/focus/FocusHeader.solid.tsx')).toMatch(/<h2 \{\.\.\.sx\(exerciseNameClass\(f\.ex\(\)\), x\.title\)\}>/)
     for (const f of ['./views/Workout.tsx', ...readdirSync(new URL('./views/workout/', import.meta.url)).map((n) => './views/workout/' + n)])
       expect(read(f), f).not.toMatch(/textTransform: 'capitalize'/)
     expect(read('./coach.styles.ts')).toMatch(/ownName: \{ textTransform: 'none' \}/)
