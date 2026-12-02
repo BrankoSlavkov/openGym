@@ -1,6 +1,6 @@
 // Settings → Data & backup, and the sign-out and delete-account sheets that offer a backup on the
 // way out: export, import, and the photos and videos after a reset.
-import type { ChangeEvent } from 'react'
+import { sameSession } from '../../data/session.solid.ts'
 import { useStore } from '../../store/useStore.ts'
 import { todayISO } from '../../lib/format.ts'
 import { api } from '../../lib/api.ts'
@@ -27,16 +27,21 @@ export const doExport = async (toast: Toast) => {
 // (lib/backup-media.js). Signed in, a file this device never downloaded is fetched for it; one
 // nobody has is left out and counted. The sign-out sheet offers it while media are waiting.
 export const doExportZip = async (toast: Toast) => {
-  const { exportBackupZip } = await import('../../lib/backup-media.ts')
+  const current = sameSession()
   const st = useStore.getState()
+  const { exportBackupZip } = await import('../../lib/backup-media.ts')
+  if (!current()) return
   const signedIn = !!(st.user && st.config?.media)
   let out
   try {
-    out = await exportBackupZip(st.S, { fetchOne: signedIn ? fetchToStore : null })
+    out = await exportBackupZip(st.S, {
+      fetchOne: signedIn ? (hash) => (current() ? fetchToStore(hash) : Promise.resolve(null)) : null,
+    })
   } catch {
-    toast('Something went wrong')
+    if (current()) toast('Something went wrong')
     return
   }
+  if (!current()) return
   const name = 'opengym-backup-' + todayISO() + '.zip'
   if (out.missing)
     toast(
@@ -53,20 +58,21 @@ export const doExportZip = async (toast: Toast) => {
 // Import takes the JSON backup and the zip alike, told apart by their first bytes. A zip's
 // files go into the local store only once the import is confirmed, each checked against its
 // name first; the state's media refs and links pass the usual gates (lib/backup-media.js).
-export const doImport = async (ev: ChangeEvent<HTMLInputElement>, toast: Toast) => {
-  const f = ev.target.files?.[0]
+export const doImport = async (input: HTMLInputElement, toast: Toast) => {
+  const f = input.files?.[0]
   if (!f) return
-  ev.target.value = ''
+  input.value = ''
+  const current = sameSession()
   let read
   try {
     const { readBackupFile } = await import('../../lib/backup-media.ts')
     read = await readBackupFile(f)
   } catch (e) {
     const { backupImportError } = await import('../../lib/backup-media.ts')
-    toast(backupImportError(e))
+    if (current()) toast(backupImportError(e))
     return
   }
-  await confirmBackupImport(read)
+  if (current()) await confirmBackupImport(read)
 }
 
 /* After "Reset everything": the photos and videos go too. Signed in, the empty state is pushed
@@ -75,13 +81,16 @@ export const doImport = async (ev: ChangeEvent<HTMLInputElement>, toast: Toast) 
    old state and keep everything, which is the safe side. Then this device keeps only the files a
    stash refers to: another account's changes kept here are not this reset's to delete. */
 export async function clearMediaAfterReset(signedIn: boolean) {
+  const current = sameSession()
   const st = useStore.getState()
   if (signedIn && typeof st.pushState === 'function') {
     await st.pushState()
+    if (!current()) return
     const now = useStore.getState()
     if (now.sync?.status === 'ok' && now.config?.media)
       await api('/api/media/sweep', { method: 'POST', body: '{}' }).catch(() => {})
   }
+  if (!current()) return
   const keep = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set<string>()
-  await mediaStore.retainOnly(keep)
+  if (current()) await mediaStore.retainOnly(keep)
 }

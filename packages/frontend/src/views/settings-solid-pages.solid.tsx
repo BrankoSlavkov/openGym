@@ -23,6 +23,11 @@ const page = (Page: Component) => () => (
 )
 
 export const SOLID_SETTINGS_PAGES = {
+  alerts: page(lazy(() => import('./settings/AlertsPage.solid.tsx'))),
+  reminders: page(lazy(() => import('./settings/NotificationsCard.solid.tsx'))),
+  voice: page(lazy(() => import('../components/VoiceSettings.solid.tsx'))),
+  data: page(lazy(() => import('./settings/DataPage.solid.tsx'))),
+  rest: page(lazy(() => import('./settings/RestSection.solid.tsx'))),
   trainer: page(lazy(() => import('./MyTrainer.solid.tsx'))),
   modules: page(lazy(() => import('./Modules.solid.tsx'))),
   connections: page(lazy(() => import('./Connections.solid.tsx'))),

@@ -14,7 +14,8 @@ import { COMPARE_MAX } from '../lib/photo-compare.ts'
 import { photoDateOfFile } from '../lib/photo-date.ts'
 import { monthGroups, photoCounts, photoNudge, type PhotoNudge } from '../lib/photo-gallery.ts'
 import Heatmap from '../components/Heatmap.solid.tsx'
-import { CheckinReminderRow, CustomThumb } from '../shell/react-parts.ts'
+import { CheckinReminderRow } from '../components/CheckinReminderRow.solid.tsx'
+import { CustomThumb } from '../shell/react-parts.ts'
 import { openSolidSheet } from '../shell/solid-sheet.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { sx } from '../solid/sx.ts'
@@ -184,7 +185,7 @@ export default function ProgressPhotos() {
           )}
         </Show>
         <div class="sect-b" style={{ 'margin-bottom': '14px' }}>
-          <ReactIsland component={CheckinReminderRow} />
+          <CheckinReminderRow />
         </div>
         <Show when={photos().length > 0}>
           <div class="card pp-activity">

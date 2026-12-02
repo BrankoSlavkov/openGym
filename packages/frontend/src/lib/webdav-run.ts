@@ -19,10 +19,9 @@ import {
 import type { AppState } from './domain-types.ts'
 import type { DavConfig, DavFetch } from './webdav.ts'
 
-type BackupResult =
-  | { ok: true; name: string }
-  | { ok: false; error?: DavError; skipped?: string }
+type BackupResult = { ok: true; name: string } | { ok: false; error?: DavError; skipped?: string }
 type FetchOptions = { fetchFn?: DavFetch }
+type RunOptions = FetchOptions & { manual?: boolean; now?: number; signal?: AbortSignal }
 let running: Promise<BackupResult> | null = null
 
 /**
@@ -78,7 +77,7 @@ export async function clientFor(
   return davClient({ url: cfg.url, user: cfg.user, password: pass, fetchFn })
 }
 
-const hasSomething = (S?: AppState | null | undefined): S is AppState =>
+const hasSomething = (S?: AppState | null): S is AppState =>
   !!(S && ((S.workouts || []).length || (S.routines || []).length || (S.bodyweight || []).length))
 
 /**
@@ -86,7 +85,7 @@ const hasSomething = (S?: AppState | null | undefined): S is AppState =>
  * Resolves { ok, name? , skipped?, error? } and never throws; the outcome is kept in the config
  * for the sheet to show.
  */
-export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch }: FetchOptions & { manual?: boolean; now?: number } = {}) {
+export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch, signal }: RunOptions = {}) {
   if (running) return running
   running = (async (): Promise<BackupResult> => {
     const cfg = loadConfig()
@@ -103,14 +102,27 @@ export function runBackup({ manual = false, now = Date.now(), fetchFn = fetch }:
       if (manual) return { ok: false, error: new DavError('empty') }
       return { ok: false, skipped: 'empty' }
     }
+    const owner = currentOwner()
+    // A disconnected or replaced folder must not inherit the previous run's status.
+    const liveConfig = () => {
+      if (signal?.aborted || currentOwner() !== owner) return null
+      const live = loadConfig()
+      return live?.url === cfg.url && live.user === cfg.user && live.owner === owner ? live : null
+    }
+    const request: DavFetch = (url, init) => {
+      signal?.throwIfAborted()
+      return fetchFn(url, signal ? { ...init, signal } : init)
+    }
     try {
-      const client = await clientFor(cfg, null, fetchFn)
+      const client = await clientFor(cfg, null, request)
       const out = await backupTo(client, S, { now })
-      saveConfig({ ...loadConfig(), lastOk: now, last: { at: now, ok: true, name: out.name } })
+      const live = liveConfig()
+      if (live) saveConfig({ ...live, lastOk: now, last: { at: now, ok: true, name: out.name } })
       return { ok: true, name: out.name }
     } catch (e) {
       const error = e instanceof DavError ? e : new DavError('http')
-      saveConfig({ ...loadConfig(), last: { at: now, ok: false, msg: error.code } })
+      const live = liveConfig()
+      if (live) saveConfig({ ...live, last: { at: now, ok: false, msg: error.code } })
       return { ok: false, error }
     }
   })().finally(() => {
