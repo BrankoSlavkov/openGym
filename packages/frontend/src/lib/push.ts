@@ -69,9 +69,10 @@ const readyWorker = (ms = 8000) =>
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Service worker not ready')), ms)),
   ])
 
-const post = (sub: PushSubscription) =>
+const post = (sub: PushSubscription, signal?: AbortSignal) =>
   api('/api/push/subscribe', {
     method: 'POST',
+    signal,
     body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() }),
   })
 
@@ -84,20 +85,24 @@ const post = (sub: PushSubscription) =>
    with `refused` set, so Settings shows the switch off with the server's own words. One that
    never reached it (offline, or the browser would not subscribe) is thrown as it is, and
    Settings reads the browser's side, which by then holds nothing: off as well. */
-async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSubscription) {
+async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSubscription, signal?: AbortSignal) {
+  signal?.throwIfAborted()
   try {
-    return await post(sub)
+    return await post(sub, signal)
   } catch (e) {
     if (!e || typeof e !== 'object' || !('status' in e) || e.status !== 409) throw e
   }
+  signal?.throwIfAborted()
   try {
     await sub.unsubscribe().catch(() => {})
+    signal?.throwIfAborted()
     const fresh = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(key),
     })
     try {
-      return await post(fresh)
+      signal?.throwIfAborted()
+      return await post(fresh, signal)
     } catch (e) {
       await fresh.unsubscribe().catch(() => {})
       throw e
@@ -107,29 +112,43 @@ async function register(reg: ServiceWorkerRegistration, key: string, sub: PushSu
   }
 }
 
-export async function enablePush() {
+export async function enablePush(signal?: AbortSignal) {
   if (!pushSupported()) throw new Error('Push notifications are not supported in this browser')
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Notifications permission was not granted')
   const reg = await readyWorker()
-  const { key } = await api<{ key: string }>('/api/push/public-key')
+  signal?.throwIfAborted()
+  const { key } = await api<{ key: string }>('/api/push/public-key', { signal })
+  signal?.throwIfAborted()
   const subscription = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(key),
   })
-  await shareDeviceId()
-  await register(reg, key, subscription)
+  try {
+    signal?.throwIfAborted()
+    await shareDeviceId()
+    await register(reg, key, subscription, signal)
+  } catch (e) {
+    // Asked for by an account that is no longer signed in: this browser keeps no subscription the
+    // next one's Settings would then register without being asked.
+    if (signal?.aborted) await subscription.unsubscribe().catch(() => {})
+    throw e
+  }
 }
 
-export async function disablePush() {
+export async function disablePush(signal?: AbortSignal) {
   if (!pushSupported()) return
   const reg = await readyWorker()
   const sub = await reg.pushManager.getSubscription()
   if (!sub) return
+  signal?.throwIfAborted()
   await sub.unsubscribe()
-  await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(
-    () => {},
-  )
+  signal?.throwIfAborted()
+  await api('/api/push/unsubscribe', {
+    method: 'POST',
+    signal,
+    body: JSON.stringify({ endpoint: sub.endpoint }),
+  }).catch(() => {})
 }
 
 /* Brings the server's copy of this browser's subscription back in line with the browser's.
@@ -146,18 +165,22 @@ export async function disablePush() {
    - the server has the endpoint under another account → a fresh subscription, sent once more
      (register above); if that is refused too, it throws with `refused` set.
    Network failures propagate — the caller decides what "unknown" means for it. */
-export async function syncPushSubscription() {
+export async function syncPushSubscription(signal?: AbortSignal) {
   if (!pushSupported() || Notification.permission !== 'granted') return false
   const reg = await readyWorker()
   let sub = await reg.pushManager.getSubscription()
   if (!sub) return false
+  signal?.throwIfAborted()
   await shareDeviceId()
-  const { key } = await api<{ key: string }>('/api/push/public-key')
+  signal?.throwIfAborted()
+  const { key } = await api<{ key: string }>('/api/push/public-key', { signal })
+  signal?.throwIfAborted()
   const mine = sub.options?.applicationServerKey
   if (mine && key && bytesToUrlBase64(mine) !== key.replace(/=+$/, '')) {
     await sub.unsubscribe().catch(() => {})
+    signal?.throwIfAborted()
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) })
-    await register(reg, key, sub)
+    await register(reg, key, sub, signal)
     return true
   }
   // A row the server stores under no device id, or another one, is sent again with this
@@ -167,10 +190,13 @@ export async function syncPushSubscription() {
   // a rotated subscription with no id to hand, and the check used to stop at "subscribed". An api
   // from before this answer sends no deviceId at all (not null): it cannot say, and a re-send it
   // never reports back would be a db.json write on every boot.
-  const { subscribed, deviceId: storedAs } = await api<{ subscribed: boolean; deviceId?: string | null }>('/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint))
+  const { subscribed, deviceId: storedAs } = await api<{ subscribed: boolean; deviceId?: string | null }>(
+    '/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint),
+    { signal },
+  )
   const id = deviceId()
-  if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub)
+  if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub, signal)
   return true
 }
 
-export const sendTestPush = () => api('/api/push/test', { method: 'POST', body: '{}' })
+export const sendTestPush = (signal?: AbortSignal) => api('/api/push/test', { method: 'POST', body: '{}', signal })

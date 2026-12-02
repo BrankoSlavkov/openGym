@@ -388,6 +388,21 @@ describe('a subscription the server has under another account', () => {
     expect(sub).toBeNull()
   })
 
+  it('turned on by an account that is signed out on the way: nothing is sent, and the browser keeps no subscription', async () => {
+    const { enablePush } = await import('./push.ts')
+    const account = new AbortController()
+    reg.pushManager.subscribe.mockImplementationOnce(async ({ applicationServerKey }) => {
+      sub = makeSub(KEY, ++made)
+      sub.options.applicationServerKey = applicationServerKey
+      account.abort() // the account changes while the browser subscribes
+      return sub
+    })
+    const e = await enablePush(account.signal).catch((x) => x)
+    expect(e).toBeTruthy()
+    expect(posts()).toEqual([])
+    expect(sub).toBeNull()
+  })
+
   it('any other failure is not retried and is thrown as it was', async () => {
     const { syncPushSubscription } = await import('./push.ts')
     const old = makeSub(KEY)

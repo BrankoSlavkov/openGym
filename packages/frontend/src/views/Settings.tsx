@@ -12,7 +12,6 @@ import { activeProfile as activeEquipment } from '../lib/equipment.ts'
 import { playOnSilentSupported, vibrateSupported } from '../lib/sound.ts'
 import { scheduleModeOf } from '../lib/rotation.ts'
 import { queueOf } from '../lib/queue.ts'
-import VoiceSettings from '../components/VoiceSettings.tsx'
 import { webauthnOK, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
@@ -38,16 +37,8 @@ import { libraryOn } from '../lib/shared-api.ts'
 import { isOn, presetOf } from '../lib/modules.ts'
 import { presetCopy } from '../lib/modules-copy.ts'
 import { SettingsRoot, type Preview } from './settings/SettingsRoot.tsx'
-import { AlertsPage } from './settings/AlertsPage.tsx'
-import { NotificationsCard } from './settings/NotificationsCard.tsx'
-import { DataPage } from './settings/DataPage.tsx'
-import * as backup from './settings/backup-actions.ts'
 import { standalone, APPLE_UA } from './settings/device.ts'
 import { useFindFlash } from './settings/useFindFlash.ts'
-
-// Moved to views/settings/ (S6); named here still for the importers that know them from here.
-export { pickRestSound, RestSoundSheet } from './settings/RestSoundSheet.tsx'
-export { RestKindSheet } from './settings/RestKindSheet.tsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -115,7 +106,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Name-and-password sign-in, where the instance offers it (#118).
   const config = useStore((s) => s.config)
   const pwOn = passwordOn(config)
-  const { update, importConflict: _importConflict, importBackup: _importBackup, resetEverything: resetAll } = useStore()
   const toast = useUI((s) => s.toast)
   const body = useRef<HTMLDivElement>(null)
   const wakeOK = wakeLockSupported()
@@ -130,9 +120,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   useFindFlash(body, find, via, toast)
 
-  // Reads the store at the moment of the tap (settings/backup-actions.ts).
-  const doExport = () => backup.doExport(toast)
-  const doExportZip = () => backup.doExportZip(toast)
   // Whether any custom exercise has a photo or video: the rows about them only show then.
   const hasMedia = referencedFiles(S).length > 0
   /* ---------------- what the pages and the search need to know about this device ---------------- */
@@ -212,30 +199,16 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     connections: () => <SolidIsland view={SOLID_SETTINGS_PAGES.connections} />,
     'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
     trainer: () => <SolidIsland view={SOLID_SETTINGS_PAGES.trainer} />,
-    voice: () => <VoiceSettings />,
+    voice: () => <SolidIsland view={SOLID_SETTINGS_PAGES.voice} />,
     workout: () => <SolidIsland view={SOLID_SETTINGS_PAGES.workout} />,
     advanced: () => <SolidIsland view={SOLID_SETTINGS_PAGES.advanced} />,
-    alerts: () => <AlertsPage S={S} update={update} canVibrate={canVibrate} nav={nav} />,
-    reminders: () => (
-      <>
-        <NotificationsCard S={S} update={update} toast={toast} />
-      </>
-    ),
+    alerts: () => <SolidIsland view={SOLID_SETTINGS_PAGES.alerts} />,
+    reminders: () => <SolidIsland view={SOLID_SETTINGS_PAGES.reminders} />,
     plan: () => <SolidIsland view={SOLID_SETTINGS_PAGES.plan} />,
     units: () => <SolidIsland view={SOLID_SETTINGS_PAGES.units} />,
     equipment: () => <SolidIsland view={SOLID_SETTINGS_PAGES.equipment} />,
     look: () => <SolidIsland view={SOLID_SETTINGS_PAGES.look} />,
-    data: () => (
-      <DataPage
-        user={user}
-        hasMedia={hasMedia}
-        resetAll={resetAll}
-        toast={toast}
-        nav={nav}
-        doExport={doExport}
-        doExportZip={doExportZip}
-      />
-    ),
+    data: () => <SolidIsland view={SOLID_SETTINGS_PAGES.data} />,
     about: () => <SolidIsland view={SOLID_SETTINGS_PAGES.about} />,
     account: () => <SolidIsland view={SOLID_SETTINGS_PAGES.account} />,
   }
