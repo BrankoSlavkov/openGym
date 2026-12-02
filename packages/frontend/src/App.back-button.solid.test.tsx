@@ -114,7 +114,7 @@ describe("a page's own back button", () => {
     await go('#/settings')
     await tap(await appear(() => row('Workout'))) // opened again: at the top
     expect(window.location.hash).toBe('#/settings/workout')
-    await tap(row('Fine-tuning'))
+    await tap(await appear(() => row('Fine-tuning'))) // the page is a lazy Solid chunk (D3)
     await tap(document.querySelector<HTMLElement>('#app [data-back]')) // back the way it came
     expect(window.location.hash).toBe('#/settings/workout')
     expect(scrolls.at(-1)).toEqual([0, 0])

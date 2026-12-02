@@ -7,7 +7,7 @@ import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { useStore } from '../store/useStore.ts'
 import { choicesFor, keyFor, inkFor, iconChoice, pickValue, firstEmoji, EMOJI_IDEAS } from '../lib/streak-icons.ts'
 import { StreakFlame, Freezes, FreezeGlyph } from '../shell/react-parts.ts'
-import { streakIconTitle, type StreakKind } from './streak-icon-picker.ts'
+import { sameChoice, streakIconTitle, type StreakKind } from './streak-icon-picker.ts'
 import type { StreakIcon } from '../lib/domain-types.ts'
 import Icon from './Icon.solid.tsx'
 import { Button } from './ui.solid.ts'
@@ -40,7 +40,7 @@ const NAMES: Record<string, string> = {
 export function StreakIconPicker(props: { kind: StreakKind }) {
   const kind = untrack(() => props.kind)
   const update = useStore.getState().update
-  const own = useStore.select(({ S }) => iconChoice(S, kind))
+  const own = useStore.select(({ S }) => iconChoice(S, kind), sameChoice)
   const [typed, setTyped] = createSignal(
     untrack(() => {
       const choice = own()
