@@ -90,7 +90,6 @@ vi.mock('../lib/push.ts', () => ({
   sendTestPush: vi.fn(),
 }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/coach-api.ts', () => ({ forgetCoach: vi.fn(() => Promise.resolve()) }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: (...a: Parameters<NonNullable<typeof mocks.confirmSheet>>) => mocks.confirmSheet(...a),

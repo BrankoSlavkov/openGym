@@ -159,3 +159,11 @@ export const aboutYouSheet = () => open((m) => m.aboutYouSheet())
 export const cardioGoalsSheet = () => open((m) => m.cardioGoalsSheet())
 export const muscleTargetsSheet = () => open((m) => m.muscleTargetsSheet())
 export const rateGoalSheet = () => open((m) => m.rateGoalSheet())
+// "Ask the Coach" on an exercise of the running workout (D6): a chunk of its own, with the Coach's
+// requests and the data layer, so the sheets above do not bring them.
+type CoachSheet = typeof import('../WorkoutCoachSheet.solid.tsx')
+let coachSheet: Promise<CoachSheet> | null = null
+export const loadWorkoutCoachSheet = (): Promise<CoachSheet> =>
+  (coachSheet ??= import('../WorkoutCoachSheet.solid.tsx'))
+export const workoutCoachSheet = (entryIdx: number, reason: string | null = null) =>
+  void loadWorkoutCoachSheet().then((m) => m.workoutCoachSheet(entryIdx, reason))

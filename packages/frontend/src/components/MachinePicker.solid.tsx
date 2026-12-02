@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // "Which machines does your gym have?" (#923): the machine cards of an equipment profile, in Solid
-// (migration-plan.md, B3; the React "Not at my gym" button stays in MachinePicker.tsx). The rules
+// (migration-plan.md, B3). The rules
 // live in lib/machine-kinds.ts; this is only how they are shown.
 import { createMemo, createSignal, For, Show, untrack } from 'solid-js'
 import { MACHINE_GROUPS, MACHINE_KINDS, KIND_IDS, KIND_COUNT, searchKinds } from '../lib/machine-kinds.ts'

@@ -1,5 +1,5 @@
-// The Coach job this app last started and has not written a reply for yet (moved out of
-// coach-api.ts so the Solid screens can record it without the React hooks there). A run that fails
+// The Coach job this app last started and has not written a reply for yet (noted by
+// components/coach/coach-requests.ts and the intake's plan-request.ts). A run that fails
 // before the first status poll (a provider refusing the connection answers in milliseconds) is never
 // seen running, so "running, then gone" cannot be the only way the chat learns a run ended: it also
 // compares the server's last outcome with the id the start request returned. Kept at module level,

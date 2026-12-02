@@ -1,6 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// "What the Coach sees" (Coach menu), in Solid (migration-plan.md, C6; the React one in CoachSees.tsx
-// stays for the React Coach menu until D6): the categories every answer is built from, the ones each
+// "What the Coach sees" (Coach menu), in Solid (migration-plan.md, C6): the categories every answer is built from, the ones each
 // person switches on or off (api/coach/core/categories.ts OPTIONAL_CATEGORIES, stored in
 // S.coach.share), and whether the Coach may search the web. The writes are coach-sees-core.ts.
 import { createMemo, For } from 'solid-js'

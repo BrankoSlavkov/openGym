@@ -1,7 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The small "Not at my gym" button beside a machine exercise, when there is one to take out, in Solid
-// (migration-plan.md, C2; the React one is NotHereButton in MachinePicker.tsx, the rule in
-// not-at-my-gym.ts). One per row of a list, so a screen reader hears the exercise first (P4).
+// (migration-plan.md, C2; the rule is in not-at-my-gym.ts). One per row of a list, so a screen reader hears the exercise first (P4).
 import { createMemo, Show } from 'solid-js'
 import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'

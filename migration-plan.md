@@ -181,7 +181,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | Codex | done 2026-11-29: Solid trainer dashboard, member projection, sheets, photos and Home notice. Trainer & gym is Solid inside React Settings. Initial JS 744,529 bytes gzip. |
 | D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
-| D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | | |
+| D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | agent | done 2026-12-02: CoachChat Solid screen (`CoachChat.solid.tsx` + `views/coach-chat/*.solid.tsx`, out of `react-views.tsx`); requests in `components/coach/coach-requests.ts` over `src/data/`, poll `create-coach-status.solid.ts`; WorkoutCoachSheet Solid in the lazy chunk; React CoachChat, ChatInput, CoachActions, WorkoutCoachSheet, LineChart, CoachSees, CoachConsentSheet, MachinePicker, `lib/coach-api.ts` gone; `dataAction` no longer a core action (it held back same-tick writes); no island; initial JS 724.2 KB |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
@@ -917,6 +917,37 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   balance" tests to a file of their own and D5b had converted them in the old one: they are now
   `Stats.balance-link.solid.test.tsx`. Initial JS 731.9 KB gzip in 111 files. Still React: Settings,
   CoachChat, Admin, Trainer (lazy) and Workout.
+- 2026-12-02, D6 (agent): the Coach chat in Solid. `views/CoachChat.solid.tsx` (in `shell/solid-views.ts`) with its
+  cards, sheets and flow in `views/coach-chat/` (`create-coach-chat.solid.ts` sends, `create-coach-replies.solid.ts`
+  writes a job's end and an answer into the thread, `chat-sheets.solid.tsx` and `CoachMenu.solid.tsx` + `coach-menu-rows.ts`
+  the menu, `cadence.ts`, `log-words.ts`). Shared with the workout: `components/coach/` (`coach-requests.ts`: every job
+  through `src/data/`, the demo answered locally; `create-coach-status.solid.ts`: the poll at the same 3 s / 60 s;
+  `coach-fields.ts`: the profile fields each calculation reads, pinned by `coach-fields.test.ts` like `stats-fields`),
+  `components/workout-coach/` (`AdaptProposal.solid.tsx`, `adapt-core.ts`) and `WorkoutCoachSheet.solid.tsx`, opened by
+  the React workout through `solid-sheets-lazy.ts` (its only change: that import) as a chunk of its own, not inside
+  `solid-sheets.ts`: it brings the data layer, which subscribes to the store on load (RoutineShare's test, whose store mock
+  has no `subscribe`, caught it in the shared chunk). `ChatInput.solid.tsx`
+  (+ `chat-input-core.ts`), `components/coach-actions/` (cards, sources, `run-action.ts`; every write still behind a
+  confirm or the app's own form). Messages are keyed by their id, a poll keeps every part of its answer that says the
+  same (so a card and what is ticked stay), and the cards read the profile through views of their fields. Deleted:
+  React CoachChat and its parts, ChatInput, CoachActions, WorkoutCoachSheet, LineChart (its cases moved into
+  `LineChart.solid.test.tsx`), CoachSees, CoachConsentSheet (C6's leftovers), MachinePicker (the React NotHereButton) and
+  `lib/coach-api.ts` (nothing called it any more; job errors are `lib/coach-errors.ts`). Consent, gates, quota, polling and
+  what is sent are unchanged, with two corrections: the running workout a question or an adapt job carries is read after
+  the data-sharing answer, as it was in coach-api.ts (the data layer had built it before), and
+  **`dataAction` (`data/session.solid.ts`) is no longer a core `action()`**. An action holds every write made in the tick
+  that starts it until its request is answered, so "busy", a chat line or a store write right before a request did not
+  show until the server replied (probed; the intake's "Build my plan" could be pressed twice, C5/C6/C8 had it too). It now
+  sends, then revalidates; `data.solid.test.tsx` pins it. **Late replies:** another account (also the same one signed
+  out and back in: compared by `sameSession()`, an abort signal per session, never by id) or a newer request means a
+  status answer still on its way is dropped (`late` in the poll), the chat is drawn afresh per account (`PerAccount`:
+  draft, busy and proposal stay behind), the Coach's sheets close (`openCoachSheet`) and an open confirm does nothing
+  (`coachConfirm`). `CoachChat.late-reply.solid.test.tsx` answers above the data layer, so only those checks stand in the
+  way; each fails with its check removed. Also new: `CoachChat.polling` (cadence, stop on unmount and sign-out, one loop
+  per account), `CoachChat.scroll` (the thread opens at its end after the shell's scroll to the top, first and later
+  visits). Initial JS 724.2 KB gzip in 110 files (D5b: 731.9). Full suite 759 files / 7,399 tests green with the
+  default timeouts (the run before, 2 failures fixed since and `scripts/api-client.test.ts`'s known ENOENT, which passed
+  in this run). Not checked by hand in `vp dev`.
 - 2026-11-29, **bug fix, not a conversion** (Claude; found by D5b's agent). Home's streak did not
   update after a day note that excuses a missed week, or after a change to the yearly cap
   (`streakExcuse`). `StreakCard.solid.tsx` listed its inputs without `dayNotes` and `streakExcuse`;

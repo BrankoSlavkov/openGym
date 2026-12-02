@@ -1,5 +1,5 @@
-// "What the Coach sees": the writes and the one rule the React and Solid screens share
-// (CoachSees.tsx, CoachSees.solid.tsx, coach-sees/OptionalRows.solid.tsx). The categories are
+// "What the Coach sees": the writes and the one rule its screens share
+// (CoachSees.solid.tsx, coach-sees/OptionalRows.solid.tsx). The categories are
 // api/coach/core/categories.ts; each person's choices are S.coach.share and S.coach.web.
 import { OPTIONAL_CATEGORIES } from '../../../api/coach/core/categories.ts'
 import { emptyCoach } from '../lib/coach.ts'

@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => {
 replaceState: vi.fn(),
 resetEverything: vi.fn(),
 confirmSheet: vi.fn<typeof import('../sheets.tsx').confirmSheet>(),
-forgetCoach: vi.fn(() => Promise.resolve({ ok: true })),
 api: vi.fn((_path: string, _opts?: { method: string; body: string }) => Promise.resolve({ ok: true })),
 toast: vi.fn(),
 snapshot: () => ({
@@ -64,7 +63,6 @@ vi.mock('../lib/push.ts', () => ({
   sendTestPush: vi.fn(),
 }))
 vi.mock('../lib/wakelock.ts', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/coach-api.ts', () => ({ forgetCoach: (...a: Parameters<NonNullable<typeof mocks.forgetCoach>>) => mocks.forgetCoach(...a) }))
 vi.mock('../sheets.tsx', () => ({
   starterPlanSheet: vi.fn(),
   confirmSheet: (...a: Parameters<NonNullable<typeof mocks.confirmSheet>>) => mocks.confirmSheet(...a),
@@ -91,7 +89,6 @@ beforeEach(() => {
   mocks.replaceState.mockClear()
   mocks.resetEverything.mockClear()
   mocks.confirmSheet.mockClear()
-  mocks.forgetCoach.mockClear()
   mocks.api.mockClear()
   mocks.toast.mockClear()
   host = document.createElement('div')
@@ -128,7 +125,6 @@ describe('Settings — reset everything', () => {
     // the store's reset: the empty copy, stamped (useStore resetEverything)
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(serverForgetCalls()).toHaveLength(0)
-    expect(mocks.forgetCoach).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
   })
 
@@ -144,7 +140,6 @@ describe('Settings — reset everything', () => {
     })
     expect(serverForgetCalls()).toHaveLength(1)
     expect(serverForgetCalls()[0][1]).toEqual({ method: 'POST', body: '{}' })
-    expect(mocks.forgetCoach).not.toHaveBeenCalled() // no device Coach here
     expect(mocks.resetEverything).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('All data reset')
   })

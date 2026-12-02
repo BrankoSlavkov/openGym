@@ -1,5 +1,5 @@
 import { requiredTestValue } from '../test-required.ts'
-// The Coach in the demo build: the canned provider behind lib/coach-api.ts when DEMO is set.
+// The Coach in the demo build: the canned provider behind components/coach/coach-requests.ts when DEMO is set.
 //
 // Nothing here is a render test. What matters about this module is the job machine (one job at
 // a time, an answer 2.2 s later, a pending proposal that survives until it is resolved) and the

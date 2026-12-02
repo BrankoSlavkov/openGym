@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 import { query, revalidate } from '@solidjs/router'
-import { action, runWithOwner } from 'solid-js'
+import { runWithOwner } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 
 const prefix = 'openGym:'
@@ -19,6 +19,16 @@ useStore.subscribe((state, previous) => {
 
 export function sessionSignal() {
   return account.signal
+}
+
+/**
+ * Whether the account signed in now is still the one it was when this was called, without a change in
+ * between. Compare accounts with this, not by id: after a sign-out and back in the id is the same
+ * again, and what was asked before it must still not land.
+ */
+export function sameSession(): () => boolean {
+  const { signal } = account
+  return () => !signal.aborted
 }
 
 export const dataKey = (path: string) => prefix + path
@@ -45,16 +55,21 @@ export function dataQuery<Args extends unknown[], T>(
   }, dataKey(name))
 }
 
+/**
+ * A write, then the reads it changed. The request is sent outside Solid's `action()`: an action holds
+ * back every write made in the tick that starts it until its request has been answered, so a screen
+ * that set "busy" (or wrote to the store) and called one showed neither until the server replied,
+ * and its button could be pressed twice. For an optimistic value, use `action()` itself around the
+ * request (createCalendarCompletionPreference).
+ */
 export function dataAction<Args extends unknown[], T>(request: (...args: Args) => Promise<T>, ...keys: string[]) {
-  return action(async function* (...args: Args) {
+  return async (...args: Args): Promise<T> => {
     const signal = sessionSignal()
     const result = await request(...args)
-    // Re-enter Solid's action transaction so revalidation participates in the update.
-    yield
     if (signal.aborted) throw signal.reason
     if (keys.length) revalidate(keys)
     return result
-  })
+  }
 }
 
 /** Explicit reads fetch again, without making the calling owner subscribe to the router cache. */

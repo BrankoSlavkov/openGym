@@ -8,13 +8,15 @@
  *   const refreshing = () => isPending(tokens)
  *   // Read tokens().tokens in JSX. In an event handler, await revokeToken(id).
  *
- * Actions use the core action from solid-js and revalidate the affected reads.
+ * Writes send the request and then revalidate the affected reads (dataAction). They are
+ * not core actions: one would hold back what its caller wrote just before ("busy").
  * For immediate feedback, derive an optimistic signal from a read and set it
- * inside a generator action, as createCalendarCompletionPreference does. Solid
- * restores the read's value when the action settles.
+ * inside a generator action from solid-js, as createCalendarCompletionPreference does.
+ * Solid restores the read's value when the action settles.
  * Coach job actions ask for fresh provider disclosure and take the screen's consent
  * prompt. Demo Coach behavior and status polling belong to the screen.
  */
+export { sameSession } from './session.solid.ts'
 export * from './account.solid.ts'
 export * from './coach.solid.ts'
 export * from './community.solid.ts'

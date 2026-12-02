@@ -1,8 +1,8 @@
 /** @jsxImportSource @solidjs/web */
 // The question the Coach asks once per AI provider, right before your training would first go
-// there (lib/coach-api.ts ensureAiConsent, data/coach.solid.ts coachJob), in Solid (migration-plan.md,
+// there (data/coach.solid.ts ensureCoachConsent), in Solid (migration-plan.md,
 // C6; was CoachConsentSheet.tsx). The lines it lists are coach-consent-core.ts; the list in the
-// Coach settings that takes the yes back is AiConsentSection (React and Solid).
+// Coach settings that takes the yes back is AiConsentSection.solid.tsx.
 import { For } from 'solid-js'
 import { useUI } from '../store/useUI.ts'
 import type { ConsentTarget } from '../lib/coach-consent.ts'
