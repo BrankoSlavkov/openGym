@@ -186,7 +186,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
 | E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
-| F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | | |
+| F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | agent | Part a done 2026-12-02. Streak, challenges, recap and image sharing render in Solid. |
 
 **Carried into batches** (must be done by the batch that converts the named code):
 
@@ -204,15 +204,10 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
 | `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, F-prep |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
-| `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
-| `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
-| `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
-| `views/stats/StatsOverview.solid.tsx` | `StreakCard`, `ChallengesStatsCard` (`views/stats/react-stats-parts.ts`) | F-prep |
+| `views/Home.solid.tsx`, `components/StreakCalendar.solid.tsx` (rule picker called) | `StreakRuleWelcome`, `streakRuleSheet` | D3 |
 | `views/Stats.solid.tsx` (called, not an island) | `reportSheet` (`views/stats/react-stats-parts.ts`) | F-prep |
-| `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
-| `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
 
 | `sheets/ExerciseDetailSheet.solid.tsx` | `ExerciseAliasesEditor`, `OwnExerciseMedia` (called: `openExternal`) | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |

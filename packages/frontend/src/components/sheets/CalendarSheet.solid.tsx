@@ -2,7 +2,7 @@
 /* ============================ calendar ============================ */
 // The training calendar (migration-plan.md, B2; was CalendarSheet.tsx): a month of days with their
 // dots (calendar/calendar-model.ts), the month's totals and legend. With Motivation on and a workout
-// to count, the streak's week by week (components/StreakCalendar.tsx, still React, in islands): a
+// to count, the streak's week by week (components/StreakCalendar.solid.tsx): a
 // mark at the end of each row, the frozen weeks washed, one tapped week explained.
 import { createMemo, createSignal, Show, untrack } from 'solid-js'
 import { dayNoteOf } from '../../lib/day-notes.ts'
@@ -14,7 +14,7 @@ import { recoveryDays } from '../../lib/recovery-sessions.ts'
 import { streakWeeks } from '../../lib/streak-explain.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
 import { createDepsMemo } from '../../solid/create-deps-memo.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
+import { STATS_FIELDS } from '../../views/stats/stats-fields.ts'
 import { useStore } from '../../store/useStore.ts'
 import Icon from '../Icon.solid.tsx'
 import { type DayCell, monthCells, monthHas, monthPrefix, monthTotals } from './calendar/calendar-model.ts'
@@ -22,7 +22,7 @@ import CalendarGrid from './calendar/CalendarGrid.solid.tsx'
 import CalendarLegend from './calendar/CalendarLegend.solid.tsx'
 import DayWorkouts from './calendar/DayWorkouts.solid.tsx'
 import { dayOverrideSheet } from './DayOverrideSheet.solid.tsx'
-import { StreakLegend, StreakSummary, WeekNote } from './shared/react-sheet-parts.ts'
+import { StreakLegend, StreakSummary, WeekNote } from '../StreakCalendar.solid.tsx'
 import { workoutDetailSheet } from './workout-detail/WorkoutDetailSheet.solid.tsx'
 
 // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
@@ -37,19 +37,7 @@ function Calendar(props: { start?: string | null; close: () => void; help?: bool
   const st = useStore.select((s) => s.S)
   const streakOn = createMemo(() => isOn(st(), 'motivation') && st().workouts.length > 0)
   const weeks = createDepsMemo(
-    () => {
-      const s = st()
-      return [
-        streakOn(),
-        s.workouts,
-        s.weekStart,
-        s.streakRule,
-        s.recoverySessions,
-        s.recoveryStreak,
-        s.activities,
-        s.activityStreak,
-      ]
-    },
+    () => [streakOn(), todayISO(), ...STATS_FIELDS.streak.map((field) => st()[field])],
     () => (streakOn() ? streakWeeks(st()) : null),
   )
   // Days with a sauna, an ice bath, a massage (lib/recovery-sessions.ts): a teal dot of their own.
@@ -125,9 +113,7 @@ function Calendar(props: { start?: string | null; close: () => void; help?: bool
   }
   return (
     <>
-      <Show when={weeks()}>
-        {(w) => <ReactIsland component={StreakSummary} props={{ info: w().info, help: props.help ?? false }} />}
-      </Show>
+      <Show when={weeks()}>{(w) => <StreakSummary info={w().info} help={props.help} />}</Show>
       <div class="row between" style={{ 'margin-bottom': '2px' }}>
         <button class="iconbtn" onClick={() => move(-1)} aria-label="Previous month">
           <Icon name="chevronLeft" />
@@ -159,11 +145,8 @@ function Calendar(props: { start?: string | null; close: () => void; help?: bool
         sport={monthHas(actDays(), cur().y, cur().mo)}
       />
       <Show when={weeks()}>
-        <ReactIsland component={StreakLegend} />
-        <ReactIsland
-          component={WeekNote}
-          props={{ wk: selWk(), day: selDay(), entry: noteEntry(), onOpenDay: openDay }}
-        />
+        <StreakLegend />
+        <WeekNote wk={selWk()} day={selDay()} entry={noteEntry()} onOpenDay={openDay} />
       </Show>
       <div class="small dim" style={{ 'text-align': 'center', 'margin-top': '10px' }}>
         Tap a trained day for details · tap any other day to plan a session

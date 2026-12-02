@@ -13,11 +13,13 @@ import { weekTally } from '../../lib/queue.ts'
 import { isOn } from '../../lib/modules.ts'
 import { nav } from '../../lib/nav.ts'
 import { createDepsMemo } from '../../solid/create-deps-memo.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
+import { STATS_FIELDS } from '../stats/stats-fields.ts'
 import Icon from '../../components/Icon.solid.tsx'
 import CardHead from '../../components/CardHead.solid.tsx'
 import { WeeklySetsHomeLine } from '../../components/WeeklySets.solid.tsx'
-import { StreakFlame, StreakMeta, StreakParty } from '../../shell/react-parts.ts'
+import { StreakFlame } from '../../components/Streak.solid.tsx'
+import { StreakMeta } from '../../components/StreakCard.solid.tsx'
+import { StreakParty } from '../../components/StreakParty.solid.tsx'
 import { calendarSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 // Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link).
@@ -29,27 +31,18 @@ export default function StreakCard() {
   const muscleSets = createMemo(() => S().homeMuscleSets === true)
   // The streak with its best run and freezes (lib/streak.js), read back from the workouts.
   const streak = createDepsMemo(
-    () => {
-      const s = S()
-      return [
-        s.workouts,
-        s.weekStart,
-        s.streakRule,
-        // A sick, travel or injury note can excuse a missed week, up to a yearly cap.
-        s.dayNotes,
-        s.streakExcuse,
-        s.recoverySessions,
-        s.recoveryStreak,
-        s.activities,
-        s.activityStreak,
-        todayISO(),
-      ]
-    },
+    () => [todayISO(), ...STATS_FIELDS.streak.map((field) => S()[field])],
     () => streakInfo(S(), todayISO()),
   )
   // This calendar week's workouts over the weekdays with a plan, or, in a coach week, the queue's
   // sessions and your own days together (lib/queue.js weekTally).
-  const tally = createMemo(() => weekTally(S(), todayISO()))
+  const tally = createDepsMemo(
+    () => {
+      const s = S()
+      return [todayISO(), s.workouts, s.weekStart, s.queue, s.routines, s.week, s.dayPlan]
+    },
+    () => weekTally(S(), todayISO()),
+  )
   const total = () => S().workouts.length
   return (
     <Show
@@ -67,7 +60,7 @@ export default function StreakCard() {
           class="streak-head"
           glyph={
             <span {...sx('streak-flame-wrap', styles.streakFlameWrap)}>
-              <ReactIsland component={StreakFlame} props={{ lit: streak().current > 0 }} />
+              <StreakFlame lit={streak().current > 0} />
             </span>
           }
           title={`${streak().current} week streak`}
@@ -83,10 +76,10 @@ export default function StreakCard() {
         />
         <Show when={streak().best > 0 || streak().freezes > 0}>
           <div class="muted small card-head-indent streak-meta-line">
-            <ReactIsland component={StreakMeta} props={{ info: streak() }} />
+            <StreakMeta info={streak()} />
           </div>
         </Show>
-        <ReactIsland component={StreakParty} props={{ S: S(), info: streak(), tally: tally() }} />
+        <StreakParty S={S()} info={streak()} tally={tally()} />
         {/* Settings → Look & Home → Weekly sets on Home (lib/muscle-targets.js): the muscle with the
           most room this week, one tap from the Stats card. */}
         <Show when={muscleSets()}>

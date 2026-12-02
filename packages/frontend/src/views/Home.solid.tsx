@@ -1,7 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // Home = what to do now + a quick glance; deep charts and history live in Stats. In Solid
-// (migration-plan.md, C1; was Home.tsx). The cards still in React (the trainer's notice, the recap,
-// the challenges, the streak rule) are drawn through islands.
+// (migration-plan.md, C1; was Home.tsx). The streak rule still renders through a React island.
 import { createMemo, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { isOn } from '../lib/modules.ts'
@@ -13,7 +12,9 @@ import CardHead from '../components/CardHead.solid.tsx'
 import { DeloadCard } from '../components/DeloadCard.solid.tsx'
 import RecoveryHint from '../components/RecoveryHint.solid.tsx'
 import WrappedHomeCard from '../components/WrappedHomeCard.solid.tsx'
-import { ChallengesCard, RecapHomeCard, StreakRuleWelcome } from '../shell/react-parts.ts'
+import { StreakRuleWelcome } from '../shell/react-parts.ts'
+import { RecapHomeCard } from '../components/Recap.solid.tsx'
+import { ChallengesCard } from '../components/Challenges.solid.tsx'
 import TrainerNotice from '../components/TrainerNotice.solid.tsx'
 import { starterPlanSheet } from '../components/sheets/solid-sheets-lazy.ts'
 import type { ScreenProps } from '../shell/solid-views.ts'
@@ -34,7 +35,7 @@ export default function Home(_props: Partial<ScreenProps>) {
       <PlanCard />
 
       {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
-      <ReactIsland component={RecapHomeCard} props={{ S: S() }} />
+      <RecapHomeCard S={S()} />
 
       {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
       <Show when={on('motivation')}>
@@ -50,7 +51,7 @@ export default function Home(_props: Partial<ScreenProps>) {
       <DeloadCard S={S()} />
 
       {/* This month's three challenges and how far you are (lib/challenges.js). */}
-      <ReactIsland component={ChallengesCard} props={{ S: S() }} />
+      <ChallengesCard S={S()} />
 
       <Show when={welcome()}>
         <div class="card">

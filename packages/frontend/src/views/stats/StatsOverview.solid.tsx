@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The Overview part of Stats: the headline numbers, the streak, the year of activity and the last
-// workouts. In Solid (migration-plan.md, D5b); the streak and challenge cards are still React.
+// workouts. In Solid (migration-plan.md, D5b).
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { workoutDay } from '../../lib/history.ts'
@@ -8,7 +8,6 @@ import { isOn } from '../../lib/modules.ts'
 import { nav } from '../../lib/nav.ts'
 import { streakInfo } from '../../lib/streak.ts'
 import { createProfileView } from '../../solid/create-profile-view.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import CardioWeekCard from '../../components/CardioWeek.solid.tsx'
 import DailyFormCard from '../../components/DailyFormCard.solid.tsx'
 import Heatmap from '../../components/Heatmap.solid.tsx'
@@ -16,7 +15,8 @@ import WorkoutRow from '../../components/sheets/WorkoutRow.solid.tsx'
 import { calendarSheet, dayOverrideSheet, workoutDetailSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import { Button } from '../../components/ui.solid.ts'
 import type { ProfileState } from '../../store/useStore.ts'
-import { ChallengesStatsCard, StreakCard } from './react-stats-parts.ts'
+import { ChallengesStatsCard } from '../../components/Challenges.solid.tsx'
+import { StreakCard } from '../../components/StreakCard.solid.tsx'
 import { RECENT_ROWS } from './shared.ts'
 import { STATS_FIELDS } from './stats-fields.ts'
 import StatsTiles from './StatsTiles.solid.tsx'
@@ -48,9 +48,9 @@ export default function StatsOverview(props: { S: ProfileState; motivationOn: bo
     <section class="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label="Overview">
       <StatsTiles S={props.S} />
       <Show when={trained() && props.motivationOn}>
-        <ReactIsland component={StreakCard} props={{ info: streak(), onHelp: openStreakHelp }} />
+        <StreakCard info={streak()} onHelp={openStreakHelp} />
         {/* The month's challenges and the trophy shelf (lib/challenges.ts), folded to one line. */}
-        <ReactIsland component={ChallengesStatsCard} props={{ S: challengesS() }} />
+        <ChallengesStatsCard S={challengesS()} />
       </Show>
       {/* Daily form (v1.4.5): what the check-ins say. */}
       <Show when={isOn(props.S, 'health')}>

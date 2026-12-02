@@ -1,10 +1,13 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Your week / Your month: the Home card on the first day of a week, its sheet, and the ×.
-import React from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import type { JSX } from '@solidjs/web'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { RecapHomeCard } from './Recap.tsx'
+import { RecapHomeCard } from './Recap.solid.tsx'
+import { loadSolidSheets } from './sheets/solid-sheets-lazy.ts'
+import { mountTopSheet } from './sheets/top-sheet.test-util.ts'
 import type { Workout } from '../lib/domain-types.ts'
 import { $, must } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -13,7 +16,8 @@ vi.mock('../lib/report-print.ts', () => ({ printReport: vi.fn() }))
 const { printReport } = await import('../lib/report-print.ts')
 const BENCH = '0025'
 const mounted: TestRoot[] = []
-const render = (el: React.ReactNode) => {
+beforeAll(() => loadSolidSheets())
+const render = (el: () => JSX.Element) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = mountRoot(host)
@@ -47,23 +51,28 @@ afterEach(() => {
 
 describe('Your week on Home', () => {
   it('shows last week on a Monday, opens the sheet with Share and PDF, and the × puts it away', () => {
-    const host = render(<RecapHomeCard S={useStore.getState().S} />)
+    const host = render(() => <RecapHomeCard S={useStore.getState().S} />)
     expect($(host, '.card-head-title').textContent).toBe('Your week')
     expect($(host, '.card-head-sub').textContent).toBe('2 workouts · 1,000 kg · 2 new bests')
-    void interact(() => $(host, '.recap-card .tap-main').click())
-    const sheet = must(useUI.getState().sheets.at(-1), 'the recap sheet')
-    const sh = render(sheet.render(() => {}))
-    expect([...sh.querySelectorAll<HTMLElement>('.recap-v')].map((e) => e.textContent)).toEqual(['2', '1,000 kg', '2', '1'])
+    interact(() => $(host, '.recap-card .tap-main').click())
+    const sh = mountTopSheet(mounted)
+    expect(sh.textContent).toContain('Share as image')
+    expect([...sh.querySelectorAll<HTMLElement>('.recap-v')].map((e) => e.textContent)).toEqual([
+      '2',
+      '1,000 kg',
+      '2',
+      '1',
+    ])
     interact(() => must([...sh.querySelectorAll('button')].find((b) => b.textContent.includes('Save as PDF'))).click())
     expect(printReport).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ range: 'custom', from: '2026-10-19', to: '2026-10-25' }),
     )
-    void interact(() => $(host, '[aria-label="Put it away"]').click())
+    interact(() => $(host, '[aria-label="Put it away"]').click())
     expect(useStore.getState().S.recapSeen).toBe('w:2026-10-19')
   })
   it('switched off, no card', () => {
     useStore.setState((s) => ({ S: { ...s.S, recap: false } }))
-    expect(render(<RecapHomeCard S={useStore.getState().S} />).textContent).toBe('')
+    expect(render(() => <RecapHomeCard S={useStore.getState().S} />).textContent).toBe('')
   })
 })
