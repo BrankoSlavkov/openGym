@@ -22,10 +22,14 @@ function generate() {
   return new Promise<void>((resolve, reject) => {
     const child = spawn('bun', ['scripts/api-client.ts', '--force'], { cwd: frontend, stdio: 'pipe' })
     let log = ''
-    child.stdout.on('data', chunk => { log += chunk })
-    child.stderr.on('data', chunk => { log += chunk })
+    child.stdout.on('data', (chunk) => {
+      log += chunk
+    })
+    child.stderr.on('data', (chunk) => {
+      log += chunk
+    })
     child.on('error', reject)
-    child.on('exit', code => code === 0 ? resolve() : reject(new Error(log)))
+    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(log))))
   })
 }
 
@@ -40,10 +44,15 @@ describe('API client publication', () => {
         const target = readlinkSync(generated)
         expect(readFileSync(join(frontend, 'src', target, 'api.ts'), 'utf8')).toBe(original)
         expect(readFileSync(join(frontend, 'src', target, '.fingerprint'), 'utf8')).toHaveLength(64)
-      } catch (error) { failures.push(error) }
+      } catch (error) {
+        failures.push(error)
+      }
     }, 10)
-    try { await Promise.all([generate(), generate(), generate()]) }
-    finally { clearInterval(reader) }
+    try {
+      await Promise.all([generate(), generate(), generate()])
+    } finally {
+      clearInterval(reader)
+    }
     expect(failures).toEqual([])
     expect(readFileSync(join(frontend, 'src', previous, 'api.ts'), 'utf8')).toBe(original)
   }, 120_000)
@@ -79,6 +88,17 @@ describe('API client publication', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('keeps the client it replaced for a day, however old that client was', async () => {
+    ensureApiClient()
+    const replaced = readlinkSync(generated)
+    // Published two days ago and in use until now: a process may still be reading it.
+    const old = new Date(Date.now() - 48 * 60 * 60 * 1000)
+    utimesSync(join(frontend, 'src', replaced), old, old)
+    await generate()
+    expect(readlinkSync(generated)).not.toBe(replaced)
+    expect(readFileSync(join(frontend, 'src', replaced, 'api.ts'), 'utf8').length).toBeGreaterThan(0)
+  }, 120_000)
 
   it('preserves the published client when Orval fails', () => {
     const previous = readlinkSync(generated)

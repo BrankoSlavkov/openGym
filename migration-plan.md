@@ -867,7 +867,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   main checkout are deleted. Agent worktrees keep theirs until they are removed. There was a second
   source: `scripts/api-client.test.ts` publishes three clients at once, so every full suite run left
   three. `generateApiClient()` now removes generations more than a day old after it publishes, never
-  the current one (tested). Full suite on `4ea609a90`: 756 files / 7,352 tests, exit 0. Also merged:
+  the current one (tested). **Corrected 2026-12-02** (found by D9's agent): age counted from when a
+  generation was made, so one in use for more than a day was deleted the moment it was replaced; it
+  now counts from when it is replaced (the publisher touches it). Tested in `api-client.test.ts`. Full suite on `4ea609a90`: 756 files / 7,352 tests, exit 0. Also merged:
   the C3 follow-up, an `untrack` around a one-time read in the measurement form.
 
 - 2026-11-29, C8 (Codex). Community and its sheets use the Solid community data layer. Exercise

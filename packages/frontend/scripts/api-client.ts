@@ -1,6 +1,7 @@
 // Publish complete, immutable generations through one atomically replaced symlink.
-// Old generations stay available to processes that already resolved their imports, for a day:
-// each publication then removes the older ones (the concurrency test alone leaves three per run).
+// Old generations stay available to processes that already resolved their imports, for a day after
+// they stop being current: each publication marks the one it replaces and removes the older ones (the
+// concurrency test alone leaves three per run).
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import {
@@ -13,6 +14,7 @@ import {
   renameSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -85,8 +87,23 @@ export function generateApiClient() {
         if (existsSync(output) && !lstatSync(output).isSymbolicLink()) throw error
       }
     }
+    let replaced: string | undefined
+    try {
+      replaced = readlinkSync(output)
+    } catch {
+      /* the first publication, or a legacy folder */
+    }
     renameSync(link, output)
     published = true
+    // Its day starts now, when it stops being current, not when it was made.
+    if (replaced && /^\.generated-[A-Za-z0-9]{6}$/.test(replaced)) {
+      try {
+        const now = new Date()
+        utimesSync(join(source, replaced), now, now)
+      } catch {
+        /* another generator removed it already */
+      }
+    }
   } finally {
     rmSync(link, { force: true })
     if (!published) {
