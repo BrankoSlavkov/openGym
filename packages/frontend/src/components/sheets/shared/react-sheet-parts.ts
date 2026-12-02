@@ -3,15 +3,8 @@
 // from that list so a sheet does not pull the shell's screens (and their imports of sheets.tsx) into
 // its module graph. A batch that converts one of these removes its line. Empty, and deleted, in F1.
 export { StreakLegend, StreakSummary, WeekMark, WeekNote } from '../../StreakCalendar.tsx' // F-prep
-export { activitySheet } from '../../ActivitySheet.tsx' // F-prep
-export { recoverySheet } from '../../RecoverySheet.tsx' // F-prep
 // The exercise detail and history sheets (B4).
-export { default as OwnExerciseMedia } from '../../OwnExerciseMedia.tsx' // F-prep
-export { default as ExerciseAliasesEditor } from '../../ExerciseAliases.tsx' // F-prep
-export { openExternal } from '../../CustomMedia.tsx' // F-prep
 export { FormVideosSection } from '../../SetVideo.tsx' // E
-export { default as CustomMediaField } from '../../CustomMediaField.tsx' // F-prep (CustomExSheet.solid.tsx, B6)
-export type { CustomMediaChange } from '../../CustomMediaField.tsx'
 // The exercise config sheet (ExConfigSheet.solid.tsx, B7).
 export { tempoSheet } from '../../Tempo.tsx' // E (Tempo)
 export { BandChips } from '../../Bands.tsx' // E (Bands)

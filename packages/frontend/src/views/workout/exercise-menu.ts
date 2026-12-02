@@ -5,7 +5,7 @@ import { ownExerciseRest } from '../../lib/supersetFlow.ts'
 import { filmTarget } from '../../lib/set-videos.ts'
 import { fmtRest } from '../../lib/duration.ts'
 import { youtubeSearchUrl } from '../../lib/youtube.ts'
-import { openExternal } from '../../components/CustomMedia.tsx'
+import { openExternal } from '../../components/custom-media-core.ts'
 import {
   exerciseDetailSheet,
   exerciseNoteSheet,

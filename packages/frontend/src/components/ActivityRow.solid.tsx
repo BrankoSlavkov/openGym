@@ -1,10 +1,9 @@
 /** @jsxImportSource @solidjs/web */
-// An activity's row (a run, a match) in Solid (migration-plan.md, C2; the React one is ActivityRow in
-// ActivitySheet.tsx, its line in log-row-lines.ts). A tap opens it to fix or remove.
+// An activity row. A tap opens the entry to edit or remove.
 import { SPORT_ICON, activityName } from '../lib/activities.ts'
 import { useStore } from '../store/useStore.ts'
 import { tappable } from '../solid/tappable.ts'
-import { activitySheet } from '../shell/react-parts.ts'
+import { activitySheet } from './sheets/solid-sheets-lazy.ts'
 import Icon from './Icon.solid.tsx'
 import { activityLine, type Activity } from './log-row-lines.ts'
 

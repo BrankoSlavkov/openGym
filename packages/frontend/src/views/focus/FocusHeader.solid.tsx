@@ -16,7 +16,7 @@ import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
 import type { Focus } from './create-focus.solid.ts'
 import { exerciseMenu } from './focus-menus.ts'
-import { openExternal } from './react-focus-parts.ts'
+import { openExternal } from '../../components/custom-media-core.ts'
 
 export default function FocusHeader(props: { f: Focus }) {
   const f = props.f

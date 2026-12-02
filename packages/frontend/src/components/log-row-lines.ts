@@ -1,6 +1,4 @@
-// The second line of a recovery session's row and an activity's row (History, the calendar), shared
-// by the React rows (RecoverySheet.tsx, ActivitySheet.tsx) and the Solid ones (RecoveryRow.solid.tsx,
-// ActivityRow.solid.tsx; migration-plan.md, C2).
+// The lines under activity and recovery history rows.
 import type { AppState } from '../lib/domain-types.ts'
 import { fmtDate, fmtNum } from '../lib/format.ts'
 import type { recoverySessionsOf } from '../lib/recovery-sessions.ts'

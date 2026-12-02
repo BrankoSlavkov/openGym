@@ -186,7 +186,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
 | E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
-| F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | | |
+| F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest || Codex (finished by Claude) | part b done 2026-12-02: custom media, YouTube cards, aliases, own media, activity and recovery sheets Solid on shared plain cores (`custom-media-core.ts`, `media-picker-core.ts`, `media-url-core.ts`); their islands gone; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar; initial JS 717.9 KB |
 
 **Carried into batches** (must be done by the batch that converts the named code):
 
@@ -201,11 +201,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| `components/Media.solid.tsx`, `Thumb.solid.tsx` (circuit player, Library, muscle explorer) | `CustomMedia`, `CustomThumb`, `LinkCard`, `OwnMediaFlip` (custom-exercise and own media, YouTube cards; `components/react-media-parts.ts`) | F-prep |
-| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet`, `recoverySheet`, `activitySheet` (`shell/react-parts.ts`) | E, F-prep |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet` (`shell/react-parts.ts`) | E, F-prep |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
 | `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/workout-actions.ts` (called) | `shareWorkoutSheet` (`sheets/ShareWorkoutSheet.tsx`, React ShareWorkout) | F-prep |
-| `views/ProgressPhotos.solid.tsx`, `views/progress-photos/PhotoView.solid.tsx`, `components/photo-camera/CameraOverlayControls.solid.tsx` | `CustomThumb`, `MediaView` (`shell/react-parts.ts`) | F-prep |
 | `views/ProgressPhotos.solid.tsx`, `views/Measurements.solid.tsx` | `CheckinReminderRow` (`shell/react-parts.ts`) | D1 to D4 |
 | `views/Home.solid.tsx` | `RecapHomeCard`, `ChallengesCard`, `StreakRuleWelcome` | F-prep |
 | `components/Wrapped.solid.tsx` (called, not an island) | `shareCardSheet` (`ShareCard.tsx`, `react-wrapped-parts.ts`) | F-prep |
@@ -213,14 +211,10 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/Stats.solid.tsx` (called, not an island) | `reportSheet` (`views/stats/react-stats-parts.ts`) | F-prep |
 | `views/home/StreakCard.solid.tsx` | `StreakFlame`, `StreakMeta`, `StreakParty` | F-prep |
 | `sheets/CalendarSheet.solid.tsx`, `sheets/calendar/CalendarGrid.solid.tsx` | `StreakSummary`, `StreakLegend`, `WeekNote`, `WeekMark` (`StreakCalendar.tsx`) | F-prep |
-
-| `sheets/ExerciseDetailSheet.solid.tsx` | `ExerciseAliasesEditor`, `OwnExerciseMedia` (called: `openExternal`) | F-prep |
 | `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
 | `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
-| `sheets/CustomExSheet.solid.tsx` | `CustomMediaField` (`react-sheet-parts.ts`) | F-prep |
 | `views/focus/FocusSet.solid.tsx` (not drawn yet) | `BandChips`, `CardioEffortChip` (`views/focus/react-focus-parts.ts`) | E |
 | `views/focus/FocusContext.solid.tsx` (not drawn yet) | `TempoTag`; called: `tempoGuideSheet` (`react-focus-parts.ts`) | E |
-| `views/focus/FocusHeader.solid.tsx` (not drawn yet; called) | `openExternal` (`react-focus-parts.ts`) | F-prep |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
 | `components/OidcSheet.solid.tsx` | `ProveOwner` (`components/PasswordAuth.tsx`, shared with React Account flows) | D1 to D4 |
 
@@ -1030,6 +1024,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   ("keeps the previous generation readable") fails with ENOENT when the worktree's current client is more than a day
   old: its own generate() prunes that client (08be5edd4) as soon as a new one is published, then the test reads it. A
   fresh client passes (2.1 to 3.3 s alone); the test should keep the previous folder fresh or skip pruning.
+- 2026-12-02, F-prep b (Codex, finished by Claude): custom media (CustomMedia, CustomThumb, MediaView, LinkCard,
+  OwnMediaFlip), YouTubeVideo, CustomMediaField, OwnExerciseMedia, ExerciseAliases, ActivitySheet and RecoverySheet
+  in Solid; object URLs held by `create-media-url.solid.ts` and released when a view leaves; `activitySheet` and
+  `recoverySheet` in the lazy sheet chunk. Islands gone from Media/Thumb, ProgressPhotos, PhotoView, the camera,
+  CustomExSheet and ExerciseDetailSheet; `react-media-parts.ts` deleted. React ActivitySheet, RecoverySheet,
+  OwnExerciseMedia and ExerciseAliases deleted; the React custom media stays for the workout screens and Avatar.
+  Claude's review fixes: LinkCard's host parsing kept its try/catch (a URL that parses in cleanUrl but not
+  in `new URL` would have thrown and blanked the card); a props destructure removed in ExerciseAliases.
 
 ## Handoff: work packages
 

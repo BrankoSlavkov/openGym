@@ -142,3 +142,52 @@ export async function pickMedia(
     setShrinking(null)
   }
 }
+
+/** What the field changes: the media, or the link, one at a time. */
+export type CustomMediaChange = { media: MediaRef | null } | { url: string }
+
+export interface CustomMediaFieldProps {
+  media: MediaRef | null | undefined
+  url: string | null | undefined
+  onChange: (change: CustomMediaChange) => void
+}
+
+export function watchMediaStorage(setStorable: (value: boolean) => void) {
+  let alive = true
+  mediaStore.ready().then(
+    () => {
+      if (alive) setStorable(mediaStore.persistent)
+    },
+    () => {
+      if (alive) setStorable(false)
+    },
+  )
+  return () => {
+    alive = false
+  }
+}
+
+export function mediaPickerAvailability(
+  user: StoreState['user'],
+  config: StoreState['config'],
+  storable: boolean,
+  busy: boolean,
+) {
+  // A known server without a media block cannot keep an upload. Unknown config (e.g. at offline
+  // startup) still allows saving locally until sync can reach the server.
+  const serverLacks = !!config && !config.media
+  const note = !storable
+    ? 'This browser cannot store photos or videos here.'
+    : serverLacks
+      ? 'Your server does not store photos and videos yet.'
+      : !user
+        ? 'Kept on this device only. Export with photos & videos keeps a copy.'
+        : null
+  return { note, showAdd: !serverLacks, canAdd: !busy && storable && !serverLacks }
+}
+
+export function takeMediaFile(input: HTMLInputElement) {
+  const file = input.files?.[0]
+  input.value = '' // picking the same file again still fires onChange
+  return file
+}
