@@ -7,7 +7,7 @@ import type { AppState, Exercise } from '../lib/domain-types.ts'
 import { animationSources } from '../lib/animation-sources.ts'
 import { exMediaOf } from '../lib/ex-media.ts'
 import { youtubeId, youtubeLinks } from '../lib/youtube.ts'
-import type { MediaExercise } from './CustomMedia.tsx'
+import type { MediaExercise } from './custom-media-core.ts'
 
 /** What a thumbnail reads: a built-in's still, or a custom exercise's own media or link. */
 export type ThumbExercise = ExerciseLike & MediaExercise

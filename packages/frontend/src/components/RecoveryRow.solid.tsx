@@ -1,9 +1,8 @@
 /** @jsxImportSource @solidjs/web */
-// A recovery session's row (a sauna, an ice bath) in Solid (migration-plan.md, C2; the React one is
-// RecoveryRow in RecoverySheet.tsx, its line in log-row-lines.ts). A tap opens it to fix or remove.
+// A recovery row. A tap opens the entry to edit or remove.
 import { RECOVERY_ICON, RECOVERY_LABEL } from '../lib/recovery-sessions.ts'
 import { tappable } from '../solid/tappable.ts'
-import { recoverySheet } from '../shell/react-parts.ts'
+import { recoverySheet } from './sheets/solid-sheets-lazy.ts'
 import Icon from './Icon.solid.tsx'
 import { recoveryLine, type RecoverySession } from './log-row-lines.ts'
 

@@ -56,3 +56,15 @@ export function requestMediaUrl(
     if (held) mediaStore.release(hash)
   }
 }
+
+export const mediaHash = (file: MediaFile | null | undefined) => (typeof file?.hash === 'string' ? file.hash : null)
+
+/** A pending file can arrive through prefetch, another card, or after a reconnect. */
+export function subscribeMediaArrival(bump: () => void) {
+  const off = mediaStore.subscribe(bump)
+  globalThis.addEventListener?.('online', bump)
+  return () => {
+    off()
+    globalThis.removeEventListener?.('online', bump)
+  }
+}

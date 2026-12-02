@@ -9,7 +9,7 @@ import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import Icon from './Icon.tsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.tsx'
-import { OwnMediaFlip } from './OwnExerciseMedia.tsx'
+import { OwnMediaFlip } from './OwnMediaFlip.tsx'
 import {
   afterMediaError,
   afterMediaTap,

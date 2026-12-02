@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // The Solid exercise picture (migration-plan.md, C2): the built-in animation, its size setting in the
 // workout, a failed load handing over to the still and then the tile, the YouTube cards from the
-// notes and a custom exercise's media (still React, in an island); the thumbnail's fallback tile.
+// notes and a custom exercise's media, and the thumbnail's fallback tile.
 // The React Media keeps its own tests (Media.test.tsx, Media.thumb.test.tsx).
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { createSignal } from 'solid-js'
@@ -14,7 +14,7 @@ import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
 
 const EX = { id: 'bench', n: 'bench press', bp: 'chest', eq: 'barbell', gif: 'bench.gif', img: 'bench.jpg' }
-const url = 'https://www.youtube.com/watch?v=99QhMQoxmOk'
+const url = 'https://www.youtube.com/watch?v=aoe123ABCDE'
 
 let host: HTMLDivElement, root: TestRoot
 const setGif = (gifSize: unknown) =>
@@ -38,7 +38,7 @@ const fail = (sel: string) => interact(() => $(host, sel).dispatchEvent(new Even
 describe('Media (Solid) gifSize', () => {
   it('renders the full animation by default and toggles to mini in the workout, and back', () => {
     mount({ minimizable: true })
-    expect(host.querySelector<HTMLImageElement>('.exmedia img')!.getAttribute('src')).toMatch(/bench\.gif$/)
+    expect(host.querySelector<HTMLImageElement>('.exmedia img')?.getAttribute('src')).toMatch(/bench\.gif$/)
     expect(host.querySelector('.exmedia.mini')).toBeNull()
     expect($(host, '.giftoggle').getAttribute('aria-label')).toBe('Bench Press: Minimize')
     interact(() => $(host, '.giftoggle').click())
@@ -108,8 +108,11 @@ describe('Media (Solid) cards and custom media', () => {
     mount({ notes: 'Exercise demo: ' + url, minimizable: true })
     expect(host.querySelectorAll('.youtube-video')).toHaveLength(1)
     expect($(host, '.youtube-video .exlink-sub').textContent).toBe('Plays from YouTube, and only once you tap')
+    interact(() => $(host, '.youtube-video button').click())
+    expect(host.querySelector('iframe')).not.toBeNull()
     interact(() => setGif('off'))
     expect(host.querySelector('.youtube-video')).toBeNull()
+    expect(host.querySelector('iframe')).toBeNull()
   })
 
   it('does not duplicate a custom exercise link also present in its notes', () => {

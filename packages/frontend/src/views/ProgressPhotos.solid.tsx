@@ -14,7 +14,8 @@ import { COMPARE_MAX } from '../lib/photo-compare.ts'
 import { photoDateOfFile } from '../lib/photo-date.ts'
 import { monthGroups, photoCounts, photoNudge, type PhotoNudge } from '../lib/photo-gallery.ts'
 import Heatmap from '../components/Heatmap.solid.tsx'
-import { CheckinReminderRow, CustomThumb } from '../shell/react-parts.ts'
+import { CheckinReminderRow } from '../shell/react-parts.ts'
+import { CustomThumb } from '../components/CustomThumb.solid.tsx'
 import { openSolidSheet } from '../shell/solid-sheet.ts'
 import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
 import { sx } from '../solid/sx.ts'
@@ -238,7 +239,7 @@ export default function ProgressPhotos() {
                           aria-pressed={comparing() ? (at() >= 0 ? 'true' : 'false') : undefined}
                           onClick={() => photoClick(photo())}
                         >
-                          <ReactIsland component={CustomThumb} props={{ ex: { custom: true, media: photo().m } }} />
+                          <CustomThumb ex={{ custom: true, media: photo().m }} />
                           <span class="pp-pill pp-tile-date">{fmtDate(photo().d)}</span>
                           <Show when={at() >= 0}>
                             <span {...sx('pp-check', styles.ppCheck)}>{at() + 1}</span>
