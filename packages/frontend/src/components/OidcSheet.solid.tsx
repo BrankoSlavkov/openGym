@@ -5,8 +5,7 @@ import { linkOidc, unlinkOidc } from '../data/account.solid.ts'
 import type { OidcLinkBody, OidcUnlinkBody } from '../generated/models/index.ts'
 import { oidcErrorText, startWebSignIn } from '../lib/oidc.ts'
 import { passwordError } from './password/password-core.ts'
-import { ReactIsland } from '../solid/ReactIsland.solid.tsx'
-import { ProveOwner } from './oidc-react-parts.ts'
+import { ProveOwner } from './password/ProveOwner.solid.tsx'
 import type { OidcRowProps } from './OidcAccount.solid.tsx'
 
 function oidcError(e: unknown, label: string) {
@@ -55,16 +54,13 @@ export default function OidcSheet(props: {
           </div>
         }
       >
-        <ReactIsland
-          component={ProveOwner}
-          props={{
-            passkey: passkeys() > 0,
-            password: password(),
-            danger: props.linked,
-            submitText: props.linked ? 'Unlink' : 'Link',
-            onProof: (body: OidcLinkBody | OidcUnlinkBody) => (props.linked ? unlink(body) : link(body)),
-            explain: (e: unknown) => oidcError(e, props.label),
-          }}
+        <ProveOwner
+          passkey={passkeys() > 0}
+          password={password()}
+          danger={props.linked}
+          submitText={props.linked ? 'Unlink' : 'Link'}
+          onProof={(body) => (props.linked ? unlink(body as OidcUnlinkBody) : link(body as OidcLinkBody))}
+          explain={(e: unknown) => oidcError(e, props.label)}
         />
       </Show>
     </>

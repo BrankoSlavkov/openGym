@@ -21,7 +21,7 @@ import { actionLabel, showsConnection, showsLocalLine, syncNowWithToast } from '
 import { createConnection } from './create-connection.solid.ts'
 
 export default function SyncBanner(props: {
-  /** Signing in again (ServerSync.tsx signInAgain), for a refused browser or a guest's session. */
+  /** Signing in again (account/server-leave.ts signInAgain), for a refused browser or a guest's session. */
   signIn: () => unknown
 }) {
   const on = useStore.select((s) => showsConnection(s.S))

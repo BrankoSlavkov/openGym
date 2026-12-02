@@ -27,7 +27,7 @@ export interface OwedSheetProps extends LeaveServerOptions {
   count?: number | null
   media?: number
   close: () => void
-  /** Signing in again (ServerSync.tsx signInAgain), for a server that refuses this browser. */
+  /** Signing in again (account/server-leave.ts signInAgain), for a server that refuses this browser. */
   signIn: () => unknown
 }
 

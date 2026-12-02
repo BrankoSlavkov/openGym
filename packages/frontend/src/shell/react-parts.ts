@@ -3,8 +3,6 @@
 // batch that converts one of these removes it here and imports the Solid version. Empty, and deleted, in F1.
 export { VIEWS, prefetchViews, pageWrap } from './react-views.tsx'
 // Not components, but React modules the shell calls into.
-export { openDeviceLinkRedeem } from '../components/Passkeys.tsx'
-export { signInAgain } from '../components/ServerSync.tsx'
 export { bindUI } from '../components/ui.tsx'
 // A friend's routine link opens its preview (shell/create-shell-work.solid.ts), fetched when one comes.
 // Used by the Solid Library and History (C2) until their own batches convert them.

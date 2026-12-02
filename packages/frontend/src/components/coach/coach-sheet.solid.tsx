@@ -1,35 +1,4 @@
 /** @jsxImportSource @solidjs/web */
-// The Coach's sheets belong to the account that opened them (migration-plan.md, D6): when another
-// one signs in (or this one out), the sheet is gone at once, with whatever it was still waiting
-// for, and a confirm left open does nothing.
-import { createEffect, createMemo, Show, untrack, type Element as SolidElement } from 'solid-js'
-import { useStore } from '../../store/useStore.ts'
-import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { sameSession } from '../../data/index.solid.ts'
-import { confirmSheet, type ConfirmOptions } from '../sheets/ConfirmSheet.solid.tsx'
-
-/** Draws its sheet while `current()` holds, and closes it once the account changes. */
-function OwnSheet(props: { current: () => boolean; close: () => void; view: () => SolidElement }) {
-  const account = useStore.select((s) => s.user?.id ?? null)
-  const opener = untrack(account)
-  const left = createMemo(() => account() !== opener || !props.current())
-  createEffect(left, (gone) => {
-    if (gone) props.close()
-  })
-  return <Show when={!left()}>{props.view()}</Show>
-}
-
-export function openCoachSheet(view: (close: () => void) => SolidElement) {
-  const current = sameSession()
-  return openSolidSheet((close) => <OwnSheet current={current} close={close} view={() => view(close)} />)
-}
-
-export function coachConfirm(opts: ConfirmOptions) {
-  const current = sameSession()
-  return confirmSheet({
-    ...opts,
-    onConfirm: () => {
-      if (current()) opts.onConfirm?.()
-    },
-  })
-}
+// The Coach's sheets belong to the account that opened them (migration-plan.md, D6): the shared
+// account-bound sheet and confirm (components/account-sheet.solid.tsx) under the Coach's names.
+export { openAccountSheet as openCoachSheet, accountConfirm as coachConfirm } from '../account-sheet.solid.tsx'

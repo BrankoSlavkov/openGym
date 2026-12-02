@@ -29,7 +29,8 @@ import { SignedOut } from './shell/SignedOut.solid.tsx'
 import { createShellWork } from './shell/create-shell-work.solid.ts'
 import { createTour } from './primitives/create-tour.ts'
 import WrappedLayer from './components/WrappedLayer.solid.tsx'
-import { bindUI, prefetchViews, signInAgain } from './shell/react-parts.ts'
+import { bindUI, prefetchViews } from './shell/react-parts.ts'
+import { signInAgain } from './components/account/server-leave.ts'
 import { startOrPreview, startPickerSheet } from './components/start/start-sheets.ts'
 
 type BridgeStore = ReturnType<typeof createBridgeStore>

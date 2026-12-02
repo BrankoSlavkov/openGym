@@ -1,7 +1,7 @@
 // The connection indicator's state in Solid (migration-plan.md, A3): shared by the banner
 // (SyncBanner.solid.tsx) and the dot that stands in for it on the Home tab when the banner is
-// switched off (TabBar.solid.tsx). The words are connection-core.ts, the same as the React side
-// (use-connection.ts).
+// switched off (TabBar.solid.tsx). The words are connection-core.ts (the React side,
+// use-connection.ts, went with its last caller in D1).
 import { createEffect, createMemo, createSignal, onCleanup, type Accessor } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import {

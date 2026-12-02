@@ -40,8 +40,7 @@ describe('api()', () => {
   it('a failed request throws with the status and the parsed body attached', async () => {
     const { api } = await import('./api.ts')
     const original = globalThis.fetch
-    globalThis.fetch = async () =>
-      Response.json({ error: 'conflict', rev: 3, state: { _rev: 3 } }, { status: 409 })
+    globalThis.fetch = async () => Response.json({ error: 'conflict', rev: 3, state: { _rev: 3 } }, { status: 409 })
     try {
       await expect(api('/api/data', { method: 'PUT', body: '{}' })).rejects.toMatchObject({
         message: 'conflict',
@@ -49,7 +48,7 @@ describe('api()', () => {
         data: { error: 'conflict', rev: 3, state: { _rev: 3 } },
       })
     } finally {
-      globalThis["fetch"] = original
+      globalThis['fetch'] = original
     }
   })
 })
@@ -158,7 +157,7 @@ describe('api() gives up on a request that never answers', () => {
 })
 
 // Settings asks for a passkey as proof before a way in is added or removed (components/
-// PasswordAuth.tsx, ProveOwner), and calls the prompt off when its sheet closes: the signal has
+// password/ProveOwner.solid.tsx), and calls the prompt off when its sheet closes: the signal has
 // to reach the browser's prompt, or a prompt nobody sees any more could still answer.
 describe('passkeyAssertion', () => {
   const originalCredentials = navigator.credentials
@@ -204,7 +203,9 @@ describe('passkeyAssertion', () => {
     setCapability(navigator, 'credentials', {
       get: ({ signal }: CredentialRequestOptions) =>
         new Promise((resolve, reject) =>
-          requiredTestValue(signal).addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))),
+          requiredTestValue(signal).addEventListener('abort', () =>
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+          ),
         ),
     })
     const ctl = new AbortController()
@@ -221,7 +222,8 @@ describe('passkeyAssertion', () => {
 // The passkey routes answer in English with a stable `code`; the toast used to show the English
 // line ("unknown passkey, create a profile first") in every language.
 describe('passkeyError', () => {
-  const refused = (code: undefined, message: string|undefined) => Object.assign(new Error(message), { status: 400, data: { error: message, code } })
+  const refused = (code: undefined, message: string | undefined) =>
+    Object.assign(new Error(message), { status: 400, data: { error: message, code } })
 
   it('an answer without a code is shown as it came, and nothing at all falls back', () => {
     expect(passkeyError(refused(undefined, 'credential already registered'), 'Sign-in failed')).toBe(
