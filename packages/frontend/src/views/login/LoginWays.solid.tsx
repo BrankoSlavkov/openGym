@@ -7,7 +7,7 @@ import { webauthnOK } from '../../lib/api.ts'
 import Button from '../../components/Button.solid.tsx'
 import { openLostAccess } from '../../components/LostAccess.solid.tsx'
 import { openPasswordSignIn } from '../../components/password/PasswordSignInSheet.solid.tsx'
-import { openDeviceLinkRedeem } from '../../components/sign-in-react-parts.ts'
+import { openDeviceLinkRedeem } from '../../components/passkeys/device-link-redeem.ts'
 import { passkeySignIn } from './login-actions.ts'
 import { openRegister } from './RegisterSheet.solid.tsx'
 

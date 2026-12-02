@@ -27,4 +27,5 @@ export const SOLID_SETTINGS_PAGES = {
   modules: page(lazy(() => import('./Modules.solid.tsx'))),
   connections: page(lazy(() => import('./Connections.solid.tsx'))),
   'api-tokens': page(lazy(() => import('./ApiTokens.solid.tsx'))),
+  account: page(lazy(() => import('./settings/AccountPage.solid.tsx'))),
 }

@@ -21,7 +21,7 @@ import { referencedFiles } from '../lib/media-refs.ts'
 import { accentLabel } from '../lib/accent-label.ts'
 import { fmtRest } from '../lib/duration.ts'
 import Icon from '../components/Icon.tsx'
-import { passwordOn } from '../components/PasswordAuth.tsx'
+import { passwordOn } from '../lib/password-on.ts'
 import {
   PAGES,
   pageVisible,
@@ -48,7 +48,6 @@ import { EquipmentCard } from './settings/EquipmentCard.tsx'
 import { LookPage } from './settings/LookPage.tsx'
 import { DataPage } from './settings/DataPage.tsx'
 import { AboutPage } from './settings/AboutPage.tsx'
-import { AccountPage } from './settings/AccountPage.tsx'
 import * as backup from './settings/backup-actions.ts'
 import { standalone, APPLE_UA } from './settings/device.ts'
 import { useFindFlash } from './settings/useFindFlash.ts'
@@ -123,18 +122,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // Name-and-password sign-in, where the instance offers it (#118).
   const config = useStore((s) => s.config)
   const pwOn = passwordOn(config)
-  // The server's community library (views/Community.jsx), where it has one and the module is on.
-  const community = useStore((st) => libraryOn(st.config, st.user) && isOn(st.S, 'community'))
   const {
     update,
     importConflict: _importConflict,
     importBackup: _importBackup,
     setUnit,
     resetEverything: resetAll,
-    setUser,
-    pullState,
-    pushState,
-    resetDemo,
   } = useStore()
   const toast = useUI((s) => s.toast)
   const body = useRef<HTMLDivElement>(null)
@@ -228,7 +221,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
   /* ---------------- the pages (views/settings/) ---------------- */
   const pages = {
-    // Solid pages (C5, C9), drawn through a SolidIsland until Settings is Solid (D).
+    // Solid pages (C5, C9, D1), drawn through a SolidIsland until Settings is Solid (D).
     modules: () => <SolidIsland view={SOLID_SETTINGS_PAGES.modules} />,
     connections: () => <SolidIsland view={SOLID_SETTINGS_PAGES.connections} />,
     'api-tokens': () => <SolidIsland view={SOLID_SETTINGS_PAGES['api-tokens']} />,
@@ -258,25 +251,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       />
     ),
     about: () => <AboutPage user={user} toast={toast} />,
-    account: () => (
-      <AccountPage
-        S={S}
-        user={user}
-        config={config}
-        ctx={ctx}
-        pwOn={pwOn}
-        community={community}
-        hasMedia={hasMedia}
-        setUser={setUser}
-        pullState={pullState}
-        pushState={pushState}
-        resetDemo={resetDemo}
-        toast={toast}
-        nav={nav}
-        doExport={doExport}
-        doExportZip={doExportZip}
-      />
-    ),
+    account: () => <SolidIsland view={SOLID_SETTINGS_PAGES.account} />,
   }
 
   /* ---------------- a page ---------------- */

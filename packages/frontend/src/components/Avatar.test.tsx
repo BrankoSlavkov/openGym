@@ -2,25 +2,27 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { AvatarFace, AvatarSection } from './Avatar.tsx'
-import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../lib/media-store.ts'
-import { $ } from '../test-dom.test-util.ts'
+import { AvatarFace } from './Avatar.tsx'
+import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
-
+// The editor (AvatarSection) and the Solid face are tested in avatar/avatar.solid.test.tsx (D1).
 const mocks = vi.hoisted(() => {
-  const state = { S: {} as import('../lib/domain-types.ts').AppState, user: null as null | { id: string; name: string; }, config: null as null | { media: { imageMB: number; }; } | { media: { imageMB: number; avatar: boolean; }; } ,
-snapshot: () => ({
-    S: state.S,
-    user: state.user,
-    config: state.config,
-    update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
-      const next = structuredClone(state.S)
-      mut(next)
-      state.S = next
-    },
-  }),
-}
+  const state = {
+    S: {} as import('../lib/domain-types.ts').AppState,
+    user: null as null | { id: string; name: string },
+    config: null as null | { media: { imageMB: number } } | { media: { imageMB: number; avatar: boolean } },
+    snapshot: () => ({
+      S: state.S,
+      user: state.user,
+      config: state.config,
+      update: (mut: (arg0: import('../lib/domain-types.ts').AppState) => void) => {
+        const next = structuredClone(state.S)
+        mut(next)
+        state.S = next
+      },
+    }),
+  }
 
   return state
 })
@@ -42,7 +44,7 @@ const settle = async () => {
     })
 }
 const mount = async (el: React.JSX.Element) => {
-  void interact(() => root.render(el))
+  interact(() => root.render(el))
   await settle()
 }
 const face = () => host.querySelector<HTMLElement>('[data-avatar]')
@@ -61,7 +63,7 @@ describe('the profile picture', () => {
     root = mountRoot(host)
   })
   afterEach(() => {
-    void interact(() => root.unmount())
+    interact(() => root.unmount())
     host.remove()
     _setMediaStore(null)
   })
@@ -94,27 +96,5 @@ describe('the profile picture', () => {
     })
     expect(requiredTestValue(face()).dataset.avatar).toBe('letter')
     expect(requiredTestValue(face()).textContent).toBe('A')
-  })
-
-  it('a built-in picture shows on the tint, and the editor offers to remove it', async () => {
-    mocks.S = { avatar: { preset: 'flame' } }
-    await mount(<AvatarSection name="Ana" signedIn={false} />)
-    expect(requiredTestValue(face()).dataset.avatar).toBe('preset')
-    expect(host.textContent).toContain('Remove picture')
-    expect(host.textContent).toContain('stays on this device')
-    expect($<HTMLInputElement>(host, 'input[type=file]').getAttribute('accept')).toBe('image/*')
-    const remove = [...host.querySelectorAll('button')].find((b) => b.textContent.includes('Remove picture'))
-    void interact(() => requiredTestValue(remove).click())
-    expect(mocks.S.avatar).toBeUndefined()
-  })
-
-  it('says it syncs only where the server keeps it', async () => {
-    mocks.user = { id: 'u1', name: 'Ana' }
-    mocks.config = { media: { imageMB: 2 } }
-    await mount(<AvatarSection name="Ana" signedIn />)
-    expect(host.textContent).toContain('stays on this device')
-    mocks.config = { media: { imageMB: 2, avatar: true } }
-    await mount(<AvatarSection name="Ana" signedIn key="b" />)
-    expect(host.textContent).toContain('Not even an admin can.')
   })
 })

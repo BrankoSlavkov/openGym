@@ -179,7 +179,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | C7b programmes | `views/Programmes`, `RoutineFromWorkout`, `PrintPlanSheet`, `SessionBuilder` | 1,000 | A1 | agent | done 2026-11-27: Programmes and ProgrammeEdit Solid screens (`Programmes.solid.tsx`, `ProgrammeEdit.solid.tsx` + `views/programmes/`, gone from `react-views.tsx`); print step, routine from a workout and session builder Solid sheets in the lazy chunk (React files and `sheets/print-plan.tsx` gone, `react-plan-parts`/`react-routine-parts`/`react-parts` lines gone); no new islands; initial JS 739.7 KB |
 | C8 community | `views/Community`, `CommunityBits`, `views/AdminCommunity` | 1,500 | A1, WP-S5 | Codex | done 2026-11-29. Solid Community route and exercise tips. AdminCommunity stays with D7. Initial JS 731.7 KB gzip. |
 | C9a/C9b trainer | `views/MyTrainer`, `views/Trainer`, `TrainerMember`, `TrainerSheets`, `TrainerNotice`, `TrainerPhotos` | 3,100 | A1, WP-S5 | Codex | done 2026-11-29: Solid trainer dashboard, member projection, sheets, photos and Home notice. Trainer & gym is Solid inside React Settings. Initial JS 744,529 bytes gzip. |
-| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | | |
+| D1 to D4 settings | `views/settings/*` (3,490), `VoiceSettings`, `OwnSounds`, `WebDavBackup`, `Passkeys`, `DeleteAccount`, `CalendarFeed`, `StreakIconPicker`, `Avatar`, `DisplayRows` | 6,400 | A1, A2 | agent (D1) | D1 done 2026-12-02: the Account page Solid (`settings/AccountPage.solid.tsx` + `settings/account/`, through a SolidIsland), passkeys, password, e-mail, delete, server & sync, avatar editor and OIDC row Solid; requests per account in `data/account-auth.solid.ts`; 12 React files gone; React `AvatarFace` stays for SettingsRoot (D4); initial JS 716.6 KB |
 | D5a/D5b stats | `views/stats/*` (2,280), `LineChart`, `Heatmap`, `StatBars`, `StrengthLevel`, `WeeklySets`, `CardioWeek`, `BodyMap`, `MiniBodyMap`, `WeightRate` | 4,300 | A1 | agent | D5a done 2026-11-27: the nine shared chart and body-map components in Solid beside React on shared plain cores (`*-core.ts`), all their islands gone (Measurements' and the photo gallery's too), their four sheets Solid only in the lazy chunk (`components/stats-sheets/`); initial JS 731.5 KB. D5b done 2026-11-29: Stats Solid screen (`Stats.solid.tsx` + `views/stats/`), each card's memos over only the profile fields it reads; React Heatmap, StatBars, StrengthLevel, WeeklySets, CardioWeek, MiniBodyMap, WeightRate, DailyFormCard gone (LineChart: D6, BodyMap: E); islands StreakCard, ChallengesStatsCard; initial JS 731.8 KB |
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | agent | done 2026-12-02: CoachChat Solid screen (`CoachChat.solid.tsx` + `views/coach-chat/*.solid.tsx`, out of `react-views.tsx`); requests in `components/coach/coach-requests.ts` over `src/data/`, poll `create-coach-status.solid.ts`; WorkoutCoachSheet Solid in the lazy chunk; React CoachChat, ChatInput, CoachActions, WorkoutCoachSheet, LineChart, CoachSees, CoachConsentSheet, MachinePicker, `lib/coach-api.ts` gone; `dataAction` no longer a core action (it held back same-tick writes); no island; initial JS 724.2 KB |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
@@ -216,7 +216,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | `views/focus/FocusSet.solid.tsx` (not drawn yet) | `BandChips`, `CardioEffortChip` (`views/focus/react-focus-parts.ts`) | E |
 | `views/focus/FocusContext.solid.tsx` (not drawn yet) | `TempoTag`; called: `tempoGuideSheet` (`react-focus-parts.ts`) | E |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
-| `components/OidcSheet.solid.tsx` | `ProveOwner` (`components/PasswordAuth.tsx`, shared with React Account flows) | D1 to D4 |
+| `components/avatar/AvatarSection.solid.tsx` | `PinnedBadges`; called: `profileBadgesSheet` (`Streak.tsx`, `avatar/react-avatar-parts.ts`) | F-prep |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -1032,6 +1032,32 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   OwnExerciseMedia and ExerciseAliases deleted; the React custom media stays for the workout screens and Avatar.
   Claude's review fixes: LinkCard's host parsing kept its try/catch (a URL that parses in cleanUrl but not
   in `new URL` would have thrown and blanked the card); a props destructure removed in ExerciseAliases.
+
+- 2026-12-02, D1 (agent): Settings → Account in Solid. `views/settings/AccountPage.solid.tsx` (+ `settings/account/`),
+  drawn by the React Settings through `SOLID_SETTINGS_PAGES.account`; the page is drawn afresh per account (PerAccount).
+  Passkeys, the device-link code and its redeem sheet, password and e-mail (ProveOwner), Delete my account, Server &
+  sync with kept changes, and the avatar editor are Solid under `components/{passkeys,password,account,avatar}/`; the
+  OIDC row is drawn directly (D7 island gone, OidcSheet uses the Solid ProveOwner). Every request goes through
+  `data/account-auth.solid.ts` `forAccount(scope, ...)`: nothing is sent for an account no longer signed in, and a late
+  answer is dropped. Account sheets close on an account change (`components/account-sheet.solid.tsx`, shared with the
+  Coach) and a confirm left open does nothing. Tests break-checked: forAccount before and after the send, accountConfirm,
+  the sheet closing, ProveOwner's check, PerAccount, and the expired code being let go. The delete sheet's own check sits
+  behind ProveOwner's, so its test fails only with both removed. Gone: AccountPage, AccountIdRow, RegisterInline,
+  OidcAccountIsland, oidc-account-view, PasswordAuth, Passkeys, DeleteAccount, ServerSync, use-connection,
+  sign-in-react-parts, oidc-react-parts and their React tests. React `AvatarFace` stays for SettingsRoot (D4). Island:
+  PinnedBadges (F-prep). Initial JS 716.6 KB gzip.
+
+- 2026-12-02, F-prep b and D1 merged (Claude). F-prep b: Codex's work, finished and reviewed by a
+  Claude agent; checked that no media rule, CSP, catalogue or api file changed, YouTube stays
+  youtube-nocookie and loads nothing until asked, and object URLs are released (the Solid
+  `createMediaUrl` returns the core's `mediaStore.release` as its cleanup). D1 compared with the React
+  code: the same prompt titles ("Sign out?", "Sign out everywhere?", "Delete my account", the
+  password, e-mail and passkey prompts), the three confirmations now through `accountConfirm` (does
+  nothing if the account changed meanwhile); every account request goes through `forAccount` and the
+  generated client (password and e-mail POST/DELETE as before); the device-link redeem is the one call
+  outside it, for a signed-out device. Not every line was compared. D1 and F-prep b had each written
+  `create-media-url.solid.ts`: kept F-prep b's (four callers, same `online` retry), `AvatarFace` uses
+  its `url()`/`status()`. Initial JS 706.6 KB gzip in 96 files.
 
 ## Handoff: work packages
 

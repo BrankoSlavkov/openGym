@@ -16,7 +16,7 @@ import { requiredTestValue } from '../test-required.ts'
 import SyncBanner from './SyncBanner.solid.tsx'
 import { connectionView, PENDING_GRACE_MS } from './connection-core.ts'
 import { createConnectionTrouble } from './create-connection.solid.ts'
-import { signInAgain } from './ServerSync.tsx'
+import { signInAgain } from './account/server-leave.ts'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 

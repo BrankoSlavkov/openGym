@@ -1,10 +1,11 @@
 /** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { interact } from '../test-mount.ts'
 import { button, buttons, mount, mountSheet, unmountAll, type CaughtSheet } from './login/login.test-util.tsx'
 import Login from './Login.solid.tsx'
+import { loadDeviceLinkRedeem } from '../components/passkeys/device-link-redeem.ts'
 
 /* The sign-in screen's way in for a device whose person already has a profile elsewhere (#95):
    a code from the signed-in device gives this one a passkey of its own, instead of "Create new
@@ -33,6 +34,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('../store/useStore.ts', () => {
   const useStore = Object.assign(() => mocks.snapshot(), {
     getState: mocks.snapshot,
+    subscribe: () => () => {},
     select:
       <T,>(selector: (state: ReturnType<typeof mocks.snapshot>) => T) =>
       () =>
@@ -67,6 +69,7 @@ vi.mock('../lib/api.ts', () => ({
 }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
 
+beforeAll(() => loadDeviceLinkRedeem())
 beforeEach(() => {
   mocks.webauthn = true
   mocks.config = null

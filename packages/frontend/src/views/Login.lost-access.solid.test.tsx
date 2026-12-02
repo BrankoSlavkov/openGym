@@ -64,7 +64,7 @@ vi.mock('../lib/api.ts', () => ({
   createPasskey: vi.fn(),
 }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false, REPO: 'https://example.invalid' }))
-vi.mock('../components/Passkeys.tsx', () => ({
+vi.mock('../components/passkeys/device-link-redeem.ts', () => ({
   openDeviceLinkRedeem: vi.fn(() => {
     mocks.redeem = true
   }),

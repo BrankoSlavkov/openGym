@@ -6,7 +6,7 @@
 // (Passkeys.tsx): a recovery code is redeemed exactly like one. In Solid (migration-plan.md, A5).
 import { For } from 'solid-js'
 import { openSolidSheet } from '../shell/solid-sheet.ts'
-import { openDeviceLinkRedeem } from './sign-in-react-parts.ts'
+import { openDeviceLinkRedeem } from './passkeys/device-link-redeem.ts'
 import Icon from './Icon.solid.tsx'
 import Button from './Button.solid.tsx'
 
