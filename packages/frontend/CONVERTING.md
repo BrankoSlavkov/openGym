@@ -62,7 +62,7 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
 | `useStore.getState()` in a handler | the same (handlers are not tracked) |
 | `useState(v)` | `createSignal(v)`; from a prop: `createSignal(() => props.v)` |
 | `useMemo` | `createMemo` (it compares, so it is also how an effect skips unchanged values) |
-| `useEffect(fn, deps)` | `createEffect(() => key(), (key) => { ...; return cleanup })`, the key a primitive or a memo |
+| `useEffect(fn, deps)` | `createEffect(key, (key) => { ...; return cleanup })`, the key a signal or a `createMemo` (an effect does not compare its key, see below) |
 | `useEffect(fn, [])` / `useLayoutEffect(fn, [])` | `onSettled(() => { ...; return cleanup })` |
 | `useRef` (an element) | `let el; <div ref={(n) => (el = n)} />`, used in `onSettled` |
 | `items.map(... key=)` | `<For each={items()}>{(item) => ...}</For>` (keyed by identity) |
@@ -81,7 +81,10 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
 **The mistakes the S4/S8/A1 work actually hit:**
 
 - An effect whose compute returns an object (`() => ({ a: a(), b: b() })`) runs on every change of
-  anything it reads, because a new object is a new value. Return a primitive or read a memo.
+  anything it reads, because a new object is a new value. Make the key a memo of a primitive (next point).
+- An effect does not compare its key: `createEffect(() => list().length, apply)` runs `apply` again for a new list of
+  the same length (Solid 2.0.4, found in E2). When `apply` must run only on a real change, the key is a memo:
+  `createEffect(createMemo(() => list().length), apply)`. A plain signal as the key compares on write already.
 - `onCleanup` inside `onSettled` throws (`CLEANUP_IN_FORBIDDEN_SCOPE`): return the cleanup from
   `onSettled` instead. `onCleanup` in the component body is fine.
 - Boolean ARIA attributes take strings: `aria-checked={on() ? 'true' : 'false'}`; attribute names
