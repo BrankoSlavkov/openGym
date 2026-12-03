@@ -2,10 +2,8 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Cardio speed in mph (Discord "miles per hour"): the set row shows, steps and takes typing in
 // the profile's speed unit, and what it stores is always km/h.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
@@ -34,9 +32,7 @@ function mount(settings = {}) {
   root = mountRoot(container)
   void interact(() =>
     root.render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

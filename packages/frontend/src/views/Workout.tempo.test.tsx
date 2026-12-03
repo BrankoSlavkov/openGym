@@ -2,13 +2,13 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Tempo in the workout (#572): the exercise's tempo shows as a tag that opens the guide, and a
 // set can be given its own from its menu, which the tag then follows.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -55,9 +55,7 @@ function mount(sets: { w: number; r: number; done: boolean }[]|{ w: number; r: n
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -67,9 +65,12 @@ const renderTop = () => {
   document.body.appendChild(host)
   const r = mountRoot(host)
   mounted.push(r)
-  interact(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => r.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
+
+// The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
+beforeAll(() => loadSolidSheets())
 
 describe('tempo in the workout', () => {
   it('shows the exercise’s tempo and opens the guide for the set up next', () => {

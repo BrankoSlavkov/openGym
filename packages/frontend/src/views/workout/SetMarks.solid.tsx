@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// What a set's number wears, in Solid (SetMarks.tsx is the React one): failure, its colour tag, its trend.
+// What a set's number wears, in Solid: failure, its colour tag, its trend.
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { isFailureSet } from '../../lib/workout-model.ts'

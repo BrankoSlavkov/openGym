@@ -1,11 +1,11 @@
-import type { RefObject } from 'react'
 import type { ActiveSession } from '../../lib/domain-types.ts'
 import { type SlotCfg, freestyleConfig, pickedExerciseConfig, supersetUnits } from '../../lib/history.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { exerciseNameText } from '../../lib/format.ts'
 import { insertionIndexAfterCurrentUnit } from '../../lib/supersetFlow.ts'
-import { exercisePicker, exConfigSheet, workoutCompleteSheet } from '../../sheets.tsx'
+import { exercisePicker, exConfigSheet, workoutCompleteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import type { Box } from './box.ts'
 import { buildSessionEntry, builtOutOfProgression } from '../../lib/session-start.ts'
 import { joinSessionNoProg } from '../../lib/session-noprog.ts'
 import { markAllSetsDone, sessionHistory } from '../../lib/backfill.ts'
@@ -23,8 +23,8 @@ export function addExerciseActions({
   S: ProfileState
   update: Update
   focusMode: boolean
-  focusPointerEpoch: RefObject<number>
-  progressHighWater: RefObject<number[]>
+  focusPointerEpoch: Box<number>
+  progressHighWater: Box<number[]>
 }) {
   // Logging a past workout (#284): the sets were done days ago, so one tap ticks them all and
   // offers the finish, the same sheet the last set of a live session opens. What went

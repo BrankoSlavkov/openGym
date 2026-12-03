@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The next rung of a skill ladder, in Solid (LadderNext.tsx is the React one): what it is, and Swap in
+// The next rung of a skill ladder, in Solid: what it is, and Swap in
 // routine, which puts it in this exercise's slot from the next session on (today stays as it is).
 import { createMemo, createSignal, Show } from 'solid-js'
 import type { LiveEntry } from '../workout-block-types.ts'

@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The band chips under a set or a plan slot (lib/bands.ts), in Solid (migration-plan.md, E1; the
-// React BandChips in Bands.tsx stay for the React workout until E3). One chip per band, a tap picks
+// React BandChips in Bands.tsx went in E3b). One chip per band, a tap picks
 // or unpicks it; without any bands yet, one chip that opens the editor (BandsSheet.solid.tsx).
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

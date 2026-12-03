@@ -64,7 +64,7 @@ export default function LookPage() {
         </div>
         {/* The little pictures in the app (the streak flame, medals, and freezes):
             RepLedger's own icons by default, which follow the accent and the theme, or the system's
-            emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}
+            emoji for those who like them (components/Glyph.solid.tsx). Synced like the theme. */}
         <Row icon="sparkles" iconTint="var(--orange)" title="Icons" subtitle="The flame, the medals and friends.">
           <Segmented
             class="seg-inline"

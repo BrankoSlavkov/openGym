@@ -5,10 +5,9 @@ import { requiredTestValue } from '../test-required.ts'
 // the set in one tap, so the sheet's restore and the card's "bring the partner's row into view"
 // are asked for in the same commit. Each half is tested alone elsewhere with the other mocked;
 // only both together show the order they land in, and the order is the bug.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import Modals from '../components/Modals.solid.tsx'
 import { useUI } from '../store/useUI.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
@@ -30,7 +29,6 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 
 let host: HTMLElementTagNameMap['div'],
   root: TestRoot,
@@ -108,7 +106,7 @@ afterEach(() => {
 
 const mount = async () => {
   await interactAsync(async () => {
-    root.render(<Workout />)
+    root.render(workoutView())
     sheetRoot.render(() => Modals())
   })
 }

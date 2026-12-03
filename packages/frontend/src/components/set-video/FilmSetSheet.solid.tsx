@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The sheet "Film this set" opens, in Solid (migration-plan.md, E1; the React one is in SetVideo.tsx,
-// kept for the React workout until E3): record or pick a video for one set of the session in
+// gone since E3b): record or pick a video for one set of the session in
 // progress. The one place that says where the videos go and that they stay private.
 //
 // Filming is the file input every phone already knows: capture="environment" opens the camera

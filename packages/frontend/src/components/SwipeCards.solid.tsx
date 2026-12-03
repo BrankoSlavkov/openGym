@@ -1,7 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// The workout's swipe between exercises (Cards and Focus), in Solid: the React SwipeCards.tsx's
-// twin (migration-plan.md, D9), over the same gesture, swipe-cards-core.ts. Not drawn yet: the
-// workout screen is React until E1 to E5, which hands this one its Solid cards.
+// The workout's swipe between exercises (Cards and Focus), in Solid (migration-plan.md, D9,
+// drawn by the Solid workout screen since E3b), over the gesture in swipe-cards-core.ts.
 import { createEffect, createMemo, createSignal, onSettled, Show, type Element as SolidElement } from 'solid-js'
 import { sameItems } from '../solid/create-deps-memo.ts'
 import { createCardSwipe, type CardSwipeState, type SwipeDirection } from './swipe-cards-core.ts'

@@ -1,8 +1,8 @@
 import { useStore } from '../../store/useStore.ts'
 import { ownExerciseRest } from '../../lib/supersetFlow.ts'
-import { durationSheet } from '../../components/DurationWheel.tsx'
+import { durationSheet } from '../../components/DurationWheel.solid.tsx'
 import { REST_MAX, fmtRest, restWheelValue } from '../../lib/duration.ts'
-import { menuSheet } from '../../sheets.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
 import type { Update } from './store-types.ts'
 
 export function exerciseRestMenu(update: Update) {

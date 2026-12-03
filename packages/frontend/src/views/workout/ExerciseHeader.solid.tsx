@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The top of one exercise block, in Solid (ExerciseHeader.tsx is the React one): its media, its name
+// The top of one exercise block, in Solid: its media, its name
 // and ⋯, and what rides under it.
 import { For, Show } from 'solid-js'
 import { componentStyles } from '../Workout.styles.ts'

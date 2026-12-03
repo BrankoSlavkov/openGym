@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // Holds the workout list still while finished tiles fold (#642), in Solid (migration-plan.md, E1;
-// the React anchor, WorkoutScrollAnchor.tsx, stays for the React workout until E3). The measuring is
+// the React anchor, WorkoutScrollAnchor.tsx, went in E3b). The measuring is
 // workout-pieces/scroll-anchor-core.ts.
 //
 // Solid applies render effects in the order they were made, and user effects after all of them. The

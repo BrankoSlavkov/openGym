@@ -1,15 +1,15 @@
 /** @jsxImportSource @solidjs/web */
-// A row you can swipe (v1.3.11), in Solid: the React SwipeRow.tsx's twin, for the Solid lists (the
-// routine editor first, migration-plan.md D8). The gesture is primitives/create-swipe-row.ts over
-// lib/swipe-row-core.ts, the same core as the React row, so a React and a Solid row on one page
-// still close each other. Toward the start of the line deletes, toward the end copies; a row
+// A row you can swipe (v1.3.11), in Solid: first for the routine editor (migration-plan.md D8), the only row
+// since E3b. The gesture is primitives/create-swipe-row.ts over lib/swipe-row-core.ts, which
+// keeps one row open at a time. Toward the start of the line deletes, toward the end copies; a row
 // without `onCopy` is delete-only, with no copy pane at all. The panes are zero wide while the row
 // is shut, and a pane that is not showing is inert, hidden from screen readers and out of the tab
-// order (SwipeRow.tsx explains why). `deleteName`/`copyName` are what a screen reader calls the two
+// order: a set row already has four to six tab stops, and the set-number menu is the keyboard's
+// and the screen reader's way to the same two actions. `deleteName`/`copyName` are what a screen reader calls the two
 // buttons ("Remove Barbell Curl"); `class`, `style` and data attributes land on the outer element,
 // which is what a list's reorder measures and moves. `data-swipe-ignore` keeps the Cards layout's
 // own swipe off it.
-import { createEffect, omit, Show, type Element as SolidElement } from 'solid-js'
+import { createEffect, omit, Show, untrack, type Element as SolidElement } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 import { createSwipeRow } from '../primitives/create-swipe-row.ts'
 import Icon from './Icon.solid.tsx'
@@ -70,7 +70,8 @@ export default function SwipeRow(props: SwipeRowProps) {
   createEffect(
     () => props.peek,
     (peek) => {
-      if (peek) sw.peek()
+      // The peek reads the row's options (what it may delete): once, not as a dependency.
+      if (peek) untrack(() => sw.peek())
     },
   )
   // A copy or an undo lands with a short accent flash on the row it brought (`flash` changes).

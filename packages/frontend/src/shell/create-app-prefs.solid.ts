@@ -77,7 +77,7 @@ export function createAppPrefs() {
     },
   )
 
-  // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx).
+  // Settings → Icons: openGym's own or the emoji (components/Glyph.solid.tsx).
   createEffect(
     () => (S().icons === 'emoji' ? 'emoji' : 'opengym'),
     (icons) => {

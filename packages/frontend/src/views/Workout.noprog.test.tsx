@@ -4,11 +4,9 @@ import { requiredTestValue } from '../test-required.ts'
 // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day),
 // against the real store, sheets and progression engine: the toggle, the marker and its undo,
 // and what the next session is then built from.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
@@ -19,6 +17,7 @@ import { swapActiveWorkoutExercise } from '../sheets.tsx'
 import { EXDB } from '../lib/exercises.ts'
 import type { EntryTarget,SetRow } from '../lib/domain-types.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 
 beforeAll(() => loadSolidSheets())
 
@@ -82,9 +81,7 @@ function renderWorkout(entries: import('../lib/domain-types.ts').ActiveEntry[], 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -97,7 +94,7 @@ function renderTopSheet() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return sheetContainer
 }
 

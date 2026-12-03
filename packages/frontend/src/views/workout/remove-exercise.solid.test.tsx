@@ -2,7 +2,7 @@
 // @vitest-environment happy-dom
 // Removing an exercise from the running session in Solid (migration-plan.md, E3a): the confirm always
 // asks first, saying what is lost; in a superset the pick sheet (RemoveExerciseSheet.solid.tsx) first
-// asks which exercise. The flow is remove-exercise-core.ts, shared with the React workout.
+// asks which exercise. The flow is remove-exercise-core.ts.
 import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
 import type { ActiveEntry } from '../../lib/domain-types.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'

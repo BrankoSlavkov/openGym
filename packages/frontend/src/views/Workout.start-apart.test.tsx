@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
 // The Workout tab's start screen on a weekday trained separately (#908): it offers the next
 // session not done yet, not every routine of the day as one combined workout.
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { todayISO } from '../lib/format.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -29,9 +28,7 @@ function render(over: Record<string, unknown>) {
   root = mountRoot(box)
   interact(() =>
     root!.render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
   return box

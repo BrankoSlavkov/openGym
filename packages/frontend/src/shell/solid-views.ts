@@ -17,6 +17,9 @@ const loadHome = import('../views/Home.solid.tsx')
 // Plan the same way (C7a): it was imported eagerly while it was React, so it is fetched at start
 // as before, but as its own chunk beside the boot instead of inside it.
 const loadPlan = import('../views/Plan.solid.tsx')
+// The workout too (E3b): the React one came with the first load, so a reload mid-session draws it at
+// once. Its own chunk now, fetched at start beside the boot.
+const loadWorkout = import('../views/Workout.solid.tsx')
 
 // Settings was fetched when the app first went idle while it was React (react-views.tsx), so it
 // draws at once on a later visit; it still is (prefetchViews).
@@ -45,6 +48,7 @@ export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Trainer: lazy(() => import('../views/Trainer.solid.tsx')),
   Connect: lazy(() => import('../views/Connect.solid.tsx')),
   Settings: SettingsView,
+  Workout: lazy(() => loadWorkout),
 }
 
 let viewsPrefetched = false

@@ -6,8 +6,8 @@ import { requiredTestValue } from '../test-required.ts'
 // start in the edge, and a touch that does is the page's, not theirs.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import SwipeRow from '../components/SwipeRow.tsx'
-import SwipeCards from '../components/SwipeCards.tsx'
+import { createComponent } from 'solid-js'
+import SwipeRow from '../components/SwipeRow.solid.tsx'
 import { Slider } from '../components/ui.tsx'
 import { installEdgeSwipeBack } from './edge-swipe-back.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -80,10 +80,14 @@ describe('next to the swipes that were there first', () => {
     const onDelete = vi.fn(),
       onCopy = vi.fn()
     await interactAsync(async () => {
-      root.render(
-        <SwipeRow onDelete={onDelete} onCopy={onCopy}>
-          <span>row</span>
-        </SwipeRow>,
+      root.render(() =>
+        createComponent(SwipeRow, {
+          onDelete,
+          onCopy,
+          get children() {
+            return Object.assign(document.createElement('span'), { textContent: 'row' })
+          },
+        }),
       )
     })
     const row = host.querySelector<HTMLElement>('.swrow')
@@ -96,36 +100,7 @@ describe('next to the swipes that were there first', () => {
     expect(back.onclick).toHaveBeenCalledTimes(1)
   })
 
-  it('the workout cards still turn from a swipe that starts on the card', async () => {
-    vi.useFakeTimers()
-    const onNavigate = vi.fn()
-    void interact(() =>
-      root.render(
-        <SwipeCards
-          index={1}
-          count={3}
-          revision={{ id: 's' }}
-          onNavigate={onNavigate}
-          renderPreview={(d) => <div>card {d}</div>}
-        >
-          <div>current</div>
-        </SwipeCards>,
-      ),
-    )
-    const surface = host.querySelector<HTMLElement>('[data-testid="workout-swipe-surface"]')
-    interact(() => {
-      requiredTestValue(surface).dispatchEvent(pe('pointerdown', 250, 0, 20))
-    })
-    interact(() => {
-      requiredTestValue(surface).dispatchEvent(pe('pointermove', 100, 50, 20))
-    })
-    interact(() => {
-      requiredTestValue(surface).dispatchEvent(pe('pointerup', 100, 100, 20))
-    })
-    void interact(() => vi.advanceTimersByTime(300))
-    expect(onNavigate).toHaveBeenCalledExactlyOnceWith(1) // one card on
-    expect(back.onclick).not.toHaveBeenCalled()
-  })
+  // The workout cards' case is SwipeCards.solid.test.tsx (migration-plan.md, D9).
 
   it('a slider still follows the finger', async () => {
     const onChange = vi.fn()

@@ -1,5 +1,5 @@
 // How hard a cardio set felt, on its row (QOL Q5): the words and tint of the chip, for the React
-// (CardioEffortChip.tsx) and Solid (CardioEffortChip.solid.tsx) chips alike (migration-plan.md, E1).
+// (CardioEffortChip.solid.tsx) chips (migration-plan.md, E1).
 import { fmtNum } from '../../lib/format.ts'
 import { effortColor } from '../../lib/effort.ts'
 

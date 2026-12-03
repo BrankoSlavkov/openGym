@@ -41,7 +41,7 @@ export const sideNum = (sd: SetSide, f: SetNumField) => (isSideField(f) ? sd[f] 
 
 export const valueOf = (col: NumCol, s: SetRow | null | undefined) => (col.get ? col.get(s) : s?.[col.f])
 
-// The columns of one exercise block's set rows (ExerciseBlock.tsx), from its mode and settings.
+// The columns of one exercise block's set rows (ExerciseBlock.solid.tsx), from its mode and settings.
 export function blockColumns({
   S,
   entry,

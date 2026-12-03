@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The sets of one exercise block, in Solid (SetsCard.tsx is the React one): the column heads, every
+// The sets of one exercise block, in Solid: the column heads, every
 // set, and Add set. Rows are keyed by index, as React's are, so typing in a row keeps its field.
 import { For, Show } from 'solid-js'
 import { setSpanAt } from '../../lib/history.ts'

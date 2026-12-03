@@ -1,8 +1,8 @@
+// @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
-import React from 'react'
-import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
+import { freshDom } from './workout/fresh-dom.test-util.ts'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // This suite pins down the superset stepper regression: one tap on a +/- button must move the
@@ -45,15 +45,19 @@ uiSnapshot: () => ({
   return state
 })
 
-vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector: (state: ReturnType<typeof mocks.storeSnapshot>) => unknown) => selector(mocks.storeSnapshot())
-  useStore.getState = mocks.storeSnapshot
-  return { useStore }
+vi.mock('../store/useStore.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  return { useStore: mockStore(mocks.storeSnapshot) }
 })
-vi.mock('../store/useUI.ts', () => {
-  const useUI = (selector?: (state: ReturnType<typeof mocks.uiSnapshot>) => unknown) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
-  useUI.getState = mocks.uiSnapshot
-  return { useUI }
+vi.mock('../store/useUI.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  // A move hands the running rest to its exercise's new index (workout-edits.ts moveUnitAt).
+  return {
+    useUI: mockStore(mocks.uiSnapshot, (next) => {
+      if ('timer' in next) Reflect.set(mocks, 'timer', next.timer ?? null)
+      if ('work' in next) Reflect.set(mocks, 'work', next.work ?? null)
+    }),
+  }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
@@ -71,7 +75,6 @@ vi.mock('../sheets.tsx', () => ({
   sessionNoteSheet: vi.fn(),
   renameWorkoutSheet: vi.fn(),
 }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})),
   IS_APPLE: false,
@@ -107,12 +110,9 @@ function workout(entries: import('../lib/domain-types.ts').ActiveEntry[], cur = 
 }
 
 function installDom() {
-  const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
-  dom = parsed.window
-  Object.assign(globalThis, { ["window"]: dom })
-  Object.assign(globalThis, { ["document"]: dom.document })
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
-  for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
+  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  root?.unmount()
+  dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()
   container = document.getElementById('root')
   root = mountRoot(requiredTestValue(container))
@@ -122,7 +122,7 @@ async function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], cu
   mocks.S = workout(entries, cur)
   installDom()
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    requiredTestValue(root).render(workoutView())
   })
 }
 

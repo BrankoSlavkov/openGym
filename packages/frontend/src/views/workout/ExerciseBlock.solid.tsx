@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-/* ---------- one exercise block, in Solid (ExerciseBlock.tsx is the React one) ---------- */
+/* ---------- one exercise block, in Solid ---------- */
 // `compact` shrinks the block for a superset member; `dense` (compact view) drops everything that is
 // not a set you are logging: media, tag chips, the note lines, the "last time" recap and the
 // progression line. Nothing dropped is lost: it is all still on the ⋯ menu.

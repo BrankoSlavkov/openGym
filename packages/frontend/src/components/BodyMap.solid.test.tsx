@@ -2,17 +2,14 @@
 // @vitest-environment happy-dom
 // The Solid body map and its thumbnail (migration-plan.md, D5a): the cases of BodyMap.test.tsx,
 // the same shapes as the React map, and shapes that stay put when levels change.
-import { createElement } from 'react'
 import { createSignal } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import BodyMap, { BodyMapLegend } from './BodyMap.solid.tsx'
 import MiniBodyMap from './MiniBodyMap.solid.tsx'
-import ReactBodyMap from './BodyMap.tsx'
 import type { BodyMapOptions } from './body-map-core.ts'
 import type { RoutineSlot } from '../lib/domain-types.ts'
 import { $, $$, must } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
-import { svgShape } from './chart-parity.test-util.ts'
 
 let host: HTMLDivElement, root: TestRoot
 // Imported ahead, so the waits below cover drawing and not the module load (see BodyMap.test.tsx).
@@ -38,27 +35,17 @@ const draw = (props: BodyMapOptions = {}) => drawn(() => <BodyMap load={{ chest:
 const chest = () => $<SVGPathElement>(host, '.bm-m[aria-label="Chest"]')
 
 describe('BodyMap (Solid)', () => {
-  it.each<[string, BodyMapOptions]>([
-    ['a still map', { load: { chest: 12, triceps: 4, 'side-delts': 6 } }],
-    [
-      'a tappable map, female, several picked',
-      { load: { chest: 2 }, body: 'female', selected: ['chest', 'biceps'], onMuscle: () => {} },
-    ],
-    ['ready-made levels', { levels: { quadriceps: 3 } }],
-  ])('draws the shapes the React map draws: %s', async (_name, props) => {
-    await drawn(() => <BodyMap {...props} />)
-    const other = document.createElement('div')
-    const react = mountRoot(other)
-    await interactAsync(() => react.render(createElement(ReactBodyMap, props)))
-    expect($$(other, '.bm-m').length).toBeGreaterThan(20)
-    expect(svgShape(host)).toEqual(svgShape(other))
-    interact(() => react.unmount())
-  })
-
   it('keeps a map without taps an image with no controls', async () => {
     await draw()
     expect($$(host, 'svg[role="img"]')).toHaveLength(2)
     expect(host.querySelector('[role="button"]')).toBeNull()
+  })
+
+  it('exposes interactive muscles as translated pressed buttons inside groups', async () => {
+    await draw({ selected: 'chest', onMuscle: vi.fn() })
+    expect($$(host, 'svg[role="group"]')).toHaveLength(2)
+    expect(chest().tabIndex).toBe(0)
+    expect(chest().getAttribute('aria-pressed')).toBe('true')
   })
 
   it.each(['Enter', ' '])('activates a muscle once with %s', async (key) => {

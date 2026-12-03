@@ -1,23 +1,19 @@
 import type { ActiveSession, EquipProfile } from '../../lib/domain-types.ts'
-import { useNavigate } from '../../router/hooks.tsx'
+import type { nav as appNav } from '../../lib/nav.ts'
 import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
-import { workoutSettingsSheet } from '../../components/WorkoutSettingsSheet.tsx'
+import { workoutSettingsSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import { fmtRest } from '../../lib/duration.ts'
-import {
-  confirmSheet,
-  sessionNoteSheet,
-  renameWorkoutSheet,
-  menuSheet,
-  addRoutineToSessionSheet,
-} from '../../sheets.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
+import { sessionNoteSheet, renameWorkoutSheet, addRoutineToSessionSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import { sessionNoProg } from '../../lib/session-noprog.ts'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../../lib/workout-pause.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../../lib/gym-inventory.ts'
 import { gymNoteFor } from '../../lib/journal.ts'
 import type { Update, ProfileState } from './store-types.ts'
 
-// The header's ⋯ and what it opens (ActiveWorkout.tsx): settings, pause, gym, layout, discard.
+// The header's ⋯ and what it opens (ActiveWorkout.solid.tsx): settings, pause, gym, layout, discard.
 export function workoutMenu({
   A,
   S,
@@ -38,7 +34,7 @@ export function workoutMenu({
   A: ActiveSession
   S: ProfileState
   update: Update
-  nav: ReturnType<typeof useNavigate>
+  nav: typeof appNav
   stopRest: () => void
   stopWork: () => void
   editing: boolean

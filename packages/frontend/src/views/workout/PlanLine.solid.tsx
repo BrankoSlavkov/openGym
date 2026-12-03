@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The plan line, in Solid (PlanLine.tsx is the React one; the words are block-lines.ts planLine).
+// The plan line, in Solid (the words are block-lines.ts planLine).
 import { Show } from 'solid-js'
 import { planLine } from './block-lines.ts'
 import type { BlockCtx } from './block-ctx.ts'

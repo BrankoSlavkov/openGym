@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// A set row's number cell, in Solid (NumCell.tsx is the React one): a typed number between − and +.
+// A set row's number cell, in Solid: a typed number between − and +.
 // The stepping is set-cells.ts bumpCell.
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'

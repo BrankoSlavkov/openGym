@@ -1,5 +1,5 @@
-// Removing a whole exercise from the running session, for the React workout (remove-exercise.tsx)
-// and the Solid one (remove-exercise.solid.ts). The confirmation always asks first; in a superset a
+// Removing a whole exercise from the running session, behind the workout's
+// remove-exercise.solid.ts. The confirmation always asks first; in a superset a
 // sheet first asks WHICH exercise of the group to remove. Each side hands in its own two sheets.
 import type { ActiveSession } from '../../lib/domain-types.ts'
 import { exOr } from '../../lib/exercises.ts'

@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// One side's row of a per-side set, in Solid (SideRow.tsx is the React one): the L or R badge, the
+// One side's row of a per-side set, in Solid: the L or R badge, the
 // same weight/reps/effort controls as a straight row but bound to that side, and the side's own tick.
 import { Show } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'

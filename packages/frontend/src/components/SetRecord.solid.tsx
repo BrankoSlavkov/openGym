@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The record marks of lib/set-records.ts in the workout, in Solid (migration-plan.md, E1; the React
-// ones, SetRecord.tsx, stay for the React workout until E3). A record is said in words, not only
+// ones, SetRecord.tsx, went in E3b). A record is said in words, not only
 // with the trophy, so each kind reads as the claim it is. The words are set-record-core.ts.
 import { createMemo, Show } from 'solid-js'
 import { recordHintText, type RecordHint } from '../lib/set-records.ts'

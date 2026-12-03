@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// A circuit's card in the workout, in Solid (migration-plan.md, A4; the React card stays beside it
-// for the React workout screen): what the group is ("EMOM · every 1:00, 10 times"), how it stands
+// A circuit's card in the workout, in Solid (migration-plan.md, A4; the React card went in
+// E3b): what the group is ("EMOM · every 1:00, 10 times"), how it stands
 // (ready, running, done with its score), and the one button that opens the full-screen player.
 // The words are circuit-card-model.ts, shared with the React card.
 import { createMemo, Show } from 'solid-js'

@@ -3,10 +3,8 @@ import { requiredTestValue } from '../test-required.ts'
 // Dumbbells on the workout screen: the weight column says what the number means when the exercise
 // said (issue #474), and stays "Weight" for one-arm work and for everything as entered. With the
 // dumbbells you own listed (#376), + and − walk from bell to bell.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
@@ -62,9 +60,7 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

@@ -15,7 +15,7 @@ import { blockPlates } from './block-plates.ts'
 import { blockColumns } from './set-columns.ts'
 import { blockEdits } from './block-edits.ts'
 
-// What every part of one exercise block (ExerciseBlock.tsx) reads: the block's props, the state
+// What every part of one exercise block (ExerciseBlock.solid.tsx) reads: the block's props, the state
 // as its exercise sees it, the columns, the edits and the names a screen reader hears. Built once
 // per render by ExerciseBlock and handed down whole.
 

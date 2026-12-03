@@ -2,13 +2,12 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #976: Pause from the header's ⋯, against the real store and timers: the clock stands, a running
 // rest holds, the screen says so with Resume, and a set ticked while paused carries on.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -51,9 +50,7 @@ function mount() {
   root = mountRoot(container)
   void interact(() =>
     root.render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -64,7 +61,7 @@ function renderTopSheet() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return sheetContainer
 }
 const menuItem = (label: string|undefined) => {

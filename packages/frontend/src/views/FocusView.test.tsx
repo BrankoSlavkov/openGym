@@ -1,12 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -37,9 +37,7 @@ function mount(entry: { id: string; target: { sets: number; min: number; speed: 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -56,7 +54,7 @@ function openMenu() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return unfold(sheetContainer)
 }
 
@@ -72,6 +70,9 @@ afterEach(() => {
   sheetRoot = sheetContainer = container = null
   useUI.getState().stopRest()
 })
+
+// The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
+beforeAll(() => loadSolidSheets())
 
 describe('Focus workout view', () => {
   // beta 11-08: the band chips were on the set list only.
@@ -204,7 +205,7 @@ describe('Focus workout view', () => {
     sheetContainer = document.createElement('div')
     document.body.appendChild(sheetContainer)
     sheetRoot = mountRoot(sheetContainer)
-    void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+    void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
     const item = [...sheetContainer.querySelectorAll<HTMLElement>('.menu-item')].find(
       (el) => el.querySelector<HTMLElement>('.tt')?.textContent === 'Add burst',
     )

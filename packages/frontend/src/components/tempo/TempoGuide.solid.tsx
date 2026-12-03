@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The tempo guide for one set (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx,
-// kept for the React workout until E3): it counts a set through the tempo, with a tone and a buzz at
+// gone since E3b): it counts a set through the tempo, with a tone and a buzz at
 // each phase so the phone can sit on the floor. The tones, buzzes and clock are tempo-core.ts.
 import { createEffect, createMemo, createSignal, onCleanup, Show, untrack } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'

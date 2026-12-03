@@ -5,7 +5,7 @@
 //   const sw = createSwipeRow(() => ({ canDelete: props.canDelete, onCommit: props.onCommit, closeKey: props.closeKey }))
 //   <div ref={sw.outerRef} {...sw.handlers}> <div ref={sw.delRef} /> <div ref={sw.cpRef} />
 //     <div ref={sw.frontRef}>…</div> </div>
-import { createEffect, createMemo, createSignal, onSettled } from 'solid-js'
+import { createEffect, createMemo, createSignal, onSettled, untrack } from 'solid-js'
 import { installSwipeRows, swipeRowController } from '../lib/swipe-row-core.ts'
 import type { Side, SwipeOptions } from '../lib/swipe-row-core.ts'
 
@@ -33,7 +33,7 @@ export function createSwipeRow(options: () => SwipeOptions) {
   // Any change the row's owner names closes it at once and drops a gesture mid-way. The memo
   // keeps a change to any other option from counting as one.
   const closeKey = createMemo(() => options().closeKey)
-  createEffect(closeKey, () => c.reset())
+  createEffect(closeKey, () => untrack(() => c.reset()))
 
   // touchmove is attached by hand and not passive, so a locked sideways swipe can keep the page
   // from scrolling under it on browsers that do not honour touch-action on the row (on iOS Safari

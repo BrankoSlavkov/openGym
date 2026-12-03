@@ -4,10 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // tap on the first hold, and the rest of the exercise runs by itself; the other side of a per-side
 // hold after its switch pause; the chain moving on to a timed exercise after it and stopping at a
 // reps one; Stop auto; and a phone that was locked through a whole hold.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -52,9 +50,7 @@ function renderWorkout(entries: ({ id: string; target: { mode: string; sets: num
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The small picture next to the exercise name when animations are set to Small, in Solid
-// (migration-plan.md, E1; the React one, WorkoutThumb.tsx, stays for the React workout until E3).
+// (migration-plan.md, E1; the React one, WorkoutThumb.tsx, went in E3b).
 // A tap brings the full animation back; `dense`, the compact layout's smaller still, opens How to
 // do it instead.
 import { Show } from 'solid-js'

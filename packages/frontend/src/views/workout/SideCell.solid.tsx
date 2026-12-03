@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// One side's weight or reps stepper of a per-side row, in Solid (SideCell.tsx is the React one): the
+// One side's weight or reps stepper of a per-side row, in Solid: the
 // row cell's markup bound to one side, stepped by set-cells.ts bumpSide.
 import { Show } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'

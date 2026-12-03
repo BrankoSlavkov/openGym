@@ -1,5 +1,5 @@
-// Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.tsx, without a framework.
-// lib/use-swipe-row.ts (React) and primitives/create-swipe-row.ts (Solid) both drive it, so the
+// Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.solid.tsx, without a framework.
+// primitives/create-swipe-row.ts both drive it, so the
 // open row and the swallowed click below are one registry for every row on the page.
 //
 // A set row swiped toward the start of the line (left in a left-to-right language, right in

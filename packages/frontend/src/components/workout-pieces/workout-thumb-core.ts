@@ -1,4 +1,4 @@
-// What the workout's small picture needs to know, for the React (WorkoutThumb.tsx) and Solid
+// What the workout's small picture needs to know, for the Solid
 // (WorkoutThumb.solid.tsx) thumbs alike (migration-plan.md, E1).
 import { isCustomEx } from '../../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../../lib/media-refs.ts'

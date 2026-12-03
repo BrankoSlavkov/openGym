@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import type { ActiveSession, AppState, SetRow } from '../../lib/domain-types.ts'
 import type { FocusProgress, Side } from '../workout-block-types.ts'
 import { useStore } from '../../store/useStore.ts'
@@ -24,7 +23,9 @@ import {
   transitionRestFor,
   restKindAfter,
 } from '../../lib/supersetFlow.ts'
-import { workoutCompleteSheet, confirmSheet } from '../../sheets.tsx'
+import { workoutCompleteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import type { Box } from './box.ts'
 import { sessionHistory } from '../../lib/backfill.ts'
 import { isWarmupRow, toggleSide } from '../../lib/workout-model.ts'
 import { isPaused, resumeWorkout } from '../../lib/workout-pause.ts'
@@ -37,7 +38,7 @@ import { timedAt } from './timed-at.ts'
 import type { Update, ProfileState } from './store-types.ts'
 import { SWITCH_SIDES_SEC } from './constants.ts'
 
-// Ticking a set in the running workout (ActiveWorkout.tsx): the record cheer, the rest it earns,
+// Ticking a set in the running workout (ActiveWorkout.solid.tsx): the record cheer, the rest it earns,
 // the move on to the next exercise, and the check for a mistyped number first.
 export function setToggles({
   A,
@@ -59,9 +60,9 @@ export function setToggles({
   units: number[][]
   startRest: UIState['startRest']
   stopRest: () => void
-  progressHighWater: RefObject<number[]>
+  progressHighWater: Box<number[]>
   collapseOn: boolean
-  revealCur: RefObject<boolean>
+  revealCur: Box<boolean>
   modeAt: (idx: number) => ReturnType<typeof modeOf>
 }) {
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern

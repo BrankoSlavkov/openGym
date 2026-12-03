@@ -1,5 +1,5 @@
 // Whether the Coach is here, once that is known, without a framework: the rule behind
-// lib/use-coach-gate.ts (React) and primitives/create-coach-gate.ts (Solid). A cold start straight
+// primitives/create-coach-gate.ts. A cold start straight
 // on #/coach or #/coach/intake reads the store before /api/config has answered for this session,
 // so the screens wait for an answer made for this session, asking for one if it is missing.
 import { coachAvailable } from './coach.ts'

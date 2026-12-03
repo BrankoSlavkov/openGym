@@ -34,7 +34,7 @@ import { normalizeTempo } from '../../lib/tempo.ts'
 import { rerampOpen } from '../../lib/reramp-open.ts'
 import type { Update } from './store-types.ts'
 
-// The edits one exercise block makes to its own rows (ExerciseBlock.tsx): a set's phase, failure,
+// The edits one exercise block makes to its own rows (ExerciseBlock.solid.tsx): a set's phase, failure,
 // rest and tempo, its drops and bursts, and one side of a per-side row.
 export function blockEdits({
   entryIdx,

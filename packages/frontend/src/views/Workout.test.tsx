@@ -1,10 +1,12 @@
+// @vitest-environment happy-dom
 import { rectFixture } from './dom.test-util.ts'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
-import React from 'react'
-import { parseHTML } from 'linkedom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { workoutView } from './workout/workout-screen.test-util.ts'
+import { freshDom } from './workout/fresh-dom.test-util.ts'
+import { refreshMockStores } from './workout/mock-store.test-util.ts'
 import { api, beacon } from '../lib/api.ts'
 import { nextPrescription, type Rx } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
@@ -43,8 +45,8 @@ const mocks = vi.hoisted(() => {
     effortPickerSheet: vi.fn<typeof import('../sheets.tsx').effortPickerSheet>(),
     exerciseHistorySheet: vi.fn<typeof import('../sheets.tsx').exerciseHistorySheet>(),
     renameWorkoutSheet: vi.fn<typeof import('../sheets.tsx').renameWorkoutSheet>(),
-    durationSheet: vi.fn<typeof import('../components/DurationWheel.tsx').durationSheet>(),
-    workoutSettingsSheet: vi.fn<typeof import('../components/WorkoutSettingsSheet.tsx').workoutSettingsSheet>(),
+    durationSheet: vi.fn<typeof import('../components/DurationWheel.solid.tsx').durationSheet>(),
+    workoutSettingsSheet: vi.fn<typeof import('../components/sheets/solid-sheets-lazy.ts').workoutSettingsSheet>(),
     nav: vi.fn(),
     setNoteSheet: vi.fn<typeof import('../sheets.tsx').setNoteSheet>(),
     addRest: vi.fn(),
@@ -82,23 +84,21 @@ uiSnapshot: () => ({
   return state
 })
 
-vi.mock('../store/useStore.ts', () => {
-  const useStore = <T,>(selector: (state: ReturnType<typeof mocks.storeSnapshot>) => T) => selector(mocks.storeSnapshot())
-  useStore.getState = mocks.storeSnapshot
-  return { useStore }
+vi.mock('../store/useStore.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  return { useStore: mockStore(mocks.storeSnapshot) }
 })
-vi.mock('../store/useUI.ts', () => {
-  const useUI = <T,>(selector?: (state: ReturnType<typeof mocks.uiSnapshot>) => T) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
-  useUI.getState = mocks.uiSnapshot
-  // A move hands the running rest to its exercise's new index (Workout.tsx moveUnitAt).
-  useUI.setState = (patch: Partial<ReturnType<typeof mocks.uiSnapshot>> | ((state: ReturnType<typeof mocks.uiSnapshot>) => Partial<ReturnType<typeof mocks.uiSnapshot>>)) => {
-    const next = typeof patch === 'function' ? patch(mocks.uiSnapshot()) : patch
-    if ('timer' in next) mocks.timer = next.timer ?? null
-    if ('work' in next) mocks.work = next.work ?? null
+vi.mock('../store/useUI.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  // A move hands the running rest to its exercise's new index (workout-edits.ts moveUnitAt).
+  return {
+    useUI: mockStore(mocks.uiSnapshot, (next) => {
+      if ('timer' in next) Reflect.set(mocks, 'timer', next.timer ?? null)
+      if ('work' in next) Reflect.set(mocks, 'work', next.work ?? null)
+    }),
   }
-  return { useUI }
 })
-vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => mocks.nav }))
+vi.mock('../lib/nav.ts', async (orig) => ({ ...(await orig<object>()), nav: mocks.nav }))
 vi.mock('../sheets.tsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: mocks.exercisePicker,
@@ -123,27 +123,34 @@ vi.mock('../sheets.tsx', () => ({
   exerciseHistorySheet: mocks.exerciseHistorySheet,
   addRoutineToSessionSheet: vi.fn(),
 }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
-// A set's own form video: the sheet that films it is its own test's (components/SetVideo.test.jsx);
-// here only what the workout screen does with it.
-const filmMocks = vi.hoisted(() => ({ filmSetSheet: vi.fn<typeof import('../components/SetVideo.tsx').filmSetSheet>() }))
-vi.mock('../components/SetVideo.tsx', async () => {
-  const React = await import('react')
-  return {
-    filmSetSheet: filmMocks.filmSetSheet,
-    SetVideoBadge: ({ open, onToggle }: { open: boolean; onToggle: () => void }) =>
-      React.createElement('button', { className: 'fv-badge', 'aria-expanded': open, onClick: onToggle }, 'Form video'),
-    ActiveSetVideo: ({ m, at }: { m: { hash: string }; at: { entry: number; set: number } }) =>
-      React.createElement('div', { className: 'fv-inline', 'data-hash': m.hash, 'data-at': at.entry + ':' + at.set }),
-  }
-})
-vi.mock('../components/WorkoutThumb.tsx', () => ({
-  default: ({ onExpand }: { onExpand: () => void }) =>
-    React.createElement('button', { className: 'wthumb', 'aria-label': 'Expand', onClick: onExpand }),
+// The Solid screen opens its sheets from their own modules: the same stand-ins as above.
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async () => ({
+  ...(await (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('lazy')),
+  workoutSettingsSheet: mocks.workoutSettingsSheet,
+  filmSetSheet: filmMocks.filmSetSheet,
+}))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'))
+vi.mock('../components/sheets/finish/finish-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'))
+vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'))
+vi.mock('../components/start/start-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'))
+// The media pieces are stood in for (workout-stubs.test-util.solid.tsx): a set's own form video is
+// its own test's (components/set-video); here only what the workout screen does with it.
+vi.mock('../components/Media.solid.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).Nothing,
+}))
+const filmMocks = vi.hoisted(() => ({ filmSetSheet: vi.fn<typeof import('../components/sheets/solid-sheets-lazy.ts').filmSetSheet>() }))
+vi.mock('../components/set-video/SetVideoBadge.solid.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).SetVideoBadgeStub,
+}))
+vi.mock('../components/set-video/ActiveSetVideo.solid.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).ActiveSetVideoStub,
+}))
+vi.mock('../components/WorkoutThumb.solid.tsx', async () => ({
+  default: (await import('./workout/workout-stubs.test-util.solid.tsx')).ThumbStub,
   hasWorkoutMedia: () => true,
 }))
-vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: mocks.durationSheet }))
-vi.mock('../components/WorkoutSettingsSheet.tsx', () => ({ workoutSettingsSheet: mocks.workoutSettingsSheet }))
+vi.mock('../components/DurationWheel.solid.tsx', () => ({ durationSheet: mocks.durationSheet }))
 // api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
 // tests rather than declaring a vitest environment, so it must not depend on an ambient one.
 vi.mock('../lib/api.ts', () => ({
@@ -189,13 +196,9 @@ function workout(entries: ActiveEntry[], cur: number = 0, overrides: Omit<Partia
 const frames: FrameRequestCallback[] = []
 
 function installDom() {
-  const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
-  dom = parsed.window
-  Object.assign(globalThis, { ["window"]: dom })
-  Object.assign(globalThis, { ["document"]: dom.document })
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
-  for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob'] as const) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: dom[key] })
-  Reflect.deleteProperty(dom, 'matchMedia') // linkedom's window is the shared global: one test's reduced motion would outlive it
+  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  root?.unmount()
+  dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn(function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
     mocks.scrollCalls.push({ node: this, options })
   })
@@ -214,13 +217,27 @@ function installDom() {
   })
   container = requiredTestValue(document.getElementById('root'))
   root = mountRoot(requiredTestValue(container))
+  drawn = false
+}
+
+// React drew again on a second render call and read everything afresh; the Solid screen stays drawn
+// and re-reads the stores. The tests change the session in place, so it is handed over as a new
+// object, the way the real store hands out a new state on every write.
+let drawn = false
+function drawWorkout() {
+  if (drawn) {
+    mocks.S = structuredClone(mocks.S)
+    return refreshMockStores()
+  }
+  drawn = true
+  requiredTestValue(root).render(workoutView())
 }
 
 async function mount(entries: ActiveEntry[], cur: number | undefined = 0, overrides: Parameters<typeof workout>[2] = {}) {
   mocks.S = workout(entries, cur, overrides)
   installDom()
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    drawWorkout()
   })
 }
 
@@ -285,7 +302,7 @@ async function requestDiscard() {
 
 async function rerender() {
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    drawWorkout()
   })
 }
 
@@ -327,7 +344,7 @@ async function flushFrame() {
 async function rerenderAt(cur: number) {
   requiredTestValue(requiredTestValue(mocks.S).active).cur = cur
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    drawWorkout()
   })
 }
 
@@ -371,6 +388,9 @@ it('edits a saved set without running live completion, rest or success feedback'
 afterEach(async () => {
   await unmount()
 })
+
+// The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
+beforeAll(() => loadSolidSheets())
 
 describe('Workout set completion flow', () => {
   it("rests the exercise's warm-up rest between ramp sets, and its working rest after the last ramp set", async () => {
@@ -1500,7 +1520,7 @@ describe('progression guidance', () => {
 
     await interactAsync(async () => {
       save({ ...entry.target, prog: 'double', repsMin: 3 })
-      ;requiredTestValue(root).render(React.createElement(Workout))
+      ;drawWorkout()
     })
 
     const saved = requiredTestValue(requiredTestValue(mocks.S).active).entries[0]
@@ -1517,7 +1537,7 @@ describe('progression guidance', () => {
     mocks.S = persisted
     installDom()
     await interactAsync(async () => {
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
     expect(requiredTestValue(container).querySelector<HTMLElement>('.progline')?.textContent).toContain(
       'Double progression · Top of the rep range in every set. 2.5 kg more, back to 3 reps.',
@@ -1780,7 +1800,7 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
     requiredTestValue(mocks.S).effort = scale
     installDom()
     await interactAsync(async () => {
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
   }
 
@@ -1833,7 +1853,7 @@ describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
     requiredTestValue(mocks.S).effort = 'rpe'
     installDom()
     await interactAsync(async () => {
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
     expect(requiredTestValue(effCells()[0]).textContent).toBe('8')
     // RPE 8 == RIR 2 == yellow: the colour is the effort, independent of the scale shown
@@ -1914,14 +1934,14 @@ describe('superset flow survives an exercise being removed mid-session', () => {
     await interactAsync(async () => {
       requiredTestValue(requiredTestValue(mocks.S).active).entries.splice(0, 1)
       ;requiredTestValue(requiredTestValue(mocks.S).active).cur = 0
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
     mocks.startRest.mockClear()
 
     // First member of the group: real progress, so the flow advances to the partner.
     await toggleSet(0)
     await interactAsync(async () => {
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
     expect(requiredTestValue(requiredTestValue(mocks.S).active).cur).toBe(1)
 
@@ -2835,8 +2855,8 @@ it('shows the progression line on the card a swipe slides in, as the card itself
 })
 
 // A swipe to the next card, held half way and then let go past the commit distance: the card it
-// slid in, and the card that landed. Compared as markup, but for the ids React makes up per
-// element (useId): the landed card is mounted anew, so each exercise's set-menu hint id is
+// slid in, and the card that landed. Compared as markup, but for the ids made up per element
+// (Solid's createUniqueId, `cl-…`; React's useId was `_r_…_`): the landed card is mounted anew, so each exercise's set-menu hint id is
 // numbered afresh. Renumbered in order of first appearance, so which button points at which hint
 // is still compared.
 async function swipeToNext() {
@@ -2850,7 +2870,7 @@ async function swipeToNext() {
   }
   const markup = (el: { innerHTML: string }) => {
     const ids = new Map()
-    return el.innerHTML.replace(/_r_[0-9a-z]+_/g, (m) => {
+    return el.innerHTML.replace(/_r_[0-9a-z]+_|\bcl-[0-9a-z-]+/g, (m) => {
       if (!ids.has(m)) ids.set(m, 'id' + ids.size)
       return ids.get(m)
     })
@@ -2864,7 +2884,7 @@ async function swipeToNext() {
     await new Promise((r) => setTimeout(r, 260))
   }) // SwipeCards' 200 ms slide
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    drawWorkout()
   })
   return { preview, slidIn, landed: markup(requiredTestValue(requiredTestValue(container).querySelector<HTMLElement>('.workout-swipe-card'))) }
 }
@@ -3327,8 +3347,8 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
   // every other unit sits above the screen.
   let realRect: (() => DOMRect)|null = null
   afterEach(() => {
-    // linkedom's element classes are shared between windows: put the real one back
-    if (realRect) parseHTML('<p></p>').window.Element.prototype.getBoundingClientRect = realRect
+    // happy-dom's element classes are shared by every test: put the real one back
+    if (realRect) Element.prototype.getBoundingClientRect = realRect
     realRect = null
   })
   const layout = (key: string, top: number) => {
@@ -3369,7 +3389,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     mocks.S = saved
     installDom()
     await interactAsync(async () => {
-      requiredTestValue(root).render(React.createElement(Workout))
+      drawWorkout()
     })
     expect(requiredTestValue(container).querySelectorAll<HTMLElement>('.wl-summary').length).toBe(2)
     expect(ticks()).toHaveLength(1)
@@ -4901,7 +4921,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
   it('groups the exercise menu: five on show, the rest under More, and Remove on its own', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     await openMore()
-    const groupsOf = (sections: MenuSection[] | undefined): React.ReactNode[] =>
+    const groupsOf = (sections: MenuSection[] | undefined): unknown[] =>
       requiredTestValue(sections).map((g) =>
         g.more ? ['More', groupsOf(g.more)] : [g.title, requiredTestValue(g.items).filter((value) => !!value).map((it) => requiredTestValue(it).label)],
       )

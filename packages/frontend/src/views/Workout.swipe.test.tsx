@@ -1,19 +1,12 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
-import Workout, {
-  deleteActiveSet,
-  undoDeleteSet,
-  copyActiveSet,
-  removeActiveExercise,
-  _resetHintQuiet,
-  HINT_QUIET_MS,
-} from './Workout.tsx'
+import { deleteActiveSet, undoDeleteSet, copyActiveSet, removeActiveExercise } from './workout/set-ops.ts'
+import { _resetHintQuiet, HINT_QUIET_MS } from './workout/swipe-hint.ts'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { closeOpenRow } from '../lib/use-swipe-row.ts'
+import { closeOpenRow } from '../lib/swipe-row-core.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // Swipe on sets (v1.3.11): swipe toward the start removes a set with an Undo, toward the end
@@ -62,9 +55,7 @@ function render() {
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import type { ActiveSession, AppState, EntryTarget, SetRow } from '../../lib/domain-types.ts'
 import { type LiveEntry, type SetNumField, isLiveEntry } from '../workout-block-types.ts'
 import { useStore } from '../../store/useStore.ts'
@@ -28,8 +27,9 @@ import { exView, inEntryUnit } from '../../lib/ex-unit.ts'
 import { rerampOpen } from '../../lib/reramp-open.ts'
 import { deleteActiveSet } from './set-ops.ts'
 import type { Update, ProfileState } from './store-types.ts'
+import type { Box } from './box.ts'
 
-// The running workout's own edits (ActiveWorkout.tsx): a row's numbers, sets and warm-ups added and
+// The running workout's own edits (ActiveWorkout.solid.tsx): a row's numbers, sets and warm-ups added and
 // removed, supersets paired and parted, exercises moved.
 export function workoutEdits({
   A,
@@ -46,9 +46,9 @@ export function workoutEdits({
   update: Update
   editing: boolean
   focusMode: boolean
-  focusPointerEpoch: RefObject<number>
-  progressHighWater: RefObject<number[]>
-  lastCur: RefObject<number | null>
+  focusPointerEpoch: Box<number>
+  progressHighWater: Box<number[]>
+  lastCur: Box<number | null>
 }) {
   // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
   // a weight from its row, a cascade, an added set or warm-up.

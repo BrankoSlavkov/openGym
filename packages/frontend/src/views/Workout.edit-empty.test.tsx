@@ -4,11 +4,9 @@ import { requiredTestValue } from '../test-required.ts'
 // Saving the #203 editor with every set unticked or removed: it would save a workout with nothing
 // in it, which the history still lists and counts as a training day. It offers to delete the
 // workout instead, with Keep editing as the way back to the sets.
-import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { editCompletedSession } from '../lib/session-edit.ts'
@@ -62,9 +60,7 @@ function renderEditor(extra = {}) {
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
