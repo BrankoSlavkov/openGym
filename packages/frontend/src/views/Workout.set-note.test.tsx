@@ -3,12 +3,12 @@ import { requiredTestValue } from '../test-required.ts'
 // A note on one set: set menu → Note writes it on the row, a quiet line under the row shows it,
 // and a tap on that line edits it.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from '../sheets.tsx'
 
 // The Solid sheets load on first use; loaded ahead, they open in the same tick.
@@ -58,9 +58,7 @@ function mount(sets: { w: number; r: number; done: boolean }[]|{ w: number; r: n
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -70,7 +68,7 @@ const renderTop = () => {
   document.body.appendChild(host)
   const r = mountRoot(host)
   mounted.push(r)
-  interact(() => r.render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  interact(() => r.render(sheetNode(requiredTestValue(sheet))))
   return host
 }
 const typeInto = (input: HTMLTextAreaElement|null, v: string) =>

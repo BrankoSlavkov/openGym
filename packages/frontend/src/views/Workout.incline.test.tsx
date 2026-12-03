@@ -3,9 +3,8 @@ import { requiredTestValue } from '../test-required.ts'
 // Treadmill incline (Discord "Add incline level for treadmill"): a third column on the cardio
 // rows that have a grade, stepped and typed in half percents up to 40, and stored on the set.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
@@ -36,9 +35,7 @@ function mount(id: string, sets: { min: number; speed: number; done: boolean }[]
   root = mountRoot(container)
   void interact(() =>
     root.render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

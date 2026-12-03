@@ -3,9 +3,8 @@ import { requiredTestValue } from '../test-required.ts'
 // A likely typo asks at the tick (lib/typo-check.js): 300 typed where the best is 30 is not
 // logged until you say so, and Fix it leaves the set unticked to correct.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
@@ -62,9 +61,7 @@ function mount(sets: { w: number; r: number; done: boolean }[], workouts: { id: 
   }
   useStore.setState({ S, user: null })
   return render(
-    <TestRouter>
-      <Workout />
-    </TestRouter>,
+    workoutView(),
   )
 }
 const tick = (el: HTMLDivElement, n = 1) => interact(() => requiredTestValue(el.querySelector<HTMLElement>(`[aria-label^="Set ${n} done"]`)).click())

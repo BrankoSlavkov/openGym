@@ -4,9 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // header, so all four show it. It is there from the start whenever there is something to weigh,
 // so the line does not change shape on the first tick; a session of bodyweight work has none.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -60,9 +59,7 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

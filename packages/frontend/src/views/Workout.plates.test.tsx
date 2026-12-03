@@ -4,9 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // The plate line under a set row (lib/plates.js via Workout.tsx loadLine): which plates make
 // this row's weight, shown where the stack changes and once for a run of equal weights.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
@@ -76,9 +75,7 @@ function mount(entries: import('../lib/domain-types.ts').ActiveEntry[], patch = 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

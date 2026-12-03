@@ -26,11 +26,11 @@ export interface SupersetCardProps {
 
 function Member(props: { idx: number; first: boolean; card: SupersetCardProps }) {
   const idx = untrack(() => props.idx)
-  const slots = untrack(() => props.card.slots)
-  const entry = () => untrack(props.card.entries)[idx]
-  if (slots) onCleanup(() => slots.bindEx(idx, entry(), null))
+  const entries = untrack(() => props.card.entries)
+  const slot = untrack(() => props.card.slots)?.member(idx, () => untrack(entries)[idx])
+  if (slot) onCleanup(() => slot.release())
   return (
-    <div ref={(el) => slots?.bindEx(idx, entry(), el)} class="ss-ex" data-exidx={idx}>
+    <div ref={(node) => slot?.bindEx(node)} class="ss-ex" data-exidx={idx}>
       <Show when={!props.first}>
         <div {...sx('ss-amp', styles.ssAmp)}>+</div>
       </Show>
@@ -39,7 +39,7 @@ function Member(props: { idx: number; first: boolean; card: SupersetCardProps })
         entryIdx={idx}
         compact
         dense={props.card.dense}
-        onSetRowRef={slots ? (setIdx, el) => slots.bindRow(idx, entry(), setIdx, el) : undefined}
+        onSetRowRef={slot ? (setIdx, el) => slot.bindRow(setIdx, el) : undefined}
       />
     </div>
   )

@@ -1,11 +1,13 @@
+// @vitest-environment happy-dom
 import { rectFixture } from './dom.test-util.ts'
 import type { ActiveEntry, ActiveSession, WorkoutView } from '../lib/domain-types.ts'
 import { mediaQueryFixture } from '../browser.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
-import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
+import { freshDom } from './workout/fresh-dom.test-util.ts'
+import { refreshMockStores } from './workout/mock-store.test-util.ts'
 import { makeSideSet, type SideRow } from '../lib/workout-model.ts'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
@@ -62,15 +64,19 @@ uiSnapshot: () => ({
   return state
 })
 
-vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector: (state: ReturnType<typeof mocks.storeSnapshot>) => unknown) => selector(mocks.storeSnapshot())
-  useStore.getState = mocks.storeSnapshot
-  return { useStore }
+vi.mock('../store/useStore.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  return { useStore: mockStore(mocks.storeSnapshot) }
 })
-vi.mock('../store/useUI.ts', () => {
-  const useUI = (selector?: (state: ReturnType<typeof mocks.uiSnapshot>) => unknown) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
-  useUI.getState = mocks.uiSnapshot
-  return { useUI }
+vi.mock('../store/useUI.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  // A move hands the running rest to its exercise's new index (workout-edits.ts moveUnitAt).
+  return {
+    useUI: mockStore(mocks.uiSnapshot, (next) => {
+      if ('timer' in next) Reflect.set(mocks, 'timer', next.timer ?? null)
+      if ('work' in next) Reflect.set(mocks, 'work', next.work ?? null)
+    }),
+  }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
@@ -121,12 +127,7 @@ const oneSided = (id: string, sg: string) => ({
 })
 
 function installDom() {
-  const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
-  dom = parsed.window
-  Object.assign(globalThis, { ["window"]: dom })
-  Object.assign(globalThis, { ["document"]: dom.document })
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
-  for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
+  dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()
   dom.requestAnimationFrame = (cb) => {
     cb(0)
@@ -158,12 +159,12 @@ async function mount(entries: ActiveEntry[], cur = 0, view: WorkoutView = 'list'
   // Everything on screen by default; a test overrides geometry where it matters.
   requiredTestValue(dom).Element.prototype.getBoundingClientRect = () => rectFixture({ top: 400, left: 0, width: 390, height: 44 })
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    requiredTestValue(root).render(workoutView())
   })
 }
 const rerender = () =>
   interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    refreshMockStores()
   })
 async function press(button: HTMLElement|null|undefined) {
   expect(button).toBeTruthy()

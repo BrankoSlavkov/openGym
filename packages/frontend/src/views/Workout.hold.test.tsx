@@ -4,9 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // buzz pattern belong to the timer (store/useUI.js); the set it ticks adds neither its own beep,
 // which clipped the chime's first note, nor its short buzz, which cut the pattern off.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
@@ -53,9 +52,7 @@ function renderWorkout(entries: { id: string; target: { mode: string; sets: numb
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

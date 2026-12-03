@@ -2,12 +2,14 @@ import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout, { removeActiveExercise } from './Workout.tsx'
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
+import { removeActiveExercise } from './workout/set-ops.ts'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 
 vi.mock('../lib/sound.ts', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -48,9 +50,7 @@ function renderWorkout(entries: { target: { sets: number; reps: number }; sets: 
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -67,7 +67,7 @@ function renderTopSheet() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return sheetContainer
 }
 
@@ -96,6 +96,9 @@ afterEach(() => {
   vi.clearAllTimers()
   vi.useRealTimers()
 })
+
+// The Solid sheets come in a chunk of their own: loaded first, a sheet is on the stack as its opener returns.
+beforeAll(() => loadSolidSheets())
 
 describe('active-session exercise removal', () => {
   it('disables removal for the whole duration of a timed hold', () => {

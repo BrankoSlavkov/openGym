@@ -1,10 +1,12 @@
+// @vitest-environment happy-dom
 import { rectFixture } from './dom.test-util.ts'
 import type { ActiveEntry, ActiveSession, WorkoutView } from '../lib/domain-types.ts'
 import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
-import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
+import { freshDom } from './workout/fresh-dom.test-util.ts'
+import { refreshMockStores } from './workout/mock-store.test-util.ts'
 import { effortPickerSheet } from '../sheets.tsx'
 import { menuItemsOf } from '../lib/menu-items.ts'
 import { interactAsync, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -66,15 +68,19 @@ uiSnapshot: () => ({
   return state
 })
 
-vi.mock('../store/useStore.ts', () => {
-  const useStore = (selector: (state: ReturnType<typeof mocks.storeSnapshot>) => unknown) => selector(mocks.storeSnapshot())
-  useStore.getState = mocks.storeSnapshot
-  return { useStore }
+vi.mock('../store/useStore.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  return { useStore: mockStore(mocks.storeSnapshot) }
 })
-vi.mock('../store/useUI.ts', () => {
-  const useUI = (selector?: (state: ReturnType<typeof mocks.uiSnapshot>) => unknown) => (selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot())
-  useUI.getState = mocks.uiSnapshot
-  return { useUI }
+vi.mock('../store/useUI.ts', async () => {
+  const { mockStore } = await import('./workout/mock-store.test-util.ts')
+  // A move hands the running rest to its exercise's new index (workout-edits.ts moveUnitAt).
+  return {
+    useUI: mockStore(mocks.uiSnapshot, (next) => {
+      if ('timer' in next) Reflect.set(mocks, 'timer', next.timer ?? null)
+      if ('work' in next) Reflect.set(mocks, 'work', next.work ?? null)
+    }),
+  }
 })
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({
@@ -97,6 +103,13 @@ vi.mock('../sheets.tsx', () => ({
   exerciseHistorySheet: vi.fn(),
   addRoutineToSessionSheet: vi.fn(),
 }))
+// The Solid screen opens its sheets from their own modules: the same stand-ins as above.
+vi.mock('../components/sheets/solid-sheets-lazy.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('lazy'))
+vi.mock('../components/sheets/MenuSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('menu'))
+vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('confirm'))
+vi.mock('../components/sheets/finish/finish-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'))
+vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'))
+vi.mock('../components/start/start-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 vi.mock('../components/modals/scroll-restore.ts', () => ({
   afterScrollRestore: mocks.afterScrollRestore,
@@ -120,12 +133,7 @@ const lifted = (id: string, sg?: string|undefined) => ({
 })
 
 function installDom() {
-  const parsed = parseHTML('<!doctype html><html><body><div id="root"></div></body></html>')
-  dom = parsed.window
-  Object.assign(globalThis, { ["window"]: dom })
-  Object.assign(globalThis, { ["document"]: dom.document })
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
-  for (const key of ['HTMLElement', 'Node', 'Element', 'Event', 'Blob']) Object.assign(globalThis, { [key]: Reflect.get(dom, key) })
+  dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()
   dom.requestAnimationFrame = () => 0
   dom.cancelAnimationFrame = () => {}
@@ -148,7 +156,7 @@ async function mount(entries: ActiveEntry[], cur = 0, active: Partial<ActiveSess
   installDom()
   prep?.() // anything the first render must already find on the DOM: the screen's geometry
   await interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    requiredTestValue(root).render(workoutView())
   })
 }
 
@@ -163,7 +171,7 @@ async function press(button: HTMLElement|null) {
 // DOM only on the next render. Tests that read the screen ask for one.
 const rerender = () =>
   interactAsync(async () => {
-    requiredTestValue(root).render(React.createElement(Workout))
+    refreshMockStores()
   })
 
 beforeEach(() => {

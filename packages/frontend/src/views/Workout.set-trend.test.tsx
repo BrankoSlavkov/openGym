@@ -3,9 +3,8 @@ import { requiredTestValue } from '../test-required.ts'
 // #907 in a running workout: a finished set wears a small arrow against the same set last time,
 // said in words on its number button; a set not done yet and a warm-up wear none.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -82,9 +81,7 @@ function mount(patch = {}) {
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

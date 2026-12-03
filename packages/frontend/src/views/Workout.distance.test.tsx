@@ -3,9 +3,8 @@ import { requiredTestValue } from '../test-required.ts'
 // #887: a cardio exercise logged by distance. The heading switches Speed and Distance, the row
 // takes km (or miles), and the speed is worked out from the distance and the minutes.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
@@ -32,9 +31,7 @@ function mount(settings = {}) {
   root = mountRoot(container)
   void interact(() =>
     root.render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

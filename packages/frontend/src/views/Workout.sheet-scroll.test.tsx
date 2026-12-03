@@ -8,7 +8,7 @@ import { requiredTestValue } from '../test-required.ts'
 import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import Modals from '../components/Modals.solid.tsx'
 import { useUI } from '../store/useUI.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
@@ -108,7 +108,7 @@ afterEach(() => {
 
 const mount = async () => {
   await interactAsync(async () => {
-    root.render(<Workout />)
+    root.render(workoutView())
     sheetRoot.render(() => Modals())
   })
 }

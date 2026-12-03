@@ -4,9 +4,8 @@ import { requiredTestValue } from '../test-required.ts'
 // rest-pause set's bursts) stayed bright as if still to do. They carry the row's done state now.
 import appCss from 'virtual:opengym-selector-css'
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
@@ -54,9 +53,7 @@ function mount(sets: import('../lib/domain-types.ts').SetRow[]) {
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }

@@ -6,15 +6,15 @@ import { requiredTestValue } from '../test-required.ts'
 // every exercise gets the marker, it switches off again, what joins the session later follows it,
 // and the #203 editor opens, changes and saves it.
 import React from 'react'
-import { TestRouter } from '../router/testing.tsx'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import Workout from './Workout.tsx'
+import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { lastEntryFor } from '../lib/history.ts'
 import { EXDB } from '../lib/exercises.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
+import { sheetNode } from '../components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from '../sheets.tsx'
 
 // The Solid sheets load on first use; loaded ahead, they open in the same tick.
@@ -66,9 +66,7 @@ function mount(S: import('../store/useStore.ts').ProfileState) {
   root = mountRoot(container)
   void interact(() =>
     requiredTestValue(root).render(
-      <TestRouter>
-        <Workout />
-      </TestRouter>,
+      workoutView(),
     ),
   )
 }
@@ -108,7 +106,7 @@ function renderTopSheet() {
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)
   sheetRoot = mountRoot(sheetContainer)
-  void interact(() => requiredTestValue(sheetRoot).render(requiredTestValue(sheet).render(() => useUI.getState().closeSheet(requiredTestValue(sheet).id))))
+  void interact(() => requiredTestValue(sheetRoot).render(sheetNode(requiredTestValue(sheet))))
   return sheetContainer
 }
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
