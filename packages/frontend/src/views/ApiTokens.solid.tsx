@@ -2,8 +2,8 @@
 /* Settings → Connections → API tokens (docs/API_TOKENS.md), in Solid (migration-plan.md, C5; was
    ApiTokens.tsx): a token per program (an AI assistant over MCP, a planner, a script), each seeing and
    changing only what is ticked, revoked here. The server keeps only a hash, so a new token is shown
-   once. Reads and writes go through src/data/. The React Settings draws it through a SolidIsland
-   until Settings is Solid (D). */
+   once. Reads and writes go through src/data/. A lazy page of Settings
+   (settings/settings-page-views.solid.ts). */
 import { createSignal, For, onCleanup, onSettled, runWithOwner, Show } from 'solid-js'
 import { revalidate } from '@solidjs/router'
 import type { ApiToken, TokensList200 } from '../generated/models/index.ts'

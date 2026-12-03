@@ -1,14 +1,11 @@
 // The React components and React modules that Solid code still uses (migration-plan.md, S4/S8),
 // drawn through <ReactIsland> or called. One list, so what is left to convert is in one place: a
 // batch that converts one of these removes it here and imports the Solid version. Empty, and deleted, in F1.
-export { VIEWS, prefetchViews, pageWrap } from './react-views.tsx'
+export { VIEWS, pageWrap } from './react-views.tsx'
 // Not components, but React modules the shell calls into.
 export { bindUI } from '../components/ui.tsx'
 // A friend's routine link opens its preview (shell/create-shell-work.solid.ts), fetched when one comes.
-// Used by the Solid Library and History (C2) until their own batches convert them.
+// Used by the Solid Library (C2) until its own batch converts it.
 export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
-export { reportSheet } from '../components/ReportSheet.tsx' // F-prep
-export { csvExportSheet } from '../components/CsvExportSheet.tsx' // F-prep
-export { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx' // F-prep
 // Used by the Solid Home (views/Home.solid.tsx, C1) until their own batches convert them.
 // Used by the Solid progress-photo gallery and camera until their own batches convert them.

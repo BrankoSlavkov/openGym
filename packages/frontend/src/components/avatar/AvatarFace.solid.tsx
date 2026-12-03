@@ -1,9 +1,8 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * The round face (migration-plan.md, D1; the React one stays in Avatar.tsx for the Settings root until
- * D4): the photo, else the built-in picture, else the name's first letter, else the person icon.
- * `name` is whose letter to show (null: no letter, the icon). Decorative; the name is always written
- * beside it.
+ * The round face (migration-plan.md, D1; the Settings root's account card draws it since D4): the
+ * photo, else the built-in picture, else the name's first letter, else the person icon. `name` is
+ * whose letter to show (null: no letter, the icon). Decorative; the name is always written beside it.
  */
 import { createMemo, createSignal, Match, Switch } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'

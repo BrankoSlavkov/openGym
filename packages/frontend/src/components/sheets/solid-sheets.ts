@@ -59,3 +59,7 @@ export { shareCardSheet } from '../ShareCard.solid.tsx'
 export { profileBadgesSheet } from '../ProfileBadges.solid.tsx'
 export { newExDefaultsSheet } from './NewExDefaultsSheet.solid.tsx'
 export { openStreakRuleSheet as streakRuleSheet } from '../StreakRuleSheet.solid.tsx'
+// The Data page's report, CSV and delete-workouts sheets (F-prep, after D2).
+export { reportSheet } from '../ReportSheet.solid.tsx'
+export { csvExportSheet } from '../CsvExportSheet.solid.tsx'
+export { deleteWorkoutsSheet } from '../DeleteWorkouts.solid.tsx'

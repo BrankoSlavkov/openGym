@@ -18,6 +18,10 @@ const loadHome = import('../views/Home.solid.tsx')
 // as before, but as its own chunk beside the boot instead of inside it.
 const loadPlan = import('../views/Plan.solid.tsx')
 
+// Settings was fetched when the app first went idle while it was React (react-views.tsx), so it
+// draws at once on a later visit; it still is (prefetchViews).
+const SettingsView = lazy(() => import('../views/Settings.solid.tsx'))
+
 export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Admin: lazy(() => import('../views/Admin.solid.tsx')),
   Home: lazy(() => loadHome),
@@ -40,4 +44,15 @@ export const SOLID_VIEWS: Partial<Record<ViewName, Component<ScreenProps>>> = {
   Tools: lazy(() => import('../views/Tools.solid.tsx')),
   Trainer: lazy(() => import('../views/Trainer.solid.tsx')),
   Connect: lazy(() => import('../views/Connect.solid.tsx')),
+  Settings: SettingsView,
+}
+
+let viewsPrefetched = false
+/** Fetches the screens most visits reach (Settings) once the app is idle, so they render at once. */
+export function prefetchViews() {
+  if (viewsPrefetched) return
+  viewsPrefetched = true
+  const run = () => void SettingsView.preload().catch(() => {})
+  if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(run, { timeout: 4000 })
+  else setTimeout(run, 1500)
 }

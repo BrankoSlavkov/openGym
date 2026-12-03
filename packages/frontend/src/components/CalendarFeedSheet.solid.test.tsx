@@ -1,16 +1,24 @@
-import { requiredTestValue } from '../test-required.ts'
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Settings → Connections → Calendar feed: off it offers the link, on it shows and copies it,
 // changes what it shows without a new address, and a new link or Turn off asks first.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { requiredTestValue } from '../test-required.ts'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
+import { interact, interactAsync, type TestRoot } from '../test-mount.ts'
+import { useUI } from '../store/useUI.ts'
+import { mountTopSheet, unmountAll } from './sheets/top-sheet.test-util.ts'
 
 type Feed = { on: boolean; done?: boolean; url?: string }
-type Confirm = Parameters<typeof import('../sheets.tsx').confirmSheet>[0]
-const mocks = vi.hoisted(() => ({ feed: { on: false } as Feed, calls: [] as [string, unknown][], confirm: null as Confirm | null, copied: null as string | null }))
-vi.mock('../lib/api.ts', () => ({
+type Confirm = Parameters<typeof import('./sheets/ConfirmSheet.solid.tsx').confirmSheet>[0]
+const mocks = vi.hoisted(() => ({
+  feed: { on: false } as Feed,
+  calls: [] as [string, unknown][],
+  confirm: null as Confirm | null,
+  copied: null as string | null,
+}))
+vi.mock('../lib/api.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/api.ts')>()),
   api: vi.fn(async (p: string, o?: { method?: string; body?: string }) => {
     mocks.calls.push([p, o?.body ? JSON.parse(o.body) : null])
     if (p === '/api/calendar' && o?.method === 'POST') {
@@ -27,10 +35,8 @@ vi.mock('../lib/api.ts', () => ({
     if (p === '/api/calendar/revoke') mocks.feed = { on: false }
     return mocks.feed
   }),
-  appBase: () => '/',
-  remoteAuth: () => null,
 }))
-vi.mock('../sheets.tsx', () => ({
+vi.mock('./sheets/ConfirmSheet.solid.tsx', () => ({
   confirmSheet: (o: Confirm) => {
     mocks.confirm = o
   },
@@ -42,58 +48,61 @@ vi.mock('../lib/clipboard.ts', () => ({
   },
 }))
 
-const { CalendarSheet } = await import('./CalendarFeed.tsx')
-let root: TestRoot, host: HTMLElementTagNameMap['div']
+const { calendarFeedSheet } = await import('./CalendarFeedSheet.solid.tsx')
+const mounted: TestRoot[] = []
+let host: HTMLDivElement
 const btn = (text: string) => [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const flush = async () => {
   for (let i = 0; i < 6; i++)
     await interactAsync(async () => {
-      await Promise.resolve()
+      await new Promise((r) => setTimeout(r, 0))
     })
+}
+const open = async () => {
+  interact(() => calendarFeedSheet())
+  host = mountTopSheet(mounted)
+  await vi.waitFor(() => expect(host.textContent).not.toContain('Loading…'))
 }
 beforeEach(() => {
   mocks.feed = { on: false }
   mocks.calls = []
   mocks.confirm = null
   mocks.copied = null
-  host = document.createElement('div')
-  document.body.appendChild(host)
-  root = mountRoot(host)
 })
 afterEach(() => {
-  void interact(() => root.unmount())
-  host.remove()
+  unmountAll(mounted)
+  useUI.setState({ sheets: [] })
 })
 
 describe('the calendar feed sheet', () => {
   it('makes the link, shows it, copies it', async () => {
-    void interact(() => root.render(<CalendarSheet close={() => {}} />))
-    await flush()
-    void interact(() => $(host, '[role="switch"]').click())
-    void interact(() => requiredTestValue(btn('Make my calendar link')).click())
+    await open()
+    interact(() => $(host, '[role="switch"]').click())
+    interact(() => requiredTestValue(btn('Make my calendar link')).click())
     await flush()
     expect(mocks.calls.at(-1)).toEqual(['/api/calendar', { done: true }])
     expect($(host, '.cal-url').textContent).toMatch(/ogt_A+\.ics$/)
-    void interact(() => requiredTestValue(btn('Copy link')).click())
+    expect(host.querySelector('.intg-pill')?.textContent).toBe('Connected')
+    interact(() => requiredTestValue(btn('Copy link')).click())
     await flush()
     expect(mocks.copied).toMatch(/^https:\/\/gym\.example\.com\/api\/calendar\//)
   })
+
   it('the workouts switch keeps the address; a new link and Turn off ask first', async () => {
     mocks.feed = { on: true, done: false, url: 'https://gym.example.com/api/calendar/ogt_' + 'A'.repeat(43) + '.ics' }
-    void interact(() => root.render(<CalendarSheet close={() => {}} />))
-    await flush()
-    void interact(() => $(host, '[role="switch"]').click())
+    await open()
+    interact(() => $(host, '[role="switch"]').click())
     await flush()
     expect(mocks.calls.at(-1)).toEqual(['/api/calendar', { done: true }])
     expect($(host, '.cal-url').textContent).toMatch(/ogt_A+/)
-    void interact(() => requiredTestValue(btn('Make a new link')).click())
+    interact(() => requiredTestValue(btn('Make a new link')).click())
     expect(requiredTestValue(mocks.confirm).title).toBe('Make a new link?')
     await interactAsync(async () => {
       requiredTestValue(mocks.confirm).onConfirm?.()
     })
     await flush()
     expect($(host, '.cal-url').textContent).toMatch(/ogt_B+/)
-    void interact(() => requiredTestValue(btn('Turn off')).click())
+    interact(() => requiredTestValue(btn('Turn off')).click())
     await interactAsync(async () => {
       requiredTestValue(mocks.confirm).onConfirm?.()
     })

@@ -15,7 +15,7 @@ vi.mock('../lib/api.ts', () => ({
   appBase: () => '/',
   remoteAuth: () => null,
 }))
-vi.mock('./connections/react-connections-parts.ts', () => ({
+vi.mock('../components/CalendarFeedSheet.solid.tsx', () => ({
   calendarFeedSheet: (onChange: (feed: { on: boolean }) => void) => {
     mocks.feedSheet = onChange
   },

@@ -1,4 +1,3 @@
-import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Own icons instead of system emoji ("is there any plan to replace system emojis like 🔥, medals
 // and ❄️ with custom icons that match the rest of the app?"): every picture the app uses as UI is
@@ -9,7 +8,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync, readdirSync, statSync, type PathLike } from 'node:fs'
 import { join, resolve } from 'node:path'
 import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
-import { Medal, StreakFlame, Freezes } from './Streak.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, mountRoot } from '../test-mount.ts'
 
@@ -48,14 +46,6 @@ describe('Glyph', () => {
     const h = render(<EmojiText text="Ready 🎉" />)
     expect(h.textContent).toBe('Ready 🎉')
     expect(h.querySelector<HTMLElement>('.glyph-e')).toBeTruthy()
-  })
-
-  it('the streak flame, the medals and the freezes have their emoji beside the drawing', () => {
-    expect(requiredTestValue(render(<StreakFlame />).querySelector<HTMLElement>('.glyph-e')).textContent).toBe('🔥')
-    expect(render(<StreakFlame lit={false} />).querySelector<HTMLElement>('.glyph-e')).toBe(null)
-    expect(requiredTestValue(render(<Medal tier="gold" />).querySelector<HTMLElement>('.glyph-e')).textContent).toBe('🥇')
-    expect(render(<Medal tier="locked" />).querySelector<HTMLElement>('.glyph-e')).toBe(null)
-    expect(render(<Freezes n={1} />).querySelectorAll<HTMLElement>('.glyph-e')).toHaveLength(1)
   })
 })
 

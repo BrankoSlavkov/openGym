@@ -79,6 +79,19 @@ describe('freezes and medals', () => {
     expect([...el.querySelectorAll<HTMLElement>('.frz')].map((f) => f.classList.contains('on'))).toEqual([true, false])
   })
 
+  // Moved from Glyph.test.tsx with the React Streak.tsx (D4).
+  it('the streak flame, the medals and the freezes have their emoji beside the drawing', () => {
+    const emoji = (node: () => JSX.Element) => {
+      const el = render(node)
+      return [...el.querySelectorAll<HTMLElement>('.glyph-e')].map((e) => e.textContent)
+    }
+    expect(emoji(() => <StreakFlame />)).toEqual(['🔥'])
+    expect(emoji(() => <StreakFlame lit={false} />)).toEqual([])
+    expect(emoji(() => <Medal tier="gold" />)).toEqual(['🥇'])
+    expect(emoji(() => <Medal tier="locked" />)).toEqual([])
+    expect(emoji(() => <Freezes n={1} />)).toHaveLength(1)
+  })
+
   it('draws a medal per tier', () => {
     const el = render(() => <Medal tier="silver" />)
     expect($<SVGSVGElement>(el, 'svg.medal').classList.contains('medal-silver')).toBe(true)
