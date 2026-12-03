@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The chip row at the top of a running workout, in Solid (migration-plan.md, E1; the React one,
-// WorkoutChips.tsx, stays for the React workout until E3). One numbered chip per exercise, a
+// WorkoutChips.tsx, went in E3b). One numbered chip per exercise, a
 // superset as one chip, filled in as far as its work sets are ticked; the current one wears the
 // accent ring. A tap jumps there; what "there" means is the view's call (onPick).
 //

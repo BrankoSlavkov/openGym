@@ -69,6 +69,11 @@ afterEach(() => {
 // undone). The running workout has the whole screen again; Finish lives in its header.
 it('a running workout has no tab bar and no bottom action; minimized, the tabs and Resume are back', async () => {
   await interactAsync(async () => root.render(() => <App />))
+  // The workout is a lazy Solid chunk (migration-plan.md, E3b): wait for its header to be drawn.
+  await vi.waitFor(async () => {
+    await interactAsync(() => {})
+    ok(host.querySelector('.whdr'))
+  })
   expect(host.querySelector<HTMLElement>('#tabbar')).toBeNull()
   expect(document.body.classList.contains('no-tabbar')).toBe(true)
   const minimize = host.querySelector<HTMLButtonElement>('.whdr button[aria-label="Minimize"]')

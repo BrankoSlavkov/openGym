@@ -1,7 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // The resistance band editor (Settings → Equipment → Resistance bands; lib/bands.ts): your bands,
 // lightest first. Order is what "a heavier band" means to progression. (migration-plan.md, B3; was
-// BandsSheet in Bands.tsx, where the React BandChips stay for the workout screens.)
+// BandsSheet in Bands.tsx, which went in E3b.)
 import { createMemo, createSignal, For, Show, omit } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 import { useStore } from '../store/useStore.ts'

@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// A plain set row (anything but a reps L/R stack), in Solid (PlainSetRow.tsx is the React one). Its
+// A plain set row (anything but a reps L/R stack), in Solid. Its
 // own component since a timed per-side hold draws two of them, L then R, inside one swipe.
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'

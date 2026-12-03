@@ -38,7 +38,7 @@ import { timedAt } from './timed-at.ts'
 import type { Update, ProfileState } from './store-types.ts'
 import { SWITCH_SIDES_SEC } from './constants.ts'
 
-// Ticking a set in the running workout (ActiveWorkout.tsx): the record cheer, the rest it earns,
+// Ticking a set in the running workout (ActiveWorkout.solid.tsx): the record cheer, the rest it earns,
 // the move on to the next exercise, and the check for a mistyped number first.
 export function setToggles({
   A,

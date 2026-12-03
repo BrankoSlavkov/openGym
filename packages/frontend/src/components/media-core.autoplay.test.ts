@@ -2,7 +2,7 @@ import { requiredTestValue } from '../test-required.ts'
 import { IntersectionObserverFixture } from '../browser.test-util.ts'
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { autoplayClip, autoplayMuted } from './Media.tsx'
+import { autoplayClip, autoplayMuted } from './media-core.ts'
 
 // Some browsers autoplay only a video that carries the muted *attribute*; React sets the
 // property alone, and the catalogue loops sat on their first frame.

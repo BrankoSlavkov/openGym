@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The effort picker of one side of a per-side row, in Solid (SideEffortCell.tsx is the React one),
+// The effort picker of one side of a per-side row, in Solid,
 // as EffortCell.solid.tsx is for a row. Picking a rating ticks that side (set-cells.ts pickSideEffort).
 import { Show } from 'solid-js'
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'

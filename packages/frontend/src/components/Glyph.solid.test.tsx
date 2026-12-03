@@ -1,17 +1,17 @@
+/** @jsxImportSource @solidjs/web */
 // @vitest-environment happy-dom
 // Own icons instead of system emoji ("is there any plan to replace system emojis like 🔥, medals
 // and ❄️ with custom icons that match the rest of the app?"): every picture the app uses as UI is
 // openGym's icon, and Settings → Icons → Emoji brings the emoji back for those who want them.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
 import { describe, expect, it } from 'vite-plus/test'
 import { readFileSync, readdirSync, statSync, type PathLike } from 'node:fs'
 import { join, resolve } from 'node:path'
-import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
+import Glyph, { EmojiText, splitEmoji } from './Glyph.solid.tsx'
 import { $ } from '../test-dom.test-util.ts'
-import { interact, mountRoot } from '../test-mount.ts'
+import { interact, mountRoot, type SolidView } from '../test-mount.ts'
 
-const render = (el: React.ReactNode) => {
+const render = (el: SolidView) => {
   const host = document.createElement('div')
   const root = mountRoot(host)
   interact(() => root.render(el))
@@ -20,7 +20,7 @@ const render = (el: React.ReactNode) => {
 
 describe('Glyph', () => {
   it('carries the icon and the emoji, one of which the stylesheet shows', () => {
-    const h = render(<Glyph icon="flame" emoji="🔥" />)
+    const h = render(() => <Glyph icon="flame" emoji="🔥" />)
     expect(h.querySelector('.glyph svg[data-icon="flame"]')).toBeTruthy()
     expect($(h, '.glyph .glyph-e').textContent).toBe('🔥')
     expect($(h, '.glyph').getAttribute('aria-hidden')).toBe('true')
@@ -31,7 +31,7 @@ describe('Glyph', () => {
   })
 
   it('names itself when it is all there is', () => {
-    const h = render(<Glyph icon="flame" emoji="🔥" label="Warm-up" />)
+    const h = render(() => <Glyph icon="flame" emoji="🔥" label="Warm-up" />)
     expect($(h, '.glyph').getAttribute('aria-label')).toBe('Warm-up')
   })
 
@@ -43,7 +43,7 @@ describe('Glyph', () => {
     expect(splitEmoji('No peeking 👀')).toEqual({ text: 'No peeking', emoji: '👀' })
     expect(splitEmoji('🎉 Congrats')).toEqual({ text: 'Congrats', emoji: '🎉' })
     expect(splitEmoji('Plain')).toEqual({ text: 'Plain', emoji: '' })
-    const h = render(<EmojiText text="Ready 🎉" />)
+    const h = render(() => <EmojiText text="Ready 🎉" />)
     expect(h.textContent).toBe('Ready 🎉')
     expect(h.querySelector<HTMLElement>('.glyph-e')).toBeTruthy()
   })

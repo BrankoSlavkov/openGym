@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// An exercise's picture, in Solid (migration-plan.md, C2; the React one, Media.tsx, stays for the
-// workout screens, the rules both follow are media-core.ts). A built-in exercise draws its animation
+// An exercise's picture, in Solid (migration-plan.md, C2; the React one, Media.tsx, went in E3b;
+// the rules are media-core.ts). A built-in exercise draws its animation
 // here (media/BuiltinMedia.solid.tsx). CustomMedia handles stored photos, GIFs and videos.
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

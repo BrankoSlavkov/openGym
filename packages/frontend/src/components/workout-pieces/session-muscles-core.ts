@@ -1,4 +1,4 @@
-// What the running session hits (#670), the rules both the React (SessionMuscles.tsx) and Solid
+// What the running session hits (#670), the rules both the Solid
 // (SessionMuscles.solid.tsx, SessionMusclesSheet.solid.tsx) map and sheet follow (migration-plan.md, E1).
 // The header redraws on every keystroke in a set row, so the load is worked out again only when the
 // exercises or their ticks change (tickKey), not when a weight is typed.

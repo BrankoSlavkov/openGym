@@ -1,4 +1,4 @@
-// The words of the workout's chip row (WorkoutChips.tsx, WorkoutChips.solid.tsx; migration-plan.md, E1):
+// The words of the workout's chip row (WorkoutChips.solid.tsx; migration-plan.md, E1):
 // what each chip is called, so the React and Solid rows say the same.
 import type { WorkoutEntry } from '../../lib/domain-types.ts'
 import type { ExerciseChip } from '../../lib/exercise-chips.ts'

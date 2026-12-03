@@ -1,4 +1,4 @@
-// The scroll-wheel's behaviour without a framework (DurationWheel.tsx, DurationWheel.solid.tsx):
+// The scroll-wheel's behaviour without a framework (DurationWheel.solid.tsx):
 // one controller per wheel column, attached to its scroller element. Both the React and the Solid
 // wheel are thin markup around it, so the momentum, settle, tick and drum rules live once.
 //

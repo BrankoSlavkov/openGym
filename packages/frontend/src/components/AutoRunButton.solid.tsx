@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // Fork: the "Auto" button on a timed exercise's card (lib/auto-run.ts), in Solid (migration-plan.md,
-// E1; the React row, AutoRunButton.tsx, stays for the React workout until E3). It sits on the plan
+// E1; the React row, AutoRunButton.tsx, went in E3b). It sits on the plan
 // line, at its right: on, the holds of this workout start by themselves, 15 s apart.
 import { children, createMemo, Show, type Element as SolidElement } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

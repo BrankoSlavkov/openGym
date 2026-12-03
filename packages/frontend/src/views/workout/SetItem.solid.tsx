@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// One set of an exercise block, in Solid (SetItem.tsx is the React one): its row, or its L/R stack,
+// One set of an exercise block, in Solid: its row, or its L/R stack,
 // and every line under it. What it draws around the row is set-item-core.ts setItemInfo.
 import { createMemo, onCleanup, Show, untrack } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'

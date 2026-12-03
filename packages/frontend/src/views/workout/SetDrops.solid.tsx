@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // The drops, bursts and mini-sets under a straight set row, and the chips that add them, in Solid
-// (SetDrops.tsx is the React one).
+//.
 import { For, Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { nameIn } from '../../lib/a11y-name.ts'

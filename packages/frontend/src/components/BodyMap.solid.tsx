@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The body map in Solid (migration-plan.md, D5a), beside BodyMap.tsx until its React callers are gone:
+// The body map in Solid (migration-plan.md, D5a), the only body map since E3b:
 // the front and back views, each muscle shaded by how hard it was worked. The geometry (fetched once
 // for every map, React or Solid), the shapes and their classes are body-map-core.ts. A shape is made
 // once per body; new levels or another selection only change its class and aria-pressed.
@@ -59,7 +59,13 @@ function View(props: {
   )
 }
 
-/** See BodyMap.tsx for `load`, `thresholds` and `levels`. */
+/**
+ * `load` is effective sets per muscle (see lib/muscles.ts); shading is relative to the
+ * hardest-worked muscle in that same load, so it always reads as a balance. Pass ordered
+ * `{ at, level, exclusive? }` `thresholds` for a fixed absolute scale (recovery views use this to
+ * keep their semantic bands stable); omitting it keeps the balance. `levels` hands over ready-made
+ * steps instead (the live session map, lib/muscles.ts sessionLevels).
+ */
 export default function BodyMap(props: BodyMapOptions & { class?: string }) {
   const [paths, setPaths] = createSignal(cachedBodyPaths())
   onSettled(() => {

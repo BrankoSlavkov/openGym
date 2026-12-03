@@ -8,7 +8,7 @@ import { setTrendsFor, trendLabel } from '../../lib/set-trend.ts'
 import { setTagOf, setTagName } from '../../lib/set-tags.ts'
 import { setNumberAt } from './set-ops.ts'
 
-// What a screen reader calls the rows and controls of one exercise block (ExerciseBlock.tsx).
+// What a screen reader calls the rows and controls of one exercise block (ExerciseBlock.solid.tsx).
 export function blockSay({
   S,
   entry,

@@ -7,7 +7,8 @@ import React from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { nameIn } from './lib/a11y-name.ts'
 import { Segmented, Stepper } from './components/ui.tsx'
-import SwipeRow from './components/SwipeRow.tsx'
+import { createComponent } from 'solid-js'
+import SwipeRow from './components/SwipeRow.solid.tsx'
 import { interact, mountRoot, type TestRoot } from './test-mount.ts'
 
 
@@ -112,27 +113,26 @@ describe('Segmented', () => {
 
 describe('SwipeRow', () => {
   it('gives the two actions the name the list hands it and keeps the words on the pane', () => {
+    // The Solid row (migration-plan.md, E3b): the same three rows, drawn without JSX in this React file.
+    const span = (text: string) => Object.assign(document.createElement('span'), { textContent: text })
+    const row = (props: Omit<Parameters<typeof SwipeRow>[0], 'children'>, text: string) =>
+      createComponent(SwipeRow, { ...props, get children() { return span(text) } })
     void interact(() =>
-      root.render(
-        <>
-          <SwipeRow
-            onDelete={() => {}}
-            onCopy={() => {}}
-            deleteLabel="Remove"
-            copyLabel="Duplicate"
-            deleteName="Remove Squat"
-            copyName="Squat: Duplicate"
-          >
-            <span>Squat</span>
-          </SwipeRow>
-          <SwipeRow onDelete={() => {}} deleteLabel="Remove" deleteName="Remove Curl">
-            <span>Curl</span>
-          </SwipeRow>
-          <SwipeRow onDelete={() => {}}>
-            <span>Plain</span>
-          </SwipeRow>
-        </>,
-      ),
+      root.render(() => [
+        row(
+          {
+            onDelete: () => {},
+            onCopy: () => {},
+            deleteLabel: 'Remove',
+            copyLabel: 'Duplicate',
+            deleteName: 'Remove Squat',
+            copyName: 'Squat: Duplicate',
+          },
+          'Squat',
+        ),
+        row({ onDelete: () => {}, deleteLabel: 'Remove', deleteName: 'Remove Curl' }, 'Curl'),
+        row({ onDelete: () => {} }, 'Plain'),
+      ]),
     )
     expect(names('.swpane button')).toEqual(['Squat: Duplicate', 'Remove Squat', 'Remove Curl', null])
     expect([...host.querySelectorAll<HTMLButtonElement>('.swpane button')].map((b) => b.textContent.trim())).toEqual([

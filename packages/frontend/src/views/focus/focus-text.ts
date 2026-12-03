@@ -1,4 +1,4 @@
-// The words of the Focus card, shared by FocusView.tsx and FocusView.solid.tsx.
+// The words of the Focus card, for FocusView.solid.tsx.
 import type { ActiveEntry, AppState, EntryTarget, ExerciseMode, SetRow } from '../../lib/domain-types.ts'
 import type { LiveEntry } from '../workout-block-types.ts'
 import { usesBar } from '../../lib/bar.ts'

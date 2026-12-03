@@ -98,7 +98,6 @@ vi.mock('../sheets.tsx', () => ({
   exerciseHistorySheet: vi.fn(),
   addRoutineToSessionSheet: vi.fn(),
 }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null, Thumb: () => null }))
 vi.mock('../components/modals/scroll-restore.ts', () => ({
   afterScrollRestore: mocks.afterScrollRestore,
   scrollRestorePending: mocks.scrollRestorePending,

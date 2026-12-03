@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // The settings people touch at the gym, without leaving the workout (v1.3.11, the workout's ⋯ →
 // Workout settings), in Solid (migration-plan.md, E1; the React sheet, WorkoutSettingsSheet.tsx,
-// stays for the React workout until E3). Every row writes the same S.* field as Settings, so a
-// change here sticks for the next session too; the reads and writes are
+// went in E3b). Every row writes the same S.* field as Settings, so a change here sticks for the next session too; the reads and writes are
 // workout-pieces/workout-settings-core.ts.
 import { createMemo } from 'solid-js'
 import { useStore } from '../store/useStore.ts'

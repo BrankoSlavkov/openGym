@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// Swipe on sets (v1.3.11, Settings → Workout), in Solid (SetSwipe.tsx is the React one; the rules are
+// Swipe on sets (v1.3.11, Settings → Workout), in Solid (the rules are
 // set-item-core.ts setSwipe). Off, the row is the plain row it was.
 import { children, createMemo, Show, type Element as SolidElement } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'

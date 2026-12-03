@@ -13,7 +13,7 @@ import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets
 import { gymNoteFor } from '../../lib/journal.ts'
 import type { Update, ProfileState } from './store-types.ts'
 
-// The header's ⋯ and what it opens (ActiveWorkout.tsx): settings, pause, gym, layout, discard.
+// The header's ⋯ and what it opens (ActiveWorkout.solid.tsx): settings, pause, gym, layout, discard.
 export function workoutMenu({
   A,
   S,

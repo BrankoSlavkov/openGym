@@ -4,7 +4,6 @@ import { requiredTestValue } from './test-required.ts'
 // plan file, a plan from the AI coach) wrote before 1.3.8 — showed no Edit and no Delete, in the
 // exercise sheet or in the routine's exercise settings, and its thumbnail went through the
 // built-in renderer. Every one of those now asks where the exercise lives, not for the flag.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { sheetNode } from './components/sheets/top-sheet.test-util.ts'
 import { loadSolidSheets } from './components/sheets/solid-sheets-lazy.ts'
@@ -13,7 +12,8 @@ import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
-import { Thumb } from './components/Media.tsx'
+import { createComponent } from 'solid-js'
+import Thumb from './components/Thumb.solid.tsx'
 import { customExSheet, exConfigSheet } from './sheets.tsx'
 import type { CustomExercise } from './lib/domain-types.ts'
 import { interact, mountRoot, type Renderable, type TestRoot } from './test-mount.ts'
@@ -77,7 +77,7 @@ describe('a custom exercise stored without the flag', () => {
   it('its thumbnail is the custom one, never a dataset image', () => {
     const ex = { ...legacy(), img: 'stray.jpg' }
     seed(ex)
-    const host = render(<Thumb ex={ex} />)
+    const host = render(() => createComponent(Thumb, { ex }))
     expect(host.querySelector('img')).toBeNull()
     expect(host.querySelector<HTMLElement>('.thumb-x')).toBeTruthy()
   })

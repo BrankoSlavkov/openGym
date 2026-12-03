@@ -75,7 +75,6 @@ vi.mock('../sheets.tsx', () => ({
   sessionNoteSheet: vi.fn(),
   renameWorkoutSheet: vi.fn(),
 }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})),
   IS_APPLE: false,

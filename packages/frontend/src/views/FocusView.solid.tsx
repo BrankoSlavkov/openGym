@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
-// The Focus layout of the workout, one set at a time, in Solid: the React FocusView.tsx's twin
-// (migration-plan.md, D9). What it shows, says and does is plain modules in focus/, shared with the
-// React view; its parts are focus/*.solid.tsx. Not drawn yet: the workout screen is React until E1
-// to E5, which gives this one live props (blockProps of the current exercise).
+// The Focus layout of the workout, one set at a time, in Solid (migration-plan.md, D9;
+// drawn by the Solid workout screen since E3b, with blockProps of the current exercise). What it
+// shows, says and does is plain modules in focus/; its parts are focus/*.solid.tsx.
 import { Show } from 'solid-js'
 import Button from '../components/Button.solid.tsx'
 import Icon from '../components/Icon.solid.tsx'

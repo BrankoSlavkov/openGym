@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// "Last time" or the best set, in Solid (RefLine.tsx is the React one; block-lines.ts refLine). A tap
+// "Last time" or the best set, in Solid (block-lines.ts refLine). A tap
 // switches between the two for the whole profile.
 import { For, Show } from 'solid-js'
 import Icon from '../../components/Icon.solid.tsx'

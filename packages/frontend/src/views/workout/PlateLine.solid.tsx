@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// The plates of a row where the stack changes, in Solid (PlateLine.tsx is the React one; the words are
+// The plates of a row where the stack changes, in Solid (the words are
 // block-lines.ts plateLine).
 import { Show } from 'solid-js'
 import Icon from '../../components/Icon.solid.tsx'

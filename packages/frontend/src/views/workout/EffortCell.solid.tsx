@@ -1,6 +1,9 @@
 /** @jsxImportSource @solidjs/web */
-// The effort cell, in Solid (EffortCell.tsx is the React one, and says why it is a button that opens
-// the picker rather than a stepper). Picking a rating also ticks the set (set-cells.ts pickEffort).
+// The effort cell, in Solid. It is a single button, not a stepper: it shows the rating in the
+// profile's scale, tinted by how close to failure it was, and opens the picker on tap, to set a
+// rating or change one. With the +/- buttons switched off (Workout controls) a logged rating is just
+// the tinted value, which still opens the picker. Picking a rating also ticks the set (set-cells.ts
+// pickEffort).
 import { Show } from 'solid-js'
 import type { SetRow } from '../../lib/domain-types.ts'
 import { stepEffort } from '../../lib/history.ts'

@@ -109,7 +109,6 @@ vi.mock('../components/sheets/ConfirmSheet.solid.tsx', async () => (await import
 vi.mock('../components/sheets/finish/finish-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('finish'))
 vi.mock('../components/sheets/edit-exit/workout-edit-exit.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('editExit'))
 vi.mock('../components/start/start-flow.ts', async () => (await import('./workout/sheet-mocks.test-util.ts')).viaSheets('start'))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 vi.mock('../components/modals/scroll-restore.ts', () => ({
   afterScrollRestore: mocks.afterScrollRestore,
   scrollRestorePending: mocks.scrollRestorePending,

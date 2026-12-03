@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // How hard a cardio set felt, right on the row (QOL Q5), in Solid (migration-plan.md, E1; the React
-// chip, CardioEffortChip.tsx, stays for the React workout until E3). The caller opens the picker,
+// chip, CardioEffortChip.tsx, went in E3b). The caller opens the picker,
 // so this stays a plain button with no sheet of its own.
 import { createMemo } from 'solid-js'
 import Icon from './Icon.solid.tsx'

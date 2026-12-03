@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 
 export const selectorStyles = stylex.create({
-  /* Swipe on sets (v1.3.11, components/SwipeRow.tsx). The row slides over two panes: Copy at the
+  /* Swipe on sets (v1.3.11, components/SwipeRow.solid.tsx). The row slides over two panes: Copy at the
      start of the line, Delete at its end, each as wide as the swipe has gone and zero wide at rest.
      pan-y leaves vertical scroll to the browser and hands sideways moves to the row. */
   swrow: {

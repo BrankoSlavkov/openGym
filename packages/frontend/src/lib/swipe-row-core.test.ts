@@ -10,7 +10,7 @@ import {
   OPEN_MIN,
   EDGE,
   BAND,
-} from "./use-swipe-row.ts";
+} from "./swipe-row-core.ts";
 
 // Offsets and velocities are logical (negative = toward the start of the line: left in English,
 // right in Arabic), so one table covers both directions; the component turns them into pixels.

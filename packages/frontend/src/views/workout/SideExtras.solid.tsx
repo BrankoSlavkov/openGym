@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-// A side's own drop-set/rest-pause sub-rows (issue #60), in Solid (SideExtras.tsx is the React one):
+// A side's own drop-set/rest-pause sub-rows (issue #60), in Solid:
 // the intensifier is logged per limb, so the drops and bursts hang under that side's row, each
 // editable, exactly like a straight set's do under its row. Reads the side object, not the aggregate.
 import { For } from 'solid-js'

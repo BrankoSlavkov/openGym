@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// The tempo picker (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx, kept for
-// the React workout until E3): a tempo like 3-1-1-0 for an exercise or one set. The digits and
+// The tempo picker (#572), in Solid (migration-plan.md, E1; the React one is in Tempo.tsx, gone since
+// E3b): a tempo like 3-1-1-0 for an exercise or one set. The digits and
 // presets are tempo-core.ts.
 import { createMemo, createSignal, For, Show, untrack, type Element as SolidElement } from 'solid-js'
 import { PHASES } from '../../lib/tempo.ts'

@@ -1,6 +1,6 @@
 // The card swipe of the workout's Cards and Focus layouts, without a framework: where it may start,
 // when it locks sideways, when letting go turns the card, the settle, and the click it swallows.
-// SwipeCards.tsx (React) and SwipeCards.solid.tsx draw the surface and hand their events to it.
+// SwipeCards.solid.tsx draw the surface and hand their events to it.
 
 // What a card swipe never starts on: things that take a sideways drag themselves (a slider, a
 // chip row that scrolls, a video's scrubber, a text area), and what has its own swipe (a set row,

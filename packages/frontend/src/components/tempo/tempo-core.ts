@@ -1,4 +1,4 @@
-// Tempo (#572): the editor's and the guide's working parts, for the React (Tempo.tsx) and Solid
+// Tempo (#572): the editor's and the guide's working parts, for the Solid
 // (tempo/*.solid.tsx) sheets alike (migration-plan.md, E1). lib/tempo.ts holds the rules; this is
 // what the sheets do with them: the editor's digits, and the guide's tones, buzzes and clock.
 import { queueTones, unlock, vibrate, type QueuedTone } from '../../lib/sound.ts'

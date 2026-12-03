@@ -29,7 +29,6 @@ vi.mock('../lib/api.ts', () => ({
   BIO: 'biometrics',
 }))
 vi.mock('../router/hooks.tsx', () => ({ useNavigate: () => () => {} }))
-vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 
 let host: HTMLElementTagNameMap['div'],
   root: TestRoot,

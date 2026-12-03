@@ -152,7 +152,7 @@ describe('SwipeCards (Solid)', () => {
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
-  // The other React case beside this one is lib/edge-swipe-back.coexist.test.tsx.
+  // The set row's and the slider's cases are in lib/edge-swipe-back.coexist.test.tsx.
   it('turns from a swipe that starts on the card, next to the edge swipe back', () => {
     const stop = installEdgeSwipeBack(window, { enabled: true })
     const back = document.createElement('button')

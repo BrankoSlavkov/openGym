@@ -29,7 +29,7 @@ import { deleteActiveSet } from './set-ops.ts'
 import type { Update, ProfileState } from './store-types.ts'
 import type { Box } from './box.ts'
 
-// The running workout's own edits (ActiveWorkout.tsx): a row's numbers, sets and warm-ups added and
+// The running workout's own edits (ActiveWorkout.solid.tsx): a row's numbers, sets and warm-ups added and
 // removed, supersets paired and parted, exercises moved.
 export function workoutEdits({
   A,

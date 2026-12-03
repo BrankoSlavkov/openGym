@@ -6,7 +6,7 @@ import { _resetHintQuiet, HINT_QUIET_MS } from './workout/swipe-hint.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { closeOpenRow } from '../lib/use-swipe-row.ts'
+import { closeOpenRow } from '../lib/swipe-row-core.ts'
 import { interact, mountRoot, type TestRoot, type Container } from '../test-mount.ts'
 
 // Swipe on sets (v1.3.11): swipe toward the start removes a set with an Undo, toward the end

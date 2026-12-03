@@ -184,8 +184,8 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D6a/D6b coach chat | `views/coach-chat/*` (2,020), `ChatInput`, `CoachActions`, `WorkoutCoachSheet` | 2,800 | A1, WP-S5 | agent | done 2026-12-02: CoachChat Solid screen (`CoachChat.solid.tsx` + `views/coach-chat/*.solid.tsx`, out of `react-views.tsx`); requests in `components/coach/coach-requests.ts` over `src/data/`, poll `create-coach-status.solid.ts`; WorkoutCoachSheet Solid in the lazy chunk; React CoachChat, ChatInput, CoachActions, WorkoutCoachSheet, LineChart, CoachSees, CoachConsentSheet, MachinePicker, `lib/coach-api.ts` gone; `dataAction` no longer a core action (it held back same-tick writes); no island; initial JS 724.2 KB |
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
-| D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
-| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | Claude (E1) | E1 done 2026-12-03: the workout's pieces Solid beside the React ones on shared plain cores (`workout-pieces/`, `tempo/tempo-core.ts`, `set-video/set-video-core.ts`, `workout-media/workout-media-core.ts`, `ladders/ladders-core.ts`); React WorkoutMedia and Ladders gone, React SetVideo keeps only what the workout draws; seven E islands gone, `react-sheet-parts.ts` and `react-focus-parts.ts` deleted. E2 done 2026-12-03: the workout's twelve logic hooks are thin React wrappers over plain cores (`views/workout/auto-advance.ts`, `circuit-auto-open.ts`, `entry-refs.ts`, `list-scroll.ts`, `opened-units.ts`, `presence-heartbeat.ts`, `progress-high-water.ts`, `reveal-cur.ts`, `superset-scroll.ts`, `swipe-hint-show.ts`, `timed-holds.ts`, `workout-keys.ts`, `box.ts`), each with a Solid `create*.solid.ts` beside it; nothing drawn changed. E3a done 2026-12-03: the exercise block and its set rows in Solid beside the React ones (`views/workout/*.solid.tsx`), drawn by tests only until E3b swaps the screen; shared cores `block-build.ts`, `block-lines.ts`, `set-cells.ts`, `set-item-core.ts`, `exercise-info-core.ts`, `exercise-menu-core.ts`, `set-menu-core.ts`, `set-sheets-core.ts`, `remove-exercise-core.ts`. E3b (the screen) open. |
+| D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, in use since E3b (2026-12-03): the Solid workout draws `FocusView.solid.tsx` and `SwipeCards.solid.tsx` over the shared cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`); the React `FocusView.tsx` and `SwipeCards.tsx` are deleted |
+| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | Claude (E1) | E1 done 2026-12-03: the workout's pieces Solid beside the React ones on shared plain cores (`workout-pieces/`, `tempo/tempo-core.ts`, `set-video/set-video-core.ts`, `workout-media/workout-media-core.ts`, `ladders/ladders-core.ts`); React WorkoutMedia and Ladders gone, React SetVideo keeps only what the workout draws; seven E islands gone, `react-sheet-parts.ts` and `react-focus-parts.ts` deleted. E2 done 2026-12-03: the workout's twelve logic hooks are thin React wrappers over plain cores (`views/workout/auto-advance.ts`, `circuit-auto-open.ts`, `entry-refs.ts`, `list-scroll.ts`, `opened-units.ts`, `presence-heartbeat.ts`, `progress-high-water.ts`, `reveal-cur.ts`, `superset-scroll.ts`, `swipe-hint-show.ts`, `timed-holds.ts`, `workout-keys.ts`, `box.ts`), each with a Solid `create*.solid.ts` beside it; nothing drawn changed. E3a done 2026-12-03: the exercise block and its set rows in Solid beside the React ones (`views/workout/*.solid.tsx`), drawn by tests only until E3b swaps the screen; shared cores `block-build.ts`, `block-lines.ts`, `set-cells.ts`, `set-item-core.ts`, `exercise-info-core.ts`, `exercise-menu-core.ts`, `set-menu-core.ts`, `set-sheets-core.ts`, `remove-exercise-core.ts`. E3b done 2026-12-03: the workout screen in Solid on the route (`views/Workout.solid.tsx`, `views/workout/ActiveWorkout.solid.tsx` composed from `create-workout-state.solid.ts`, `create-workout-actions.solid.ts`, `workout-block-props.solid.ts`, WorkoutHeader/Notices/ChipRow/Cards/List/Footer, SupersetCard, CardPreview, StartChooser; cores `workout-screen-core.ts`, `entry-slots.ts`, `pick-chip.ts`, `start-choice.ts`), E2 primitives wired in order, D9's FocusView/SwipeCards drawn; the React workout, its hooks, the E3a wrappers and 75 React files with no caller left deleted; `VIEWS` is empty. |
 | F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | Codex (finished by Claude) | parts a and b done 2026-12-02. a: streak, challenges, recap and share pictures in Solid (React Challenges, Recap, ShareCard, ShareWorkout, ShareWorkoutSheet, CardHead gone). b: custom media, YouTube cards, aliases, own media, activity and recovery sheets in Solid on shared plain cores; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar. ReportSheet, CsvExportSheet and DeleteWorkouts done in D4 (2026-12-03, Solid in the lazy sheets, output compared with the React code); React Streak.tsx gone in D4. Left: the StreakCalendar wrapper (only its rule test), Icon.tsx/Button.tsx | part b done 2026-12-02: custom media, YouTube cards, aliases, own media, activity and recovery sheets Solid on shared plain cores (`custom-media-core.ts`, `media-picker-core.ts`, `media-url-core.ts`); their islands gone; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar; initial JS 717.9 KB |
 
 **Carried into batches** (must be done by the batch that converts the named code):
@@ -201,7 +201,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| (none left: the React workout itself is the last island, `VIEWS.Workout`) | | E3 |
+| (none left since E3b: `VIEWS` in `react-views.tsx` is empty; `Page.solid.tsx` still has the `<ReactIsland>` branch and `Sheet.solid.tsx` the `ReactNodeIsland` for React sheet renders, both unused by app code) | | F1 |
 
 ## Part 3: in order again (F1 to F4)
 
@@ -1228,6 +1228,46 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `remove-exercise.solid.ts`'s `removeExerciseActions` (its `focusPointerEpoch` is any `{ current: number }`); delete
   the React parts and fold the React wrappers (`exercise-menu.ts`, `set-menu.ts`, `set-sheets.tsx`,
   `remove-exercise.tsx`) away once nothing React calls them.
+
+- 2026-12-03, E3b (Claude): the workout screen in Solid, on the route. `shell/solid-views.ts` draws
+  `views/Workout.solid.tsx` (its chunk is fetched at start, as the React screen was part of the first load); `VIEWS`
+  in `react-views.tsx` is empty. The screen: `ActiveWorkout.solid.tsx` inside `WorkoutScrollAnchor.solid`, built from
+  `create-workout-state.solid.ts` (the session memos, layout, units, opened/folded units, entry refs, high water, list
+  scroll, swipe hint, superset scroll, auto-advance, circuit auto-open), `create-workout-actions.solid.ts` (edits,
+  routine, nav, menu, remove, toggles, then timed holds, reveal, keys and the presence heartbeat, in E2's order) and
+  `workout-block-props.solid.ts` (each block's `BlockCallbacks`, read at call time so one block follows its index);
+  parts WorkoutHeader, WorkoutNotices, WorkoutChipRow, WorkoutCards (+ CardPreview for the swipe preview), WorkoutList,
+  SupersetCard, WorkoutFooter, StartChooser. Logic that was in JSX is plain and tested: `workout-screen-core.ts`
+  (layout, clamped marker, superset title, volume, finish label), `entry-slots.ts` (superset members' refs keyed by the
+  current entry objects: a Solid element is handed over once, and a layout switch draws the new members before the old
+  go), `pick-chip.ts`, `start-choice.ts`. `set-toggle.ts`, `workout-edits.ts`, `add-exercise.ts` take a `Box`;
+  `workout-menu.ts`, `workout-nav.ts`, `routine-actions.ts`, `exercise-rest-menu.ts`, `progression-settings.ts` open the
+  Solid sheets. Fixed a STRICT_READ_UNTRACKED warning in `SwipeRow.solid`/`create-swipe-row.ts`. Every React workout
+  test mounts the Solid screen (`workout-screen.test-util.ts`; linkedom files moved to happy-dom with `freshDom()`, the
+  mocked stores through `mockStore()`), names and assertions kept, except: the swipe-preview markup normaliser also
+  renumbers Solid ids (`cl-N`), the muscle-map stub reads `class` (Solid's prop) for `className`, and
+  `App.workout-tabbar` waits for the lazy screen's header. A temporary `Workout.parity.solid.test.tsx` drew both
+  screens on one session through seven scenarios (ticks, unticks and the rest each earns; the rest running out and
+  auto-advance; the finish prompt and sheet; a superset round; the list folding; a hold; Focus): the same session,
+  timers, sheets and markup at every step (React's `data-x="true"` vs Solid's `""` and the lazy body map's placeholder
+  aside), then deleted with the React side. Differences: Focus's pointer epoch is a signal (drops at once rather than at
+  the next render), the timed hold calls the current `mutEntry`/`toggle`, the cards follow `cur` reactively. Deleted
+  (75 files, everything the React workout alone kept alive): `views/Workout.tsx`, `views/FocusView.tsx`,
+  `views/workout/` ActiveWorkout, WorkoutList/Header/Footer/Cards, StartChooser, the React block parts, the twelve
+  `use*.ts` hooks, `exercise-menu.ts`, `set-menu.ts`, `set-sheets.tsx`, `remove-exercise.tsx`; `components/`
+  SwipeCards, SwipeRow, Media (+ CustomMedia, CustomGif/Image/Video, StoredMediaTile, OwnMediaFlip, YouTubeVideo,
+  `use-media-url.ts`), SetVideo, Tempo, Bands, BodyMap, Glyph, CardioEffortChip, WorkoutChips, WorkoutThumb,
+  WorkoutScrollAnchor, WorkoutSettingsSheet, SessionMuscles, SetRecord, AutoRunButton, CircuitCard, DurationWheel,
+  Elapsed, CustomMediaField; `lib/sx.ts`, `lib/use-coach-gate.ts`, `lib/use-swipe-row.ts`; their React-only tests
+  (cases already in the Solid tests), `chart-parity.test-util.ts`; the Glyph, swipe-row core, Media autoplay, BodyMap
+  group, SwipeRow names and edge-swipe row cases moved to Solid or core tests. Full suite green (`--maxWorkers=2`,
+  default timeouts). Initial JS 558.3 KB gzip (652.5 KB at E3a). Not checked by hand in `vp dev`.
+  Left for F1: `react-views.tsx`/`react-parts.ts` (`bindUI` from `components/ui.tsx`), `ReactIsland.solid.tsx`
+  (`ReactIsland`, `ReactNodeIsland` in `Sheet.solid.tsx`, an unused import in `ProgressPhotos.solid.tsx`),
+  `SolidIsland.tsx`, `ErrorBoundary.tsx`, `router/hooks.tsx`, React `ui.tsx`/`Button`/`Stepper`/`Icon`/`MenuSheet`/
+  `ConfirmSheet`, `sheets.tsx`'s React side, the React halves of `create-store.ts`, `useUI.ts`, `sheets/shared/store.ts`,
+  `solid-sheet.ts`, `use-sheet-keyboard.ts`, `tour.ts`/`tour-offer.ts`, `wakelock.ts`, `exercise-details.ts`,
+  `number-field-props.ts`, `query-client.ts` and React Query, the React half of `test-mount.ts`, `router/testing.tsx`.
 
 ## Handoff: work packages
 
