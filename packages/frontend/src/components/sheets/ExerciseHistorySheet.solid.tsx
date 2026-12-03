@@ -17,7 +17,6 @@ import { exerciseHistory } from '../../lib/exercise-history.ts'
 import { currentDbLoad } from '../../lib/dumbbells.ts'
 import { repRecordTable } from '../../lib/set-records.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import Icon from '../Icon.solid.tsx'
 import Segmented from '../ui/Segmented.solid.tsx'
 import { curveOptions, metricUnit, relCurve, sessionRecords } from './ex-history/history-view.ts'
@@ -25,7 +24,7 @@ import PlaceChips from './ex-history/PlaceChips.solid.tsx'
 import RepRecords from './ex-history/RepRecords.solid.tsx'
 import SessionRow from './ex-history/SessionRow.solid.tsx'
 import LineChart from '../LineChart.solid.tsx'
-import { FormVideosSection } from './shared/react-sheet-parts.ts'
+import FormVideosSection from '../set-video/FormVideosSection.solid.tsx'
 
 function ExerciseHistory(props: { exId: string }) {
   const exId = props.exId
@@ -126,7 +125,7 @@ function ExerciseHistory(props: { exId: string }) {
       <Show when={repTable().length > 0}>
         <RepRecords rows={repTable()} unit={unitOf()} assisted={assisted} />
       </Show>
-      <ReactIsland component={FormVideosSection} props={{ exId }} />
+      <FormVideosSection exId={exId} />
       <h4 class="sec">{h().sessions.length < h().total ? `Last ${h().sessions.length} sessions` : 'Sessions'}</h4>
       <div class="list">
         <For each={h().sessions}>

@@ -11,9 +11,6 @@ import { drawRoutineEdit } from './routine-edit/routine-edit.test-util.ts'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 const sheets = vi.hoisted(() => ({ exConfigSheet: vi.fn(), exercisePicker: vi.fn(), printPlanSheet: vi.fn() }))
-vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
-  ...(await orig<object>()),
-}))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,

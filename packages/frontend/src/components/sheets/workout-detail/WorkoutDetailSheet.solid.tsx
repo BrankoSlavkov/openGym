@@ -11,13 +11,12 @@ import { editCompletedSession } from '../../../lib/session-edit.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
 import { createSheetKeyboard } from '../../../primitives/create-sheet-keyboard.ts'
 import { openSolidSheet } from '../../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../../solid/ReactIsland.solid.tsx'
 import { tappable } from '../../../solid/tappable.ts'
 import CircuitResults from '../../CircuitResults.solid.tsx'
 import Icon from '../../Icon.solid.tsx'
 import { Button } from '../../ui.solid.ts'
 import { repeatWorkout } from '../../start/start-flow.ts'
-import { WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
+import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.solid.tsx'
 import { toast, update } from '../shared/store.ts'
 import { createDetailNote } from './create-detail-note.solid.ts'
 import DetailEntries from './DetailEntries.solid.tsx'
@@ -62,7 +61,7 @@ function WorkoutDetail(props: { w: Workout; close: () => void }) {
       <CircuitResults w={w} />
       <DetailEntries w={w} />
       {/* Progress photos and form-check videos: added and removed right here, on the saved record. */}
-      <ReactIsland component={WorkoutMediaSection} props={{ w }} />
+      <WorkoutMediaSection w={w} />
       <div class="small muted" style={{ margin: '4px 0 6px' }}>
         Session note
       </div>

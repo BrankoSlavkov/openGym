@@ -185,7 +185,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
-| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | | |
+| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | Claude (E1) | E1 done 2026-12-03: the workout's pieces Solid beside the React ones on shared plain cores (`workout-pieces/`, `tempo/tempo-core.ts`, `set-video/set-video-core.ts`, `workout-media/workout-media-core.ts`, `ladders/ladders-core.ts`); React WorkoutMedia and Ladders gone, React SetVideo keeps only what the workout draws; seven E islands gone, `react-sheet-parts.ts` and `react-focus-parts.ts` deleted. E2 (logic hooks) and E3 (the screen) open. |
 | F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | Codex (finished by Claude) | parts a and b done 2026-12-02. a: streak, challenges, recap and share pictures in Solid (React Challenges, Recap, ShareCard, ShareWorkout, ShareWorkoutSheet, CardHead gone). b: custom media, YouTube cards, aliases, own media, activity and recovery sheets in Solid on shared plain cores; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar. Left: ReportSheet, CsvExportSheet, DeleteWorkouts (the Data page, after D2), React Streak.tsx and the StreakCalendar wrapper (until D3), Icon.tsx/Button.tsx | part b done 2026-12-02: custom media, YouTube cards, aliases, own media, activity and recovery sheets Solid on shared plain cores (`custom-media-core.ts`, `media-picker-core.ts`, `media-url-core.ts`); their islands gone; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar; initial JS 717.9 KB |
 
 **Carried into batches** (must be done by the batch that converts the named code):
@@ -201,14 +201,9 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 
 | Where | Island of | Remove in batch |
 |---|---|---|
-| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `laddersSheet`, `reportSheet` (`shell/react-parts.ts`) | E, F-prep |
-| `sheets/finish/FinishSummary.solid.tsx`, `sheets/workout-detail/WorkoutDetailSheet.solid.tsx` | `WorkoutMediaSection` (`react-sheet-parts.ts`) | E |
+| `views/Library.solid.tsx`, `views/History.solid.tsx` (called, not islands) | `reportSheet` (`shell/react-parts.ts`) | F-prep |
 | `views/settings/DataPage.solid.tsx` (called, not islands) | `reportSheet`, `csvExportSheet`, `deleteWorkoutsSheet` (`shell/react-parts.ts`) | F-prep |
 | `views/Stats.solid.tsx` (called, not an island) | `reportSheet` (`views/stats/react-stats-parts.ts`) | F-prep |
-| `sheets/ExerciseDetailSheet.solid.tsx`, `sheets/ExerciseHistorySheet.solid.tsx` | `FormVideosSection` | E |
-| `sheets/ex-config/BodyRows.solid.tsx` (config sheet) | `BandChips`; called: `tempoSheet` (`react-sheet-parts.ts`) | E |
-| `views/focus/FocusSet.solid.tsx` (not drawn yet) | `BandChips`, `CardioEffortChip` (`views/focus/react-focus-parts.ts`) | E |
-| `views/focus/FocusContext.solid.tsx` (not drawn yet) | `TempoTag`; called: `tempoGuideSheet` (`react-focus-parts.ts`) | E |
 | `views/Connections.solid.tsx` (called, not an island) | `calendarSheet` (`components/CalendarFeed.tsx`, `connections/react-connections-parts.ts`) | D1 to D4 |
 
 ## Part 3: in order again (F1 to F4)
@@ -1136,6 +1131,14 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   form has no media field, so the optional `c-media` stop waits `anchorWait` (120 ms in the test) for
   it before passing over it, and the test checked after a fixed 150 ms settle; under load the tour's
   60 ms retry timers fire late. The test now waits for `c-save`. No app change.
+- 2026-12-03, E1 (Claude): the workout's pieces in Solid beside the React ones (WorkoutMedia, SetVideo,
+  Ladders, Tempo, WorkoutChips, WorkoutThumb, SessionMuscles, CardioEffortChip, SetRecord, AutoRunButton,
+  BandChips, WorkoutScrollAnchor, WorkoutSettingsSheet), shared logic in plain cores both sides import.
+  Islands removed: WorkoutMediaSection x2, FormVideosSection x2, BandChips x2 (+ called tempoSheet),
+  CardioEffortChip, TempoTag (+ called tempoGuideSheet), called laddersSheet; `react-sheet-parts.ts` and
+  `react-focus-parts.ts` deleted. New sheets in the lazy chunk. Full suite 803 files / 7,614 tests green
+  (`--maxWorkers=2`, first run, nothing flaky); initial JS 672.7 KB gzip, within budget. The React
+  workout still draws the React pieces until E3.
 
 ## Handoff: work packages
 

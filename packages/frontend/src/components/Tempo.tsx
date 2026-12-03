@@ -3,35 +3,28 @@ import { styles } from './Tempo.styles.ts'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { queueTones, unlock, vibrate } from '../lib/sound.ts'
+import { tempoSteps, tutSec, PHASES, PHASE_LABEL } from '../lib/tempo.ts'
 import {
-  normalizeTempo,
-  parseTempo,
-  tempoSteps,
-  stepAt,
-  tutSec,
-  PHASES,
-  PHASE_LABEL,
-  PHASE_FREQ,
-} from '../lib/tempo.ts'
+  PRESETS,
+  DIGIT_LABEL,
+  editorState,
+  startState,
+  tempoOfDigits,
+  clampDigit,
+  startReps,
+  clampReps,
+  startGuide,
+  guideView,
+  type Digits,
+} from './tempo/tempo-core.ts'
 import { Section, Row, Switch, Button, Stepper } from './ui.tsx'
 import Icon from './Icon.tsx'
 import type { ReactNode } from 'react'
-import type { QueuedTone } from '../lib/sound.ts'
-import type { TempoAt, TempoPhase } from '../lib/tempo.ts'
 
 /* Tempo (#572): the editor for a tempo like 3-1-1-0 (an exercise's, or one set's) and the guide
    that counts a set through it, with a tone and a buzz at each phase so the phone can sit on the
-   floor. lib/tempo.js holds the rules; this file only draws them. */
-
-const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0']
-const DIGIT_LABEL: Record<TempoPhase, string> = {
-  down: 'Lower (s)',
-  bottom: 'Pause at the bottom (s)',
-  up: 'Lift (s)',
-  top: 'Squeeze at the top (s)',
-}
-const COUNT_IN = 3
+   floor. lib/tempo.js holds the rules; tempo/tempo-core.ts what both these and the Solid sheets
+   (tempo/*.solid.tsx) do with them; this file only draws them. */
 
 /** The tempo picker. `onDone(tempo | null)`: null takes the tempo away. */
 export interface TempoSheetOptions {
@@ -63,20 +56,15 @@ export interface TempoEditorProps extends TempoSheetOptions {
 }
 
 export function TempoEditor({ title, value, onDone, clearLabel, footer, close }: TempoEditorProps) {
-  const start = parseTempo(value) || { down: 3, bottom: 0, up: 1, top: 0, x: [] }
-  const [p, setP] = useState<Record<TempoPhase, number>>({
-    down: start.down,
-    bottom: start.bottom,
-    up: start.x.includes('up') ? 1 : start.up,
-    top: start.top,
-  })
-  const [explosive, setExplosive] = useState(start.x.includes('up'))
-  const tempo = normalizeTempo(PHASES.map((ph) => (ph === 'up' && explosive ? 'X' : String(p[ph]))).join('-'))
+  const [start] = useState(() => startState(value))
+  const [p, setP] = useState<Digits>(start.p)
+  const [explosive, setExplosive] = useState(start.explosive)
+  const tempo = tempoOfDigits(p, explosive)
   const pick = (s: string) => {
-    const q = parseTempo(s)
+    const q = editorState(s)
     if (!q) return
-    setExplosive(q.x.includes('up'))
-    setP({ down: q.down, bottom: q.bottom, up: q.x.includes('up') ? 1 : q.up, top: q.top })
+    setExplosive(q.explosive)
+    setP(q.p)
   }
   return (
     <>
@@ -112,7 +100,7 @@ export function TempoEditor({ title, value, onDone, clearLabel, footer, close }:
             decimal={false}
             disabled={ph === 'up' && explosive}
             display={ph === 'up' && explosive ? 'X' : null}
-            onChange={(v) => setP((x) => ({ ...x, [ph]: Math.max(0, Math.min(9, Math.round(v) || 0)) }))}
+            onChange={(v) => setP((x) => ({ ...x, [ph]: clampDigit(v) }))}
           />
         </div>
       ))}
@@ -186,15 +174,12 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
   const update = useStore((s) => s.update)
   const soundOn = S.tempoSound !== false
   const buzzOn = S.tempoVibrate !== false
-  const [reps, setReps] = useState(Math.max(1, Math.min(50, Math.round(planned) || 8)))
+  const [reps, setReps] = useState(startReps(planned))
   const [t0, setT0] = useState<number | null>(null) // ms when the first rep starts (after the count-in)
   const [now, setNow] = useState(Date.now())
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const silence = useRef(() => {})
   const steps = tempoSteps(tempo, reps)
   const clear = () => {
-    for (const id of timers.current) clearTimeout(id)
-    timers.current = []
     silence.current()
     silence.current = () => {}
   }
@@ -207,28 +192,9 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
 
   const start = () => {
     clear()
-    unlock(soundOn)
-    const at0 = Date.now() + COUNT_IN * 1000
-    // Every tone is queued in Web Audio now, inside the tap: it plays on the audio clock, so a
-    // phone that locks or a tab in the background still hears each phase.
-    const last = steps[steps.length - 1]
-    const end = last ? last.at + last.sec : 0
-    silence.current = queueTones(soundOn, [
-      ...Array.from({ length: COUNT_IN }, (_, i): QueuedTone => [440, 0.08, i]),
-      ...steps.map((s): QueuedTone => [
-        PHASE_FREQ[s.phase],
-        s.phase === 'up' || s.phase === 'down' ? 0.14 : 0.09,
-        COUNT_IN + s.at,
-      ]),
-      [1047, 0.3, COUNT_IN + end],
-    ])
-    if (buzzOn) {
-      for (const s of steps)
-        timers.current.push(
-          setTimeout(() => vibrate(s.phase === 'up' ? [40, 60, 40] : 40), COUNT_IN * 1000 + s.at * 1000),
-        )
-    }
-    setT0(at0)
+    const run = startGuide(steps, soundOn, buzzOn)
+    silence.current = run.stop
+    setT0(run.at0)
     setNow(Date.now())
   }
   const stop = () => {
@@ -236,12 +202,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
     setT0(null)
   }
 
-  const elapsed = t0 == null ? -1 : (now - t0) / 1000
-  const where: TempoAt | { countIn: number } | null =
-    t0 == null ? null : elapsed < 0 ? { countIn: Math.ceil(-elapsed) } : stepAt(steps, elapsed)
-  const countIn = where && 'countIn' in where ? where.countIn : null
-  const at = where && 'step' in where ? where : null
-  const done = !!where && 'done' in where && where.done
+  const { countIn, at, done } = guideView(t0, now, steps)
   const tut = tutSec(tempo, reps)
   return (
     <>
@@ -293,7 +254,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
             min={1}
             max={50}
             decimal={false}
-            onChange={(v) => setReps(Math.max(1, Math.min(50, Math.round(v) || 1)))}
+            onChange={(v) => setReps(clampReps(v))}
           />
         </div>
       )}

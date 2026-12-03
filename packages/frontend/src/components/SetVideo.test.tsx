@@ -1,21 +1,23 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-// A set's own form video on screen (components/SetVideo.jsx): the sheet that films it (the camera
-// or the phone's videos, the caps of the server in force, where it is kept, said once that it stays
-// private), the player, and an exercise's "Your form videos" with two dates side by side. The
-// ingest is mocked (lib/media-ingest.js has its own tests); the rest is the real store.
+// A set's own form video on screen in the React workout (components/SetVideo.tsx): the sheet that
+// films it (the camera or the phone's videos, the caps of the server in force, where it is kept,
+// said once that it stays private) and the player. "Your form videos" and Compare are Solid
+// (set-video/FormVideos.solid.test.tsx). The ingest is mocked (lib/media-ingest.js has its own
+// tests); the rest is the real store.
 import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 const h = vi.hoisted(() => ({ ingest: vi.fn<typeof import('../lib/media-ingest.ts').ingestMediaFile>() }))
-vi.mock('../lib/media-ingest.ts', () => ({ ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a) }))
+vi.mock('../lib/media-ingest.ts', () => ({
+  ingestMediaFile: (...a: Parameters<NonNullable<typeof h.ingest>>) => requiredTestValue(h.ingest)(...a),
+}))
 
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { bindUI } from './ui.tsx'
-import { createMediaStore, memoryBackend, _setMediaStore, type StoredMedia } from '../lib/media-store.ts'
-import { filmSetSheet, FormVideosSection, FormVideoPlayer, CompareVideos } from './SetVideo.tsx'
-import { formVideosFor } from '../lib/set-videos.ts'
+import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
+import { filmSetSheet, FormVideoPlayer } from './SetVideo.tsx'
 import { $ } from '../test-dom.test-util.ts'
 import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount.ts'
 
@@ -24,7 +26,10 @@ bindUI(useUI)
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
 const hex = (n: number) => n.toString(16).padStart(2, '0').repeat(32)
-const video = (n: number, extra: Partial<import('../lib/domain-types.ts').MediaRef> = {}): import('../lib/domain-types.ts').MediaRef => ({
+const video = (
+  n: number,
+  extra: Partial<import('../lib/domain-types.ts').MediaRef> = {},
+): import('../lib/domain-types.ts').MediaRef => ({
   kind: 'video',
   hash: hex(n),
   mime: 'video/mp4',
@@ -37,8 +42,17 @@ const video = (n: number, extra: Partial<import('../lib/domain-types.ts').MediaR
   at: 1,
   ...extra,
 })
-const MediaError = (code: string|undefined, extra: { sec?: number; mb?: number }) => Object.assign(new Error(code), { code, ...extra })
-const CAPS: import('../generated/models/index.ts').MediaConfig = { imageMB: 2, gifMB: 8, videoMB: 25, videoSec: 30, quotaMB: 200, workouts: true, days: true }
+const MediaError = (code: string | undefined, extra: { sec?: number; mb?: number }) =>
+  Object.assign(new Error(code), { code, ...extra })
+const CAPS: import('../generated/models/index.ts').MediaConfig = {
+  imageMB: 2,
+  gifMB: 8,
+  videoMB: 25,
+  videoSec: 30,
+  quotaMB: 200,
+  workouts: true,
+  days: true,
+}
 
 function render(el: React.ReactNode) {
   const host = document.createElement('div')
@@ -185,7 +199,9 @@ describe('filming a set', () => {
     })
     expect(S().formVideoLocal).toBe(true)
     await choose(host)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(S().active).entries[0].sets)[0].media)[0].local).toBe(true)
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(S().active).entries[0].sets)[0].media)[0].local).toBe(
+      true,
+    )
 
     // A server from before v1.4.4 (no media.sets): no switch, a note, and kept here.
     useStore.setState({ S: { ...S(), formVideoLocal: undefined, active: active() }, config: { media: CAPS } })
@@ -194,7 +210,9 @@ describe('filming a set', () => {
     expect(host.querySelector<HTMLButtonElement>('button[role="switch"]')).toBeNull()
     expect(host.textContent).toContain('Your server doesn’t keep set videos, so this one stays on this phone.')
     await choose(host)
-    expect(requiredTestValue(requiredTestValue(requiredTestValue(S().active).entries[0].sets)[1].media)[0].local).toBe(true)
+    expect(requiredTestValue(requiredTestValue(requiredTestValue(S().active).entries[0].sets)[1].media)[0].local).toBe(
+      true,
+    )
   })
 })
 
@@ -222,77 +240,5 @@ describe('playing one', () => {
     await settle()
     expect(host.querySelector('video')).toBeNull()
     expect(host.textContent).toContain('On the phone that filmed it')
-  })
-})
-
-describe('Your form videos', () => {
-  const saved = (id: string, d: string, n: number, w: number) => ({
-    id,
-    d,
-    start: Date.parse(d + 'T08:00:00Z'),
-    end: Date.parse(d + 'T09:00:00Z'),
-    name: 'Legs',
-    prs: [],
-    entries: [{ id: '0043', target: { sets: 1, reps: 5 }, sets: [{ w, r: 5, done: true, media: [video(n)] }] }],
-  })
-  beforeEach(() => {
-    useStore.setState({
-      S: {
-        ...S(),
-        active: null,
-        workouts: [
-          saved('w1', '2026-08-01', 1, 80),
-          saved('w2', '2026-09-01', 2, 90),
-          saved('w3', '2026-10-01', 3, 100),
-        ],
-      },
-    })
-  })
-  it("lists the exercise's videos newest first and plays one in a sheet, with Remove", async () => {
-    const host = render(<FormVideosSection exId="0043" />)
-    expect($(host, 'h4').textContent).toBe('Your form videos')
-    const tiles = [...host.querySelectorAll<HTMLElement>('.fv-tile')]
-    const sets = tiles.map((t) => $(t, '.fv-set').textContent)
-    expect(sets[0]).toContain('100')
-    expect(sets[1]).toContain('90')
-    expect(sets[2]).toContain('80')
-    interact(() => {
-      tiles[0].click()
-    })
-    const sheet = renderTop()
-    expect(sheet.querySelector<HTMLElement>('.fv-player')).not.toBeNull()
-    interact(() => {
-      $(sheet, 'button[aria-label="Remove video"]').click()
-    })
-    const remove = [...sheet.querySelectorAll<HTMLButtonElement>('.fv-ask button')].find((b) => b.textContent === 'Remove')
-    interact(() => {
-      requiredTestValue(remove).click()
-    })
-    expect(formVideosFor(S(), '0043').map((x) => x.d)).toEqual(['2026-09-01', '2026-08-01'])
-    expect(requiredTestValue(S().workouts.find((w) => w.id === 'w3'))._ts).toBeGreaterThan(0)
-  })
-  it('compares two dates: the newest with the oldest to start, both muted and in step', async () => {
-    const host = render(<FormVideosSection exId="0043" />)
-    interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Compare two dates')).click()
-    })
-    const picked = [...host.querySelectorAll<HTMLElement>('.fv-tile')].map((t) => t.getAttribute('aria-pressed'))
-    expect(picked).toEqual(['true', 'false', 'true'])
-    interact(() => {
-      ;requiredTestValue([...host.querySelectorAll('button')].find((b) => b.textContent === 'Compare')).click()
-    })
-    const sheet = renderTop()
-    expect([...sheet.querySelectorAll<HTMLElement>('figcaption b')].map((b) => b.textContent)).toHaveLength(2)
-    expect(sheet.querySelector<HTMLButtonElement>('button[aria-label="Restart both"]')).not.toBeNull()
-    expect(sheet.querySelector<HTMLButtonElement>('button[aria-label="Pause both"]')).not.toBeNull()
-  })
-  it('shows nothing for an exercise without videos', () => {
-    const host = render(<FormVideosSection exId="0025" />)
-    expect(host.innerHTML).toBe('')
-  })
-  it('the compare view renders a pair it is handed', () => {
-    const items = formVideosFor(S(), '0043')
-    const host = render(<CompareVideos pair={[items[0], items[2]]} exId="0043" />)
-    expect(host.querySelectorAll<HTMLElement>('.fv-side')).toHaveLength(2)
   })
 })

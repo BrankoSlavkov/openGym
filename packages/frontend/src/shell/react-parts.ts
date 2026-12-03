@@ -6,7 +6,6 @@ export { VIEWS, prefetchViews, pageWrap } from './react-views.tsx'
 export { bindUI } from '../components/ui.tsx'
 // A friend's routine link opens its preview (shell/create-shell-work.solid.ts), fetched when one comes.
 // Used by the Solid Library and History (C2) until their own batches convert them.
-export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
 export { reportSheet } from '../components/ReportSheet.tsx' // F-prep
 export { csvExportSheet } from '../components/CsvExportSheet.tsx' // F-prep
 export { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx' // F-prep
