@@ -4,6 +4,7 @@ import { nameIn } from '../../lib/a11y-name.ts'
 import Icon from '../../components/Icon.tsx'
 import { NumberField } from '../../components/ui.tsx'
 import { type NumCol, sideNum } from './set-columns.ts'
+import { bumpSide } from './set-cells.ts'
 import type { BlockCtx } from './block-ctx.ts'
 
 // Per-side versions of the weight/reps stepper and the effort picker. Same markup and stepping
@@ -27,16 +28,8 @@ export default function SideCell({
   col: NumCol
   cls: string
 }) {
-  const { liveRow, setSide, stepLoad, wc, inSet } = ctx
-  const sideBump = (i: number, side: Side, col: NumCol, dir: number) => {
-    const fresh = liveRow(i)?.sides?.[side]
-    const cur = fresh ? sideNum(fresh, col.f) : 0
-    if (col.f === 'w') return setSide(i, side, col.f, stepLoad(cur, col.step, dir))
-    // Reps step by one per side: repCol's step of two keeps the *combined* total evenly
-    // splittable, but here each side is logged directly, so one tap is one rep.
-    const step = col.f === 'r' ? 1 : col.step
-    setSide(i, side, col.f, Math.max(0, Math.round(((cur || 0) + dir * step) * 100) / 100))
-  }
+  const { setSide, wc, inSet } = ctx
+  const sideBump = (i: number, side: Side, col: NumCol, dir: number) => bumpSide(ctx, i, side, col, dir)
   return (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd, side)}>
       {wc.steppers && (

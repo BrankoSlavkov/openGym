@@ -1,11 +1,10 @@
 import type { SetRow, SetSide } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
-import { useStore } from '../../store/useStore.ts'
 import { stepEffort } from '../../lib/history.ts'
 import { fmtNum } from '../../lib/format.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
 import { effortPickerSheet } from '../../sheets.tsx'
-import { effortColor } from '../../lib/effort.ts'
+import { effortTint, pickSideEffort } from './set-cells.ts'
 import Icon from '../../components/Icon.tsx'
 import type { EffortCol } from './set-columns.ts'
 import type { BlockCtx } from './block-ctx.ts'
@@ -26,16 +25,10 @@ export default function SideEffortCell({
   side: Side
   col: EffortCol
 }) {
-  const { setSide, entryIdx, onToggleSide, inSet, wc } = ctx
+  const { setSide, inSet, wc } = ctx
   const v = sd[col.f] ?? null
-  const rir = col.eff === 'rpe' ? (v == null ? null : 10 - v) : v
-  const color = effortColor(rir)
-  const open = () =>
-    effortPickerSheet(col.eff, v, (nv: number | null) => {
-      setSide(i, side, col.f, nv)
-      const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets?.[i]?.sides?.[side]
-      if (nv != null && fresh && !fresh.done) onToggleSide(i, side)
-    })
+  const color = effortTint(col.eff, v)
+  const open = () => effortPickerSheet(col.eff, v, pickSideEffort(ctx, i, side, col))
   if (v == null)
     return (
       <button className="effcell is-empty" aria-label={inSet(s, i, col.hd, side)} onClick={open}>

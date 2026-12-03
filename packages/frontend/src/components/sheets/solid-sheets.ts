@@ -70,3 +70,5 @@ export { tempoSheet } from '../tempo/TempoEditor.solid.tsx'
 export { tempoGuideSheet } from '../tempo/TempoGuide.solid.tsx'
 export { laddersSheet } from '../ladders/LaddersSheet.solid.tsx'
 export { filmSetSheet } from '../set-video/FilmSetSheet.solid.tsx'
+// The workout's own sheets (E3a).
+export { removeExercisePickSheet } from '../../views/workout/RemoveExerciseSheet.solid.tsx'

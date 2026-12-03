@@ -3,11 +3,7 @@ import { styles, componentStyles } from '../Workout.styles.ts'
 import type { ReactNode } from 'react'
 import type { SetRow } from '../../lib/domain-types.ts'
 import type { Side } from '../workout-block-types.ts'
-import { setSpanAt } from '../../lib/history.ts'
-import { fmtNum } from '../../lib/format.ts'
-import { maxRecordAt } from '../../lib/pyramid.ts'
 import { SetVideoBadge, ActiveSetVideo } from '../../components/SetVideo.tsx'
-import { setVideoOf } from '../../lib/set-videos.ts'
 import { effortPickerSheet, setNoteSheet } from '../../sheets.tsx'
 import Icon from '../../components/Icon.tsx'
 import { isWarmupRow, isSideSet } from '../../lib/workout-model.ts'
@@ -17,6 +13,7 @@ import CardioEffortChip from '../../components/CardioEffortChip.tsx'
 import { setBandsOf, toggleSetBand } from '../../lib/bands.ts'
 import { BandChips } from '../../components/Bands.tsx'
 import { setUI } from './set-ops.ts'
+import { setItemInfo } from './set-item-core.ts'
 import SetDrops from './SetDrops.tsx'
 import PlateLine from './PlateLine.tsx'
 import SetSwipe from './SetSwipe.tsx'
@@ -30,10 +27,8 @@ import type { BlockCtx } from './block-ctx.ts'
 // One set of an exercise block (SetsCard.tsx): its row, or its L/R stack, and every line under it.
 export default function SetItem({ ctx, s, i }: { ctx: BlockCtx; s: SetRow; i: number }) {
   const {
-    S,
     entry,
     entryIdx,
-    H,
     mode,
     cardio,
     perSide,
@@ -84,42 +79,14 @@ export default function SetItem({ ctx, s, i }: { ctx: BlockCtx; s: SetRow; i: nu
       {hint && hintAt === i && <RecordHintLine hint={hint} />}
     </>
   )
-  const warm = isWarmupRow(s)
-  const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
-  const isFirstWarmup = warm && !warmBefore
-  // Numbering restarts per phase: with two warm-ups the first work set reads 1, not 3.
-  const phaseNum = entry.sets.slice(0, i + 1).filter((x) => isWarmupRow(x) === warm).length
-  // A timed per-side hold is an L row and an R row that delete and copy as one set, so they
-  // also swipe as one: the L row's turn draws both, the R row's draws neither.
-  const [spanStart, spanCount] = setSpanAt(entry.sets, i)
-  const pairHead = spanCount === 2 && spanStart === i
-  const pairTail = spanCount === 2 && spanStart !== i
-  const video = setVideoOf(s)
+  const { warm, warmBefore, isFirstWarmup, phaseNum, pairHead, pairTail, video, maxText } = setItemInfo(ctx, s, i)
   return (
     <div key={i}>
       {isFirstWarmup && <div className={'setph ' + stylex.props(styles.setph).className}>Warm-up</div>}
       {!warm && warmBefore && <div className={'setsep ' + stylex.props(styles.setsep).className} />}
       {/* A pyramid's Max set: the reps are what you managed, not a number to hit. */}
       {/* With the record to beat at this set's weight or heavier, from before this session. */}
-      {!warm && s.max && (
-        <div className={'setph ' + stylex.props(styles.setph).className}>
-          Max: as many reps as you can
-          {(() => {
-            const rec = maxRecordAt(H.workouts, entry.id, s.w)
-            if (!rec) return null
-            return (
-              ' · ' +
-              (rec.w > 0
-                ? rec.r === 1
-                  ? `Record: ${rec.r} rep at ${fmtNum(rec.w) + ' ' + S.unit}`
-                  : `Record: ${rec.r} reps at ${fmtNum(rec.w) + ' ' + S.unit}`
-                : rec.r === 1
-                  ? `Record: ${rec.r} rep`
-                  : `Record: ${rec.r} reps`)
-            )
-          })()}
-        </div>
-      )}
+      {maxText && <div className={'setph ' + stylex.props(styles.setph).className}>{maxText}</div>}
       {!pairTail &&
         swipeRow(
           s,

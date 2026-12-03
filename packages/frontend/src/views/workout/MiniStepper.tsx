@@ -1,5 +1,6 @@
 import Icon from '../../components/Icon.tsx'
 import { NumberField } from '../../components/ui.tsx'
+import { miniStep } from './set-cells.ts'
 
 // A smaller stepper for a drop's weight/reps or a burst's reps — editing what the plan (or a
 // live "+ Drop"/"+ Burst" tap) already put on the row, not typing into a fresh field.
@@ -26,25 +27,14 @@ export default function MiniStepper({
     <div className="stp mini" role="group" aria-label={say() || undefined}>
       <button
         aria-label={say('Decrease')}
-        onClick={() =>
-          onChange(
-            snapWeightStep ? stepLoad(value, step, -1) : Math.max(0, Math.round(((value || 0) - step) * 100) / 100),
-          )
-        }
+        onClick={() => onChange(miniStep(value, step, -1, snapWeightStep, stepLoad))}
       >
         <Icon name="minus" />
       </button>
       <span className="val">
         <NumberField decimal={dec} value={value ?? ''} onChange={onChange} aria-label={say() || undefined} />
       </span>
-      <button
-        aria-label={say('Increase')}
-        onClick={() =>
-          onChange(
-            snapWeightStep ? stepLoad(value, step, 1) : Math.max(0, Math.round(((value || 0) + step) * 100) / 100),
-          )
-        }
-      >
+      <button aria-label={say('Increase')} onClick={() => onChange(miniStep(value, step, 1, snapWeightStep, stepLoad))}>
         <Icon name="plus" />
       </button>
     </div>

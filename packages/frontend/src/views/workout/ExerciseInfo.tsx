@@ -1,16 +1,11 @@
 import AutoRunRow from '../../components/AutoRunButton.tsx'
-import { EXIDX, betterWeight } from '../../lib/exercises.ts'
-import { bestWeightFor, isPerSide, effortOf, pinnedNoteFor, exNoteFor } from '../../lib/history.ts'
-import { fmtNum, fmtWeight, exerciseNameText, fmtDate } from '../../lib/format.ts'
+import { EXIDX } from '../../lib/exercises.ts'
+import { isPerSide } from '../../lib/history.ts'
+import { fmtWeight, fmtDate } from '../../lib/format.ts'
 import Icon from '../../components/Icon.tsx'
 import { whyText } from '../../lib/progression-copy.ts'
-import { rpeAs } from '../../lib/programmes.ts'
-import { splitLabel } from '../../lib/gym-split.ts'
-import { isWarmupRow, isSideSet } from '../../lib/workout-model.ts'
-import { MUSCLE_NAME } from '../../lib/muscles.ts'
-import { gymNoteFor } from '../../lib/journal.ts'
 import { tempoGuideSheet, TempoTag } from '../../components/Tempo.tsx'
-import { tempoOf, guideReps } from '../../lib/tempo.ts'
+import { exerciseInfo, tempoGuideOf } from './exercise-info-core.ts'
 import RefLine from './RefLine.tsx'
 import PlanLine from './PlanLine.tsx'
 import type { BlockCtx } from './block-ctx.ts'
@@ -19,55 +14,13 @@ import LadderNext from './LadderNext.tsx'
 // What the full layouts show between an exercise's name and its sets (ExerciseBlock.tsx): tags,
 // notes, the plan, last time and the progression line. The compact view leaves all of it out.
 export default function ExerciseInfo({ ctx }: { ctx: BlockCtx }) {
-  const {
-    S,
-    entry,
-    ex,
-    cardio,
-    timed,
-    editing,
-    H,
-    meaning,
-    guidance,
-    cfg,
-    mode,
-    inEx,
-    onToggle,
-    onProgressionSettings,
-  } = ctx
-  const standingNote = exNoteFor(S, entry.id)
-  // A note pinned at the gym you are at (lib/journal.js gymNoteFor): "seat 4" for this machine only.
-  const gymNote = gymNoteFor(S, entry.id)
-  // An exercise kept per gym (#988): which gym (and brand) its numbers come from today.
-  const splitTag = splitLabel(S, entry.id, S.active?.gym?.name)
-  // Only worth surfacing while there is still work left: once the exercise is finished, a note
-  // telling you what to do in it is behind you, and the block is already long.
-  const pinnedNote = entry.sets.some((s) => !s.done) ? pinnedNoteFor(S, entry.id) : null
-  const bestHist = bestWeightFor(H, entry.id, meaning)
-  const bestKept = H.exWeights?.[entry.id]?.w || 0
-  const best = cardio
-    ? 0
-    : bestHist > 0 && bestKept > 0
-      ? betterWeight(entry.id, bestHist, bestKept)
-      : Math.max(bestHist, bestKept)
+  const { S, entry, ex, cardio, timed, editing, guidance, cfg, inEx, onProgressionSettings } = ctx
+  const { standingNote, gymNote, splitTag, pinnedNote, best, tempoIdx, tempoNow, muscleTag, progIcon, aim } =
+    exerciseInfo(ctx)
   // What the progression policy decided for this session, and why (issue #17). Computed when
   // the session was built so the reason matches the numbers already in the rows.
   const plan = entry.plan
-  // The tempo of the set up next (or of the last one, once all are done), and its guide.
-  const tempoIdx = (() => {
-    const k = entry.sets.findIndex((x) => !x.done && !isWarmupRow(x))
-    return k >= 0 ? k : entry.sets.length - 1
-  })()
-  const tempoNow = mode === 'reps' && tempoIdx >= 0 ? tempoOf(entry.target, entry.sets[tempoIdx]) : null
-  const openTempoGuide = () => {
-    const row = entry.sets[tempoIdx]
-    tempoGuideSheet({
-      tempo: tempoNow,
-      reps: guideReps(row, entry.target),
-      name: exerciseNameText(ex),
-      onTick: !editing && row && !row.done && !isSideSet(row) ? () => onToggle(tempoIdx) : null,
-    })
-  }
+  const openTempoGuide = () => tempoGuideSheet(tempoGuideOf(ctx, tempoIdx))
   return (
     <>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -89,7 +42,7 @@ export default function ExerciseInfo({ ctx }: { ctx: BlockCtx }) {
         )}
         {/* Tempo (#572): the next set's, which is the exercise's unless that set has its own. */}
         {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
-        {(ex.tg || ex.bp) && <span className="tag">{(ex.tg && MUSCLE_NAME[ex.tg]) || ex.tg || ex.bp}</span>}
+        {muscleTag && <span className="tag">{muscleTag}</span>}
         {ex.eq && <span className="tag">{ex.eq}</span>}
         {best > 0 && <span className="tag nocap">Best: {fmtWeight(best, String(S.unit))}</span>}
         {splitTag && (
@@ -148,22 +101,10 @@ export default function ExerciseInfo({ ctx }: { ctx: BlockCtx }) {
           aria-label={inEx('Open exercise settings')}
           onClick={onProgressionSettings}
         >
-          <Icon
-            name={
-              plan.kind === 'up'
-                ? 'arrowUp'
-                : plan.kind === 'deload' || plan.prog?.deload
-                  ? 'arrowDown'
-                  : plan.kind === 'programme'
-                    ? 'calendar'
-                    : 'lightbulb'
-            }
-          />
+          <Icon name={progIcon} />
           <span>
             <strong>{guidance.policyLabel}</strong> · {whyText(guidance.why)}
-            {guidance.prog?.rpe != null && (
-              <> · {`aim for ${((r) => `${r.k} ${fmtNum(r.v)}`)(rpeAs(guidance.prog.rpe, effortOf(S)))}`}</>
-            )}
+            {aim && <> · {aim}</>}
           </span>
         </button>
       )}
