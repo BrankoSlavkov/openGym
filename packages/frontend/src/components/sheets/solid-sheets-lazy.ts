@@ -179,3 +179,8 @@ export const profileBadgesSheet = (info?: import('../../lib/levels.ts').StreakBa
 // Look and workout defaults (D3).
 export const streakRuleSheet = () => open((m) => m.streakRuleSheet())
 export const newExDefaultsSheet = () => open((m) => m.newExDefaultsSheet())
+// The performance report, the CSV export and deleting workouts (Data page, History, Stats; F-prep).
+export const reportSheet = () => open((m) => m.reportSheet())
+export const csvExportSheet = () => open((m) => m.csvExportSheet())
+export const deleteWorkoutsSheet = (opts: import('../DeleteWorkouts.solid.tsx').DeleteWorkoutsOptions) =>
+  open((m) => m.deleteWorkoutsSheet(opts))

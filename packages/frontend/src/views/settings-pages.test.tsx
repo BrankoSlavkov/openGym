@@ -2,10 +2,10 @@
 import { requiredTestValue } from '../test-required.ts'
 // Settings v1.3.11: the root, the pages, the search and the rest wheels. Every row the search
 // knows has to be a row on its page, and every page and row title has a word in each pack.
-import React from 'react'
+import { createComponent } from 'solid-js'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
-import { PAGES, ROOT_GROUPS } from './settings-pages.ts'
+import { PAGES, ROOT_GROUPS, type PageId } from './settings-pages.ts'
 
 const mocks = vi.hoisted(() => {
   const state = {
@@ -82,13 +82,6 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../router/hooks.tsx', () => ({
-  useNavigate:
-    () =>
-    (...a: unknown[]) =>
-      mocks.navs.push(a),
-  useLocation: () => ({ pathname: '/settings', search: '' }),
-}))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn((path) => Promise.resolve(path === '/api/account/passkeys' ? { passkeys: [] } : {})),
   webauthnOK: () => false,
@@ -112,7 +105,8 @@ vi.mock('../sheets.tsx', () => ({
   menuSheet: vi.fn(),
 }))
 
-import Settings from './Settings.tsx'
+import SettingsScreen from './settings/SettingsScreen.solid.tsx'
+import { setNav } from '../lib/nav.ts'
 import { FLOWS } from '../lib/tour.ts'
 import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
@@ -121,7 +115,7 @@ import { interact, interactAsync, mountRoot, type TestRoot } from '../test-mount
 
 Reflect.set(globalThis, '__APP_VERSION__', 'test')
 
-// Preload the lazy Solid pages used by this integration test; mount still goes through React Settings.
+// Preload the lazy Solid pages used by this integration test (the others load on demand).
 beforeAll(async () => {
   await Promise.all([
     import('./settings/AlertsPage.solid.tsx'),
@@ -156,6 +150,9 @@ beforeEach(() => {
   mocks.toast = vi.fn()
   mocks.sheets = []
   mocks.navs = []
+  setNav((...a: unknown[]) => {
+    mocks.navs.push(a)
+  })
   Object.defineProperty(navigator, 'vibrate', { value: () => true, configurable: true, writable: true })
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -167,8 +164,8 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'vibrate')
 })
 
-const mount = (page: Parameters<typeof Settings>[0]['page'] = null, find: string | null = null, via: string | null = null) =>
-  interact(() => root.render(<Settings page={page} find={find} via={via} />))
+const mount = (page: PageId | null = null, find: string | null = null, via: string | null = null) =>
+  interact(() => root.render(() => createComponent(SettingsScreen, { page, find, via })))
 const mountPage = async (page: 'workout' | 'advanced' | 'equipment', find?: string) => {
   await interactAsync(async () => mount(page, find))
   const ready = { workout: 'Rest timer', advanced: 'Default progression', equipment: 'Plates' }[page]
@@ -359,7 +356,7 @@ describe('the tour on Settings', () => {
       for (const s of steps) {
         if (typeof s.route !== 'string' || !s.route.startsWith('/settings') || !s.anchor || ELSEWHERE.has(s.anchor))
           continue
-        mount((s.route.split('/')[2] as React.ComponentProps<typeof Settings>['page']) || null)
+        mount((s.route.split('/')[2] as PageId | undefined) || null)
         await settle()
         const selector = `[data-tour="${s.anchor}"]`
         if (s.route === '/settings/data') {

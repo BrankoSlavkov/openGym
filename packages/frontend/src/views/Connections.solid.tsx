@@ -3,7 +3,7 @@
    server hands out to other programs. The calendar feed (a private ICS address of your plan), the API
    tokens for AI assistants over MCP, planners and scripts, and where the MCP server is explained.
    Nothing here brings data in: the fork logs everything by hand. Shown signed in only, since every
-   row needs your server. The React Settings draws it through a SolidIsland until Settings is Solid (D). */
+   row needs your server. A lazy page of Settings (settings/settings-page-views.solid.ts). */
 import { createEffect, createSignal, onCleanup, runWithOwner, Show } from 'solid-js'
 import { revalidate } from '@solidjs/router'
 import type { CalendarFeed } from '../generated/models/index.ts'
@@ -13,7 +13,7 @@ import { nav } from '../lib/nav.ts'
 import { tokensOn } from '../lib/api-tokens-core.ts'
 import { getCalendar } from '../data/index.solid.ts'
 import { Section, Row } from '../components/ui.solid.ts'
-import { calendarFeedSheet } from './connections/react-connections-parts.ts'
+import { calendarFeedSheet } from '../components/CalendarFeedSheet.solid.tsx'
 
 const MCP_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md'
 

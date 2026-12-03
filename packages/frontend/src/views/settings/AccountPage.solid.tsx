@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
-// Settings → Account (migration-plan.md, D1; was AccountPage.tsx), drawn by the React Settings
-// through a SolidIsland (settings-solid-pages.solid.tsx) until the Settings shell is Solid (D4).
+// Settings → Account (migration-plan.md, D1; was AccountPage.tsx), a lazy page of the Solid Settings
+// (settings/settings-page-views.solid.ts, D4).
 // It is drawn afresh for each account (PerAccount): its rows, their reads and the sheets they open
 // belong to the account signed in when they were drawn (data/account-auth.solid.ts AccountScope), so
 // a late answer for the account before is never shown or acted on for the next one.

@@ -30,6 +30,9 @@ vi.mock('../../components/sheets/ConfirmSheet.solid.tsx', () => ({
 }))
 vi.mock('../../components/sheets/solid-sheets-lazy.ts', () => ({
   withSolidSheets: (run: (m: unknown) => void) => run({ menuSheet: mocks.menuSheet, confirmSheet: mocks.confirmSheet }),
+  reportSheet: vi.fn(),
+  csvExportSheet: vi.fn(),
+  deleteWorkoutsSheet: vi.fn(),
 }))
 vi.mock('../../data/settings.solid.ts', () => ({ forgetCoachData: () => mocks.forget() }))
 

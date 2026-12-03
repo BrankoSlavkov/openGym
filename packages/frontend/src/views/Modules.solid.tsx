@@ -1,7 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 // Settings → Modules (v1.4.4), in Solid (migration-plan.md, C5; was Modules.tsx): whole feature areas
-// on and off (lib/modules.ts has the rules). The React Settings draws it through a SolidIsland
-// (settings-solid-pages.solid.tsx) until Settings is Solid (D).
+// on and off (lib/modules.ts has the rules). A lazy page of Settings (settings/settings-page-views.solid.ts).
 //
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
