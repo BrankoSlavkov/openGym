@@ -112,6 +112,8 @@ function workout(entries: import('../lib/domain-types.ts').ActiveEntry[], cur = 
 }
 
 function installDom() {
+  // A second mount in one test: the screen drawn before goes first (React's root went with its page).
+  root?.unmount()
   dom = freshDom()
   dom.Element.prototype.scrollIntoView = vi.fn()
   container = document.getElementById('root')

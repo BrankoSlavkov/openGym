@@ -29,6 +29,8 @@ export function restoreDom() {
 export function freshDom(): Window & typeof globalThis {
   restoreDom()
   Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: undefined })
+  // A test may say where the page is scrolled to, as it could on linkedom's window.
+  Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 })
   document.body.innerHTML = '<div id="root"></div>'
   return window as Window & typeof globalThis
 }

@@ -1,9 +1,11 @@
 // A stand-in for a bound store (store/create-store.ts) over a test's own snapshot, for the workout
 // tests that mock useStore and useUI with plain objects (migration-plan.md, E3b). Solid reads the
-// store through `select`, a signal per slice: `refreshMockStores()` hands every slice the snapshot
-// as it is now, which is what the React tests' "render again" did. Every function the snapshot
+// store through `select`: `refreshMockStores()` makes every slice read the snapshot again, which is
+// what the React tests' "render again" did. The tests change their snapshot in place too, so a
+// refresh always counts as a change (a real store hands out a new state on every write). Every function the snapshot
 // hands out (the store's update, the timers' start and stop) refreshes after it runs.
-import { selectFrom, type StoreApi } from '../../store/create-store.ts'
+import { createSignal, onCleanup } from 'solid-js'
+import type { StoreApi } from '../../store/create-store.ts'
 
 const refreshers = new Set<() => void>()
 
@@ -14,7 +16,7 @@ export interface MockStore<T> {
   <U>(selector?: (state: T) => U): U
   getState: () => T
   subscribe: StoreApi<T>['subscribe']
-  select: <U>(selector: (state: T) => U, equals?: (a: U, b: U) => boolean) => () => U
+  select: <U>(selector: (state: T) => U) => () => U
   setState: (patch: Partial<T> | ((state: T) => Partial<T>)) => void
 }
 
@@ -51,12 +53,18 @@ export function mockStore<T>(snapshot: () => T, apply?: (patch: Partial<T>) => v
     }
     return out as T
   }
-  const api = { getState: read, subscribe } as StoreApi<T>
   const store = (<U,>(selector?: (state: T) => U) =>
     selector ? selector(read()) : (read() as unknown as U)) as MockStore<T>
   store.getState = read
   store.subscribe = subscribe
-  store.select = (selector, equals) => selectFrom(api, selector, equals)
+  store.select = (selector) => {
+    const [version, setVersion] = createSignal(0, { ownedWrite: true })
+    onCleanup(subscribe(() => setVersion((v) => v + 1)))
+    return () => {
+      version()
+      return selector(read())
+    }
+  }
   store.setState = (patch) => {
     apply?.(typeof patch === 'function' ? patch(read()) : patch)
     refreshMockStores()
