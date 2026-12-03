@@ -4,7 +4,6 @@ import { requiredTestValue } from '../test-required.ts'
 // tap on the first hold, and the rest of the exercise runs by itself; the other side of a per-side
 // hold after its switch pause; the chain moving on to a timed exercise after it and stopping at a
 // reps one; Stop auto; and a phone that was locked through a whole hold.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

@@ -3,7 +3,6 @@ import { requiredTestValue } from '../test-required.ts'
 // The end of a hold, against the real store and work timer: it sounds once. The chime and its
 // buzz pattern belong to the timer (store/useUI.js); the set it ticks adds neither its own beep,
 // which clipped the chime's first note, nor its short buzz, which cut the pattern off.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

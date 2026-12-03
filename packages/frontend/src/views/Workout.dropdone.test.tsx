@@ -3,7 +3,6 @@ import { requiredTestValue } from '../test-required.ts'
 // Discord, dark._.ninja: a drop set ticked done greyed its main row, but its drops (and a
 // rest-pause set's bursts) stayed bright as if still to do. They carry the row's done state now.
 import appCss from 'virtual:opengym-selector-css'
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

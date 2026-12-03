@@ -2,7 +2,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // An exercise in a weight unit of its own on the workout screen (#657): the rows, the steppers,
 // the plates and the warm-up speak its unit, and every change is stored in the profile's.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

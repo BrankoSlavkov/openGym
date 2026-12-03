@@ -1,7 +1,6 @@
 import { legacyProfileFixture } from './profile.test-util.ts'
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import { removeActiveExercise } from './workout/set-ops.ts'

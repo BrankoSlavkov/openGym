@@ -2,7 +2,6 @@
 import { rectFixture } from './dom.test-util.ts'
 import type { ActiveEntry, ActiveSession, WorkoutView } from '../lib/domain-types.ts'
 import { requiredTestValue } from '../test-required.ts'
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { freshDom } from './workout/fresh-dom.test-util.ts'

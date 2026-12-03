@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
 import { requiredTestValue } from '../test-required.ts'
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { freshDom } from './workout/fresh-dom.test-util.ts'

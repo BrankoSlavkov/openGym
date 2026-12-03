@@ -2,7 +2,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Cardio speed in mph (Discord "miles per hour"): the set row shows, steps and takes typing in
 // the profile's speed unit, and what it stores is always km/h.
-import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'

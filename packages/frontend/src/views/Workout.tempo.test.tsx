@@ -2,7 +2,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Tempo in the workout (#572): the exercise's tempo shows as a tag that opens the guide, and a
 // set can be given its own from its menu, which the tag then follows.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'

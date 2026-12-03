@@ -27,7 +27,7 @@ import { createComponent } from 'solid-js'
 import Home from './views/Home.solid.tsx'
 import Plan from './views/Plan.solid.tsx'
 import RoutineEdit from './views/RoutineEdit.solid.tsx'
-import Workout from './views/Workout.tsx'
+import { workoutView } from './views/workout/workout-screen.test-util.ts'
 import History from './views/History.solid.tsx'
 import Stats from './views/Stats.solid.tsx'
 import Library from './views/Library.solid.tsx'
@@ -149,7 +149,7 @@ function render(el: React.ReactNode, path: string = '/') {
   interact(() => root.render(<TestRouter initialEntries={[path]}>{el}</TestRouter>))
   return host
 }
-// Home, the Library, History and the routine editor are Solid (C1, C2, D8): drawn as Solid views.
+// Home, the Library, History, the routine editor and the workout are Solid (C1, C2, D8, E3b): drawn as Solid views.
 function renderSolid(view: import('./test-mount.ts').SolidView) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -210,7 +210,7 @@ describe('exercise ids this build does not know', () => {
   for (const view of ['cards', 'list', 'compact', 'focus']) {
     it(`the running workout draws it in the ${view} view`, () => {
       seed(view)
-      const host = render(<Workout />)
+      const host = renderSolid(workoutView())
       expect(host.textContent).toContain('Unknown exercise')
       expectKept(useStore.getState().S)
     })
@@ -242,7 +242,7 @@ describe('exercise ids this build does not know', () => {
     interact(() => beginWorkout(['r1'], null))
     const A = useStore.getState().S.active
     expect(requiredTestValue(A).entries.map((e) => e.id)).toEqual([UNK, SQUAT])
-    render(<Workout />)
+    renderSolid(workoutView())
     interact(() =>
       useStore.getState().update((s) => {
         requiredTestValue(s.active).entries.forEach((e) =>

@@ -1,6 +1,5 @@
 import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite-plus/test'
 import { deleteActiveSet, undoDeleteSet, copyActiveSet, removeActiveExercise } from './workout/set-ops.ts'
 import { _resetHintQuiet, HINT_QUIET_MS } from './workout/swipe-hint.ts'

@@ -2,7 +2,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Treadmill incline (Discord "Add incline level for treadmill"): a third column on the cardio
 // rows that have a grade, stepped and typed in half percents up to 40, and stored on the set.
-import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'

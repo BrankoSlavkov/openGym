@@ -2,12 +2,11 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // A likely typo asks at the tick (lib/typo-check.js): 300 typed where the best is 30 is not
 // logged until you say so, and Fix it leaves the set unticked to correct.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { interact, mountRoot, type TestRoot } from '../test-mount.ts'
+import { interact, mountRoot, type Renderable, type TestRoot } from '../test-mount.ts'
 
 vi.mock('../lib/sound.ts', () => ({
   beep: vi.fn(),
@@ -35,7 +34,7 @@ afterEach(() => {
   }
   roots = []
 })
-function render(node: React.ReactNode) {
+function render(node: Renderable) {
   const el = document.createElement('div')
   document.body.appendChild(el)
   const root = mountRoot(el)

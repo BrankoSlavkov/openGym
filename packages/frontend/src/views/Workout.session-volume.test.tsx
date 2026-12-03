@@ -3,7 +3,6 @@ import { requiredTestValue } from '../test-required.ts'
 // The volume so far, at the end of the workout header's progress bar (#774): every layout shares the
 // header, so all four show it. It is there from the start whenever there is something to weigh,
 // so the line does not change shape on the first tick; a session of bodyweight work has none.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

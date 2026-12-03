@@ -3,7 +3,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // The plate line under a set row (lib/plates.js via Workout.tsx loadLine): which plates make
 // this row's weight, shown where the stack changes and once for a run of equal weights.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

@@ -2,7 +2,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // #887: a cardio exercise logged by distance. The heading switches Speed and Distance, the row
 // takes km (or miles), and the speed is worked out from the distance and the minutes.
-import React from 'react'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore } from '../store/useStore.ts'

@@ -5,7 +5,6 @@ import { requiredTestValue } from '../test-required.ts'
 // "exclude the current workout" on an injury day), against the real store, sheets and editor:
 // every exercise gets the marker, it switches off again, what joins the session later follows it,
 // and the #203 editor opens, changes and saves it.
-import React from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'

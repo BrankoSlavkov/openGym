@@ -9,7 +9,7 @@
 // buttons ("Remove Barbell Curl"); `class`, `style` and data attributes land on the outer element,
 // which is what a list's reorder measures and moves. `data-swipe-ignore` keeps the Cards layout's
 // own swipe off it.
-import { createEffect, omit, Show, type Element as SolidElement } from 'solid-js'
+import { createEffect, omit, Show, untrack, type Element as SolidElement } from 'solid-js'
 import type { ComponentProps } from '@solidjs/web'
 import { createSwipeRow } from '../primitives/create-swipe-row.ts'
 import Icon from './Icon.solid.tsx'
@@ -70,7 +70,8 @@ export default function SwipeRow(props: SwipeRowProps) {
   createEffect(
     () => props.peek,
     (peek) => {
-      if (peek) sw.peek()
+      // The peek reads the row's options (what it may delete): once, not as a dependency.
+      if (peek) untrack(() => sw.peek())
     },
   )
   // A copy or an undo lands with a short accent flash on the row it brought (`flash` changes).

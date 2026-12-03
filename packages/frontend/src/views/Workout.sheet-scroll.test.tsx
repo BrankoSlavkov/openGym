@@ -5,7 +5,6 @@ import { requiredTestValue } from '../test-required.ts'
 // the set in one tap, so the sheet's restore and the card's "bring the partner's row into view"
 // are asked for in the same commit. Each half is tested alone elsewhere with the other mocked;
 // only both together show the order they land in, and the order is the bug.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'

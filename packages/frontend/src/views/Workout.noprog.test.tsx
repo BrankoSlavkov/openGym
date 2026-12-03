@@ -4,7 +4,6 @@ import { requiredTestValue } from '../test-required.ts'
 // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day),
 // against the real store, sheets and progression engine: the toggle, the marker and its undo,
 // and what the next session is then built from.
-import React from 'react'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { loadSolidSheets } from '../components/sheets/solid-sheets-lazy.ts'
 import { workoutView } from './workout/workout-screen.test-util.ts'

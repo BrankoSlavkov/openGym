@@ -3,7 +3,6 @@ import { requiredTestValue } from '../test-required.ts'
 // @vitest-environment happy-dom
 // Hardware keys on the workout screen (issue #133), against the real store and timers: what a
 // key press does to the session, not only what lib/workout-keys.js decides.
-import React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { workoutView } from './workout/workout-screen.test-util.ts'
 import { DEF, useStore, type ProfileState } from '../store/useStore.ts'
