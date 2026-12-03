@@ -41,59 +41,61 @@ export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
   const blockProps = (at: number | (() => number)): BlockCallbacks => {
     const idx = typeof at === 'function' ? at : () => at
     return {
-    get editing() {
-      return editing()
-    },
-    get busy() {
-      return w.working()
-    },
-    onSwap: () => swapExercise(idx()),
-    onSwapBackup: (id) => {
-      bumpFocus()
-      swapActiveWorkoutToBackup(idx(), id)
-    },
-    onMoveUp: () => act.moveUnitAt(idx(), -1, true),
-    onMoveDown: () => act.moveUnitAt(idx(), 1, true),
-    get canMoveUp() {
-      return canMoveActiveWorkoutEntry(A(), idx(), -1)
-    },
-    get canMoveDown() {
-      return canMoveActiveWorkoutEntry(A(), idx(), 1)
-    },
-    onRemoveExercise: () => act.remove().confirmRemoveExercise(idx()),
-    onToggle: (i, onFocusProgress) => act.toggleAt(idx(), i, undefined, onFocusProgress),
-    onToggleSide: (i, side, onFocusProgress) => act.toggleAt(idx(), i, side, onFocusProgress),
-    onField: (i, f, v) => act.setField(idx(), i, f, v),
-    onMutateSet: (i, fn) =>
-      act.mutEntry(idx(), (entry) => {
-        const row = entry.sets[i]
-        if (row) entry.sets[i] = fn(row)
-      }),
-    onAddSet: () => act.edits().addSet(idx()),
-    onRemoveSet: () => act.edits().removeSet(idx()),
-    onAddWarmup: () => act.edits().addWarmup(idx()),
-    get onKeepWarmups() {
-      return act.routine().keepWarmupsFor(idx())
-    },
-    get onAskCoach() {
-      return coachOk(idx()) ? () => workoutCoachSheet(idx()) : null
-    },
-    onRemoveSetAt: (i) => act.edits().removeSetAt(idx(), i),
-    onCopySetAt: (i) => copyActiveSet(idx(), i),
-    onStartTimed: (i, onFocusProgress) => act.startTimed(idx(), i, onFocusProgress),
-    get onProgressionSettings() {
-      return editing() ? null : () => act.openProgressionSettings(idx())
-    },
-    get onRest() {
-      return editing() ? null : () => act.openExerciseRest(idx())
-    },
-    get onNoProg() {
-      return act.routine().routineKeepsOut(A().entries[idx()]) ? null : (on: boolean) => act.routine().setNoProg(idx(), on)
-    },
-    get routineUpdate() {
-      return act.routine().routineUpdateFor(idx())
-    },
-  }
+      get editing() {
+        return editing()
+      },
+      get busy() {
+        return w.working()
+      },
+      onSwap: () => swapExercise(idx()),
+      onSwapBackup: (id) => {
+        bumpFocus()
+        swapActiveWorkoutToBackup(idx(), id)
+      },
+      onMoveUp: () => act.moveUnitAt(idx(), -1, true),
+      onMoveDown: () => act.moveUnitAt(idx(), 1, true),
+      get canMoveUp() {
+        return canMoveActiveWorkoutEntry(A(), idx(), -1)
+      },
+      get canMoveDown() {
+        return canMoveActiveWorkoutEntry(A(), idx(), 1)
+      },
+      onRemoveExercise: () => act.remove().confirmRemoveExercise(idx()),
+      onToggle: (i, onFocusProgress) => act.toggleAt(idx(), i, undefined, onFocusProgress),
+      onToggleSide: (i, side, onFocusProgress) => act.toggleAt(idx(), i, side, onFocusProgress),
+      onField: (i, f, v) => act.setField(idx(), i, f, v),
+      onMutateSet: (i, fn) =>
+        act.mutEntry(idx(), (entry) => {
+          const row = entry.sets[i]
+          if (row) entry.sets[i] = fn(row)
+        }),
+      onAddSet: () => act.edits().addSet(idx()),
+      onRemoveSet: () => act.edits().removeSet(idx()),
+      onAddWarmup: () => act.edits().addWarmup(idx()),
+      get onKeepWarmups() {
+        return act.routine().keepWarmupsFor(idx())
+      },
+      get onAskCoach() {
+        return coachOk(idx()) ? () => workoutCoachSheet(idx()) : null
+      },
+      onRemoveSetAt: (i) => act.edits().removeSetAt(idx(), i),
+      onCopySetAt: (i) => copyActiveSet(idx(), i),
+      onStartTimed: (i, onFocusProgress) => act.startTimed(idx(), i, onFocusProgress),
+      get onProgressionSettings() {
+        return editing() ? null : () => act.openProgressionSettings(idx())
+      },
+      get onRest() {
+        return editing() ? null : () => act.openExerciseRest(idx())
+      },
+      get onNoProg() {
+        return act.routine().routineKeepsOut(A().entries[idx()])
+          ? null
+          : (on: boolean) => act.routine().setNoProg(idx(), on)
+      },
+      get routineUpdate() {
+        return act.routine().routineUpdateFor(idx())
+      },
+    }
   }
   return { blockProps, swapExercise }
 }
