@@ -1,29 +1,29 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtNum } from '../lib/format.ts'
-import { isWarmupRow } from '../lib/workout-model.ts'
-import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME, type MuscleEntry, type MuscleLoad } from '../lib/muscles.ts'
+import { sessionLoad, sessionLevels, MUSCLE_NAME } from '../lib/muscles.ts'
+import {
+  hasLoad,
+  sessionMuscles,
+  sessionRow,
+  SESSION_ROWS as ROWS,
+  tickKey,
+  type SessionEntries,
+} from './workout-pieces/session-muscles-core.ts'
 import BodyMap from './BodyMap.tsx'
 import { Button } from './ui.tsx'
 
 // What the running session hits (#670): a tiny body in the workout header that lights up as sets
 // are ticked, and a sheet behind it with the full map and done/planned sets per muscle. The
 // header re-renders on every keystroke in a set row, so the load is worked out again only when
-// the exercises or their ticks change, not when a weight is typed.
-type SessionEntries = readonly MuscleEntry[] | null | undefined
-const tickKey = (entries: SessionEntries) =>
-  (entries || [])
-    .map((e) => e.id + ':' + (e.sets || []).map((s) => (isWarmupRow(s) ? 'w' : s.done ? '1' : '0')).join(''))
-    .join('|')
+// the exercises or their ticks change, not when a weight is typed. The rules are
+// workout-pieces/session-muscles-core.ts, shared with the Solid map (SessionMuscles.solid.tsx).
 
 function useSessionLoad(entries: SessionEntries) {
   const key = tickKey(entries)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => sessionLoad(entries), [key])
 }
-
-const hasLoad = (load: MuscleLoad) => MUSCLES.some((m) => (load[m] || 0) > 0)
 
 /** The header button. Nothing at all until the session has a working set to show. */
 export function SessionMapButton({ entries, body }: { entries: SessionEntries; body?: string }) {
@@ -44,12 +44,6 @@ export function SessionMapButton({ entries, body }: { entries: SessionEntries; b
   )
 }
 
-// A secondary muscle counts as part of a set (bench is 0.4 of a set for the shoulders), which is
-// right for the bar but reads odd as "1/11.2". The numbers say whole sets; a little that would
-// round to nothing says "<1", so a muscle on the list never reads as 0 planned.
-const sets = (v: number) => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
-const ROWS = 6
-
 // The sheet reads the live session itself, so a set ticked behind it (another device, another tab)
 // shows up while it is open.
 export function SessionMuscles({ close }: { close: () => void }) {
@@ -59,9 +53,7 @@ export function SessionMuscles({ close }: { close: () => void }) {
   const levels = useMemo(() => sessionLevels(load), [load])
   const [all, setAll] = useState(false)
   const { done, planned } = load
-  const muscles = MUSCLES.filter((m) => (planned[m] || 0) > 0).sort(
-    (a, b) => (done[b] || 0) - (done[a] || 0) || (planned[b] ?? 0) - (planned[a] ?? 0) || MUSCLES.indexOf(a) - MUSCLES.indexOf(b),
-  )
+  const muscles = sessionMuscles(load)
   return (
     <div className="sm-sheet">
       <div className="row between" style={{ marginBottom: 8 }}>
@@ -81,17 +73,15 @@ export function SessionMuscles({ close }: { close: () => void }) {
         const d = done[m] || 0
         const p = planned[m]
         if (!p) return null
+        const r = sessionRow(d, p)
         return (
           <div className="mrow" key={m} data-muscle-session={m}>
             <span className="nm">{MUSCLE_NAME[m]}</span>
             <span className="bar">
-              <i style={{ width: Math.round(Math.min(d / p, 1) * 100) + '%' }} />
+              <i style={{ width: r.width }} />
             </span>
-            <span
-              className="v sess"
-              aria-label={`${'Completed'} ${`${sets(d)} sets`} · ${'Planned'} ${`${sets(p)} sets`}`}
-            >
-              {sets(d)}/{sets(p)}
+            <span className="v sess" aria-label={r.label}>
+              {r.text}
             </span>
           </div>
         )

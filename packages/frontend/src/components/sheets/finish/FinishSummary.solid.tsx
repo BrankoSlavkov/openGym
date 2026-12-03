@@ -14,14 +14,13 @@ import type { sessionPrs } from '../../../lib/finish-workout.ts'
 import { isOn } from '../../../lib/modules.ts'
 import type { Workout } from '../../../lib/domain-types.ts'
 import { openSolidSheet } from '../../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../../solid/ReactIsland.solid.tsx'
 import * as stylex from '@stylexjs/stylex'
 import { componentStyles } from '../../../sheets.styles.ts'
 import CircuitResults from '../../CircuitResults.solid.tsx'
 import Icon from '../../Icon.solid.tsx'
 import { Button } from '../../ui.solid.ts'
 import BodyMap from '../../BodyMap.solid.tsx'
-import { WorkoutMediaSection } from '../shared/react-sheet-parts.ts'
+import WorkoutMediaSection from '../../workout-media/WorkoutMediaSection.solid.tsx'
 import { shareWorkoutSheet } from '../solid-sheets-lazy.ts'
 import { S } from '../shared/store.ts'
 import KeepInRoutine, { type RoutineAddition } from './KeepInRoutine.solid.tsx'
@@ -140,7 +139,7 @@ function FinishSummary(props: FinishSummaryOptions & { close: () => void }) {
       {/* The moment for a progress photo or the clip of a set: the workout is already saved, so
         what is added here goes straight onto its record. */}
       <div style={{ 'text-align': 'start' }}>
-        <ReactIsland component={WorkoutMediaSection} props={{ w: props.w, hint: true }} />
+        <WorkoutMediaSection w={props.w} hint />
       </div>
     </div>
   )

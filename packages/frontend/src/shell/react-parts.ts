@@ -4,8 +4,3 @@
 export { VIEWS, pageWrap } from './react-views.tsx'
 // Not components, but React modules the shell calls into.
 export { bindUI } from '../components/ui.tsx'
-// A friend's routine link opens its preview (shell/create-shell-work.solid.ts), fetched when one comes.
-// Used by the Solid Library (C2) until its own batch converts it.
-export { laddersSheet } from '../components/Ladders.tsx' // E (Ladders)
-// Used by the Solid Home (views/Home.solid.tsx, C1) until their own batches convert them.
-// Used by the Solid progress-photo gallery and camera until their own batches convert them.

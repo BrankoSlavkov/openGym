@@ -30,8 +30,9 @@ exists only for sheets (`openSolidSheet`; the sheet host is Solid, so a Solid sh
   components and React modules that Solid code still needs are re-exported from
   **`shell/react-parts.ts`**, and drawn with `<ReactIsland component={X} props={{ ... }} />`. That file
   is the list of what is left; remove a line when you convert its component.
-  Solid **sheets** take theirs from `components/sheets/shared/react-sheet-parts.ts` instead (B1):
-  `shell/react-parts.ts` loads Home, Plan and Workout eagerly, which import `sheets.tsx` back.
+  Solid **sheets** never import `shell/react-parts.ts` (B1): it loads Home, Plan and Workout eagerly,
+  which import `sheets.tsx` back. Their own list, `components/sheets/shared/react-sheet-parts.ts`, was
+  emptied and deleted in E1; a sheet that needs a React part again recreates it.
 - A converted **screen**: add it to `shell/solid-views.ts` (`lazy(() => import(...))`), remove it from
   `shell/react-views.tsx`, delete the React file. It gets `{ pathname, params }` as props (the edge
   swipe's preview page has its own). `RoutePage` wraps it in `<Errored>` (`ScreenFailed`) and `<Loading>`.

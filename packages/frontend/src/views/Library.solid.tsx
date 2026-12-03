@@ -16,8 +16,7 @@ import Button from '../components/Button.solid.tsx'
 import GymHiddenLine from '../components/GymHiddenLine.solid.tsx'
 import ExerciseSearch from '../components/exercise-list/ExerciseSearch.solid.tsx'
 import EquipShowing from '../components/exercise-list/EquipShowing.solid.tsx'
-import { customExSheet, exerciseDetailSheet } from '../components/sheets/solid-sheets-lazy.ts'
-import { laddersSheet } from '../shell/react-parts.ts'
+import { customExSheet, exerciseDetailSheet, laddersSheet } from '../components/sheets/solid-sheets-lazy.ts'
 import { createLibrary } from './library/create-library.solid.ts'
 import LibraryChips from './library/LibraryChips.solid.tsx'
 import LibraryRow from './library/LibraryRow.solid.tsx'
@@ -53,7 +52,7 @@ export default function Library() {
           <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
             By muscle
           </Button>
-          {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx). */}
+          {/* Bodyweight skill chains, easiest to hardest (components/ladders/). */}
           <Button size="sm" variant="tinted" icon="stairs" onClick={() => laddersSheet()} data-ladders>
             Ladders
           </Button>

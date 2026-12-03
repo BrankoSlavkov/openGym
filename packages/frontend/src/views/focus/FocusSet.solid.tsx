@@ -5,12 +5,12 @@ import { setBandsOf, toggleSetBand, usesBands } from '../../lib/bands.ts'
 import { isOn } from '../../lib/modules.ts'
 import { isClusterSet, isWarmupRow, setDropAt } from '../../lib/workout-model.ts'
 import { effortPickerSheet } from '../../components/sheets/solid-sheets-lazy.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
 import type { Focus } from './create-focus.solid.ts'
 import { setBurstReps } from './focus-sets.ts'
-import { BandChips, CardioEffortChip } from './react-focus-parts.ts'
+import { BandChips } from '../../components/Bands.solid.tsx'
+import CardioEffortChip from '../../components/CardioEffortChip.solid.tsx'
 import SetExtras from './SetExtras.solid.tsx'
 import SetFields from './SetFields.solid.tsx'
 import SideFields from './SideFields.solid.tsx'
@@ -68,15 +68,12 @@ export default function FocusSet(props: { f: Focus }) {
       />
       {/* The bands this set is done with, as on the list (beta 11-08: missing here). */}
       <Show when={bands()}>
-        <ReactIsland
-          component={BandChips}
-          props={{
-            className: sx('focus-bands', x.bands).class,
-            value: setBandsOf(f.set()),
-            label: `Bands for set ${f.setIdx() + 1}`,
-            onToggle: (id) => {
-              if (!f.locked()) f.changeSet((row) => toggleSetBand(row, id) ?? row)
-            },
+        <BandChips
+          class={sx('focus-bands', x.bands).class}
+          value={setBandsOf(f.set())}
+          label={`Bands for set ${f.setIdx() + 1}`}
+          onToggle={(id) => {
+            if (!f.locked()) f.changeSet((row) => toggleSetBand(row, id) ?? row)
           }}
         />
       </Show>
@@ -85,14 +82,11 @@ export default function FocusSet(props: { f: Focus }) {
           still takes it; only a set further down the list waits its turn. */}
       <Show when={cardioEffort()}>
         <div {...sx('focus-cardio-eff', x.cardioEff)}>
-          <ReactIsland
-            component={CardioEffortChip}
-            props={{
-              className: sx(null, x.cardioEffChip).class,
-              value: f.set().rpe ?? null,
-              disabled: f.locked(),
-              onOpen: () => f.act().rateCardio(effortPickerSheet),
-            }}
+          <CardioEffortChip
+            class={sx(null, x.cardioEffChip).class}
+            value={f.set().rpe ?? null}
+            disabled={f.locked()}
+            onOpen={() => f.act().rateCardio(effortPickerSheet)}
           />
         </div>
       </Show>

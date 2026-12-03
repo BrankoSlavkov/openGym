@@ -6,10 +6,10 @@ import { fmtNum } from '../../../lib/format.ts'
 import { sideReps } from '../../../lib/history.ts'
 import { normalizeTempo, repSec } from '../../../lib/tempo.ts'
 import { setBandsOf, toggleSetBand } from '../../../lib/bands.ts'
-import { ReactIsland } from '../../../solid/ReactIsland.solid.tsx'
 import Toggle from '../../ui/Switch.solid.tsx'
 import { Row } from '../../ui/list.solid.tsx'
-import { BandChips, tempoSheet } from '../shared/react-sheet-parts.ts'
+import { BandChips } from '../../Bands.solid.tsx'
+import { tempoSheet } from '../../tempo/TempoEditor.solid.tsx'
 import { withPerSide } from './config-draft.ts'
 import type { ExConfigModel } from './create-ex-config.solid.ts'
 import { togglePyramid } from './pyramid-draft.ts'
@@ -76,14 +76,11 @@ export default function BodyRows(props: { m: ExConfigModel }) {
       </Show>
       <Show when={m.bandsOn() && !m.perSide()}>
         <div style={{ padding: '4px 12px 10px' }}>
-          <ReactIsland
-            component={BandChips}
-            props={{
-              className: 'plan',
-              label: 'Bands every set starts with',
-              value: setBandsOf({ bands: m.c().bands }),
-              onToggle: (id: string) => m.setC((x) => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id)?.bands })),
-            }}
+          <BandChips
+            class="plan"
+            label="Bands every set starts with"
+            value={setBandsOf({ bands: m.c().bands })}
+            onToggle={(id) => m.setC((x) => ({ ...x, bands: toggleSetBand({ bands: x.bands }, id)?.bands }))}
           />
         </div>
       </Show>

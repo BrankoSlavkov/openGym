@@ -1,19 +1,12 @@
 import * as stylex from '@stylexjs/stylex'
 import { styles } from './WorkoutThumb.styles.ts'
 import type { MouseEventHandler } from 'react'
-
-type MediaExercise = { id?: string; custom?: boolean; url?: string; gif?: string; img?: string; media?: unknown }
-import { isCustomEx } from '../lib/exercises.ts'
-import { mediaOf, cleanUrl } from '../lib/media-refs.ts'
-import { nameIn } from '../lib/a11y-name.ts'
-import { exerciseNameText } from '../lib/format.ts'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
+import { thumbName, thumbTitle, type MediaExercise } from './workout-pieces/workout-thumb-core.ts'
 
-// Whether an exercise has anything for the workout's media slot to show: the dataset's animation
-// for a built-in, its own photo, video or link for a custom one (CustomMedia.tsx).
-export const hasWorkoutMedia = (ex: MediaExercise | null | undefined) =>
-  !!ex && (isCustomEx(ex) ? !!(mediaOf(ex) || cleanUrl(ex.url)) : !!ex.gif)
+// The rules are workout-pieces/workout-thumb-core.ts, shared with WorkoutThumb.solid.tsx.
+export { hasWorkoutMedia } from './workout-pieces/workout-thumb-core.ts'
 
 // The small picture next to the exercise name when animations are set to Small (v1.3.11): the
 // sets get the screen, and a tap brings the full animation back (the same gifSize switch as the
@@ -30,14 +23,12 @@ export default function WorkoutThumb({
   dense?: boolean
   sayAs?: string
 }) {
-  const label = dense ? 'How to do it' : 'Expand'
-  // The list views show one per exercise, so the name says whose it is (P4).
   return (
     <button
       type="button"
       className={'wthumb' + (dense ? ' dense' : '')}
-      aria-label={nameIn(sayAs || exerciseNameText(ex), label)}
-      title={label}
+      aria-label={thumbName(ex, dense, sayAs)}
+      title={thumbTitle(dense)}
       onClick={onExpand}
     >
       <Thumb ex={ex} />

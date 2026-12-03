@@ -1,7 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // An exercise's own page: picture, tags, what you did best, the settings that belong to the exercise,
 // the estimated 1RM, the steps, and what makes it go away (migration-plan.md, B4; was
-// ExerciseDetailSheet.tsx). The remaining islands are listed in react-sheet-parts.ts.
+// ExerciseDetailSheet.tsx).
 import { createMemo, For, Show } from 'solid-js'
 import { useStore } from '../../store/useStore.ts'
 import { exView } from '../../lib/ex-unit.ts'
@@ -12,7 +12,6 @@ import { exerciseNameClass, exerciseNameFor } from '../../lib/exercise-name.ts'
 import { youtubeSearchUrl } from '../../lib/youtube.ts'
 import { createExerciseDetails } from '../../primitives/create-exercise-details.ts'
 import { openSolidSheet } from '../../shell/solid-sheet.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles } from '../../sheets.styles.ts'
 import Button from '../Button.solid.tsx'
@@ -27,7 +26,7 @@ import FavButton from './detail/FavButton.solid.tsx'
 import OneRM from './detail/OneRM.solid.tsx'
 import { exerciseHistorySheet } from './ExerciseHistorySheet.solid.tsx'
 import { customExSheet } from './CustomExSheet.solid.tsx'
-import { FormVideosSection } from './shared/react-sheet-parts.ts'
+import FormVideosSection from '../set-video/FormVideosSection.solid.tsx'
 import ExerciseAliasesEditor from '../ExerciseAliases.solid.tsx'
 import OwnExerciseMedia from '../OwnExerciseMedia.solid.tsx'
 import { openExternal } from '../custom-media-core.ts'
@@ -76,7 +75,7 @@ function ExerciseDetail(props: { ex: Ex; close: () => void }) {
           History
         </Button>
       </Show>
-      <ReactIsland component={FormVideosSection} props={{ exId: props.ex.id }} />
+      <FormVideosSection exId={props.ex.id} />
       {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
       <Show when={ownEx(props.ex) ? props.ex : null}>
         {(own) => (

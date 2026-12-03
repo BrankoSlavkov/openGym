@@ -2,29 +2,41 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { effortOf } from '../lib/history.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { unlock, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
+import { vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
 
 import { closeThenNav } from '../lib/nav.ts'
-import { REST_MAX, fmtRest } from '../lib/duration.ts'
-import { durationSheet } from './DurationWheel.tsx'
+import { fmtRest } from '../lib/duration.ts'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
+import {
+  EFFORT_OPTIONS,
+  GIF_OPTIONS,
+  LAYOUT_OPTIONS,
+  pickRest,
+  setEffort,
+  setGif,
+  setKeepAwake,
+  setLayout,
+  setSound,
+  setSwipeSets,
+  setTimerFlash,
+  setVibrate,
+  wsGif,
+  wsLayout,
+} from './workout-pieces/workout-settings-core.ts'
 
 // The settings people touch at the gym, without leaving the workout (v1.3.11, opened from the
 // workout's ⋯ → Workout settings). Every row writes the same S.* field as Settings → Workout and
 // Settings → Timer alerts, so a change here sticks for the next session too; nothing in it is
 // for this session only. The one exception to "same as Settings" is Layout: the running session
 // may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one here clears
-// that, or the saved choice would not show until the next workout.
+// that, or the saved choice would not show until the next workout. The reads and writes are
+// workout-pieces/workout-settings-core.ts, shared with WorkoutSettingsSheet.solid.tsx.
 export function WorkoutSettings({ close }: { close: () => void }) {
   const S = useStore((s) => s.S)
-  const update = useStore((s) => s.update)
   const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   const wakeOK = wakeLockSupported()
-  const preferredLayout = S.active?.workoutView || S.workoutView
-  const layout = preferredLayout === 'list' || preferredLayout === 'compact' ? preferredLayout : 'cards'
-  const gif = S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'
   const allSettings = () => closeThenNav(close, '/settings/workout')
   return (
     <div className="ws-sheet">
@@ -44,31 +56,10 @@ export function WorkoutSettings({ close }: { close: () => void }) {
           title="Rest timer"
           value={fmtRest(S.restSec)}
           accessory="chevron"
-          onClick={() =>
-            durationSheet({
-              title: 'Rest timer',
-              value: S.restSec,
-              max: REST_MAX,
-              off: 'Off',
-              footer: 'Scroll to 0:00 to turn the rest timer off.',
-              onDone: (v) =>
-                update((s) => {
-                  s.restSec = v
-                }),
-            })
-          }
+          onClick={() => pickRest(S.restSec)}
         />
         <Row icon="speaker" iconTint="var(--pink)" title="Play a sound">
-          {/* A tap: unlock the audio now so a rest ending before the next tick can sound (iOS, #152). */}
-          <Switch
-            checked={!!S.sound}
-            onChange={(v) => {
-              if (v) unlock(true)
-              update((s) => {
-                s.sound = v
-              })
-            }}
-          />
+          <Switch checked={!!S.sound} onChange={setSound} />
         </Row>
         <Row
           icon="vibrate"
@@ -77,25 +68,10 @@ export function WorkoutSettings({ close }: { close: () => void }) {
           className={canVibrate ? '' : 'dis'}
           subtitle={canVibrate ? null : iPhone ? 'Not on iPhone' : 'Not supported in this browser.'}
         >
-          <Switch
-            checked={canVibrate && S.vibrate !== false}
-            disabled={!canVibrate}
-            onChange={(v) =>
-              update((s) => {
-                s.vibrate = v
-              })
-            }
-          />
+          <Switch checked={canVibrate && S.vibrate !== false} disabled={!canVibrate} onChange={setVibrate} />
         </Row>
         <Row icon="sun" iconTint="var(--yellow)" title="Flash the screen">
-          <Switch
-            checked={!!S.timerFlash}
-            onChange={(v) =>
-              update((s) => {
-                s.timerFlash = v
-              })
-            }
-          />
+          <Switch checked={!!S.timerFlash} onChange={setTimerFlash} />
         </Row>
         <Row
           icon="phoneScreen"
@@ -107,51 +83,15 @@ export function WorkoutSettings({ close }: { close: () => void }) {
               : 'Not supported in this browser.'
           }
         >
-          <Switch
-            checked={wakeOK && S.keepAwake !== false}
-            disabled={!wakeOK}
-            onChange={(v) =>
-              update((s) => {
-                s.keepAwake = v
-              })
-            }
-          />
+          <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK} onChange={setKeepAwake} />
         </Row>
       </Section>
       <Section>
         <Row icon="layout" iconTint="var(--blue)" title="Layout">
-          <Segmented
-            className="seg-inline"
-            options={[
-              { value: 'cards', label: 'Cards' },
-              { value: 'list', label: 'List' },
-              { value: 'compact', label: 'Compact' },
-            ]}
-            value={layout}
-            onChange={(v) =>
-              update((s) => {
-                s.workoutView = v
-                if (s.active) delete s.active.workoutView
-              })
-            }
-          />
+          <Segmented className="seg-inline" options={LAYOUT_OPTIONS} value={wsLayout(S)} onChange={setLayout} />
         </Row>
         <Row icon="gauge" iconTint="var(--purple)" title="Effort per set">
-          <Segmented
-            className="seg-inline"
-            options={[
-              { value: 'none', label: 'Off' },
-              { value: 'rir', label: 'RIR' },
-              { value: 'rpe', label: 'RPE' },
-            ]}
-            value={effortOf(S)}
-            onChange={(v) =>
-              update((s) => {
-                s.effort = v
-                delete s.showRir
-              })
-            }
-          />
+          <Segmented className="seg-inline" options={EFFORT_OPTIONS} value={effortOf(S)} onChange={setEffort} />
         </Row>
         <Row
           icon="swap"
@@ -159,31 +99,10 @@ export function WorkoutSettings({ close }: { close: () => void }) {
           title="Swipe actions"
           subtitle="Sets, routines and the loop: left removes, right copies"
         >
-          <Switch
-            aria-label="Swipe actions"
-            checked={workoutControls(S).swipeSets}
-            onChange={(v) =>
-              update((s) => {
-                s.wc = { ...workoutControls(s), swipeSets: v }
-              })
-            }
-          />
+          <Switch aria-label="Swipe actions" checked={workoutControls(S).swipeSets} onChange={setSwipeSets} />
         </Row>
         <Row icon="image" iconTint="var(--teal)" title="Exercise animations">
-          <Segmented
-            className="seg-inline"
-            options={[
-              { value: 'full', label: 'Full' },
-              { value: 'mini', label: 'Small' },
-              { value: 'off', label: 'Hidden' },
-            ]}
-            value={gif}
-            onChange={(v) =>
-              update((s) => {
-                s.gifSize = v
-              })
-            }
-          />
+          <Segmented className="seg-inline" options={GIF_OPTIONS} value={wsGif(S)} onChange={setGif} />
         </Row>
       </Section>
       <Section>

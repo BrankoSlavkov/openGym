@@ -6,11 +6,11 @@ import Icon from '../../components/Icon.solid.tsx'
 import { exerciseNameText, fmtDate } from '../../lib/format.ts'
 import { progressionGuidance } from '../../lib/progression-copy.ts'
 import { guideReps, tempoOf } from '../../lib/tempo.ts'
-import { ReactIsland } from '../../solid/ReactIsland.solid.tsx'
 import { sx } from '../../solid/sx.ts'
 import { styles as x } from '../FocusView.styles.ts'
 import type { Focus } from './create-focus.solid.ts'
-import { TempoTag, tempoGuideSheet } from './react-focus-parts.ts'
+import TempoTag from '../../components/TempoTag.solid.tsx'
+import { tempoGuideSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 
 export default function FocusContext(props: { f: Focus }) {
   const f = props.f
@@ -31,9 +31,7 @@ export default function FocusContext(props: { f: Focus }) {
         <Show when={f.sided()}>
           <span class="tag acc">Per side</span>
         </Show>
-        <Show when={tempo()}>
-          {(t) => <ReactIsland component={TempoTag} props={{ tempo: t(), onClick: openGuide }} />}
-        </Show>
+        <Show when={tempo()}>{(t) => <TempoTag tempo={t()} onClick={openGuide} />}</Show>
         <Show when={f.ex().tg || f.ex().bp}>{(tag) => <span class="tag">{tag()}</span>}</Show>
         <Show when={f.ex().eq}>{(tag) => <span class="tag">{tag()}</span>}</Show>
       </div>

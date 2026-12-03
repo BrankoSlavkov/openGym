@@ -18,6 +18,7 @@ export function createMediaPicker() {
     busyLabel: createMemo(() => busyText(shrinking())),
     warning,
     setWarning,
+    storable,
     note: () => availability().note,
     showAdd: () => availability().showAdd,
     canAdd: () => availability().canAdd,

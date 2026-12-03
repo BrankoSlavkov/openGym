@@ -18,6 +18,9 @@ import type { DailyCheckinOptions } from '../start/DailyCheckinSheet.solid.tsx'
 import type { Leftovers } from '../../lib/leftovers.ts'
 import type { PlanBundle } from './plan-file.ts'
 import type { ParsedRoutineLink } from '../routine-share/RoutinePreviewSheet.solid.tsx'
+import type { TempoSheetOptions } from '../tempo/TempoEditor.solid.tsx'
+import type { TempoGuideOptions } from '../tempo/TempoGuide.solid.tsx'
+import type { SetPlace } from '../../lib/set-videos.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -184,3 +187,10 @@ export const reportSheet = () => open((m) => m.reportSheet())
 export const csvExportSheet = () => open((m) => m.csvExportSheet())
 export const deleteWorkoutsSheet = (opts: import('../DeleteWorkouts.solid.tsx').DeleteWorkoutsOptions) =>
   open((m) => m.deleteWorkoutsSheet(opts))
+// The workout's sheets (E1).
+export const sessionMusclesSheet = () => open((m) => m.sessionMusclesSheet())
+export const workoutSettingsSheet = () => open((m) => m.workoutSettingsSheet())
+export const tempoSheet = (opts: TempoSheetOptions) => open((m) => m.tempoSheet(opts))
+export const tempoGuideSheet = (opts: TempoGuideOptions) => open((m) => m.tempoGuideSheet(opts))
+export const laddersSheet = () => open((m) => m.laddersSheet())
+export const filmSetSheet = (at: SetPlace, title: string) => open((m) => m.filmSetSheet(at, title))

@@ -14,9 +14,6 @@ vi.mock('../lib/sound.ts', () => ({
   alertBuzz: vi.fn(),
   unlock: vi.fn(),
 }))
-vi.mock('../components/sheets/shared/react-sheet-parts.ts', async (orig) => ({
-  ...(await orig<object>()),
-}))
 vi.mock('../components/sheets/solid-sheets-lazy.ts', async (orig) => ({
   ...(await orig<object>()),
   printPlanSheet: sheets.printPlanSheet,

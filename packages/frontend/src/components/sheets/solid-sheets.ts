@@ -63,3 +63,10 @@ export { openStreakRuleSheet as streakRuleSheet } from '../StreakRuleSheet.solid
 export { reportSheet } from '../ReportSheet.solid.tsx'
 export { csvExportSheet } from '../CsvExportSheet.solid.tsx'
 export { deleteWorkoutsSheet } from '../DeleteWorkouts.solid.tsx'
+// The workout's sheets (migration-plan.md, E1).
+export { sessionMusclesSheet } from '../SessionMusclesSheet.solid.tsx'
+export { workoutSettingsSheet } from '../WorkoutSettingsSheet.solid.tsx'
+export { tempoSheet } from '../tempo/TempoEditor.solid.tsx'
+export { tempoGuideSheet } from '../tempo/TempoGuide.solid.tsx'
+export { laddersSheet } from '../ladders/LaddersSheet.solid.tsx'
+export { filmSetSheet } from '../set-video/FilmSetSheet.solid.tsx'
