@@ -21,6 +21,7 @@ import type { ParsedRoutineLink } from '../routine-share/RoutinePreviewSheet.sol
 import type { TempoSheetOptions } from '../tempo/TempoEditor.solid.tsx'
 import type { TempoGuideOptions } from '../tempo/TempoGuide.solid.tsx'
 import type { SetPlace } from '../../lib/set-videos.ts'
+import type { ActiveSession } from '../../lib/domain-types.ts'
 
 export type { BwOptions, ExercisePickerOptions, PickExercise, SupersetMeta }
 
@@ -194,3 +195,5 @@ export const tempoSheet = (opts: TempoSheetOptions) => open((m) => m.tempoSheet(
 export const tempoGuideSheet = (opts: TempoGuideOptions) => open((m) => m.tempoGuideSheet(opts))
 export const laddersSheet = () => open((m) => m.laddersSheet())
 export const filmSetSheet = (at: SetPlace, title: string) => open((m) => m.filmSetSheet(at, title))
+export const removeExercisePickSheet = (A: ActiveSession, unit: number[], onPick: (idx: number) => void) =>
+  open((m) => m.removeExercisePickSheet(A, unit, onPick))
