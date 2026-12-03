@@ -2,7 +2,7 @@ import type { ActiveSession, WorkoutView } from '../../lib/domain-types.ts'
 import { useStore } from '../../store/useStore.ts'
 import { supersetUnits } from '../../lib/history.ts'
 import { nextUnfinishedUnit, stepUnitIndex } from '../../lib/supersetFlow.ts'
-import { menuSheet } from '../../sheets.tsx'
+import { menuSheet } from '../../components/sheets/MenuSheet.solid.tsx'
 import type { Update } from './store-types.ts'
 
 // Moving through the running workout (ActiveWorkout.tsx): Prev, Next, the current exercise, the layout.

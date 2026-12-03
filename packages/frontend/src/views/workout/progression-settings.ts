@@ -1,7 +1,7 @@
 import type { SetRow } from '../../lib/domain-types.ts'
 import { useStore } from '../../store/useStore.ts'
 import { exOr } from '../../lib/exercises.ts'
-import { exConfigSheet } from '../../sheets.tsx'
+import { exConfigSheet } from '../../components/sheets/solid-sheets-lazy.ts'
 import { buildPlannedEntry, plannedConfigOf, builtOutOfProgression } from '../../lib/session-start.ts'
 import { sessionHistory } from '../../lib/backfill.ts'
 import { isWarmupRow } from '../../lib/workout-model.ts'

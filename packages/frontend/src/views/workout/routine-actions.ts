@@ -3,7 +3,7 @@ import type { BlockCallbacks } from '../workout-block-types.ts'
 import { useUI } from '../../store/useUI.ts'
 import { barFloor } from '../../lib/history.ts'
 import { fmtRest } from '../../lib/duration.ts'
-import { confirmSheet } from '../../sheets.tsx'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
 import {
   routineChangesFromEntry,
   updateRoutineFromEntry,

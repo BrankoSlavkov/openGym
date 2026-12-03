@@ -1,4 +1,3 @@
-import type { RefObject } from 'react'
 import type { ActiveSession, AppState, SetRow } from '../../lib/domain-types.ts'
 import type { FocusProgress, Side } from '../workout-block-types.ts'
 import { useStore } from '../../store/useStore.ts'
@@ -24,7 +23,9 @@ import {
   transitionRestFor,
   restKindAfter,
 } from '../../lib/supersetFlow.ts'
-import { workoutCompleteSheet, confirmSheet } from '../../sheets.tsx'
+import { workoutCompleteSheet } from '../../components/sheets/solid-sheets-lazy.ts'
+import { confirmSheet } from '../../components/sheets/ConfirmSheet.solid.tsx'
+import type { Box } from './box.ts'
 import { sessionHistory } from '../../lib/backfill.ts'
 import { isWarmupRow, toggleSide } from '../../lib/workout-model.ts'
 import { isPaused, resumeWorkout } from '../../lib/workout-pause.ts'
@@ -59,9 +60,9 @@ export function setToggles({
   units: number[][]
   startRest: UIState['startRest']
   stopRest: () => void
-  progressHighWater: RefObject<number[]>
+  progressHighWater: Box<number[]>
   collapseOn: boolean
-  revealCur: RefObject<boolean>
+  revealCur: Box<boolean>
   modeAt: (idx: number) => ReturnType<typeof modeOf>
 }) {
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern
