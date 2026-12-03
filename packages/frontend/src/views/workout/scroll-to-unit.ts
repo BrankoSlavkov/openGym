@@ -1,6 +1,6 @@
-import type { RefObject } from 'react'
+import type { Box } from './box.ts'
 
-export function unitScroller(hdrRef: RefObject<HTMLDivElement | null>, listRef: RefObject<HTMLDivElement | null>) {
+export function unitScroller(hdrRef: Box<HTMLElement | null>, listRef: Box<HTMLElement | null>) {
   // Brings a list unit to the top of the screen, under the pinned header. The header grows when
   // the name wraps and by the chip row, so the unit's scroll margin (index.css) is fed its height
   // as it is right now. A jump the eye should follow glides, unless the system asks for less motion.

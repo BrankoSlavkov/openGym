@@ -185,7 +185,7 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
 | D7a/D7b admin | `views/admin/*`, `views/admin-coach/*` (2,610), `AdminOidc`, `OidcAccount` | 2,860 | A1, WP-S5 | Codex | done 2026-11-29. Admin, Coach setup, moderation and OIDC in Solid, with account-switch and sheet-error coverage. |
 | D8 routine edit | `views/routine-edit/*` (1,160), `SwipeRow` | 1,300 | A1, B6 | agent | done 2026-11-26: RoutineEdit Solid screen (+ `routine-edit/*.solid.tsx`, React files gone); drag in `reorder-gesture.ts` + `create-routine-reorder.solid.ts`, writes in `routine-edits.ts`; `SwipeRow.solid.tsx` beside React (Plan, SetSwipe); islands BodyMap, RoutineFolderRow; initial JS 784.6 KB |
 | D9 focus | `views/FocusView`, `SwipeCards` | 1,290 | A1 | agent | Solid versions done 2026-12-02, **not in use yet**: the workout still draws the React `FocusView` and `SwipeCards`. The React ones already run on the shared plain cores (`swipe-cards-core.ts`, `views/focus/focus-*.ts`). `SwipeCards.solid.tsx`, `FocusView.solid.tsx` and `views/focus/*.solid.*` are drawn by tests only, until E swaps them in and deletes the React files; islands BandChips, TempoTag, CardioEffortChip |
-| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | Claude (E1) | E1 done 2026-12-03: the workout's pieces Solid beside the React ones on shared plain cores (`workout-pieces/`, `tempo/tempo-core.ts`, `set-video/set-video-core.ts`, `workout-media/workout-media-core.ts`, `ladders/ladders-core.ts`); React WorkoutMedia and Ladders gone, React SetVideo keeps only what the workout draws; seven E islands gone, `react-sheet-parts.ts` and `react-focus-parts.ts` deleted. E2 (logic hooks) and E3 (the screen) open. |
+| E1 to E5 workout | `views/workout/*` (6,385; split `ActiveWorkout` and `set-toggle` properly), `WorkoutMedia`, `SetVideo`, `Ladders`, `Tempo`, `WorkoutChips`, `WorkoutThumb`, `WorkoutScrollAnchor`, `SessionMuscles`, `CardioEffortChip`, `SetRecord`, `AutoRunButton`, `KitChips`, `GymHiddenLine`, `WorkoutSettingsSheet` | 8,600 | most of A, B | Claude (E1) | E1 done 2026-12-03: the workout's pieces Solid beside the React ones on shared plain cores (`workout-pieces/`, `tempo/tempo-core.ts`, `set-video/set-video-core.ts`, `workout-media/workout-media-core.ts`, `ladders/ladders-core.ts`); React WorkoutMedia and Ladders gone, React SetVideo keeps only what the workout draws; seven E islands gone, `react-sheet-parts.ts` and `react-focus-parts.ts` deleted. E2 done 2026-12-03: the workout's twelve logic hooks are thin React wrappers over plain cores (`views/workout/auto-advance.ts`, `circuit-auto-open.ts`, `entry-refs.ts`, `list-scroll.ts`, `opened-units.ts`, `presence-heartbeat.ts`, `progress-high-water.ts`, `reveal-cur.ts`, `superset-scroll.ts`, `swipe-hint-show.ts`, `timed-holds.ts`, `workout-keys.ts`, `box.ts`), each with a Solid `create*.solid.ts` beside it; nothing drawn changed. E3 (the screen) open. |
 | F-prep leftovers | `Streak`, `StreakCalendar`, `Challenges`, `ShareCard`, `ShareWorkout`, `Recap`, `ReportSheet`, `ActivitySheet`, `RecoverySheet`, `CsvExportSheet`, `DeleteWorkouts`, `NewExDefaultsSheet`, `YouTubeVideo`, `CustomMedia`, `CustomMediaField`, `OwnExerciseMedia`, `ExerciseAliases`, `Icon.tsx`/`Button.tsx` (delete once unused) | 5,000 | the rest | Codex (finished by Claude) | parts a and b done 2026-12-02. a: streak, challenges, recap and share pictures in Solid (React Challenges, Recap, ShareCard, ShareWorkout, ShareWorkoutSheet, CardHead gone). b: custom media, YouTube cards, aliases, own media, activity and recovery sheets in Solid on shared plain cores; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar. ReportSheet, CsvExportSheet and DeleteWorkouts done in D4 (2026-12-03, Solid in the lazy sheets, output compared with the React code); React Streak.tsx gone in D4. Left: the StreakCalendar wrapper (only its rule test), Icon.tsx/Button.tsx | part b done 2026-12-02: custom media, YouTube cards, aliases, own media, activity and recovery sheets Solid on shared plain cores (`custom-media-core.ts`, `media-picker-core.ts`, `media-url-core.ts`); their islands gone; React CustomMedia, YouTubeVideo, CustomMediaField picker kept for the React workout and Avatar; initial JS 717.9 KB |
 
 **Carried into batches** (must be done by the batch that converts the named code):
@@ -1136,6 +1136,33 @@ Button (Solid beside React), Toast (React removed), Muscles screen, GlyphPicker 
   `react-focus-parts.ts` deleted. New sheets in the lazy chunk. Full suite 803 files / 7,614 tests green
   (`--maxWorkers=2`, first run, nothing flaky); initial JS 672.7 KB gzip, within budget. The React
   workout still draws the React pieces until E3.
+- 2026-12-03, E2 (Claude): the workout screen's logic hooks as Solid primitives on plain cores; nothing on screen
+  changed. Each hook's body moved to a framework-free core in `views/workout/` that the React hook now calls (same
+  deps, same timers, intervals, listeners and cleanups), and a `create*.solid.ts` beside it calls the same core:
+  `createAutoAdvance` (auto-advance.ts), `createCircuitAutoOpen` (circuit-auto-open.ts), `createEntryRefs`
+  (entry-refs.ts, also usePruneEntryRefs), `createListScroll` (list-scroll.ts), `createOpenedUnits` (opened-units.ts),
+  `createPresenceHeartbeat` (presence-heartbeat.ts), `createProgressHighWater` (progress-high-water.ts),
+  `createRevealCur` (reveal-cur.ts), `createSupersetScroll` (superset-scroll.ts), `createSwipeHint`
+  (swipe-hint-show.ts), `createTimedHolds` (timed-holds.ts), `createWorkoutKeys` (workout-keys.ts). Refs the cores and
+  `set-toggle.ts`/`workout-edits.ts`/`add-exercise.ts` read are `Box<T>` (`box.ts`, `{ current }`, the shape of a React
+  ref); `unitScroller` takes boxes. Tests: a core test and a happy-dom primitive test each (24 files,
+  `workout-hooks.test-util.ts` puts a session in the real store, `primitive.test-util.ts` mounts a primitive); the
+  React workout tests unchanged and green; full suite 823 files / 7,671 tests green (`--maxWorkers=2`, default timeouts).
+  **Found on the way:** a Solid 2.0.4 effect runs its apply again when its
+  compute returns the same primitive (checked: `() => list().length` on a new list of the same length re-ran it), so
+  every key here goes through `createMemo`; CONVERTING.md says so now.
+  **For E3:** inputs are accessors, refs are boxes (`const listRef = box<HTMLElement | null>(null)`,
+  `ref={(n) => (listRef.current = n)}`). Call the primitives in the React screen's order: circuit auto-open, auto-advance,
+  opened units, entry refs, high water, swipe hint, superset scroll, list scroll, timed holds, reveal, keys, heartbeat
+  (effects of one flush run in creation order, as React's did). `createAutoAdvance` selects the ready rest itself.
+  `createEntryRefs(entries)` prunes on each new entries list, since Solid never calls a ref with null; call
+  `bindExRef(entry, null)` from a block's `onCleanup` if a row must go sooner. `createSupersetScroll` returns the
+  `lastCur` box `workoutEdits` writes; `createProgressHighWater` returns the marks box `setToggles`, `workoutEdits` and
+  `addExerciseActions` take. `createTimedHolds({ A, S, editing, update, mutEntry, toggle })` returns `startTimed` for
+  `createWorkoutKeys`; a hold keeps the `mutEntry`/`toggle` it started with (React: that render's closures), a hold
+  restored after a reload uses the current ones. `createListScroll` returns `[visibleExercise, setVisibleExercise]` for
+  the chips. Presence, keys and the hold bindings start in `onSettled` and read `editing`/`listMode` untracked, as the
+  React mount-only effects did.
 
 - 2026-12-03, D4 (Claude): the Settings screen in Solid. `views/Settings.solid.tsx` is the route (in `SOLID_VIEWS`, out of
   `react-views.tsx`; an unknown page or one this account lacks goes back to `/settings` after drawing, as `<Navigate>`
