@@ -11,11 +11,11 @@ import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { exerciseHistorySheet } from './ExerciseHistorySheet.tsx'
 import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
-import { mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
+import { mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 
 const EX = Object.keys(EXIDX).find((id) => (EXIDX[id].bp || '') !== 'cardio' && !('custom' in EXIDX[id]))
 const DAY = 86400000

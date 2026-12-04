@@ -13,7 +13,7 @@ import { logPastWorkoutSheet } from './LogPastWorkout.tsx'
 import { markAllSetsDone } from '../../lib/backfill.ts'
 import { EXDB } from '../../lib/exercises-data.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet as mountSheet } from './top-sheet.test-util.ts'
 
 const BENCH = '0025'
 const ROW = requiredTestValue(EXDB.find((e) => e.id !== BENCH && e.bp === 'back' && e.eq === 'barbell')).id
@@ -98,7 +98,7 @@ const clone = (
 const S = () => useStore.getState().S
 const mounted: TestRoot[] = []
 
-const mountTopSheet = () => mountAnySheet(mounted)
+const mountTopSheet = () => mountSheet(mounted)
 const button = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 // Mounted before the click's own interact(): a render nested inside it lands only once it is over.

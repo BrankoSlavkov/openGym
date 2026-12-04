@@ -10,7 +10,7 @@ import { withDayNote } from '../../lib/day-notes.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { calendarSheet } from './CalendarSheet.tsx'
 import { dayOverrideSheet } from './DayOverrideSheet.tsx'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet as mountSheet } from './top-sheet.test-util.ts'
 
 const clone = (
   v: Pick<
@@ -91,7 +91,7 @@ const clone = (
   >,
 ) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
-const mountTopSheet = () => mountAnySheet(mounted)
+const mountTopSheet = () => mountSheet(mounted)
 const button = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 

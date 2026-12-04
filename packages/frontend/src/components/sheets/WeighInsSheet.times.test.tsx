@@ -11,7 +11,7 @@ import { weighInsSheet } from './WeighInsSheet.tsx'
 import { readingsOf, settleAll, timeOf } from '../../lib/weigh-ins.ts'
 import { todayISO } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet as mountSheet } from './top-sheet.test-util.ts'
 
 const clone = (
   v:
@@ -97,7 +97,7 @@ const clone = (
       )[],
 ) => JSON.parse(JSON.stringify(v))
 const mounted: TestRoot[] = []
-const mountTopSheet = () => mountAnySheet(mounted)
+const mountTopSheet = () => mountSheet(mounted)
 const button = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const setValue = (input: Element | null, value: string) => {

@@ -11,7 +11,7 @@ import { useUI } from '../../store/useUI.ts'
 import { dayOverrideSheet } from './DayOverrideSheet.tsx'
 import { todayISO, isoOf, fmtDate, exCount } from '../../lib/format.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet } from './top-sheet.test-util.ts'
 
 const routines: import('../../lib/domain-types.ts').Routine[] = [
   { id: 'd1', name: 'US W1 D1', emoji: '', ex: [{ id: '0025' }] },
@@ -46,7 +46,7 @@ const logged = (id: string) => {
 }
 const mounted: TestRoot[] = []
 
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 const header = (host: HTMLDivElement) => requiredTestValue(host.querySelector<HTMLElement>('.muted.small')).textContent
 const heading = (host: HTMLDivElement) => host.querySelector<HTMLElement>('h4.sec')?.textContent
 const lists = (host: HTMLDivElement) =>

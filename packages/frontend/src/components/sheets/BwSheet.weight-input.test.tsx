@@ -5,7 +5,7 @@ import { useStore } from '../../store/useStore.ts'
 import { useUI } from '../../store/useUI.ts'
 import { bwSheet } from './BwSheet.tsx'
 import { interact, type TestRoot } from '../../test-mount.ts'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet } from './top-sheet.test-util.ts'
 
 // The big weight read-out (body weight, goal, top weight after an exercise) used to be text:
 // the only ways to a number were the slider, ±0.1 and the ±0.5/±1 chips, so 72.3 → 85.7 was a
@@ -24,7 +24,7 @@ function type(el: Element | null, value: string) {
 
 function renderBw() {
   bwSheet()
-  const host = mountAnySheet(mounted)
+  const host = mountTopSheet(mounted)
   const input = host.querySelector<HTMLInputElement>('.bw-read input')
   const slider = host.querySelector<HTMLElement>('.sld')
   const button = (label: string) =>

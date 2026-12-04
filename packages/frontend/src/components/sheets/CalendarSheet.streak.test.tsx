@@ -13,10 +13,10 @@ import { isoOf, todayISO, weekKey } from '../../lib/format.ts'
 import { $ } from '../../test-dom.test-util.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { calendarSheet } from './CalendarSheet.tsx'
-import { mountAnySheet } from './top-sheet.test-util.ts'
+import { mountTopSheet } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 const plus = (iso: string, n: number) => {
   const d = new Date(iso + 'T12:00:00')
   d.setDate(d.getDate() + n)

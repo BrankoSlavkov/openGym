@@ -8,11 +8,11 @@ import { useUI } from '../../store/useUI.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
 import { detailTags } from './detail/detail-tags.ts'
-import { buttonIn, mountAnySheet, unmountAll } from './top-sheet.test-util.ts'
+import { buttonIn, mountTopSheet, unmountAll } from './top-sheet.test-util.ts'
 
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 const starOf = (host: HTMLDivElement) => host.querySelector<HTMLElement>('.fav-btn')!
 const segButton = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll<HTMLElement>('.seg button')].find((b) => b.textContent.trim() === text)!

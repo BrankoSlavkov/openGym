@@ -8,12 +8,12 @@ import { useUI } from '../../store/useUI.ts'
 import { requiredTestValue } from '../../test-required.ts'
 import { interact, type TestRoot } from '../../test-mount.ts'
 import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
-import { mountAnySheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
+import { mountTopSheet, typeInto, unmountAll } from './top-sheet.test-util.ts'
 
 const BENCH = '0025'
 const mounted: TestRoot[] = []
 const S = () => useStore.getState().S
-const renderTop = () => mountAnySheet(mounted)
+const renderTop = () => mountTopSheet(mounted)
 const button = (host: HTMLDivElement, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const custom: CustomExercise = { id: 'cfn', n: 'Bench Press (Barbell)', bp: 'chest', eq: 'barbell', custom: true }
