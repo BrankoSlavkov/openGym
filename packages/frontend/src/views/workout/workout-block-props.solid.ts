@@ -1,8 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 // The callbacks the workout hands each exercise (the React screen's blockProps), shared by the
-// Cards, List and Focus layouts. Bound to the entry's index; what depends on the session is a
-// getter, so the block reads it again as the session changes, and every callback reads the
-// session when it runs.
+// Cards, List and Focus layouts. Every prop is a getter, so the block reads it again as the session
+// changes; a callback binds the entry's index when it is read and reads the session when it runs.
 import { useStore } from '../../store/useStore.ts'
 import { swapActiveWorkoutExercise, swapActiveWorkoutToBackup } from '../../components/sheets/solid-sheets-lazy.ts'
 import { workoutCoachSheet } from '../../components/sheets/solid-sheets-lazy.ts'
@@ -38,64 +37,78 @@ export function createBlockProps(w: WorkoutState, act: WorkoutActions) {
     if (coachOk(idx)) swapActiveWorkoutExercise(idx, { askCoach: () => workoutCoachSheet(idx, 'busy') })
     else swapActiveWorkoutExercise(idx)
   }
+  // What a callback does, for the exercise at x. blockProps hands each one out as a getter that
+  // binds the index it is read at: the block reads them in its context memo, so the current card
+  // gets new ones as `cur` moves, while a sheet opened earlier (an effort picker, a set or exercise
+  // menu) keeps the exercise it was opened on, as the React screen's per-render closures did.
+  const actions = (x: number) => ({
+    onSwap: () => swapExercise(x),
+    onSwapBackup: (id: string) => {
+      bumpFocus()
+      swapActiveWorkoutToBackup(x, id)
+    },
+    onMoveUp: () => act.moveUnitAt(x, -1, true),
+    onMoveDown: () => act.moveUnitAt(x, 1, true),
+    onRemoveExercise: () => act.remove().confirmRemoveExercise(x),
+    onToggle: ((i, onFocusProgress) => act.toggleAt(x, i, undefined, onFocusProgress)) as BlockCallbacks['onToggle'],
+    onToggleSide: ((i, side, onFocusProgress) =>
+      act.toggleAt(x, i, side, onFocusProgress)) as BlockCallbacks['onToggleSide'],
+    onField: ((i, f, v) => act.setField(x, i, f, v)) as BlockCallbacks['onField'],
+    onMutateSet: ((i, fn) =>
+      act.mutEntry(x, (entry) => {
+        const row = entry.sets[i]
+        if (row) entry.sets[i] = fn(row)
+      })) as BlockCallbacks['onMutateSet'],
+    onAddSet: () => act.edits().addSet(x),
+    onRemoveSet: () => act.edits().removeSet(x),
+    onAddWarmup: () => act.edits().addWarmup(x),
+    onRemoveSetAt: ((i) => act.edits().removeSetAt(x, i)) as BlockCallbacks['onRemoveSetAt'],
+    onCopySetAt: ((i) => copyActiveSet(x, i)) as BlockCallbacks['onCopySetAt'],
+    onStartTimed: ((i, onFocusProgress) => act.startTimed(x, i, onFocusProgress)) as BlockCallbacks['onStartTimed'],
+  })
+  type Actions = ReturnType<typeof actions>
   const blockProps = (at: number | (() => number)): BlockCallbacks => {
     const idx = typeof at === 'function' ? at : () => at
-    return {
+    const props = {
       get editing() {
         return editing()
       },
       get busy() {
         return w.working()
       },
-      onSwap: () => swapExercise(idx()),
-      onSwapBackup: (id) => {
-        bumpFocus()
-        swapActiveWorkoutToBackup(idx(), id)
-      },
-      onMoveUp: () => act.moveUnitAt(idx(), -1, true),
-      onMoveDown: () => act.moveUnitAt(idx(), 1, true),
       get canMoveUp() {
         return canMoveActiveWorkoutEntry(A(), idx(), -1)
       },
       get canMoveDown() {
         return canMoveActiveWorkoutEntry(A(), idx(), 1)
       },
-      onRemoveExercise: () => act.remove().confirmRemoveExercise(idx()),
-      onToggle: (i, onFocusProgress) => act.toggleAt(idx(), i, undefined, onFocusProgress),
-      onToggleSide: (i, side, onFocusProgress) => act.toggleAt(idx(), i, side, onFocusProgress),
-      onField: (i, f, v) => act.setField(idx(), i, f, v),
-      onMutateSet: (i, fn) =>
-        act.mutEntry(idx(), (entry) => {
-          const row = entry.sets[i]
-          if (row) entry.sets[i] = fn(row)
-        }),
-      onAddSet: () => act.edits().addSet(idx()),
-      onRemoveSet: () => act.edits().removeSet(idx()),
-      onAddWarmup: () => act.edits().addWarmup(idx()),
       get onKeepWarmups() {
         return act.routine().keepWarmupsFor(idx())
       },
       get onAskCoach() {
-        return coachOk(idx()) ? () => workoutCoachSheet(idx()) : null
+        const x = idx()
+        return coachOk(x) ? () => workoutCoachSheet(x) : null
       },
-      onRemoveSetAt: (i) => act.edits().removeSetAt(idx(), i),
-      onCopySetAt: (i) => copyActiveSet(idx(), i),
-      onStartTimed: (i, onFocusProgress) => act.startTimed(idx(), i, onFocusProgress),
       get onProgressionSettings() {
-        return editing() ? null : () => act.openProgressionSettings(idx())
+        const x = idx()
+        return editing() ? null : () => act.openProgressionSettings(x)
       },
       get onRest() {
-        return editing() ? null : () => act.openExerciseRest(idx())
+        const x = idx()
+        return editing() ? null : () => act.openExerciseRest(x)
       },
       get onNoProg() {
-        return act.routine().routineKeepsOut(A().entries[idx()])
-          ? null
-          : (on: boolean) => act.routine().setNoProg(idx(), on)
+        const x = idx()
+        return act.routine().routineKeepsOut(A().entries[x]) ? null : (on: boolean) => act.routine().setNoProg(x, on)
       },
       get routineUpdate() {
         return act.routine().routineUpdateFor(idx())
       },
+    } as BlockCallbacks
+    for (const key of Object.keys(actions(0)) as (keyof Actions)[]) {
+      Object.defineProperty(props, key, { enumerable: true, get: () => actions(idx())[key] })
     }
+    return props
   }
   return { blockProps, swapExercise }
 }
