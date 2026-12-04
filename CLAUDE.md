@@ -14,8 +14,9 @@ For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 ## What this is
 
-RepLedger is a self-hosted gym and body-weight tracker with passkey (WebAuthn) login and an
-installable PWA. The fork runs in the browser. The code is AGPL-3.0-or-later and the exercise
+RepLedger is a self-hosted gym and body-weight tracker. Two containers (`api` + `web`) plus a
+`./data` folder the user owns: no third-party account, no telemetry. Passkey (WebAuthn) login,
+installable as a PWA (fork: web only, no phone or watch apps). License: AGPL-3.0-or-later; the exercise
 media are licensed separately (NOTICE.md).
 
 ## Project layout
