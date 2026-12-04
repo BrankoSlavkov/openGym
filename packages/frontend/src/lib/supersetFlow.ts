@@ -1,5 +1,5 @@
 import { supersetMeta } from './superset-meta.ts'
-// Pure decisions for the active-workout superset flow. Keeping these independent of the UI and the stores makes the uneven-round and re-check rules explicit and directly testable.
+// Pure rules for uneven superset rounds and re-checking sets in an active workout.
 import { isWarmupRow } from './workout-model.ts'
 import type { EntryTarget, SetRow, WorkoutEntry } from './domain-types.ts'
 

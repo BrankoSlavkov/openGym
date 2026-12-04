@@ -1,7 +1,6 @@
 import { requiredTestValue } from './test-required.ts'
-// The RIR stepper on a unilateral row inside a superset (issue #60 / 1.2). happy-dom and
-// linkedom apply neither media queries nor layout, so — like list-columns.test.ts and
-// android-system-bars.test.js — this reads the rule out of index.css as text.
+// The RIR stepper on a unilateral superset row (#60). Read the rule from index.css because
+// the test DOM does not apply layout or media queries.
 //
 // The regression: at the narrow widths where a superset nests three insets deep, the effort
 // cell used to DROP its −/+ buttons (display:none) and hand the freed width to an already

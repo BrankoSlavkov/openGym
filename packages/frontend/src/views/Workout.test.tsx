@@ -231,7 +231,7 @@ function installDom() {
     const i = id - 1
     if (i >= 0) frames.splice(i, 1, () => {})
   }
-  // linkedom has no layout; the sticky workout header reports the height a test gives it.
+  // The sticky workout header reports the height set by the test.
   Object.defineProperty(dom.HTMLElement.prototype, 'offsetHeight', {
     configurable: true,
     get() {
@@ -360,9 +360,8 @@ async function addExerciseThroughSheets(
   })
 }
 
-// The list's scroll-to-current waits for the next frame. linkedom has no requestAnimationFrame,
-// and leaning on the component's 0 ms fallback made this race under a loaded full-suite run — so
-// the DOM gets a frame queue the test drains itself, which is also the path a browser takes.
+// Scrolling to the current unit waits for the next frame. Drain the test's frame queue
+// explicitly so assertions do not race the timer fallback.
 async function flushFrame() {
   const due = frames.splice(0)
   await interactAsync(async () => {
@@ -3653,7 +3652,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     exercise('row', [false], { sg: 'pair' }),
     exercise('squat', [false]),
   ]
-  // linkedom has no layout: the header ends at 120 px, the unit with `key` starts at `top`, and
+  // The header ends at 120 px, the unit with `key` starts at `top`, and
   // every other unit sits above the screen.
   let realRect: (() => DOMRect) | null = null
   afterEach(() => {

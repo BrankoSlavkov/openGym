@@ -1,4 +1,4 @@
-// An exercise's thumbnail, A still
+// An exercise's thumbnail. A still
 // that will not load (offline and never cached, a lapsed session on a gated instance, a CDN hiccup)
 // gets the same neutral tile as an exercise without media, instead of the browser's broken-image
 // glyph in a list of them (#281). The failure is remembered per image, so a list that redraws does
