@@ -1,12 +1,10 @@
-# Multi-stage: build the React app, then serve it with nginx.
-# Self-hosters never need Node locally — `docker compose up` builds everything.
+# Multi-stage: build the Solid app with Bun and Vite+, then serve it with nginx.
+# `docker compose up` builds everything inside the containers.
 #
 # --platform=$BUILDPLATFORM pins the build stage to the host's native arch even when
 # cross-building for other targets (e.g. amd64 host building an arm64 image). The build
-# output (static JS/CSS/HTML) is arch-independent, so there's no reason to run it under
-# QEMU — and QEMU-emulated npm installs are known to corrupt esbuild/rollup's platform-
-# specific native binaries, which is what breaks `vite build` with unrelated-looking
-# module-resolution errors.
+# output (static JS/CSS/HTML) is arch-independent. Building on the native architecture
+# avoids resolution errors with platform-specific toolchain binaries under QEMU.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 # The frontend sits at /app/packages/frontend, not /app: the Coach's runtime-neutral core lives in
 # packages/api/coach/core and is imported from packages/frontend/src as ../../../packages/api/coach/core/*, so the two

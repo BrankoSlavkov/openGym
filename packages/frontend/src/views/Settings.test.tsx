@@ -130,6 +130,27 @@ describe('the Settings route', () => {
     await vi.waitFor(() => expect(rowTitled('Flash the screen')?.classList.contains('sp-flash')).toBe(true))
   })
 
+  it('flashes each entry’s search hit while keeping the same Settings page mounted', async () => {
+    const path = '/settings/alerts'
+    route(path, { find: 'Flash the screen' })
+    const flashed = (title: string) => rowTitled(title)?.classList.contains('sp-flash')
+    await vi.waitFor(() => expect(flashed('Flash the screen')).toBe(true))
+    const row = rowTitled('Vibrate')
+
+    interact(() => loc.navigate(path, { state: { find: 'Vibrate' } }))
+    expect(rowTitled('Vibrate')).toBe(row)
+    expect(flashed('Vibrate')).toBe(true)
+    expect(flashed('Flash the screen')).toBe(false)
+
+    row?.classList.remove('sp-flash')
+    interact(() => loc.navigate(path, { state: { find: 'Vibrate' } }))
+    expect(flashed('Vibrate')).toBe(true)
+
+    interact(() => loc.navigate(-2))
+    expect(flashed('Flash the screen')).toBe(true)
+    expect(flashed('Vibrate')).toBe(false)
+  })
+
   it('links the source code to its home on GitHub, on About & updates', async () => {
     route('/settings/about')
     expect(host.querySelector('.sp-title')?.textContent).toBe('About & updates')

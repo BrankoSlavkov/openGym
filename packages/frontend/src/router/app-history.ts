@@ -10,7 +10,12 @@ import { hashHistory, type RouterHistory } from '@solidjs/router'
 
 const newKey = () => Math.random().toString(36).slice(2, 10)
 
-type EntryState = Record<string, unknown> & { __TSR_index?: number; __TSR_key?: string; key?: string }
+type EntryState = Record<string, unknown> & {
+  __TSR_index?: number
+  __TSR_key?: string
+  key?: string
+  openGymSheet?: boolean
+}
 
 const stateNow = (win: Window): EntryState | null => {
   try {
@@ -49,6 +54,18 @@ export function appHashHistory(win: Window = window): RouterHistory {
     // The entry's own state (number, key, and what navigate(to, { state }) passed) on every read,
     // back and forward included: the hash alone would lose it.
     get: () => ({ value: win.location.hash.slice(1), state: stateNow(win) ?? undefined }),
+    init(notify) {
+      const onPageEntry = () => {
+        if (!stateNow(win)?.openGymSheet) notify()
+      }
+      const stopHash = base.init?.(onPageEntry)
+      // Back and Forward can change the entry without changing the hash.
+      win.addEventListener('popstate', onPageEntry)
+      return () => {
+        stopHash?.()
+        win.removeEventListener('popstate', onPageEntry)
+      }
+    },
     set(change) {
       const index = change.replace ? entryIndex(win) : entryIndex(win) + 1
       const key = newKey()

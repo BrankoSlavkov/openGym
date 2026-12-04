@@ -32,7 +32,7 @@ export default function Toast() {
         // The store's timer decides when it goes (and pauses while touched), not Sonner's.
         duration: Number.POSITIVE_INFINITY,
         closeButton: !!a,
-        ...(a ? { action: { label: a.label, onClick: () => useUI.getState().runToastAction() } } : {}),
+        action: a ? { label: a.label, onClick: () => useUI.getState().runToastAction() } : undefined,
         // Closed from Sonner (its ×, a swipe): the store hears of it, unless it moved on already.
         onDismiss: () => {
           if (useUI.getState().toastMsg === m) useUI.getState().dismissToast()

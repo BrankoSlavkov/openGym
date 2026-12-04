@@ -45,8 +45,9 @@ export default function SettingsScreen(props: SettingsScreenProps) {
           {(p) => (
             <SettingsPage
               page={untrack(p)}
-              find={untrack(() => props.find ?? null)}
-              via={untrack(() => props.via ?? null)}
+              find={props.find ?? null}
+              via={props.via ?? null}
+              entryKey={props.entryKey ?? null}
             />
           )}
         </Show>

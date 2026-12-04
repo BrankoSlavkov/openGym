@@ -61,6 +61,20 @@ describe('the toast (Sonner)', async () => {
     expect(shown()).toBeNull()
   })
 
+  it('replaces an actionable toast with a plain message and removes its buttons', async () => {
+    const undo = vi.fn()
+    interact(() => useUI.getState().toast('Set removed', { action: 'Undo', onAction: undo }))
+    await settle()
+    expect(shown()?.querySelector('[data-action]')?.textContent).toBe('Undo')
+
+    interact(() => useUI.getState().toast('Workout saved'))
+    await settle()
+    expect(shown()?.querySelector('[data-title]')?.textContent).toBe('Workout saved')
+    expect(shown()?.querySelector('[data-action]')).toBeNull()
+    expect(shown()?.querySelector('[data-close-button]')).toBeNull()
+    expect(undo).not.toHaveBeenCalled()
+  })
+
   it('holds still while touched (the store pauses its timer)', async () => {
     const pause = vi.spyOn(useUI.getState(), 'pauseToast')
     interact(() => useUI.getState().toast('Set removed', { action: 'Undo', onAction: () => {} }))

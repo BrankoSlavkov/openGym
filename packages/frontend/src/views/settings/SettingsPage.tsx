@@ -1,7 +1,7 @@
 // One Settings page: the back
 // button with where it goes, the title, and the page itself, a lazy chunk. A search hit's row
 // (`find`) is scrolled to and flashed once it is there (find-flash.ts), lazy pages included.
-import { Errored, lazy, Loading, onSettled, untrack } from 'solid-js'
+import { createEffect, Errored, lazy, Loading, untrack } from 'solid-js'
 import { nav, pathBefore, historyIndex } from '../../lib/nav.ts'
 import { useUI } from '../../store/useUI.ts'
 import { sx } from '../../solid/sx.ts'
@@ -19,6 +19,7 @@ interface SettingsPageProps {
   find: string | null
   /** The row flashed instead when `find` does not turn up. */
   via: string | null
+  entryKey: string | null
 }
 
 export default function SettingsPage(props: SettingsPageProps) {
@@ -26,14 +27,13 @@ export default function SettingsPage(props: SettingsPageProps) {
   const page = untrack(() => props.page)
   const parent = PAGES[page].parent
   const up = parent ? '/settings/' + parent : '/settings'
-  // The hit is the page's as it opened (read here: a prop read first inside onSettled would make a memo there).
-  const find = untrack(() => props.find)
-  const via = untrack(() => props.via)
   let body: HTMLDivElement | undefined
-  onSettled(() => {
-    if (!find || !body) return
-    return findFlash(body, find, via, (msg) => useUI.getState().toast(msg))
-  })
+  createEffect(
+    () => ({ key: props.entryKey, find: props.find, via: props.via }),
+    ({ find, via }) => {
+      if (find && body) return findFlash(body, find, via, (msg) => useUI.getState().toast(msg))
+    },
+  )
   // Back the way you came when there is a way (the browser's back and this button
   // do the same); a page opened from a link with nothing behind it goes up to its parent.
   const back = () => {

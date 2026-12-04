@@ -2,7 +2,7 @@
 // the circuit clock after a reload, the OpenRouter sign-in return, the push subscription, the
 // device-link sheet, the workout-edit exit guard, the page-level guards, the tab-bar-less workout
 // and the boot logo. Called once, by the shell.
-import { createEffect, createMemo, onSettled, untrack, type Accessor } from 'solid-js'
+import { createEffect, createMemo, onCleanup, onSettled, untrack, type Accessor } from 'solid-js'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { hideBoot } from '../lib/boot.ts'
@@ -24,7 +24,6 @@ export function createShellEffects(opts: {
   const userId = useStore.select((s) => s.user?.id ?? null)
   const isAdmin = useStore.select((s) => !!s.user?.admin)
   const linkCode = useStore.select((s) => s.linkCode)
-  const editing = useStore.select((s) => s.S.active?.editingWorkoutId ?? null)
 
   // A circuit's clock that was running before a reload carries on from where it is now.
   createEffect(
@@ -77,20 +76,27 @@ export function createShellEffects(opts: {
   // Any in-app route exit, browser back included, returns to the persisted draft and asks for a
   // save decision. The live store, not a snapshot: a save that just closed the editor may not have
   // reached this read yet, and asking again would offer to delete the workout it saved.
-  let lastPath = untrack(() => opts.snap().location.pathname)
-  const where = createMemo(() => opts.snap().location.pathname + opts.snap().location.search + '\n' + editing())
-  createEffect(
-    () => where(),
-    () => {
-      const { pathname, search } = untrack(() => opts.snap().location)
-      const previous = lastPath
-      lastPath = pathname
-      if (previous !== '/workout' || !useStore.getState().S.active?.editingWorkoutId || pathname === '/workout') return
-      const destination = pathname + search
+  const path = createMemo(() => opts.snap().location.pathname)
+  let lastPath = untrack(path)
+  let disposed = false
+  onCleanup(() => {
+    disposed = true
+  })
+  createEffect(path, (pathname) => {
+    const previous = lastPath
+    lastPath = pathname
+    const editingId = useStore.getState().S.active?.editingWorkoutId
+    if (previous !== '/workout' || pathname === '/workout' || !editingId) return
+    // Let the bridge finish the navigation before replacing the entry and opening the sheet.
+    queueMicrotask(() => {
+      if (disposed || useStore.getState().S.active?.editingWorkoutId !== editingId) return
+      const current = untrack(() => opts.snap().location)
+      if (current.pathname === '/workout') return
+      const destination = current.pathname + current.search
       opts.navigate('/workout', { replace: true })
       exitWorkoutEdit(() => opts.navigate(destination, { replace: true }))
-    },
-  )
+    })
+  })
 
   // iOS leaves the page displaced after the keyboard goes away (lib/viewport-guard.ts); click-drag
   // a chip strip sideways on a desktop (lib/hchips.ts).
